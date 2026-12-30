@@ -542,6 +542,129 @@ describe('buildBaseplateExportPieces', () => {
 // `useBaseplateExport.canExport` only greys out the baseplate page's own
 // button. The whole-layout ZIP calls this builder directly, so the bed-fit gate
 // has to live here or that path ships pieces the slicer will refuse.
+describe('buildBaseplateExportPieces — outer slots', () => {
+  const build = (
+    params: Partial<BuildBaseplateExportInput['baseplateParams']> = {},
+    overrides: Partial<BuildBaseplateExportInput> = {}
+  ) => {
+    const exportConnectorKey = vi.fn((_params, format: string) =>
+      Promise.resolve({ data: stlBuf(), fileName: `key.${format}`, format })
+    );
+    const { exportBaseplate, exportMargin } = makeBridge();
+    const bridge = {
+      exportBaseplate,
+      exportMargin,
+      exportConnectorKey,
+    } as unknown as GenerationBridge;
+    return buildBaseplateExportPieces(
+      bridge,
+      null,
+      input({
+        drawerWidth: 5,
+        drawerDepth: 4,
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          connectorNubs: true,
+          connectorStyle: 'dovetailKey',
+          connectorSlotsAllEdges: true,
+          ...params,
+        },
+        ...overrides,
+      })
+    );
+  };
+  const parts = ({ pieces }: Awaited<ReturnType<typeof build>>): [string, number][] =>
+    pieces.map(({ label, copies }) => [label, copies]);
+
+  it.each(['stl', '3mf', 'step'] as const)(
+    'gives a %s plate in one piece its keys and a guide in a ZIP',
+    async (format) => {
+      const result = await build({}, { format });
+      expect(parts(result)).toEqual([
+        ['body', 1],
+        ['key', 7],
+      ]);
+      expect(result.guideText).toContain('Print 7 copies');
+      expect(result.guideText).toContain('Edges with slots: left, right, front, back.');
+      expect(baseplateDownload(result, format).fileName).toBe(`${result.baseNameNoExt}.zip`);
+    }
+  );
+
+  it('names the clip, and only the edges without a margin', async () => {
+    const result = await build({ connectorStyle: 'snapClip', paddingLeft: mm(10) });
+    expect(parts(result)).toEqual([
+      ['body', 1],
+      ['clip', 6],
+    ]);
+    expect(result.guideText).toContain('Each clip joins this plate to another plate.');
+    expect(result.guideText).toContain("this plate's share");
+    expect(result.guideText).toContain('Edges with slots: right, front, back.');
+    expect(result.guideText).not.toContain('Detached margins');
+  });
+
+  it('gives a stack the keys of each of its plates', async () => {
+    const result = await build({ stackPrint: { enabled: true, gapMm: mm(0.2), copies: 3 } });
+    expect(parts(result)).toEqual([
+      ['body', 1],
+      ['key', 21],
+    ]);
+    expect(result.guideText).toContain('Stack printing');
+    expect(result.guideText).toContain('Print 21 copies');
+    expect(result.guideText).toContain("7 is one plate's share");
+  });
+
+  it('adds the outer keys to the keys of detached margins', async () => {
+    const margins = {
+      paddingLeft: mm(10),
+      detachMargins: true,
+      detachMarginConnector: true,
+    } as const;
+    const whole = await build(margins);
+    expect(parts(whole)).toEqual([
+      ['body', 1],
+      ['key', 9],
+      ['margin-left-1', 1],
+    ]);
+    expect(whole.guideText).toContain('6 of them join this plate to another plate.');
+
+    const declined = await build(margins, {
+      printBedWidthMm: 130,
+      printBedDepthMm: 130,
+      splitEnabled: false,
+    });
+    expect(parts(declined)).toEqual([
+      ['body', 1],
+      ['key', 8],
+      ['margin-left-1', 1],
+      ['margin-left-2', 1],
+    ]);
+
+    const strips = await build(margins, { marginsOnly: true });
+    expect(parts(strips)).toEqual([
+      ['key', 3],
+      ['margin-left-1', 1],
+    ]);
+    expect(strips.guideText).not.toContain('another plate');
+  });
+
+  it('counts a plate that exports whole by its outer slots, not by its seams', async () => {
+    const bed = { printBedWidthMm: 130, printBedDepthMm: 130 };
+    const whole = await build({}, { ...bed, splitEnabled: false });
+    expect(whole.splitStats).toBeUndefined();
+    expect(parts(whole)).toEqual([
+      ['body', 1],
+      ['key', 7],
+    ]);
+
+    const seamKeys = parts(await build({ connectorSlotsAllEdges: false }, bed)).at(-1);
+    expect(seamKeys?.[0]).toBe('key');
+    const split = await build({}, bed);
+    expect(split.splitStats?.totalPieces).toBe(4);
+    expect(parts(split).at(-1)).toEqual(seamKeys);
+    expect(split.guideText).not.toContain('another plate');
+  });
+});
+
 describe('buildBaseplateExportPieces — bed-fit gate', () => {
   it('refuses a custom split whose piece exceeds the bed, naming the pieces', async () => {
     const { bridge } = makeBridge();

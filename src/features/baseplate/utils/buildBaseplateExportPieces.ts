@@ -44,8 +44,15 @@ import {
   getOrExport,
 } from './exportCache';
 import { assignGroupNames } from './pieceNaming';
-import { countConnectorKeys } from './connectorKeys';
-import { generatePrintGuide, generateStackPrintNote, generateMarginGuide } from './printGuide';
+import { countConnectorKeys, countOuterSlotKeys } from './connectorKeys';
+import { onePieceOuterSlots } from '@/features/baseplate/utils/outerSlots';
+import {
+  generateKeyGuide,
+  generatePrintGuide,
+  generateStackPrintNote,
+  generateMarginGuide,
+} from './printGuide';
+import type { ConnectorKeyNote } from './printGuide';
 import { generateAssemblyMapImage } from './assemblyImage';
 import { generateBaseplateFileName, toNamingParams } from './fileNaming';
 
@@ -299,13 +306,13 @@ export async function buildBaseplateExportPieces(
     bandThicknessMm: m.bandThicknessMm,
   }));
 
-  // Seated connector parts (dovetail key / snap clip). A keyed margin seam adds
-  // junctions of its own, so an UNSPLIT plate can need keys too — the
-  // single-body paths below have to ship them or the seam grooves are unusable.
-  const keyCount = countConnectorKeys(
-    input.marginsOnly ? { ...tiling, pieces: [] } : tiling,
+  const exportsSplit = tiling.isSplit && splitEnabled;
+  const seamKeyCount = countConnectorKeys(
+    input.marginsOnly || !exportsSplit ? { ...tiling, pieces: [] } : tiling,
     fullParams
   );
+  const outerKeyCount = input.marginsOnly || exportsSplit ? 0 : countOuterSlotKeys(fullParams);
+  const keyCount = seamKeyCount + outerKeyCount;
   const keyLabel = fullParams.connectorStyle === 'snapClip' ? 'clip' : 'key';
   const exportConnectorKeyPiece = async (): Promise<ExportPiece[]> => {
     if (keyCount === 0) return [];
@@ -320,11 +327,19 @@ export async function buildBaseplateExportPieces(
     }
     return [{ data: keyData, label: keyLabel, copies: keyCount * plateCopies }];
   };
-  const keyNote =
+  const keyNote: ConnectorKeyNote | undefined =
     keyCount > 0
       ? {
           key: { fileName: `${baseNameNoExt}_${keyLabel}${extension}`, count: keyCount },
           params: fullParams,
+          outer:
+            outerKeyCount > 0
+              ? {
+                  keysPerPlate: outerKeyCount,
+                  plates: plateCopies,
+                  edges: onePieceOuterSlots(fullParams).map(({ side }) => side),
+                }
+              : undefined,
         }
       : undefined;
   const stackedKeyNote = keyNote && {
@@ -343,7 +358,7 @@ export async function buildBaseplateExportPieces(
     };
   }
 
-  if (tiling.isSplit && splitEnabled) {
+  if (exportsSplit) {
     const bridgeFormat: ExportFormat = format === '3mf' ? 'stl' : format;
 
     const groups = groupPiecesByFingerprint(tiling.pieces, fullParams);
@@ -515,18 +530,24 @@ export async function buildBaseplateExportPieces(
     };
   }
 
+  const hasExtraParts = railMargins.length > 0 || keyNote !== undefined;
+  const extraPartsGuide =
+    keyNote && railMargins.length === 0
+      ? generateKeyGuide(keyNote)
+      : generateMarginGuide(marginGuideInfo, keyNote);
+
   if (format === 'step') {
     const data = await getOrExport(buildExportCacheKey(bodyExportParams, 'step', nozzleMm), () =>
       bridge.exportBaseplate(bodyExportParams, 'step').then((r) => r.data)
     );
-    if (railMargins.length > 0) {
+    if (hasExtraParts) {
       return {
         pieces: [
           { data, label: 'body', copies: 1 },
           ...(await exportConnectorKeyPiece()),
           ...(await exportRailPieces()),
         ],
-        guideText: generateMarginGuide(marginGuideInfo, keyNote),
+        guideText: extraPartsGuide,
         baseNameNoExt,
         extension,
       };
@@ -545,22 +566,18 @@ export async function buildBaseplateExportPieces(
     const source = parseStlSoup(stlData);
     const singleFlip = planPlateFlip(bodyExportParams);
     const towers = planPhysicalStacks([{ label: 'plate', quantity: copies }], stackCap);
-    const hasRails = railMargins.length > 0;
     const multiTower = towers.length > 1;
 
     let guideText = '';
-    if (hasRails)
+    if (hasExtraParts)
       guideText = generateStackPrintNote(stack, marginGuideInfo, copies, stackedKeyNote);
     else if (multiTower) guideText = generateStackPrintNote(stack);
 
     const pieces: ExportPiece[] = [];
     for (let s = 0; s < towers.length; s++) {
-      // Split towers carry a numeric suffix. A lone tower keeps the base name for
-      // a direct download, unless rails force a ZIP — then it takes the 'body'
-      // suffix to match the unstacked detach path.
       let label: string;
       if (multiTower) label = `${s + 1}`;
-      else if (hasRails) label = 'body';
+      else if (hasExtraParts) label = 'body';
       else label = '';
       const fileName = label ? `${baseNameNoExt}_${label}` : baseNameNoExt;
       const blob = buildStackedFileBlob(
@@ -579,7 +596,7 @@ export async function buildBaseplateExportPieces(
     return { pieces, guideText, baseNameNoExt, extension };
   }
 
-  if (railMargins.length > 0) {
+  if (hasExtraParts) {
     const stlData = await getOrExport(buildExportCacheKey(bodyExportParams, 'stl', nozzleMm), () =>
       bridge.exportBaseplate(bodyExportParams, 'stl').then((r) => r.data)
     );
@@ -593,7 +610,7 @@ export async function buildBaseplateExportPieces(
         ...(await exportConnectorKeyPiece()),
         ...(await exportRailPieces()),
       ],
-      guideText: generateMarginGuide(marginGuideInfo, keyNote),
+      guideText: extraPartsGuide,
       baseNameNoExt,
       extension,
     };

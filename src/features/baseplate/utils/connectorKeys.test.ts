@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { gridUnits } from '@gridfinity/branded-types';
 import {
   countConnectorKeys,
+  countOuterSlotKeys,
   computeSeamJunctions,
   marginSeamsHaveKeyRoom,
   someSplitSeamHasNoRoom,
@@ -94,6 +95,53 @@ describe('countConnectorKeys', () => {
       backJoinPieces.reduce((n, p) => n + Math.max(0, Math.ceil(p.widthUnits) - 1), 0);
 
     expect(countConnectorKeys(tiling, params)).toBe(expected);
+  });
+});
+
+describe('countOuterSlotKeys', () => {
+  const count = (overrides: Partial<ResolvedBaseplateParams>): number =>
+    countOuterSlotKeys(
+      makeParams({
+        connectorNubs: true,
+        connectorStyle: 'dovetailKey',
+        connectorSlotsAllEdges: true,
+        ...overrides,
+      })
+    );
+
+  it.each([
+    ['a 6 by 6 plate', { width: 6, depth: 6 }, 10],
+    ['a 5 by 4 plate', { width: 5, depth: 4 }, 7],
+    ['a 6 by 6 plate with a margin on the left', { width: 6, depth: 6, paddingLeft: 10 }, 8],
+    ['a 1 by 1 plate', { width: 1, depth: 1 }, 0],
+    ['a 5 by 4 plate with clips', { width: 5, depth: 4, connectorStyle: 'snapClip' }, 7],
+  ] as const)('is half of the slots of %s, rounded up', (_name, overrides, keys) => {
+    expect(count(overrides)).toBe(keys);
+  });
+
+  it('is 0 when the plate cuts no outer slot', () => {
+    expect(count({ connectorSlotsAllEdges: false })).toBe(0);
+    expect(count({ connectorNubs: false })).toBe(0);
+    expect(count({ connectorStyle: 'puzzle' })).toBe(0);
+    const outline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 252, y: 0 },
+        { x: 0, y: 168 },
+      ],
+    };
+    expect(count({ outline })).toBe(0);
+  });
+
+  it('is 0 for clips on a plate that is too thin, which still takes keys', () => {
+    expect(count({ connectorStyle: 'snapClip', lowProfileBase: true })).toBe(0);
+    expect(count({ lowProfileBase: true })).toBe(8);
+  });
+
+  it('leaves out the side where a key joins a detached margin', () => {
+    const detached = { width: 6, depth: 6, paddingLeft: 10, detachMargins: true };
+    expect(count(detached)).toBe(10);
+    expect(count({ ...detached, detachMarginConnector: true })).toBe(8);
   });
 });
 

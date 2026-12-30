@@ -15,14 +15,23 @@ import type { BaseplateTiling } from '../types/tiling';
 
 const h = vi.hoisted(() => ({
   exportBaseplate: vi.fn(),
+  exportConnectorKey: vi.fn(),
   deliverExport: vi.fn(),
+  trackToolConverted: vi.fn(),
   engineReady: true,
 }));
 
+vi.mock('@/shared/analytics/posthog', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  trackToolConverted: h.trackToolConverted,
+}));
 vi.mock('@/shared/exportDestination/deliverExport', () => ({ deliverExport: h.deliverExport }));
 vi.mock('@/shared/generation/bridge', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
-  getActiveBridge: () => ({ exportBaseplate: h.exportBaseplate }),
+  getActiveBridge: () => ({
+    exportBaseplate: h.exportBaseplate,
+    exportConnectorKey: h.exportConnectorKey,
+  }),
   workerPoolManager: { get: () => null },
   bridgeManager: {
     get engineReady() {
@@ -115,6 +124,42 @@ describe('useBaseplateExport', () => {
 
     expect(h.exportBaseplate).toHaveBeenCalledTimes(2);
     expect(h.deliverExport).toHaveBeenCalledOnce();
+  });
+
+  it('does not report a plate with its keys as a split', async () => {
+    const data = buildSTLBufferFromIndexed(
+      new Float32Array([0, 0, 0, 10, 0, 0, 0, 10, 0]),
+      new Float32Array(9),
+      new Uint32Array([0, 1, 2])
+    );
+    h.exportBaseplate.mockResolvedValue({ data });
+    h.exportConnectorKey.mockResolvedValue({ data });
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        drawer: { ...layout.drawer, width: gridUnits(5), depth: gridUnits(4) },
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          connectorNubs: true,
+          connectorStyle: 'dovetailKey',
+          connectorSlotsAllEdges: true,
+        },
+      },
+    });
+    const report = async (isSplit: boolean, splitEnabled: boolean): Promise<unknown> => {
+      useBaseplatePageStore.getState().setTiling({ ...tiling([]), isSplit });
+      const { result } = renderHook(() => useBaseplateExport());
+      await act(async () => {
+        expect(await result.current.downloadBaseplate('stl', { splitEnabled })).toBe(true);
+      });
+      return h.trackToolConverted.mock.lastCall;
+    };
+
+    const whole = ['baseplate', { format: 'stl', split: false, piece_count: 2 }];
+    expect(await report(false, true)).toEqual(whole);
+    expect(await report(true, false)).toEqual(whole);
+    expect(await report(true, true)).toMatchObject(['baseplate', { split: true }]);
   });
 
   describe('a split plate as 3MF', () => {

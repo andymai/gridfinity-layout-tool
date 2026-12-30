@@ -13,7 +13,7 @@ import { layoutGenerationInput } from '../../utils/layoutGenerationInput';
 import { computeBaseplateTiling } from '../../utils/splitPlanner';
 import { useViewStore } from '@/core/store/view';
 import { gridUnits, mm } from '@/core/types';
-import type { DrawerOutline } from '@/core/types';
+import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
 import type { BaseplateExportBlock } from '@/features/baseplate/hooks/useBaseplateExport';
 
 const SPLIT_TILING: BaseplateTiling = {
@@ -79,6 +79,7 @@ const mocks = vi.hoisted(() => ({
   syncWithLayout: undefined as boolean | undefined,
   detachMargins: false,
   stackPrint: false,
+  connectors: {} as Partial<StoredBaseplateParams>,
   supportDue: false,
   bed: { size: 256, depth: undefined } as { size: number; depth?: number },
   setPrintBedSize: vi.fn(),
@@ -109,6 +110,7 @@ vi.mock('@/core/store/layout', () => {
           syncWithLayout: mocks.syncWithLayout,
           detachMargins: mocks.detachMargins,
           stackPrint: { enabled: mocks.stackPrint, gapMm: 0.2, copies: 1 },
+          ...mocks.connectors,
         },
       },
     };
@@ -729,6 +731,7 @@ describe('BaseplatePage one project for a split plate', () => {
   function reset(): void {
     mocks.stackPrint = false;
     mocks.detachMargins = false;
+    mocks.connectors = {};
     mocks.bins = [{}];
     mocks.downloadBaseplate.mockClear();
     const { exportFileNameConfig } = useBaseplatePageStore.getInitialState();
@@ -780,6 +783,25 @@ describe('BaseplatePage one project for a split plate', () => {
     render(<BaseplatePage />);
     expect(files()).not.toBeInTheDocument();
     expect(await download()).toEqual(['3mf', { splitEnabled: false, oneProject: false }]);
+  });
+
+  it('names a ZIP for a plate in one piece that ships keys or clips for its outer slots', () => {
+    useBaseplatePageStore.setState({ tiling: { ...SPLIT_TILING, isSplit: false } });
+    mocks.connectors = { connectorNubs: true, connectorStyle: 'snapClip' };
+    const bare = render(<BaseplatePage />);
+    expect(screen.getByText('.stl')).toBeInTheDocument();
+    bare.unmount();
+
+    mocks.connectors = { ...mocks.connectors, connectorSlotsAllEdges: true };
+    const clips = render(<BaseplatePage />);
+    expect(screen.getByText('.zip')).toBeInTheDocument();
+    clips.unmount();
+
+    mocks.stackPrint = true;
+    render(<BaseplatePage />);
+    expect(screen.getByText('.stl')).toBeInTheDocument();
+    pick('STEP');
+    expect(screen.getByText('.zip')).toBeInTheDocument();
   });
 
   it('puts the stacks of a split plate in the project, and its margin strips alone too', async () => {

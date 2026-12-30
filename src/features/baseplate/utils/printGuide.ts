@@ -95,22 +95,27 @@ export function generateStackPrintNote(
 ): string {
   const sections = [
     generateStackingSection(stack),
-    ...(keyNote ? [generateConnectorKeySection(keyNote.key, keyNote.params)] : []),
+    ...(keyNote ? [generateConnectorKeySection(keyNote.key, keyNote.params, keyNote.outer)] : []),
     ...(margins && margins.length > 0 ? [generateMarginSection(margins, copies)] : []),
     generateFooter(),
   ];
   return sections.join('\n\n');
 }
 
-/**
- * A seated connector part shipped with a single-body (unsplit) export, which has
- * no piece table to hang the key section off. Reached when a detached margin's
- * body↔rail seam is keyed — the seam grooves need their key even though
- * the plate itself was never split.
- */
+export interface OuterSlotNote {
+  readonly keysPerPlate: number;
+  readonly plates: number;
+  readonly edges: readonly string[];
+}
+
 export interface ConnectorKeyNote {
   readonly key: { readonly fileName: string; readonly count: number };
   readonly params: ResolvedBaseplateParams;
+  readonly outer?: OuterSlotNote;
+}
+
+export function generateKeyGuide({ key, params, outer }: ConnectorKeyNote): string {
+  return [generateConnectorKeySection(key, params, outer), generateFooter()].join('\n\n');
 }
 
 /**
@@ -142,7 +147,7 @@ export function generateMarginGuide(
   const sets = Math.max(1, Math.floor(copies));
   const key = keyNote && { ...keyNote.key, count: keyNote.key.count * sets };
   return [
-    ...(key ? [generateConnectorKeySection(key, keyNote.params)] : []),
+    ...(key ? [generateConnectorKeySection(key, keyNote.params, keyNote.outer)] : []),
     generateMarginSection(margins, copies),
     generateFooter(),
   ].join('\n\n');
@@ -250,9 +255,30 @@ function buildEasierSeparation(gap: number): string[] {
   return lines;
 }
 
+function outerSlotLines(part: string, totalCount: number, outer: OuterSlotNote): string[] {
+  const { keysPerPlate, plates, edges } = outer;
+  const count = keysPerPlate * plates;
+  const subject =
+    count === totalCount
+      ? `Each ${part} joins`
+      : `${count} of them ${count === 1 ? 'joins' : 'join'}`;
+  const share =
+    plates > 1
+      ? `This export has ${plates} plates, and ${keysPerPlate} is one plate's share:`
+      : `That number is this plate's share:`;
+  return [
+    '',
+    `    ${subject} this plate to another plate.`,
+    `    ${share}`,
+    `    one ${part} fills two slots, so the plate next to it brings the rest.`,
+    `    Edges with slots: ${edges.join(', ')}.`,
+  ];
+}
+
 function generateConnectorKeySection(
   key: { fileName: string; count: number },
-  params: ResolvedBaseplateParams
+  params: ResolvedBaseplateParams,
+  outer?: OuterSlotNote
 ): string {
   const copyText = key.count === 1 ? 'Print 1 copy' : `Print ${key.count} copies`;
   const offset = params.connectorFitOffset ?? 0;
@@ -289,6 +315,7 @@ function generateConnectorKeySection(
     `  ${partName} (${key.fileName})`,
     `    ${copyText}`,
     seatLine,
+    ...(outer ? outerSlotLines(isSnapClip ? 'clip' : 'key', key.count, outer) : []),
     '',
     fitNote,
     ...tips,
