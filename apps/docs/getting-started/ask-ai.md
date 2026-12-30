@@ -81,7 +81,7 @@ The <Ui k="askAi.effort.label" /> button below the question field sets how much 
 
 When you pick <Ui k="askAi.effort.quick" /> or <Ui k="askAi.effort.standard" />, new chats in this browser start on it too. Until you pick one, a question with a photo or from the cutout editor uses <Ui k="askAi.effort.standard" />.
 
-If an answer on <Ui k="askAi.effort.quick" /> isn't good enough, click <Ui k="askAi.effort.more" /> under it. Ask AI then answers the question again on <Ui k="askAi.effort.standard" />. It also does this by itself when the app can't use a change from <Ui k="askAi.effort.quick" />. This uses no credits, and the chat stays on <Ui k="askAi.effort.standard" />.
+If an answer on <Ui k="askAi.effort.quick" /> isn't good enough, click <Ui k="askAi.effort.more" /> under it. Ask AI then answers the question again on <Ui k="askAi.effort.standard" />. It also does this by itself when the app can't use a change from <Ui k="askAi.effort.quick" />. Both are free up to a daily limit, and the chat stays on <Ui k="askAi.effort.standard" />.
 
 ## Buy credits
 
