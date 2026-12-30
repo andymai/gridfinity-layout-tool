@@ -54,7 +54,8 @@ export type Traced =
 
 export async function tracePhoto(accounts: readonly Account[], photo: SentPhoto): Promise<Traced> {
   const inputTokens = traceInputTokens(photo);
-  let charged = false;
+  // A property, because a `let` that a closure sets reads as never set where it is checked.
+  const broke = { charged: false };
   const run = async (
     account: Account
   ): Promise<{ message: Anthropic.Message; call: TraceCall }> => {
@@ -87,7 +88,7 @@ export async function tracePhoto(accounts: readonly Account[], photo: SentPhoto)
       // A call that ended with no answer from the API may still be billed.
       if (!refusedBeforeStart(caught, false)) {
         await account.budget.charge(traceCeilingUsd(inputTokens));
-        charged = true;
+        broke.charged = true;
       }
       throw caught;
     }
@@ -119,6 +120,6 @@ export async function tracePhoto(accounts: readonly Account[], photo: SentPhoto)
     return { ok: false, reason: 'failed', call };
   } catch (caught) {
     logger.error('Photo trace failed', { error: failureDetail(caught) });
-    return { ok: false, reason: 'failed', ...(charged ? { charged } : {}) };
+    return { ok: false, reason: 'failed', ...(broke.charged ? { charged: true } : {}) };
   }
 }
