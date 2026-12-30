@@ -8,7 +8,10 @@ import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { workerPoolManager } from '@/shared/generation/bridge';
 import { TooManyColorsError } from '@/shared/generation/export';
 import type { BatchExportSettings } from './exportBatchJob';
-import { DesignTooManyColorsError, runBatchExport } from './runBatchExport';
+import {
+  DesignTooManyColorsError,
+  runBatchExport,
+} from '@/features/bin-designer/batchExport/runBatchExport';
 import type { BatchExportRequest, BatchExportResult, BatchProgress } from './runBatchExport';
 
 export type BatchRequest = Pick<BatchExportRequest, 'jobs' | 'baseName'> &
