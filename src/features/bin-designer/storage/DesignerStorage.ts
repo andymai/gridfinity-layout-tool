@@ -677,24 +677,16 @@ export function updateDesignTags(
   return updateInSaveOrder(id, (current) => ({ ...current, tags }));
 }
 
-/**
- * Update an existing design's bin parameters, thumbnail, and/or export config.
- *
- * If `thumbnail` is `undefined` the design's thumbnail is left unchanged; if `null` the thumbnail is cleared.
- * If `exportFileNameConfig` is `undefined` it is left unchanged.
- *
- * @param thumbnail - The new thumbnail data, `null` to remove it, or `undefined` to keep the current thumbnail
- * @param exportFileNameConfig - The new export config, or `undefined` to keep the current config
- * @returns A `Result` with the updated `SavedDesign` on success, or a `StorageError` on failure
- */
 export async function updateDesignParams(
   id: DesignId,
   params: BinParams,
   thumbnail?: string | null,
-  exportFileNameConfig?: ExportFileNameConfig
-): Promise<Result<SavedDesign & Renamed, StorageError>> {
-  const written = await writeDesignParams(id, params, thumbnail, exportFileNameConfig);
+  exportFileNameConfig?: ExportFileNameConfig,
+  expected?: Pick<SavedDesign, 'params' | 'overrides'>
+): Promise<Result<SavedDesign & Renamed & Pick<WrittenParams, 'isOvertaken'>, StorageError>> {
+  const written = await writeDesignParams(id, params, thumbnail, exportFileNameConfig, expected);
   if (isErr(written)) return written;
+  if (written.value.isOvertaken) return ok({ ...written.value.saved, isOvertaken: true });
   // The caller announces the parent it saved; a variant's linked bins and palette entry wait on this.
   for (const variant of written.value.variants) announceSavedDesign(variant);
   const { saved, renamedFrom } = written.value;

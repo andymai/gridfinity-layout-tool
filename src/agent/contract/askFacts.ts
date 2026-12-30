@@ -67,6 +67,8 @@ export const askFactsSchema = z
     // An id that a newer app added drops only itself.
     from: z.enum(ASK_FROM).optional().catch(undefined),
     starter: z.enum(STARTER_IDS).optional().catch(undefined),
+    /** The level that the app gave the chat at its start. `picked`: the reader chose one, so the chat is in no comparison. */
+    start: z.enum(['quick', 'standard', 'picked']).optional().catch(undefined),
   })
   .strict();
 
