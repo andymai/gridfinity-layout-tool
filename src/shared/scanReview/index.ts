@@ -1,6 +1,7 @@
 export {
   cardOptions,
   MAX_AUTO_REFINE,
+  SlowTraceError,
   traceAll,
   traceTap,
   bounds,

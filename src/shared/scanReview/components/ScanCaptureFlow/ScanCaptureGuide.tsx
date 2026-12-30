@@ -398,20 +398,32 @@ export function ProcessingScreen({
     return () => clearTimeout(timer);
   }, []);
   return (
-    <div role="status" className="flex flex-col items-center gap-4 py-8">
+    <div role="status" className="flex flex-col items-center gap-5 py-6">
       {!broken && (
-        <img
-          src={photoUrl}
-          alt=""
-          className="max-h-64 max-w-full rounded-lg opacity-60"
-          onError={() => setBroken(true)}
-        />
+        <div className="relative overflow-hidden rounded-xl border border-stroke-subtle shadow-lg">
+          <img
+            src={photoUrl}
+            alt=""
+            className="block max-h-72 max-w-full"
+            onError={() => setBroken(true)}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-accent/25 to-transparent motion-safe:animate-trace-wait motion-reduce:hidden"
+          />
+        </div>
       )}
-      <div className="flex items-center gap-2 text-content-secondary">
-        <Spinner size="sm" />
-        <p className="text-sm">{t(stage === 'reading' ? 'scan.reading' : 'scan.processing')}</p>
+      <div className="flex flex-col items-center gap-1.5">
+        <div className="flex items-center gap-2.5 text-content-primary">
+          <Spinner size="sm" />
+          <p className="text-base font-medium">
+            {t(stage === 'reading' ? 'scan.reading' : 'scan.processing')}
+          </p>
+        </div>
+        {slow && (
+          <p className="text-center text-sm text-content-secondary">{t('scan.processingSlow')}</p>
+        )}
       </div>
-      {slow && <p className="text-center text-xs text-content-tertiary">{t('scan.processingSlow')}</p>}
     </div>
   );
 }

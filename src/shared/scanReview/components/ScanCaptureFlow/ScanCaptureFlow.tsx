@@ -18,7 +18,7 @@ import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
 import { captureException } from '@/shared/analytics/posthog';
-import { SLOW, within } from '@/shared/utils/within';
+import { painted } from '@/shared/utils/painted';
 import {
   withReference,
   decodeImageToCanvas,
@@ -37,6 +37,7 @@ import {
   usePointedTool,
   shownPaperChoice,
   svgFromShapes,
+  SlowTraceError,
   traceAll,
   traceTap,
   visibleShapes,
@@ -91,8 +92,8 @@ interface ScanCaptureFlowProps {
   readonly sentTo?: SentTo;
 }
 
-// The tracer's own model loads on the first trace, and a stalled download must not hold the page.
-const TRACE_LIMIT_MS = 60_000;
+// The tracer's model downloads on a phone's first scan, and a stalled download must not hold the page.
+const MODEL_LIMIT_MS = 60_000;
 
 export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
   const { onUse, layout, onStep, onAskedAi, sentTo = 'computer' } = props;
@@ -154,7 +155,7 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
       }
       setStatus({ kind: 'processing', photoUrl: preview, stage: 'finding' });
       // The trace starts with work that holds the page, so the new line must paint first.
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await painted();
       try {
         const image = imageDataFromCanvas(canvas);
         // A HEIC photo this browser cannot show goes on as the JPEG it was decoded from.
@@ -162,11 +163,7 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
         setPaper(null);
         setSheet(null);
         const options = cardOptions(cardSize);
-        const traced = await within(traceAll(canvas, image, options), TRACE_LIMIT_MS);
-        if (traced === SLOW) {
-          setStatus({ kind: 'error', messageKey: 'scan.error.slow' });
-          return;
-        }
+        const traced = await traceAll(canvas, image, options, undefined, MODEL_LIMIT_MS);
         const input = { canvas, image, foundByItself: true, options };
         if (!isOk(traced)) {
           // The server can still look, or be offered, or say why it does not.
@@ -183,6 +180,10 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
         setStatus(reviewOf(photo, scene, traced.value.canRefine));
         startSharpen({ ...input, hints: scene.shapes, reference: scene.reference });
       } catch (error) {
+        if (error instanceof SlowTraceError) {
+          setStatus({ kind: 'error', messageKey: 'scan.error.slow' });
+          return;
+        }
         captureException(error instanceof Error ? error : new Error(String(error)), {
           source: 'scan-capture-trace',
         });
@@ -334,7 +335,7 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
     status.kind === 'sent' || status.kind === 'finished'
       ? 'done'
       : // The photo is taken once the app reads it, so the first step shows as done.
-        status.kind === 'review' || status.kind === 'processing'
+        status.kind === 'review' || status.kind === 'processing' || status.kind === 'serverOnly'
         ? 'review'
         : 'capture';
 
