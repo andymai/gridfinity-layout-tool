@@ -57,6 +57,10 @@ describe('the layout export', () => {
       });
       expect(card?.settled).toBeUndefined();
       expect(card?.data).toMatchObject({ export: { kind: 'layout', bins: 1 } });
+      if (!card) throw new Error('no card');
+      await expect(
+        adapter.applyChange?.(card, createCqrsMutations(commandBus))
+      ).resolves.toMatchObject({ outcome: 'opened', button: 'bottom' });
     } finally {
       Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     }

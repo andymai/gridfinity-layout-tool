@@ -839,6 +839,27 @@ describe('open_export, the export window of the open design', () => {
     );
   });
 
+  it('says where the reader finds the window without Ask AI', () => {
+    const tool = APP_CLIENT_TOOLS.get('open_export');
+    if (!tool) throw new Error('no open_export');
+    const text = (kind: string, button?: string): string => {
+      const data = { outcome: 'opened', kind, name: 'Spice', format: 'stl', split: null, button };
+      return (
+        clientRun(tool, { kind }, { callId: 'c', status: 'shared', data })?.content ?? 'refused'
+      );
+    };
+    expect(text('design', 'header')).toMatch(
+      /the Export button in the header of the bin designer\.$/
+    );
+    expect(text('baseplate', 'bottom')).toMatch(
+      /the Export button at the bottom of the screen in the baseplate page\.$/
+    );
+    expect(text('designs', 'header')).toMatch(/in the Saved designs list of the bin designer\.$/);
+    expect(text('design', 'left')).toBe('refused');
+    // A chat from before the field keeps the bytes that its signed turns were built from.
+    expect(text('layout')).toMatch(/Do not say that the file downloaded\.$/);
+  });
+
   it('says what the layout ZIP holds and how the baseplate prints', () => {
     const tool = APP_CLIENT_TOOLS.get('open_export');
     if (!tool) throw new Error('no open_export');
