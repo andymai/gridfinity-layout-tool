@@ -25,6 +25,7 @@ Gridfinity Layout Tool is a free, open-source web application maintained by Andy
 - When you share a layout, it's stored on our servers with a shareable link
 - **Sign-in is optional.** If you sign in to sync across devices, we collect your name and email from Google or GitHub
 - **Product emails are optional.** If you sign in and turn them on, we send your email address and name to PostHog so it can send you tips and product news. They are off until you turn them on
+- **Support email is optional.** If you write to our support address, PostHog stores your email so that we can answer it
 - **Publishing is optional.** If you publish a bin design to the community showcase, the design and the public display name you choose become public under a CC BY 4.0 license
 - We don't sell your data or use it for advertising
 
@@ -102,6 +103,10 @@ Our server sends its warning and error logs to [PostHog Logs](https://posthog.co
 ### Ko-fi Payments
 
 When someone supports the project on [Ko-fi](https://ko-fi.com), our server sends PostHog the amount, the currency and whether it was a subscription payment. It sends no name, email address or message with it. The analytics setting doesn't affect this, because the payment notice comes from Ko-fi, not from your browser.
+
+### Support Email (Optional)
+
+When you write to support@gridfinitylayouttool.com, Cloudflare forwards your email to PostHog, where we read and answer it. PostHog stores your email address, your name, your message and its attachments. The analytics setting doesn't affect this, because you send the email yourself. When you ask Link about a payment for credits, Link can send your question to the same address.
 
 ### Layout Data
 
@@ -210,17 +215,18 @@ Signed-in users can report a published design, whether or not they have publishe
 - Precise location (a photo file that an AI assistant sends can hold it, but we don't use or keep it)
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
-- Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, or turn on product emails**
+- Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, turn on product emails, or write to support**
 
 ## Third-Party Services
 
 | Service    | Purpose                                                                 | Privacy Policy                                                                                                                                                         |
 | ---------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PostHog    | Analytics, server error logs & product emails                           | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
+| PostHog    | Analytics, server error logs, product emails & support email            | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
 | Anthropic  | Ask AI answers and Write it for me drafts                               | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
 | Stripe     | Payments for Ask AI credits (only if you buy them)                      | [stripe.com/privacy](https://stripe.com/privacy)                                                                                                                       |
 | Modal      | Tracing tool photos (only if you allow it or an AI assistant sends one) | [modal.com/legal/privacy-policy](https://modal.com/legal/privacy-policy)                                                                                               |
 | Vercel     | Hosting & storage                                                       | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
+| Cloudflare | Forwarding of support email                                             | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/)                                                                                              |
 | Liveblocks | Real-time collaboration                                                 | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
 | Google     | Sign-in for sync and publishing (only if you sign in)                   | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
 | GitHub     | Sign-in for sync and publishing (only if you sign in)                   | [docs.github.com/site-policy/privacy-policies/github-general-privacy-statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) |
@@ -252,6 +258,7 @@ You can:
 - **Ask AI credits:** We keep the balance until you delete your account. We keep the record of each payment, so that it counts only once. After you delete your account, the record no longer names it
 - **Tool photos:** We keep no copy. Outlines sent between devices are deleted 10 minutes after the scan opens, or 30 minutes for an AI assistant's scan
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
+- **Support emails:** Kept in PostHog until we delete them. To have yours deleted, write to support@gridfinitylayouttool.com
 - **Account session cookies:** 30 days from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted
 - **Synced layouts and designs:** Retained until you delete them, or until you delete your account
