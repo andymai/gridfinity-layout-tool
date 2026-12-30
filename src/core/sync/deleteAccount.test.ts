@@ -243,7 +243,7 @@ describe('runDeleteAccount', () => {
     };
 
     beforeEach(async () => {
-      const { clearAll } = await vi.importActual<typeof Outbox>('./outbox');
+      const { clearAll } = await vi.importActual<typeof Outbox>('@/core/sync/outbox');
       await clearAll();
       signIn(ANN);
       persistLastSignedInUserId('ann');
