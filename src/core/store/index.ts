@@ -19,6 +19,7 @@ export {
   noteReloadedCopy,
   noteRoomLayout,
   noteStoredCopy,
+  noteStoredCopyDeleted,
   pulledSince,
   readOpenLayout,
   saveOpenLayout,

@@ -36,7 +36,6 @@ const keptEntryTimes = new Map<string, Map<number, { kept: number; afterRead: nu
 // The copy of each layout that storage holds, as far as this tab knows: the
 // copy it opened, the newest copy it saved, or a copy another writer saved.
 const storedCopies = new Map<string, Layout>();
-// Layouts with a write under way, or one that failed: storage can hold either copy.
 const unsettled = new Set<string>();
 const ownNames = new Map<string, Set<string>>();
 let roomLayoutId: string | null = null;
@@ -186,6 +185,10 @@ export function savedLaterCopy(read: OpenLayoutRead): boolean {
   if ((newestSavedRead.get(read.id) ?? 0) > read.readAt) return true;
   const pull = newestPull.get(read.id);
   return pull !== undefined && read.readAt <= pull.afterRead && pull.modifiedAt > read.readTime;
+}
+
+export function noteStoredCopyDeleted(id: LayoutId): void {
+  unsettled.add(id);
 }
 
 export function noteOpenLayoutDeleted(entry: LayoutEntry | null): void {
