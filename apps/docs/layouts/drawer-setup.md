@@ -215,9 +215,9 @@ The Layout Tool lets you place a bin when its height units fit under <Ui k="side
 
 ### The drawer height won't go any lower
 
-Make the tallest stack lower first, then lower <Ui k="sidebar.drawerHeight" />. The <Ui k="layers.tallestStack" /> bar in the <Ui k="common.layers" /> panel shows how tall that stack is.
+The smallest drawer height is 2 height units, which is 14 mm by default. If yours is above that, make the tallest stack lower first, then lower <Ui k="sidebar.drawerHeight" />. The <Ui k="layers.tallestStack" /> bar in the <Ui k="common.layers" /> panel shows how tall that stack is.
 
-The drawer height stops at the top of the tallest stack, so no bin can end up above the drawer. It never goes below 2 height units, which is 14 mm by default.
+The drawer height stops at the top of the tallest stack, so no bin can end up above the drawer.
 
 ### You can't extend a bin into the margin
 
