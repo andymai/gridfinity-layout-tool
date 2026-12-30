@@ -317,8 +317,13 @@ html[data-reduce-motion='true'] .tool-switcher-glow {
   animation: tool-switcher-glow 1.5s ease-out 1 !important;
 }
 
-html[data-reduce-motion='true'] .help-target-pulse {
-  animation: help-target-tint 1.6s ease-in-out 1 !important;
+html[data-reduce-motion='true'] .help-target-lit {
+  animation: none !important;
+  outline: 2px solid var(--color-accent) !important;
+  outline-offset: calc(var(--tint-bleed) - 2px) !important;
+  box-shadow:
+    0 0 0 var(--tint-bleed) var(--tint),
+    inset 0 0 0 100vmax var(--tint) !important;
 }
 
 html[data-reduce-motion='true'] .animate-cutout-draw-hint-click {

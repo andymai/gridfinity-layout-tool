@@ -1291,28 +1291,48 @@ input[type='range']:hover::-moz-range-thumb {
 }
 
 /* A shadow and not a background, so it also shows on a control that has a fill of
-   its own. `helpJumpDispatcher.ts` takes the class off after the same time. */
-@keyframes help-target-tint {
+   its own, and an outline for the ring, which the content can't cover.
+   `helpJumpDispatcher.ts` takes the class off after the same time. */
+@keyframes help-target-mark {
   from,
   to {
+    outline: 2px solid transparent;
+    outline-offset: calc(var(--tint-bleed) - 2px);
     box-shadow:
       0 0 0 var(--tint-bleed) transparent,
       inset 0 0 0 100vmax transparent;
   }
-  15%,
-  50% {
+  8%,
+  80% {
+    outline: 2px solid var(--color-accent);
+    outline-offset: calc(var(--tint-bleed) - 2px);
     box-shadow:
       0 0 0 var(--tint-bleed) var(--tint),
       inset 0 0 0 100vmax var(--tint);
   }
 }
 
+/* `--tint-room` is what `helpJumpDispatcher.ts` measures up to the nearest edge
+   that clips. */
 .help-target-pulse {
   --tint: color-mix(in srgb, var(--color-content) 8%, transparent);
-  --tint-bleed: 8px;
-  animation: help-target-tint 1.6s ease-in-out;
+  --tint-bleed: min(8px, var(--tint-room, 8px));
   border-radius: var(--radius-md);
   scroll-margin-top: calc(var(--stuck-heading, 0px) + var(--tint-bleed));
+  scroll-margin-bottom: calc(var(--stuck-below, 0px) + var(--tint-bleed));
+}
+
+.help-target-lit {
+  animation: help-target-mark 2.5s ease-in-out;
+}
+
+/* Over a neighbor that has a fill. In a layer, so a control that is sticky or
+   absolute keeps its own position. */
+@layer base {
+  .help-target-lit {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 /* A section runs from edge to edge and has its own padding. */
@@ -1429,8 +1449,13 @@ input[type='range']:hover::-moz-range-thumb {
     animation: none !important;
   }
 
-  .help-target-pulse {
-    animation: help-target-tint 1.6s ease-in-out 1 !important;
+  .help-target-lit {
+    animation: none !important;
+    outline: 2px solid var(--color-accent) !important;
+    outline-offset: calc(var(--tint-bleed) - 2px) !important;
+    box-shadow:
+      0 0 0 var(--tint-bleed) var(--tint),
+      inset 0 0 0 100vmax var(--tint) !important;
   }
 }
 

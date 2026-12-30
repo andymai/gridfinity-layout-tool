@@ -268,6 +268,158 @@ describe('helpJumpDispatcher', () => {
     });
   });
 
+  describe('the mark on the control', () => {
+    const LIT = 'help-target-lit';
+    const target = { surface: 'panel', controlId: 'row' } as const;
+    const box = { top: 100, height: 40 };
+    let shown: boolean;
+
+    const addRow = (inner = '<button id="control"></button>'): HTMLElement => {
+      const row = document.createElement('div');
+      row.setAttribute(HELP_TARGET_ATTR, 'row');
+      row.innerHTML = inner;
+      row.getBoundingClientRect = () => new DOMRect(20, box.top, 260, box.height);
+      row.checkVisibility = () => shown;
+      document.body.append(row);
+      return row;
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      shown = true;
+      box.top = 100;
+    });
+
+    it('shows for 2.5 seconds', async () => {
+      const row = addRow();
+      await jumpToHelpTarget(target);
+      expect(row).not.toHaveClass(LIT);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(row).toHaveClass(LIT);
+      await vi.advanceTimersByTimeAsync(2300);
+      expect(row).toHaveClass(LIT);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(row).not.toHaveClass(LIT);
+      expect(row).not.toHaveClass('help-target-pulse');
+    });
+
+    it('starts its time once the page shows the control, and takes the focus then', async () => {
+      shown = false;
+      const row = addRow();
+      await jumpToHelpTarget(target);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(row).not.toHaveClass(LIT);
+      expect(row.scrollIntoView).not.toHaveBeenCalled();
+
+      box.top = 2000;
+      shown = true;
+      await vi.advanceTimersByTimeAsync(50);
+      expect(row.scrollIntoView).toHaveBeenCalledOnce();
+      expect(document.activeElement?.id).toBe('control');
+      box.top = 100;
+      await vi.advanceTimersByTimeAsync(2400);
+      expect(row).toHaveClass(LIT);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(row).not.toHaveClass(LIT);
+    });
+
+    it('waits for the scroll to end', async () => {
+      box.top = 2000;
+      const row = addRow();
+      await jumpToHelpTarget(target);
+      for (; box.top > 100; box.top -= 100) await vi.advanceTimersByTimeAsync(20);
+      expect(row).not.toHaveClass(LIT);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(row).toHaveClass(LIT);
+    });
+
+    it('still shows on a control that the scroll cannot bring to its place', async () => {
+      box.top = window.innerHeight - 10;
+      const row = addRow();
+      await jumpToHelpTarget(target);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(row).toHaveClass(LIT);
+    });
+
+    it('starts again on a second jump, for the whole time', async () => {
+      const row = addRow();
+      await jumpToHelpTarget(target);
+      await vi.advanceTimersByTimeAsync(2000);
+      await jumpToHelpTarget(target);
+      await vi.advanceTimersByTimeAsync(2400);
+      expect(row).toHaveClass(LIT);
+    });
+
+    it('goes to the control that a loading page puts in the place of the first', async () => {
+      shown = false;
+      const first = addRow();
+      await jumpToHelpTarget(target);
+      first.remove();
+      shown = true;
+      const second = addRow();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(second).toHaveClass(LIT);
+      expect(second).toContainElement(document.activeElement as HTMLElement);
+    });
+
+    it('takes back the focus that the page dropped, but not from another control', async () => {
+      const row = addRow();
+      await jumpToHelpTarget(target);
+      (document.activeElement as HTMLElement).blur();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(document.activeElement?.id).toBe('control');
+
+      const other = document.createElement('input');
+      document.body.append(other);
+      await jumpToHelpTarget(target);
+      other.focus();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(row).toHaveClass(LIT);
+      expect(other).toHaveFocus();
+    });
+
+    it.each([
+      ['a disabled control', `<button disabled ${HELP_FOCUS_ATTR}></button>`],
+      ['no control', '<span></span>'],
+    ])('gives the focus to a row with %s, until it moves on', async (_, inner) => {
+      const row = addRow(inner);
+      await jumpToHelpTarget(target);
+      expect(row).toHaveFocus();
+      row.blur();
+      expect(row).not.toHaveAttribute('tabindex');
+    });
+
+    it('gives the focus to the row of a disabled control that is the target itself', async () => {
+      document.body.innerHTML = `<div id="around"><button disabled ${HELP_TARGET_ATTR}="row"></button></div>`;
+      await jumpToHelpTarget(target);
+      expect(document.activeElement?.id).toBe('around');
+    });
+
+    it('leaves the focus alone for a jump that does not take it', async () => {
+      addRow();
+      await jumpToHelpTarget(target, { focus: false });
+      await vi.advanceTimersByTimeAsync(100);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it.each([
+      ['an edge of the panel', 17, 0, '3px'],
+      ['the start of a fold', 0, 100, '0px'],
+    ])('keeps the ring inside %s', async (_, left, top, room) => {
+      const panel = document.createElement('div');
+      panel.style.overflow = 'hidden';
+      panel.getBoundingClientRect = () => new DOMRect(left, top, 400, 600);
+      Object.defineProperty(panel, 'clientWidth', { value: 400 });
+      Object.defineProperty(panel, 'scrollHeight', { value: 600 });
+      const row = addRow();
+      panel.append(row);
+      document.body.append(panel);
+      await jumpToHelpTarget(target);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(row.style.getPropertyValue('--tint-room')).toBe(room);
+    });
+  });
+
   it('returns false when the target never appears within timeout', async () => {
     vi.useFakeTimers();
     const promise = jumpToHelpTarget({ surface: 'never', controlId: 'missing' });
