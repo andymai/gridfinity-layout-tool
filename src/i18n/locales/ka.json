@@ -5634,6 +5634,8 @@
   "drawerDims.heightLabel": "გაზომილი სიმაღლე",
   "drawerDims.clear": "გაზომვის გასუფთავება",
   "drawerDims.fit": "ბადე {width} × {depth} {unit} · თავისუფალია {freeWidth} × {freeDepth} {unit}",
+  "drawerDims.plateFills": "საბაზისო ფირფიტა ავსებს {width} × {depth} {unit} სივრცეს.",
+  "drawerDims.plateWillFill": "დანარჩენს საბაზისო ფირფიტა ავსებს.",
   "drawerDims.gridSize": "ბადე {width} × {depth} {unit}",
   "drawerDims.addMeasured": "უჯრის გაზომილი ზომის დამატება",
   "drawerDims.overflow": "ბადე თქვენს გაზომილ უჯრას {width} × {depth} {unit}-ით აღემატება",

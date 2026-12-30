@@ -3784,6 +3784,8 @@
   "drawerDims.depthLabel": "测量深度",
   "drawerDims.editAria": "编辑测量的抽屉尺寸",
   "drawerDims.fit": "网格 {width} × {depth} {unit} · 空余 {freeWidth} × {freeDepth} {unit}",
+  "drawerDims.plateFills": "底板会填满 {width} × {depth} {unit} 的空隙。",
+  "drawerDims.plateWillFill": "其余空间由底板填满。",
   "drawerDims.gridSize": "网格 {width} × {depth} {unit}",
   "drawerDims.addMeasured": "添加测量的抽屉尺寸",
   "drawerDims.heightLabel": "测量高度",

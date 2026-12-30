@@ -1,14 +1,14 @@
 import { useCallback } from 'react';
-import { batch } from '@/core/cqrs';
 import { useLayoutStore } from '@/core/store';
 import { useMutations } from '@/shared/contexts';
+import { useDrawerChange } from './useDrawerChange';
 
 /**
  * Writer behind every `GridUnitInput`. `y === undefined` means a square grid
  * and clears the stored Y pitch.
  *
  * The guard keeps a no-op commit — re-blurring an untouched input — from
- * spending an undo entry, and the batch makes an unlinked X+Y edit one step.
+ * spending an undo entry, and `changeDrawer` makes an unlinked X+Y edit one step.
  *
  * The two writes are ORDERED, because each axis's clamp reads the other's
  * stored value and the two directions want opposite orders. A square grid's X
@@ -20,6 +20,7 @@ import { useMutations } from '@/shared/contexts';
  */
 export function useGridUnitChange(): (x: number, y?: number) => void {
   const { setGridUnitMm, setGridUnitMmY } = useMutations();
+  const { changeDrawer } = useDrawerChange();
   return useCallback(
     (x: number, y?: number) => {
       const current = useLayoutStore.getState().layout;
@@ -32,7 +33,7 @@ export function useGridUnitChange(): (x: number, y?: number) => void {
       const writeY = (): void => {
         if (yChanged) setGridUnitMmY(y ?? null);
       };
-      batch(() => {
+      changeDrawer(() => {
         if (y === undefined) {
           writeX();
           writeY();
@@ -42,6 +43,6 @@ export function useGridUnitChange(): (x: number, y?: number) => void {
         }
       });
     },
-    [setGridUnitMm, setGridUnitMmY]
+    [setGridUnitMm, setGridUnitMmY, changeDrawer]
   );
 }

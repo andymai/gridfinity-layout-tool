@@ -3886,6 +3886,8 @@
   "drawerDims.depthLabel": "Profundidad medida",
   "drawerDims.editAria": "Editar las medidas del cajón",
   "drawerDims.fit": "Cuadrícula {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} libres",
+  "drawerDims.plateFills": "La base rellena el hueco de {width} × {depth} {unit}.",
+  "drawerDims.plateWillFill": "La base rellena el resto.",
   "drawerDims.gridSize": "Cuadrícula {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Añadir la medida de tu cajón",
   "drawerDims.heightLabel": "Altura medida",

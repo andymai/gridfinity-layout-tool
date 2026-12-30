@@ -3886,6 +3886,8 @@
   "drawerDims.depthLabel": "Profondeur mesurée",
   "drawerDims.editAria": "Modifier les dimensions mesurées du tiroir",
   "drawerDims.fit": "Grille {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} libres",
+  "drawerDims.plateFills": "La platine comble l'espace de {width} × {depth} {unit}.",
+  "drawerDims.plateWillFill": "La platine comble le reste.",
   "drawerDims.gridSize": "Grille {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Ajouter la taille mesurée du tiroir",
   "drawerDims.heightLabel": "Hauteur mesurée",

@@ -3886,6 +3886,8 @@
   "drawerDims.depthLabel": "Profondità misurata",
   "drawerDims.editAria": "Modifica le dimensioni misurate del cassetto",
   "drawerDims.fit": "Griglia {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} liberi",
+  "drawerDims.plateFills": "La baseplate riempie lo spazio di {width} × {depth} {unit}.",
+  "drawerDims.plateWillFill": "La baseplate riempie il resto.",
   "drawerDims.gridSize": "Griglia {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Aggiungi la misura del cassetto",
   "drawerDims.heightLabel": "Altezza misurata",

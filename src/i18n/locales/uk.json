@@ -4090,6 +4090,8 @@
   "drawerDims.depthLabel": "Виміряна глибина",
   "drawerDims.editAria": "Редагувати виміряні розміри шухляди",
   "drawerDims.fit": "Сітка {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} вільно",
+  "drawerDims.plateFills": "Базова плита заповнює проміжок {width} × {depth} {unit}.",
+  "drawerDims.plateWillFill": "Решту заповнить базова плита.",
   "drawerDims.gridSize": "Сітка {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Додати виміряний розмір шухляди",
   "drawerDims.heightLabel": "Виміряна висота",

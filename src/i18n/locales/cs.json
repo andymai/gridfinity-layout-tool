@@ -3988,6 +3988,8 @@
   "drawerDims.depthLabel": "Naměřená hloubka",
   "drawerDims.editAria": "Upravit naměřené rozměry zásuvky",
   "drawerDims.fit": "Mřížka {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} volných",
+  "drawerDims.plateFills": "Základní deska vyplňuje mezeru {width} × {depth} {unit}.",
+  "drawerDims.plateWillFill": "Zbytek vyplní základní deska.",
   "drawerDims.gridSize": "Mřížka {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Přidat naměřenou velikost zásuvky",
   "drawerDims.heightLabel": "Naměřená výška",

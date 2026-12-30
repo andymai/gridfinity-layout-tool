@@ -57,6 +57,7 @@ vi.mock('@/core/store', () => ({
       updateSetting: mockUpdateSetting,
     }),
   useLabsStore: () => false,
+  useToastStore: () => vi.fn(),
   useLayoutStore: (selector: (state: typeof mockLayoutState) => unknown) =>
     typeof selector === 'function' ? selector(mockLayoutState) : mockLayoutState,
 }));
