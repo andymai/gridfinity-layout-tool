@@ -94,6 +94,8 @@ export interface FailedDesign extends ManifestSkippedBins {
 interface LeftOut {
   readonly failedItems: number;
   readonly crashedDesigns: readonly FailedDesign[];
+  /** One for each file that failed, in the order that they failed. */
+  readonly errors: readonly unknown[];
 }
 
 export type LayoutExportResult =
@@ -202,6 +204,8 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   const companions = whole.filter((e) => e.companions.length > 0);
   let done = 0;
 
+  const errors: unknown[] = [];
+
   // A bin on which the engine crashed twice stays out of the archive. Any
   // other failure of a bin stops the export.
   const crashedFiles = new Set<LayoutExportable>();
@@ -214,6 +218,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     } catch (error) {
       if (!lostItsWorker(error)) throw error;
       crashedFiles.add(e);
+      errors.push(error);
       return null;
     } finally {
       done++;
@@ -353,6 +358,9 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       else binFiles.push({ path: m.path, data: stl });
     } else {
       failedItemPaths.add(m.path);
+      const damage = decoded?.error;
+      const why = damage && 'errors' in damage ? damage.errors.join(' ') : damage?.message;
+      errors.push(new Error(why ?? 'The stored mesh is missing'));
     }
     done++;
     binProgress(done);
@@ -368,6 +376,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     } catch (error) {
       itemCrashed ||= lostItsWorker(error);
       failedItemPaths.add(a.path);
+      errors.push(error);
     }
     done++;
     binProgress(done);
@@ -380,6 +389,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   const leftOut: LeftOut = {
     failedItems: failedItemPaths.size,
     crashedDesigns: failedDesigns(crashed),
+    errors,
   };
   const adjustedTotals = plan.manifestBins
     .filter((b) => failedPaths.has(b.path))
@@ -463,7 +473,8 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
           })),
         });
       }
-    } catch {
+    } catch (error) {
+      errors.push(error);
       labelFiles.length = 0;
       manifestLabels.length = 0;
     }
@@ -491,6 +502,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     // Keep the reason: an over-bed custom split is a fixable user mistake,
     // and the generic bins-only notice would not say which pieces or why.
     baseplateError = error;
+    errors.push(error);
     return null;
   });
 
@@ -559,7 +571,8 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
         projectPartCount = project.partCount;
         projectOversize = project.oversizeNames;
       }
-    } catch {
+    } catch (error) {
+      errors.push(error);
       // Keep the individual parts. A project file that failed to build is
       // a worse outcome than a ZIP of models the user arranges by hand,
       // but an archive with no geometry at all is worse than both.

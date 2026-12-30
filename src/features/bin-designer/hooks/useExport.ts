@@ -37,6 +37,7 @@ import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { getErrorCauses, getErrorCode } from '@/shared/utils/errors';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { hasMeshFault } from '@/shared/generation/meshFault';
+import { captureExportFailure } from '@/shared/generation/captureExportFailure';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import type { ExportFileNameConfig, ExportFileFormat } from '@/features/bin-designer/types';
@@ -496,7 +497,17 @@ export function useExport(): UseExportReturn {
             warnOfFault(downloadAgain);
             return false;
           }
-          if (outcome.kind === 'nothing') throw new Error('Every line of the label list failed');
+          const { errors } = outcome;
+          if (outcome.kind === 'nothing') {
+            throw new Error('Every line of the label list failed', { cause: errors[0] });
+          }
+          if (errors.length > 0) {
+            captureExportFailure(errors[0], {
+              source: 'label_list_export',
+              export_format: format,
+              failed_count: errors.length,
+            });
+          }
           void deliverExport(outcome.zip, outcome.fileName);
           trackBinExportSucceeded(
             buildExportTelemetry(
