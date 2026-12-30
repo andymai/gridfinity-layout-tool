@@ -11,6 +11,7 @@ import { STAGING_ID } from '@/core/constants';
 import { liveTextInDisabledTone } from '@/test/textTone';
 import { trackEvent } from '@/shared/analytics/posthog';
 import type { UseBinInspectorReturn } from '@/features/bin-inspector';
+import type * as PrintListParts from '@/features/print-export/components';
 import type { UsePrintListReturn } from '@/features/print-export/hooks/usePrintList';
 
 // Mock inspector components
@@ -50,7 +51,8 @@ vi.mock('@/shell/Print/SplitPreview', () => ({
 }));
 
 // Mock Print components from print-export feature
-vi.mock('@/features/print-export/components', () => ({
+vi.mock('@/features/print-export/components', async (orig) => ({
+  ...(await orig<typeof PrintListParts>()),
   PrintListSummary: ({ totalBins, totalPieces }: { totalBins: number; totalPieces: number }) => (
     <div data-testid="print-list-summary">
       Summary: {totalBins} bins, {totalPieces} pieces
