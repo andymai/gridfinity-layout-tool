@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, renderHook, screen } from '@testing-library/react';
 import type { BrowserCall, Exchange, PreparedCall } from '@/agent/client/session';
+import { CHANGE_TOOL_NAMES } from '@/agent/contract/toolNames';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { isAppearancePreviewShown, setAppearancePreview } from '@/shared/hooks/appearancePreview';
@@ -19,6 +20,7 @@ import type { AskAiMode } from './askAiMode';
 import type { BaseplateCallData } from './baseplateCalls';
 import type { BinDesignsCallData } from './binDesignCalls';
 import type { ChangeCallData } from './browserCalls';
+import { CARD_KINDS, cardKindOf, passedKindOf } from './cardKinds';
 import type { CopySettingsCallData } from './copySettingsCalls';
 import type { DeleteCallData } from './deleteCalls';
 import type { DesignCallData } from './designCalls';
@@ -156,7 +158,7 @@ const ROWS: readonly Row[] = [
   ['a rename', 'rename_item', rename, TOOLS, [], 'Not applied'],
   ['a new item', 'manage_item', newLayout, TOOLS, [], 'Not applied'],
   ['a delete', 'manage_item', deletion, TOOLS, [], 'Not applied'],
-  ['new designs', 'create_bin_designs', newDesigns, TOOLS, ['layout'], 'Not applied'],
+  ['new designs', 'create_bin_designs', newDesigns, TOOLS, [], 'Not applied'],
   ['a report', 'send_report', report, TOOLS, [], 'Not sent'],
   ['a design export', 'open_export', exportOf('design'), ['designer'], [], 'Not opened'],
   ['a layout export', 'open_export', exportOf('layout'), ['layout'], [], 'Not opened'],
@@ -244,6 +246,21 @@ describe('the card of each kind of change', () => {
     expect(passedLabelOf(asked, data)).toBe(declined);
     expect(passedLabelOf(asked, null)).toBe(declined);
   });
+
+  it('has a row above for every kind and every change tool', () => {
+    const kinds = ROWS.map(([, , data]) => cardKindOf({ data }));
+    expect(new Set(kinds)).toEqual(new Set(Object.keys(CARD_KINDS)));
+    expect(new Set(ROWS.map(([, tool]) => tool))).toEqual(new Set(CHANGE_TOOL_NAMES));
+  });
+
+  // A delete is a manage_item call too, and only its data tells it from the other items.
+  it.each(ROWS.filter(([card]) => card !== 'a delete'))(
+    'finds the kind of %s from the name of its tool alone',
+    (_card, name, data) => {
+      const call = { id: 'toolu_card', name, input: {} };
+      expect(passedKindOf({ call, data: null })).toBe(cardKindOf({ data }));
+    }
+  );
 
   it('takes a change with no data as a layout change', () => {
     const call = cardOf(null);

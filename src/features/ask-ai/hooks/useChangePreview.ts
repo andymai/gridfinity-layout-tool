@@ -8,47 +8,21 @@ import type { AskAiAdapter } from '../adapter';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import {
   endAppearancePreview,
-  isAppearanceCall,
   showAppearancePreview,
   watchHalfUnitBins,
 } from '../utils/appearanceCalls';
-import { isBaseplateCall } from '../utils/baseplateCalls';
-import { isDesignCall } from '../utils/designCalls';
-import { isExportCall } from '../utils/exportCalls';
-import { isReportCall } from '../utils/reportCalls';
-import { isCopySettingsCall } from '../utils/copySettingsCalls';
-import { isRenameCall } from '../utils/renameCalls';
-import { isManageCall } from '../utils/manageCalls';
-import { isDeleteCall } from '../utils/deleteCalls';
 import type { AskAiMode } from '../utils/askAiMode';
+import { CARD_KINDS, cardKindOf } from '../utils/cardKinds';
 
 const APPEARANCE_KEYS: ReadonlySet<string> = new Set(CATALOG_KEYS);
 
-// Appearance settings belong to no tool, so their change shows in every one.
-// An export or a copy shows nothing before its button opens the window.
-type ChangeTool = AskAiMode | 'appearance' | 'rename' | 'items' | 'export' | 'report';
-
-const toolOf = (call: PreparedCall): ChangeTool =>
-  isAppearanceCall(call)
-    ? 'appearance'
-    : isRenameCall(call)
-      ? 'rename'
-      : isManageCall(call) || isDeleteCall(call)
-        ? 'items'
-        : isExportCall(call) || isCopySettingsCall(call)
-          ? 'export'
-          : isReportCall(call)
-            ? 'report'
-            : isDesignCall(call)
-              ? 'designer'
-              : isBaseplateCall(call)
-                ? 'baseplate'
-                : 'layout';
-
-/** The change that waits for the reader in this tool, and that the tool can show. */
+/**
+ * The change that waits for the reader in this tool, and that the tool can show.
+ * Appearance settings belong to no tool, so their change shows in every one.
+ */
 function waitingChange(
   exchanges: readonly Exchange[],
-  mode: ChangeTool,
+  mode: AskAiMode | 'appearance',
   decided: Readonly<Record<string, unknown>>
 ): PreparedCall | null {
   for (const exchange of exchanges) {
@@ -63,7 +37,7 @@ function waitingChange(
         candidate.kind === 'change' &&
         !candidate.unavailable &&
         candidate.settled === undefined &&
-        toolOf(candidate) === mode &&
+        CARD_KINDS[cardKindOf(candidate)].preview === mode &&
         !Object.hasOwn(decided, candidate.id)
     );
     if (call) return call;
