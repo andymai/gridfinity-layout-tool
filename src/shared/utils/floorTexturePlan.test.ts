@@ -71,15 +71,15 @@ describe('floorTextureRegions', () => {
     expect(TEXTURE_BORDER_MM).toBeGreaterThan(0);
   });
 
-  it('stands on a raised floor in a bin that builds no dividers', () => {
+  it('stands on the raised floor of an undivided bin, which a custom shape never builds', () => {
     const one = { ...DEFAULT_BIN_PARAMS.compartments, floorRaises: [6] };
     const [whole] = regions();
     expect(regions({ compartments: one })).toEqual([{ ...whole, raiseMm: 6 }]);
 
     const cellMask: BinParams['cellMask'] = { cols: 4, rows: 2, cells: [0, 1, 1, 1, 1, 1, 1, 1] };
+    expect(regions({ compartments: one, cellMask })).toEqual([whole]);
     const halves = { ...one, cols: 2, cells: [0, 1] };
-    expect(regions({ cellMask, compartments: halves }).map((r) => r.raiseMm)).toEqual([6, 0]);
-    expect(regions({ cellMask, compartments: { ...halves, floorRaises: [] } })).toEqual([whole]);
+    expect(regions({ compartments: halves, cellMask })).toEqual([whole]);
   });
 
   it('carries the raise of a compartment floor', () => {

@@ -72,11 +72,11 @@ export function floorTextureRegions(
 ): readonly TextureRegion[] {
   const { innerW, innerD, interiorHeight } = interior;
   const { compartments } = params;
+  const whole: TextureRegion = { outline: interiorOutline(interior), raiseMm: 0 };
+  // A custom shape builds neither dividers nor raised floors.
+  if (isPartialMask(params.cellMask)) return [whole];
   const raises = resolveFloorRaises(params, floorMm, interiorHeight);
-  // A raised floor follows the compartments, also in a bin that builds no dividers.
-  if (raises.size === 0 && dividerConstruction(params, interior) === 'none') {
-    return [{ outline: interiorOutline(interior), raiseMm: 0 }];
-  }
+  if (raises.size === 0 && dividerConstruction(params, interior) === 'none') return [whole];
   const cavities = fourSidedCavities(compartments, innerW, innerD);
   const divided = dividedInterior(params, interior);
   return [...new Set(compartments.cells)].flatMap((id): TextureRegion[] => {
