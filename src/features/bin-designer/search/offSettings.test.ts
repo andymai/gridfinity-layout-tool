@@ -76,6 +76,15 @@ describe('offSettings', () => {
     );
   });
 
+  it('gives the lock of the switch above it, where that switch cannot be turned on either', () => {
+    const label = { ...DEFAULT_BIN_PARAMS.label, enabled: false };
+    const tabs = off('bd-label-tabs', { label, height: 1 });
+    expect(tabs?.reason).toBe('binDesigner.labelTabsUnavailableMinHeight');
+    expect(off('opt-label-mode', { label, height: 1 })).toEqual(tabs);
+    const flat = { ...DEFAULT_BIN_PARAMS.base, style: 'flat' as const };
+    expect(off('opt-corner-holes', { base: flat })).toEqual(off('opt-magnets', { base: flat }));
+  });
+
   it('sends Open side, the taper and the half-unit edge to the switch that shows them', () => {
     const walls = { ...DEFAULT_BIN_PARAMS.walls, enabled: true };
     expect(off('opt-open-side')?.reason).toBe(

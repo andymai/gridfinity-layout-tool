@@ -17,6 +17,16 @@ describe('useSettingEntries', () => {
     expect(ids()).toContain('settings/ask-ai');
   });
 
+  it('lists the shortcut of Ask AI while Ask AI is on, on a phone too', () => {
+    useAskAiStore.setState({ available: false });
+    const { result } = renderHook(() => useSettingEntries('layout'));
+    const askAi = (): boolean =>
+      result.current.some(({ kind, titleKey }) => kind === 'shortcut' && /askAi/i.test(titleKey));
+    expect(askAi()).toBe(false);
+    act(() => useAskAiStore.setState({ available: true }));
+    expect(askAi()).toBe(true);
+  });
+
   it('keeps the list while nothing changes', () => {
     const { result, rerender } = renderHook(() => useSettingEntries('designer'));
     const first = result.current;

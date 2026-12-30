@@ -190,6 +190,8 @@ export interface SettingEntryFacts {
   readonly askAiSetting: boolean;
   /** The labs switch of the sliding tray, whose section shows only while it is on. */
   readonly slideTray: boolean;
+  /** "Add a tool set" shows on a desktop only. */
+  readonly desktop: boolean;
 }
 
 function placeOf(entry: HelpEntry): readonly string[] | undefined {
@@ -205,6 +207,7 @@ export function settingEntries({
   askAi,
   askAiSetting,
   slideTray,
+  desktop,
 }: SettingEntryFacts): HelpEntry[] {
   const help = getAllHelpEntries(undefined, askAi).filter(
     ({ kind, routes }) => kind === 'feature' || !routes || routes.includes(page)
@@ -218,6 +221,7 @@ export function settingEntries({
     ...settingsWindowEntries(askAiSetting),
   ]
     .filter(({ id }) => slideTray || id !== 'bd-slide-tray')
+    .filter(({ id }) => desktop || id !== 'opt-tool-set')
     .map((entry) => {
       const words = WORDS[entry.id];
       const more = [entry.words, words?.en, locale === 'en' ? undefined : words?.[locale]];

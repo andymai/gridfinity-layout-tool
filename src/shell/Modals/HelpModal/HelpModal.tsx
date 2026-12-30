@@ -89,7 +89,7 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
   const isSearching = trimmedQuery.length > 0;
   const currentRoute = useHelpRoute();
 
-  const allEntries = useSettingEntries(currentRoute, askAiOn);
+  const allEntries = useSettingEntries(currentRoute);
   const rankedResults = useMemo(() => {
     if (!isSearching) return [];
     return searchHelpEntries(allEntries, trimmedQuery, t, currentRoute);

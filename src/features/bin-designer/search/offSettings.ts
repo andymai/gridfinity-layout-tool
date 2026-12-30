@@ -35,7 +35,6 @@ const LOCK_OF: Readonly<Partial<Record<string, LockedControl>>> = {
   'opt-half-sockets': 'base.halfSockets',
   'opt-foot-lattice': 'base.footLatticeX',
   'opt-drainage-holes': 'floorPattern.enabled',
-  'opt-open-side': 'walls.enabled',
   'opt-custom-shape': 'cellMask',
   'opt-taper': 'overhang.taper',
   'opt-interior-grid': 'interior.standard',
@@ -46,6 +45,7 @@ const LOCK_OF: Readonly<Partial<Record<string, LockedControl>>> = {
 };
 
 interface ParentSwitch {
+  readonly id: string;
   readonly labelKey: string;
   readonly isOn: (params: BinParams, halfGridMode: boolean) => boolean;
 }
@@ -74,6 +74,7 @@ const NEEDS_SPLIT: ReadonlySet<string> = new Set([
 ]);
 
 const LABEL_TABS: ParentSwitch = {
+  id: 'bd-label-tabs',
   labelKey: 'help.target.binDesigner.labelTabs.title',
   isOn: ({ label }) => label.enabled,
 };
@@ -83,15 +84,22 @@ const PARENT_SWITCH: Readonly<Partial<Record<string, ParentSwitch>>> = {
   'opt-label-mode': LABEL_TABS,
   'opt-label-edges': LABEL_TABS,
   'opt-corner-holes': {
+    id: 'opt-magnets',
     labelKey: 'binDesigner.base.magnetHoles',
     isOn: ({ base }) => hasMountingMagnets(base),
   },
   'opt-open-side': {
+    id: 'bd-wall-cutouts',
     labelKey: 'help.target.binDesigner.wallCutouts.title',
     isOn: ({ walls }) => walls.enabled,
   },
-  'opt-taper': { labelKey: 'binDesigner.overhang.title', isOn: bodyOverhangEnabled },
+  'opt-taper': {
+    id: 'bd-overhang',
+    labelKey: 'binDesigner.overhang.title',
+    isOn: bodyOverhangEnabled,
+  },
   'opt-fractional-edge': {
+    id: 'opt-half-grid',
     labelKey: 'binDesigner.halfBinMode',
     isOn: ({ width, depth }, halfGridMode) =>
       halfGridMode || isFractional(width) || isFractional(depth),
@@ -134,7 +142,7 @@ export function offSettings(
     }
     const parent = PARENT_SWITCH[id];
     if (parent && !parent.isOn(params, facts.halfGridMode)) {
-      return { reason: turnOn(parent.labelKey) };
+      return { reason: reasonOf(parent.id) ?? turnOn(parent.labelKey) };
     }
     return null;
   };

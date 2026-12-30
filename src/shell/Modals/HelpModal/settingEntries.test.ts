@@ -22,6 +22,7 @@ const entriesOf = (page: HelpRoute, facts: Partial<SettingEntryFacts> = {}): Hel
     askAi: true,
     askAiSetting: true,
     slideTray: true,
+    desktop: true,
     ...facts,
   });
 const find = (query: string, page: HelpRoute = 'layout', locale: Locale = 'en'): string[] => {
@@ -150,6 +151,8 @@ describe('settingEntries', () => {
       entriesOf('designer', facts).map(({ id }) => id);
     expect(ids({})).toContain('bd-slide-tray');
     expect(ids({ slideTray: false })).not.toContain('bd-slide-tray');
+    expect(ids({})).toContain('opt-tool-set');
+    expect(ids({ desktop: false })).not.toContain('opt-tool-set');
     expect(ids({}).length).toBeGreaterThan(ids({ askAiSetting: false }).length);
   });
 
