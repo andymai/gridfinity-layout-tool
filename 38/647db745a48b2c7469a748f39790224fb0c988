@@ -1,0 +1,19 @@
+.github/workflows/factory-worker.yml
+  s_4cb6d67e106d02::t_fefe2e8f12f289 225-243,376
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "38647db745a48b2c7469a748f39790224fb0c988",
+  "prompts": {},
+  "sessions": {
+    "s_4cb6d67e106d02": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24d3956a-0a32-44a7-b6f0-5d9ce8576495",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
