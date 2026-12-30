@@ -236,6 +236,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       ...(designsLeft > 0 || authorPublicId === null ? [] : [communityAuthorKey(authorPublicId)])
     );
 
+    // This must stay after the profile: a payment adds credits only while there is one. No
+    // other step comes between, because its error would keep the credits.
+    await forgetCredits(redis, userId);
+
     // The profile of a sign-in that came since step 1 is gone now.
     await endAccountSessions(redis, userId, null);
 
@@ -243,8 +247,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     //     while the profile exists, so no grant comes into being behind this.
     await revokeAllGrants(redis, userId);
     await dropAccountVersions(redis, userId);
-    // After step 4 for the same reason: a payment adds credits only while the profile exists.
-    await forgetCredits(redis, userId);
 
     // 5. Clear the session cookie on the device making this request. A newer sign-in can
     //    replace it while a named answer is on its way, and the cookie of a session that
