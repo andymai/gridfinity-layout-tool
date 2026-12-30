@@ -3,3 +3,9 @@
 export { PrintListEmpty } from './PrintListEmpty';
 export { PrintListSummary } from './PrintListSummary';
 export { PrintedMark } from '@/features/print-export/components/PrintedMark';
+export { CategoryDots } from '@/features/print-export/components/CategoryDots';
+export {
+  RowStatusIcons,
+  RowWarnings,
+  SplitIcon,
+} from '@/features/print-export/components/RowStatusIcons';
