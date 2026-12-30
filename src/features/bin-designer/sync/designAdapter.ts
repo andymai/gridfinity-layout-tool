@@ -12,7 +12,7 @@ import { designId } from '@/core/types';
 import type { CommunityDesignLineage } from '@/shared/types/community';
 import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
 import type { ItemEnvelope } from '@/shared/types/item';
-import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
+import { assemblyDescriptor, capAssemblyCopies } from '@/shared/items/assembly/descriptor';
 import { importedMeshSchema } from '@/shared/items/importedMesh/descriptor';
 import {
   clearDesigns,
@@ -278,7 +278,7 @@ function isUnchangedFromLink({ id, payload, modifiedAt }: SyncableItem<DesignSyn
 /** Null for a design that the account cannot hold, too. */
 async function readDesign(id: string): Promise<SavedDesign | null> {
   const design = readableOrNull('loadDesign', id, await loadDesign(designId(id)));
-  return design && isSyncableDesign(design) ? design : null;
+  return design && isSyncableDesign(design) ? capAssemblyCopies(design) : null;
 }
 
 /**

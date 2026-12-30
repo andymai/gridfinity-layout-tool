@@ -15,12 +15,19 @@ import {
   DEFAULT_HEIGHT_UNIT_MM,
   deriveCommunityMetrics,
 } from './communityStore.js';
+import { validateCommunityPublish } from './communityValidation.js';
 import { validateDesignerShare } from './designerValidation.js';
 
 import { binDimensions } from '../../src/shared/utils/binDimensions.js';
 import { DEFAULT_BIN_PARAMS } from '../../src/shared/constants/bin.js';
 import { GRIDFINITY_SPEC } from '../../src/shared/printSettings/gridfinityGeometry.js';
 import type { BinParams } from '../../src/shared/types/bin.js';
+import {
+  GRID_PITCH_MM_MAX,
+  GRID_PITCH_MM_MIN,
+  HEIGHT_UNIT_MM_MAX,
+  HEIGHT_UNIT_MM_MIN,
+} from '../../src/shared/utils/drawerOutline.js';
 
 const SHAPES: readonly (readonly [string, Partial<BinParams>])[] = [
   ['stock bin', {}],
@@ -28,6 +35,40 @@ const SHAPES: readonly (readonly [string, Partial<BinParams>])[] = [
   ['wide half-bin', { width: 4.5, depth: 2, height: 3 }],
   ['custom units', { width: 3, depth: 2, height: 5, gridUnitMm: 50, heightUnitMm: 10 }],
 ];
+
+describe('units of a published design (cross-boundary mirror)', () => {
+  const publishes = (units: Record<string, unknown>): boolean =>
+    validateCommunityPublish({
+      name: 'Socket Organizer',
+      description: 'Holds 24 sockets.',
+      authorName: 'Andy',
+      category: 'tools',
+      params: { ...DEFAULT_BIN_PARAMS, ...units },
+      thumbnails: ['UklGRgAAAABXRUJQ'],
+      glb: 'Z2xURgAAAAA=',
+    }).valid;
+
+  it('takes both ends of the range of the app, and a design without units', () => {
+    expect(publishes({ gridUnitMm: undefined, heightUnitMm: undefined })).toBe(true);
+    for (const gridUnitMm of [GRID_PITCH_MM_MIN, 25.4, GRID_PITCH_MM_MAX]) {
+      expect(publishes({ gridUnitMm })).toBe(true);
+    }
+    for (const heightUnitMm of [HEIGHT_UNIT_MM_MIN, 3.5, HEIGHT_UNIT_MM_MAX]) {
+      expect(publishes({ heightUnitMm })).toBe(true);
+    }
+  });
+
+  it.each([
+    { gridUnitMm: GRID_PITCH_MM_MIN - 0.5 },
+    { gridUnitMm: GRID_PITCH_MM_MAX + 0.5 },
+    { gridUnitMm: '42' },
+    { heightUnitMm: HEIGHT_UNIT_MM_MIN - 0.5 },
+    { heightUnitMm: HEIGHT_UNIT_MM_MAX + 0.5 },
+    { heightUnitMm: null },
+  ])('refuses %o', (units) => {
+    expect(publishes(units)).toBe(false);
+  });
+});
 
 describe('community metric defaults (cross-boundary mirror)', () => {
   it('takes its pitch, height unit and tolerance from the Gridfinity spec', () => {

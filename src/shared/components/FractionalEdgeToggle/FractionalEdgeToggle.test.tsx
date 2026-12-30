@@ -49,4 +49,29 @@ describe('FractionalEdgeToggle', () => {
     fireEvent.click(screen.getByText('Bottom'));
     expect(onChange).toHaveBeenCalledWith('y', 'start');
   });
+
+  it.each([
+    { value: 'start' as const, selected: 'Left', other: 'Right' },
+    { value: 'end' as const, selected: 'Right', other: 'Left' },
+  ])('rings the selected side ($selected) in the color of its text', (sides) => {
+    render(<FractionalEdgeToggle {...defaultProps} value={sides.value} />);
+    const selected = screen.getByRole('button', { name: sides.selected });
+    const other = screen.getByRole('button', { name: sides.other });
+    const outline = '[--focus-ring:var(--text-on-accent)]';
+
+    expect(selected).toHaveClass('focus-visible:ring-2', 'focus-visible:ring-on-accent', outline);
+    expect(selected).not.toHaveClass('focus-visible:ring-accent');
+    expect(other).toHaveClass('focus-visible:ring-2', 'focus-visible:ring-accent');
+    expect(other).not.toHaveClass('focus-visible:ring-on-accent');
+    expect(other).not.toHaveClass(outline);
+  });
+
+  it('gives its buttons the 44 px touch height only on a phone', () => {
+    const { rerender } = render(<FractionalEdgeToggle {...defaultProps} />);
+    const buttons = screen.getAllByRole('button');
+    for (const button of buttons) expect(button).not.toHaveClass('min-h-11');
+
+    rerender(<FractionalEdgeToggle {...defaultProps} variant="mobile" />);
+    for (const button of buttons) expect(button).toHaveClass('min-h-11');
+  });
 });

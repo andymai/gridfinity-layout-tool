@@ -16,6 +16,7 @@ import { updateShare } from '@/core/api/share';
 import {
   claimRoomSaves,
   dropWaitingUpload,
+  forgetReplacedRefusal,
   keepShareLayout,
   queueShareUpload,
   type ShareUpload,
@@ -109,6 +110,7 @@ export function useCloudShareAutoSync(
     }
 
     dropWaitingUpload(shareId);
+    forgetReplacedRefusal(shareId, upload);
     const save = (): void => {
       pendingSaveRef.current = null;
       queueShareUpload(shareId, upload);

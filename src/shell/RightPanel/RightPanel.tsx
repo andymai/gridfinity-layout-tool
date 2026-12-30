@@ -15,6 +15,7 @@ import {
 } from '@/features/bin-inspector';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
+import { useCopyBinList } from '@/features/print-export/hooks/useCopyBinList';
 import { BinListSection } from './BinListSection';
 
 // Lazy load SnapshotHistory — only loaded when History tab is selected
@@ -25,7 +26,7 @@ const SnapshotHistory = lazyWithRetry(() =>
 export function RightPanel() {
   const t = useTranslation();
   const [printListExpanded, setPrintListExpanded] = useState(true);
-  const [copyFeedback, setCopyFeedback] = useState(false);
+  const { copied, copyBinList } = useCopyBinList();
   const [expandedSplitRow, setExpandedSplitRow] = useState<number | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -213,8 +214,8 @@ export function RightPanel() {
               setPrintListExpanded={setPrintListExpanded}
               expandedSplitRow={expandedSplitRow}
               setExpandedSplitRow={setExpandedSplitRow}
-              copyFeedback={copyFeedback}
-              setCopyFeedback={setCopyFeedback}
+              copied={copied}
+              copyBinList={copyBinList}
             />
           </div>
         )}

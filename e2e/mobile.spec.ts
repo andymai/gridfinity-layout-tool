@@ -13,6 +13,7 @@ import {
   resetViewport,
   getActiveDialog,
 } from './fixtures';
+import type { Locator } from '@playwright/test';
 
 test.describe('Mobile Layout', () => {
   test.beforeEach(async ({ page }) => {
@@ -166,6 +167,38 @@ test.describe('Mobile Layout', () => {
       // Settings panel should show drawer settings
       await waitForDialog(page);
     }
+  });
+
+  test('settings keep the half-column sides apart from the drawer shape row', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+    await waitForDialog(page);
+    const sheet = getActiveDialog(page);
+    const width = sheet.getByRole('spinbutton', { name: 'Drawer width in grid units' });
+    const depth = sheet.getByRole('spinbutton', { name: 'Drawer depth in grid units' });
+    const shapeRow = sheet.locator('[data-help-target="drawer-shape"]');
+    // The frame around a pair of side buttons.
+    const sides = (button: string) =>
+      sheet.getByRole('button', { name: button, exact: true }).locator('..');
+    const gap = async (above: Locator, below: Locator) => {
+      const [a, b] = await Promise.all([above.boundingBox(), below.boundingBox()]);
+      if (!a || !b) throw new Error('a row of the settings is not on the screen');
+      return b.y - (a.y + a.height);
+    };
+
+    await width.fill('10.5');
+    await width.press('Enter');
+    await expect(sides('Right')).toBeVisible();
+    const belowWidth = await gap(sides('Right'), shapeRow);
+
+    await depth.fill('8.5');
+    await depth.press('Enter');
+    await expect(sides('Top')).toBeVisible();
+    const insideGroup = await gap(sides('Right'), sides('Top'));
+
+    // The whole shape row is a tap target, so a row right under the sides opens its editor.
+    expect(insideGroup).toBeGreaterThan(0);
+    expect(belowWidth).toBeGreaterThan(insideGroup);
+    expect(await gap(sides('Top'), shapeRow)).toBeGreaterThan(insideGroup);
   });
 
   test('mobile help modal can be opened', async ({ page }) => {

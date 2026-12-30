@@ -313,6 +313,7 @@ describe('useCloudShareAutoSync', () => {
       beforeEach(() => {
         vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiSizeLimit()));
         openRoom(garage, {});
+        useLayoutStore.setState({ activeLayoutId: OWNED_LAYOUT_ID });
       });
 
       it('tells the owner once', async () => {
@@ -328,6 +329,20 @@ describe('useCloudShareAutoSync', () => {
         expect(messages()).toEqual([]);
       });
 
+      it('tells the owner again after the layout changed and came back', async () => {
+        const { rerender } = renderBothUploaders();
+        await advance(1000);
+        useToastStore.setState({ toasts: [] });
+        collaboratorEdits(layoutWith('small'));
+        rerender();
+        await advance(500);
+        collaboratorEdits({ ...garage });
+        rerender();
+        await advance(1000);
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(2);
+        expect(messages()).toEqual([refusal]);
+      });
+
       it('tells an owner who left the room before the answer', async () => {
         const { unmount } = renderBothUploaders();
         await advance(500);
@@ -337,7 +352,6 @@ describe('useCloudShareAutoSync', () => {
       });
 
       it('says nothing when the owner left the room and changed the layout before the answer', async () => {
-        useLayoutStore.setState({ activeLayoutId: OWNED_LAYOUT_ID });
         const { unmount } = renderBothUploaders();
         await advance(500);
         unmount();

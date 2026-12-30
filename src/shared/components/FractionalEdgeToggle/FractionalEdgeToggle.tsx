@@ -1,4 +1,5 @@
 import { Button } from '@/design-system';
+import { cn } from '@/design-system/cn';
 
 export function FractionalEdgeToggle({
   axis,
@@ -9,6 +10,7 @@ export function FractionalEdgeToggle({
   startLabel,
   endTitle,
   endLabel,
+  variant = 'desktop',
 }: {
   axis: 'x' | 'y';
   label: string;
@@ -18,9 +20,16 @@ export function FractionalEdgeToggle({
   startLabel: string;
   endTitle: string;
   endLabel: string;
+  variant?: 'desktop' | 'mobile';
 }) {
-  const activeClass = 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent';
-  const inactiveClass = 'bg-surface-elevated text-content-tertiary hover:bg-surface-hover';
+  const buttonClass = cn(
+    'rounded-none px-2.5 py-1 text-micro font-normal transition-colors focus-visible:ring-2 focus-visible:ring-inset',
+    variant === 'mobile' && 'min-h-11 px-4 text-sm'
+  );
+  const activeClass =
+    'bg-accent text-on-accent hover:bg-accent hover:text-on-accent focus-visible:ring-on-accent [--focus-ring:var(--text-on-accent)]';
+  const inactiveClass =
+    'bg-surface-elevated text-content-tertiary hover:bg-surface-hover focus-visible:ring-accent';
 
   return (
     <div className="flex items-center justify-between">
@@ -31,9 +40,7 @@ export function FractionalEdgeToggle({
           type="button"
           onClick={() => onChange(axis, 'start')}
           aria-pressed={value === 'start'}
-          className={`rounded-none px-2.5 py-1 text-micro font-normal transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
-            value === 'start' ? activeClass : inactiveClass
-          }`}
+          className={cn(buttonClass, value === 'start' ? activeClass : inactiveClass)}
           title={startTitle}
         >
           {startLabel}
@@ -43,9 +50,11 @@ export function FractionalEdgeToggle({
           type="button"
           onClick={() => onChange(axis, 'end')}
           aria-pressed={value === 'end'}
-          className={`rounded-none px-2.5 py-1 text-micro font-normal border-l border-stroke-subtle transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
+          className={cn(
+            buttonClass,
+            'border-l border-stroke-subtle',
             value === 'end' ? activeClass : inactiveClass
-          }`}
+          )}
           title={endTitle}
         >
           {endLabel}

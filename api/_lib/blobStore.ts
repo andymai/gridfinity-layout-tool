@@ -99,6 +99,18 @@ export interface TaggedJson<T> {
   readonly uploadedAt: number;
 }
 
+export class DamagedJsonError extends Error {
+  readonly tagMatches: boolean;
+  readonly uploadedAt: number;
+
+  constructor(tagMatches: boolean, uploadedAt: number) {
+    super('Blob body is not valid JSON');
+    this.name = 'DamagedJsonError';
+    this.tagMatches = tagMatches;
+    this.uploadedAt = uploadedAt;
+  }
+}
+
 /**
  * {@link getJson}, for a caller that decides itself what to do with an older
  * body. A CDN reply with no tag never matches, so do not wait for a match
@@ -107,11 +119,14 @@ export interface TaggedJson<T> {
 export async function getTaggedJson<T>(path: string): Promise<TaggedJson<T> | null> {
   const read = await readBlob(path);
   if (read === null) return null;
-  return {
-    value: (await read.response.json()) as T,
-    tagMatches: read.tagMatches,
-    uploadedAt: read.info.uploadedAt.getTime(),
-  };
+  const { tagMatches } = read;
+  const uploadedAt = read.info.uploadedAt.getTime();
+  try {
+    return { value: (await read.response.json()) as T, tagMatches, uploadedAt };
+  } catch (error) {
+    if (error instanceof SyntaxError) throw new DamagedJsonError(tagMatches, uploadedAt);
+    throw error;
+  }
 }
 
 /**

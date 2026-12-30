@@ -21,7 +21,7 @@ const PRINT_BED: NumberBounds = {
 export const LAYOUT_DEFAULT_BOUNDS = {
   defaultDrawerWidth: DRAWER_SIDE,
   defaultDrawerDepth: DRAWER_SIDE,
-  defaultDrawerHeight: { min: 1, max: CONSTRAINTS.GRID_MAX, step: 1 },
+  defaultDrawerHeight: { min: CONSTRAINTS.MIN_LAYER_HEIGHT, max: CONSTRAINTS.GRID_MAX, step: 1 },
   defaultLayerHeight: { min: CONSTRAINTS.MIN_LAYER_HEIGHT, max: CONSTRAINTS.GRID_MAX, step: 1 },
   defaultGridUnitMm: {
     min: CONSTRAINTS.GRID_UNIT_MM_MIN,

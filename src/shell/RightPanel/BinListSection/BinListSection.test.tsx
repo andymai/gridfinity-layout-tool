@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { RightPanel } from '@/shell/RightPanel';
 import { useLayoutStore, useSelectionStore, useViewStore } from '@/core/store';
-import { binId, gridUnits, mm } from '@/core/types';
+import { binId, designId, gridUnits, mm } from '@/core/types';
+import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
+import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
+// The shell composition root feeds the registry's split switches to the layout.
+import '@/shell/registrations/LinkedRiseRegistration';
+import { useCopyBinList } from '@/features/print-export/hooks/useCopyBinList';
 import { usePrintList } from '@/features/print-export/hooks/usePrintList';
 import type * as PrintListHook from '@/features/print-export/hooks/usePrintList';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -26,6 +31,8 @@ const layout = createTestLayout({ printBedSize: mm(180), bins: [small, long] });
 beforeEach(() => {
   resetAllStores();
   vi.clearAllMocks();
+  localStorage.clear();
+  resetCustomBinsCache();
   useLayoutStore.setState({ layout });
   useViewStore.setState({ rightPanelCollapsed: false });
 });
@@ -34,7 +41,7 @@ describe('BinListSection', () => {
   function Section() {
     const [printListExpanded, setPrintListExpanded] = useState(true);
     const [expandedSplitRow, setExpandedSplitRow] = useState<number | null>(null);
-    const [copyFeedback, setCopyFeedback] = useState(false);
+    const { copied, copyBinList } = useCopyBinList();
     return (
       <BinListSection
         layout={layout}
@@ -42,8 +49,8 @@ describe('BinListSection', () => {
         setPrintListExpanded={setPrintListExpanded}
         expandedSplitRow={expandedSplitRow}
         setExpandedSplitRow={setExpandedSplitRow}
-        copyFeedback={copyFeedback}
-        setCopyFeedback={setCopyFeedback}
+        copied={copied}
+        copyBinList={copyBinList}
       />
     );
   }
@@ -66,6 +73,35 @@ describe('BinListSection', () => {
     fireEvent.click(screen.getByText('6×1'));
     expect(useSelectionStore.getState().selectedBinIds).toEqual([long.id]);
     expect(screen.getByText('Split into 2 pieces')).toBeInTheDocument();
+  });
+
+  it('marks a row that splits, has notes and custom properties, and names its category', () => {
+    const marked = { ...long, label: 'Screws', notes: 'M3', customProperties: { SKU: 'A1' } };
+    useLayoutStore.setState({ layout: { ...layout, bins: [marked] } });
+    render(<Section />);
+
+    expect(screen.getByLabelText('Click to see split preview')).toBeInTheDocument();
+    expect(screen.getByLabelText('Has notes')).toBeInTheDocument();
+    expect(screen.getByLabelText('Has custom properties')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: layout.categories[0].name })).toBeInTheDocument();
+  });
+
+  it('warns about a bin whose design prints it in one piece past the bed', () => {
+    const linkedDesignId = designId('kept-whole');
+    upsertRegistryEntry({
+      id: linkedDesignId,
+      name: 'Kept whole',
+      width: 6,
+      depth: 1,
+      height: 3,
+      splitToFitBed: false,
+      updatedAt: '2026-11-12T00:00:00.000Z',
+    });
+    useLayoutStore.setState({ layout: { ...layout, bins: [{ ...long, linkedDesignId }] } });
+    render(<Section />);
+
+    expect(screen.getByText('Exceeds print size, prints in one piece')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Click to see split preview')).not.toBeInTheDocument();
   });
 });
 

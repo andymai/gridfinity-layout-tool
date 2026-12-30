@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
-import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
-import { effectiveGridUnitMmY } from '@/core/types';
-import { copyToClipboard, exportPrintListTSV } from '@/core/storage';
+import { useCopyBinList } from '@/features/print-export/hooks/useCopyBinList';
 import { usePrintList } from '@/features/print-export/hooks/usePrintList';
-import { useLayoutStore, useToastStore } from '@/core/store';
-import { PrintListSummary, PrintListEmpty, PrintedMark } from '@/features/print-export/components';
+import { useLayoutStore } from '@/core/store';
+import {
+  CategoryDots,
+  PrintedMark,
+  PrintListEmpty,
+  PrintListSummary,
+  RowStatusIcons,
+  RowWarnings,
+  SplitIcon,
+} from '@/features/print-export/components';
 import { SplitPreview } from '@/shell/Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
-
-const OVERFLOW_PREFIX = '+';
 
 /**
  * Mobile-optimized print list matching desktop functionality.
@@ -20,26 +24,11 @@ const OVERFLOW_PREFIX = '+';
  */
 export function MobilePrintList() {
   const t = useTranslation();
-  const [copyFeedback, setCopyFeedback] = useState(false);
   const [expandedRow, setExpandedRow] = useState<number | null>(null);
 
   const printList = usePrintList();
-  const gridUnitMm = useLayoutStore((state) => state.layout.gridUnitMm);
-  const gridUnitMmY = useLayoutStore((state) => effectiveGridUnitMmY(state.layout));
-
-  const handleCopy = async () => {
-    const tsv = exportPrintListTSV(printList.rows, {
-      gridUnitMm,
-      gridUnitMmY,
-      categories: printList.categories,
-    });
-    if (!(await copyToClipboard(tsv))) {
-      useToastStore.getState().addToast(t('toast.listCopyFailed'), 'error');
-      return;
-    }
-    setCopyFeedback(true);
-    setTimeout(() => setCopyFeedback(false), 2000);
-  };
+  const layout = useLayoutStore((state) => state.layout);
+  const { copied, copyBinList } = useCopyBinList();
 
   if (printList.rows.length === 0) {
     return <PrintListEmpty compact />;
@@ -56,8 +45,13 @@ export function MobilePrintList() {
           })}
         </span>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={handleCopy} className="gap-1.5">
-            {copyFeedback ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void copyBinList(printList.rows, layout)}
+            className="gap-1.5"
+          >
+            {copied ? (
               <>
                 <svg
                   className="w-4 h-4 text-success"
@@ -128,25 +122,13 @@ export function MobilePrintList() {
                 }}
               >
                 <div className="flex items-start gap-3">
-                  {/* Category colors */}
-                  <div className="flex gap-1 pt-0.5">
-                    {row.categoryIds.slice(0, 3).map((catId) => {
-                      const cat = printList.categories.find((c) => c.id === catId);
-                      return (
-                        <div
-                          key={catId}
-                          className="w-3.5 h-3.5 rounded"
-                          style={{ backgroundColor: cat?.color || DEFAULT_CATEGORY_COLOR }}
-                        />
-                      );
-                    })}
-                    {row.categoryIds.length > 3 && (
-                      <span className="text-xs text-content-disabled">
-                        {OVERFLOW_PREFIX}
-                        {row.categoryIds.length - 3}
-                      </span>
-                    )}
-                  </div>
+                  <CategoryDots
+                    categoryIds={row.categoryIds}
+                    categories={layout.categories}
+                    className="flex gap-1 pt-0.5"
+                    dotClassName="w-3.5 h-3.5 rounded"
+                    moreClassName="text-xs text-content-disabled"
+                  />
 
                   {/* Size, height, labels */}
                   <div className="flex-1 min-w-0">
@@ -156,19 +138,7 @@ export function MobilePrintList() {
                       {row.needsSplit && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-warning-muted text-warning">
                           {t('mobile.printList.split')}
-                          <svg
-                            className={`w-3 h-3 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 9l-7 7-7-7"
-                            />
-                          </svg>
+                          <SplitIcon expanded={isExpanded} className="w-3 h-3" />
                         </span>
                       )}
                     </div>
@@ -182,40 +152,10 @@ export function MobilePrintList() {
                             {row.labels[0]}
                           </span>
                         )}
-                        {row.notes && (
-                          <span title={row.notes}>
-                            <svg
-                              className="w-3.5 h-3.5 flex-shrink-0 text-content-disabled"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              aria-label={t('grid.hasNotesAriaLabel')}
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
-                              />
-                            </svg>
-                          </span>
-                        )}
-                        {row.customProperties && Object.keys(row.customProperties).length > 0 && (
-                          <svg
-                            className="w-3.5 h-3.5 flex-shrink-0 text-content-disabled"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            aria-label={t('grid.hasCustomPropertiesAriaLabel')}
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"
-                            />
-                          </svg>
-                        )}
+                        <RowStatusIcons
+                          row={row}
+                          iconClassName="w-3.5 h-3.5 text-content-disabled"
+                        />
                       </div>
                     )}
                   </div>
@@ -234,16 +174,6 @@ export function MobilePrintList() {
                         {t('print.row.labelPlates', { count: row.labelPlateCount ?? 0 })}
                       </div>
                     )}
-                    {row.labelTabsWithoutText === true && (
-                      <div className="text-xs text-warning mt-0.5">
-                        {t('print.row.blankLabelTabs')}
-                      </div>
-                    )}
-                    {row.keptWhole === true && (
-                      <div className="text-xs text-warning mt-0.5">
-                        {t('grid.exceedsPrintSizeWhole')}
-                      </div>
-                    )}
                     <div className="mt-0.5 -mr-1.5">
                       <PrintedMark
                         printed={row.printedCount ?? 0}
@@ -253,6 +183,8 @@ export function MobilePrintList() {
                     </div>
                   </div>
                 </div>
+
+                <RowWarnings row={row} className="text-xs text-warning mt-1 break-words" />
 
                 {/* Expandable split preview */}
                 {isExpanded && row.needsSplit && (

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { batch } from '@/core/cqrs';
-import { useSelectionStore } from '@/core/store/selection';
 import { useMutations } from '@/shared/contexts';
 import {
   ContextMenuContainer,
   ContextMenuItem,
   ContextMenuDivider,
 } from '@/shared/components/ContextMenu';
+import { useBinRemoval } from '@/shared/hooks/useBinRemoval';
 import { useContextMenu } from '@/shared/hooks/useContextMenu';
 import { useExpandToFit } from '@/shared/hooks/useExpandToFit';
 import { useRestoreFromStash } from '@/shared/hooks/useRestoreFromStash';
@@ -15,7 +15,6 @@ import { splitBinsByLocation } from '@/shared/utils';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { findBinsByIds } from '@/shared/utils/entity';
-import { expandPairIds } from '@/shared/utils/binPairs';
 import type { BinId, CategoryId, LayerId } from '@/core/types';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
@@ -61,11 +60,11 @@ export function MultiBinContextMenu({
 
   const { menuRef } = useContextMenu();
   const layout = useLayoutStore((state) => state.layout);
-  const { deleteBins, updateBin } = useMutations();
-  const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
+  const { updateBin } = useMutations();
   const addToast = useToastStore((state) => state.addToast);
   const { expandBins } = useExpandToFit();
   const restoreFromStash = useRestoreFromStash();
+  const removeBins = useBinRemoval();
   const [showLayerPicker, setShowLayerPicker] = useState(false);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [showMergeDialog, setShowMergeDialog] = useState(false);
@@ -95,18 +94,7 @@ export function MultiBinContextMenu({
   const canMerge = gridBins.length > 1;
 
   const handleDeleteAll = () => {
-    const deleteIds = expandPairIds(new Set(bins.map((b) => b.id)), layout.bins);
-    // Track deletion BEFORE executing (need bin data)
-    mlTracking.trackBinsDeletion(
-      layout.bins.filter((b) => deleteIds.has(b.id)),
-      'bulk'
-    );
-
-    batch(() => {
-      deleteBins([...deleteIds]);
-    });
-    setSelectedBins([]);
-    addToast(t('toast.binsDeleted', { count: deleteIds.size }), 'success');
+    removeBins(binIds, 'bulk');
     onClose();
   };
 

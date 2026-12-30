@@ -17,6 +17,7 @@ import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { groupMoveLands, moveOrder } from '@/shared/hooks/interactions/moveOrder';
 import { findBinById, findBinsByIds } from '@/shared/utils/entity';
 import { expandPairIds } from '@/shared/utils/binPairs';
+import { removeBins } from '@/shared/utils/removeBins';
 import { turnBin } from '@/shared/utils/turnBin';
 import { findNearestBin } from '@/features/grid-editor/utils/navigation';
 import { isOk } from '@/core/result';
@@ -33,14 +34,11 @@ function isShortcut(key: string, shortcuts: readonly string[]): boolean {
 export function handleDelete(e: KeyboardEvent, ctx: KeyboardContext): boolean {
   if (!isShortcut(e.key, SHORTCUTS.DELETE) || ctx.selectedBinIds.length === 0) return false;
   e.preventDefault();
-  // A paired bin takes its partner with it — half a knife block is not a thing.
-  const deleteIds = [...expandPairIds(new Set(ctx.selectedBinIds), ctx.layout.bins)];
-  mlTracking.trackBinsDeletion(findBinsByIds(ctx.layout, deleteIds), 'key');
 
   // If the keyboard-focused bin is among those being deleted, relocate focus to
   // the nearest survivor so screen-reader/keyboard users aren't dropped to the
   // document body. Computed before deletion while the focused bin still exists.
-  const deletedIds = new Set(deleteIds);
+  const deletedIds = expandPairIds(new Set(ctx.selectedBinIds), ctx.layout.bins);
   const focusedBin =
     ctx.focusedBinId !== null && deletedIds.has(ctx.focusedBinId)
       ? findBinById(ctx.layout, ctx.focusedBinId)
@@ -53,10 +51,7 @@ export function handleDelete(e: KeyboardEvent, ctx: KeyboardContext): boolean {
       )
     : null;
 
-  ctx.batch(() => {
-    ctx.deleteBins(deleteIds);
-  });
-  ctx.setSelectedBins([]);
+  removeBins(ctx.selectedBinIds, 'key', ctx);
   if (focusedBin) {
     ctx.setFocusedBin(nextFocusBin ? nextFocusBin.id : null);
   }

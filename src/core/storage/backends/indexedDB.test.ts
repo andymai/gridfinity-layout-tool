@@ -33,7 +33,15 @@ import type {
 } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
 import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
-import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
+import { createLayoutEntry, initializeLayoutLibrary } from '@/core/storage';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
+import {
+  createTestLayout as baseCreateTestLayout,
+  createTestLibrary,
+  expectOk,
+  resetAllStores,
+} from '@/test/testUtils';
 
 vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
 vi.mock('@/shared/analytics/posthog/init', async (importOriginal) => ({
@@ -683,6 +691,43 @@ describe('indexedDB backend', () => {
       expect(bin?.notes).toBe('Some notes here');
       expect(bin?.clearanceHeight).toBe(5);
       expect(bin?.customProperties?.['custom-key']).toBe('custom-value');
+    });
+  });
+
+  describe('when the list of layouts is lost again after a delete', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      resetAllStores();
+    });
+
+    afterEach(() => {
+      localStorage.clear();
+      resetAllStores();
+    });
+
+    it('keeps out a layout that another device deleted, and lists the others', async () => {
+      const loseList = async (): Promise<void> => {
+        const db = await openLayoutDatabase();
+        await db.delete('library', 'index');
+      };
+      let library = createTestLibrary(layoutId('open'));
+      for (const name of ['Desk', 'Shelf']) {
+        library = expectOk(await createLayoutEntry(createTestLayout({ name }), library)).library;
+      }
+      library = { ...library, entries: library.entries.filter(({ id }) => id !== 'open') };
+      const [desk, shelf] = library.entries;
+      library = { ...library, activeLayoutId: shelf.id };
+      await saveLibraryIndex(library);
+      useLibraryStore.getState().setLibrary(library);
+      useLayoutStore.getState().importLayout(createTestLayout({ name: 'Shelf' }), shelf.id, 'init');
+
+      await loseList();
+      await layoutAdapter.applyRemoteDelete(desk.id);
+      expect((await loadLibraryIndex())?.entries.map(({ name }) => name)).toEqual(['Shelf']);
+      await loseList();
+      const started = expectOk(await initializeLayoutLibrary());
+
+      expect(started.library.entries.map(({ name }) => name)).toEqual(['Shelf']);
     });
   });
 

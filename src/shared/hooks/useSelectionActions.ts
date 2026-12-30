@@ -15,6 +15,7 @@ import { planLayerMove } from '@/shared/utils/layerMove';
 import { STAGING_ID } from '@/core/constants';
 import type { Bin, CategoryId, LayerId, HeightUnits } from '@/core/types';
 import { batch } from '@/core/cqrs';
+import { useBinRemoval } from './useBinRemoval';
 
 /**
  * Hook providing bulk actions for multi-selected bins.
@@ -30,7 +31,8 @@ export function useSelectionActions() {
       layout: s.layout,
     }))
   );
-  const { updateBin, deleteBins, moveBinsToStaging } = useMutations();
+  const { updateBin, moveBinsToStaging } = useMutations();
+  const removeBins = useBinRemoval();
   const { selectedBinIds, clearSelection } = useSelectionStore(
     useShallow((s) => ({
       selectedBinIds: s.selectedBinIds,
@@ -262,22 +264,8 @@ export function useSelectionActions() {
 
   const deleteAll = useCallback(() => {
     if (selectedBinIds.length === 0) return;
-    const deleteIds = [
-      ...expandPairIds(new Set(selectedBinIds), useLayoutStore.getState().layout.bins),
-    ];
-    const count = deleteIds.length;
-
-    batch(() => {
-      deleteBins(deleteIds);
-    });
-
-    clearSelection();
-    addToast({
-      message: t('toast.binsDeleted', { count }),
-      type: 'success',
-      duration: 2000,
-    });
-  }, [selectedBinIds, deleteBins, clearSelection, addToast, t]);
+    removeBins(selectedBinIds, 'bulk');
+  }, [selectedBinIds, removeBins]);
 
   return { setCategory, rotateAll, matchHeight, moveToLayer, moveToStash, deleteAll };
 }

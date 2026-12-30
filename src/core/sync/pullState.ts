@@ -33,6 +33,7 @@ export const pullState: {
   readonly waitingLayouts: Map<string, { modifiedAt: number; baseplate: string }>;
   /** `missingBaseplates` of the last pull or sign-in merge, kept current while it runs. */
   missingBaseplates: ReadonlySet<string>;
+  layoutsInManifest: Readonly<Partial<Record<string, { readonly deletedAt?: number }>>>;
   /** Whether the account answered the last pull, so that `missingBaseplates` is current. */
   hasAnswer: boolean;
   /** Set by the engine while it runs: it sends what a pull put in the outbox. */
@@ -50,6 +51,7 @@ export const pullState: {
   unqueued: new Set(),
   waitingLayouts: new Map(),
   missingBaseplates: new Set(),
+  layoutsInManifest: {},
   hasAnswer: false,
   onQueued: null,
   onCounted: null,
@@ -67,6 +69,7 @@ export function resetPullState(): void {
   pullState.unqueued.clear();
   pullState.waitingLayouts.clear();
   pullState.missingBaseplates = new Set();
+  pullState.layoutsInManifest = {};
   pullState.hasAnswer = false;
   resetServedKinds();
 }
