@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { resetAllStores } from '@/test/testUtils';
 import type { AskAiAdapter } from '../adapter';
 import { useAskAiPhoto } from '../store/askAiPhoto';
 import { useAskAiPrefs } from '../store/askAiPrefs';
@@ -32,6 +33,7 @@ function placed(place: string): { adapter: AskAiAdapter; go: (next: string) => v
 
 describe('useEffort', () => {
   beforeEach(() => {
+    resetAllStores();
     useAskAiPrefs.setState({ picked: null, effort: null });
     useAskAiPhoto.setState({ photo: null });
     useAskAiStore.setState({ quick: everyQuick });

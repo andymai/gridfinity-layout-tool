@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { resetAllStores } from '@/test/testUtils';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
@@ -49,6 +50,7 @@ const effort = (name: string) => screen.queryByRole('button', { name: `Effort: $
 const USED_UP = 'Standard is used up for today. Quick still answers.';
 
 beforeEach(() => {
+  resetAllStores();
   localStorage.clear();
   sessionStorage.clear();
   posts.length = 0;
