@@ -82,11 +82,11 @@ describe('the status', () => {
 
 describe('a purchase', () => {
   it('gives the page of Stripe for the signed-in account', async () => {
-    expect(await call('POST', { tool: 'designer' })).toEqual({
+    expect(await call('POST', { tool: 'designer', design: 'd-1' })).toEqual({
       status: 200,
       body: { url: 'https://checkout.stripe.com/c/pay/1' },
     });
-    expect(mocks.createCheckout).toHaveBeenCalledWith('u1', 'designer');
+    expect(mocks.createCheckout).toHaveBeenCalledWith('u1', { tool: 'designer', design: 'd-1' });
   });
 
   it('starts nothing without a session', async () => {
