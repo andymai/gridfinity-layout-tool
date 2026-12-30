@@ -122,11 +122,13 @@ export interface CommunityListPage {
   indexSlots?: unknown;
 }
 
-export function isListPage(value: unknown): value is CommunityListPage {
+/** Checks the page only. The caller checks each card with `isCommunityCard`. */
+export function isListPage(
+  value: unknown
+): value is Omit<CommunityListPage, 'items'> & { items: unknown[] } {
   return (
     isRecord(value) &&
     Array.isArray(value.items) &&
-    value.items.every(isCommunityCard) &&
     (value.nextCursor === null || typeof value.nextCursor === 'string') &&
     (value.likedIds === undefined ||
       (Array.isArray(value.likedIds) && value.likedIds.every((id) => typeof id === 'string'))) &&

@@ -12,6 +12,23 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 
 const DEG = Math.PI / 180;
 
+/**
+ * The most placed parts in one build, array copies and mirrored twins included.
+ * A full build with one full array and a twin for each part reaches it exactly.
+ * MIRROR: `MAX_ASSEMBLY_COPIES` in api/_lib/assemblyValidation.ts.
+ */
+export const MAX_ASSEMBLY_COPIES = 32_768;
+
+/** The number of parts `resolvePlacedParts` places, without placing them. */
+export function countPlacedCopies(parts: readonly AssemblyPartNode[]): number {
+  const count = (nodes: readonly AssemblyPartNode[], isRoot: boolean): number =>
+    nodes.reduce((sum, node) => {
+      const copies = (node.array?.count ?? 1) * (isRoot && node.mirror ? 2 : 1);
+      return sum + copies * (1 + count(node.children, false));
+    }, 0);
+  return count(parts, true);
+}
+
 /** Height of the part's top face above its own seat — the child seat plane. */
 export function partSeatHeight(node: AssemblyPartNode): number {
   switch (node.type) {
@@ -128,7 +145,8 @@ export function rotate2d(x: number, y: number, deg: number): { x: number; y: num
  * and — when the base extent is known — each root-level `mirror: true`
  * subtree's reflected twin across the assembly's mirror plane through the
  * base center. Reflection flips handedness: child offsets mirror on the
- * reflected axis and rotations compose negated.
+ * reflected axis and rotations compose negated. Stops at
+ * `MAX_ASSEMBLY_COPIES`: a build that an older version saved can hold more.
  */
 export function resolvePlacedParts(
   structure: AssemblyStructure,
@@ -149,6 +167,7 @@ export function resolvePlacedParts(
     for (const node of nodes) {
       const copies = node.array ? node.array.count : 1;
       for (let i = 0; i < copies; i += 1) {
+        if (placed.length >= MAX_ASSEMBLY_COPIES) return;
         const offX = node.transform.x + (node.array ? node.array.dx * i : 0);
         const offY = node.transform.y + (node.array ? node.array.dy * i : 0);
         const local = rotate2d(refl.mx * offX, refl.my * offY, origin.rotZDeg);
@@ -174,6 +193,7 @@ export function resolvePlacedParts(
         });
         walk(node.children, { x, y, rotZDeg, topZ }, node.id, depth + 1, `${key}/`, refl);
 
+        if (placed.length >= MAX_ASSEMBLY_COPIES) return;
         if (!mirrored && node.mirror && baseExtent && parentId === null) {
           const rx = axis === 'x' ? baseExtent.w - x : x;
           const ry = axis === 'y' ? baseExtent.d - y : y;

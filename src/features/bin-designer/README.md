@@ -433,7 +433,8 @@ with `pnpm run validate:json`.
   know which one moved, and a multi-shape selection still moves by one shared delta. The
   three entries are one list (`CENTER_ACTIONS`) so the workspace and panel context menus
   cannot drift apart; both toolbars are gated at 2+ selected, which makes the context menu
-  the only route for a single shape.
+  the only route for a single shape. That menu stays inside the window through
+  `useClampedMenuPosition`, and scrolls in a window that is lower than the menu.
 - **Lock covers transforms only**: `Cutout.locked` means "cannot be moved, resized, or
   rotated". Batch edits to cut depth, chamfer and colour still apply to locked shapes; X/Y,
   W/H and rotation skip them.
@@ -937,6 +938,6 @@ Cards show a static thumbnail; the detail view loads a live, rotatable 3D previe
 
 ## Integration
 
-- `?placeBin=WxDxH&placeDesignId=...` URL params stash a bin in the Layout Planner and start placement mode for it, linked to the design when the registry resolves the id (`navigateToPlaceInLayout` / `usePlaceBinFromURL`)
+- `?placeBin=WxDxH&placeDesignId=...` URL params stash a bin in the Layout Planner and start placement mode for it, linked to the design when the registry resolves the id (`navigateToPlaceInLayout` / `usePlaceBinFromURL`). A height above `CONSTRAINTS.GRID_MAX` adds no bin, unless it is the height of the design
 - Uses `generation` feature for WASM tessellation
 - `utils/publishNudge.ts` — the one-shot "share this?" offer after an export. An export is the moment a design is finished enough to be worth sharing, which is why the offer rides it. It fires once per browser ever, skips a design that is already published, and stands down entirely when `recordExportAndShouldPromptSupport()` claims the success view: two asks on one action is one ask too many. A browser with no usable storage reads as already-offered, so a lost dismissal cannot turn into a prompt on every export.

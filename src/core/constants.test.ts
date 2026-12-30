@@ -278,6 +278,22 @@ describe('createLayoutWithSettings', () => {
     expect(layout.layers[0].height).toBe(expected);
   });
 
+  it('raises a stored default drawer height to the smallest height', () => {
+    const layout = createLayoutWithSettings({
+      defaultDrawerWidth: 10,
+      defaultDrawerDepth: 8,
+      defaultDrawerHeight: 1,
+      defaultLayerHeight: 3,
+      defaultPrintBedSize: 256,
+      defaultGridUnitMm: 42,
+      defaultHeightUnitMm: 7,
+      defaultCategories: null,
+    });
+
+    expect(layout.drawer.height).toBe(CONSTRAINTS.MIN_LAYER_HEIGHT);
+    expect(layout.layers[0].height).toBe(CONSTRAINTS.MIN_LAYER_HEIGHT);
+  });
+
   it('creates a layout using provided settings', () => {
     const settings = {
       defaultDrawerWidth: 20,

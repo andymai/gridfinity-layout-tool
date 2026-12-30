@@ -23,11 +23,13 @@ export function FractionalEdgeToggle({
   variant?: 'desktop' | 'mobile';
 }) {
   const buttonClass = cn(
-    'rounded-none px-2.5 py-1 text-micro font-normal transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
+    'rounded-none px-2.5 py-1 text-micro font-normal transition-colors focus-visible:ring-2 focus-visible:ring-inset',
     variant === 'mobile' && 'min-h-11 px-4 text-sm'
   );
-  const activeClass = 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent';
-  const inactiveClass = 'bg-surface-elevated text-content-tertiary hover:bg-surface-hover';
+  const activeClass =
+    'bg-accent text-on-accent hover:bg-accent hover:text-on-accent focus-visible:ring-on-accent [--focus-ring:var(--text-on-accent)]';
+  const inactiveClass =
+    'bg-surface-elevated text-content-tertiary hover:bg-surface-hover focus-visible:ring-accent';
 
   return (
     <div className="flex items-center justify-between">

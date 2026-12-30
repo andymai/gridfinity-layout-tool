@@ -1,6 +1,6 @@
-import { useLayoutEffect } from 'react';
 import type { RefObject } from 'react';
 import { useTranslation } from '@/i18n';
+import { useClampedMenuPosition } from '@/shared/hooks/useClampedMenuPosition';
 import { useMenuKeyboardNav } from '@/shared/hooks/useMenuKeyboardNav';
 
 /** Margin from viewport edges (px) */
@@ -45,41 +45,7 @@ export function ContextMenuContainer({
 }: ContextMenuContainerProps) {
   const t = useTranslation();
 
-  // Measure menu after render and clamp position to viewport bounds.
-  // Direct DOM mutation in useLayoutEffect avoids a double-render cycle
-  // and runs before the browser paints, preventing a flash at the unclamped position.
-  // Sections can arrive after the menu opens (the bin menu's design actions
-  // load late), so the clamp runs again whenever the menu changes size.
-  useLayoutEffect(() => {
-    const menu = menuRef.current;
-    if (!isOpen || !menu) return;
-
-    const clamp = () => {
-      const rect = menu.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-
-      let x = position.x;
-      let y = position.y;
-
-      if (x + rect.width > vw - VIEWPORT_MARGIN) {
-        x = Math.max(VIEWPORT_MARGIN, vw - rect.width - VIEWPORT_MARGIN);
-      }
-      if (y + rect.height > vh - VIEWPORT_MARGIN) {
-        y = Math.max(VIEWPORT_MARGIN, vh - rect.height - VIEWPORT_MARGIN);
-      }
-      x = Math.max(VIEWPORT_MARGIN, x);
-      y = Math.max(VIEWPORT_MARGIN, y);
-
-      menu.style.left = `${x}px`;
-      menu.style.top = `${y}px`;
-    };
-
-    clamp();
-    const observer = new ResizeObserver(clamp);
-    observer.observe(menu);
-    return () => observer.disconnect();
-  }, [isOpen, position, menuRef]);
+  useClampedMenuPosition({ isOpen, x: position.x, y: position.y, menuRef });
 
   const handleKeyDown = useMenuKeyboardNav({ isOpen, menuRef, onClose });
 

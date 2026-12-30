@@ -18,6 +18,7 @@ import {
   deleteRemoteDesignVersion,
 } from '@/features/bin-designer/storage/DesignVersionService';
 import { isSyncableDesign } from '@/features/bin-designer/utils/designKind';
+import { capAssemblyCopies } from '@/shared/items/assembly/descriptor';
 import {
   holderMeshHashes,
   inlineHolderMeshes,
@@ -122,7 +123,7 @@ async function readVersion(
 ): Promise<{ version: DesignVersion; content: MeshHolder } | null> {
   const version = readableOrNull('getDesignVersionRecord', id, await getDesignVersionRecord(id));
   const content = version && readContent(version);
-  return version && content ? { version, content } : null;
+  return version && content ? { version, content: capAssemblyCopies(content) } : null;
 }
 
 /**

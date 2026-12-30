@@ -458,6 +458,36 @@ function requestedUrl(callIndex: number): string {
   return String(fetchMock.mock.calls[callIndex]?.[0]);
 }
 
+describe('a card that the list cannot show', () => {
+  const unusable = { ...card('x'), metrics: { ...card('x').metrics, width: null } };
+
+  it.each([
+    ['windows', { indexSlots: 100 }, 'cursor=72&window=48'],
+    ['pages', {}, 'cursor=72'],
+  ])('is left out of the %s, and each other card shows once', async (_mode, slots, last) => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(200, { items: [card('a'), unusable], nextCursor: '24', ...slots })
+      )
+      .mockResolvedValueOnce(jsonResponse(200, { items: [unusable], nextCursor: '72' }))
+      .mockResolvedValueOnce(
+        jsonResponse(200, { items: [unusable, card('a'), card('b')], nextCursor: null })
+      );
+    const result = await fetchCommunityIndex();
+    expect(isOk(result) && result.value.items.map((i) => i.id)).toEqual(['a', 'b']);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(requestedUrl(2)).toBe(`/api/community?sort=newest&${last}`);
+  });
+
+  it('is left out of the list of the owner', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(200, { items: [unusable, card('a')], nextCursor: null })
+    );
+    const result = await fetchMineIndex();
+    expect(isOk(result) && result.value.items.map((i) => i.id)).toEqual(['a']);
+  });
+});
+
 describe('fetchCommunityIndex windowed mode', () => {
   it('requests the remainder as concurrent windows once the slot count is known', async () => {
     // 100 slots: the first sequential page covers 0-23, so windows start at
@@ -740,16 +770,21 @@ describe('fetchCommunityIndex', () => {
     ['a string', '4'],
     ['null', null],
     ['an object', { total: 4 }],
-  ])('maps a page whose card carries %s as its prints count to server', async (_label, prints) => {
+  ])('leaves out a card that carries %s as its prints count', async (_label, prints) => {
     const malformed = { ...card('a'), counts: { likes: 0, remixes: 0, exports: 0, prints } };
-    fetchMock.mockResolvedValueOnce(jsonResponse(200, { items: [malformed], nextCursor: null }));
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(200, { items: [malformed, card('b')], nextCursor: null })
+    );
     const result = await fetchCommunityIndex();
-    expect(isErr(result)).toBe(true);
-    if (isErr(result)) expect(result.error).toEqual({ kind: 'server' });
+    expect(isOk(result) && result.value.items.map((i) => i.id)).toEqual(['b']);
   });
 
-  it('maps a malformed page body to server', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(200, { items: [{ id: 1 }], nextCursor: null }));
+  it.each([
+    { items: { a: card('a') }, nextCursor: null },
+    { items: [card('a')], nextCursor: 24 },
+    { items: [card('a')], nextCursor: null, likedIds: [1] },
+  ])('maps a malformed page body to server', async (body) => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, body));
     const result = await fetchCommunityIndex();
     expect(isErr(result)).toBe(true);
     if (isErr(result)) expect(result.error).toEqual({ kind: 'server' });
