@@ -27,6 +27,13 @@
     }
   ],
   "functions": {
+    "api/cancel-probe/on.ts": {
+      "maxDuration": 60,
+      "supportsCancellation": true
+    },
+    "api/cancel-probe/off.ts": {
+      "maxDuration": 60
+    },
     "api/docs-ask.ts": {
       "maxDuration": 120,
       "includeFiles": "dist/docs/ask/**"
