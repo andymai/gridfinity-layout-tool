@@ -61,13 +61,14 @@ export async function importLayoutLink(
     }
     try {
       const ids = await linkDesignIds(value, designs);
-      if (!isWanted()) return { layout: null, errors: [] };
       const restored = await restoreSharedDesigns(
         'link',
         imported.layout,
         designs.filter((design) => ids.has(design.id)),
-        (id) => ids.get(id) ?? toDesignId(id)
+        (id) => ids.get(id) ?? toDesignId(id),
+        isWanted
       );
+      if (!isWanted()) return { layout: null, errors: [] };
       const leftOut = namesLeftOut(inFile, new Set(Object.keys(restored.designIds)));
       return { layout: restored.layout, errors: imported.errors, leftOut };
     } catch {
