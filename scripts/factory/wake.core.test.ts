@@ -83,6 +83,7 @@ describe('planWake', () => {
     expect(planWake([], 'factory-gate.yml', at(15), NOW)).toEqual({
       kind: 'start',
       at: new Date(at(15)),
+      wait: 15,
       cancel: [],
     });
     expect(planWake([], 'factory-gate.yml', null, NOW)).toEqual({ kind: 'keep' });
@@ -97,6 +98,7 @@ describe('planWake', () => {
     expect(planWake(timers, 'factory-dispatch.yml', at(15), NOW)).toEqual({
       kind: 'start',
       at: new Date(at(15)),
+      wait: 15,
       cancel: [2],
     });
   });
@@ -106,11 +108,31 @@ describe('planWake', () => {
     expect(planWake(fired, 'factory-dispatch.yml', at(30), NOW)).toEqual({
       kind: 'start',
       at: new Date(at(30)),
+      wait: 30,
       cancel: [],
     });
   });
 
-  it('waits at least a little for a past deadline, and at most as long as a job can run', () => {
+  it.each([
+    [11, 15],
+    [16, 20],
+    [21, 20],
+    [55, 30],
+    [57, 60],
+    [299, 300],
+  ])('for a deadline in %i minutes, takes the timer of %i minutes', (left, wait) => {
+    expect(planWake([], 'factory-gate.yml', at(left), NOW)).toMatchObject({
+      at: new Date(at(wait)),
+      wait,
+    });
+  });
+
+  it('keeps a timer that ends no later than a new one can', () => {
+    const timers = [{ id: 4, workflow: 'factory-gate.yml', at: at(14) }];
+    expect(planWake(timers, 'factory-gate.yml', at(11), NOW)).toEqual({ kind: 'keep' });
+  });
+
+  it('waits at least a little for a past deadline, and at most as long as the longest timer', () => {
     expect(planWake([], 'factory-gate.yml', at(-30), NOW)).toMatchObject({
       at: new Date(NOW.getTime() + MIN_WAIT_MS),
     });

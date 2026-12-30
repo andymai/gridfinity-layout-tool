@@ -19,10 +19,11 @@ iso() {
   date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$1" +%Y-%m-%dT%H:%M:%SZ
 }
 
-# `next` prints when release-timer.yml starts the next gated run: minute 23 of
-# the next window's first hour. A window that began this hour counts as begun.
-# A timer job stops at 6 hours, so a window further away gets a run at 5 hours,
-# which sets the next timer.
+# `next` prints when release-timer.yml starts the next gated run, and how many
+# minutes it waits. The goal is minute 23 of the next window's first hour. A
+# window that began this hour counts as begun. A timer has a fixed length (see
+# WAIT_MINUTES in scripts/factory/wake.core.ts), so the run can start a little
+# early or 5 minutes late. A run outside the window only sets the next timer.
 if [ "${1:-}" = "next" ]; then
   next=""
   for w in $WINDOWS; do
@@ -31,8 +32,12 @@ if [ "${1:-}" = "next" ]; then
     at=$((now - now % 3600 + ahead * 3600 + 23 * 60))
     if [ -z "$next" ] || [ "$at" -lt "$next" ]; then next=$at; fi
   done
-  limit=$((now + 5 * 3600))
-  echo "next=$(iso $((next < limit ? next : limit)))"
+  wait=5
+  for w in 5 10 15 20 30 60 120 180 240 300; do
+    if [ $((w * 60)) -lt $((next - now + 300)) ]; then wait=$w; fi
+  done
+  echo "next=$(iso $((now + wait * 60)))"
+  echo "wait=$wait"
   exit 0
 fi
 

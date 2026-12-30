@@ -1,7 +1,7 @@
 /**
  * GitHub starts few of this repo's cron runs, so the factory keeps its own
  * deadlines: when a dispatch or gate run ends with work that waits for a time,
- * it starts factory-timer.yml, which sleeps until then and starts the run again.
+ * it starts factory-timer.yml, which waits until then and starts the run again.
  */
 
 import { awaitsApproval, shouldTriage } from './intake.core.ts';
@@ -17,10 +17,18 @@ export const TIMER_WORKFLOW = 'factory-timer.yml';
 export const DISPATCH_WORKFLOW = 'factory-dispatch.yml';
 export const GATE_WORKFLOW = 'factory-gate.yml';
 
-/** A job on a GitHub-hosted runner stops after 6 hours, and factory-timer.yml refuses longer. */
-export const MAX_WAIT_MS = 5 * 60 * 60_000;
+/**
+ * Each value has a GitHub environment `timer-<minutes>`. Its wait timer holds the
+ * job before the job gets a runner, so a timer takes no runner from CI.
+ */
+export const WAIT_MINUTES = [5, 10, 15, 20, 30, 60, 120, 180, 240, 300] as const;
+export type WaitMinutes = (typeof WAIT_MINUTES)[number];
+
+export const MAX_WAIT_MS = 300 * 60_000;
 /** A deadline that is past still gets a wait, so a run cannot restart itself in a loop. */
-export const MIN_WAIT_MS = 2 * 60_000;
+export const MIN_WAIT_MS = 5 * 60_000;
+/** A timer ends less than this after its deadline, or before it. After an early end, the run sets the next timer. */
+const LATE_MS = 5 * 60_000;
 /** A reaction starts no workflow, so the dispatcher looks for a 👍 on a new task this often. */
 export const APPROVAL_POLL_MS = 30 * 60_000;
 export const APPROVAL_POLL_FOR_MS = 24 * 60 * 60_000;
@@ -45,7 +53,12 @@ export function parseTimer(id: number, title: string): Timer | null {
 
 export type WakePlan =
   | { readonly kind: 'keep' }
-  | { readonly kind: 'start'; readonly at: Date; readonly cancel: readonly number[] };
+  | {
+      readonly kind: 'start';
+      readonly at: Date;
+      readonly wait: WaitMinutes;
+      readonly cancel: readonly number[];
+    };
 
 /** One timer for each workflow: the soonest one. A later timer only starts an extra sweep. */
 export function planWake(
@@ -55,13 +68,16 @@ export function planWake(
   now: Date
 ): WakePlan {
   if (wantAt === null) return { kind: 'keep' };
-  const at = Math.min(Math.max(wantAt, now.getTime() + MIN_WAIT_MS), now.getTime() + MAX_WAIT_MS);
+  const left = Math.min(Math.max(wantAt - now.getTime(), MIN_WAIT_MS), MAX_WAIT_MS);
+  const wait = WAIT_MINUTES.findLast((m) => m * 60_000 < left + LATE_MS) ?? WAIT_MINUTES[0];
+  const at = now.getTime() + wait * 60_000;
   // A timer whose time is past is the one that started this run, or it starts one now.
   const mine = timers.filter((t) => t.workflow === workflow && t.at > now.getTime());
   if (mine.some((t) => t.at <= at + 60_000)) return { kind: 'keep' };
   return {
     kind: 'start',
     at: new Date(Math.ceil(at / 1000) * 1000),
+    wait,
     cancel: mine.map((t) => t.id),
   };
 }

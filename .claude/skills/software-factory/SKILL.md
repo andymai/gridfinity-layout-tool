@@ -61,7 +61,7 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 
 ## Timer
 
-GitHub starts few of this repo's cron runs, so the crons are only a backstop. When a dispatch or gate run ends with work that waits for a time, it starts `factory-timer.yml`. The timer sleeps until that time and starts the workflow again. `wake.core.ts` keeps one timer for each workflow, the soonest.
+GitHub starts few of this repo's cron runs, so the crons are only a backstop. When a dispatch or gate run ends with work that waits for a time, it starts `factory-timer.yml`. The timer waits until that time and starts the workflow again. `wake.core.ts` keeps one timer for each workflow, the soonest. It waits in a GitHub environment (`timer-5` to `timer-300`, minutes), whose wait timer uses no runner. A new length needs an environment with that wait timer first. Without one, the job sleeps on a runner.
 
 - Dispatch deadlines: the intake grace, a stale `running`, `fixing`, or `triaging` label, the end of a wait, the next UTC day at a daily cap, a 👍 on an intake task (every 30 minutes for one day), and an old PR that stops a task (every 30 minutes).
 - Gate deadlines: the nudge, the hand-off, the checks stall, and every 20 minutes while checks run or after a rerun.

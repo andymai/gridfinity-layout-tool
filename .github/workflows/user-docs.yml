@@ -25,7 +25,8 @@ env:
 jobs:
   feature-docs:
     name: Feature Docs
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    # A skipped job uses no runner. The script reads the exact type.
+    if: ${{ startsWith(github.event.pull_request.title, 'feat') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

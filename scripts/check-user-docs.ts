@@ -4,9 +4,11 @@
  *   tsx scripts/check-user-docs.ts            fail on any problem (pre-commit, CI test)
  *   tsx scripts/check-user-docs.ts --staged   warn about docs whose sources are staged
  *   tsx scripts/check-user-docs.ts --stale    list docs whose sources changed after them
- *   tsx scripts/check-user-docs.ts --pr       fail a feat PR that changes no docs, and a PR that
- *                                             adds an undocumented control to the backlog (CI; reads
+ *   tsx scripts/check-user-docs.ts --pr       fail a feat PR that changes no docs (CI; reads
  *                                             PR_TITLE, PR_BODY, PR_BASE, PR_HEAD_REF)
+ *   tsx scripts/check-user-docs.ts --backlog --base=<ref>
+ *                                             fail a change that adds an undocumented control to
+ *                                             the backlog (CI)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -685,7 +687,7 @@ function git(args: string[]): string {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 }
 
-/** The allowlist on the branch that a PR goes into. Null before that branch has one. */
+/** The allowlist at a commit. Null when that commit has none. */
 function allowlistAt(ref: string): LabelAllowlist | null {
   if (git(['ls-tree', '--name-only', ref, '--', LABEL_ALLOWLIST]) === '') return null;
   return JSON.parse(git(['show', `${ref}:${LABEL_ALLOWLIST}`])) as LabelAllowlist;
@@ -715,6 +717,26 @@ function main(): void {
     return;
   }
 
+  if (mode === '--backlog') {
+    const base = process.argv.find((arg) => arg.startsWith('--base='))?.slice('--base='.length);
+    if (!base) {
+      console.error('--backlog needs --base=<ref>');
+      process.exit(1);
+    }
+    const before = allowlistAt(base);
+    const added = before ? addedToBacklog(before, labelAllowlist) : [];
+    if (added.length === 0) {
+      console.warn(`✓ user docs: the backlog did not grow since ${base}`);
+      return;
+    }
+    console.error(
+      '\x1b[1;31m✗ user docs:\x1b[0m the backlog of undocumented controls only shrinks.'
+    );
+    for (const key of added)
+      console.error(`  ${key}: name it on a docs page, or move it to "exempt" with a reason`);
+    process.exit(1);
+  }
+
   if (mode === '--pr') {
     const { PR_TITLE, PR_BODY = '', PR_BASE, PR_HEAD_REF = '' } = process.env;
     if (!PR_TITLE || !PR_BASE) {
@@ -723,16 +745,6 @@ function main(): void {
     }
     // --no-renames for the same reason as --staged: a page that names the old
     // path of a moved file still shows up.
-    const before = allowlistAt(git(['merge-base', PR_BASE, 'HEAD']));
-    const added = before ? addedToBacklog(before, labelAllowlist) : [];
-    if (added.length > 0) {
-      console.error(
-        '\x1b[1;31m✗ user docs:\x1b[0m the backlog of undocumented controls only shrinks.'
-      );
-      for (const key of added)
-        console.error(`  ${key}: name it on a docs page, or move it to "exempt" with a reason`);
-      process.exit(1);
-    }
     const changed = git(['diff', '--name-only', '--no-renames', `${PR_BASE}...HEAD`])
       .split('\n')
       .filter(Boolean);

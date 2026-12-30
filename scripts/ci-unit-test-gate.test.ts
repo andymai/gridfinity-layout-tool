@@ -7,8 +7,16 @@ import { describe, expect, it } from 'vitest';
 interface Job {
   'runs-on'?: unknown;
   uses?: string;
+  needs?: string[];
   with?: Record<string, unknown>;
-  steps?: { env?: Record<string, string>; run?: string; uses?: string; with?: unknown }[];
+  steps?: {
+    id?: string;
+    env?: Record<string, string>;
+    run?: string;
+    uses?: string;
+    with?: unknown;
+    'continue-on-error'?: boolean;
+  }[];
 }
 
 const WORKFLOWS = join(import.meta.dirname, '../.github/workflows');
@@ -106,6 +114,23 @@ describe('a checkout with a very slow or silent download', () => {
   });
 });
 
+describe('Quality', () => {
+  const steps = job('quality').steps ?? [];
+  const checks = steps.filter((step) => step['continue-on-error'] === true);
+
+  it('refuses a new entry in the docs backlog for each type of PR', () => {
+    const step = checks.find(({ run }) => run?.includes('check:user-docs:backlog'));
+    expect(step?.run).toBe('pnpm run check:user-docs:backlog --base=HEAD^');
+    expect(step).not.toHaveProperty('if');
+  });
+
+  it('reads the outcome of each check that can fail without an end to the job', () => {
+    const verdict = steps.at(-1)?.run ?? '';
+    expect(checks.length).toBeGreaterThan(5);
+    for (const { id } of checks) expect(verdict).toContain(`steps.${id}.outcome`);
+  });
+});
+
 describe('Unit Tests Complete gate', () => {
   const script = job('test-gate').steps?.[0]?.run ?? '';
 
@@ -116,7 +141,6 @@ describe('Unit Tests Complete gate', () => {
     GENERATORS_RESULT: 'success',
     INTEGRATION_RESULT: 'success',
     MERGE_RESULT: 'skipped',
-    TRACE_RESULT: 'success',
   };
   const MAIN = {
     EVENT_NAME: 'push',
@@ -125,7 +149,6 @@ describe('Unit Tests Complete gate', () => {
     GENERATORS_RESULT: 'skipped',
     INTEGRATION_RESULT: 'success',
     MERGE_RESULT: 'success',
-    TRACE_RESULT: 'success',
   };
 
   function gate(env: Record<string, string>): boolean {
@@ -160,10 +183,16 @@ describe('Unit Tests Complete gate', () => {
   });
 
   it.each(['failure', 'cancelled', 'skipped'])(
-    'fails a PR and main when the trace service tests end %s',
+    'fails a PR and main when the integration and trace service tests end %s',
     (result) => {
-      expect(gate({ ...PR, TRACE_RESULT: result })).toBe(false);
-      expect(gate({ ...MAIN, TRACE_RESULT: result })).toBe(false);
+      expect(gate({ ...PR, INTEGRATION_RESULT: result })).toBe(false);
+      expect(gate({ ...MAIN, INTEGRATION_RESULT: result })).toBe(false);
     }
   );
+
+  it('waits for the job that runs the trace service tests', () => {
+    expect(job('test-gate').needs).toContain('integration');
+    const runs = job('integration').steps?.map((step) => step.run ?? '') ?? [];
+    expect(runs.filter((run) => run.includes('pytest'))).toHaveLength(1);
+  });
 });

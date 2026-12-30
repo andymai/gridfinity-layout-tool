@@ -7,6 +7,7 @@ import {
   findAgentPulls,
   listIssues,
   mainFailingChecks,
+  scheduleWake,
   searchAgentPulls,
   swapLabel,
 } from './github.ts';
@@ -185,5 +186,42 @@ describe('mainFailingChecks', () => {
     });
 
     expect(mainFailingChecks(['Build', 'Quality'])).toEqual(['Build']);
+  });
+});
+
+describe('scheduleWake', () => {
+  const NOW = new Date('2026-12-30T10:00:00Z');
+  const started = (): string[][] => calls.filter(([command]) => command === 'workflow');
+
+  beforeEach(() => {
+    calls.length = 0;
+    vi.stubEnv('GITHUB_REPOSITORY', 'owner/repo');
+    vi.useFakeTimers({ now: NOW });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    reply.mockReset();
+  });
+
+  it('starts a timer with the time and the length of its wait', () => {
+    scheduleWake('factory-gate.yml', NOW.getTime() + 18 * 60_000);
+    expect(started()).toEqual([
+      [
+        ...['workflow', 'run', 'factory-timer.yml', '-f', 'workflow=factory-gate.yml'],
+        ...['-f', 'at=2026-12-30T10:20:00Z', '-f', 'wait=20'],
+      ],
+    ]);
+  });
+
+  it('counts a timer that waits in its environment', () => {
+    reply.mockImplementation((args) =>
+      args.some((arg) => arg.includes('status=waiting'))
+        ? JSON.stringify({ id: 1, title: 'Wake factory-gate.yml at 2026-12-30T10:20:00Z' })
+        : ''
+    );
+    scheduleWake('factory-gate.yml', NOW.getTime() + 18 * 60_000);
+    expect(started()).toEqual([]);
   });
 });

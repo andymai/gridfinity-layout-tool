@@ -459,7 +459,7 @@ export function fetchDetail(issue: number, config: FactoryConfig): IssueDetail {
 }
 
 function activeTimers(): Timer[] {
-  return ['queued', 'in_progress'].flatMap((status) =>
+  return ['waiting', 'queued', 'in_progress'].flatMap((status) =>
     ghLines<{ id: number; title: string }>(
       `repos/${repo()}/actions/workflows/${TIMER_WORKFLOW}/runs?status=${status}&per_page=100`,
       '.workflow_runs[] | {id, title: .display_title}'
@@ -471,7 +471,10 @@ export function scheduleWake(workflow: string, wantAt: number | null): void {
   const plan = planWake(activeTimers(), workflow, wantAt, new Date());
   if (plan.kind === 'keep') return;
   const at = timerAt(plan.at);
-  gh(['workflow', 'run', TIMER_WORKFLOW, '-f', `workflow=${workflow}`, '-f', `at=${at}`]);
+  gh([
+    ...['workflow', 'run', TIMER_WORKFLOW, '-f', `workflow=${workflow}`],
+    ...['-f', `at=${at}`, '-f', `wait=${plan.wait}`],
+  ]);
   note(`${workflow} runs again at ${at}.`);
   for (const id of plan.cancel) {
     try {
