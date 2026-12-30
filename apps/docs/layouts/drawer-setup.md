@@ -82,7 +82,7 @@ Is your drawer in this table? Click its name to open a new layout at that size.
 | [IKEA Alex](https://gridfinitylayouttool.com/?drawer=295x522&name=IKEA%20Alex%20drawer), 5 drawers, 36 × 70 cm                             | 295 × 522                 | 7 × 12  |
 | [IKEA Alex](https://gridfinitylayouttool.com/?drawer=295x422&name=IKEA%20Alex%209-drawer), 9 drawers, 36 × 116 cm                          | 295 × 422                 | 7 × 10  |
 
-Each size is the full inside of the drawer, from wall to wall. You don't have to subtract anything. The new layout has the largest grid that fits, and its baseplate fills the gap around the grid.
+Each size is the full inside of the drawer, from wall to wall. You don't have to subtract anything. The new layout has the largest grid of whole units that fits, and its baseplate fills the gap around the grid. When half a unit more fits, a card offers it.
 
 Use these sizes to plan, and measure your own drawer before you print. The same model can differ by a few millimeters from one production run to the next. Most of these sizes have no height, so measure that too.
 

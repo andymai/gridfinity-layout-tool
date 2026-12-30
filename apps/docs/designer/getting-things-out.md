@@ -49,13 +49,15 @@ Each value is 5 mm or more. When the height is more than two times the run, the 
 
 ### Make a sloped floor
 
-For a floor that slopes from the back to the front, use a long, straight scoop:
+For a floor that slopes down from the back to the front, use one long, straight scoop:
 
-1. Under <Ui k="binDesigner.scoopSide" />, pick the wall where the floor is highest.
+1. Under <Ui k="binDesigner.scoopSide" />, click <Ui k="binDesigner.scoopSideBack" />. Then click <Ui k="binDesigner.scoopSideFront" /> to turn it off, so that only one wall has a ramp.
 2. Under <Ui k="binDesigner.scoopStyle" />, pick <Ui k="binDesigner.scoopStyleStraight" />.
-3. Click the <Ui k="binDesigner.scoopRadiusAutoLabel" /> button beside <Ui k="binDesigner.scoopRadius" />.
+3. If you don't see <Ui k="binDesigner.scoopRun" /> and <Ui k="binDesigner.scoopHeight" />, click the <Ui k="binDesigner.scoopRadiusAutoLabel" /> button beside <Ui k="binDesigner.scoopRadius" />.
 4. Set <Ui k="binDesigner.scoopRun" /> to the inside depth of the compartment. The largest value is 140 mm.
-5. Set <Ui k="binDesigner.scoopHeight" /> to the height of the slope at the wall.
+5. Set <Ui k="binDesigner.scoopHeight" /> to the height of the slope at the back wall.
+
+The floor is highest at the wall that you pick, so pick another one to turn the slope.
 
 In a compartment deeper than 140 mm, the rest of the floor stays flat.
 

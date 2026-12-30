@@ -60,15 +60,15 @@ For a 0.4 mm nozzle, a value near 0.2 mm usually works, or −0.2 mm in Cura. If
 **Fix:** go through these steps in order, and print again after each one.
 
 1. Wash the bed with warm water and dish soap, and dry it. Don't touch it after that.
-2. Add a brim of about 5 mm in your slicer. The table below says where.
+2. Add a brim of about 5 mm in your slicer. The table below says where. Check the width as well as the type, because a brim of 0 mm prints nothing.
 3. Keep cold air away from the printer. Close its door, or move it away from an open window. For PLA in a closed printer, leave the lid open.
 4. Print smaller pieces. For a baseplate, set a smaller <Ui k="baseplate.printBedSize" />, so that it splits into more pieces. See [Split for your print bed](../baseplates/splitting).
 
-| Slicer                   | Setting                                          |
-| ------------------------ | ------------------------------------------------ |
-| PrusaSlicer              | Print Settings > Skirt and brim > Brim type      |
-| Bambu Studio, OrcaSlicer | Others > Brim type                               |
-| Cura                     | Build Plate Adhesion > Build Plate Adhesion Type |
+| Slicer                   | Setting                                                    |
+| ------------------------ | ---------------------------------------------------------- |
+| PrusaSlicer              | Print Settings > Skirt and brim > Brim type and Brim width |
+| Bambu Studio, OrcaSlicer | Others > Brim type                                         |
+| Cura                     | Build Plate Adhesion > Build Plate Adhesion Type           |
 
 **Why:** plastic shrinks when it cools. The wider the part, the harder it pulls at its corners, so a large baseplate lifts sooner than a small bin.
 
