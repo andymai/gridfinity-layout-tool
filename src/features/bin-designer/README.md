@@ -744,10 +744,10 @@ A curated catalog of example bin designs that users import as a **new** saved de
 
 1. **Open-state in a core store** — `@/core/store/binExampleGallery`, because the command palette can't import this feature. `App.tsx` mounts `DesignGalleryModal` once, so it works on every route.
 2. **Thumbnails and meshes need a browser** — neither can be generated in node. After changing presets, run `pnpm gen:example-thumbnails`, which drives the dev-only `components/DevThumbnailRoute/`. Preview meshes must be merged per-material before Draco encoding to keep file sizes small.
-3. **Inspirational, not practical** — the catalog is a tight, hand-picked set that shows the designer's full range, not a library of starting points.
+3. **Inspirational, not practical** — a small set that shows the designer's full range, not starting points.
 
 ## Integration
 
-- `?placeBin=WxDxH&placeDesignId=...` URL params stash a bin in the Layout Planner and start placement mode for it, linked to the design when the registry resolves the id (`navigateToPlaceInLayout` / `usePlaceBinFromURL`). A height above `CONSTRAINTS.GRID_MAX` adds no bin, unless it is the height of the design
+- `?placeBin=WxDxH&placeDesignId=...` URL params stash a bin in the Layout Planner and start placement mode for it, linked to the design when the registry resolves the id (`navigateToPlaceInLayout` / `usePlaceBinFromURL`). Above `CONSTRAINTS.GRID_MAX`, only a design's own height adds a bin.
 - Uses `generation` feature for WASM tessellation
-- `utils/publishNudge.ts` — the one-shot "share this?" offer after an export, when a design is finished enough to share. It fires once per browser ever, skips a design that is already published, and stands down entirely when `recordExportAndShouldPromptSupport()` claims the success view: two asks on one action is one ask too many. A browser with no usable storage reads as already-offered, so a lost dismissal cannot turn into a prompt on every export.
+- `utils/publishNudge.ts` — the one-shot "share this?" offer after an export, when a design is finished enough to share. It fires once per browser ever, skips a published design, and stands down when `recordExportAndShouldPromptSupport()` claims the success view: two asks on one action is one too many. No usable storage reads as already-offered, so a lost dismissal cannot prompt on every export.
