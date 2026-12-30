@@ -107,7 +107,10 @@ export function lowFrontHeightRange(params: BinParams): { min: number; max: numb
 }
 
 /** Why no plate of the label can stand in this front at any height, or null. */
-export function lowFrontLabelMisfit(params: BinParams): 'taper' | 'tooNarrow' | null {
+export function lowFrontLabelMisfit(
+  params: BinParams,
+  clearanceMm = effectiveLabelSocketClearance(params.nozzleSizeMm, params.label.plateFitOffset)
+): 'taper' | 'tooNarrow' | null {
   const { lowFront } = params;
   if (!lowFront?.label) return null;
   if (hasTaper(resolveOverhang(params.overhang))) return 'taper';
@@ -117,8 +120,7 @@ export function lowFrontLabelMisfit(params: BinParams): 'taper' | 'tooNarrow' | 
       : null;
   const alongX = lowFront.side === 'front' || lowFront.side === 'back';
   const pitch = alongX ? params.gridUnitMm : (params.gridUnitMmY ?? params.gridUnitMm);
-  const clearance = effectiveLabelSocketClearance(params.nozzleSizeMm, params.label.plateFitOffset);
-  const slotMm = labelPlateWidthMm(1) + clearance + 2 * WALL_LABEL_SLOT_SIDE_MM;
+  const slotMm = labelPlateWidthMm(1) + clearanceMm + 2 * WALL_LABEL_SLOT_SIDE_MM;
   return (alongX ? params.width : params.depth) < 1 || slotMm > pitch ? 'tooNarrow' : null;
 }
 

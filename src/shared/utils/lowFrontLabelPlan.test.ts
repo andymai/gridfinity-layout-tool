@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { labelPlateWidthMm } from '@/shared/constants/labelPlates';
+import { effectiveLabelSocketClearance, labelPlateWidthMm } from '@/shared/constants/labelPlates';
 import type { BinParams, LowFrontConfig } from '@/shared/types/bin';
 import { lowFrontLabelFallback, planLowFrontLabel } from './lowFrontLabelPlan';
 import { lowFrontHeightRange, resolveLowFront } from './lowFrontPlan';
@@ -177,5 +177,13 @@ describe('a front that takes no plate', () => {
     const params = bin(over, { heightMm: 5, label });
     expect(planLowFrontLabel(params)).toMatchObject({ plates: [], joint: null, problem });
     expect(resolveLowFront(params)?.heightMm).toBe(5);
+  });
+
+  it('judges the slot by the clearance of the nozzle that prints it', () => {
+    const params = bin({ gridUnitMm: 38.35 });
+    expect(planLowFrontLabel(params).plates).toHaveLength(3);
+    const coarse = effectiveLabelSocketClearance(0.6, params.label.plateFitOffset);
+    expect(planLowFrontLabel(params, coarse)).toMatchObject({ plates: [], problem: 'tooNarrow' });
+    expect(planLowFrontLabel({ ...params, nozzleSizeMm: 0.6 }).plates).toEqual([]);
   });
 });

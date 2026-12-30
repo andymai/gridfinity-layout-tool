@@ -169,7 +169,7 @@ export function planLowFrontLabel(
   const label = params.lowFront?.label;
   const front = label ? resolveLowFront(params) : null;
   if (!label || !front) return NO_LABEL;
-  const misfit = lowFrontLabelMisfit(params);
+  const misfit = lowFrontLabelMisfit(params, clearanceMm);
   if (misfit) return { ...NO_LABEL, problem: misfit };
   if (front.heightMm < lowFrontLabelMinHeightMm(params))
     return { ...NO_LABEL, problem: 'tooShort' };
