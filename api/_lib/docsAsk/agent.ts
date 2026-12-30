@@ -359,6 +359,8 @@ async function roundWithRetries(
   shown = { visible: false }
 ): Promise<RoundResult | null> {
   for (let attempt = 0; ; attempt++) {
+    // The SDK makes no call for a reader who left, but the error it throws would be charged as one.
+    options.signal.throwIfAborted();
     if (!(await options.budget.reserve(inputTokens))) return null;
     if (attempt === 0) started();
     try {

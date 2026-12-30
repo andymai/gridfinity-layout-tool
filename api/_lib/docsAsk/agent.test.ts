@@ -850,6 +850,21 @@ describe('runAgent', () => {
     expect(held.charge.mock.calls[0]?.[0]).toBeGreaterThanOrEqual(firstRoundEstimate());
   });
 
+  it('starts no round for a reader who left while the tools ran, and charges none', async () => {
+    const { client, calls } = scripted([toolRound, answerRound]);
+    const held = budget();
+    const reader = new AbortController();
+    const asked = options(client, [], held);
+    const run: AgentOptions['run'] = (...call) => {
+      reader.abort();
+      return asked.run(...call);
+    };
+    await expect(runAgent({ ...asked, run, signal: reader.signal })).rejects.toThrow();
+    expect(calls).toHaveLength(1);
+    expect(held.reserve).toHaveBeenCalledTimes(1);
+    expect(held.charge).toHaveBeenCalledTimes(1);
+  });
+
   it('charges nothing for a round that the API refused before it started', async () => {
     const held = budget();
     const refused = new Anthropic.APIError(
