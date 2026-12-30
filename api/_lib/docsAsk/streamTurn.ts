@@ -41,7 +41,7 @@ export interface TurnRequest {
   readonly door: Door;
   readonly sessionId: string;
   readonly analytics: boolean;
-  /** The app door answered a staff account in staff mode. */
+  /** The asker is an account in `APP_ASSISTANT_STAFF`, at either door, whether or not staff mode is on. */
   readonly staff: boolean;
   /** The day's share of the monthly budget applies; a staff account is not paced. */
   readonly paced: boolean;

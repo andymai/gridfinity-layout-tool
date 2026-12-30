@@ -998,7 +998,7 @@ describe('docs-ask streaming', () => {
       );
     }
 
-    it('marks the trace of a staff turn, and keeps the docs door as it is with the app door off', async () => {
+    it('marks the trace of a staff turn at each door, and keeps the docs door as it is with the app door off', async () => {
       staffMode();
       const cookie = staffCookie;
       let names: string[] = [];
@@ -1020,7 +1020,7 @@ describe('docs-ask streaming', () => {
       expect(names).toContain('propose_changes');
       await post({ ...questionFor('docs'), op: 'ask', analytics: true }, cookie);
       expect(mocks.sendAskTrace).toHaveBeenLastCalledWith(
-        expect.objectContaining({ door: 'docs', staff: false })
+        expect.objectContaining({ door: 'docs', staff: true })
       );
       expect(names).not.toContain('propose_changes');
       vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');

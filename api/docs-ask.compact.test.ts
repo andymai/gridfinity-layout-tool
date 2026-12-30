@@ -262,7 +262,7 @@ describe('compaction in place', () => {
     );
   });
 
-  it('marks the compaction trace of a staff session in staff mode', async () => {
+  it('marks the compaction trace of a staff session, also with the door open to everyone', async () => {
     const staff = 'a'.repeat(32);
     vi.stubEnv('APP_ASSISTANT_ENABLED', 'staff');
     vi.stubEnv('APP_ASSISTANT_STAFF', staff);
@@ -284,8 +284,9 @@ describe('compaction in place', () => {
     );
     vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
     await compact(asked, { cookie: '__Host-gflt_session=staff-token' });
+    expect(mocks.sendCompactionTrace).toHaveBeenCalledTimes(2);
     expect(mocks.sendCompactionTrace).toHaveBeenLastCalledWith(
-      expect.objectContaining({ door: 'app', staff: false })
+      expect.objectContaining({ door: 'app', staff: true })
     );
   });
 
