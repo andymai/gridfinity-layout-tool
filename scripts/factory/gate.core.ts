@@ -93,7 +93,6 @@ export interface ReviewComment {
 }
 
 export interface ReviewThread {
-  readonly id: string;
   readonly resolved: boolean;
   readonly path: string;
   readonly line: number | null;
@@ -101,17 +100,10 @@ export interface ReviewThread {
   readonly comments: readonly ReviewComment[];
 }
 
-type IsTrusted = (login: string) => boolean;
-
-export function needsAnswer(thread: ReviewThread, isTrusted: IsTrusted): boolean {
-  const starter = thread.comments.at(0)?.author;
-  return !thread.resolved && starter !== undefined && (starter === GREPTILE || isTrusted(starter));
-}
-
 export function reviewFindings(
   threads: readonly ReviewThread[],
   headSha: string,
-  isTrusted: IsTrusted
+  isTrusted: (login: string) => boolean
 ): InlineFinding[] {
   return threads
     .filter((t) => !t.resolved)
@@ -121,11 +113,11 @@ export function reviewFindings(
         line: t.line,
         earlierCommit: t.commitId === headSha ? null : t.commitId,
       };
-      const [first, ...rest] = t.comments;
-      const replies = rest.filter((c) => isTrusted(c.author));
-      return needsAnswer(t, isTrusted)
-        ? [{ ...place, ...first, thread: t.id, replies }]
-        : replies.map((c) => ({ ...place, ...c, thread: null, replies: [] }));
+      const first = t.comments.at(0);
+      const replies = t.comments.slice(1).filter((c) => isTrusted(c.author));
+      return first !== undefined && (first.author === GREPTILE || isTrusted(first.author))
+        ? [{ ...place, ...first, replies }]
+        : replies.map((c) => ({ ...place, ...c, replies: [] }));
     });
 }
 
@@ -416,7 +408,6 @@ export function nextAction(input: GateInput): GateAction {
 }
 
 export interface InlineFinding extends ReviewComment {
-  readonly thread: string | null;
   readonly path: string;
   readonly line: number | null;
   readonly earlierCommit: string | null;
@@ -487,22 +478,15 @@ export function tailOfLog(log: string): string {
   return head.slice(-LOG_LINES).join('\n').trim();
 }
 
-const THREAD_ANSWERS =
-  'Answer each review thread below that has a thread id. Add `"threads": [{"id": "<thread id>", "corrected": true, "note": "<one sentence>"}]` to the ready result in .factory/result.json, with one entry for each id. Set `corrected` to true when the code is now right, also when an earlier commit corrected it, and say in `note` what changed. Set it to false when you leave the code as it is, and give the reason in `note`. The factory posts each note as a reply in its thread, and resolves the corrected threads.';
-
 function findingParts(f: InlineFinding): string[] {
   const place = `${f.path}${f.line === null ? '' : `:${f.line}`}`;
-  const facts = [
-    ...(f.thread === null ? [] : [`Thread id: \`${f.thread}\`.`]),
+  return [
+    f.author === GREPTILE ? `### ${place}` : `### ${f.author} on ${place}`,
     ...(f.earlierCommit === null
       ? []
       : [
           `This comment is on the earlier commit ${f.earlierCommit.slice(0, 7)}, so its line can be different now.`,
         ]),
-  ].join(' ');
-  return [
-    f.author === GREPTILE ? `### ${place}` : `### ${f.author} on ${place}`,
-    ...(facts === '' ? [] : [facts]),
     f.author === GREPTILE ? cleanReviewText(f.body) : f.body.trim(),
     ...f.replies.flatMap((r) => [`Reply from ${r.author}:`, r.body.trim()]),
   ];
@@ -536,7 +520,11 @@ export function buildFixBrief(input: FixBriefInput): string {
     'When a finding is wrong, leave the code as it is and give the reason in .factory/pr-body.md.',
     'The installed packages and src/i18n/locales/en.json come from main. After a change to en.ts, run `pnpm run build:en-locale`. If the PR changes the dependencies, report failed: a fix round cannot install packages.'
   );
-  if (input.findings.some((f) => f.thread !== null)) parts.push(THREAD_ANSWERS);
+  if (input.findings.some((f) => f.earlierCommit !== null)) {
+    parts.push(
+      'Each comment on an earlier commit below is in a thread that is still open. When a later commit already corrected it, change nothing for it. Answer each comment in .factory/pr-body.md.'
+    );
+  }
   if (input.greptileSummary !== null || fromGreptile.length > 0) {
     parts.push(`## Greptile review of ${sha}`);
     if (input.greptileSummary !== null) parts.push(cleanReviewText(input.greptileSummary));

@@ -20,13 +20,7 @@ interface Comment {
 
 const GREPTILE_BOT = { login: 'greptile-apps', bot: true };
 
-const thread = (
-  id: string,
-  commit: string,
-  comments: readonly Comment[],
-  isResolved = false
-): object => ({
-  id,
+const thread = (commit: string, comments: readonly Comment[], isResolved = false): object => ({
   isResolved,
   path: 'src/a.ts',
   line: null,
@@ -127,18 +121,18 @@ describe('the brief of a fix round', () => {
     const { status, stderr, out } = fixBrief(
       ['factory:pr-open'],
       [
-        thread('T_old', 'b0b0b0b0b0', [{ ...GREPTILE_BOT, body: 'Still open.' }]),
-        thread('T_new', 'a', [{ ...GREPTILE_BOT, body: 'New finding.' }]),
-        thread('T_done', 'b0b0b0b0b0', [{ ...GREPTILE_BOT, body: 'Corrected before.' }], true),
-        thread('T_fake', 'a', [{ login: 'greptile-apps', body: 'A person with the name.' }]),
+        thread('b0b0b0b0b0', [{ ...GREPTILE_BOT, body: 'Still open.' }]),
+        thread('a', [{ ...GREPTILE_BOT, body: 'New finding.' }]),
+        thread('b0b0b0b0b0', [{ ...GREPTILE_BOT, body: 'Corrected before.' }], true),
+        thread('a', [{ login: 'greptile-apps', body: 'A person with the name.' }]),
       ]
     );
     expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
     const brief = readFileSync(join(out, 'brief.md'), 'utf8');
     expect(brief).toContain(
-      '### src/a.ts:12\n\nThread id: `T_old`. This comment is on the earlier commit b0b0b0b, so its line can be different now.\n\nStill open.'
+      '### src/a.ts:12\n\nThis comment is on the earlier commit b0b0b0b, so its line can be different now.\n\nStill open.'
     );
-    expect(brief).toContain('### src/a.ts:12\n\nThread id: `T_new`.\n\nNew finding.');
+    expect(brief).toContain('### src/a.ts:12\n\nNew finding.');
     expect(brief).not.toContain('Corrected before.');
     expect(brief).not.toContain('A person with the name.');
   });

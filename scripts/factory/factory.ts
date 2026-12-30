@@ -42,7 +42,6 @@ import {
   normalizeLogin,
   parseConfig,
   parseResult,
-  parseThreadAnswers,
   openDependencies,
   pickNext,
   withJustQueued,
@@ -62,7 +61,6 @@ import {
   type IssueSummary,
   type LabelPlan,
   type Outcome,
-  type ThreadAnswer,
   type WorkerRun,
 } from './queue.core.ts';
 import {
@@ -73,7 +71,6 @@ import {
   greptileSummary,
   isAgentPr,
   jobLogArgs,
-  needsAnswer,
   parseFactoryBranch,
   reviewFindings,
   tailOfLog,
@@ -120,9 +117,7 @@ import {
   postComment,
   readIfExists,
   removeLabel,
-  replyInThread,
   repo,
-  resolveThread,
   runUrl,
   scheduleWake,
   swapLabel,
@@ -978,32 +973,6 @@ async function pushFix(
   return { status: 'pushed', sha: git(['rev-parse', branch]).trim() };
 }
 
-function attempt(what: string, action: () => void): void {
-  try {
-    action();
-  } catch (error) {
-    note(`Could not ${what}: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
-
-function answerThreads(
-  pr: number,
-  sha: string,
-  answers: readonly ThreadAnswer[],
-  config: FactoryConfig
-): void {
-  if (answers.length === 0) return;
-  for (const thread of listReviewThreads(pr)) {
-    const answer = answers.find((a) => a.id === thread.id);
-    if (!answer || !needsAnswer(thread, (login) => isTrustedAuthor(login, config))) continue;
-    attempt(`answer the thread ${thread.id}`, () => {
-      const verdict = answer.corrected ? `Corrected in ${sha.slice(0, 7)}.` : 'Left as it is.';
-      replyInThread(thread.id, `${verdict} ${answer.note}`.trim());
-      if (answer.corrected) resolveThread(thread.id);
-    });
-  }
-}
-
 async function publishFix(
   task: IssueDetail,
   pr: number,
@@ -1037,10 +1006,7 @@ async function publishFix(
   const round = countRounds(target.number, LABEL.fixing);
   const details = notes === null ? '' : `\n\n${notes}`;
   if (outcome.status === 'pushed') {
-    const { sha } = outcome;
-    postComment(target.number, `Fix round ${round}: pushed ${sha.slice(0, 7)}.${details}`);
-    const answers = parseThreadAnswers(readIfExists(join(dir, 'result.json')));
-    attempt('read the review threads', () => answerThreads(target.number, sha, answers, config));
+    postComment(target.number, `Fix round ${round}: pushed ${outcome.sha.slice(0, 7)}.${details}`);
   } else {
     postComment(
       target.number,

@@ -31,9 +31,6 @@ interface Run {
   readonly failedPushes?: number;
   /** The PR's labels after the first push failed. */
   readonly labelsAfterPush?: readonly string[];
-  readonly answers?: readonly object[];
-  readonly threads?: readonly object[];
-  readonly failedThread?: string;
 }
 
 /** Runs the publish step with stand-ins for gh and git that log each write. */
@@ -71,24 +68,14 @@ function publish(task: Item, pull: Item | null = null, run: Run = {}): string[] 
   }
   writeFileSync(join(dir, 'log'), '');
   if (run.ready) {
-    writeFileSync(
-      join(dir, 'result.json'),
-      JSON.stringify({ status: 'ready', threads: run.answers })
-    );
+    writeFileSync(join(dir, 'result.json'), '{"status":"ready"}');
     writeFileSync(join(dir, 'pr-body.md'), 'Part 1 is the store.\n');
     writeFileSync(join(dir, 'work.bundle'), '');
   }
   writeFileSync(
-    join(dir, 'threads'),
-    (run.threads ?? []).map((t) => `${JSON.stringify(t)}\n`).join('')
-  );
-  writeFileSync(
     join(dir, 'gh'),
     `#!/bin/bash
 case "$*" in
-  *graphql*reviewThreads*) cat '${dir}/threads' ;;
-  *graphql*id=${run.failedThread ?? 'none'}*) exit 1 ;;
-  *graphql*) printf '%s\\0' "$*" >> '${dir}/log' ;;
   *"-X POST repos/o/r/pulls "*) printf '%s\\0' "$*" >> '${dir}/log'; echo '{"number":7,"node_id":"n"}' ;;
   *rules/branches*) echo '[]' ;;
   *"-X POST"*|*"-X DELETE"*) printf '%s\\0' "$*" >> '${dir}/log' ;;
@@ -323,73 +310,6 @@ describe('a fix round that ends with a fix', () => {
     expect(remove).toContain('labels/factory%3Afixing');
     expect(comment).toContain('pushed bbbbbbb.');
     expect(rest).toEqual([]);
-  });
-
-  const thread = (id: string, login = 'greptile-apps', isResolved = false): object => ({
-    id,
-    isResolved,
-    path: 'src/a.ts',
-    line: 3,
-    originalLine: 3,
-    comments: {
-      nodes: [
-        {
-          author: { login, __typename: login === 'greptile-apps' ? 'Bot' : 'User' },
-          body: 'Finding.',
-          originalCommit: { oid: 'a' },
-        },
-      ],
-    },
-  });
-  const answer = (id: string, corrected = true): object => ({ id, corrected, note: `Note ${id}.` });
-  const fix = (run: Run): string[] =>
-    publish(
-      { labels: ['factory:pr-open'] },
-      { labels: FIXING },
-      { ready: true, workResult: 'success', ...run }
-    );
-
-  it('answers each thread that the agent handled, and resolves a corrected one', () => {
-    const [push, , , ...calls] = fix({
-      threads: [thread('T_1'), thread('T_2', 'andymai'), thread('T_3')],
-      answers: [answer('T_1'), answer('T_2', false), answer('T_1', false)],
-    });
-    expect(push).toBe(PUSH);
-    expect(calls).toHaveLength(3);
-    expect(calls[0]).toContain('addPullRequestReviewThreadReply');
-    expect(calls[0]).toContain('id=T_1 -f body=Corrected in bbbbbbb. Note T_1.');
-    expect(calls[1]).toContain('resolveReviewThread');
-    expect(calls[1]).toContain('id=T_1');
-    expect(calls[2]).toContain('id=T_2 -f body=Left as it is. Note T_2.');
-  });
-
-  it('writes nothing in a resolved thread, in one of a stranger, or in one of another PR', () => {
-    const calls = fix({
-      threads: [thread('T_1', 'greptile-apps', true), thread('T_2', 'stranger')],
-      answers: [answer('T_1'), answer('T_2'), answer('T_other')],
-    });
-    expect(calls.join('\n')).not.toContain('graphql');
-  });
-
-  it('goes on with the next thread when a reply fails, and does not resolve the failed one', () => {
-    const calls = fix({
-      threads: [thread('T_1'), thread('T_2')],
-      answers: [answer('T_1'), answer('T_2')],
-      failedThread: 'T_1',
-    }).join('\n');
-    expect(calls).toContain('pushed bbbbbbb.');
-    expect(calls).not.toContain('id=T_1');
-    expect(calls).toContain('id=T_2 -f body=Corrected in bbbbbbb.');
-  });
-
-  it('writes in no thread when it does not push', () => {
-    const calls = fix({
-      threads: [thread('T_1')],
-      answers: [answer('T_1')],
-      lateLabels: [],
-    }).join('\n');
-    expect(calls).toContain('labels[]=factory:handoff');
-    expect(calls).not.toContain('graphql');
   });
 
   it('pushes again when a push fails, also above the limit for a new PR', () => {

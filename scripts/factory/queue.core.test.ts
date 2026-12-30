@@ -28,7 +28,6 @@ import {
   openDependencies,
   parseDependsOn,
   parseResult,
-  parseThreadAnswers,
   pickNext,
   planFinish,
   RUNNER_NOTICE,
@@ -541,31 +540,6 @@ describe('parseResult', () => {
     expect(parseResult('{"status":"blocked","question":""}')).toBeNull();
     expect(parseResult('{"status":"failed"}')).toBeNull();
     expect(parseResult('{"status":"done"}')).toBeNull();
-  });
-});
-
-describe('parseThreadAnswers', () => {
-  it('keeps each answer that has an id and says what happened', () => {
-    const threads = [
-      { id: 'T_1', corrected: true, note: ' Renamed it. ' },
-      { id: 'T_2', corrected: true },
-      { id: 'T_3', corrected: false, note: 'The caller checks it.' },
-      { id: 'T_4', corrected: false },
-      { id: 'T_5', note: 'No verdict.' },
-      { corrected: true },
-      null,
-    ];
-    expect(parseThreadAnswers(JSON.stringify({ status: 'ready', threads }))).toEqual([
-      { id: 'T_1', corrected: true, note: 'Renamed it.' },
-      { id: 'T_2', corrected: true, note: '' },
-      { id: 'T_3', corrected: false, note: 'The caller checks it.' },
-    ]);
-  });
-
-  it('has no answers for a missing or malformed list', () => {
-    for (const raw of [null, 'not json', 'null', '{"status":"ready"}', '{"threads":"T_1"}']) {
-      expect(parseThreadAnswers(raw)).toEqual([]);
-    }
   });
 });
 

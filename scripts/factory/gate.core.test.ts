@@ -151,7 +151,6 @@ describe('reviewFindings and greptileSummary', () => {
     comments: readonly (readonly [author: string, body: string])[],
     overrides: Partial<ReviewThread> = {}
   ): ReviewThread => ({
-    id: 'T_1',
     resolved: false,
     path: 'src/a.ts',
     line: 3,
@@ -166,7 +165,7 @@ describe('reviewFindings and greptileSummary', () => {
     const findings = reviewFindings(
       [
         thread([[GREPTILE, 'Finding.']]),
-        thread([[GREPTILE, 'Old finding.']], { id: 'T_2', commitId: 'old' }),
+        thread([[GREPTILE, 'Old finding.']], { commitId: 'old' }),
         thread([[GREPTILE, 'Resolved finding.']], { resolved: true }),
       ],
       HEAD,
@@ -174,8 +173,8 @@ describe('reviewFindings and greptileSummary', () => {
     );
     const shared = { ...at, author: GREPTILE, replies: [] };
     expect(findings).toEqual([
-      { ...shared, thread: 'T_1', earlierCommit: null, body: 'Finding.' },
-      { ...shared, thread: 'T_2', earlierCommit: 'old', body: 'Old finding.' },
+      { ...shared, earlierCommit: null, body: 'Finding.' },
+      { ...shared, earlierCommit: 'old', body: 'Old finding.' },
     ]);
   });
 
@@ -197,7 +196,7 @@ describe('reviewFindings and greptileSummary', () => {
           ['stranger', 'Rename it.'],
           ['andymai', 'Yes, rename it.'],
         ]),
-        thread([['andymai', 'Own thread.']], { id: 'T_4' }),
+        thread([['andymai', 'Own thread.']]),
       ],
       HEAD,
       isTrusted
@@ -206,7 +205,6 @@ describe('reviewFindings and greptileSummary', () => {
     expect(findings).toEqual([
       {
         ...shared,
-        thread: 'T_1',
         author: GREPTILE,
         body: 'Finding.',
         replies: [
@@ -214,8 +212,8 @@ describe('reviewFindings and greptileSummary', () => {
           { author: 'andymai', body: 'Please correct it.' },
         ],
       },
-      { ...shared, thread: null, author: 'andymai', body: 'Yes, rename it.' },
-      { ...shared, thread: 'T_4', author: 'andymai', body: 'Own thread.' },
+      { ...shared, author: 'andymai', body: 'Yes, rename it.' },
+      { ...shared, author: 'andymai', body: 'Own thread.' },
     ]);
   });
 
@@ -607,7 +605,6 @@ describe('buildFixBrief', () => {
   };
 
   const finding = {
-    thread: 'T_1',
     author: GREPTILE,
     path: 'src/a.test.ts',
     line: 19,
@@ -616,25 +613,27 @@ describe('buildFixBrief', () => {
     replies: [],
   };
 
-  it('asks for an answer to each thread, and keeps the text of maintainers apart', () => {
+  it('shows the replies in a thread, and keeps the threads of maintainers apart', () => {
     const brief = buildFixBrief({
       ...base,
       findings: [
         { ...finding, replies: [{ author: 'andymai', body: 'Please correct it.' }] },
-        { ...finding, thread: 'T_2', author: 'andymai', body: 'Own thread.' },
-        { ...finding, thread: null, author: 'andymai', body: 'Yes, rename it.' },
+        { ...finding, author: 'andymai', body: 'Own thread.' },
       ],
     });
-    expect(brief).toContain('"threads"');
     expect(brief).toContain(
       '**Comment repeats the fixture**\n\nReply from andymai:\n\nPlease correct it.'
     );
     expect(brief.slice(brief.indexOf('## Comments from maintainers'))).toContain(
-      '### andymai on src/a.test.ts:19\n\nThread id: `T_2`.\n\nOwn thread.\n\n### andymai on src/a.test.ts:19\n\nYes, rename it.'
+      '### andymai on src/a.test.ts:19\n\nOwn thread.'
     );
-    expect(buildFixBrief({ ...base, findings: [{ ...finding, thread: null }] })).not.toContain(
-      '"threads"'
-    );
+  });
+
+  it('says that a later commit can already have corrected a comment on an earlier commit', () => {
+    const hint = 'When a later commit already corrected it, change nothing for it.';
+    const old = { ...finding, earlierCommit: 'b0b0b0b0b0' };
+    expect(buildFixBrief({ ...base, findings: [finding, old] })).toContain(hint);
+    expect(buildFixBrief({ ...base, findings: [finding] })).not.toContain(hint);
   });
 
   it('puts the findings first and the task last', () => {

@@ -234,7 +234,7 @@ const REVIEW_THREADS = `query($owner: String!, $name: String!, $pr: Int!, $endCu
     pullRequest(number: $pr) {
       reviewThreads(first: 50, after: $endCursor) {
         nodes {
-          id isResolved path line originalLine
+          isResolved path line originalLine
           comments(first: 100) {
             nodes { author { login __typename } body originalCommit { oid } }
           }
@@ -246,7 +246,6 @@ const REVIEW_THREADS = `query($owner: String!, $name: String!, $pr: Int!, $endCu
 }`;
 
 interface ThreadNode {
-  readonly id: string;
   readonly isResolved: boolean;
   readonly path: string;
   readonly line: number | null;
@@ -274,25 +273,12 @@ export function listReviewThreads(pr: number): ReviewThread[] {
     .filter(Boolean)
     .map((line) => parseJson(line, 'gh api reviewThreads') as ThreadNode)
     .map((t) => ({
-      id: t.id,
       resolved: t.isResolved,
       path: t.path,
       line: t.line ?? t.originalLine,
       commitId: t.comments.nodes.at(0)?.originalCommit?.oid ?? null,
       comments: t.comments.nodes.map((c) => ({ author: restLogin(c.author), body: c.body })),
     }));
-}
-
-export function replyInThread(id: string, body: string): void {
-  const query =
-    'mutation($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $id, body: $body}) { clientMutationId } }';
-  gh(['api', 'graphql', '-f', `query=${query}`, '-f', `id=${id}`, '-f', `body=${body}`]);
-}
-
-export function resolveThread(id: string): void {
-  const query =
-    'mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { clientMutationId } }';
-  gh(['api', 'graphql', '-f', `query=${query}`, '-f', `id=${id}`]);
 }
 
 export interface NewPull {
