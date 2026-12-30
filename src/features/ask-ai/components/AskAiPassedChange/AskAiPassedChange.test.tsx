@@ -5,6 +5,7 @@ import { useLayoutStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerDesignOnScreen } from '../../adapter';
+import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '@/agent/contract/prepareFailure';
 import { AskAiPassedChange } from './AskAiPassedChange';
 
 const change = (extra: Partial<PassedChange> = {}): PassedChange => ({
@@ -77,6 +78,22 @@ describe('AskAiPassedChange', () => {
     );
     expect(screen.getByText('The app could not apply this change. Try again.')).toBeInTheDocument();
   });
+
+  it.each([
+    ['a design change', PREPARE_FAILED],
+    ['another change', PREPARE_FAILED_GENERAL],
+  ])(
+    'keeps the text for the model out of the row of %s that failed to prepare',
+    (_what, problem) => {
+      render(
+        <AskAiPassedChange change={change({ problem })} toolMode="layout" onReview={onReview} />
+      );
+      expect(
+        screen.getByText('The app could not apply this change. Try again.')
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/It no longer fits/)).toBeNull();
+    }
+  );
 
   it('points to the library, with no way back, after a part of it was saved', () => {
     render(

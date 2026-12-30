@@ -4,10 +4,10 @@ import { useLayoutStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { isPrepareFailure } from '@/agent/contract/prepareFailure';
 import { subscribeDesignOnScreen } from '../../adapter';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
-import { PREPARE_FAILED } from '../../utils/changeRefusals';
 import { passedElsewhere } from '../../utils/passedTarget';
 
 export interface AskAiPassedChangeProps {
@@ -57,7 +57,7 @@ export function AskAiPassedChange({
         : problem === undefined
           ? null
           : // This reason tells the model what to say.
-            problem === null || problem === PREPARE_FAILED
+            problem === null || isPrepareFailure(problem)
             ? t('askAi.passed.failed')
             : t('askAi.passed.refused', { reason: problem });
   return (

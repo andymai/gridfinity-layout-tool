@@ -29,7 +29,6 @@ import type {
   MyLayoutsData,
   MySettingsData,
   ProposeChangesData,
-  ProposeDesignChangesData,
   ReadMyBaseplateData,
   ReadMyCutoutsData,
   AppReadMyDesignData,
@@ -48,7 +47,7 @@ import { prepareReportCall } from './reportCalls';
 import { prepareManageCall } from './manageCalls';
 import { exportTitle, exportUnavailable } from './exportCalls';
 import { copySettingsTitle, copySettingsUnavailable } from './copySettingsCalls';
-import { CHANGE_REFUSALS, CHANGE_TOOLS, PREPARE_FAILED } from './changeRefusals';
+import { CHANGE_REFUSALS, CHANGE_TOOLS, isChangeTool, prepareFailure } from './changeRefusals';
 import { exportElsewhere } from '@/agent/reader/openExport';
 import { preparePhotoLook, preparePhotoRead } from './photoRead';
 import { FIND_BUILD_CAUSE } from '@/agent/contract/buildCause';
@@ -192,25 +191,33 @@ export interface ChangeCallData extends ChangeChecks, LayoutOnCard {
   readonly check?: LayoutChangeCheck;
 }
 
+type Report = (error: unknown) => void;
+
+/** The card gives no `report`: it runs the check in its render, again after each edit. */
 export function runChangeCheck(
   check: LayoutChangeCheck,
   proposed: Layout,
-  live: Layout
+  live: Layout,
+  report?: Report
 ): ChangeChecks {
   try {
     return check(proposed, live);
-  } catch {
+  } catch (error) {
+    report?.(error);
     return { checksFailed: true };
   }
 }
 
 async function loadChangeCheck(
-  load: (() => Promise<LayoutChangeCheck>) | undefined
+  load: (() => Promise<LayoutChangeCheck | undefined>) | undefined,
+  report: Report
 ): Promise<{ readonly check?: LayoutChangeCheck; readonly checksFailed?: true }> {
   if (load === undefined) return {};
   try {
-    return { check: await load() };
-  } catch {
+    const check = await load();
+    return check === undefined ? { checksFailed: true } : { check };
+  } catch (error) {
+    report(error);
     return { checksFailed: true };
   }
 }
@@ -259,34 +266,30 @@ function designElsewhere(call: BrowserCall): PreparedCall {
   };
 }
 
-const prepareFailed = (call: BrowserCall, error: unknown): void =>
+const prepareFailed = (tool: string, error: unknown): void =>
   captureException(error instanceof Error ? error : new Error(String(error)), {
     source: 'ask_ai_prepare_change',
-    tool: call.name,
+    tool,
   });
 
-/**
- * A design change that the bin designer threw on. Only the designer's adapter
- * prepares design calls, so "open Bins" would send the reader to the screen they
- * are on; and the catch is the only place that sees the error.
- */
-function designFailed(call: BrowserCall, error: unknown): PreparedCall {
-  prepareFailed(call, error);
-  const settled: ProposeDesignChangesData = {
-    outcome: 'refused',
-    path: null,
-    reason: PREPARE_FAILED,
-  };
-  return {
-    id: call.id,
-    kind: 'change',
-    title: summaryOf(call.input),
-    preview: null,
-    data: null,
-    unavailable: false,
-    settled,
-  };
-}
+/** A change that the app answers itself, with no card: the reader has nothing to decide. */
+const settledChange = (call: BrowserCall, settled: unknown): PreparedCall => ({
+  id: call.id,
+  kind: 'change',
+  title: summaryOf(call.input),
+  preview: null,
+  data: null,
+  unavailable: false,
+  settled,
+});
+
+const unavailableRead = (call: BrowserCall, t: TFunction): PreparedCall => ({
+  id: call.id,
+  title: t('askAi.read.unknown'),
+  preview: null,
+  data: null,
+  unavailable: true,
+});
 
 /** The tool of a change that needs nothing open there: a layout or a baseplate change, and a new design. */
 function toolOfChange(call: BrowserCall): AskAiMode | null {
@@ -305,8 +308,6 @@ function toolOfChange(call: BrowserCall): AskAiMode | null {
     : null;
 }
 
-const CHANGES: ReadonlySet<string> = new Set(CHANGE_TOOLS);
-
 /**
  * The tool that the app opens to show the change of a request. Null for a
  * request with no change, and for one with several: the app refuses those, so
@@ -315,40 +316,36 @@ const CHANGES: ReadonlySet<string> = new Set(CHANGE_TOOLS);
  * mean.
  */
 export function toolToOpen(calls: readonly BrowserCall[]): AskAiMode | null {
-  const changes = calls.filter((call) => CHANGES.has(call.name));
+  const changes = calls.filter((call) => isChangeTool(call.name));
   return changes.length === 1 ? toolOfChange(changes[0]) : null;
 }
 
 async function prepareCall(
   call: BrowserCall,
   t: TFunction,
+  report: Report,
   openDesign: () => OpenDesign | null,
   prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
   photo: () => AskPhoto | null = () => null,
   gone?: (photo: AskPhoto) => AbortSignal,
-  loadLayoutCheck?: () => Promise<LayoutChangeCheck>,
+  loadLayoutCheck?: () => Promise<LayoutChangeCheck | undefined>,
   checkBaseplate?: BaseplateCheck,
   baseplateScreen?: () => BaseplateScreen | null,
   layoutScreen: () => LayoutScreen | null = () => null,
   signal: AbortSignal = new AbortController().signal,
   seeLayout?: (signal?: AbortSignal) => Promise<LayoutShot>
 ): Promise<PreparedCall> {
-  const unavailable: PreparedCall = {
-    id: call.id,
-    title: t('askAi.read.unknown'),
-    preview: null,
-    data: null,
-    unavailable: true,
+  const unavailable = unavailableRead(call, t);
+  // For work whose card still shows without it. An export and a copy say on their own card that it failed.
+  const goWithout = (error: unknown): undefined => {
+    report(error);
+    return undefined;
   };
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call, checkBaseplate);
   if (call.name === PROPOSE_APPEARANCE_CHANGES) return prepareAppearanceCall(call);
-  const broken = (error: unknown): PreparedCall => {
-    prepareFailed(call, error);
-    return unavailable;
-  };
-  if (call.name === RENAME_ITEM) return prepareRenameCall(call, t).catch(broken);
-  if (call.name === MANAGE_ITEM) return prepareManageCall(call, t).catch(broken);
-  if (call.name === CREATE_BIN_DESIGNS) return prepareBinDesignsCall(call, t).catch(broken);
+  if (call.name === RENAME_ITEM) return prepareRenameCall(call, t);
+  if (call.name === MANAGE_ITEM) return prepareManageCall(call, t);
+  if (call.name === CREATE_BIN_DESIGNS) return prepareBinDesignsCall(call, t);
   if (call.name === SEND_REPORT) return prepareReportCall(call, t);
   if (call.name === OPEN_EXPORT) {
     // A tool with no export code answers at once.
@@ -360,25 +357,21 @@ async function prepareCall(
         settled: exportElsewhere(call.input),
       };
     }
-    const prepared = (await prepareChange(call).catch(() => null)) ?? exportUnavailable(call);
+    const prepared = (await prepareChange(call).catch(goWithout)) ?? exportUnavailable(call);
     return { ...prepared, title: exportTitle(prepared, t) };
   }
   if (call.name === OPEN_COPY_SETTINGS) {
     const prepared =
-      (await prepareChange?.(call).catch(() => null)) ?? copySettingsUnavailable(call);
+      (await prepareChange?.(call).catch(goWithout)) ?? copySettingsUnavailable(call);
     return { ...prepared, title: copySettingsTitle(prepared, t) };
   }
   if (call.name === PROPOSE_DESIGN_CHANGES || call.name === PROPOSE_CUTOUT_CHANGES) {
-    try {
-      return (await prepareChange?.(call)) ?? designElsewhere(call);
-    } catch (error) {
-      return designFailed(call, error);
-    }
+    return (await prepareChange?.(call)) ?? designElsewhere(call);
   }
   if (call.name === PROPOSE_CHANGES) {
     const [designs, loaded] = await Promise.all([
-      linkedNames(call.input).catch(() => undefined),
-      loadChangeCheck(loadLayoutCheck),
+      linkedNames(call.input).catch(goWithout),
+      loadChangeCheck(loadLayoutCheck, report),
     ]);
     const open = openLayout();
     const data: ChangeCallData = {
@@ -394,51 +387,44 @@ async function prepareCall(
     const checks =
       loaded.check === undefined
         ? loaded
-        : { ...loaded, ...runChangeCheck(loaded.check, prepared.result.layout, open.layout) };
+        : {
+            ...loaded,
+            ...runChangeCheck(loaded.check, prepared.result.layout, open.layout, report),
+          };
     return { ...change, data: { ...data, ...checks }, unavailable: false };
   }
   if (call.name === READ_PHOTO_OUTLINES) {
-    return (await preparePhotoRead(call, photo(), gone, signal).catch(() => null)) ?? unavailable;
+    return (await preparePhotoRead(call, photo(), gone, signal)) ?? unavailable;
   }
   if (call.name === SEE_PHOTO) return preparePhotoLook(call, photo());
   if (call.name === FIND_BUILD_CAUSE) {
-    // A chunk that does not load makes this one call unavailable, not its batch.
-    const read = import('./causeRead').then(({ prepareCauseRead }) =>
-      prepareCauseRead(call, t, openDesign, signal)
-    );
-    return (await read.catch(() => null)) ?? unavailable;
+    const { prepareCauseRead } = await import('./causeRead');
+    return (await prepareCauseRead(call, t, openDesign, signal)) ?? unavailable;
   }
   if (call.name === SEE_PREVIEW) {
-    const read = import('./previewRead').then(({ preparePreviewRead }) =>
-      preparePreviewRead(call, t, openDesign)
-    );
-    return (await read.catch(() => null)) ?? unavailable;
+    const { preparePreviewRead } = await import('./previewRead');
+    return (await preparePreviewRead(call, t, openDesign)) ?? unavailable;
   }
   if (call.name === SEE_LAYOUT) {
-    const read = import('./previewRead').then(({ prepareLayoutPictureRead }) =>
-      prepareLayoutPictureRead(call, t, seeLayout, signal)
-    );
-    return (await read.catch(() => null)) ?? unavailable;
+    const { prepareLayoutPictureRead } = await import('./previewRead');
+    return (await prepareLayoutPictureRead(call, t, seeLayout, signal)) ?? unavailable;
   }
   const name = call.name;
   if (!isReaderTool(name) && !isDesignReaderTool(name)) return { ...unavailable, outdated: true };
-  try {
-    const run: Result<unknown, unknown> = isReaderTool(name)
-      ? await runReaderTool({ ...source, screen: layoutScreen }, name, call.input)
-      : await runDesignReaderTool(designSource(openDesign, baseplateScreen), name, call.input);
-    if (!isOk(run)) return unavailable;
-    return {
-      id: call.id,
-      title: readTitle(name, run.value, t),
-      preview: readPreview(name, run.value),
-      data: run.value,
-      unavailable: false,
-    };
-  } catch {
-    return unavailable;
-  }
+  const run: Result<unknown, unknown> = isReaderTool(name)
+    ? await runReaderTool({ ...source, screen: layoutScreen }, name, call.input)
+    : await runDesignReaderTool(designSource(openDesign, baseplateScreen), name, call.input);
+  if (!isOk(run)) return unavailable;
+  return {
+    id: call.id,
+    title: readTitle(name, run.value, t),
+    preview: readPreview(name, run.value),
+    data: run.value,
+    unavailable: false,
+  };
 }
 
+/** Prepares each call for its card. A call that throws answers for itself, so the others still show. */
 export function prepareCalls(
   calls: readonly BrowserCall[],
   t: TFunction,
@@ -446,7 +432,7 @@ export function prepareCalls(
   prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
   photo?: () => AskPhoto | null,
   gone?: (photo: AskPhoto) => AbortSignal,
-  loadLayoutCheck?: () => Promise<LayoutChangeCheck>,
+  loadLayoutCheck?: () => Promise<LayoutChangeCheck | undefined>,
   checkBaseplate?: BaseplateCheck,
   baseplateScreen?: () => BaseplateScreen | null,
   layoutScreen: () => LayoutScreen | null = () => null,
@@ -463,32 +449,36 @@ export function prepareCalls(
       .map((name) => [name, CHANGE_REFUSALS[name][mixed ? 0 : 1]])
   );
   return Promise.all(
-    calls.map((call) =>
-      Object.hasOwn(several, call.name)
-        ? Promise.resolve<PreparedCall>({
-            id: call.id,
-            kind: 'change',
-            title: summaryOf(call.input),
-            preview: null,
-            data: null,
-            unavailable: false,
-            settled: several[call.name],
-          })
-        : prepareCall(
-            call,
-            t,
-            openDesign,
-            prepareChange,
-            photo,
-            gone,
-            loadLayoutCheck,
-            checkBaseplate,
-            baseplateScreen,
-            layoutScreen,
-            signal,
-            seeLayout
-          )
-    )
+    calls.map(async (call) => {
+      const { name } = call;
+      if (Object.hasOwn(several, name)) return settledChange(call, several[name]);
+      const report: Report = (error) => {
+        // Stop and a new question also end the work with a throw, which is not an error.
+        if (signal?.aborted !== true) prepareFailed(name, error);
+      };
+      try {
+        return await prepareCall(
+          call,
+          t,
+          report,
+          openDesign,
+          prepareChange,
+          photo,
+          gone,
+          loadLayoutCheck,
+          checkBaseplate,
+          baseplateScreen,
+          layoutScreen,
+          signal,
+          seeLayout
+        );
+      } catch (error) {
+        report(error);
+        return isChangeTool(name)
+          ? settledChange(call, prepareFailure(name))
+          : unavailableRead(call, t);
+      }
+    })
   );
 }
 
@@ -513,7 +503,9 @@ export function applyChange(call: PreparedCall, mutations: Mutations): Promise<P
   if (isOk(result)) {
     const checks: ChangeChecks =
       data?.check !== undefined
-        ? runChangeCheck(data.check, prepared.result.layout, open.layout)
+        ? runChangeCheck(data.check, prepared.result.layout, open.layout, (error) =>
+            prepareFailed(PROPOSE_CHANGES, error)
+          )
         : (data ?? {});
     const applied = appliedChanges(result.value.refs);
     if (checks.checksFailed === true) return Promise.resolve({ ...applied, checksFailed: true });

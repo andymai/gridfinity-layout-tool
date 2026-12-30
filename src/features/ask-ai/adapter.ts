@@ -96,7 +96,8 @@ export interface AskAiAdapter {
    * fails or would block the page hides the starter.
    */
   packsSmaller?(): Promise<boolean>;
-  loadLayoutCheck?(): Promise<LayoutChangeCheck>;
+  /** Undefined when the checks did not load, which the adapter reports. */
+  loadLayoutCheck?(): Promise<LayoutChangeCheck | undefined>;
   /**
    * The baseplate's checks of `after`, each finding marked when `before` lacks
    * it, for the card of a baseplate change and its applied result.
