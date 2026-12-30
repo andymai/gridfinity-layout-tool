@@ -1,0 +1,23 @@
+src/features/generation/worker/generators/thickWalls.kernel.test.ts
+  s_37f74829e5f60b::t_87df47675ec93e 99-100,110-119,123-134,137-149,153
+src/features/generation/worker/generators/wallPatternBuilder.ts
+  s_37f74829e5f60b::t_35cd188d7b48f4 74,104-109,639-645
+src/features/generation/worker/generators/wallPatternCompound.ts
+  s_37f74829e5f60b::t_b9a22c66d9767e 29-31,36,47,89,95,109,113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bb10a1b088047d3538053af752cfbbeee1624172",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
