@@ -842,13 +842,14 @@ describe('runAgent', () => {
       },
     }) as unknown as Anthropic;
 
-  /** The charge for a round that the reader stops after `events`, `seconds` into it. */
+  /** The charge for a round that connects for 10 seconds, and that the reader stops `seconds` after `events`. */
   const chargeOfStop = async (events: object[], seconds: number): Promise<number | undefined> => {
     const reader = new AbortController();
     let now = 1000;
     const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
     const stream = () => ({
       async *[Symbol.asyncIterator]() {
+        now += 10_000;
         yield* events;
         now += seconds * 1000;
         reader.abort();
@@ -876,11 +877,9 @@ describe('runAgent', () => {
   };
   const delta = (part: object) => ({ type: 'content_block_delta', index: 0, delta: part });
 
-  it('charges a stop before the stream starts for the estimated input and the time', async () => {
-    const usd = await chargeOfStop([], 2);
+  it('charges a stop before the stream starts for the estimated input alone', async () => {
     const allOutput = costUsd(MODEL, { input_tokens: 0, output_tokens: 16_000 });
-    const twoSeconds = costUsd(MODEL, { input_tokens: 0, output_tokens: 500 });
-    expect(usd).toBeCloseTo(firstRoundEstimate() - allOutput + twoSeconds, 10);
+    expect(await chargeOfStop([], 2)).toBeCloseTo(firstRoundEstimate() - allOutput, 4);
   });
 
   it('charges a stop during hidden thinking for the reported input and the time', async () => {

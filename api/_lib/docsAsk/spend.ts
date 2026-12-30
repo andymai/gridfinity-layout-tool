@@ -138,7 +138,7 @@ const TOKENS_PER_SECOND = 250;
 /**
  * What a call that its reader stopped costs: its input, and the output that it
  * wrote until then. The API bills the thinking, but streams only a late
- * summary of it, so the time that the call ran sets the count.
+ * summary of it, so the seconds since the stream began set the count.
  */
 export function stoppedCostUsd(
   model: string,

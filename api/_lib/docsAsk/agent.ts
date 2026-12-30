@@ -273,6 +273,7 @@ async function streamRound(
   let partial: PartialUsage | null = null;
   let outputTokens = 0;
   let arrived = '';
+  let writingSince: number | null = null;
   let charged = false;
   const send = (event: AgentEvent): void => {
     shown.visible = true;
@@ -300,6 +301,7 @@ async function streamRound(
     for await (const event of stream) {
       if (event.type === 'message_start') {
         partial = { ...event.message.usage, model: event.message.model };
+        writingSince = performance.now();
       } else if (event.type === 'message_delta') {
         outputTokens = event.usage.output_tokens;
         partial = withDelta(partial, event.usage);
@@ -347,7 +349,7 @@ async function streamRound(
       };
       const model = partial?.model ?? options.model ?? MODEL;
       const arrivedTokens = estimateTokens(arrived);
-      const seconds = (performance.now() - started) / 1000;
+      const seconds = writingSince === null ? 0 : (performance.now() - writingSince) / 1000;
       const usd = options.signal.aborted
         ? stoppedCostUsd(
             model,
