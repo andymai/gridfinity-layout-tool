@@ -7,7 +7,8 @@ import { useMutations } from '@/shared/contexts/MutationsContext';
 import { removeBins } from '@/shared/utils/removeBins';
 
 /**
- * The one way for a component to delete bins.
+ * Deletes the bins that a person picked. Clearing the stash has its own message,
+ * so it does not come here.
  *
  * @returns A stable `(ids, method) => void`. It deletes the bins in `ids` and
  * their pair partners as one undo step, records the deletion as `method`, and

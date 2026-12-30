@@ -58,6 +58,23 @@ describe('removeBins', () => {
     });
   });
 
+  it('records the bins while the layout still has them', () => {
+    const inLayout: BinId[][] = [];
+    const record = vi.spyOn(mlTracking, 'trackBinsDeletion').mockImplementation(() => {
+      inLayout.push(useLayoutStore.getState().layout.bins.map((bin) => bin.id));
+    });
+    onTestFinished(() => record.mockRestore());
+
+    removeBins([HERE], 'key', {
+      deleteBins: layoutCommands.deleteBins,
+      addToast: useToastStore.getState().addToast,
+      t: getStaticTranslation,
+    });
+
+    expect(inLayout).toEqual([[HERE]]);
+    expect(useLayoutStore.getState().layout.bins).toEqual([]);
+  });
+
   it('shows the message of a bulk delete for a short time', () => {
     remove([HERE]);
 
