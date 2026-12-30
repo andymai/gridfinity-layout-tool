@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.612.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.611.3...gridfinity-layout-tool-v4.612.0) (2026-12-30)
+
+
+### Features
+
+* **ask-ai:** give credits back for a bad answer ([#7253](https://github.com/andymai/gridfinity-layout-tool/issues/7253)) ([5115a14](https://github.com/andymai/gridfinity-layout-tool/commit/5115a14063db9c08c6093a3fb1e8220909e32f3b))
+* **ask-ai:** make the first question on Deep free ([#7256](https://github.com/andymai/gridfinity-layout-tool/issues/7256)) ([3fa8146](https://github.com/andymai/gridfinity-layout-tool/commit/3fa8146275d22dad938ed8224eac0fb4b3e3ee91))
+
+
+### Bug Fixes
+
+* **ask-ai:** charge the daily cap only for what a stopped answer used ([#7244](https://github.com/andymai/gridfinity-layout-tool/issues/7244)) ([defcf76](https://github.com/andymai/gridfinity-layout-tool/commit/defcf76c7c67ce9b01bb42a60af12dbc2277637c))
+* **ask-ai:** read the request body in the model server of the stop tests ([#7257](https://github.com/andymai/gridfinity-layout-tool/issues/7257)) ([768fd47](https://github.com/andymai/gridfinity-layout-tool/commit/768fd477c5dea9990832382036bd7d110a800f57))
+* **ask-ai:** show equal bin changes on one line with their count ([#7251](https://github.com/andymai/gridfinity-layout-tool/issues/7251)) ([0291a21](https://github.com/andymai/gridfinity-layout-tool/commit/0291a2125d698330becfedf17c40160a9617630f))
+* **bin-designer:** measure each pair of pockets under its own key ([#7241](https://github.com/andymai/gridfinity-layout-tool/issues/7241)) ([130d3c5](https://github.com/andymai/gridfinity-layout-tool/commit/130d3c50ac9c9b664f4af4bca8b908b183cdb1bf))
+
 ## [4.611.3](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.611.2...gridfinity-layout-tool-v4.611.3) (2026-12-30)
 
 
