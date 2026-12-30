@@ -75,7 +75,7 @@ type Editor = ReturnType<typeof editor>;
 const withoutParams = ({ params: _, ...rest }: Editor): Omit<Editor, 'params'> => rest;
 
 interface OpenedByDelete {
-  readonly id: string | null;
+  readonly id: DesignId | null;
   readonly session: number;
   readonly isNew: boolean;
   readonly shown: Editor;
