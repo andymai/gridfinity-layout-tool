@@ -1,0 +1,33 @@
+scripts/factory/github.ts
+  s_72e1049aaf914e::t_e5b23e933605ea 21,195
+scripts/factory/report.ts
+  s_72e1049aaf914e::t_e5b23e933605ea 122-128,148
+.github/workflows/factory-worker.yml
+  s_72e1049aaf914e::t_e5b23e933605ea 5,23,42,60,105,180,285,309,339,379
+scripts/factory/checkRun.ts
+  s_72e1049aaf914e::t_e5b23e933605ea 1,11,15,25,27
+scripts/doc-budget.json
+  s_72e1049aaf914e::t_e5b23e933605ea 26
+scripts/factory/gate.core.ts
+  s_72e1049aaf914e::t_e5b23e933605ea 301-302
+scripts/factory/queue.core.ts
+  s_72e1049aaf914e::t_e5b23e933605ea 373,393
+scripts/factory/factory.ts
+  s_72e1049aaf914e::t_e5b23e933605ea 553,1138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "407b7b9b5d15bd70e82bdfb3c8e7a20476e7f2de",
+  "prompts": {},
+  "sessions": {
+    "s_72e1049aaf914e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "09df4ef3-e11b-4f2a-bc1d-23411aeb4f80",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
