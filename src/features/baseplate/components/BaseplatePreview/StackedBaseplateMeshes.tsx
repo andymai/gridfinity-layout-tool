@@ -6,7 +6,7 @@
 import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { glowOf } from '@/shared/components/preview/modelLook';
 import { useEffect, useMemo } from 'react';
-import { Text } from '@react-three/drei';
+import { SceneText } from '@/shared/components/preview/SceneText';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useSettingsStore } from '@/core/store/settings';
 import type { StackPrintParams } from '@/core/types';
@@ -234,7 +234,7 @@ export function StackedBaseplateMeshes({
         if (!entry) return null;
         const label = `×${entry.copies}`;
         return (
-          <Text
+          <SceneText
             key={idx}
             position={[layout.centerX, layout.centerY, layout.heightMm + LABEL_Z_OFFSET]}
             fontSize={LABEL_FONT_SIZE}
@@ -248,7 +248,7 @@ export function StackedBaseplateMeshes({
             raycast={() => null}
           >
             {label}
-          </Text>
+          </SceneText>
         );
       })}
     </>

@@ -346,9 +346,10 @@ const en: Record<string, string> = {
   'header.editLayoutName': 'Click to edit layout name',
   'header.switchLayout': 'Switch layout (current: {name})',
   'header.manageLayouts': 'Manage layouts',
-  'header.print': 'Print',
-  'header.printLayout': 'Print layout',
+  'header.print': 'Paper plan',
+  'header.printLayout': 'Print the paper plan',
   'header.export': 'Export',
+  'header.exportHint': 'Download files for your 3D printer',
   'header.saving': 'Saving...',
   'header.saved': 'Saved',
   'header.saveFailed': 'Save failed',
@@ -964,7 +965,7 @@ const en: Record<string, string> = {
   'staging.unlabeled': 'Unlabeled',
 
   // Print / Export
-  'print.title': 'Print layout',
+  'print.title': 'Paper plan',
   'print.printNow': 'Print now',
   'print.makeLabels': 'Labels for a label maker',
   'print.options': 'Options',
@@ -5816,6 +5817,8 @@ const en: Record<string, string> = {
   'baseplate.splitSeamHorizontal': 'Horizontal split at row {position}',
   'baseplate.splitOverBed':
     "{pieces} won't fit the print bed (over by {mm}mm). Export is disabled.",
+  'baseplate.bedRoomTight':
+    'Only {mm} mm left to the edge of the print bed. A brim or skirt may not fit.',
   'baseplate.magnetDepthInfo': '2mm for typical 6\u00d72mm magnets',
   'baseplate.magnetCrushRibs': 'Crush ribs',
   'baseplate.magnetCrushRibsDetail':

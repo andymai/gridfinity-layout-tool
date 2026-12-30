@@ -12,7 +12,7 @@ import { estimateBedLoads, type Footprint } from './bedPacking';
 import { FRACTIONAL_THRESHOLD } from './splitReorder';
 
 /** Float slack for bed-fit comparisons — a chunk within this of the bed fits. */
-const TOLERANCE_MM = 0.001;
+export const TOLERANCE_MM = 0.001;
 
 /** Convert a zero-based column index to a letter: 0→A, 1→B, ..., 25→Z */
 export function colToLetter(col: number): string {

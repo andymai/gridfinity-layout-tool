@@ -18,6 +18,15 @@ describe('Button', () => {
       render(<Button className="custom-class">Test</Button>);
       expect(screen.getByRole('button')).toHaveClass('custom-class');
     });
+
+    it('keeps both colors of the contrast variant next to the text size', () => {
+      render(
+        <Button variant="contrast" size="sm">
+          Export
+        </Button>
+      );
+      expect(screen.getByRole('button')).toHaveClass('bg-content', 'text-surface');
+    });
   });
 
   describe('interactions', () => {

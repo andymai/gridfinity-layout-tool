@@ -10,6 +10,7 @@ sources:
   - src/features/print-export/
   - src/shell/layoutExport/
   - src/shell/Header/Header.tsx
+  - src/features/baseplate/components/ExportPrinterQuestion/ExportPrinterQuestion.tsx
   - src/features/bin-designer/components/LayoutExportOffer/LayoutExportOffer.tsx
 ---
 
@@ -65,7 +66,7 @@ A paper plan is handy to take to the drawer.
 4. Set <Ui k="print.orientation" />.
 5. Click <Ui k="print.printNow" />.
 
-<Screenshot id="printing-print-list-paper" alt="The Print layout dialog. On the left are the layers, the options with Bin list turned on, and the page orientation. On the right is a preview of the page with the grid and the bin list. Print now is at the bottom." spec="Layout editor, Workbench sample, desktop 1440 by 1250 px. Click Print in the header, then turn on Bin list. Crop to the dialog." />
+<Screenshot id="printing-print-list-paper" alt="The Paper plan dialog. On the left are the layers, the options with Bin list turned on, and the page orientation. On the right is a preview of the page with the grid and the bin list. Print now is at the bottom." spec="Layout editor, Workbench sample, desktop 1440 by 1250 px. Click Print in the header, then turn on Bin list. Crop to the dialog." />
 
 To print labels for the bins on a label maker, click <Ui k="print.makeLabels" /> in the same dialog. See [Labels for a label maker](./label-maker).
 
@@ -77,6 +78,8 @@ To print labels for the bins on a label maker, click <Ui k="print.makeLabels" />
 4. Click <Ui k="layoutExport.download" />.
 
 The download icon in the header of the <Ui k="rightPanel.binList" /> opens the same dialog.
+
+If you never picked a printer and the bed is still the default 256 mm, the dialog can also ask <Ui k="baseplate.export.printerQuestion" /> It asks when a bin is linked to a saved design and the baseplate splits automatically, with <Ui k="baseplate.stackPrint.enable" /> off or STEP selected, and you can skip the question.
 
 The bin designer offers the ZIP too. Open bins from a layout and download them. After the second bin with a different design, its export window stays open with a button to download all bins of the layout. If that design has label plates, download both the bin and the plates first. A lid downloaded without its bin doesn't count. The button opens this dialog with the format of your last download. It counts only the bins that are linked to a saved design, because the ZIP skips the others. It shows once until you reload the page, and only while one of these bins is not downloaded yet. It doesn't show on phones.
 
