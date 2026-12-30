@@ -22,15 +22,6 @@ import { hasOverhang, overhangExpansion, resolveOverhang } from '@/shared/utils/
 
 const LIP_SMALL_TAPER = GRIDFINITY.LIP_SMALL_TAPER;
 
-/**
- * Extra per-side clearance subtracted from divider length (not from slot width).
- * Divider length and slot width have different tolerance needs:
- * - Slot width clearance controls side-to-side rattle (tight is fine)
- * - Length clearance prevents bowing when the divider spans the full interior
- *
- * FDM printers typically over-extrude interior dimensions by 0.1–0.3mm,
- * making the divider effectively longer than modeled.
- */
 const DIVIDER_LENGTH_CLEARANCE = 0.3;
 
 /**
