@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -8,6 +8,7 @@ import {
   DEFAULT_GENERATION_STATE,
   DEFAULT_UI_STATE,
 } from '@/features/bin-designer/constants/defaults';
+import type { BinParams } from '@/features/bin-designer/types';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { makeUniformLipCells } from '@/features/bin-designer/types/featureColors';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
@@ -566,7 +567,7 @@ describe('ExportDialog', () => {
     unmount();
 
     const trial = vi.fn<TryBuild>().mockResolvedValue({ built: true });
-    mockFindCause = { trial, format: 'stl', split: false, parts: 'all' };
+    mockFindCause = { trial, format: 'stl', split: false, parts: 'all', smooth: false };
     render(<ExportDialog />);
     expect(screen.getByText('The export of this bin failed.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
@@ -579,14 +580,100 @@ describe('ExportDialog', () => {
 
   it('hides the cause search while the dialog would send another export', () => {
     const trial = vi.fn<TryBuild>();
-    mockFindCause = { trial, format: 'step', split: false, parts: 'all' };
+    mockFindCause = { trial, format: 'step', split: false, parts: 'all', smooth: false };
     const { unmount } = render(<ExportDialog />);
     expect(screen.queryByText('The export of this bin failed.')).toBeNull();
     unmount();
 
-    mockFindCause = { trial, format: 'stl', split: true, parts: 'all' };
+    mockFindCause = { trial, format: 'stl', split: true, parts: 'all', smooth: false };
     render(<ExportDialog />);
     expect(screen.queryByText('The export of this bin failed.')).toBeNull();
+  });
+
+  describe('with a floor texture', () => {
+    const include = () => screen.queryByRole('checkbox', { name: 'Include the texture' });
+    const openOn = (format: 'stl' | 'step', over: Partial<BinParams> = {}) => {
+      setupStore({
+        params: { ...DEFAULT_BIN_PARAMS, floorTexture: { pattern: 'diamond' }, ...over },
+        exportFileNameConfig: { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format },
+      });
+      return render(<ExportDialog />);
+    };
+
+    it('offers to leave the texture out of a STEP file only, and says what it adds', () => {
+      const stl = openOn('stl');
+      expect(include()).toBeNull();
+      stl.unmount();
+      const plain = openOn('step', { floorTexture: undefined });
+      expect(include()).toBeNull();
+      plain.unmount();
+      const solid = openOn('step', { base: { ...DEFAULT_BIN_PARAMS.base, solid: true } });
+      expect(include()).toBeNull();
+      solid.unmount();
+      const noRoom = openOn('step', { width: 0.5, depth: 0.5, wallThickness: 8 });
+      expect(include()).toBeNull();
+      noRoom.unmount();
+
+      openOn('step');
+      expect(include()).toBeChecked();
+      expect(screen.getByText(/^The texture adds about \d+ MB to the file\.$/)).toBeInTheDocument();
+    });
+
+    it('sends the choice with the download', async () => {
+      mockDownloadBin.mockResolvedValue(true);
+      const first = openOn('step');
+      fireEvent.click(screen.getByRole('button', { name: /download step/i }));
+      await waitFor(() => expect(mockDownloadBin).toHaveBeenCalledOnce());
+      expect(mockDownloadBin.mock.calls[0]).toHaveLength(3);
+
+      first.unmount();
+
+      mockDownloadBin.mockClear();
+      openOn('step');
+      const toggle = include();
+      if (!toggle) throw new Error('no texture choice');
+      fireEvent.click(toggle);
+      expect(screen.getByText(/^This file gets a smooth floor/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /download step/i }));
+      await waitFor(() => expect(mockDownloadBin).toHaveBeenCalledOnce());
+      expect(mockDownloadBin.mock.calls[0]?.[3]).toEqual({ labelList: false, smooth: true });
+    });
+
+    it('includes the texture again when the dialog opens again', () => {
+      openOn('step');
+      const toggle = include();
+      if (!toggle) throw new Error('no texture choice');
+      fireEvent.click(toggle);
+      expect(include()).not.toBeChecked();
+      const open = (exportDialogOpen: boolean) =>
+        act(() => useDesignerStore.setState((s) => ({ ui: { ...s.ui, exportDialogOpen } })));
+      open(false);
+      open(true);
+      expect(include()).toBeChecked();
+    });
+
+    it('sends the choice with a split download', async () => {
+      mockSplitState = { ...mockSplitState, needsSplit: true, splitPieceCount: 2 };
+      mockDownloadSplit.mockResolvedValue(true);
+      openOn('step', { width: 8 });
+      const toggle = include();
+      if (!toggle) throw new Error('no texture choice');
+      fireEvent.click(toggle);
+      fireEvent.click(screen.getByRole('button', { name: /download split step/i }));
+      await waitFor(() => expect(mockDownloadSplit).toHaveBeenCalledOnce());
+      expect(mockDownloadSplit.mock.calls[0]?.[4]).toEqual({ smooth: true });
+    });
+
+    it('searches the cause of a failed export only with the same choice', () => {
+      const trial = vi.fn<TryBuild>();
+      mockFindCause = { trial, format: 'step', split: false, parts: 'all', smooth: true };
+      openOn('step');
+      expect(screen.queryByText('The export of this bin failed.')).toBeNull();
+      const toggle = include();
+      if (!toggle) throw new Error('no texture choice');
+      fireEvent.click(toggle);
+      expect(screen.getByText('The export of this bin failed.')).toBeInTheDocument();
+    });
   });
 
   it('offers no plate download for a bin without label plates', () => {
@@ -1112,7 +1199,7 @@ describe('ExportDialog', () => {
 
     it('offers the cause search only for the parts whose export failed', () => {
       const trial = vi.fn<TryBuild>();
-      mockFindCause = { trial, format: 'stl', split: false, parts: 'lid' };
+      mockFindCause = { trial, format: 'stl', split: false, parts: 'lid', smooth: false };
       setupStore({ params: withLid });
       render(<ExportDialog />);
       expect(screen.queryByText('The export of this bin failed.')).toBeNull();

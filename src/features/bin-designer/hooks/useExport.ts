@@ -65,6 +65,7 @@ import { selectBinParts } from '@/features/bin-designer/utils/binExportParts';
 import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 import { causeSearchFits, exportTrial } from '@/features/bin-designer/utils/exportTrial';
 import type { FailedExport } from '@/features/bin-designer/utils/exportTrial';
+import { withoutTexture } from '@/features/bin-designer/utils/stepTexture';
 import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
 import { currentThreeMFPrintSettings } from '@/features/bin-designer/utils/currentThreeMFPrintSettings';
 import type { ThreeMFPrintSettings } from '@/shared/generation/export';
@@ -133,7 +134,8 @@ interface UseExportReturn {
     format: ExportFileFormat,
     config: ExportFileNameConfig,
     designName?: string,
-    parts?: Exclude<BinExportParts, 'lid'>
+    parts?: Exclude<BinExportParts, 'lid'>,
+    options?: Pick<BinExportOptions, 'smooth'>
   ) => Promise<boolean>;
   readonly cancelExport: () => void;
   /** Set while the worker refused the last export of the settings that are live now. */
@@ -151,6 +153,7 @@ export interface ExportCauseSearch {
   readonly format: ExportFileFormat;
   readonly split: boolean;
   readonly parts: BinExportParts;
+  readonly smooth: boolean;
 }
 
 /** Args of the most recent export click — replayed when the engine becomes ready. */
@@ -158,6 +161,8 @@ export interface BinExportOptions {
   readonly labelList?: boolean;
   readonly split?: boolean;
   readonly parts?: BinExportParts;
+  /** Leaves the texture out of the file. */
+  readonly smooth?: boolean;
 }
 
 interface QueuedExport {
@@ -267,7 +272,8 @@ export function useExport(): UseExportReturn {
         queued.format,
         queued.config,
         queued.designName,
-        queued.options?.parts === 'bin' ? 'bin' : 'all'
+        queued.options?.parts === 'bin' ? 'bin' : 'all',
+        queued.options
       );
     }
   }, [engineReady]);
@@ -314,11 +320,14 @@ export function useExport(): UseExportReturn {
       retryCount: number,
       restartCount: number,
       isSplit: boolean,
-      parts: BinExportParts
+      parts: BinExportParts,
+      smooth: boolean
     ) => {
       const error = err instanceof Error ? err : new Error(String(err));
       const errorCode = getErrorCode(error) ?? 'UNKNOWN';
-      if (causeSearchFits(err)) setFailedExport({ params, split: isSplit, format, parts });
+      if (causeSearchFits(err)) {
+        setFailedExport({ params, split: isSplit, format, parts, smooth });
+      }
 
       trackBinExportFailure({
         ...buildExportTelemetry(format, durationMs, retryCount, restartCount, isSplit),
@@ -470,6 +479,7 @@ export function useExport(): UseExportReturn {
       setFailedExport(null);
       setFaultyParams(null);
       const accepted = acceptedParams.current === params;
+      const built = options?.smooth === true ? withoutTexture(params) : params;
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
@@ -480,7 +490,7 @@ export function useExport(): UseExportReturn {
           const controller = new AbortController();
           labelListAbortRef.current = controller;
           const outcome = await labelListExport(
-            params,
+            built,
             format,
             { printBedSize, printBedDepth },
             {
@@ -520,12 +530,7 @@ export function useExport(): UseExportReturn {
           return true;
         }
         const parts = options?.parts ?? 'all';
-        const exportBin = wholeBinExport(
-          params,
-          format,
-          { printBedSize, printBedDepth },
-          { parts }
-        );
+        const exportBin = wholeBinExport(built, format, { printBedSize, printBedDepth }, { parts });
         const exportResult = await exportWithResilience(
           () => {
             // Reset per attempt so a resilience retry restarts the bar at 0
@@ -586,7 +591,8 @@ export function useExport(): UseExportReturn {
           retryCount,
           restartCount,
           options?.split === true,
-          options?.parts ?? 'all'
+          options?.parts ?? 'all',
+          options?.smooth === true
         );
         return false;
       } finally {
@@ -622,7 +628,8 @@ export function useExport(): UseExportReturn {
       format: ExportFileFormat,
       config: ExportFileNameConfig,
       designName?: string,
-      parts: Exclude<BinExportParts, 'lid'> = 'all'
+      parts: Exclude<BinExportParts, 'lid'> = 'all',
+      options?: Pick<BinExportOptions, 'smooth'>
     ): Promise<boolean> => {
       if (blockedByDesignPreview()) return false;
       primeExportFolder();
@@ -632,24 +639,25 @@ export function useExport(): UseExportReturn {
           format,
           config,
           designName,
-          options: { parts },
+          options: { ...options, parts },
         };
         return false;
       }
 
       const downloadAgain = (): void => {
-        void downloadSplitRef.current?.(format, config, designName, parts);
+        void downloadSplitRef.current?.(format, config, designName, parts, options);
       };
       setIsExportingBin(true);
       setFailedExport(null);
       setFaultyParams(null);
       const accepted = acceptedParams.current === params;
+      const built = options?.smooth === true ? withoutTexture(params) : params;
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
 
       try {
-        const split = splitBinExport(params, format, { printBedSize, printBedDepth });
+        const split = splitBinExport(built, format, { printBedSize, printBedDepth });
         // The pool/bridge fallback is inside `runSplitBinExport`, so resilience
         // retries the whole split as one operation.
         const splitExport = await exportWithResilience(split.pieces, {
@@ -731,7 +739,8 @@ export function useExport(): UseExportReturn {
           retryCount,
           restartCount,
           true,
-          parts
+          parts,
+          options?.smooth === true
         );
         return false;
       } finally {
@@ -767,6 +776,7 @@ export function useExport(): UseExportReturn {
             format: failedExport.format,
             split: failedExport.split,
             parts: failedExport.parts,
+            smooth: failedExport.smooth === true,
           }
         : null,
     [failedExport, params, printBedSize, printBedDepth]

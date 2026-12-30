@@ -272,6 +272,15 @@ describe('controlLocks', () => {
     expect(lock({ height: 2, lowFront: on })).toBeUndefined();
   });
 
+  it('locks the floor texture on a bin with no closed floor, and keeps one that is on live', () => {
+    expect(locked(bin()).floorTexture).toBeUndefined();
+    const solid = { base: base({ solid: true }) };
+    expect(locked(bin(solid)).floorTexture).toBe('binDesigner.floorTexture.noFloor');
+    expect(
+      locked(bin({ ...solid, floorTexture: { pattern: 'ribs' } })).floorTexture
+    ).toBeUndefined();
+  });
+
   it('names the feature that keeps a slant off, and keeps a slant that is on live', () => {
     const lightweight = base({ lightweight: true });
     expect(locked(bin({ base: lightweight })).slant).toBe(

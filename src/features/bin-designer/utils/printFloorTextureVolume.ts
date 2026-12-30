@@ -1,5 +1,6 @@
 import type { BinParams } from '../types';
-import type { CompartmentInterior } from '@/shared/utils/compartmentCavities';
+import { isFeatureActive } from '@/shared/constraints';
+import { compartmentInterior, type CompartmentInterior } from '@/shared/utils/compartmentCavities';
 import {
   floorTextureRegions,
   maskedFloorRects,
@@ -9,29 +10,55 @@ import {
   textureShape,
 } from '@/shared/utils/floorTexturePlan';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
-import type { ScoopRamp } from './printScoopVolume';
-import { planRelief, reliefVolume, type ReliefObstacle } from '@/shared/utils/textureRelief';
+import { resolveBinFloorMm } from '@/shared/utils/slotMath';
+import { scoopRamps, type ScoopRamp } from './printScoopVolume';
+import {
+  planRelief,
+  reliefVolume,
+  type ReliefObstacle,
+  type ReliefPlan,
+} from '@/shared/utils/textureRelief';
 
-/** Material that the floor texture adds (mm³), before the drainage holes go through it. */
-export function floorTextureVolume(
+/** The relief on each compartment's floor, as the worker lays it out. */
+export function floorTexturePlans(
   params: BinParams,
   interior: CompartmentInterior,
   floorMm: number,
   ramps: readonly ScoopRamp[]
-): number {
+): readonly ReliefPlan[] {
   const texture = resolveFloorTexture(params);
-  if (!texture || interior.innerW <= 0 || interior.innerD <= 0) return 0;
-  const { sizeMm, heightMm } = textureShape(texture);
+  if (!texture || interior.innerW <= 0 || interior.innerD <= 0) return [];
   const covered = [...maskedFloorRects(params), ...ramps.map(({ foot }) => foot)];
   const obstacles = covered.map((rect): ReliefObstacle => ({ kind: 'rect', ...rect }));
-  return floorTextureRegions(params, interior, floorMm).reduce((sum, { outline }) => {
+  return floorTextureRegions(params, interior, floorMm).flatMap(({ outline }) => {
     const plan = planRelief({
       outline,
       obstacles,
       pattern: texture.pattern,
-      sizeMm,
+      sizeMm: textureShape(texture).sizeMm,
       gapMm: TEXTURE_BORDER_MM + interiorFilletRadiusMm(params),
     });
-    return plan ? sum + reliefVolume(plan, TEXTURE_PAD_MM, heightMm) : sum;
-  }, 0);
+    return plan ? [plan] : [];
+  });
+}
+
+/** The same plans from the design alone, for a caller that has measured nothing yet. */
+export function designTexturePlans(params: BinParams): readonly ReliefPlan[] {
+  const interior = compartmentInterior(params);
+  const walls = 2 * params.wallThickness;
+  const ramps = isFeatureActive(params, 'scoop')
+    ? scoopRamps(params, interior.innerW + walls, interior.innerD + walls)
+    : [];
+  return floorTexturePlans(params, interior, resolveBinFloorMm(params), ramps);
+}
+
+/** Material that the floor texture adds (mm³), before the drainage holes go through it. */
+export function floorTextureVolume(...args: Parameters<typeof floorTexturePlans>): number {
+  const texture = resolveFloorTexture(args[0]);
+  if (!texture) return 0;
+  const { heightMm } = textureShape(texture);
+  return floorTexturePlans(...args).reduce(
+    (sum, plan) => sum + reliefVolume(plan, TEXTURE_PAD_MM, heightMm),
+    0
+  );
 }

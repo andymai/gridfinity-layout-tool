@@ -524,6 +524,14 @@ const LOW_FRONT_BLOCKER_LABEL: Record<Exclude<LowFrontBlocker, 'noWalls' | 'tooS
   removableDividers: 'binDesigner.slottedInteriorSummary',
 };
 
+/** Why the floor cannot carry a texture. */
+export const floorTextureUnavailable = (params: BinParams, t: TFunction): Lock =>
+  raisedShapesFloor(params) ? undefined : t('binDesigner.floorTexture.noFloor');
+
+/** A texture that is on stays live, so it can be turned off. */
+export const floorTextureLock = (params: BinParams, t: TFunction): Lock =>
+  params.floorTexture === undefined ? floorTextureUnavailable(params, t) : undefined;
+
 /** Why the low front cannot build with these settings. */
 export function lowFrontUnavailable(params: BinParams, t: TFunction): Lock {
   const blocker = lowFrontBlocker(params);
@@ -649,6 +657,7 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   }
   add('base.lightweight', lightweightLock(params, t));
   add('floorPattern.enabled', floorPatternLock(params, t));
+  add('floorTexture', floorTextureLock(params, t));
   add('base.stackingLip', stackingLipLock(params, t));
   add('base.rimFillet', rimFilletLock(params, t));
   add('base.lipNotches', lipNotchesLock(params, t));

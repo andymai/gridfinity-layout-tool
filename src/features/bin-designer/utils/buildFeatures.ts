@@ -2,6 +2,7 @@ import { FEATURE_MANIFESTS } from '@/shared/constraints';
 import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import { resolveOverhang, hasOverhang } from '@/shared/utils/overhang';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
+import { resolveFloorTexture } from '@/shared/utils/floorTexturePlan';
 import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { isDefaultWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
@@ -58,6 +59,11 @@ const FEATURES = {
     on: (p) => p.floorPattern?.enabled === true,
     off: (p) => (p.floorPattern ? { floorPattern: { ...p.floorPattern, enabled: false } } : {}),
     labelKey: 'binDesigner.base.section.floorPattern',
+  },
+  floorTexture: {
+    on: (p) => resolveFloorTexture(p) !== null,
+    off: () => ({ floorTexture: undefined }),
+    labelKey: 'binDesigner.floorTexture.title',
   },
   handles: {
     on: (p) => p.handles.enabled,

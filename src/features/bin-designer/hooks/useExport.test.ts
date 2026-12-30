@@ -858,6 +858,34 @@ describe('useExport', () => {
       });
     }
 
+    it('leaves the texture out of the file when asked, and keeps it in the design', async () => {
+      const { restore } = mockDownloadDom();
+      const params = { ...DEFAULT_BIN_PARAMS, floorTexture: { pattern: 'diamond' } as const };
+      useDesignerStore.setState({ params });
+      mockExportCombined.mockResolvedValue({
+        pieces: [{ data: new ArrayBuffer(50), label: 'bin' }],
+      });
+      mockExportSplitBin.mockResolvedValue({
+        pieces: [{ data: new ArrayBuffer(50), label: 'piece-1x1', col: 1, row: 1 }],
+      });
+      const { result } = renderHook(() => useExport());
+      const config = { style: 'descriptive', customName: '', format: 'step' } as const;
+      for (const smooth of [false, true]) {
+        mockExportCombined.mockClear();
+        mockExportSplitBin.mockClear();
+        await act(async () => {
+          await result.current.downloadBin('step', config, undefined, { smooth });
+          await result.current.downloadSplit('step', config, undefined, 'all', { smooth });
+        });
+        const sent = [mockExportCombined, mockExportSplitBin].map(
+          (mock) => mock.mock.calls[0]?.[0]
+        );
+        expect(sent.map((built) => 'floorTexture' in built)).toEqual([!smooth, !smooth]);
+      }
+      expect(useDesignerStore.getState().params).toBe(params);
+      restore();
+    });
+
     it('asks the worker for STEP pieces and names them .step in the ZIP', async () => {
       setOversizedBin();
       mockExportSplitBin.mockResolvedValue({
