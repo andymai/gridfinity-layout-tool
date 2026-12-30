@@ -10,6 +10,7 @@ import { generateLayoutId, generateUUID } from '@/shared/utils/uuid';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout, type ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import {
+  openRoom,
   planToolSetPlacement,
   planToolSetRebuild,
   type ToolSetPlacement,
@@ -102,6 +103,7 @@ export function useToolSets(): ToolSetActions {
         idFor: generateUUID,
         names: names(spec),
         maxWidthMm,
+        room: openRoom(params, params.cutouts),
       });
       if (!set) return err('empty');
       const plan = planToolSetPlacement(params, set, ui.halfGridMode);
@@ -132,6 +134,10 @@ export function useToolSets(): ToolSetActions {
         idFor: (part: ToolSetPart) => oldIds.get(part) ?? generateUUID(),
         names: names(spec),
         maxWidthMm,
+        room: openRoom(
+          params,
+          params.cutouts.filter((c) => !parts.includes(c))
+        ),
       });
       if (!set) return err('empty');
       const placement = planToolSetRebuild(params, setId, set, ui.halfGridMode);

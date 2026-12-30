@@ -25,6 +25,9 @@ describe('toolSetName', () => {
     expect(toolSetName({ ...spec, family: 'hexKey', sizes: ['10', '2.5', '5'] }, t)).toBe(
       'binDesigner.toolSets.groupNameHexKeyMetric(2.5-10)'
     );
+    expect(toolSetName({ ...spec, family: 'drillBit', sizes: ['10', '5.5'] }, t)).toBe(
+      'binDesigner.toolSets.groupNameDrillMetric(5.5-10)'
+    );
   });
 });
 

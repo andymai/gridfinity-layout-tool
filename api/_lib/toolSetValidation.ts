@@ -10,10 +10,10 @@ const CONTROL_CHARS_REGEX = /[\u0000-\u001F\u007F]/;
 
 /** MIRROR: `TOOL_FAMILY_IDS`, `TOOL_UNITS`, `TOOL_SET_STYLES` and `TOOL_SET_LIMITS` in `src/shared/types/toolSet.ts`. */
 export const TOOL_SET_CONSTRAINTS = {
-  FAMILIES: ['combinationWrench', 'hexKey'],
+  FAMILIES: ['combinationWrench', 'hexKey', 'roundCell', 'drillBit'],
   UNITS: ['metric', 'sae'],
   STYLES: ['flat'],
-  MAX_SIZES: 30,
+  MAX_SIZES: 100,
   MAX_SIZE_KEY_LENGTH: 12,
   MAX_PART_LENGTH: 32,
   MIN_CLEARANCE_MM: 0,

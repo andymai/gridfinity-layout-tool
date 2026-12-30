@@ -68,6 +68,59 @@ describe('ToolSetDialog', () => {
     expect(names).toContain('2.5 mm hex key');
   });
 
+  it('adds a battery set with the picked number of each size', () => {
+    useDesignerStore.getState().setParams({ style: 'solid' });
+    render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Batteries' }));
+    expect(screen.queryByRole('radio', { name: 'SAE' })).toBeNull();
+    expect(screen.queryByText('Finger channel')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Increase C battery' }));
+    const triple = screen.getByRole('spinbutton', { name: 'AAA battery' });
+    fireEvent.change(triple, { target: { value: '0' } });
+    fireEvent.blur(triple);
+    expect(screen.getByText(/The bin grows to .* 5 units high/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add set' }));
+
+    const { params } = useDesignerStore.getState();
+    const [set] = Object.values(params.cutoutToolSets ?? {});
+    expect(set).toMatchObject({ family: 'roundCell', fingerChannel: false });
+    expect(set?.sizes).toEqual([...Array.from({ length: 8 }, () => 'AA'), 'C']);
+    expect(params.height).toBe(5);
+    expect(params.cutouts.map((c) => c.name)).toContain('AA battery');
+  });
+
+  it('cannot add a battery set with no batteries', () => {
+    render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Batteries' }));
+    for (const field of screen.getAllByRole('spinbutton', { name: /battery/ })) {
+      fireEvent.change(field, { target: { value: '0' } });
+      fireEvent.blur(field);
+    }
+    expect(screen.getByRole('button', { name: 'Add set' })).toBeDisabled();
+    expect(screen.getByText('Pick at least one size.')).toBeInTheDocument();
+  });
+
+  it('adds inch drill bits, and gives the channel back to wrenches', () => {
+    render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Drill bits' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'SAE' }));
+    expect(screen.getByRole('button', { name: '13/64', pressed: true })).toBeInTheDocument();
+    expect(screen.queryByText('Finger channel')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add set' }));
+    const names = useDesignerStore.getState().params.cutouts.map((c) => c.name);
+    expect(names).toContain('13/64 in drill bit');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Combination wrenches' }));
+    expect(screen.getByRole('switch', { name: 'Finger channel' })).toBeChecked();
+  });
+
+  it('says nothing about growth when the open bin holds the set', () => {
+    useDesignerStore.getState().setParams({ style: 'solid', width: 6, depth: 6, height: 8 });
+    render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Batteries' }));
+    expect(screen.queryByText(/The bin grows/)).toBeNull();
+  });
+
   it('cannot add a set with no sizes', () => {
     render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
     for (const on of screen.getAllByRole('button', { pressed: true })) fireEvent.click(on);

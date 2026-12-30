@@ -3,16 +3,18 @@ title: A wrench set in one bin
 description: 'Pick the wrench sizes you have, and get a solid bin with a pocket for each wrench, its size beside it and a finger channel.'
 questions:
   - 'My wrenches are an old no-name set. Tool set or a phone scan?'
-  - 'Can I scan my adjustable wrench into the same bin as the set?'
   - 'Can my wrench bin go into my drawer layout as a linked bin?'
+  - 'Can the same window make a holder for my batteries and drill bits?'
 sources:
   - src/shared/toolSets/generateToolSet.ts
   - src/shared/toolSets/nestLayout.ts
   - src/shared/toolSets/wrenchOutline.ts
   - src/shared/toolSets/hexKeyLayout.ts
   - src/shared/toolSets/hexKeyOutline.ts
+  - src/shared/toolSets/uprightLayout.ts
   - src/shared/toolSets/catalog.ts
   - src/features/bin-designer/components/panel/CutoutsSection/toolSets/ToolSetDialog.tsx
+  - src/features/bin-designer/components/panel/CutoutsSection/toolSets/CellCounts.tsx
   - src/features/bin-designer/components/panel/CutoutsSection/toolSets/useToolSets.ts
   - src/features/bin-designer/components/panel/CutoutsSection/toolSets/planToolSetPlacement.ts
   - src/features/bin-designer/components/CutoutWorkspace/ToolSetEditButton.tsx
@@ -50,7 +52,7 @@ On a computer, there is a shortcut: in the <Ui k="binDesigner.group.interior" />
 
 Two switches in the window are on by default. <Ui k="binDesigner.toolSets.engraveSizes" /> engraves each size beside its pocket, in 5 mm text. If there is no room beside a pocket, the size goes on the pocket. <Ui k="binDesigner.toolSets.fingerChannel" /> cuts one channel across the handles for your fingertips. The channel stops 1 mm above the floor of the shallowest pocket, so the gap is larger above a deeper pocket.
 
-The preview in the window shows the pockets, the sizes and the channel before you add them. The set lands in the bin as one group, and the bin grows to the smallest size that holds it. If the deepest pocket needs a taller bin, the bin grows taller too.
+The preview in the window shows the pockets, the sizes and the channel before you add them. The set lands in the bin as one group, and the bin grows to the smallest size that holds it. If the deepest pocket needs a taller bin, the bin grows taller too. When the bin has to grow, the window gives its new size before you add the set.
 
 Each pocket has two depths. The box end is thicker than the handle, so its well is deeper. The wrench lies level, with its top flush with the bin's top.
 
@@ -86,3 +88,15 @@ The same window makes a holder for L-shaped hex keys (Allen keys).
 The keys nest L inside L, with the largest key on the outside. The bin designer engraves each size past the tip of its long arm. The finger channel crosses the long arms. It stops 1 mm above the floor of the deepest pocket, so a fingertip gets under the thin keys.
 
 The pockets use the largest sizes in ISO 2936 (metric) and ASME B18.3 (SAE) for standard short-arm keys. Long-arm keys do not fit these pockets.
+
+## A battery or drill bit set
+
+The same window also makes holders for batteries and drill bits. They stand upright, each in its own round hole, so there is no finger channel.
+
+**Batteries**: click <Ui k="binDesigner.toolSets.family.roundCell" />, then type how many AAA, AA, C and D batteries you have. A set takes up to 100. Each size gets its own rows, with its name engraved at the left end. The holes are 25 mm deep, so the bin grows to 5u if it is lower.
+
+**Drill bits**: click <Ui k="binDesigner.toolSets.family.drillBit" /> and pick <Ui k="binDesigner.toolSets.unitsMetric" /> or <Ui k="binDesigner.toolSets.unitsSae" />. The metric sizes go from 1 to 13 mm in steps of 0.5 mm. The inch sizes go from 1/16 to 1/2 in steps of 1/64. Each hole has its size engraved in front of it. The holes are 20 mm deep, so the bin grows to 4u if it is lower.
+
+At least 1.2 mm of plastic stays around each hole, and at least 1 mm under it. If the bin that you have open is empty and holds the set in some layout, the set takes that layout and the bin keeps its size.
+
+A hole for a thin bit can print too tight. Print a fit test, and raise <Ui k="binDesigner.toolSets.clearance" /> if you need more room.

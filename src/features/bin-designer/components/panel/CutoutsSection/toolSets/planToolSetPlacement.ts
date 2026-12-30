@@ -5,16 +5,19 @@ import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import type { OutlineBounds } from '@/shared/utils/cutoutOutline';
 import { partsOf } from '@/features/bin-designer/utils/toolSetMembership';
 import type { GeneratedToolSet } from '@/shared/toolSets/generateToolSet';
-import { shiftCutout } from '@/shared/toolSets/generateToolSet';
+import { shiftCutout, TOOL_SET_ENTRY_MM } from '@/shared/toolSets/generateToolSet';
 import { getRotatedBounds } from '../geometryCore';
 import { computeGrowToFit } from '../growBinToFit';
 import { getOffBoardCutoutIds } from '../offBoardCutouts';
 import { binBoard } from '../packIntoBin';
+import { MIN_MATERIAL_MM } from '../pocketChecks';
 
 /** Room between a set and the bin wall or the bin's other pockets. */
 const SET_MARGIN_MM = 3;
 /** Plastic kept under the deepest pocket, above the bin's own floor. */
 const MIN_FLOOR_UNDER_MM = 1;
+/** Kept around a round hole's cut: its lead-in and the thinnest wall that prints. */
+const HOLE_EDGE_MM = TOOL_SET_ENTRY_MM + MIN_MATERIAL_MM;
 
 // The generator writes each coordinate to 0.01 mm. An offset on that grain moves
 // every point by the same amount, so a design link can find the offset again.
@@ -47,12 +50,31 @@ function envelope(width: number, depth: number): Cutout {
   };
 }
 
-/** Every copy a cutout cuts, as boxes grown by its clearance. */
-export function cutBoxes(cutouts: readonly Cutout[]): OutlineBounds[] {
+const isHole = (c: Cutout): boolean => c.shape === 'circle';
+const holeEdge = (c: Cutout): number => (isHole(c) ? HOLE_EDGE_MM : 0);
+/** A pocket's lead-in, for a set of round holes: those keep a full wall to it. */
+const entryBeside =
+  (set: GeneratedToolSet) =>
+  (c: Cutout): number =>
+    set.cutouts.some(isHole) ? (c.chamferWidth ?? 0) : 0;
+
+/** A round hole with the wall that it needs, for the checks that read a cutout's own box. */
+function withHoleEdge(c: Cutout): Cutout {
+  if (!isHole(c)) return c;
+  const pad = (c.clearance ?? 0) + HOLE_EDGE_MM;
+  const [width, depth] = [c.width + 2 * pad, c.depth + 2 * pad];
+  return { ...c, x: c.x - pad, y: c.y - pad, width, depth };
+}
+
+/** Every copy a cutout cuts, as boxes grown by its clearance and by `extra`. */
+export function cutBoxes(
+  cutouts: readonly Cutout[],
+  extra: (c: Cutout) => number = () => 0
+): OutlineBounds[] {
   return cutouts.flatMap((c) =>
     expandCutoutArray(c).map((copy) => {
       const b = getRotatedBounds(copy);
-      const pad = c.clearance ?? 0;
+      const pad = (c.clearance ?? 0) + extra(c);
       return { minX: b.minX - pad, minY: b.minY - pad, maxX: b.maxX + pad, maxY: b.maxY + pad };
     })
   );
@@ -84,8 +106,18 @@ function heightFor(params: BinParams, cutMm: number): number | null | undefined 
 
 /** Whether every cut of the set, moved to (dx, dy), lands on the bin's real floor. */
 function landsOnFloor(params: BinParams, set: GeneratedToolSet, dx: number, dy: number): boolean {
-  const placed = set.cutouts.map((c) => shiftCutout(c, dx, dy));
+  const placed = set.cutouts.map((c) => withHoleEdge(shiftCutout(c, dx, dy)));
   return getOffBoardCutoutIds(placed, binBoard(params)).size === 0;
+}
+
+/** The room for a set that has the bin to itself, or undefined beside other pockets. */
+export function openRoom(
+  params: BinParams,
+  others: readonly Cutout[]
+): { readonly width: number; readonly depth: number } | undefined {
+  if (others.some((c) => c.hidden !== true)) return undefined;
+  const { innerW, innerD } = cutoutInterior(params);
+  return { width: innerW - 2 * SET_MARGIN_MM, depth: innerD - 2 * SET_MARGIN_MM };
 }
 
 /**
@@ -113,7 +145,7 @@ export function planToolSetPlacement(
     return landsOnFloor(grown, set, dx, dy) ? { dx, dy, size, height } : null;
   }
 
-  const taken = cutBoxes(existing);
+  const taken = cutBoxes(existing, entryBeside(set));
   const maxX = Math.max(...taken.map((b) => b.maxX));
   const minY = Math.min(...taken.map((b) => b.minY));
   const maxY = Math.max(...taken.map((b) => b.maxY));
@@ -144,8 +176,8 @@ function anchorOf(members: readonly Cutout[]): { x: number; y: number } {
 
 /**
  * Where a rebuilt set goes: where the old one began, unless the new sizes would
- * run into other pockets or off the floor; then beside the other pockets, as a
- * new set would go. Null when neither holds it.
+ * run into other pockets or off the floor; then where a new set would go. Null
+ * when neither holds it.
  */
 export function planToolSetRebuild(
   params: BinParams,
@@ -159,13 +191,18 @@ export function planToolSetRebuild(
   if (members.length === 0) return planToolSetPlacement(keptParams, set, halfGridMode);
   const { x, y } = anchorOf(members);
   const atAnchor = set.cutouts.map((c) => shiftCutout(c, x, y));
-  const setBoxes = cutBoxes(atAnchor);
-  const keptBoxes = cutBoxes(kept.filter((c) => c.hidden !== true));
+  const setBoxes = cutBoxes(atAnchor, holeEdge);
+  const keptBoxes = cutBoxes(
+    kept.filter((c) => c.hidden !== true),
+    entryBeside(set)
+  );
   const clashes = setBoxes.some((a) => keptBoxes.some((b) => boxesOverlap(a, b, 0)));
-  const size = computeGrowToFit(keptParams, [...kept, ...atAnchor], halfGridMode);
+  const size = computeGrowToFit(keptParams, [...kept, ...atAnchor.map(withHoleEdge)], halfGridMode);
   const grown = size ? { ...keptParams, ...size } : keptParams;
   const height = heightFor(keptParams, set.deepestCutMm);
-  if (!clashes && height !== undefined && landsOnFloor(grown, set, x, y)) {
+  // Alone in the bin, a set of round holes moves before it makes the bin larger.
+  const movesFirst = size !== null && keptBoxes.length === 0 && set.cutouts.some(isHole);
+  if (!clashes && !movesFirst && height !== undefined && landsOnFloor(grown, set, x, y)) {
     return { dx: x, dy: y, size, height };
   }
   return planToolSetPlacement(keptParams, set, halfGridMode);

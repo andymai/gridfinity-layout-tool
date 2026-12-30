@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import type { Cutout } from '@/shared/types/bin';
+import type { ToolSetPart, ToolSetSpec } from '@/shared/types/toolSet';
+import { expandCutoutArray } from '@/shared/utils/cutoutArray';
+import { setLimitOnBed, TOOL_FAMILIES } from './catalog';
+import { generateToolSet } from './generateToolSet';
+
+const base: ToolSetSpec = {
+  family: 'roundCell',
+  units: 'metric',
+  sizes: [],
+  style: 'flat',
+  clearanceMm: 0.4,
+  labelSizeMm: 5,
+  fingerChannel: false,
+};
+
+const cells = (counts: Record<string, number>): ToolSetSpec => ({
+  ...base,
+  sizes: Object.entries(counts).flatMap(([key, n]) => Array.from({ length: n }, () => key)),
+});
+
+const make = (
+  spec: ToolSetSpec,
+  extra: { maxWidthMm?: number; room?: { width: number; depth: number } } = {}
+) => {
+  const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
+    setId: 'set',
+    idFor: (part: ToolSetPart) => part,
+    names: { pocket: (size) => `${size} name`, channel: 'Channel' },
+    ...extra,
+  });
+  if (!set) throw new Error('expected a set');
+  return set;
+};
+
+const holesOf = (cutouts: readonly Cutout[]) =>
+  cutouts.filter((c) => c.shape === 'circle').flatMap(expandCutoutArray);
+const labelsOf = (cutouts: readonly Cutout[]) => cutouts.filter((c) => c.shape === 'text');
+
+describe('round cells', () => {
+  it('cuts one hole for each cell at the diameter of its size', () => {
+    const { cutouts } = make(cells({ AAA: 7, AA: 24, C: 2, D: 1 }));
+    const count = (mm: number) => holesOf(cutouts).filter((c) => c.width === mm).length;
+    expect([count(10.5), count(14.5), count(26.2), count(34.2)]).toEqual([7, 24, 2, 1]);
+  });
+
+  it('gives each part its own name in the set, and the cells of one size one label', () => {
+    const { cutouts } = make(cells({ AAA: 7, AA: 5 }));
+    const parts = cutouts.map((c) => c.toolSetPart);
+    expect(new Set(parts).size).toBe(parts.length);
+    expect(labelsOf(cutouts).map((c) => c.label)).toEqual(['AAA', 'AA']);
+  });
+
+  it('fits a large order on the bed with no hole left out', () => {
+    const maxWidthMm = setLimitOnBed(180);
+    const set = make(cells({ AAA: 40, AA: 60 }), { maxWidthMm });
+    expect(holesOf(set.cutouts)).toHaveLength(100);
+    expect(set.width).toBeLessThanOrEqual(maxWidthMm);
+  });
+
+  it('takes the layout that fits the open bin over the smallest one', () => {
+    const spec = cells({ AAA: 12 });
+    const long = { width: 32, depth: 160 };
+    expect(make(spec).width).toBeGreaterThan(long.width);
+    const set = make({ ...spec, labelSizeMm: 0 }, { room: long });
+    expect(set.width).toBeLessThanOrEqual(long.width);
+    expect(set.depth).toBeLessThanOrEqual(long.depth);
+  });
+
+  it('uses the depth that the open bin has before it makes the bin wider', () => {
+    const spec = cells({ AAA: 8, AA: 8 });
+    const [oneUnit, threeUnits] = [36, 120];
+    expect(make(spec).depth).toBeLessThan(oneUnit);
+    expect(make(spec, { room: { width: 75, depth: 75 } }).width).toBeLessThan(threeUnits);
+  });
+});
+
+describe('drill bits', () => {
+  it('fills its rows, with no size alone in a row of its own', () => {
+    const sizes = [...(TOOL_FAMILIES.drillBit.presets.metric.at(0) ?? [])];
+    const { cutouts } = make({ ...base, family: 'drillBit', sizes });
+    const rows = new Map<number, number>();
+    for (const { y } of labelsOf(cutouts)) rows.set(y, (rows.get(y) ?? 0) + 1);
+    expect([...rows.values()]).toEqual([5, 5, 5, 4]);
+  });
+
+  it.each(['metric', 'sae'] as const)('labels every hole of each %s set on the top', (units) => {
+    for (const sizes of TOOL_FAMILIES.drillBit.presets[units]) {
+      const { cutouts } = make({ ...base, family: 'drillBit', units, sizes: [...sizes] });
+      expect(holesOf(cutouts)).toHaveLength(sizes.length);
+      expect(labelsOf(cutouts).map((c) => c.label)).toEqual(sizes);
+      expect(cutouts.some((c) => c.shape === 'circle' && c.engraveLabel === true)).toBe(false);
+    }
+  });
+
+  it('puts each label in front of its own hole, nearer than any other hole', () => {
+    const sizes = [...(TOOL_FAMILIES.drillBit.presets.sae.at(-1) ?? [])];
+    const { cutouts } = make({ ...base, family: 'drillBit', units: 'sae', sizes });
+    const holes = holesOf(cutouts);
+    for (const label of labelsOf(cutouts)) {
+      const cx = label.x + label.width / 2;
+      const cy = label.y + label.depth / 2;
+      const gap = (h: Cutout) =>
+        Math.hypot(h.x + h.width / 2 - cx, h.y + h.depth / 2 - cy) - h.width / 2;
+      const nearest = [...holes].sort((a, b) => gap(a) - gap(b))[0];
+      expect(nearest.name).toBe(`${label.label} name`);
+      expect(nearest.y).toBeGreaterThan(cy);
+    }
+  });
+
+  it('follows the bit: whole and half millimetres, and 64ths of an inch', () => {
+    const bits = TOOL_FAMILIES.drillBit.table;
+    expect(bits.metric.find((b) => b.key === '5.5')?.diameterMm).toBe(5.5);
+    expect(bits.sae.find((b) => b.key === '1/4')?.diameterMm).toBe(6.35);
+    expect(bits.sae.find((b) => b.key === '13/64')?.diameterMm).toBeCloseTo((13 * 25.4) / 64, 2);
+    for (const units of ['metric', 'sae'] as const) {
+      const keys = bits[units].map((b) => b.key);
+      for (const preset of TOOL_FAMILIES.drillBit.presets[units]) {
+        expect(keys).toEqual(expect.arrayContaining([...preset]));
+      }
+    }
+  });
+});
+
+it('never asks for a finger channel across standing tools', () => {
+  const set = make({ ...cells({ AA: 4 }), fingerChannel: true });
+  expect(set.channelDropped).toBe(false);
+  expect(set.cutouts.some((c) => c.shape === 'slot')).toBe(false);
+});

@@ -98,6 +98,9 @@ export const TOOL_SET_PART_NAMES: Readonly<Record<string, string>> = {
   'binDesigner.toolSets.pocketNameSae': '{size} in wrench',
   'binDesigner.toolSets.pocketNameHexKeyMetric': '{size} mm hex key',
   'binDesigner.toolSets.pocketNameHexKeySae': '{size} in hex key',
+  'binDesigner.toolSets.pocketNameCell': '{size} battery',
+  'binDesigner.toolSets.pocketNameDrillMetric': '{size} mm drill bit',
+  'binDesigner.toolSets.pocketNameDrillSae': '{size} in drill bit',
   'binDesigner.toolSets.fingerChannel': 'Finger channel',
 };
 
