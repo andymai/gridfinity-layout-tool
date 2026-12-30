@@ -3,6 +3,8 @@ import { valueAt } from '@/agent/changes/settingsPatch';
 import { isErr, isOk } from '@/core/result';
 import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import { migrateFeatureColors } from '@/features/bin-designer/constants/paramMigrationColors';
+import type { LegacyFeatureColorInput } from '@/features/bin-designer/constants/paramMigrationColors';
 import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { BinParams } from '@/features/bin-designer/types';
@@ -13,6 +15,8 @@ import { validateImportedBinParams } from '@/features/bin-designer/utils/importe
 import { withImportedTypes } from '@/features/bin-designer/utils/importedSettings';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import { paramsAfterSet, paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
+import { suggestSettings } from '@/features/bin-designer/utils/settingPaths';
+import { kindProblem } from '@/features/bin-designer/utils/settingSchema';
 import { toStorable } from '@/features/bin-designer/utils/storableParams';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import {
@@ -354,6 +358,21 @@ function namedFill(
   return Math.min(Math.max(0, fill), maxCutoutTopOffsetMm(cutoutWallHeightMm(set)));
 }
 
+/** Each lip that a change gives one color, as the grid that the designer stores for it. */
+function withLipGrids(params: BinParams): BinParams {
+  const colors: LegacyFeatureColorInput = params.featureColors;
+  if (typeof colors.lip !== 'string' && typeof colors.lidLip !== 'string') return params;
+  const stored = migrateFeatureColors(colors, 0);
+  return {
+    ...params,
+    featureColors: {
+      ...params.featureColors,
+      ...(typeof colors.lip === 'string' && { lip: stored.lip }),
+      ...(typeof colors.lidLip === 'string' && { lidLip: stored.lidLip }),
+    },
+  };
+}
+
 /** A new style through the style picker's own switch, which sets base.solid with it. */
 function withStyleSwitch(before: BinParams, after: BinParams): BinParams {
   return after.style === before.style
@@ -376,7 +395,7 @@ export function designRules(options: {
       migrateParams(params, {
         maxOverhang: widestOverhang(asParams(before).overhang),
       }) as unknown as Settings,
-    derive: (params) => withSyncedWallDraft(asParams(params)) as unknown as Settings,
+    derive: (params) => withLipGrids(withSyncedWallDraft(asParams(params))) as unknown as Settings,
     controls: (before, after) =>
       withStyleSwitch(asParams(before), asParams(after)) as unknown as Settings,
     check: (params, before) =>
@@ -384,6 +403,8 @@ export function designRules(options: {
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
     shape: shapeOf,
+    kindProblem,
+    suggest: suggestSettings,
     compartments: (before, params, request) => {
       const made = changeCompartments(asParams(before), asParams(params), request);
       return isErr(made) ? { ok: false, ...made.error } : { ok: true, ...made.value };

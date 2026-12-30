@@ -48,6 +48,7 @@ export {
   formatFindBuildCause,
 } from './contract/buildCause';
 export type { FindBuildCauseData } from './contract/buildCause';
+export { ASK_AI_QUESTION_MAX } from '@/shared/askAi/questionMax';
 export { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE_PX } from '@/shared/photo/downscalePhoto';
 export { jpegSize } from '@/shared/photo/jpegMetadata';
 export { runBinSizeFor, runPrintEstimate, runPrinterBed, runSplitPlan } from './tools/calculators';
@@ -57,7 +58,7 @@ export { DESIGN_BINS_MAX, designBinsData, designBinsInput } from './contract/des
 export type { DesignBinsData, DesignBinsInput } from './contract/designBins';
 export { runDesignBins } from './tools/designBins';
 export type { DesignBinsOutput } from './tools/designBins';
-export { runDesignBin } from './tools/designBin';
+export { optionalDesignSettings, runDesignBin } from './tools/designBin';
 export {
   PROPOSAL_LIMITS,
   describeProposal,
