@@ -4,10 +4,16 @@ import type { RefObject } from 'react';
 /**
  * Keeps the focus in a dialog when a delete takes away the row that has it.
  *
- * Call the returned function with the id of the deleted item, before or after it leaves
- * `items`. When the item is gone and the focus fell to the page body, the hook focuses the
- * `role="option"` at `focusedIndex` in `listRef`, or the last one when the list is shorter.
- * With no option left, it focuses the first button of the dialog. It changes no other state.
+ * When the item is gone and the focus fell to the page body, the hook focuses the
+ * `role="option"` at `focusedIndex`, or the last one when the list is shorter. With no option
+ * left, it focuses the first enabled button of the dialog. Moving the focus is its only side
+ * effect, and it has nothing to clean up.
+ *
+ * @param listRef - An element around the options, inside a `role="dialog"` element.
+ * @param items - The listed items. The hook waits until the deleted id is not in them.
+ * @param focusedIndex - The index, among the options on the screen, of the row that had the focus.
+ * @returns A stable `(deletedId) => void`. Call it before the item leaves `items`, or in the
+ *   same update. A second call before then replaces the first.
  */
 export function useFocusAfterDelete(
   listRef: RefObject<HTMLElement | null>,

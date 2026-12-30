@@ -21,6 +21,19 @@ const focusableSelector = [
 // jsdom has no checkVisibility.
 const isVisible = (el: HTMLElement): boolean => !('checkVisibility' in el) || el.checkVisibility();
 
+/**
+ * Keeps Tab in a dialog, and applies the initial focus on activation.
+ *
+ * While the dialog is the top one of the dialog stack, Tab also goes through the controls of
+ * each `[data-dialog-messages]` element on the page, and when a message goes away with the
+ * focus, the focus returns to the last control that had it in the dialog, or to the dialog.
+ *
+ * @param containerRef - The dialog element. It needs a `tabIndex` to take the focus itself.
+ * @param isActive - Whether the trap is on. The listeners go away when it turns off and on
+ *   unmount. The hook does not give the focus back to the control that opened the dialog.
+ * @param initialFocus - What gets the focus on activation: the first control (default), the
+ *   container, or the element of a ref. A later change does not move the focus.
+ */
 export function useFocusTrap(
   containerRef: React.RefObject<HTMLElement | null>,
   isActive: boolean,
