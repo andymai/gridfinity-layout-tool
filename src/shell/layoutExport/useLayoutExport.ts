@@ -32,8 +32,12 @@ import { BaseplateBedOverageError } from '@/features/baseplate/utils/buildBasepl
 import { loadDesign } from '@/features/bin-designer';
 import { getLinkedDesignIds } from '@/features/design-linking';
 import type { LoadedDesign } from './planLayoutBinExport';
-import { exportLayoutFiles } from './exportLayoutFiles';
-import type { AcceptedFaults, FailedDesign, LayoutExportPhase } from './exportLayoutFiles';
+import { exportLayoutFiles } from '@/shell/layoutExport/exportLayoutFiles';
+import type {
+  AcceptedFaults,
+  FailedDesign,
+  LayoutExportPhase,
+} from '@/shell/layoutExport/exportLayoutFiles';
 
 const PROGRESS_KEYS: Record<LayoutExportPhase, string> = {
   bins: 'layoutExport.progress.bins',
