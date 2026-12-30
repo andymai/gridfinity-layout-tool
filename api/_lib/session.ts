@@ -5,7 +5,7 @@ import { ErrorCode, sendError, serviceUnavailable } from './shared.js';
 import { logger } from './logger.js';
 import { sessionKey, userSessionsKey } from './redisKeys.js';
 import { execPipeline } from './redisPipeline.js';
-import { readSessionCookie } from './cookies.js';
+import { readSessionCookie, SESSION_MAX_AGE_SECONDS } from './cookies.js';
 import type { AuthProvider } from './userId.js';
 
 export interface SessionRecord {
@@ -15,7 +15,9 @@ export interface SessionRecord {
   expiresAt: number;
 }
 
-export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
+/** A session ends this long after the last visit. */
+export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+const RENEWAL_STEP_MS = 24 * 60 * 60 * 1000;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
@@ -96,6 +98,44 @@ export async function readSession(redis: Redis, token: string): Promise<SessionR
   if (!parsed) return null;
   if (parsed.expiresAt < Date.now()) return null;
   return parsed;
+}
+
+/**
+ * Moves the end of a session that is in use, with one write a day at most. False
+ * when the session ended meanwhile. A failed write signs nobody out.
+ *
+ * No answer sends the cookie again: one that a new sign-in overtook would put the
+ * old token back and sign the person out.
+ */
+export async function renewSession(
+  redis: Redis,
+  token: string,
+  record: SessionRecord
+): Promise<boolean> {
+  const now = Date.now();
+  const expiresAt = Math.min(
+    now + SESSION_TTL_SECONDS * 1000,
+    record.createdAt + SESSION_MAX_AGE_SECONDS * 1000
+  );
+  if (expiresAt - record.expiresAt < RENEWAL_STEP_MS) return true;
+  const renewed: SessionRecord = { ...record, expiresAt };
+  // XX, or a renewal would bring back a session that a sign-out or an account
+  // deletion just ended.
+  try {
+    const written = await redis.set(
+      sessionKey(token),
+      JSON.stringify(renewed),
+      'EX',
+      Math.ceil((expiresAt - now) / 1000),
+      'XX'
+    );
+    return written !== null;
+  } catch (error) {
+    logger.warn('Session renewal failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return true;
+  }
 }
 
 interface NamedSession {
@@ -218,7 +258,9 @@ export async function requireSession(
   }
 
   const session = await readSession(redis, token);
-  if (!session) {
+  // The background sync comes through here, and a tab that stays in view for
+  // weeks asks for nothing else.
+  if (!session || !(await renewSession(redis, token, session))) {
     sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Session expired');
     return null;
   }

@@ -10,6 +10,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { OAuthProvider, ProviderProfile } from './_providers/index';
 import type * as ProvidersModule from './_providers/index';
+import type { SessionRecord } from '../_lib/session';
 import { createHash } from 'node:crypto';
 
 const mockGoogleProvider = {
@@ -39,6 +40,7 @@ const mockRedis = {
   // first sign-ins for one identity race.
   set: vi.fn(async (k: string, v: string, ...args: unknown[]) => {
     if (args.includes('NX') && redisStore.has(k)) return null;
+    if (args.includes('XX') && !redisStore.has(k)) return null;
     redisStore.set(k, v);
     return 'OK';
   }),
@@ -626,15 +628,10 @@ describe('logout', () => {
 });
 
 describe('me', () => {
-  function seedSession(token: string, userId: string) {
+  function seedSession(token: string, userId: string, createdAt = Date.now()) {
     redisStore.set(
       `session:${token}`,
-      JSON.stringify({
-        userId,
-        provider: 'google',
-        createdAt: Date.now(),
-        expiresAt: Date.now() + 60_000,
-      })
+      JSON.stringify({ userId, provider: 'google', createdAt, expiresAt: Date.now() + 60_000 })
     );
   }
 
@@ -686,6 +683,54 @@ describe('me', () => {
         displayName: 'A',
         signedInAt: expect.any(Number),
       },
+    });
+  });
+
+  describe('at a later visit', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const signedInAt = Date.now() - 29 * DAY;
+
+    beforeEach(() => {
+      seedSession('tok', 'u1', signedInAt);
+      seedProfile('u1', 'a@example.com');
+    });
+
+    async function visit(): Promise<MockRes> {
+      const { default: handler } = await import('./me');
+      const res = makeRes();
+      await handler(
+        makeReq({ method: 'GET', fetchSite: 'same-origin', cookie: '__Host-gflt_session=tok' }),
+        res as unknown as VercelResponse
+      );
+      return res;
+    }
+
+    it('renews the session, and leaves the cookie to the sign-in', async () => {
+      const res = await visit();
+      expect(res._body).toMatchObject({ authenticated: true, user: { signedInAt } });
+      const { expiresAt } = JSON.parse(redisStore.get('session:tok') ?? '') as SessionRecord;
+      expect(expiresAt).toBeGreaterThan(Date.now() + 29 * DAY);
+      expect(setCookies(res)).toEqual([]);
+    });
+
+    it('does not bring back a session that ended while it asked', async () => {
+      const read = mockRedis.get.getMockImplementation();
+      mockRedis.get.mockImplementation(async (key) => {
+        const value = redisStore.get(key) ?? null;
+        if (key === 'users:u1:profile') redisStore.delete('session:tok');
+        return value;
+      });
+      const res = await visit();
+      if (read) mockRedis.get.mockImplementation(read);
+      expect(res._body).toEqual({ authenticated: false, user: null });
+      expect(redisStore.has('session:tok')).toBe(false);
+    });
+
+    it('keeps the person signed in when the renewal fails', async () => {
+      mockRedis.set.mockRejectedValueOnce(new Error('offline'));
+      const res = await visit();
+      expect(res._status).toBe(200);
+      expect(res._body).toMatchObject({ authenticated: true });
     });
   });
 

@@ -3,7 +3,7 @@ import { requireMethod } from '../_lib/method.js';
 import { logger } from '../_lib/logger.js';
 import { rateLimited, serviceUnavailable, ErrorCode, sendError } from '../_lib/shared.js';
 import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
-import { checkCsrfDefense, readSession } from '../_lib/session.js';
+import { checkCsrfDefense, readSession, renewSession } from '../_lib/session.js';
 import { readSessionCookie } from '../_lib/cookies.js';
 import { userProfileKey } from '../_lib/redisKeys.js';
 import type { AuthProvider } from '../_lib/userId.js';
@@ -83,6 +83,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return;
     }
     const profile = JSON.parse(raw) as UserProfileRecord;
+    if (!(await renewSession(redis, token, session))) {
+      res.status(200).json(ANONYMOUS_RESPONSE);
+      return;
+    }
     const body: MeResponse = {
       authenticated: true,
       user: {

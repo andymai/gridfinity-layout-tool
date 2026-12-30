@@ -34,7 +34,7 @@ The same buttons are also in Settings, on the <Ui k="settings.tabs.account" /> t
 
 Your first sign-in on a device keeps the work that is already there. The Layout Tool merges the local layouts and designs with the copies in your account. When a share link put a design on the device and you didn't change it there, each sign-in keeps the copy in your account, even if that copy is older. The same is true for a layout that the Layout Tool found again after the browser lost the list of layouts, until you change it. If the data on the device belongs to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do. Add the data to the account that you use now, or click <Ui k="syncDialog.accountMismatch.discard" /> to remove it from the device. The Layout Tool then starts again and gets the layouts and designs of your account.
 
-A sign-in lasts 30 days. After that, the Layout Tool signs you out and keeps your local copies. Sign in again to start the sync again.
+You stay signed in while you use the Layout Tool. A sign-in ends 30 days after your last visit, and at the latest one year after it began. The Layout Tool then signs you out and keeps your local copies. Sign in again to start the sync again.
 
 <Screenshot id="sharing-accounts-sign-in-menu" alt="The account menu open at the bottom of the side panel, with the Google and GitHub sign-in buttons." spec="Layout editor, desktop, signed out, with three layouts in the library. Click the account button at the bottom of the left side panel to open its menu. Show the menu and the button. Crop to the bottom of the side panel." />
 
@@ -161,7 +161,7 @@ When two devices change the same item, the newer change replaces the whole item,
 
 Sign in again. The Layout Tool keeps your local copies when it signs you out.
 
-A sign-in lasts 30 days. The Layout Tool also signs you out when the server no longer accepts your sign-in.
+A sign-in ends 30 days after your last visit, and at the latest one year after it began. The Layout Tool also signs you out when the server no longer accepts your sign-in.
 
 ## Next steps
 

@@ -175,8 +175,10 @@ When you're signed in, layouts and bin designs you create are uploaded to our [V
 
 | Cookie                                        | Purpose                    | Lifetime   |
 | --------------------------------------------- | -------------------------- | ---------- |
-| `__Host-gflt_session` (`gflt_session` in dev) | Opaque session token       | 30 days    |
+| `__Host-gflt_session` (`gflt_session` in dev) | Opaque session token       | 1 year     |
 | `gflt_oauth_state`, `gflt_oauth_verifier`     | CSRF / PKCE during sign-in | 10 minutes |
+
+Your sign-in ends 30 days after your last visit, or when you sign out. After that, the session cookie can stay in your browser, but it no longer gives access to your account.
 
 All of these cookies are `HttpOnly` and `SameSite=Lax`, and `Secure` over HTTPS. We do not set advertising or cross-site tracking cookies.
 
@@ -266,7 +268,8 @@ You can:
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Support emails:** Kept in PostHog until we delete them. To have yours deleted, write to support@gridfinitylayouttool.com
 - **Emails to our legal address:** Kept in our Google inbox until we delete them. To have yours deleted, write to legal@gridfinitylayouttool.com
-- **Account session cookies:** 30 days from sign-in
+- **Account sign-in:** Ends 30 days after your last visit, and at the latest 1 year after you signed in
+- **Account session cookies:** 1 year from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted
 - **Synced layouts and designs:** Retained until you delete them, or until you delete your account
 - **Published designs:** Retained in the showcase until you unpublish them, delete your account, or we remove them under our [Terms of Service](/terms)
