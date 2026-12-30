@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MobilePrintList } from './MobilePrintList';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { useLayoutStore, useToastStore } from '@/core/store';
-import { designId, gridUnits, mm } from '@/core/types';
+import { categoryId, designId, gridUnits, mm } from '@/core/types';
+import { trackEvent } from '@/shared/analytics/posthog';
+import type * as Posthog from '@/shared/analytics/posthog';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 // The shell composition root feeds the registry's split switches to the layout.
@@ -11,6 +13,11 @@ import '@/shell/registrations/LinkedRiseRegistration';
 
 vi.mock('@/features/print-export', () => ({
   PrintList: () => <div data-testid="print-list" />,
+}));
+
+vi.mock('@/shared/analytics/posthog', async (orig) => ({
+  ...(await orig<typeof Posthog>()),
+  trackEvent: vi.fn(),
 }));
 
 describe('MobilePrintList', () => {
@@ -65,6 +72,38 @@ describe('MobilePrintList', () => {
     expect(screen.queryByText('Split')).not.toBeInTheDocument();
   });
 
+  it('marks a row that splits and has notes and custom properties', () => {
+    const { layout } = useLayoutStore.getState();
+    const bin = createTestBin({
+      width: gridUnits(6),
+      depth: gridUnits(1),
+      layerId: layout.layers[0].id,
+      category: layout.categories[0].id,
+      label: 'Screws',
+      notes: 'M3',
+      customProperties: { SKU: 'A1' },
+    });
+    useLayoutStore.setState({ layout: { ...layout, printBedSize: mm(180), bins: [bin] } });
+
+    render(<MobilePrintList />);
+
+    expect(screen.getByText('Split')).toBeInTheDocument();
+    expect(screen.getByLabelText('Has notes')).toBeInTheDocument();
+    expect(screen.getByLabelText('Has custom properties')).toBeInTheDocument();
+  });
+
+  it('names the category of a row, which the dot alone shows by color', () => {
+    const { layout } = useLayoutStore.getState();
+    const tools = { id: categoryId('tools'), name: 'Tools', color: '#FF6B6B' };
+    const bin = createTestBin({ layerId: layout.layers[0].id, category: tools.id });
+    useLayoutStore.setState({ layout: { ...layout, categories: [tools], bins: [bin] } });
+
+    render(<MobilePrintList />);
+
+    expect(screen.getByRole('img', { name: 'Tools' })).toHaveStyle({ backgroundColor: '#FF6B6B' });
+    expect(screen.getByRole('button', { name: /^Tools 1×1/ })).toBeInTheDocument();
+  });
+
   it.each([
     { grid: 'a square grid', gridUnitMmY: undefined, size: '84×126' },
     { grid: 'a grid that is not square', gridUnitMmY: mm(21), size: '84×63' },
@@ -92,14 +131,16 @@ describe('MobilePrintList', () => {
       writeText: () => Promise.resolve(),
       button: 'Copied!',
       toasts: [],
+      events: [['ui.layoutExported', { format: 'tsv' }]],
     },
     {
       name: 'keeps the copy label and says so when the clipboard refuses the list',
       writeText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')),
       button: 'Copy',
       toasts: ["Couldn't copy the list."],
+      events: [],
     },
-  ])('$name', async ({ writeText, button, toasts }) => {
+  ])('$name', async ({ writeText, button, toasts, events }) => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     const { layout } = useLayoutStore.getState();
     const bin = createTestBin({
@@ -115,5 +156,6 @@ describe('MobilePrintList', () => {
 
     expect(screen.getByRole('button', { name: button })).toBeInTheDocument();
     expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual(toasts);
+    expect(vi.mocked(trackEvent).mock.calls).toEqual(events);
   });
 });

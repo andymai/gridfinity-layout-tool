@@ -1,12 +1,8 @@
 import React, { useCallback, useMemo } from 'react';
 import { useViewStore } from '@/core/store/view';
 import { useSettingsStore } from '@/core/store/settings';
-import { useToastStore } from '@/core/store/toast';
-import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
-import { effectiveGridUnitMmY } from '@/core/types';
 import type { Layout } from '@/core/types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
-import { copyToClipboard, exportPrintListTSV } from '@/core/storage';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { IconButton } from '@/design-system';
 import { SettingsRow } from '@/shared/components/SettingsRow';
@@ -14,15 +10,22 @@ import { DeferredNumberInput } from '@/shared/components/DeferredNumberInput';
 import { useTranslation } from '@/i18n';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { usePrintList } from '@/features/print-export/hooks/usePrintList';
-import { PrintListSummary, PrintListEmpty, PrintedMark } from '@/features/print-export/components';
+import type { UseCopyBinListReturn } from '@/features/print-export/hooks/useCopyBinList';
+import {
+  CategoryDots,
+  PrintedMark,
+  PrintListEmpty,
+  PrintListSummary,
+  RowStatusIcons,
+  RowWarnings,
+  SplitIcon,
+} from '@/features/print-export/components';
 import { SplitPreview } from '../../Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
 import { getLinkedBins } from '@/features/design-linking/domain/linkageQueries';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 import { LayoutTip } from '@/shared/components/LayoutTip';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
-
-const LIST_SEPARATOR = ', ';
 
 interface BinListSectionProps {
   readonly layout: Layout;
@@ -32,8 +35,8 @@ interface BinListSectionProps {
   readonly setPrintListExpanded: (expanded: boolean) => void;
   readonly expandedSplitRow: number | null;
   readonly setExpandedSplitRow: (row: number | null) => void;
-  readonly copyFeedback: boolean;
-  readonly setCopyFeedback: (copied: boolean) => void;
+  readonly copied: UseCopyBinListReturn['copied'];
+  readonly copyBinList: UseCopyBinListReturn['copyBinList'];
 }
 
 export function BinListSection({
@@ -42,8 +45,8 @@ export function BinListSection({
   setPrintListExpanded,
   expandedSplitRow,
   setExpandedSplitRow,
-  copyFeedback,
-  setCopyFeedback,
+  copied,
+  copyBinList,
 }: BinListSectionProps) {
   const t = useTranslation();
   const setLayoutExportOpen = useViewStore((state) => state.setLayoutExportOpen);
@@ -77,24 +80,11 @@ export function BinListSection({
               <IconButton
                 size="sm"
                 touchTarget={false}
-                onClick={async () => {
-                  const tsv = exportPrintListTSV(printList.rows, {
-                    gridUnitMm: layout.gridUnitMm,
-                    gridUnitMmY: effectiveGridUnitMmY(layout),
-                    categories: layout.categories,
-                  });
-                  if (!(await copyToClipboard(tsv))) {
-                    useToastStore.getState().addToast(t('toast.listCopyFailed'), 'error');
-                    return;
-                  }
-                  setCopyFeedback(true);
-                  trackEvent('ui.layoutExported', { format: 'tsv' });
-                  setTimeout(() => setCopyFeedback(false), 2000);
-                }}
+                onClick={() => void copyBinList(printList.rows, layout)}
                 title={t('rightPanel.copyForSpreadsheet')}
                 aria-label={t('rightPanel.copyForSpreadsheet')}
               >
-                {copyFeedback ? (
+                {copied ? (
                   <svg
                     className="w-4 h-4 text-success"
                     fill="none"
@@ -232,54 +222,20 @@ export function BinListSection({
                           <td className="w-full max-w-0 pl-4 pr-2 py-2 align-top text-content">
                             <div className="flex flex-col gap-0.5">
                               <span className="inline-flex items-center gap-1.5">
-                                <span
+                                <CategoryDots
+                                  categoryIds={row.categoryIds}
+                                  categories={layout.categories}
                                   className="inline-flex gap-0.5"
-                                  title={row.categoryIds
-                                    .map(
-                                      (catId) =>
-                                        layout.categories.find((c) => c.id === catId)?.name ||
-                                        t('common.unknown')
-                                    )
-                                    .join(LIST_SEPARATOR)}
-                                >
-                                  {row.categoryIds.slice(0, 3).map((catId) => {
-                                    const cat = layout.categories.find((c) => c.id === catId);
-                                    return (
-                                      <span
-                                        key={catId}
-                                        role="img"
-                                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                                        style={{
-                                          backgroundColor: cat?.color || DEFAULT_CATEGORY_COLOR,
-                                        }}
-                                        aria-label={cat?.name || t('rightPanel.unknownCategory')}
-                                      />
-                                    );
-                                  })}
-                                  {row.categoryIds.length > 3 && (
-                                    <span className="text-micro text-content-tertiary">
-                                      {t('rightPanel.moreCategories', {
-                                        count: row.categoryIds.length - 3,
-                                      })}
-                                    </span>
-                                  )}
-                                </span>
+                                  dotClassName="w-2.5 h-2.5 rounded-full"
+                                  moreClassName="text-micro text-content-tertiary"
+                                />
                                 {row.size}
                                 {row.needsSplit && (
-                                  <svg
-                                    className={`w-3.5 h-3.5 flex-shrink-0 transition-transform text-warning ${isExpanded ? 'rotate-180' : ''}`}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    aria-label={t('grid.clickToSeeSplitPreview')}
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M19 9l-7 7-7-7"
-                                    />
-                                  </svg>
+                                  <SplitIcon
+                                    expanded={isExpanded}
+                                    className="w-3.5 h-3.5 text-warning"
+                                    label={t('grid.clickToSeeSplitPreview')}
+                                  />
                                 )}
                               </span>
                               {(row.labels[0] ||
@@ -295,47 +251,10 @@ export function BinListSection({
                                       {row.labels[0]}
                                     </span>
                                   )}
-                                  {row.notes && (
-                                    <span title={row.notes}>
-                                      <svg
-                                        className="w-3 h-3 flex-shrink-0 text-content-tertiary"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke="currentColor"
-                                        aria-label={t('grid.hasNotesAriaLabel')}
-                                      >
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          strokeWidth={2}
-                                          d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
-                                        />
-                                      </svg>
-                                    </span>
-                                  )}
-                                  {row.customProperties &&
-                                    Object.keys(row.customProperties).length > 0 && (
-                                      <span
-                                        title={t('rightPanel.customPropertiesCount', {
-                                          count: Object.keys(row.customProperties).length,
-                                        })}
-                                      >
-                                        <svg
-                                          className="w-3 h-3 flex-shrink-0 text-content-tertiary"
-                                          fill="none"
-                                          viewBox="0 0 24 24"
-                                          stroke="currentColor"
-                                          aria-label={t('grid.hasCustomPropertiesAriaLabel')}
-                                        >
-                                          <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"
-                                          />
-                                        </svg>
-                                      </span>
-                                    )}
+                                  <RowStatusIcons
+                                    row={row}
+                                    iconClassName="w-3 h-3 text-content-tertiary"
+                                  />
                                 </span>
                               )}
                               {(row.labelPlateCount ?? 0) > 0 && (
@@ -365,19 +284,7 @@ export function BinListSection({
                                   {row.labelPlateCount}
                                 </span>
                               )}
-                              {/* The tabs will print, just with nothing
-                                          on them — worth knowing before the
-                                          spool goes in, not after. */}
-                              {row.labelTabsWithoutText === true && (
-                                <span className="text-micro text-warning">
-                                  {t('print.row.blankLabelTabs')}
-                                </span>
-                              )}
-                              {row.keptWhole === true && (
-                                <span className="text-micro text-warning">
-                                  {t('grid.exceedsPrintSizeWhole')}
-                                </span>
-                              )}
+                              <RowWarnings row={row} className="text-micro text-warning" />
                               <span className="-ml-1.5">
                                 <PrintedMark
                                   printed={row.printedCount ?? 0}
