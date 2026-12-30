@@ -150,6 +150,10 @@ function toOwnerListItem(card: CommunityCardRecord): CommunityListItem {
   };
 }
 
+function hasFiniteSize(card: CommunityCardRecord): boolean {
+  return [card.width, card.depth, card.height, card.gridUnitMm].every((mm) => Number.isFinite(mm));
+}
+
 interface ListFilters {
   sort: CommunityIndexSort;
   category: CommunityCategory | undefined;
@@ -245,7 +249,8 @@ async function listMine(
 ): Promise<ListPage> {
   const ids = await redis.smembers(communityPublishedKey(userId));
   const cards = (await readCommunityCards(redis, ids)).filter(
-    (card): card is CommunityCardRecord => card !== null && card.status !== 'removed'
+    (card): card is CommunityCardRecord =>
+      card !== null && card.status !== 'removed' && hasFiniteSize(card)
   );
   const matching = cards
     .filter((card) => matchesFilters(card, filters))
@@ -283,7 +288,10 @@ async function listWindow(
   const items = cards
     .filter(
       (card): card is CommunityCardRecord =>
-        card !== null && card.status === 'live' && matchesFilters(card, filters)
+        card !== null &&
+        card.status === 'live' &&
+        hasFiniteSize(card) &&
+        matchesFilters(card, filters)
     )
     .map(toListItem);
   // Short of the window means the index ended inside it.
@@ -316,7 +324,8 @@ async function listPublic(
     for (const card of cards) {
       offset += 1;
       scanned += 1;
-      if (card === null || card.status !== 'live' || !matchesFilters(card, filters)) continue;
+      if (card === null || card.status !== 'live' || !hasFiniteSize(card)) continue;
+      if (!matchesFilters(card, filters)) continue;
       items.push(toListItem(card));
       if (items.length === LIST_PAGE_SIZE) {
         full = true;
