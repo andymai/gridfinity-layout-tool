@@ -3,6 +3,7 @@ import { isOk } from '@/core/result';
 import type { Result, StorageError, ValidationImportError } from '@/core/result';
 import type { PrinterSettings } from '@/core/storage';
 import type { Layout, LayoutLibrary } from '@/core/types';
+import { shownEditTime } from '@/shared/utils/editStamp';
 import { clip, day, summarizeLayout } from '../changes/layoutSummary';
 import {
   READER_LIMITS,
@@ -59,7 +60,7 @@ export function summarizeLibrary(
 ): MyLayoutsData {
   if (library === null) return { total: 0, layouts: [] };
   const recent = [...library.entries]
-    .sort((a, b) => b.modifiedAt - a.modifiedAt)
+    .sort((a, b) => shownEditTime(b) - shownEditTime(a))
     .slice(0, READER_LIMITS.LAYOUTS);
   return {
     total: library.entries.length,
@@ -74,7 +75,7 @@ export function summarizeLibrary(
       },
       bins: entry.preview.binCount,
       layers: entry.preview.layerCount,
-      modified: day(entry.modifiedAt),
+      modified: day(shownEditTime(entry)),
     })),
   };
 }
@@ -136,7 +137,7 @@ export async function runReaderTool(
     // The layout gives up items, bins and the stash first, so the read keeps the whole screen.
     const reserved = screen === null ? 0 : encoder.encode(JSON.stringify({ screen })).length;
     return ok({
-      layout: summarizeLayout(layout.value, entry.modifiedAt, selected, reserved),
+      layout: summarizeLayout(layout.value, shownEditTime(entry), selected, reserved),
       ...(screen === null ? {} : { screen }),
     });
   }

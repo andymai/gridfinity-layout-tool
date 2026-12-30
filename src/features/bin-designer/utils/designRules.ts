@@ -39,6 +39,17 @@ type Problem = { readonly path: string | null; readonly reason: string } | null;
 
 const asParams = (settings: Settings): BinParams => settings as unknown as BinParams;
 
+function widestOverhang(overhang: BinParams['overhang']): number {
+  const { MAX_OVERHANG } = DESIGNER_CONSTRAINTS;
+  if (!overhang) return MAX_OVERHANG;
+  const { taper } = overhang;
+  const flares = taper && taper.enabled !== false ? taper : null;
+  const sides = (['left', 'right', 'front', 'back'] as const).map(
+    (side) => overhang[side] - (flares?.[side] ?? 0)
+  );
+  return Math.max(MAX_OVERHANG, ...sides);
+}
+
 /**
  * The first list of texts that is not a list of texts within the length that
  * cloud sync takes. A path into a list that is not there makes an object.
@@ -412,7 +423,10 @@ export function designRules(options: {
   readonly t: Translate;
 }): DesignRules {
   return {
-    migrate: (params) => migrateParams(params) as unknown as Settings,
+    migrate: (params, before = {}) =>
+      migrateParams(params, {
+        maxOverhang: widestOverhang(asParams(before).overhang),
+      }) as unknown as Settings,
     derive: (params) => withSyncedWallDraft(asParams(params)) as unknown as Settings,
     controls: (before, after) =>
       withStyleSwitch(asParams(before), asParams(after)) as unknown as Settings,

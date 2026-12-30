@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   grantCredits: vi.fn(),
   takeBackCredits: vi.fn(),
   captureServerEvent: vi.fn(),
+  logError: vi.fn(),
 }));
 
 vi.mock('./_lib/rateLimit.js', () => ({
@@ -18,6 +19,7 @@ vi.mock('./_lib/credits/ledger.js', () => ({
   grantCredits: mocks.grantCredits,
   takeBackCredits: mocks.takeBackCredits,
 }));
+vi.mock('./_lib/logger.js', () => ({ logger: { error: mocks.logError } }));
 vi.mock('./_lib/serverEvents.js', () => ({ captureServerEvent: mocks.captureServerEvent }));
 
 const SECRET = 'whsec_test';
@@ -46,7 +48,7 @@ beforeEach(() => {
   vi.stubEnv('STRIPE_WEBHOOK_SECRET', SECRET);
   mocks.getRedis.mockReturnValue({});
   mocks.checkRateLimit.mockResolvedValue({ allowed: true });
-  mocks.grantCredits.mockResolvedValue(true);
+  mocks.grantCredits.mockResolvedValue('added');
   mocks.takeBackCredits.mockResolvedValue(10);
 });
 
@@ -68,9 +70,18 @@ describe('the Stripe webhook', () => {
   });
 
   it('counts a payment that Stripe sends again only once', async () => {
-    mocks.grantCredits.mockResolvedValue(false);
+    mocks.grantCredits.mockResolvedValue('known');
     expect(await send('checkout.session.completed', sale)).toBe(200);
     expect(mocks.captureServerEvent).not.toHaveBeenCalled();
+  });
+
+  it('reports a payment for a deleted account, because the buyer needs the money back', async () => {
+    mocks.grantCredits.mockResolvedValue('no-account');
+    expect(await send('checkout.session.completed', sale)).toBe(200);
+    expect(mocks.captureServerEvent).not.toHaveBeenCalled();
+    expect(mocks.logError).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Refund'), {
+      payment: 'pi_1',
+    });
   });
 
   it('takes the credits of a refund back', async () => {

@@ -420,6 +420,23 @@ describe('while the page leaves for another address', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it('stays without a network after the files are dropped, and recovers with one', async () => {
+    unregister.mockImplementationOnce(async () => leave());
+    const recovery = recoverStaleBundle('chunk_load_failure');
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(unregister).toHaveBeenCalledTimes(2);
+    Object.assign(navigator, { onLine: false });
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS);
+    expect(await recovery).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(STALE_RECOVERY_FLAG)).toBeNull();
+
+    Object.assign(navigator, { onLine: true });
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(true);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ['a link to another page', '<a href="/docs/"><b>Docs</b></a>', false, 0],
     ['a link that the app handles', '<a href="/designer"><b>Bins</b></a>', true, 1],
@@ -487,6 +504,40 @@ describe('the server check', () => {
 
     expect(await recoverStaleBundle('chunk_load_failure')).toBe(true);
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  describe.each([
+    ['gets an answer', async (): Promise<Response> => new Response('{}')],
+    ['fails', noAnswer],
+  ])('when the network goes away and the question %s', (_name, answer) => {
+    beforeEach(() => {
+      fetchMock.mockImplementationOnce(() => {
+        Object.assign(navigator, { onLine: false });
+        return answer();
+      });
+    });
+
+    it('keeps the app, and can recover later', async () => {
+      expect(await recoverStaleBundle('chunk_load_failure')).toBe(false);
+      expectAppKept();
+      expect(sessionStorage.getItem(STALE_RECOVERY_FLAG)).toBeNull();
+
+      Object.assign(navigator, { onLine: true });
+      expect(await recoverStaleBundle('chunk_load_failure')).toBe(true);
+    });
+
+    it('offers a retry for a caller that shows nothing', async () => {
+      expect(await recoverStaleBundle('plan_link_version', { offerRetry: true })).toBe(true);
+      expectAppKept();
+      expect(useToastStore.getState().toasts).toHaveLength(1);
+    });
+
+    it('reloads from the stored files when the person asked for it', async () => {
+      expect(await recoverStaleBundle('panel_retry', { force: true })).toBe(true);
+      expect(cacheDelete).not.toHaveBeenCalled();
+      expect(unregister).not.toHaveBeenCalled();
+      expect(reload).toHaveBeenCalledOnce();
+    });
   });
 
   it('gives up on a server that never answers', async () => {
@@ -616,6 +667,26 @@ describe('recoverStaleBundle with force', () => {
     expect(reload).toHaveBeenCalledTimes(1);
     expect(unregister).not.toHaveBeenCalled();
     expect(cacheDelete).not.toHaveBeenCalled();
+  });
+
+  it('does not reload without a network once the files are gone, also on a retry', async () => {
+    unregister.mockImplementationOnce(async () => {
+      saveBeforeReload(async () => false);
+      Object.assign(navigator, { onLine: false });
+      return true;
+    });
+
+    expect(await recoverStaleBundle('panel_retry', { force: true })).toBe(false);
+    expect(await recoverStaleBundle('panel_retry', { force: true })).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts).toHaveLength(1);
+    const leaveLater = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaveLater);
+    expect(leaveLater.defaultPrevented).toBe(false);
+
+    Object.assign(navigator, { onLine: true });
+    expect(await recoverStaleBundle('panel_retry', { force: true })).toBe(true);
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it('drops the wasm cache when the caller asks (a full get-latest reload)', async () => {

@@ -17,16 +17,10 @@ const loadLibraryAsyncMock = vi.fn();
 const computePreviewMock = vi.fn();
 
 vi.mock('@/core/storage', async (importOriginal) => ({
-  ...(({
+  ...(({ forgetUnmadeDelete, isUnmadeDelete, noteUnmadeDelete }: typeof Storage) => ({
     forgetUnmadeDelete,
     isUnmadeDelete,
     noteUnmadeDelete,
-    OLDER_THAN_ANY_ACCOUNT_COPY,
-  }: typeof Storage) => ({
-    forgetUnmadeDelete,
-    isUnmadeDelete,
-    noteUnmadeDelete,
-    OLDER_THAN_ANY_ACCOUNT_COPY,
   }))(await importOriginal<typeof Storage>()),
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
   savePulledLayout: (...args: unknown[]) => savePulledLayoutMock(...args),
@@ -124,6 +118,23 @@ describe('layoutAdapter placement', () => {
     const saved = useLibraryStore.getState().library.entries.find((e) => e.id === 'lay-1');
     expect(saved?.folderId).toBe('folder_1_abc');
     expect(savePulledLayoutMock.mock.calls[0][1]).not.toHaveProperty('folderId');
+  });
+});
+
+describe('layoutAdapter.applyRemote — a layout that another device found again', () => {
+  it('is new here now, and keeps the time that sync compares', async () => {
+    computePreviewMock.mockReturnValue({ binCount: 0 });
+    const before = Date.now();
+    await layoutAdapter.applyRemote({
+      id: 'found',
+      payload: { ...minimalLayout('Found'), bins: [] } as unknown as Layout,
+      modifiedAt: 1,
+      schemaVersion: LAYOUT_SCHEMA_VERSION,
+    });
+
+    const saved = useLibraryStore.getState().library.entries.find((e) => e.id === 'found');
+    expect(saved?.modifiedAt).toBe(1);
+    expect(saved?.createdAt).toBeGreaterThanOrEqual(before);
   });
 });
 

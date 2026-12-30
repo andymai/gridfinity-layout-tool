@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { restoreSharedDesigns } from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
-import { runClaim } from '@/core/sync/claim';
+import { cancelClaims, runClaim } from '@/core/sync/claim';
 import type { ClaimResult } from '@/core/sync/claim';
 import { flushNow, start, stop } from '@/core/sync/engine';
 import { clearLastSignedInUserId } from '@/core/sync/lastSignedInUser';
@@ -34,8 +34,15 @@ let account: Map<string, Envelope>;
 let puts: string[];
 let failing: (path: string) => boolean;
 let isFileLost: boolean;
+let beforeAnswer: (method: string, path: string) => Promise<void>;
 
 async function serve(url: string, init: RequestInit = {}): Promise<Response> {
+  const response = answer(url, init);
+  await beforeAnswer(init.method ?? 'GET', url.replace('/api/sync/', ''));
+  return response;
+}
+
+function answer(url: string, init: RequestInit): Response {
   const path = url.replace('/api/sync/', '');
   if (failing(path)) return new Response(null, { status: 503 });
   if (path === 'manifest') {
@@ -46,26 +53,42 @@ async function serve(url: string, init: RequestInit = {}): Promise<Response> {
   }
   const id = path.replace('designs/', '');
   if (init.method === 'PUT') {
+    const sent = JSON.parse(init.body as string) as Envelope;
+    const stored = account.get(id);
+    if (stored && stored.modifiedAt > sent.modifiedAt) {
+      return Response.json({ stored }, { status: 409 });
+    }
     puts.push(id);
-    account.set(id, JSON.parse(init.body as string) as Envelope);
+    account.set(id, sent);
     return new Response(null, { status: 204 });
   }
   const envelope = isFileLost ? undefined : account.get(id);
   return envelope ? Response.json({ envelope }) : new Response(null, { status: 404 });
 }
 
-async function openLink(): Promise<DesignId> {
+function holdAnswer(method: string): { asked: Promise<unknown>; release: () => void } {
+  const asked = Promise.withResolvers<undefined>();
+  const released = Promise.withResolvers<undefined>();
+  beforeAnswer = async (askedMethod, path) => {
+    if (askedMethod !== method || !path.startsWith('designs/')) return;
+    asked.resolve(undefined);
+    await released.promise;
+  };
+  return { asked: asked.promise, release: () => released.resolve(undefined) };
+}
+
+async function openLink(name = 'Cup'): Promise<DesignId> {
   const base = createTestLayout();
   const bin = createTestBin({ layerId: base.layers[0].id, linkedDesignId: designId('cup') });
   const { designIds } = await restoreSharedDesigns('AbCdEf123456', { ...base, bins: [bin] }, [
-    { id: 'cup', name: 'Cup', params: DEFAULT_BIN_PARAMS },
+    { id: 'cup', name, params: DEFAULT_BIN_PARAMS },
   ]);
   return designIds.cup;
 }
 
-function putInAccount(id: DesignId, name: string): void {
+function putInAccount(id: DesignId, name: string, modifiedAt = YESTERDAY): void {
   const payload = { name, params: DEFAULT_BIN_PARAMS };
-  account.set(id, syncPutBody('designs', payload, YESTERDAY) as Envelope);
+  account.set(id, syncPutBody('designs', payload, modifiedAt) as Envelope);
 }
 
 function signIn(): Promise<ClaimResult> {
@@ -100,6 +123,7 @@ beforeEach(async () => {
   puts = [];
   failing = () => false;
   isFileLost = false;
+  beforeAnswer = async () => undefined;
   vi.stubGlobal('fetch', serve);
 });
 
@@ -109,6 +133,7 @@ afterEach(async () => {
   resetDesignStorePort();
   useSessionStore.setState({ status: 'anonymous', user: null });
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 it('takes the design of the account over the one that a link stored later', async () => {
@@ -208,4 +233,79 @@ it.each([
   expect(await queued()).toEqual([]);
   expect(await nameHere(id)).toBe(LAPTOP);
   expect(pullState.unqueued.has('designs')).toBe(false);
+});
+
+it.each([
+  { during: 'a poll downloads an older copy', method: 'GET', sync: () => pullNow(syncAdapters) },
+  { during: 'a push gets a 409 with an older copy', method: 'PUT', sync: () => flushNow() },
+])('keeps and sends the update of a link that opens while $during', async ({ method, sync }) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const openedAt = Date.now();
+  const id = await openLink();
+  await signIn();
+  await send();
+  if (method === 'PUT') {
+    vi.setSystemTime(openedAt + 1_000);
+    await openLink('Cup v1');
+  }
+  putInAccount(id, LAPTOP, openedAt + 2_000);
+  const held = holdAnswer(method);
+  const syncing = sync();
+  await held.asked;
+
+  vi.setSystemTime(openedAt + 3_000);
+  expect(await openLink('Cup v2')).toBe(id);
+  held.release();
+  await syncing;
+
+  expect(await nameHere(id)).toBe('Cup v2');
+  await flushNow();
+  await vi.waitFor(() => expect(nameInAccount(id)).toBe('Cup v2'));
+  expect(await nameHere(id)).toBe('Cup v2');
+});
+
+it.each([
+  { failedPolls: 0, retry: 'first' },
+  { failedPolls: 1, retry: 'second' },
+])(
+  'takes a newer edit of the account when a link opens during the $retry retry of a failed sign-in download',
+  async ({ failedPolls }) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const openedAt = Date.now();
+    const id = await openLink();
+    putInAccount(id, LAPTOP, openedAt + 1_000);
+    failing = (path) => path !== 'manifest';
+    await signIn();
+    for (let poll = 0; poll < failedPolls; poll++) await pullNow(syncAdapters);
+    failing = () => false;
+    const held = holdAnswer('GET');
+    const retrying = pullNow(syncAdapters);
+    await held.asked;
+
+    vi.setSystemTime(openedAt + 2_000);
+    expect(await openLink('Cup v2')).toBe(id);
+    held.release();
+    await retrying;
+
+    await send();
+    expect(await nameHere(id)).toBe(LAPTOP);
+    expect(nameInAccount(id)).toBe(LAPTOP);
+    expect(pullState.unqueued.has('designs')).toBe(false);
+  }
+);
+
+it('leaves nothing for the next session when a cancelled sign-in merge fails to download', async () => {
+  const id = await openLink();
+  putInAccount(id, LAPTOP);
+  failing = (path) => path !== 'manifest';
+  const held = holdAnswer('GET');
+  const merging = signIn();
+  await held.asked;
+
+  await cancelClaims();
+  resetPullState();
+  held.release();
+
+  expect(await merging).toEqual({ status: 'cancelled' });
+  expect([...pullState.unqueued]).toEqual([]);
 });

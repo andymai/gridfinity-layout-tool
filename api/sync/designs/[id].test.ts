@@ -140,6 +140,24 @@ describe('PUT', () => {
     expect((body.envelope.design.params as { width: number }).width).toBe(2);
   });
 
+  it.each([
+    [100, { left: 100, right: 0, front: 0, back: 0 }],
+    [101, undefined],
+  ])('takes an overhang up to the largest padding: %s mm', async (left, expected) => {
+    const { default: handler } = await import('./[id]');
+    const params = { ...VALID_DESIGN, overhang: { left, right: 0, front: 0, back: 0 } };
+    const res = makeRes();
+    await handler(
+      makeReq({
+        method: 'PUT',
+        body: { design: { name: 'Edge bin', params }, modifiedAt: 1000, schemaVersion: 2 },
+      }),
+      res as unknown as VercelResponse
+    );
+    const body = res._body as { envelope: { design: { params: Record<string, unknown> } } };
+    expect(body.envelope.design.params.overhang).toEqual(expected);
+  });
+
   it('keeps a design’s overhang in a schema-2 envelope when the client declares 2', async () => {
     const { default: handler } = await import('./[id]');
     const overhang = { left: 0, right: 14, front: 0, back: 0, feet: true };

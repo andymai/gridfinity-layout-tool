@@ -3,13 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
 
 import { isErr, unwrap } from '@/core/result';
+import { collectLinkedDesigns } from '@/core/storage';
+import { registerDesignStorePort } from '@/core/storage/designStorePort';
 import { designId } from '@/core/types';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
 import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
 import type { ImportedMeshStructure } from '@/shared/types/item';
 import { __resetMeshStoreForTests } from '@/shared/generation/meshStore';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import type { Cutout, SavedDesign } from '../types';
+import type { BinParams, Cutout, SavedDesign } from '@/features/bin-designer/types';
 import { loadRegistry } from '../store/customBinRegistry';
 import { closeDesignerDb, saveDesign } from './DesignerStorage';
 import { DESIGNS_STORE, getDb } from './designerDb';
@@ -76,6 +79,26 @@ describe('designStoreAdapter.loadDesign', () => {
     const loaded = unwrap(await designStoreAdapter.loadDesign(saved.id));
 
     expect((loaded.params as SavedDesign['params'])?.meshAssets).toEqual({ m1: asset });
+  });
+
+  it('lowers a side over the limit of the designer only for a recipient', async () => {
+    const overhang = { left: 60, right: 10, front: 0, back: 0 };
+    const { id } = unwrap(
+      await saveDesign({
+        name: 'd',
+        params: { ...DEFAULT_BIN_PARAMS, overhang },
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    registerDesignStorePort(designStoreAdapter);
+    const layout = createTestLayout({ bins: [createTestBin({ linkedDesignId: id })] });
+
+    const own = unwrap(await designStoreAdapter.loadDesign(id));
+    const [sent] = unwrap(await collectLinkedDesigns(layout));
+
+    expect((own.params as BinParams).overhang).toEqual(overhang);
+    expect(sent).toMatchObject({ params: { overhang: { ...overhang, left: 42 } } });
   });
 
   it('fails a design whose mesh file is missing rather than export it without the mesh', async () => {

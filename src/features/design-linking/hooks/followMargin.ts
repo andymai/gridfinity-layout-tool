@@ -28,7 +28,6 @@ export interface MarginOutcome {
   readonly copied: readonly string[];
   /** Designs that changed meanwhile, here or in the open editor, so they need another try. */
   readonly waiting: readonly DesignId[];
-  /** A bin takes a margin that its design cannot store. */
   readonly tooWide: boolean;
 }
 
@@ -108,7 +107,7 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
   if (!alone && owed !== null) {
     // The next save of a variant's original would put the inherited margin back.
     const isTied = hasVariants || design.variantOf !== undefined;
-    if (isTied || (await extendedInAnotherLayout(design.id, layoutId))) {
+    if (isTied || (await extendedInAnotherLayout(design, layoutId))) {
       if (wants.length === 0) return outcome(true);
       const away = [null, ...margins.filter((overhang) => !fits(overhang))];
       const copies = await moveToCopies(task, away, previous, library);
@@ -193,10 +192,14 @@ export async function followMargin(
       waiting.push(id);
       continue;
     }
-    const followed = await followDesign(task, heldBy(design, before.get(id) ?? []));
+    const earlier = heldBy(design, before.get(id) ?? []);
+    const followed = await followDesign(task, earlier);
     if (followed.copied) copied.push(design.name);
     if (followed.waiting) waiting.push(id);
-    else tooWide ||= wants.some((want) => want.tooWide);
+    else {
+      const wasTold = earlier.some((want) => want.tooWide);
+      tooWide ||= !wasTold && task.wants.some((want) => want.tooWide);
+    }
   }
   return { copied, waiting, tooWide };
 }

@@ -6,8 +6,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Redis } from 'ioredis';
-import { creditPaymentKey, userCreditsKey } from '../redisKeys.js';
+import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
 import {
+  forgetCredits,
   grantCredits,
   HOLD_MS,
   holdCredits,
@@ -28,7 +29,7 @@ const NOW = 1_800_000_000_000;
 
 describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
   let redis: Redis;
-  const buy = (id = 'pi_1', credits = 25): Promise<boolean> =>
+  const buy = (id = 'pi_1', credits = 25): Promise<string> =>
     grantCredits(redis, { id, userId: USER, credits });
   const hold = (id: string, credits: number, now = NOW): Promise<boolean> =>
     holdCredits(redis, USER, { id, credits }, now);
@@ -44,11 +45,12 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
   beforeEach(async () => {
     await redis.del(userCreditsKey(USER), creditPaymentKey('pi_1'), creditPaymentKey('pi_2'));
+    await redis.set(userProfileKey(USER), '{}');
   });
 
   it('adds each payment once, also when Stripe sends it twice at the same time', async () => {
-    expect((await Promise.all([buy(), buy(), buy()])).filter(Boolean)).toHaveLength(1);
-    expect(await buy('pi_2')).toBe(true);
+    expect((await Promise.all([buy(), buy(), buy()])).sort()).toEqual(['added', 'known', 'known']);
+    expect(await buy('pi_2')).toBe('added');
     expect(await left()).toBe(50);
   });
 
@@ -123,6 +125,25 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     expect(await left()).toBe(5);
   });
 
+  it('takes refunded credits from a question that still runs, so its end gives none back', async () => {
+    await buy('pi_1', 5);
+    await hold('a', 2);
+    await hold('b', 2);
+    expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(5);
+    await settleCredits(redis, USER, 'a', 0);
+    expect(await left()).toBe(0);
+    expect(await left(NOW + HOLD_MS)).toBe(0);
+    expect(await hold('c', 1, NOW + HOLD_MS)).toBe(false);
+  });
+
+  it('leaves a question that still runs alone while the balance covers the refund', async () => {
+    await buy();
+    await hold('a', 2);
+    expect(await takeBackCredits(redis, 'pi_1', 0.4)).toBe(10);
+    await settleCredits(redis, USER, 'a', 0);
+    expect(await left()).toBe(15);
+  });
+
   it.each([
     [1, 0],
     [0.4, 15],
@@ -131,7 +152,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     await buy();
     expect(await left()).toBe(expected);
     expect(await redis.ttl(creditPaymentKey('pi_1'))).toBe(-1);
-    expect(await buy()).toBe(false);
+    expect(await buy()).toBe('known');
     expect(await takeBackCredits(redis, 'pi_1', share)).toBe(0);
     expect(await left()).toBe(expected);
   });
@@ -153,13 +174,37 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
   it('takes nothing from a new balance for a payment of the deleted account', async () => {
     await buy();
-    await redis.del(userCreditsKey(USER));
-    expect(await buy()).toBe(false);
+    await forgetCredits(redis, USER);
+    expect(await buy()).toBe('known');
     expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     await buy('pi_2');
     expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(0);
     expect(await left()).toBe(25);
     expect(await takeBackCredits(redis, 'pi_2', 1)).toBe(25);
+    expect(await left()).toBe(0);
+  });
+
+  it('takes the account out of each payment when it is deleted', async () => {
+    await buy();
+    await buy('pi_2');
+    await hold('a', 1);
+    await forgetCredits(redis, USER);
+    expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+    for (const id of ['pi_1', 'pi_2']) {
+      expect(await redis.hget(creditPaymentKey(id), 'user')).toBe('');
+    }
+    await settleCredits(redis, USER, 'a', 0);
+    expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+  });
+
+  it('gives a payment to no one when its account was deleted before it arrived', async () => {
+    await redis.del(userProfileKey(USER));
+    expect(await buy()).toBe('no-account');
+    expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+    expect(await redis.hget(creditPaymentKey('pi_1'), 'user')).toBe('');
+    await redis.set(userProfileKey(USER), '{}');
+    expect(await buy()).toBe('known');
+    expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(0);
     expect(await left()).toBe(0);
   });
 

@@ -466,13 +466,15 @@ async function pullItem(
     }
     return LATER;
   }
+  const item = {
+    id,
+    payload,
+    modifiedAt: fetched.envelope.modifiedAt,
+    schemaVersion: fetched.envelope.schemaVersion,
+  };
+  const isSignInMerge = adapter.isUnchangedFromLink !== undefined && pullState.unqueued.has(kind);
   await trackWrite(
-    adapter.applyRemote({
-      id,
-      payload,
-      modifiedAt: fetched.envelope.modifiedAt,
-      schemaVersion: fetched.envelope.schemaVersion,
-    })
+    isSignInMerge ? adapter.applyRemote(item, undefined, true) : adapter.applyRemote(item)
   );
   return { isApplied: true, isCurrent };
 }

@@ -108,6 +108,7 @@ export interface DesignStorePort {
     id: DesignId,
     options?: { readonly meshRefs?: boolean }
   ): Promise<Result<LoadedDesignData, StorageError>>;
+  forRecipient?(design: LoadedDesignData): Promise<LoadedDesignData>;
   /**
    * Stores a design and registers it, since the layout reads a linked bin's
    * palette entry, mesh cache key, height and slant from the registry. A failed
