@@ -1,14 +1,13 @@
 import { useCallback } from 'react';
 import { GITHUB_REPO_URL } from '@/shared/constants/links';
 // Import stores directly to avoid circular dependency via barrel export
-import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
 import { useSettingsStore } from '@/core/store/settings';
 import { useMobileStore } from '@/core/store/mobile';
 import { CONSTRAINTS } from '@/core/constants';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
 import { DeferredNumberInput } from '@/shared/components/DeferredNumberInput';
-import { DrawerDimensionsSummary } from '@/shared/components/DrawerDimensionsSummary';
+import { DrawerSizeFields } from '@/shared/components/DrawerSizeFields';
 import { GridUnitInput } from '@/shared/components/GridUnitInput';
 import { PrintBedInput } from '@/shared/components/PrintBedInput';
 import { PrinterPresetSelect } from '@/shared/components/PrinterPresetSelect';
@@ -17,12 +16,9 @@ import { DrawerShapeSection } from '@/features/drawer-shape';
 import { SettingsRow } from '@/shared/components/SettingsRow';
 import { HeightUnitSolver } from '@/shared/components/HeightUnitSolver';
 import { useTranslation } from '@/i18n';
-import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
-import { LENGTH_DECIMALS, fromMm, toMm } from '@/shared/utils/lengthUnit';
-import { Button, Select, Stepper } from '@/design-system';
+import { Button, Select } from '@/design-system';
 import { START_IN_OPTIONS } from '@/core/store/settings.types';
 import { START_IN_LABELS } from '@/shared/schema/settingsCatalog';
-import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { UserDock } from '@/shared/components/UserDock';
 import { AppVersionButton } from '@/shared/components/AppVersionButton';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
@@ -33,48 +29,25 @@ import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
  */
 export function MobileSettingsPanel() {
   const t = useTranslation();
-  const { unit: measureUnit, withUnit } = useMeasureUnit();
-  const drawerHeightLabel = withUnit(t('sidebar.drawerHeight'));
   const closePanel = useCallback(() => {
     useMobileStore.getState().closeMobilePanel();
   }, []);
+  const drawerSettings = useDrawerSettings();
   const {
-    drawer,
-    widthStep,
-    depthStep,
-    drawerMinWidth,
-    drawerMinDepth,
-    realWorldDimensions,
     measuredMm,
     plateRiseMm,
     lowProfileBase,
-    drawerFitSuggestion,
-    drawerNoFit,
-    handleMeasuredCommit,
-    acceptDrawerFitSuggestion,
-    dismissDrawerFitSuggestion,
-    clearMeasurement,
     maxGridUnits,
     gridUnitMm,
     gridUnitMmY,
     heightUnitMm,
     printBedSize,
     printBedDepth,
-    halfGridMode,
-    handleDrawerWidthChange,
-    handleDrawerDepthChange,
-    handleDrawerHeightChange,
-    handleDrawerHeightInput,
-    drawerHeightDisplayMm,
-    handleDrawerWidthInput,
-    handleDrawerDepthInput,
-    handleHalfBinToggle,
     handleGridUnitChange,
     setHeightUnitMm,
     setPrintBedSize,
     resetGridfinityStandard,
-  } = useDrawerSettings();
-  const drawerCeiling = useDrawerCeiling();
+  } = drawerSettings;
 
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const setNozzleSizeMm = useCallback((value: number) => {
@@ -96,92 +69,7 @@ export function MobileSettingsPanel() {
           {t('settings.drawerDimensions')}
         </SubHeader>
 
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          {/* Width */}
-          <div>
-            <label className="block text-sm mb-1 text-content-tertiary">
-              {t('common.widthUnits')}
-            </label>
-            <Stepper
-              value={drawer.width}
-              onChange={handleDrawerWidthInput}
-              onStep={handleDrawerWidthChange}
-              min={drawerMinWidth}
-              max={CONSTRAINTS.GRID_MAX}
-              step={widthStep}
-              size="lg"
-              aria-label={t('sidebar.drawerWidthAria')}
-            />
-          </div>
-
-          {/* Depth */}
-          <div>
-            <label className="block text-sm mb-1 text-content-tertiary">
-              {t('common.depthUnits')}
-            </label>
-            <Stepper
-              value={drawer.depth}
-              onChange={handleDrawerDepthInput}
-              onStep={handleDrawerDepthChange}
-              min={drawerMinDepth}
-              max={CONSTRAINTS.GRID_MAX}
-              step={depthStep}
-              size="lg"
-              aria-label={t('sidebar.drawerDepthAria')}
-            />
-          </div>
-        </div>
-
-        {/* Height */}
-        <div>
-          <label className="block text-sm mb-1 text-content-tertiary">{drawerHeightLabel}</label>
-          <Stepper
-            value={fromMm(drawerHeightDisplayMm, measureUnit)}
-            onChange={(value) => handleDrawerHeightInput(toMm(value, measureUnit))}
-            onStep={handleDrawerHeightChange}
-            min={fromMm(heightUnitMm, measureUnit)}
-            max={fromMm(CONSTRAINTS.GRID_MAX * heightUnitMm, measureUnit)}
-            step={fromMm(heightUnitMm, measureUnit)}
-            inputDecimals={LENGTH_DECIMALS[measureUnit]}
-            size="lg"
-            fullWidth
-            aria-label={drawerHeightLabel}
-          />
-        </div>
-
-        {/* Real-world drawer dimensions — tap to type a measured size */}
-        <div className="mt-1">
-          <DrawerDimensionsSummary
-            measuredMm={measuredMm}
-            gridWidthMm={realWorldDimensions.width}
-            gridDepthMm={realWorldDimensions.depth}
-            gridHeightMm={realWorldDimensions.height}
-            minMm={CONSTRAINTS.MEASURED_MM_MIN}
-            maxMm={CONSTRAINTS.MEASURED_MM_MAX}
-            minHeightMm={CONSTRAINTS.MIN_LAYER_HEIGHT * heightUnitMm}
-            maxHeightMm={CONSTRAINTS.GRID_MAX * heightUnitMm}
-            onCommit={handleMeasuredCommit}
-            suggestion={drawerFitSuggestion}
-            noFit={drawerNoFit}
-            onAcceptSuggestion={acceptDrawerFitSuggestion}
-            onDismissSuggestion={dismissDrawerFitSuggestion}
-            onClearMeasurement={clearMeasurement}
-            ceiling={drawerCeiling}
-            variant="mobile"
-          />
-        </div>
-      </section>
-
-      {/* Half-bin mode */}
-      <section>
-        <FeatureToggle
-          label={t('mobile.settings.halfBinMode')}
-          checked={halfGridMode}
-          onChange={handleHalfBinToggle}
-          ariaLabel={t('sidebar.toggleHalfBinMode')}
-          variant="mobile"
-        />
-        <p className="text-xs text-content-tertiary">{t('mobile.settings.allow05UnitPrecision')}</p>
+        <DrawerSizeFields settings={drawerSettings} variant="mobile" />
 
         {/* Non-rectangular drawer shape (issue #2528) */}
         <DrawerShapeSection variant="mobile" />
