@@ -3,7 +3,8 @@
  *
  * Thin wrapper over the pure `buildBaseplateExportPieces` builder: reads the
  * layout/settings/page stores, builds the export pieces, then packages them as a
- * single download (one un-split plate) or a ZIP with a print guide.
+ * single download (one un-split plate, or a split one as a 3MF project) or a ZIP
+ * with a print guide.
  */
 
 import { useEngineReady } from '@/shared/hooks/useEngineReady';
@@ -26,8 +27,17 @@ import type { ExportFileFormat } from '@/shared/types/bin';
 import { isPreviewShowing, useBaseplatePageStore } from '../store/baseplatePageStore';
 import { buildBaseplateExportPieces } from '../utils/buildBaseplateExportPieces';
 import { baseplateDownload } from '../utils/layoutBaseplateExport';
+import { plateProjectDownload } from '../utils/plateProjectDownload';
 
 export type BaseplateExportBlock = EngineIssue | 'preview' | 'overBed' | 'buildFailed' | 'building';
+
+export interface DownloadBaseplateOptions {
+  /** Split the plate for the print bed. Default true. */
+  readonly splitEnabled?: boolean;
+  readonly marginsOnly?: boolean;
+  /** Put all parts of a split plate in one 3MF project. */
+  readonly oneProject?: boolean;
+}
 
 interface UseBaseplateExportReturn {
   readonly isExporting: boolean;
@@ -38,8 +48,7 @@ interface UseBaseplateExportReturn {
   readonly exportProgress: { current: number; total: number } | null;
   readonly downloadBaseplate: (
     format: ExportFileFormat,
-    splitEnabled?: boolean,
-    marginsOnly?: boolean
+    options?: DownloadBaseplateOptions
   ) => Promise<boolean>;
 }
 
@@ -126,7 +135,8 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
       });
 
   const downloadBaseplate = useCallback(
-    async (format: ExportFileFormat, splitEnabled = true, marginsOnly = false) => {
+    async (format: ExportFileFormat, options: DownloadBaseplateOptions = {}) => {
+      const { splitEnabled = true, marginsOnly = false, oneProject = false } = options;
       primeExportFolder();
       const bridge = getActiveBridge();
       if (!bridge) {
@@ -138,6 +148,7 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
 
       try {
         const printSettings = useSettingsStore.getState().settings.printSettings;
+        const printBedDepthMm = printBedDepth ?? printBedSize;
         const exported = await buildBaseplateExportPieces(
           withCrashRetry(bridge),
           workerPoolManager.get(),
@@ -155,8 +166,8 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
             gridShiftX,
             gridShiftY,
             printBedWidthMm: printBedSize,
-            printBedDepthMm: printBedDepth ?? printBedSize,
-            format,
+            printBedDepthMm,
+            format: oneProject ? 'stl' : format,
             splitEnabled,
             marginsOnly,
             fileNameConfig: exportFileNameConfig,
@@ -171,8 +182,21 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
         );
 
         const { pieces, splitStats } = exported;
-        const download = baseplateDownload(exported, format);
+        const project = oneProject
+          ? await plateProjectDownload(exported, {
+              bedWidthMm: printBedSize,
+              bedDepthMm: printBedDepthMm,
+              printSettings,
+            })
+          : null;
+        const download = project ?? baseplateDownload(exported, format);
         void deliverExport(download.blob, download.fileName);
+        if (project && project.oversizeNames.length > 0) {
+          const names = project.oversizeNames.join(', ');
+          useToastStore
+            .getState()
+            .addToast(t('binDesigner.batchExport.oversize', { names }), 'info');
+        }
 
         trackToolConverted('baseplate', {
           format,

@@ -843,6 +843,8 @@ const splitExport: Shot = {
     await s.ui.preClick(s.page.getByRole('button', { name: label('common.export'), exact: true }));
     const dialog = s.page.getByRole('dialog').first();
     await s.until(dialog.getByText(label('baseplate.export.enableSplit')));
+    await s.ui.preClick(dialog.getByRole('radio', { name: '3MF' }));
+    await s.until(dialog.getByText(label('baseplate.export.projectNoGuide')));
     await s.dismissToasts();
     await s.still(await s.box(dialog));
   },

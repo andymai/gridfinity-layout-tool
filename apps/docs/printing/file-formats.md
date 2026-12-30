@@ -60,15 +60,15 @@ You can't export STEP in these cases:
 
 ## Which tools export which formats
 
-| Tool                                    | Formats        | Good to know                                                                                                            |
-| --------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Bin designer                            | 3MF, STL, STEP | Also <Ui k="binDesigner.downloadDesignJson" />, the editable design for import or sharing. It is not a printable model. |
-| Saved designs, several at once          | 3MF, STL, STEP | One download for all of them. See [Export several designs at once](#export-several-designs-at-once).                    |
-| One design, at several sizes            | 3MF, STL, STEP | One download with a bin for each size. See [Export one design at several sizes](#export-one-design-at-several-sizes).   |
-| Baseplate generator                     | 3MF, STL, STEP | A split plate exports as a ZIP.                                                                                         |
-| Layout editor, <Ui k="header.export" /> | 3MF, STL, STEP | One ZIP for the whole layout. A 3MF export is one project file.                                                         |
-| Workshop builds                         | 3MF, STL, STEP | See [Workshop](../cutouts/workshop).                                                                                    |
-| Cutout fit test                         | 3MF, STL, STEP | No STEP for an outline print or for imported mesh cutouts                                                               |
+| Tool                                    | Formats        | Good to know                                                                                                                     |
+| --------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Bin designer                            | 3MF, STL, STEP | Also <Ui k="binDesigner.downloadDesignJson" />, the editable design for import or sharing. It is not a printable model.          |
+| Saved designs, several at once          | 3MF, STL, STEP | One download for all of them. See [Export several designs at once](#export-several-designs-at-once).                             |
+| One design, at several sizes            | 3MF, STL, STEP | One download with a bin for each size. See [Export one design at several sizes](#export-one-design-at-several-sizes).            |
+| Baseplate generator                     | 3MF, STL, STEP | A split plate exports as one 3MF project, or as a ZIP. See [Export a split plate](../baseplates/splitting#export-a-split-plate). |
+| Layout editor, <Ui k="header.export" /> | 3MF, STL, STEP | One ZIP for the whole layout. A 3MF export is one project file.                                                                  |
+| Workshop builds                         | 3MF, STL, STEP | See [Workshop](../cutouts/workshop).                                                                                             |
+| Cutout fit test                         | 3MF, STL, STEP | No STEP for an outline print or for imported mesh cutouts                                                                        |
 
 ## Choose the format in the export dialog
 
