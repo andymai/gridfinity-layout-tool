@@ -27,6 +27,69 @@ const moved = (a: number, b: number, offset: number, rakeDeg?: number): DividerO
 
 const jogs = (config: CompartmentConfig) => dividerJogs(config, 80, 80);
 
+describe('dividerRuns', () => {
+  const COLUMN_BESIDE = [0, 1, 0, 2];
+  const ROW_IN_FRONT = [0, 0, 1, 2];
+  const beside = (cells: number[], through: number, ending: number): CompartmentConfig =>
+    grid(cells, [moved(0, 1, through), moved(0, 2, through), moved(1, 2, ending)]);
+  const between1And2 = (config: CompartmentConfig, axis: 'x' | 'y') =>
+    dividerRuns(config, 80, 80).filter((run) => run.axis === axis);
+
+  it.each([
+    ['along X', COLUMN_BESIDE, 'x', -4, 3],
+    ['along X', COLUMN_BESIDE, 'x', 4, 3],
+    ['along X', COLUMN_BESIDE, 'x', -4, -3],
+    ['along X', COLUMN_BESIDE, 'x', 4, -3],
+    ['along X', COLUMN_BESIDE, 'x', 4, 0],
+    ['along X', COLUMN_BESIDE, 'x', 0, 3],
+    ['along Y', ROW_IN_FRONT, 'y', -4, 3],
+    ['along Y', ROW_IN_FRONT, 'y', 4, 3],
+    ['along Y', ROW_IN_FRONT, 'y', 4, 0],
+  ] as const)(
+    'ends a divider %s at the one that goes through: %j, %s, %d, %d',
+    (_title, cells, axis, through, ending) => {
+      const config = beside([...cells], through, ending);
+      expect(between1And2(config, axis)).toEqual([
+        expect.objectContaining({
+          from: through,
+          to: 40,
+          start: 1,
+          end: 2,
+          line: 0,
+          offsetStart: ending,
+          offsetEnd: ending,
+        }),
+      ]);
+      expect(jogs(config)).toEqual([]);
+    }
+  );
+
+  it('ends a divider on the far side of the one that it meets there', () => {
+    const config = grid([1, 0, 2, 0], [moved(0, 1, 4), moved(0, 2, 4), moved(1, 2, 3)]);
+    expect(between1And2(config, 'x')).toEqual([expect.objectContaining({ from: -40, to: 4 })]);
+    expect(jogs(config)).toEqual([]);
+  });
+
+  it.each<[string, DividerOverride[]]>([
+    ['pieces with different shifts', [moved(0, 1, -4), moved(0, 2, 4), moved(1, 2, 3)]],
+    ['a leaning divider', [moved(0, 1, -4, 10), moved(0, 2, -4, 10), moved(1, 2, 3)]],
+    ['a tilted end', [moved(0, 1, 4), moved(0, 2, 4), { ...moved(1, 2, 3), offsetEnd: 5 }]],
+    ['a shift past the next grid line', [moved(0, 1, 40), moved(0, 2, 40), moved(1, 2, 3)]],
+  ])('keeps the ends on the grid lines for %s', (_title, overrides) => {
+    expect(between1And2(grid(COLUMN_BESIDE, overrides), 'x')).toEqual([
+      expect.objectContaining({ from: 0, to: 40 }),
+    ]);
+  });
+
+  it('keeps the ends on the grid lines where the shifts would turn a divider round', () => {
+    const cells = [0, 1, 3, 0, 2, 3];
+    const inwards = [moved(0, 1, 15), moved(0, 2, 15), moved(1, 3, -15), moved(2, 3, -15)];
+    const config = { cols: 3, rows: 2, thickness: 1.2, cells, dividerOverrides: inwards };
+    const [run] = dividerRuns(config, 60, 40).filter(({ axis }) => axis === 'x');
+    expect([run.from, run.to]).toEqual([-10, 10]);
+  });
+});
+
 describe('dividerJogs', () => {
   it('joins a wall moved under a merged row to the wall it used to meet', () => {
     // Front row: 0 | 1. Back row: one compartment, 2.
@@ -55,7 +118,9 @@ describe('dividerJogs', () => {
 
   it('carries the cross wall up to a line whose pieces moved together', () => {
     const params = grid([0, 1, 2, 2], [moved(0, 2, 5), moved(1, 2, 5)]);
-    expect(jogs(params)).toEqual([{ x0: 0, y0: 0, x1: 0, y1: 5 }]);
+    const [crossWall] = dividerRuns(params, 80, 80);
+    expect(crossWall).toMatchObject({ axis: 'y', from: -40, to: 5, offsetStart: 0 });
+    expect(jogs(params)).toEqual([]);
   });
 
   it('meets a tilted piece at the end that touches the junction', () => {
@@ -200,6 +265,18 @@ describe('dividerFootprints', () => {
       expect(pockets(grid([0, 1, 2, 3], moves), 40).count, offsets.join()).toBe(4);
     }
   });
+
+  it.each([[[0, 1, 0, 2]], [[1, 0, 2, 0]], [[0, 0, 1, 2]], [[1, 2, 0, 0]]])(
+    'leaves one pocket per compartment wherever the three walls of a joint stand: %j',
+    (cells) => {
+      for (const through of [-5, 0, 5]) {
+        for (const ending of [-5, 0, 5]) {
+          const moves = [moved(0, 1, through), moved(0, 2, through), moved(1, 2, ending)];
+          expect(pockets(grid(cells, moves), 40).count, `${through}, ${ending}`).toBe(3);
+        }
+      }
+    }
+  );
 
   it.each([[[-8, -10, 9, 1, 8, -1, 3, 10]], [[-1, -5, 10, 2, 12, -1, 2, -11]]])(
     'keeps the wall past the point where an angled one leaves the junction: %j',

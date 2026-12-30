@@ -1,24 +1,12 @@
-/**
- * Pure resolvers that derive the divider/cutout geometry inputs the
- * blend builder needs from the user's `BinParams`.
- *
- * Functions here perform pure JS computation — they don't call brepjs
- * directly. (The transitive import of `findWallSegments` from
- * `compartmentBuilder` does load the brepjs module at evaluation time;
- * the data-only property is on the call paths, not the dep graph.)
- * Reused by the wall-pattern builder via `computeRampZones` and
- * `computeDividerJunctionZones`.
- */
-
 import type { BinParams } from '@/shared/types/bin';
 import { dividersFit } from '@/shared/utils/compartmentGrid';
-import { dividerRuns } from '@/shared/utils/dividerRuns';
+import { buildOverrideLookup, overrideKey } from '@/shared/utils/dividerOverrides';
+import { dividerRuns, joinedRuns } from '@/shared/utils/dividerRuns';
 import {
   computeCutoutCenter,
   resolveCutoutDrop,
   resolveCutoutSpan,
 } from '@/shared/utils/wallCutoutPosition';
-import { findWallSegments, buildOverrideLookup, overrideKey } from './compartmentBuilder';
 import type { DividerInfo, OuterWallCutoutInfo } from './dividerBlendTypes';
 
 /**
@@ -92,9 +80,6 @@ export function collectDividers(params: BinParams, innerW: number, innerD: numbe
   if (cols <= 1 && rows <= 1) return [];
   if (new Set(cells).size <= 1) return [];
 
-  const cellW = innerW / cols;
-  const cellD = innerD / rows;
-
   // Mirror buildCompartmentWalls small-cell guard:
   // skip axes where cells are too narrow for viable divider geometry.
   const effectiveCellW = (innerW - (cols - 1) * thickness) / cols;
@@ -104,49 +89,23 @@ export function collectDividers(params: BinParams, innerW: number, innerD: numbe
 
   const overrides = buildOverrideLookup(params.compartments.dividerOverrides);
 
-  const dividers: DividerInfo[] = [];
-
-  // Vertical dividers (between columns, run along Y)
-  if (canBuildVertical)
-    for (let colBoundary = 1; colBoundary < cols; colBoundary++) {
-      const xPos = -innerW / 2 + colBoundary * cellW;
-      const segments = findWallSegments(rows, (row) => {
-        const leftId = cells[row * cols + (colBoundary - 1)];
-        const rightId = cells[row * cols + colBoundary];
-        return leftId !== rightId && !overrides.has(overrideKey(leftId, rightId));
-      });
-      for (const [start, end] of segments) {
-        dividers.push({
-          axis: 'vertical',
-          posAlongPerp: xPos,
-          spanStart: -innerD / 2 + start * cellD,
-          spanEnd: -innerD / 2 + end * cellD,
-          thickness,
-        });
-      }
+  const runs = dividerRuns(params.compartments, innerW, innerD).filter(
+    ({ axis, boundary, start }) => {
+      const [before, after] =
+        axis === 'y'
+          ? [start * cols + boundary - 1, start * cols + boundary]
+          : [(boundary - 1) * cols + start, boundary * cols + start];
+      const isBuilt = axis === 'y' ? canBuildVertical : canBuildHorizontal;
+      return isBuilt && !overrides.has(overrideKey(cells[before], cells[after]));
     }
-
-  // Horizontal dividers (between rows, run along X)
-  if (canBuildHorizontal)
-    for (let rowBoundary = 1; rowBoundary < rows; rowBoundary++) {
-      const yPos = -innerD / 2 + rowBoundary * cellD;
-      const segments = findWallSegments(cols, (col) => {
-        const topId = cells[(rowBoundary - 1) * cols + col];
-        const bottomId = cells[rowBoundary * cols + col];
-        return topId !== bottomId && !overrides.has(overrideKey(topId, bottomId));
-      });
-      for (const [start, end] of segments) {
-        dividers.push({
-          axis: 'horizontal',
-          posAlongPerp: yPos,
-          spanStart: -innerW / 2 + start * cellW,
-          spanEnd: -innerW / 2 + end * cellW,
-          thickness,
-        });
-      }
-    }
-
-  return dividers;
+  );
+  return joinedRuns(runs).map(({ axis, line, from, to }) => ({
+    axis: axis === 'y' ? 'vertical' : 'horizontal',
+    posAlongPerp: line,
+    spanStart: from,
+    spanEnd: to,
+    thickness,
+  }));
 }
 
 export function collectShiftedDividers(

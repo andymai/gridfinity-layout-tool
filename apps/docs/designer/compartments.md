@@ -77,6 +77,8 @@ Point at a cell in the grid, or at a compartment in the 3D preview, to see its i
 1. Drag across two or more cells. When you let go, they merge into one compartment.
 2. To split a merged compartment again, click it.
 
+[Ask AI](../getting-started/ask-ai) can merge compartments too, for example "merge the two front compartments". It can do that in one step with a new grid or with exact sizes. The card shows how many compartments merge, and it tells you when a new grid removes the merges that you made. It cannot split a compartment, so click that one yourself.
+
 A merge keeps the dividers next to it that you shifted, tilted or leaned. When it joins pieces with equal settings into one longer divider, that divider gets the same settings, so a tilt has a smaller angle. The divider goes back to straight on the grid line when its pieces differ, or when a compartment beside it is not a rectangle.
 
 A merged compartment is always a rectangle. Made a mess? <Ui k="common.reset" /> above the grid sets all compartments back to a uniform grid.
@@ -96,7 +98,7 @@ A merged compartment is always a rectangle. Made a mess? <Ui k="common.reset" />
 
 The lean has a limit for each compartment, and the panel shows it with the clear opening. <Ui k="binDesigner.angledDividers.applyLeanToAxis" /> copies the lean to the other dividers that run the same way. <Ui k="binDesigner.angledDividers.fineTune" /> holds a <Ui k="binDesigner.angledDividers.shiftLabel" /> control that moves the divider. To start over, click <Ui k="binDesigner.angledDividers.resetToStraight" />.
 
-When a moved divider no longer meets the wall at its end, the bin designer adds a short wall there. It adds none when that wall moved too, or when the divider leans. A compartment whose sides stay straight keeps its scoop.
+A straight divider that ends at another straight divider follows it when that one is shifted as a whole, so the two still meet. In other places where a moved divider no longer meets the wall at its end, the bin designer adds a short wall. It adds none when the divider leans. A compartment whose sides stay straight keeps its scoop.
 
 ::: warning
 Look at your scoops and label tabs after you tilt a divider. The bin designer removes scoops, label tabs and inserts along a tilted divider.

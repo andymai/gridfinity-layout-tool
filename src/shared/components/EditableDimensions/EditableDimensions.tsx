@@ -25,6 +25,8 @@ interface EditableDimensionsProps {
   readonly depthMm: number;
   /** Optional third (height) value in mm; rendering it adds a third input. */
   readonly heightMm?: number;
+  /** False while heightMm only seeds the input, so the text at rest leaves it out. */
+  readonly showsHeight?: boolean;
   /** Minimum allowed mm value (derived from GRID_MIN * gridUnitMm). */
   readonly minMm: number;
   /** Maximum allowed mm value (derived from GRID_MAX * gridUnitMm + max padding headroom). */
@@ -70,6 +72,7 @@ export function EditableDimensions({
   widthMm,
   depthMm,
   heightMm,
+  showsHeight = true,
   minMm,
   maxMm,
   minHeightMm,
@@ -331,7 +334,8 @@ export function EditableDimensions({
     );
   }
 
-  const sizes = heightMm === undefined ? [widthMm, depthMm] : [widthMm, depthMm, heightMm];
+  const sizes =
+    heightMm === undefined || !showsHeight ? [widthMm, depthMm] : [widthMm, depthMm, heightMm];
   const readout = `${sizes.map(show).join(' × ')} ${unitSymbol}`;
   return (
     <Button

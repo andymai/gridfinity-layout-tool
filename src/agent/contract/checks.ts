@@ -73,6 +73,8 @@ export const checkFinding = z
     severity: z.enum(['problem', 'warning']),
     count: z.number().int().min(0).max(100_000).optional(),
     mm: z.number().min(0).max(100_000).optional(),
+    value: z.number().min(0).max(100_000).optional(),
+    nearestStep: z.number().min(0).max(100_000).optional(),
     /** The reader's names for what the finding is about, such as bin labels. */
     names: z.array(z.string().max(48)).max(CHECK_LIMITS.NAMES).optional(),
     /** A setting or rule of the app, such as a design field. */
@@ -207,7 +209,9 @@ export function formatCheckFinding(finding: CheckFinding): string {
       case 'binSlantSteep':
         return `${bins(finding.count)} ${verb(finding.count, 'slants', 'slant')} more than ${SLANT_WARN_DEG}°, so the leaning wall prints as an overhang with no support${names}.`;
       case 'sizeOutOfRange':
-        return `The design setting ${key} is outside the range that the bin designer allows.`;
+        return finding.value === undefined || finding.nearestStep === undefined
+          ? `The design setting ${key} is outside the range that the bin designer allows.`
+          : `The design setting ${key} is ${finding.value}, which is not on a step of the bin designer. The nearest step is ${finding.nearestStep}.`;
       case 'featureUnavailable':
         return `The feature ${key} is on, but the other settings of the design do not allow it.`;
       case 'lidIssue':
@@ -322,7 +326,7 @@ const FIX_TOOLS: Readonly<Record<CheckMode, string>> = {
 };
 
 const POCKET_FIXES =
-  " To fix pockets, read them with read_my_cutouts, then call propose_cutout_changes: applyFix.<n> with a pocket id applies the cutout editor's own fix for a thin floor or thin islands, and the fields and the arrange ops move or resize the others.";
+  " To fix pockets, read them with read_my_cutouts, then call propose_cutout_changes: applyFix.<n> with a pocket id applies the cutout editor's own fix for a thin floor or thin islands, and the fields and the arrange ops move or resize the others. Take the first of these fixes that clears the finding, also when a later one is a smaller change. First, move the pocket. When no move clears it, make the bin larger with propose_design_changes and, in the same call, with its pockets field, move only the pockets that the larger size alone does not clear. Say in the answer that the bin gets larger and that placed bins that link to the design resize with it. Only for a pocket under the lip, when neither works or the reader rules them out, offer to turn the stacking lip off. Never put base.stackingLip in a card to clear a finding before the reader picks it: ask in the answer, say there that other bins no longer stack on this one without a lip and, when the design has a lid, that a lid that is not a sliding lid goes away too, and end with two tap answers, the lip off and the lip kept, each as [[reply:…]] alone on its own line in the reader's language. Keep the size and the depth of each pocket, because they are the size of a real tool. When only a smaller or less deep pocket clears the finding, say in the answer by how many mm it changes. This also covers applyFix: its kind floor makes the pocket less deep. A move adds no floor under a pocket, so for a thin floor skip the move: make the bin taller and leave the pocket where it is. A pocket held to the floor only gets deeper in a taller bin, and with cutoutConfig.fillReference floor a taller bin adds no floor either: use applyFix.<n> for these.";
 
 /** The guidance for /check, with the findings in fixed words. */
 export function checkRules(mode: CheckMode, findings: readonly CheckFinding[]): string {

@@ -32,6 +32,7 @@ export const LOCKED_CONTROLS = [
   'scoop.enabled',
   'handles.enabled',
   'walls.enabled',
+  'walls.openSide',
   'interiorFilletMm',
   'knifeRest.enabled',
   'pullTab.enabled',

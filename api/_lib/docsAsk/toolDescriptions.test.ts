@@ -124,6 +124,14 @@ describe('the setting tool text that the model reads', () => {
     expect(design).toContain('a divider that is not in the middle');
   });
 
+  it('merges compartments itself, and says how lists beside the merges count', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(names(design, 'compartmentMerges')).toBe(true);
+    expect(design).not.toContain('cannot merge');
+    expect(design).toContain('drop the merges that the design has');
+    expect(design).toContain('count the compartments after the merges');
+  });
+
   it('makes more designs in one call, and links bins in a later propose_changes call', () => {
     const design = toolText(appTool('propose_design_changes'));
     expect(names(design, 'more')).toBe(true);

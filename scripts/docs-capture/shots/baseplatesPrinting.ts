@@ -135,6 +135,8 @@ async function scrollPanelTo(
 }
 
 const CLIP_WIDTH = 640;
+/** High enough on the page that the close-up below a control fits on it. */
+const CLOSE_UP_Y = 480;
 
 interface BeforeAfter {
   closeUp: Rect;
@@ -279,6 +281,7 @@ const magnetsBaseSection: Shot = {
     await turnTo(s, 'corner');
     await s.ui.warm(30);
     const magnets = toggle(s, label('baseplate.magnetHoles'));
+    await scrollPanelTo(s, magnets, CLOSE_UP_Y, 1);
     const m = await s.box(magnets);
     await beforeAfter(s, {
       closeUp: await panelCloseUp(s, magnets, 62),
@@ -860,6 +863,7 @@ const ecoPlate: Shot = {
     await turnTo(s, 'corner');
     await s.ui.warm(30);
     const eco = toggle(s, label('baseplate.ecoPlate'));
+    await scrollPanelTo(s, eco, CLOSE_UP_Y, 1);
     const t = await s.box(eco);
     await beforeAfter(s, {
       closeUp: await panelCloseUp(s, eco, 62),
