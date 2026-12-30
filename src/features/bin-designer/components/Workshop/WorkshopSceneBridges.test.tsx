@@ -24,7 +24,10 @@ vi.mock('@react-three/fiber', () => ({
 }));
 vi.mock('./workshopPlacement', () => ({ storeToScene: (v: number) => v }));
 
-vi.mock('@/shared/types/assemblyPlacement', () => ({ partFootprint: () => ({ w: 4, d: 4 }) }));
+vi.mock('@/shared/types/assemblyPlacement', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  partFootprint: () => ({ w: 4, d: 4 }),
+}));
 
 const PIN = {};
 const placed = (selectId: string, x: number, y: number): PlacedPart =>

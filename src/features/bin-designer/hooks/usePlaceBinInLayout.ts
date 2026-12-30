@@ -19,8 +19,9 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { useToastStore } from '@/core/store/toast';
 import { commandBus, createCqrsMutations } from '@/core/cqrs';
 import { isOk } from '@/core/result';
-import { gridUnits, heightUnits } from '@/core/types';
-import { STAGING_ID } from '@/core/constants';
+import { designId, gridUnits, heightUnits } from '@/core/types';
+import type { DesignId } from '@/core/types';
+import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { findFirstFit } from '@/shared/utils/findFirstFit';
 import { binLabelFor } from '@/shared/utils/binLabel';
 import { useTranslation } from '@/i18n';
@@ -30,6 +31,9 @@ import { trackDesignHandoff } from '@/shared/analytics/posthog/handoffEvents';
 import { registerDesign, loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { designFootprint } from '@/features/bin-designer/utils/designKind';
 import type { SavedDesign } from '@/features/bin-designer/types';
+
+/** The last design sent from the app: its registry entry is missing when storage is full. */
+let sentDesign: { readonly id: DesignId; readonly height: number } | null = null;
 
 function gridStep(): number {
   return useHalfGridModeStore.getState().halfGridMode ? 0.5 : 1;
@@ -43,6 +47,7 @@ export function navigateToPlaceInLayout(design: SavedDesign): void {
   // A design can be stored without an entry, and the planner cannot resolve a
   // placed bin's link to one.
   registerDesign(design);
+  sentDesign = { id: design.id, height };
   const url = new URL(window.location.origin);
   url.searchParams.set('placeBin', `${width}x${depth}x${height}`);
   url.searchParams.set('binName', design.name);
@@ -67,6 +72,7 @@ function placeBinFromUrl(t: TFunction): void {
   const binName = url.searchParams.get('binName') ?? undefined;
   url.searchParams.delete('binName');
   const designIdParam = url.searchParams.get('placeDesignId');
+  const linkedId = designIdParam === null ? undefined : designId(designIdParam);
   url.searchParams.delete('placeDesignId');
   window.history.replaceState({}, '', url.pathname + url.search || '/');
 
@@ -79,8 +85,10 @@ function placeBinFromUrl(t: TFunction): void {
   // Registry dimensions win over the URL's: the linked-mesh preview draws the
   // design's real geometry, so a placed bin must match the design, not a
   // possibly stale link.
-  const ref =
-    designIdParam === null ? undefined : loadRegistry().find((r) => r.id === designIdParam);
+  const ref = linkedId === undefined ? undefined : loadRegistry().find((r) => r.id === linkedId);
+  // Only the URL's own height has this limit: a Workshop design can be taller.
+  const isSent = linkedId === sentDesign?.id && hRaw === sentDesign?.height;
+  if (ref === undefined && !isSent && hRaw > CONSTRAINTS.GRID_MAX) return;
   const width = ref?.width ?? wRaw;
   const depth = ref?.depth ?? dRaw;
   const height = heightUnits(ref?.height ?? hRaw);

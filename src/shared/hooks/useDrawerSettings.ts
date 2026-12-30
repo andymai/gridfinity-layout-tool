@@ -309,7 +309,7 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   const handleDrawerHeightChange = useCallback(
     (delta: number) => {
       const newHeight = Math.max(
-        1,
+        CONSTRAINTS.MIN_LAYER_HEIGHT,
         Math.min(CONSTRAINTS.GRID_MAX, drawerHeight + delta)
       ) as HeightUnits;
       batch(() => updateDrawer({ height: newHeight }));
@@ -321,7 +321,10 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   const handleDrawerHeightInput = useCallback(
     (heightMm: number) => {
       const units = mmToHeightUnits(mm(heightMm), heightUnitMm);
-      const clamped = Math.max(1, Math.min(CONSTRAINTS.GRID_MAX, units)) as HeightUnits;
+      const clamped = Math.max(
+        CONSTRAINTS.MIN_LAYER_HEIGHT,
+        Math.min(CONSTRAINTS.GRID_MAX, units)
+      ) as HeightUnits;
       batch(() => updateDrawer({ height: clamped }));
     },
     [heightUnitMm, updateDrawer]

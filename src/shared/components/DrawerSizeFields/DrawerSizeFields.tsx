@@ -124,7 +124,7 @@ export function DrawerSizeFields({ settings, variant = 'desktop' }: DrawerSizeFi
             value={fromMm(settings.drawerHeightDisplayMm, unit)}
             onChange={(value) => settings.handleDrawerHeightInput(toMm(value, unit))}
             onStep={settings.handleDrawerHeightChange}
-            min={fromMm(heightUnitMm, unit)}
+            min={fromMm(CONSTRAINTS.MIN_LAYER_HEIGHT * heightUnitMm, unit)}
             max={fromMm(CONSTRAINTS.GRID_MAX * heightUnitMm, unit)}
             step={fromMm(heightUnitMm, unit)}
             inputDecimals={LENGTH_DECIMALS[unit]}

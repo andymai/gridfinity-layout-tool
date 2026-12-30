@@ -325,7 +325,7 @@ describe('the settings catalog', () => {
     ).toEqual([
       ['defaultDrawerWidth', [0.5, 50]],
       ['defaultDrawerDepth', [0.5, 50]],
-      ['defaultDrawerHeight', [1, 50]],
+      ['defaultDrawerHeight', [2, 50]],
       ['defaultLayerHeight', [2, 50]],
       ['defaultGridUnitMm', [20, 60]],
       ['defaultPrintBedSize', [42, 3000]],
