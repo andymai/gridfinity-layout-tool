@@ -583,6 +583,7 @@ export function useBaseplateGeneration(): void {
   // Initialize bridge via BridgeManager + worker pool on mount
   useEffect(() => {
     let cancelled = false;
+    let acquired = false;
     let acquiredPreview = false;
 
     setWasmStatus('loading');
@@ -594,6 +595,7 @@ export function useBaseplateGeneration(): void {
           bridgeManager.release();
           return;
         }
+        acquired = true;
         bridgeRef.current = bridge;
         setWasmStatus('ready');
         initializedRef.current = true;
@@ -707,7 +709,7 @@ export function useBaseplateGeneration(): void {
       generationEpochRef.current += 1;
       bridgeRef.current = null;
       initializedRef.current = false;
-      bridgeManager.release();
+      if (acquired) bridgeManager.release();
       previewBridgeRef.current = null;
       if (acquiredPreview) bridgeManager.releasePreview();
 

@@ -217,6 +217,43 @@ describe('BridgeManager', () => {
     });
   });
 
+  describe('a consumer that goes away while the engine loads', () => {
+    it('leaves the bridge to the consumer that came after it', async () => {
+      let finishInit: () => void = () => {};
+      const { GenerationBridge: MockCtor } = await import('./GenerationBridge');
+      vi.mocked(MockCtor).mockImplementationOnce(function LoadingBridge() {
+        const instance = makeFreshInstance();
+        instance.init.mockReturnValue(
+          new Promise<void>((resolve) => {
+            finishInit = resolve;
+          })
+        );
+        mockInstances.push(instance);
+        return instance as unknown as GenerationBridge;
+      });
+
+      let firstIsGone = false;
+      const first = manager.acquire().then(() => {
+        if (firstIsGone) manager.release();
+      });
+      firstIsGone = true;
+      const second = manager.acquire();
+
+      finishInit();
+      await first;
+      const held = await second;
+      vi.advanceTimersByTime(30_000);
+
+      expect(mockInstances).toHaveLength(1);
+      expect(mockInstances[0].destroy).not.toHaveBeenCalled();
+      expect(manager.get()).toBe(held);
+
+      manager.release();
+      vi.advanceTimersByTime(30_000);
+      expect(mockInstances[0].destroy).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('release()', () => {
     it('does not start idle timer while other consumers still hold references', async () => {
       await manager.acquire();
