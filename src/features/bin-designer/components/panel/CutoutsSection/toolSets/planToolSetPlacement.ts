@@ -58,6 +58,14 @@ const entryBeside =
   (c: Cutout): number =>
     set.cutouts.some(isHole) ? (c.chamferWidth ?? 0) : 0;
 
+/** The same for a rebuilt set, where the hole of another set keeps its full wall too. */
+const edgeBeside =
+  (set: GeneratedToolSet) =>
+  (c: Cutout): number =>
+    !set.cutouts.some(isHole) && isHole(c) && c.toolSetPart !== undefined
+      ? HOLE_EDGE_MM + TOOL_SET_ENTRY_MM
+      : entryBeside(set)(c);
+
 /** A round hole with the wall that it needs, for the checks that read a cutout's own box. */
 function withHoleEdge(c: Cutout): Cutout {
   if (!isHole(c)) return c;
@@ -194,7 +202,7 @@ export function planToolSetRebuild(
   const setBoxes = cutBoxes(atAnchor, holeEdge);
   const keptBoxes = cutBoxes(
     kept.filter((c) => c.hidden !== true),
-    entryBeside(set)
+    edgeBeside(set)
   );
   const clashes = setBoxes.some((a) => keptBoxes.some((b) => boxesOverlap(a, b, 0)));
   const size = computeGrowToFit(keptParams, [...kept, ...atAnchor.map(withHoleEdge)], halfGridMode);

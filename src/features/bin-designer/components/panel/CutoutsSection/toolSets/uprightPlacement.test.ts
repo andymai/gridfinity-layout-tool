@@ -9,6 +9,7 @@ import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { binBoard } from '../packIntoBin';
 import { checkPockets } from '../pocketChecks';
+import { boxesOverlap, cutBoxes } from './planToolSetPlacement';
 import { useToolSets } from './useToolSets';
 
 const LEAST_WALL_MM = 1.2;
@@ -183,6 +184,36 @@ describe('sets that stand upright', () => {
     const { result } = renderHook(() => useToolSets());
     act(() => expect(result.current.rebuildSet(id, batteries(['AA']))).toEqual(ok('updated')));
     expectSound(2);
+  });
+
+  it('moves a wrench set that would grow up to a battery hole', () => {
+    const wrenches = (sizes: string[]): ToolSetSpec => ({
+      ...spec,
+      family: 'combinationWrench',
+      sizes,
+    });
+    const id = insert(wrenches(['8']));
+    const pockets = () => params().cutouts.filter((c) => c.shape === 'path');
+    const boxesOf = (list: Cutout[]) => cutBoxes(list, (c) => c.chamferWidth ?? 0);
+    const alone = params().cutouts;
+    const { result } = renderHook(() => useToolSets());
+    act(() => expect(result.current.rebuildSet(id, wrenches(['8', '10']))).toEqual(ok('updated')));
+    const grown = boxesOf(pockets());
+    const right = Math.max(...grown.map((b) => b.maxX));
+    const top = Math.max(...grown.map((b) => b.maxY));
+    // A battery hole whose lead-in starts 0.5 mm from where the larger set ends.
+    const cell: Cutout = {
+      ...circle('cell', right + 0.5 + 0.8, top - 20, 14.5),
+      chamferWidth: 0.6,
+      toolSetPart: 'pocket:AA',
+    };
+    useDesignerStore.getState().setParams({ cutouts: [...alone, cell] });
+    act(() => expect(result.current.rebuildSet(id, wrenches(['8', '10']))).toEqual(ok('updated')));
+    const [hole] = boxesOf(params().cutouts.filter((c) => c.id === 'cell'));
+    expect(pockets()).toHaveLength(2);
+    for (const box of boxesOf(pockets())) {
+      expect(boxesOverlap(box, hole, LEAST_WALL_MM - 1e-6)).toBe(false);
+    }
   });
 
   it('loads as it was saved, with the number of each battery', () => {
