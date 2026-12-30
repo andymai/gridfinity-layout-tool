@@ -14,7 +14,7 @@
  * derivations (shape/stack gating) live in `panelState.ts`.
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
@@ -71,7 +71,10 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
       selectedPieceLabel: s.selectedPieceLabel,
     }))
   );
-  const tight = tiling ? tightPieces(tiling, plateParams, printBedSize, printBedDepth) : [];
+  const tight = useMemo(
+    () => (tiling ? tightPieces(tiling, plateParams, printBedSize, printBedDepth) : []),
+    [tiling, plateParams, printBedSize, printBedDepth]
+  );
   const setHoveredPieceLabel = useBaseplatePageStore((s) => s.setHoveredPieceLabel);
   const setSelectedPieceLabel = useBaseplatePageStore((s) => s.setSelectedPieceLabel);
 
