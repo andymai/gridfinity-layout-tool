@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/design-system';
 import { cn } from '@/design-system/cn';
@@ -41,6 +41,7 @@ export function UserDock({ variant = 'default', onOpenSettings, onOpenYearReview
   const layoutCount = useLibraryStore((s) => s.library.entries.length);
 
   const { open, toggle, close, rootRef, triggerProps } = useDockMenu();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const { signOut, dialog: signOutDialog } = useSignOutFlow();
 
   const handleSignOut = useCallback(() => {
@@ -63,6 +64,7 @@ export function UserDock({ variant = 'default', onOpenSettings, onOpenYearReview
 
   const handleOpenSettings = onOpenSettings
     ? () => {
+        triggerRef.current?.focus();
         close();
         onOpenSettings();
       }
@@ -116,6 +118,7 @@ export function UserDock({ variant = 'default', onOpenSettings, onOpenYearReview
           </div>
         ) : (
           <Button
+            ref={triggerRef}
             type="button"
             variant="ghost"
             touchTarget={false}
