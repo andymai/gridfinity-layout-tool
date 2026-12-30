@@ -559,6 +559,37 @@ describe('docs-ask streaming', () => {
       ]);
     });
 
+    it('counts a question that finds the budget gone before its first model call', async () => {
+      mocks.runAgent.mockImplementation((options: AgentOptions) => {
+        options.send({ type: 'notice', code: 'resting' });
+        return Promise.resolve(result(''));
+      });
+      const back = { op: 'resume', sessionId: SESSION, results: [shared], turns: [] };
+      await ask(false);
+      await post({ ...back, pending: envelope() });
+      expect(mocks.sendAskRefusal).not.toHaveBeenCalled();
+      await ask(true);
+      await post({ ...back, pending: envelope(), analytics: true });
+      const refusal = { code: 'resting', door: 'docs', staff: false };
+      expect(mocks.sendAskRefusal.mock.calls).toEqual([[refusal], [{ ...refusal, resumed: true }]]);
+    });
+
+    it('counts no refusal once a model call started, or for another notice', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.progress.level = { on: 'standard' };
+        options.send({ type: 'notice', code: 'resting' });
+        return Promise.resolve(result(''));
+      });
+      await ask(true);
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'notice', code: 'refusal' });
+        return Promise.resolve(result(''));
+      });
+      await ask(true);
+      expect(mocks.sendAskTrace).toHaveBeenCalledTimes(2);
+      expect(mocks.sendAskRefusal).not.toHaveBeenCalled();
+    });
+
     it('runs one envelope once', async () => {
       mocks.runAgent.mockResolvedValue(result('Once.'));
       const pending = envelope();

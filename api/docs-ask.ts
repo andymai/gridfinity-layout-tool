@@ -120,6 +120,7 @@ async function handleAsk(
     panel: panelSent(body.data),
     messages: [...chat.history, ...asked],
     floor,
+    wanted: body.data.level,
     ...admitted,
     // A closed turn after a turn that did not verify is dropped with it.
     ...(closed && chat.dropped === 0 ? { closed } : {}),

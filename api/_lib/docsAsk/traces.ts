@@ -248,7 +248,7 @@ export interface AskRefusal {
   readonly code: 'resting' | 'dailyLimit' | 'noCredits' | 'tooLong';
   readonly door: 'docs' | 'app';
   readonly staff: boolean;
-  readonly resumed?: true;
+  readonly resumed?: boolean;
   readonly level?: Level | undefined;
 }
 

@@ -444,6 +444,15 @@ describe('the count of refused questions', () => {
     expect((await ask({ analytics: true })).status).toBe(429);
     expect(refusals()).toEqual([{ code: 'dailyLimit', door: 'app', staff: false }]);
   });
+
+  it('names the level that it wanted when the budget ends after the gates', async () => {
+    mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+      options.send({ type: 'notice', code: 'resting' });
+      return Promise.resolve(result(''));
+    });
+    await ask({ level: 'deep', credits: 2, analytics: true });
+    expect(refusals()).toEqual([{ code: 'resting', door: 'app', staff: false, level: 'deep' }]);
+  });
 });
 
 describe('a paid turn that waits for the browser', () => {

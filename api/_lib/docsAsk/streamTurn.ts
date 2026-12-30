@@ -12,7 +12,7 @@ import { failureCode, failureDetail, refusedContent } from './failure.js';
 import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
-import type { TakeStepUp, TurnLevel } from './levels.js';
+import type { Level, TakeStepUp, TurnLevel } from './levels.js';
 import { paidEnd } from './paid.js';
 import type { Paid } from './paid.js';
 import { nextTrace, pendingSignature } from './pending.js';
@@ -24,7 +24,7 @@ import { DISCUSSIONS_URL } from './prompt.js';
 import { writeEvent } from './replies.js';
 import { SIZE_BUDGET_TOKENS, roundTokens } from './size.js';
 import type { Door } from './tools.js';
-import { sendAskTrace } from './traces.js';
+import { sendAskRefusal, sendAskTrace } from './traces.js';
 import type { NoticeCode } from './traces.js';
 
 // The hold ends by itself then, and its credits go back.
@@ -65,6 +65,7 @@ export interface TurnRequest {
   readonly giveBack?: () => Promise<void>;
   /** The level of the first round, for a question that Quick can answer too. */
   readonly level?: TurnLevel;
+  readonly wanted?: Level | undefined;
   /** Credits pay for this question. */
   readonly paid?: Paid;
   /** The turn of a request that the reader passed with this question, signed before it. */
@@ -253,6 +254,16 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   const unanswered = progress.generations.length === 0 && !abort.signal.aborted;
   if (unanswered) await turn.giveBack?.().catch(() => undefined);
   if (!turn.analytics) return undefined;
+  const { rested, resumed } = seen();
+  if (rested && progress.level === undefined) {
+    sendAskRefusal({
+      code: 'resting',
+      door: turn.door,
+      staff: turn.staff,
+      ...(resumed ? { resumed } : {}),
+      ...(turn.wanted === undefined ? {} : { level: turn.wanted }),
+    });
+  }
   const answer = result?.answer ?? '';
   sendAskTrace({
     traceId,
