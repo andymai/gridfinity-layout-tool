@@ -1,4 +1,5 @@
 import type { CheckFinding, MemberedFinding } from '@/agent/contract';
+import { snapToHalf } from '@/core/constants';
 import { roundHeightUnits } from '@/core/types';
 import { DESIGNER_CONSTRAINTS, minHeightUnits } from '@/features/bin-designer/constants/gridfinity';
 import { getAllFeatureStatuses } from '@/shared/constraints/engine';
@@ -17,11 +18,11 @@ function offStep(
   if (field !== 'width' && field !== 'depth' && field !== 'height') return {};
   const value = params[field];
   if (!Number.isFinite(value)) return {};
-  const { DIMENSION_STEP, MIN_DIMENSION, MAX_DIMENSION, MAX_HEIGHT } = DESIGNER_CONSTRAINTS;
+  const { MIN_DIMENSION, MAX_DIMENSION, MAX_HEIGHT } = DESIGNER_CONSTRAINTS;
   const [nearest, min, max] =
     field === 'height'
       ? [roundHeightUnits(value), minHeightUnits(params.base, params.heightUnitMm), MAX_HEIGHT]
-      : [Math.round(value / DIMENSION_STEP) * DIMENSION_STEP, MIN_DIMENSION, MAX_DIMENSION];
+      : [snapToHalf(value), MIN_DIMENSION, MAX_DIMENSION];
   return { value, nearestStep: Math.min(max, Math.max(min, nearest)) };
 }
 

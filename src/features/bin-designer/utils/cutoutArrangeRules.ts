@@ -41,6 +41,7 @@ import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
+import { ceilHalfUnits } from '@/shared/utils/drawerOutline';
 import { isWorkCounted, spendWork } from '@/shared/utils/workBudget';
 
 type Settings = Record<string, unknown>;
@@ -213,9 +214,7 @@ function fromOrigin(cutouts: readonly Cutout[]): readonly Cutout[] {
 function grownOnStep(design: BinParams, shown: readonly Cutout[], halfGrid: boolean): Size | null {
   const grown = computeGrowToFit(design, shown, halfGrid);
   if (grown === null) return null;
-  const { DIMENSION_STEP } = DESIGNER_CONSTRAINTS;
-  const onStep = (to: number, from: number): number =>
-    to === from ? to : Math.ceil(to / DIMENSION_STEP - 1e-9) * DIMENSION_STEP;
+  const onStep = (to: number, from: number): number => (to === from ? to : ceilHalfUnits(to, 1));
   return {
     width: onStep(grown.width, design.width),
     depth: onStep(grown.depth, design.depth),
