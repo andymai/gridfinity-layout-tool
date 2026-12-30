@@ -360,6 +360,13 @@ export const handlesLock = (params: BinParams, t: TFunction): Lock =>
   engineLock(params, 'handles', t);
 export const wallCutoutsLock = (params: BinParams, t: TFunction): Lock =>
   engineLock(params, 'wallCutouts', t);
+const OUTER_WALLS = ['front', 'back', 'left', 'right'] as const;
+
+/** Open side acts on the outer walls that are picked. */
+export const openSideLock = ({ walls }: Pick<BinParams, 'walls'>, t: TFunction): Lock =>
+  OUTER_WALLS.some((side) => walls[side].enabled)
+    ? undefined
+    : t('binDesigner.wallCutouts.openSideNeedsWall');
 export const interiorFilletLock = (params: BinParams, t: TFunction): Lock =>
   engineLock(params, 'interiorFillet', t);
 
@@ -621,7 +628,11 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
 
   add('scoop.enabled', footprint ?? scoopLock(params, t));
   add('handles.enabled', handlesLock(params, t));
-  add('walls.enabled', wallCutoutsLock(params, t));
+  const wallCutouts = wallCutoutsLock(params, t);
+  add('walls.enabled', wallCutouts);
+  if (params.walls.enabled && wallCutouts === undefined) {
+    add('walls.openSide', openSideLock(params, t));
+  }
   add('interiorFilletMm', interiorFilletLock(params, t));
 
   add('knifeRest.enabled', knifeRestLockFrom(knifeRestProbe(params), t));

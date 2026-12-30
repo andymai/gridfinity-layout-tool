@@ -491,6 +491,28 @@ describe('useGridResize', () => {
       expect(useInteractionStore.getState().drawerSizePreview).toBeNull();
     });
 
+    it('fills the gap to the walls of a measured drawer, in the same undo step', () => {
+      const { result, width } = setup();
+      const { layout } = useLayoutStore.getState();
+      const measuredMm = { width: (width + 1) * 42 + 10, depth: layout.drawer.depth * 42 + 9 };
+      useLayoutStore.setState({ layout: { ...layout, drawer: { ...layout.drawer, measuredMm } } });
+
+      dragWidth(result, 1);
+      expect(drawerWidth()).toBe(width + 1);
+      expect(useLayoutStore.getState().layout.baseplateParams).toMatchObject({
+        paddingLeft: 5,
+        paddingRight: 5,
+        paddingFront: 4.5,
+        paddingBack: 4.5,
+      });
+
+      act(() => {
+        useHistoryStore.getState().undo();
+      });
+      expect(drawerWidth()).toBe(width);
+      expect(useLayoutStore.getState().layout.baseplateParams?.paddingLeft ?? 0).toBe(0);
+    });
+
     it('follows the pointer back to the start size after the cell size changes mid-drag', () => {
       const { width } = useLayoutStore.getState().layout.drawer;
       const { result, rerender } = renderHook(

@@ -3,9 +3,10 @@ import type { ClipboardEvent, KeyboardEvent, Ref } from 'react';
 import type { AskPhoto } from '@/agent/client/session';
 import { Button, IconButton, Popover, ProgressBar, Textarea, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
 import { hasEffortLine } from '../../hooks/useEffort';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
+import { NO_PHOTO_LENGTH } from '../../utils/photoLength';
+import type { PhotoLength } from '../../utils/photoLength';
 import { AskAiAttachedPhoto } from '../AskAiAttachedPhoto';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 import { AskAiEffortLine } from '../AskAiEffortLine';
@@ -50,10 +51,10 @@ export interface AskAiComposerProps {
   readonly onAttachPhoto?: (file: File) => void;
   readonly onRemovePhoto?: () => void;
   /** The length of the longest tool in the photo, as the reader typed it. */
-  readonly photoLength?: string;
+  readonly photoLength?: PhotoLength;
   readonly photoLengthRef?: Ref<HTMLInputElement>;
   /** Without it, the composer asks for no length. */
-  readonly onPhotoLength?: (text: string) => void;
+  readonly onPhotoLength?: (length: PhotoLength) => void;
 }
 
 const ONE_ADDRESS = /^\s*(?:https?|data|blob|file):\S*\s*$/i;
@@ -149,7 +150,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
       photoPreparing = false,
       onAttachPhoto,
       onRemovePhoto,
-      photoLength = '',
+      photoLength = NO_PHOTO_LENGTH,
       photoLengthRef,
       onPhotoLength,
     },
@@ -397,7 +398,6 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             ref={setField}
             value={value}
             rows={1}
-            maxLength={ASK_AI_QUESTION_MAX}
             resize="none"
             placeholder={placeholder}
             aria-label={t('askAi.question')}

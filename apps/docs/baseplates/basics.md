@@ -72,7 +72,7 @@ Is the grid off-center in the drawer? Click <Ui k="baseplate.centerGrid" />. It 
 
 A grid that ends in a half cell still looks off-center, because one side has a smaller cell. The panel then shows the size and the margins that the grid gets without the half cell, and the bins that no longer fit. Click <Ui k="baseplate.centerGrid.wholeCells" /> to use that grid. If the plate syncs with your layout, the layout gets the new size too, and the listed bins move to the stash. One Undo brings all of it back.
 
-Did you enter the measured drawer size in the layout editor? Then the panel compares the plate with that size. If the plate is too big, a warning shows the overlap and a <Ui k="baseplate.fitPaddingToDrawer" /> button. Click it to shrink the margins until the plate fits.
+Did you enter the measured drawer size in the layout editor? Then the margins fill the gap as soon as the grid fits the drawer, unless you set them yourself or the drawer has a custom shape. The panel also compares the plate with that size. If the plate is too big, a warning shows the overlap and a <Ui k="baseplate.fitPaddingToDrawer" /> button. Click it to shrink the margins until the plate fits.
 
 <Screenshot id="baseplates-basics-fit-drawer" alt="Under the plate size, a warning says that the plate is 8 by 4 mm over the 218 by 176 mm drawer. A click on Fit padding to drawer removes the warning, and each padding stepper then shows 4 mm." spec="Baseplate generator, layout with a 5 by 4 drawer and a measured size of 218 by 176 mm, padding 8 mm left and right and 6 mm back and front. Close-up of the plate size, the warning and the button: click Fit padding to drawer. Cut to a close-up of the padding steppers." />
 
@@ -157,6 +157,10 @@ A clipped grid cell needs at least 8 mm of margin. On a narrower edge, the margi
 Reload the page. Does the message say that the browser can't run the 3D engine? Then update the browser, or open the Layout Tool in a recent Chrome, Edge, Firefox or Safari.
 
 The 3D engine builds the plate inside your browser. An old browser, or a security setting that turns off WebAssembly, stops the engine.
+
+### The Export button is gray
+
+Point at the button with the mouse. A tooltip gives the reason. On a touch screen, look for a warning under the split map: a piece that doesn't fit the print bed turns the export off. No warning, and the plate is on screen? Then reload the page, because the 3D engine can stop. Your plate stays.
 
 ### The bins are too tight in the plate
 

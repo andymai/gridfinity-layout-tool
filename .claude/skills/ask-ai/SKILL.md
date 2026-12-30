@@ -14,7 +14,7 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 1. **Model output and photos are untrusted input.**
    - Bound each number that sizes an allocation (a grid, a list, a mask) before any write or regrid. Bound list indices with `pathFits`: a plain decimal index, at most the end of the list.
    - Run the proposal through the target's command schema (`getCommandSchema`), its migration and the generator's own normalizer (`normalizeSplitOverride`). Refuse a value that any of them would refuse or change.
-   - Type each value against the current value, or the default when there is none. Nested nulls pass only where the field is nullable. Refuse a path that descends through a scalar.
+   - Type a design value against its schema, others against the current value or default. Nested nulls pass only where the field is nullable. Refuse a path that descends through a scalar.
    - Refuse fields that the editor builds (cell masks, compartment cells, inserts) and protected lists (cutouts, lid cutouts), also when an ancestor object replaces them.
    - Compare settings without key order. Run the checks in try/catch, so a throw refuses the change. Parse a file in one linear pass.
 2. **Each `await` is a gap.** After it, make sure that the target did not change: the layout id, the design id, the item kind, and the editor session for an unsaved design. Write in the same tick as that check. New chat, Stop, a newer question, a tool switch and an unmount cancel each continuation that waits (a generation counter or a token). Accept an answer only while its exchange status is `asking`.

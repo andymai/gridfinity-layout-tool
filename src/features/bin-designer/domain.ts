@@ -31,6 +31,7 @@ import { designRules } from './utils/designRules';
 import { colorSafeFormat } from './utils/multiColorDesign';
 import { withImportedTypes } from './utils/importedSettings';
 import { linkedParams } from './utils/linkedParams';
+import { optionalSettingsText } from './utils/settingPaths';
 import { toStorable } from './utils/storableParams';
 import { toolSetStep } from './utils/toolSetStep';
 import { validateImportedBinParams } from './utils/importedParams';
@@ -90,6 +91,9 @@ export function prepareBinDesign(base: Settings | null, input: unknown): Prepare
 export function binDesignDefaults(): Settings {
   return RULES.migrate(RULES.defaults());
 }
+
+/** The settings that a new design leaves out, so that a read of it does not show them. */
+export const optionalDesignSettings = (): string => optionalSettingsText(binDesignDefaults());
 
 // The server loads no locale file, so it holds the English names that the
 // editor gives the parts of a set. A test keeps them equal to the locale.

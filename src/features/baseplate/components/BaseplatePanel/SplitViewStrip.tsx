@@ -30,6 +30,7 @@ import { useTranslation } from '@/i18n';
 import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
 import { PLATE_CONTROL } from './plateControls';
 import type { FractionalEdge, SplitOverride } from '@/core/types';
+import { bedOverageValues } from '@/features/baseplate/utils/bedOverageValues';
 import { colToLetter } from '../../utils/splitPlanner';
 import {
   chunksToSeams,
@@ -319,12 +320,7 @@ export function SplitViewStrip({
           role="alert"
           className="mx-4 mb-2 rounded bg-danger/10 px-2.5 py-1.5 text-label text-danger"
         >
-          {t('baseplate.splitOverBed', {
-            pieces: tiling.bedOverages.map((o) => o.label).join(', '),
-            mm: Math.ceil(
-              Math.max(...tiling.bedOverages.map((o) => Math.max(o.overWidthMm, o.overDepthMm)))
-            ),
-          })}
+          {t('baseplate.splitOverBed', bedOverageValues(tiling.bedOverages))}
         </div>
       )}
 

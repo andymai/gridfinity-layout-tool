@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { DesignActions } from './DesignActions';
 import { DEFAULT_BIN_PARAMS } from '../../constants/defaults';
+import { useDesignPreviewStore } from '../../store/designPreview';
+import type { DesignPreviewSession } from '../../store/designPreview';
 import type { SavedDesign } from '../../types';
 import { designId } from '@/core/types';
 
@@ -172,6 +174,16 @@ describe('DesignActions', () => {
 
     fireEvent.click(screen.getByRole('menuitem', { name: /download json/i }));
     expect(onDownloadJSON).toHaveBeenCalled();
+  });
+
+  it('holds Reset back while Ask AI shows a preview, and says why', async () => {
+    useDesignPreviewStore.setState({ session: {} as DesignPreviewSession });
+    render(<DesignActions {...defaultProps} isActive onReset={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /more actions/i }));
+    const item = await screen.findByRole('menuitem', { name: 'Reset this bin' });
+    expect(item).toBeDisabled();
+    expect(item).toHaveAttribute('title', 'Apply or discard the preview first');
+    useDesignPreviewStore.setState({ session: null });
   });
 
   it('requires two clicks to delete', async () => {

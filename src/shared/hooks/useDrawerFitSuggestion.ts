@@ -1,18 +1,20 @@
 /**
  * The opt-in grid fit offered after a measured-mm drawer commit or a drawer
- * link. Owns the suggestion and its dismissal memory; the grid itself never
- * resizes here.
+ * link. The grid itself never resizes here.
  */
-import { useState, useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { batch } from '@/core/cqrs';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
+import type { DismissedDrawerFit } from '@/core/store/drawerFitOffer';
 import type { Mutations } from '@/shared/contexts';
 import { CONSTRAINTS, isFractional } from '@/core/constants';
 import { axisFits, fitsDrawer, measuredHeightUnits, tightestFit } from '@/shared/utils/drawerFit';
 import type { TightestFit } from '@/shared/utils/drawerFit';
 import { fitPaddingToDrawer, plateDrawerOverflow } from '@/shared/utils/fitPaddingToDrawer';
+import { plateMeetsDrawer, plateThatFillsDrawer } from '@/shared/utils/plateInDrawer';
+import type { DrawerChange } from './useDrawerChange';
 import {
   trackDrawerHalfFitSuggestion,
   trackDrawerMeasuredCommitted,
@@ -43,7 +45,8 @@ export interface DrawerFitSuggestion {
 
 export interface DrawerFitInputs {
   updateDrawer: Mutations['updateDrawer'];
-  setBaseplateParams: Mutations['setBaseplateParams'];
+  drawerChange: DrawerChange;
+  layout: Layout;
   halfGridMode: boolean;
   setHalfGridMode: (enabled: boolean) => unknown;
   gridUnitMm: number;
@@ -78,9 +81,9 @@ function suggestionFor(
 }
 
 /**
- * The padding a drawer link split from whole-unit slack overflows the drawer
- * once a tighter grid lands, so the overflowing axes shrink the way the
- * baseplate panel's Fit padding to drawer does. Null when the plate still fits.
+ * Padding that a person set can overflow the drawer once a tighter grid lands,
+ * so the overflowing axes shrink the way the baseplate panel's Fit padding to
+ * drawer does. Null when the plate still fits.
  */
 function paddingThatFitsDrawer(layout: Layout): StoredBaseplateParams | null {
   const params = layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
@@ -97,9 +100,30 @@ function paddingThatFitsDrawer(layout: Layout): StoredBaseplateParams | null {
   return { ...params, ...fitPaddingToDrawer(params, gridWidthMm, gridDepthMm, measured) };
 }
 
+/** False for a grid that takes the whole drawer, because then there is no gap to fill. */
+function plateFillsAfter(layout: Layout, { width, depth }: DrawerFitSuggestion): boolean {
+  const fitted = { ...layout, drawer: { ...layout.drawer, width, depth } };
+  const plate = plateThatFillsDrawer(fitted);
+  return plate !== null && plateMeetsDrawer({ ...fitted, baseplateParams: plate });
+}
+
+function wasDismissed(
+  dismissed: DismissedDrawerFit | null,
+  layoutId: string,
+  measured: MeasuredDrawerMm
+): boolean {
+  return (
+    dismissed !== null &&
+    dismissed.layoutId === layoutId &&
+    dismissed.widthMm === measured.width &&
+    dismissed.depthMm === measured.depth
+  );
+}
+
 export function useDrawerFitSuggestion({
   updateDrawer,
-  setBaseplateParams,
+  drawerChange: { plateFollows, changeDrawer },
+  layout,
   halfGridMode,
   setHalfGridMode,
   gridUnitMm,
@@ -113,66 +137,33 @@ export function useDrawerFitSuggestion({
   const t = useTranslation();
   const addToast = useToastStore((state) => state.addToast);
 
-  // The suggestion is anchored to the layout, drawer dims, grid pitch AND
-  // measurement it was computed against. The derived value below discards it
-  // the moment any drifts (layout switch, undo, stepper edit, canvas
-  // drag-resize, or a pitch change), so accepting never applies unit counts
-  // derived at a different pitch (9.5 units fitted at 42mm are the wrong
-  // physical size at 40mm) or for a measurement that undo replaced.
-  const [halfFit, setHalfFit] = useState<{
-    suggestion: DrawerFitSuggestion;
-    layoutId: string;
-    baseWidth: number;
-    baseDepth: number;
-    basePitchX: number;
-    basePitchY: number;
-    measuredWidthMm: number;
-    measuredDepthMm: number;
-  } | null>(null);
-  // Remembers a dismissed fit so re-committing the SAME measured drawer doesn't
-  // re-nag. Keyed by layout + measured mm; cleared when the measurement is
-  // cleared. A different measurement (or layout) offers the fit again.
-  const [dismissedFit, setDismissedFit] = useState<{
-    layoutId: string;
-    widthMm: number;
-    depthMm: number;
-  } | null>(null);
+  const offer = useDrawerFitOfferStore((state) => state.offer);
+  const dismissed = useDrawerFitOfferStore((state) => state.dismissed);
 
-  // Derived, not effect-cleared: the suggestion only renders while its
-  // anchors still hold, so stale state simply stops showing (and is
-  // replaced on the next commit).
-  const committedSuggestion =
-    halfFit !== null &&
-    halfFit.layoutId === activeLayoutId &&
-    halfFit.baseWidth === (drawerWidth as number) &&
-    halfFit.baseDepth === (drawerDepth as number) &&
-    halfFit.basePitchX === gridUnitMm &&
-    halfFit.basePitchY === gridUnitMmY &&
-    halfFit.measuredWidthMm === measuredMm?.width &&
-    halfFit.measuredDepthMm === measuredMm.depth
-      ? halfFit.suggestion
-      : null;
-
-  // A drawer link fits whole units only, so the tighter fit is offered from
-  // the measurement it stored, under the same anchors as a commit's offer.
-  const linkOffer = useDrawerFitOfferStore((state) => state.offer);
-  const clearLinkOffer = useDrawerFitOfferStore((state) => state.clear);
-  const linkSuggestion =
-    linkOffer !== null &&
+  // Derived, not effect-cleared: a layout switch, a stepper edit, a drag of the
+  // edge or a new pitch hides the card, and Undo of it brings the card back.
+  const isOffered =
+    offer !== null &&
     measuredMm !== undefined &&
-    linkOffer.layoutId === activeLayoutId &&
-    linkOffer.width === (drawerWidth as number) &&
-    linkOffer.depth === (drawerDepth as number) &&
-    linkOffer.pitchX === gridUnitMm &&
-    linkOffer.pitchY === gridUnitMmY
-      ? suggestionFor(
-          tightestFit(measuredMm, gridUnitMm, gridUnitMmY, halfGridMode),
-          drawerWidth,
-          drawerDepth
-        )
-      : null;
-
-  const drawerFitSuggestion = committedSuggestion ?? linkSuggestion;
+    offer.layoutId === activeLayoutId &&
+    offer.width === (drawerWidth as number) &&
+    offer.depth === (drawerDepth as number) &&
+    offer.pitchX === gridUnitMm &&
+    offer.pitchY === gridUnitMmY &&
+    !wasDismissed(dismissed, activeLayoutId, measuredMm);
+  const drawerFitSuggestion = useMemo(
+    () =>
+      isOffered
+        ? suggestionFor(
+            tightestFit(measuredMm, gridUnitMm, gridUnitMmY, halfGridMode),
+            drawerWidth,
+            drawerDepth
+          )
+        : null,
+    [isOffered, measuredMm, gridUnitMm, gridUnitMmY, halfGridMode, drawerWidth, drawerDepth]
+  );
+  const fitFillsGap =
+    drawerFitSuggestion !== null && plateFollows && plateFillsAfter(layout, drawerFitSuggestion);
 
   const drawerNoFit: DrawerNoFit | null =
     measuredMm !== undefined &&
@@ -188,7 +179,7 @@ export function useDrawerFitSuggestion({
   // physical fit (whole-unit, upgraded to half-units when that fits tighter and
   // half-grid is off) is offered as an opt-in suggestion the user applies from
   // the card. Height is a drawer property, not a grid-unit count, so it still
-  // commits directly.
+  // commits directly. So do the margins of a baseplate that follows the drawer.
   const handleMeasuredCommit = useCallback(
     (widthMm: number, depthMm: number, heightMm?: number) => {
       const measured: MeasuredDrawerMm = {
@@ -201,7 +192,7 @@ export function useDrawerFitSuggestion({
           ? (measuredHeightUnits(heightMm, heightUnitMm) as HeightUnits)
           : undefined;
 
-      batch(() =>
+      changeDrawer(() =>
         updateDrawer({
           ...(heightUnitsValue !== undefined ? { height: heightUnitsValue } : {}),
           measuredMm: measured,
@@ -209,28 +200,10 @@ export function useDrawerFitSuggestion({
       );
 
       const fit = tightestFit(measured, gridUnitMm, gridUnitMmY, halfGridMode);
-      const alreadyDismissed =
-        dismissedFit !== null &&
-        dismissedFit.layoutId === activeLayoutId &&
-        dismissedFit.widthMm === widthMm &&
-        dismissedFit.depthMm === depthMm;
-      const suggestion = alreadyDismissed ? null : suggestionFor(fit, drawerWidth, drawerDepth);
-      clearLinkOffer();
-
-      setHalfFit(
-        suggestion === null
-          ? null
-          : {
-              suggestion,
-              layoutId: activeLayoutId,
-              baseWidth: drawerWidth,
-              baseDepth: drawerDepth,
-              basePitchX: gridUnitMm,
-              basePitchY: gridUnitMmY,
-              measuredWidthMm: widthMm,
-              measuredDepthMm: depthMm,
-            }
-      );
+      const quiet = wasDismissed(dismissed, activeLayoutId, measured);
+      if (quiet) useDrawerFitOfferStore.getState().clear();
+      else useDrawerFitOfferStore.getState().offerFor(activeLayoutId, layout);
+      const suggestion = quiet ? null : suggestionFor(fit, drawerWidth, drawerDepth);
 
       trackDrawerMeasuredCommitted({
         slack_width_mm: fit.plainWidth.slackMm,
@@ -245,11 +218,12 @@ export function useDrawerFitSuggestion({
       halfGridMode,
       heightUnitMm,
       updateDrawer,
+      changeDrawer,
+      layout,
       activeLayoutId,
       drawerWidth,
       drawerDepth,
-      dismissedFit,
-      clearLinkOffer,
+      dismissed,
     ]
   );
 
@@ -273,12 +247,10 @@ export function useDrawerFitSuggestion({
 
       const landed = useLayoutStore.getState().layout;
       const clamped = landed.drawer.width !== width.units || landed.drawer.depth !== depth.units;
-      setHalfFit(null);
-      setDismissedFit(null);
+      useDrawerFitOfferStore.getState().forget();
       let suggestion: DrawerFitSuggestion | null = null;
       if (clamped) {
         addToast(t('toast.drawerSizeLimitedByShape'), 'info');
-        clearLinkOffer();
       } else {
         suggestion = suggestionFor(fit, landed.drawer.width, landed.drawer.depth);
         useDrawerFitOfferStore.getState().offerFor(activeLayoutId, landed);
@@ -301,60 +273,43 @@ export function useDrawerFitSuggestion({
       activeLayoutId,
       addToast,
       t,
-      clearLinkOffer,
     ]
   );
 
   const acceptDrawerFitSuggestion = useCallback(() => {
     if (drawerFitSuggestion === null) return;
     if (drawerFitSuggestion.isHalf) setHalfGridMode(true);
-    batch(() => {
-      updateDrawer({ width: drawerFitSuggestion.width, depth: drawerFitSuggestion.depth });
-      const fitted = paddingThatFitsDrawer(useLayoutStore.getState().layout);
-      if (fitted !== null) setBaseplateParams(fitted);
-    });
+    changeDrawer(
+      () => updateDrawer({ width: drawerFitSuggestion.width, depth: drawerFitSuggestion.depth }),
+      paddingThatFitsDrawer
+    );
     // A custom shape floors the size, so the fit may land clamped —
     // say so instead of dismissing the card as if the fit applied.
     const landed = useLayoutStore.getState().layout.drawer;
+    // Otherwise the offer stays, hidden by its anchors, so that Undo brings the card back.
     if (landed.width !== drawerFitSuggestion.width || landed.depth !== drawerFitSuggestion.depth) {
       addToast(t('toast.drawerSizeLimitedByShape'), 'info');
+      useDrawerFitOfferStore.getState().clear();
     }
-    setHalfFit(null);
-    clearLinkOffer();
     trackDrawerHalfFitSuggestion('accepted');
-  }, [
-    drawerFitSuggestion,
-    setHalfGridMode,
-    updateDrawer,
-    setBaseplateParams,
-    addToast,
-    t,
-    clearLinkOffer,
-  ]);
+  }, [drawerFitSuggestion, setHalfGridMode, updateDrawer, changeDrawer, addToast, t]);
 
   const dismissDrawerFitSuggestion = useCallback(() => {
-    setHalfFit(null);
-    clearLinkOffer();
     if (measuredMm !== undefined) {
-      setDismissedFit({
-        layoutId: activeLayoutId,
-        widthMm: measuredMm.width,
-        depthMm: measuredMm.depth,
-      });
+      useDrawerFitOfferStore.getState().dismiss(activeLayoutId, measuredMm);
     }
     trackDrawerHalfFitSuggestion('dismissed');
-  }, [measuredMm, activeLayoutId, clearLinkOffer]);
+  }, [measuredMm, activeLayoutId]);
 
   const clearMeasurement = useCallback(() => {
-    batch(() => updateDrawer({ measuredMm: null }));
-    setHalfFit(null);
-    setDismissedFit(null);
-    clearLinkOffer();
+    changeDrawer(() => updateDrawer({ measuredMm: null }));
+    useDrawerFitOfferStore.getState().forget();
     trackDrawerMeasurementCleared();
-  }, [updateDrawer, clearLinkOffer]);
+  }, [updateDrawer, changeDrawer]);
 
   return {
     drawerFitSuggestion,
+    fitFillsGap,
     drawerNoFit,
     handleMeasuredCommit,
     fitDrawerToMeasurement,

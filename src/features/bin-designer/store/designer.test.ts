@@ -178,6 +178,29 @@ describe('useDesignerStore', () => {
     });
   });
 
+  it('forgets on a reset what the editor remembered of the old settings', () => {
+    const store = useDesignerStore.getState;
+    store().setCompartmentGrid(2, 1);
+    store().setDividerOverrides([
+      { compartmentA: 0, compartmentB: 1, offsetStart: 5, offsetEnd: 5 },
+    ]);
+    store().setInteriorCard('bento');
+    store().setBentoWorkspaceOpen(true);
+    store().setHiddenParts(['lid']);
+    store().setSelectedPartKey('body');
+
+    store().resetToDefaults();
+    expect(store().ui).toMatchObject({
+      interiorCard: 'standard',
+      bentoWorkspaceOpen: false,
+      hiddenParts: [],
+      selectedPartKey: null,
+    });
+
+    store().undo();
+    expect(store().ui.interiorCard).toBe('bento');
+  });
+
   describe('undo/redo', () => {
     it('should undo a change', () => {
       useDesignerStore.getState().setParam('width', 5);

@@ -28,7 +28,7 @@ exports[`wall cutout paths > merged rows of cells too narrow for divider walls 1
 
 exports[`wall cutout paths > no stacking lip 1`] = `3328`;
 
-exports[`wall cutout paths > notched lip 1`] = `6766`;
+exports[`wall cutout paths > notched lip 1`] = `6742`;
 
 exports[`wall cutout paths > patterned dividers 1`] = `6608`;
 

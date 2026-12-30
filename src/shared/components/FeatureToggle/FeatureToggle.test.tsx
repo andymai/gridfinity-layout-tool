@@ -27,6 +27,15 @@ describe('FeatureToggle', () => {
     expect(onChange).toHaveBeenCalledOnce();
   });
 
+  it('reads the reason out with a switch that is off', () => {
+    const { rerender } = render(
+      <FeatureToggle label="Lid" checked={false} onChange={vi.fn()} disabledReason="Needs a lip" />
+    );
+    expect(screen.getByRole('switch')).toHaveAccessibleDescription('Needs a lip');
+    rerender(<FeatureToggle label="Lid" checked={false} onChange={vi.fn()} />);
+    expect(screen.getByRole('switch')).not.toHaveAccessibleDescription();
+  });
+
   it('does not render customize section when unchecked', () => {
     render(
       <FeatureToggle label="Test Feature" checked={false} onChange={vi.fn()}>

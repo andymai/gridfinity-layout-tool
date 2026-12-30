@@ -76,7 +76,6 @@ export function LidAdvancedFields({
   // Which mode-specific knobs the Advanced disclosure holds depends on the
   // current mode; the floor-plate thickness applies to every lid, so the
   // disclosure is always present now and never renders empty.
-  const showMagnetAdvanced = state.attachment === 'magnetic';
   const showCoverageAdvanced = state.attachment === 'clickRails' && state.anyRail;
   // A sliding lid has no top surface to recess, no cavity to deepen and no seam
   // to relieve, so those three sections are hidden rather than shown inert. The
@@ -191,7 +190,7 @@ export function LidAdvancedFields({
 
         {state.isSlide && <SlideClearanceField t={t} />}
 
-        {showMagnetAdvanced && (
+        {state.hasRetentionMagnets && (
           <div className="space-y-2">
             <MagnetFitFields
               label={t('binDesigner.lid.retentionMagnetDiameter')}
@@ -218,7 +217,7 @@ export function LidAdvancedFields({
               aria-label={t('binDesigner.lid.retentionMagnetDepthAria')}
               commitMode="deferred"
             />
-            <div className="space-y-1">
+            {state.attachment === 'magnetic' && (
               <StepperField
                 label={t('binDesigner.lid.retentionEdgeMagnets')}
                 value={state.retentionMagnetEdgeMagnets}
@@ -236,7 +235,7 @@ export function LidAdvancedFields({
                 commitMode="deferred"
                 info={t('binDesigner.lid.retentionEdgeMagnetsHint')}
               />
-            </div>
+            )}
           </div>
         )}
 
