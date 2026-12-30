@@ -269,6 +269,32 @@ describe('the text settings', () => {
   );
 });
 
+describe('a raised compartment floor', () => {
+  const two = {
+    ...DEFAULT_BIN_PARAMS,
+    height: 6,
+    compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] },
+  };
+  const held = { ...two, compartments: { ...two.compartments, floorRaises: [5, 8] } };
+
+  // The form that the design tool names, with 0 for a floor that stays down.
+  it.each([
+    ['with no raise yet', two],
+    ['with raises already', held],
+  ])('takes a list of mm by compartment id, on a bin %s', (_, open) => {
+    const set = [{ path: 'compartments.floorRaises', value: [20, 0] }];
+    const prepared = prepareDesignChanges(
+      open,
+      { summary: 'Fill to 20 mm', target: 'open', set },
+      rules
+    );
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    expect(prepared.changes).toEqual([
+      expect.objectContaining({ path: 'compartments.floorRaises', to: [20, 0] }),
+    ]);
+  });
+});
+
 describe('a change of style', () => {
   const solid = migrateParams(
     paramsWithStyle({ ...DEFAULT_BIN_PARAMS }, 'solid')
