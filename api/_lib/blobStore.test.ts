@@ -25,7 +25,7 @@ vi.mock('node:timers/promises', () => ({
   setTimeout: (ms: number, value: unknown, options: object) => mockWait(ms, value, options),
 }));
 
-import { BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
+import { BlobError, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import {
   beforeDeadline,
   putJson,
@@ -526,6 +526,32 @@ describe('blobStore', () => {
     it('propagates each other failure', async () => {
       mockDel.mockRejectedValue(new Error('outage'));
       await expect(deleteBlobIfMatch('x.json', '"abc"')).rejects.toThrow('outage');
+    });
+
+    it.each([
+      ['a plain BlobError', new BlobError('The specified key does not exist.')],
+      ['BlobNotFoundError', new BlobNotFoundError()],
+    ])('says true when the blob is already gone, with %s', async (_name, failure) => {
+      mockDel.mockRejectedValue(failure);
+      mockHead.mockRejectedValue(new BlobNotFoundError());
+      expect(await deleteBlobIfMatch('x.json', '"abc"')).toBe(true);
+      expect(mockHead).toHaveBeenCalledWith('x.json');
+    });
+
+    it('rejects with the failure of the delete while the blob still exists', async () => {
+      const failure = new BlobError('outage');
+      mockDel.mockRejectedValue(failure);
+      mockHead.mockResolvedValue({ url: 'https://blob/x.json', etag: '"abc"' });
+      await expect(deleteBlobIfMatch('x.json', '"abc"')).rejects.toBe(failure);
+      expect(mockHead).toHaveBeenCalledWith('x.json');
+    });
+
+    it('rejects with the failure of the delete when the check for the blob fails too', async () => {
+      const failure = new BlobError('outage');
+      mockDel.mockRejectedValue(failure);
+      mockHead.mockRejectedValue(new Error('head refused'));
+      await expect(deleteBlobIfMatch('x.json', '"abc"')).rejects.toBe(failure);
+      expect(mockHead).toHaveBeenCalledWith('x.json');
     });
   });
 

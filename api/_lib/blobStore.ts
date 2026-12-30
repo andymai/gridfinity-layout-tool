@@ -177,13 +177,17 @@ export async function putJsonIfMatch(path: string, value: unknown, etag: string)
   }
 }
 
-/** Deletes the blob only while it is the one that `etag` names. False when it is not. */
 export async function deleteBlobIfMatch(path: string, etag: string): Promise<boolean> {
   try {
     await del(path, { ifMatch: etag });
     return true;
   } catch (error) {
     if (error instanceof BlobPreconditionFailedError) return false;
+    const alreadyGone = await headBlob(path).then(
+      (found) => found === null,
+      () => false
+    );
+    if (alreadyGone) return true;
     throw error;
   }
 }
