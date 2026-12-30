@@ -305,13 +305,26 @@ describe('DimensionsSection', () => {
       expect(storedConnector()).toBe(false);
     });
 
-    it('keeps the stored clip while a preview shows another plate in one piece', () => {
-      detachablePlate('snapClip');
-      useBaseplatePageStore.getState().setTiling(tilingOf(false));
-      useBaseplatePageStore.getState().setPreviewParams(DEFAULT_BASEPLATE_PARAMS);
-      render(<DimensionsSection />);
-      expect(connectorRow()).toBeDisabled();
-    });
+    it.each([
+      { units: 10, saved: 'split', previewSplits: false, enabled: false },
+      { units: 4, saved: 'in one piece', previewSplits: true, enabled: true },
+    ])(
+      'follows the saved plate, $saved, and not the one that a preview shows',
+      ({ units, previewSplits, enabled }) => {
+        detachablePlate('snapClip');
+        const { layout, setBaseplateParams } = useLayoutStore.getState();
+        setBaseplateParams({
+          ...(layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS),
+          syncWithLayout: false,
+          baseplateWidth: gridUnits(units),
+          baseplateDepth: gridUnits(4),
+        });
+        useBaseplatePageStore.getState().setTiling(tilingOf(previewSplits));
+        useBaseplatePageStore.getState().setPreviewParams(DEFAULT_BASEPLATE_PARAMS);
+        render(<DimensionsSection />);
+        expect(connectorRow().hasAttribute('disabled')).toBe(!enabled);
+      }
+    );
 
     it('keeps the lock on a split plate, where the style can be picked', () => {
       detachablePlate('snapClip');

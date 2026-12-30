@@ -403,10 +403,6 @@ describe('magnetic-retention lid geometry', () => {
   });
 });
 
-// The bin's gusset pad and the lid's boss are built by different passes, so
-// nothing about either mesh reveals whether their magnets actually meet. The
-// gap between them is the whole retention mechanism: too small and the posts
-// bottom out and hold the lid off its lip, too large and the magnets go weak.
 describe('the magnet catch of a hinged lid', () => {
   const BIN = { width: 2, depth: 2, height: 6 };
 
@@ -457,6 +453,10 @@ describe('the magnet catch of a hinged lid', () => {
   });
 });
 
+// The bin's gusset pad and the lid's boss are built by different passes, so
+// nothing about either mesh reveals whether their magnets actually meet. The
+// gap between them is the whole retention mechanism: too small and the posts
+// bottom out and hold the lid off its lip, too large and the magnets go weak.
 describe('magnet seat gap survives every knob that moves the lid in Z', () => {
   const CASES: ReadonlyArray<readonly [string, Partial<LidConfig>, Partial<BinParams>]> = [
     ['defaults', {}, {}],
