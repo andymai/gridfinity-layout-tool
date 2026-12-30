@@ -158,6 +158,10 @@ export function validateImport(data: unknown): ImportValidationResult {
       errors.push(`Bin ${i} is larger than ${CONSTRAINTS.GRID_MAX} grid units`);
       return;
     }
+    if (bin.height > CONSTRAINTS.MAX_STORED_BIN_HEIGHT) {
+      errors.push(`Bin ${i} is taller than ${CONSTRAINTS.MAX_STORED_BIN_HEIGHT} height units`);
+      return;
+    }
 
     // For non-staging bins, check the footprint (bounds, drawer shape,
     // same-layer collisions). Stacks past the drawer top load and show as

@@ -8,6 +8,7 @@ import {
   validateShareLayout,
   validateSharedDesigns,
   sharedDesignMeshHashes,
+  SHARE_CONSTRAINTS,
   withoutLibraryPlacement,
 } from './validation.js';
 
@@ -553,6 +554,26 @@ describe('validateShareLayout', () => {
     expect(accepts('layer', 1)).toBe(false);
     expect(accepts('drawer', 2)).toBe(true);
     expect(accepts('drawer', 1)).toBe(false);
+  });
+
+  it.each([SHARE_CONSTRAINTS.BIN_HEIGHT_MAX + 1, 1e9, Infinity, NaN, '53', null, undefined])(
+    'refuses a bin with a height of %s',
+    (height) => {
+      const layout = createValidLayout();
+      const bins = [{ ...layout.bins[0], height }];
+      expect(validateShareLayout({ ...layout, bins }, 1000, Infinity)).toEqual({
+        valid: false,
+        error: { code: 'VALIDATION_ERROR', field: 'bins', message: 'Invalid bin structure' },
+      });
+    }
+  );
+
+  it('keeps the limit of 50 units for a layer and a drawer', () => {
+    const layout = createValidLayout();
+    const layers = [{ ...layout.layers[0], height: 51 }];
+    const drawer = { ...layout.drawer, height: 51 };
+    expect(validateShareLayout({ ...layout, layers }, 1000).valid).toBe(false);
+    expect(validateShareLayout({ ...layout, drawer }, 1000).valid).toBe(false);
   });
 
   describe('layer limits', () => {
