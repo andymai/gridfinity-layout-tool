@@ -114,11 +114,8 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
               ? layout.drawer.height
               : Math.max(b.height, maxPlaceableHeight(b, layout));
           const minHeight = lowestBinHeight(b);
-          const newHeight = clamp(
-            targetFor(b),
-            minHeight,
-            Math.max(minHeight, binMaxHeight)
-          ) as HeightUnits;
+          if (binMaxHeight < minHeight) return { bin: b, newHeight: b.height };
+          const newHeight = clamp(targetFor(b), minHeight, binMaxHeight) as HeightUnits;
           return { bin: b, newHeight };
         });
 
