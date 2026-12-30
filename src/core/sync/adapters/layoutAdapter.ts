@@ -15,6 +15,7 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { keepPulledOverEdit, sameLayout } from '@/shared/hooks/openLayoutCatchUp';
 import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
+import { isFoundStamp } from '@/shared/utils/editStamp';
 import { parseLayoutFromURL, setLayoutURL } from '@/shared/utils/url';
 import {
   computePreview,
@@ -24,7 +25,6 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   noteUnmadeDelete,
-  OLDER_THAN_ANY_ACCOUNT_COPY,
   savePulledLayout,
 } from '@/core/storage';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
@@ -197,8 +197,7 @@ export const layoutAdapter: LayoutAdapter = {
         onKeptLocal?.();
         return;
       }
-      const isFound = held?.modifiedAt === OLDER_THAN_ANY_ACCOUNT_COPY;
-      const found = isFound ? await loadLayoutAsync(item.id) : null;
+      const found = held && isFoundStamp(held.modifiedAt) ? await loadLayoutAsync(item.id) : null;
       // Restored before normalizing: the outline is clipped to an extent the
       // measured drawer widens, so clipping first would cut it to the grid.
       let incoming = item.payload;
@@ -235,7 +234,7 @@ export const layoutAdapter: LayoutAdapter = {
               {
                 id: item.id as LayoutEntry['id'],
                 name: layout.name || 'Untitled',
-                createdAt: item.modifiedAt,
+                createdAt: isFoundStamp(item.modifiedAt) ? Date.now() : item.modifiedAt,
                 modifiedAt: item.modifiedAt,
                 preview,
                 folderId: folderId ?? null,

@@ -23,3 +23,18 @@ export function isoStampAfter(previous: string | undefined, now: number = Date.n
 export function stampForRestore(previous: number | undefined, now: number = Date.now()): number {
   return stampAfter(previous, now) + 1;
 }
+
+export const OLDER_THAN_ANY_ACCOUNT_COPY = 1;
+
+export function isFoundStamp(modifiedAt: number): boolean {
+  return modifiedAt <= OLDER_THAN_ANY_ACCOUNT_COPY;
+}
+
+interface Stamped {
+  readonly createdAt: number;
+  readonly modifiedAt: number;
+}
+
+export function shownEditTime({ createdAt, modifiedAt }: Stamped): number {
+  return isFoundStamp(modifiedAt) ? createdAt : modifiedAt;
+}

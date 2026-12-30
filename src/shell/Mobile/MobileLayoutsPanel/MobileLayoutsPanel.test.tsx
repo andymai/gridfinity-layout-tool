@@ -272,6 +272,19 @@ describe('MobileLayoutsPanel', () => {
       expect(screen.getByText('Second Layout')).toBeInTheDocument();
     });
 
+    it('sorts a found layout by the date that it shows', () => {
+      useLibraryStore.setState({
+        library: createTestLibrary([
+          createTestEntry(TEST_LAYOUT_ID, 'Test Layout'),
+          createTestEntry(SECOND_LAYOUT_ID, 'Older drawer', Date.now() - 60_000),
+          createTestEntry(toLayoutId('found'), 'Found drawer', 1),
+        ]),
+      });
+      render(<MobileLayoutsPanel />);
+      const names = screen.getAllByText(/^(Found|Older) drawer$/).map((name) => name.textContent);
+      expect(names).toEqual(['Found drawer', 'Older drawer']);
+    });
+
     it('shows active badge on current layout', () => {
       render(<MobileLayoutsPanel />);
       expect(screen.getByText('Active')).toBeInTheDocument();

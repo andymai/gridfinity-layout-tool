@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { isoStampAfter, stampAfter, stampForRestore } from './editStamp';
+import { isoStampAfter, shownEditTime, stampAfter, stampForRestore } from './editStamp';
+
+describe('shownEditTime', () => {
+  it.each([
+    ['the last edit', 5_000, 5_000],
+    ['the creation of a found layout', 1, 2_000],
+    ['the creation of a found layout that was read without the database', 0, 2_000],
+  ])('is %s', (_name, modifiedAt, shown) => {
+    expect(shownEditTime({ createdAt: 2_000, modifiedAt })).toBe(shown);
+  });
+});
 
 describe('stampAfter', () => {
   it('is the time now when the previous stamp is older', () => {

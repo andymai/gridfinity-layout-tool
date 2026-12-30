@@ -64,7 +64,6 @@ export {
   getLayoutStorageKey,
   getStorageUsage,
   migrateFromLegacyStorage,
-  OLDER_THAN_ANY_ACCOUNT_COPY,
 } from './LayoutService';
 
 export {
