@@ -5,7 +5,7 @@ import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import type { GenerationStatus, WasmStatus } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
-import { useExportBlock } from './useExportBlock';
+import { useExportBlock } from '@/features/bin-designer/hooks/useExportBlock';
 
 function blockOf(state: {
   preview?: boolean;
