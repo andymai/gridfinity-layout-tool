@@ -1,0 +1,23 @@
+scripts/factory/brief.test.ts
+  s_8815bd0bc73bc0::t_1877ab2cec23c2 23-35,41-42,49-50,85,95,160-189
+scripts/factory/factory.ts
+  s_8815bd0bc73bc0::t_1a8130f1a77dd9 699
+scripts/factory/github.ts
+  s_8815bd0bc73bc0::t_96a97a343f777e 232-233,239,241-242,251-267,269,275-276,280,283-293,309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a82b438bfa27abd4296748f17bd143f2ca11d027",
+  "prompts": {},
+  "sessions": {
+    "s_8815bd0bc73bc0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f8ff9e87-4395-41a8-8a73-914e9129ba6e",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
