@@ -573,6 +573,17 @@ describe('DELETE /api/sync/account', () => {
     expect(profileLeft).toBe(false);
   });
 
+  it('removes the Ask AI credits also when a later step fails', async () => {
+    mockRedis.oauthRevokeAll.mockResolvedValueOnce(0).mockRejectedValueOnce(new Error('down'));
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(500);
+    expect(forgetCredits).toHaveBeenCalledExactlyOnceWith(mockRedis, 'user-1');
+  });
+
   it('removes the proposals that assistants sent', async () => {
     setHash('users:user-1:proposals', { p1: '{}' });
     setHash('users:user-2:proposals', { p2: '{}' });

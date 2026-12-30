@@ -72,6 +72,13 @@ describe('a purchase', () => {
     prepare();
     expect((await call('POST', body)).status).toBe(status);
     expect(mocks.createCheckout).not.toHaveBeenCalled();
+    expect(mocks.checkRateLimit).toHaveBeenCalledExactlyOnceWith('u1', 'credits.checkout');
+  });
+
+  it('refuses an account that asks too often before it reads the request', async () => {
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 9 });
+    expect((await call('POST', { tool: 'https://evil.test' })).status).toBe(429);
+    expect(mocks.onSale).not.toHaveBeenCalled();
   });
 
   it('answers 502 when Stripe refuses', async () => {
