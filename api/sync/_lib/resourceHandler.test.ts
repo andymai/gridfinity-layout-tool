@@ -70,7 +70,8 @@ vi.mock('@vercel/blob', async (importOriginal) => ({
   head: vi.fn(),
 }));
 
-vi.mock('../../_lib/blobStore', () => ({
+vi.mock('../../_lib/blobStore', async (importOriginal) => ({
+  DamagedJsonError: (await importOriginal<typeof BlobStore>()).DamagedJsonError,
   putJson: vi.fn(async (path: string, value: unknown) => {
     blobStore.set(path, JSON.parse(JSON.stringify(value)));
     return { url: `https://blob/${path}` };
@@ -949,6 +950,98 @@ describe('DELETE with the time of the delete', () => {
     expect(entry()).toEqual(tombstoneAt(2000));
     expect(logged).not.toHaveBeenCalled();
     logged.mockRestore();
+  });
+
+  describe('of a file that the server reads from the store', () => {
+    const CUT_OFF = '{"value":"v1","modif';
+
+    async function serve(
+      answer: () => Promise<Response>,
+      { uploadedAt = NOW }: { uploadedAt?: number } = {}
+    ): Promise<void> {
+      const actual = await vi.importActual<typeof BlobStore>('../../_lib/blobStore');
+      vi.mocked(getTaggedJson).mockImplementationOnce(actual.getTaggedJson);
+      vi.mocked(sdkHead).mockResolvedValueOnce({
+        url: 'https://blob/x.json',
+        etag: '"abc"',
+        uploadedAt: new Date(uploadedAt),
+      } as Awaited<ReturnType<typeof sdkHead>>);
+      vi.stubGlobal('fetch', vi.fn(answer));
+    }
+    const body = (text: string, etag = '"abc"') =>
+      Promise.resolve(new Response(text, { headers: { etag } }));
+
+    beforeEach(async () => {
+      await put('v1', 1000);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it.each([
+      ['cut off JSON', CUT_OFF],
+      ['no content', ''],
+      ['the JSON value null', 'null'],
+    ])('removes a file with %s', async (_name, text) => {
+      await serve(() => body(text));
+
+      expect((await del(2000))._status).toBe(204);
+      expect(entry()).toEqual(tombstoneAt(2000));
+      expect(blobStore.has(PATH)).toBe(false);
+    });
+
+    it('keeps a whole file with a later edit', async () => {
+      await serve(() => body('{"value":"v2","modifiedAt":3000,"schemaVersion":1}'));
+
+      expect((await del(2000))._status).toBe(204);
+      expect(blobStore.has(PATH)).toBe(true);
+    });
+
+    it('keeps the file that a new save puts in place of a damaged one', async () => {
+      await serve(() => {
+        blobStore.set(PATH, { value: 'v2', modifiedAt: 3000, schemaVersion: 1 });
+        return body(CUT_OFF);
+      });
+
+      expect((await del(2000))._status).toBe(503);
+      expect(blobStore.get(PATH)).toMatchObject({ value: 'v2' });
+    });
+
+    it.each([CUT_OFF, 'null'])(
+      'asks for another try while the damaged body %s can hide a new file',
+      async (text) => {
+        await serve(() => body(text, '"old"'), { uploadedAt: NOW - 59_000 });
+        expect((await del(2000))._status).toBe(503);
+        expect(blobStore.has(PATH)).toBe(true);
+
+        await serve(() => body(text, '"old"'), { uploadedAt: NOW - 60_000 });
+        expect((await del(2000))._status).toBe(204);
+        expect(blobStore.has(PATH)).toBe(false);
+      }
+    );
+
+    it.each([
+      ['does not answer', () => Promise.reject(new TypeError('fetch failed'))],
+      ['answers 503', () => Promise.resolve(new Response(CUT_OFF, { status: 503 }))],
+      [
+        'stops in the middle of the file',
+        () =>
+          Promise.resolve(
+            new Response(
+              new ReadableStream({
+                start: (controller) => controller.error(new TypeError('terminated')),
+              })
+            )
+          ),
+      ],
+    ])('gives an error and removes nothing when the store %s', async (_name, answer) => {
+      await serve(answer);
+
+      expect((await del(2000))._status).toBe(500);
+      expect(blobStore.has(PATH)).toBe(true);
+      expect(deleteBlobIfMatch).not.toHaveBeenCalled();
+    });
   });
 
   it('answers 503 when the entry changes at each try, and keeps the item', async () => {
