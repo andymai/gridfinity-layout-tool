@@ -4,6 +4,7 @@ import { proposeDesignChangesInput } from '@/agent/contract';
 import type { CompartmentSizesInput, ProposeDesignChangesData, RoomChange } from '@/agent/contract';
 import { issueRefusal, pathFits, valueAt, withValueAt } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
+import { withUnusedFields } from '@/agent/changes/designSummary';
 import { loneClearance } from '@/agent/changes/magnetClearance';
 import { withWallTaper } from '@/agent/changes/wallTaper';
 import { isErr } from '@/core/result';
@@ -469,7 +470,8 @@ function prepare(
         `The setting takes a ${kindOf(expected)}, or values of the kinds that it holds now.`
       );
     }
-    params = withValueAt(params, change.path, change.value);
+    const value = withUnusedFields(change.path, change.value, valueAt(params, change.path));
+    params = withValueAt(params, change.path, value);
   }
   const lone = loneClearance(set, base);
   if (lone !== null) return refused(lone.path, lone.reason);

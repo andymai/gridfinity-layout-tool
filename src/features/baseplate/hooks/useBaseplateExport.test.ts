@@ -1,12 +1,16 @@
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
 import { useBaseplateExport } from './useBaseplateExport';
 import type { BaseplateTiling } from '../types/tiling';
 
-const h = vi.hoisted(() => ({ exportBaseplate: vi.fn(), deliverExport: vi.fn() }));
+const h = vi.hoisted(() => ({
+  exportBaseplate: vi.fn(),
+  deliverExport: vi.fn(),
+  engineReady: true,
+}));
 
 vi.mock('@/shared/exportDestination/deliverExport', () => ({ deliverExport: h.deliverExport }));
 vi.mock('@/shared/generation/bridge', async (orig) => ({
@@ -14,9 +18,11 @@ vi.mock('@/shared/generation/bridge', async (orig) => ({
   getActiveBridge: () => ({ exportBaseplate: h.exportBaseplate }),
   workerPoolManager: { get: () => null },
   bridgeManager: {
-    engineReady: true,
+    get engineReady() {
+      return h.engineReady;
+    },
     subscribe: (listener: (ready: boolean) => void) => {
-      listener(true);
+      listener(h.engineReady);
       return () => {};
     },
   },
@@ -102,5 +108,68 @@ describe('useBaseplateExport', () => {
 
     expect(h.exportBaseplate).toHaveBeenCalledTimes(2);
     expect(h.deliverExport).toHaveBeenCalledOnce();
+  });
+});
+
+describe('useBaseplateExport reason', () => {
+  const page = useBaseplatePageStore;
+  const reset = (): void => {
+    resetAllStores();
+    page.setState(page.getInitialState(), true);
+    h.engineReady = true;
+  };
+  const showPlate = (): void =>
+    page.getState().setGenerationResult({
+      vertices: new Float32Array([0]),
+      normals: null,
+      indices: null,
+      edgeVertices: null,
+      error: null,
+      timingMs: 0,
+    });
+  const showPreview = (): void =>
+    page.getState().setPreviewParams({ ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true });
+  const engine = (status: 'loading' | 'ready' | 'error' | 'unsupported', ready = false): void => {
+    page.getState().setWasmStatus(status);
+    h.engineReady = ready;
+  };
+  const overBed = (): void =>
+    page.getState().setTiling(tiling([{ label: 'A1', overWidthMm: 80, overDepthMm: 0 }]));
+
+  beforeEach(() => {
+    reset();
+    engine('ready', true);
+  });
+  afterEach(reset);
+
+  it.each<[string, () => void]>([
+    ['preview', () => (showPlate(), showPreview())],
+    ['unsupported', () => (showPlate(), engine('unsupported'))],
+    ['failed', () => (showPlate(), engine('error'))],
+    ['stopped', () => (showPlate(), engine('ready'))],
+    ['overBed', () => (showPlate(), overBed())],
+    ['buildFailed', () => page.getState().setGenerationStatus('error')],
+    ['loading', () => (showPlate(), engine('loading'))],
+    ['building', () => page.getState().setGenerationStatus('generating')],
+  ])('gives %s as the reason', (reason, arrange) => {
+    arrange();
+    const { result } = renderHook(() => useBaseplateExport());
+    expect(result.current.canExport).toBe(false);
+    expect(result.current.blockedBy).toBe(reason);
+  });
+
+  it('gives the reason that a person can act on before one that passes by itself', () => {
+    engine('loading');
+    overBed();
+    const { result } = renderHook(() => useBaseplateExport());
+    expect(result.current.blockedBy).toBe('overBed');
+  });
+
+  it('gives no reason while export is possible, also after a failed build kept the plate', () => {
+    showPlate();
+    page.getState().keepPlateAfterFailure('boom');
+    const { result } = renderHook(() => useBaseplateExport());
+    expect(result.current.canExport).toBe(true);
+    expect(result.current.blockedBy).toBeNull();
   });
 });

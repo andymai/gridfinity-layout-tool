@@ -12,6 +12,7 @@ import type { ShapeEditorSlot } from '../../types/shapeEditor';
 import { useViewStore } from '@/core/store/view';
 import { gridUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
+import type { BaseplateExportBlock } from '@/features/baseplate/hooks/useBaseplateExport';
 
 const SPLIT_TILING: BaseplateTiling = {
   isSplit: true,
@@ -79,6 +80,9 @@ const mocks = vi.hoisted(() => ({
   bed: { size: 256, depth: undefined } as { size: number; depth?: number },
   setPrintBedSize: vi.fn(),
   translated: vi.fn(),
+  isExporting: false,
+  blockedBy: null as BaseplateExportBlock | null,
+  reloadApp: vi.fn(() => Promise.resolve(true)),
   downloadBaseplate: vi.fn(() => Promise.resolve(true)),
   navigateToPlanner: vi.fn(),
   trackEvent: vi.fn(),
@@ -132,10 +136,16 @@ vi.mock('../../hooks/useEndPreviewOnRestore', () => ({
 
 vi.mock('../../hooks/useBaseplateExport', () => ({
   useBaseplateExport: () => ({
-    isExporting: false,
-    canExport: true,
+    isExporting: mocks.isExporting,
+    canExport: mocks.blockedBy === null,
+    blockedBy: mocks.blockedBy,
     downloadBaseplate: mocks.downloadBaseplate,
   }),
+}));
+
+vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  reloadApp: mocks.reloadApp,
 }));
 
 vi.mock('@/shared/components/ExportDialog', async (importOriginal) => ({
@@ -675,6 +685,86 @@ describe('BaseplatePage printer question', () => {
     fireEvent.click(screen.getByRole('button', { name: 'export.downloadFormat' }));
     await act(async () => {});
     expect(mocks.downloadBaseplate).toHaveBeenCalledExactlyOnceWith('stl', true);
+  });
+});
+
+describe('BaseplatePage while export is off', () => {
+  const headerButton = (): HTMLElement => screen.getByRole('button', { name: 'common.export' });
+  const reload = { name: 'pwaUpdate.reload' };
+
+  function reset(): void {
+    mocks.blockedBy = null;
+    mocks.isExporting = false;
+    mocks.reloadApp.mockClear();
+    mocks.translated.mockClear();
+    useBaseplatePageStore.setState({ tiling: null, exportDialogOpen: false });
+  }
+  beforeEach(reset);
+  afterEach(reset);
+
+  it.each<[BaseplateExportBlock, string]>([
+    ['preview', 'baseplate.previewBlocksExport'],
+    ['unsupported', 'baseplate.wasmUnsupported'],
+    ['failed', 'baseplate.wasmLoadFailed'],
+    ['stopped', 'export.engineStopped'],
+    ['buildFailed', 'baseplate.generationFailed'],
+    ['loading', 'layoutExport.engineNotReady'],
+    ['building', 'export.stillBuilding'],
+  ])('describes the header button when the reason is %s', (reason, text) => {
+    mocks.blockedBy = reason;
+    render(<BaseplatePage />);
+    expect(headerButton()).toBeDisabled();
+    expect(headerButton()).toHaveAccessibleDescription(text);
+    expect(headerButton().parentElement).toHaveAttribute('title', text);
+  });
+
+  it('names the pieces over the bed in the window', () => {
+    mocks.blockedBy = 'overBed';
+    useBaseplatePageStore.setState({
+      tiling: {
+        ...SPLIT_TILING,
+        bedOverages: [{ label: 'A1', overWidthMm: 79.5, overDepthMm: 0 }],
+      },
+      exportDialogOpen: true,
+    });
+    render(<BaseplatePage />);
+    expect(
+      within(screen.getByRole('dialog')).getByText('baseplate.splitOverBed')
+    ).toBeInTheDocument();
+    expect(mocks.translated).toHaveBeenCalledWith('baseplate.splitOverBed', {
+      pieces: 'A1',
+      mm: 80,
+    });
+  });
+
+  it.each(['stopped', 'failed'] as const)('reloads from the window on %s', (reason) => {
+    mocks.blockedBy = reason;
+    useBaseplatePageStore.setState({ exportDialogOpen: true });
+    render(<BaseplatePage />);
+    fireEvent.click(screen.getByRole('button', reload));
+    expect(mocks.reloadApp).toHaveBeenCalledExactlyOnceWith('baseplate_export', {
+      dropWasmCache: true,
+    });
+  });
+
+  it('offers no reload in a browser that cannot run the engine', () => {
+    mocks.blockedBy = 'unsupported';
+    useBaseplatePageStore.setState({ exportDialogOpen: true });
+    render(<BaseplatePage />);
+    expect(
+      within(screen.getByRole('dialog')).getByText('baseplate.wasmUnsupported')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', reload)).not.toBeInTheDocument();
+  });
+
+  it('shows no reason while an export runs', () => {
+    mocks.blockedBy = 'stopped';
+    mocks.isExporting = true;
+    render(<BaseplatePage />);
+    expect(headerButton()).not.toHaveAccessibleDescription('export.engineStopped');
+    act(() => useBaseplatePageStore.setState({ exportDialogOpen: true }));
+    expect(screen.queryByText('export.engineStopped')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', reload)).not.toBeInTheDocument();
   });
 });
 

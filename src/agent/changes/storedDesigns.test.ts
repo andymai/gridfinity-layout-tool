@@ -166,6 +166,17 @@ describe('readStoredDesign', () => {
     expect(readStoredDesign(bare).data?.design?.settings).toEqual(params);
   });
 
+  it('leaves out the slot width and depth that no build uses, and keeps them in the design', () => {
+    const slotConfig = { x: { enabled: true, pitch: 20 }, layout: 'even', width: 2, depth: 1 };
+    const design = { params: { ...params, slotConfig } };
+    const output = readStoredDesign({ id: 'slots', modifiedAt: DAY, design });
+    expect(output.data?.design?.settings).toEqual({
+      ...params,
+      slotConfig: { x: { enabled: true, pitch: 20 }, layout: 'even' },
+    });
+    expect(design.params.slotConfig).toEqual({ ...slotConfig, width: 2, depth: 1 });
+  });
+
   it.each([
     ['an id that the account does not have', null, 'notFound'],
     ['a value that is no design', { id: 'x', modifiedAt: DAY, design: 7 }, 'notFound'],

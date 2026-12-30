@@ -39,6 +39,7 @@ import {
   dividerInterior,
   MIN_WALL_FOR_SLOTS,
   tabEngagement,
+  wallTabEngagement,
 } from '@/shared/utils/slotMath';
 import {
   clearOfNotches,
@@ -469,7 +470,7 @@ export function GhostDividerPieces({
           length,
           notches,
           0,
-          tabEngagement(slotDepth, clearance),
+          wallTabEngagement(slotDepth, clearance),
           pieceCorners(filletSeat, true, true)
         );
       }

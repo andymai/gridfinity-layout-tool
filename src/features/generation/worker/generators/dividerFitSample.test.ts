@@ -19,7 +19,7 @@ import {
   calculateSlotPositions,
   getDividerLockPlan,
   getEffectiveSlotDimensions,
-  tabEngagement,
+  wallTabEngagement,
 } from '@/shared/utils/slotMath';
 import { LIP_TAPER_WIDTH } from './generatorConstants';
 import {
@@ -200,7 +200,7 @@ describe('divider fit sample through the real kernel', () => {
     const { seat, pieceHeight } = planDividerFitSection(params);
     const { thickness, clearance, pieceFit = 0 } = params.dividerPieces;
     const { slotDepth } = getEffectiveSlotDimensions(params.wallThickness, thickness, clearance);
-    const engagement = tabEngagement(slotDepth, clearance);
+    const engagement = wallTabEngagement(slotDepth, clearance);
     // +90 about X: the drawing's installed height becomes +Z, its thickness -Y.
     const upright = rotate(piece, 90, { axis: [1, 0, 0] });
     const placed = translate(upright, [
