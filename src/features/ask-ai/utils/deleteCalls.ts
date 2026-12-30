@@ -23,7 +23,11 @@ import { loadItemManager, registerChangeOwner } from '../adapter';
 import type { DeletableDesign, ItemManager } from '../adapter';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import type { Decision } from '../store/askAiDecisions';
-import { reportChangeError, reportUnread } from '@/features/ask-ai/utils/changeErrors';
+import {
+  reportChangeError,
+  reportUnread,
+  reportUnsaved,
+} from '@/features/ask-ai/utils/changeErrors';
 import type { ChangeErrorSource } from '@/features/ask-ai/utils/changeErrors';
 
 export interface DeleteCallData {
@@ -221,10 +225,8 @@ async function isFree({ kind, id }: PlannedDelete): Promise<boolean> {
   return items !== null && prepareDelete(items, input).kind === 'preview';
 }
 
-function failed(error: unknown): Result<never, unknown> {
-  reportChangeError('ask_ai_apply_change', 'delete', error);
-  return err(storageUnavailable('indexedDB'));
-}
+const failed = (error: unknown): Result<never, unknown> =>
+  err(storageUnavailable('indexedDB', error));
 
 const steps = new Map<string, readonly Restore[]>();
 const undoing = new Set<string>();
@@ -276,6 +278,7 @@ export async function applyDeleteCall(
   for (const item of deletes) {
     const free = restores.length === 0 || (await isFree(item));
     const deleted = free ? await deleteOne(item, signal).catch(failed) : ok(null);
+    if (isErr(deleted)) reportUnsaved('delete', deleted.error);
     if (isErr(deleted) || deleted.value === null) {
       stop = isErr(deleted) ? 'failed' : isStopped(signal) ? 'stopped' : 'moved';
       break;
@@ -325,7 +328,10 @@ registerChangeOwner('delete', {
     undoing.add(callId);
     const left: Restore[] = [];
     for (const restore of [...restores].reverse()) {
-      if (isErr(await restore().catch(failed))) left.unshift(restore);
+      const restored = await restore().catch(failed);
+      if (!isErr(restored)) continue;
+      reportUnsaved('delete', restored.error);
+      left.unshift(restore);
     }
     undoing.delete(callId);
     setStep(callId, left);

@@ -110,6 +110,7 @@ describe('rename calls', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     resetDesignStorePort();
     registerDesignRenamer(null);
   });
@@ -307,10 +308,6 @@ describe('rename calls', () => {
     const applyReport = { source: 'ask_ai_apply_change', tool: 'rename' };
     const input = { kind: 'design', id: 'vice', name: 'Vice Grips 5' };
 
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
     it('reports a read that throws for the card', async () => {
       vi.spyOn(port, 'listDesignSummaries').mockRejectedValue(error);
       expect(await call(input)).toMatchObject({ unavailable: true });
@@ -329,9 +326,14 @@ describe('rename calls', () => {
       expect(captured).toHaveBeenCalledExactlyOnceWith(error, applyReport);
     });
 
-    it('reports a write that throws at Apply', async () => {
+    const writeFailures = [
+      ['throws', () => Promise.reject(error)],
+      ['gives an error', () => Promise.resolve(err(storageUnavailable('indexedDB', error)))],
+    ] as const;
+
+    it.each(writeFailures)('reports a write that %s at Apply', async (_name, fails) => {
       const card = await call(input);
-      vi.spyOn(renamer, 'rename').mockRejectedValueOnce(error);
+      vi.spyOn(renamer, 'rename').mockImplementationOnce(fails);
       expect(await applyRenameCall(card, writes)).toMatchObject({
         outcome: 'refused',
         reason: expect.stringContaining('could not save'),
@@ -339,11 +341,11 @@ describe('rename calls', () => {
       expect(captured).toHaveBeenCalledExactlyOnceWith(error, applyReport);
     });
 
-    it('reports an Undo that throws, and keeps the Undo', async () => {
+    it.each(writeFailures)('reports an Undo that %s, and keeps it', async (_name, fails) => {
       const card = await call(input);
       await applyRenameCall(card, writes);
       expect(captured).not.toHaveBeenCalled();
-      vi.spyOn(renamer, 'rename').mockRejectedValueOnce(error);
+      vi.spyOn(renamer, 'rename').mockImplementationOnce(fails);
       expect(await owner().undo(card.id)).toBe(false);
       expect(owner().canUndo(card.id)).toBe(true);
       expect(captured).toHaveBeenCalledExactlyOnceWith(error, applyReport);

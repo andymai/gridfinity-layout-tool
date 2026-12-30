@@ -523,17 +523,13 @@ describe('createDbAccessor on a lost connection', () => {
 
   it('knows the failures that it reported from the ones that it left to the caller', async () => {
     const { name, accessor, db } = await seeded();
-    const failureOf = (work: Promise<unknown>): Promise<unknown> =>
-      work.then(
-        () => null,
-        (error: unknown) => error
-      );
-    const refused = await failureOf(db.add('things', 'duplicate', 'key'));
+    const asValue = (error: unknown): unknown => error;
+    const refused = await db.add('things', 'duplicate', 'key').catch(asValue);
     expect(refused).toMatchObject({ name: 'ConstraintError' });
     expect(isReportedStorageError(refused)).toBe(false);
 
     breakDatabase(name);
-    const lost = await failureOf(db.get('things', 'key'));
+    const lost: unknown = await db.get('things', 'key').catch(asValue);
     expect(lost).toMatchObject({ name: 'UnknownError' });
     expect(isReportedStorageError(lost)).toBe(true);
     await expectReportedOnce('UnknownError', 'failed');

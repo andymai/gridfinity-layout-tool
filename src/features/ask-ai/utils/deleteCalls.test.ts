@@ -53,14 +53,13 @@ describe('reports of a delete that fails', () => {
     registerItemManager(null);
   });
 
-  it('reports a read that throws for the card', async () => {
-    manager.deletableDesigns.mockRejectedValue(error);
-    expect(await card()).toMatchObject({ unavailable: true });
-    expect(captured).toHaveBeenCalledExactlyOnceWith(error, prepareReport);
-  });
+  const failures = [
+    ['throws', () => Promise.reject(error)],
+    ['gives an error', () => Promise.resolve(err(storageUnavailable('indexedDB', error)))],
+  ] as const;
 
-  it('reports a list of designs that does not load, with its cause', async () => {
-    manager.deletableDesigns.mockResolvedValue(err(storageUnavailable('indexedDB', error)));
+  it.each(failures)('reports a read that %s for the card', async (_name, fails) => {
+    manager.deletableDesigns.mockImplementation(fails);
     expect(await card()).toMatchObject({ unavailable: true });
     expect(captured).toHaveBeenCalledExactlyOnceWith(error, prepareReport);
   });
@@ -97,9 +96,9 @@ describe('reports of a delete that fails', () => {
     expect(captured).toHaveBeenCalledExactlyOnceWith(error, applyReport);
   });
 
-  it('reports a delete that throws', async () => {
+  it.each(failures)('reports a delete that %s', async (_name, fails) => {
     const call = await card();
-    manager.deleteDesign.mockRejectedValue(error);
+    manager.deleteDesign.mockImplementation(fails);
     expect(await applyDeleteCall(call)).toMatchObject({
       outcome: 'refused',
       reason: expect.stringContaining('could not delete'),
@@ -107,9 +106,9 @@ describe('reports of a delete that fails', () => {
     expect(captured).toHaveBeenCalledExactlyOnceWith(error, applyReport);
   });
 
-  it('reports an Undo that throws, and keeps the Undo', async () => {
+  it.each(failures)('reports an Undo that %s, and keeps it', async (_name, fails) => {
     const call = await card();
-    manager.deleteDesign.mockResolvedValue(ok(() => Promise.reject(error)));
+    manager.deleteDesign.mockResolvedValue(ok(fails));
     expect(await applyDeleteCall(call)).toMatchObject({ outcome: 'applied' });
     expect(captured).not.toHaveBeenCalled();
     const owner = changeOwnerOf('delete');

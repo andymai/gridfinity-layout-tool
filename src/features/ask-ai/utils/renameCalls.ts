@@ -14,7 +14,11 @@ import type { TFunction } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
 import { currentLayoutName, renameLibraryLayout } from '@/shared/hooks/renameLayout';
 import { loadDesignRenamer, registerChangeOwner } from '../adapter';
-import { reportChangeError, reportUnread } from '@/features/ask-ai/utils/changeErrors';
+import {
+  reportChangeError,
+  reportUnread,
+  reportUnsaved,
+} from '@/features/ask-ai/utils/changeErrors';
 import type { ChangeErrorSource } from '@/features/ask-ai/utils/changeErrors';
 import { renameSummary } from './renameSummary';
 import type { RenameSummary } from './renameSummary';
@@ -98,10 +102,8 @@ async function write(
   return renamer.rename(id, name, from);
 }
 
-function failedWrite(error: unknown): Result<boolean, StorageError> {
-  reportChangeError('ask_ai_apply_change', 'rename', error);
-  return err(storageUnavailable('indexedDB'));
-}
+const failedWrite = (error: unknown): Result<boolean, StorageError> =>
+  err(storageUnavailable('indexedDB', error));
 
 function currentName(kind: RenameKind, id: string): string | null {
   if (kind === 'design') return renamer?.nameOf(id) ?? null;
@@ -181,6 +183,7 @@ export async function applyRenameCall(
       now !== null && now !== rename.from
         ? ok(false)
         : await write(rename, rename.from, rename.to, mutations).catch(failedWrite);
+    if (!isOk(written)) reportUnsaved('rename', written.error);
     if (!isOk(written) || !written.value) {
       stop = isOk(written) ? 'moved' : 'failed';
       break;
@@ -234,7 +237,9 @@ registerChangeOwner('rename', {
       const written = await write(rename, rename.to, rename.from, step.mutations).catch(
         failedWrite
       );
-      if (!isOk(written)) left.unshift(rename);
+      if (isOk(written)) continue;
+      reportUnsaved('rename', written.error);
+      left.unshift(rename);
     }
     undoing.delete(callId);
     if (left.length === 0) {
