@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { restoreSharedDesigns } from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
+import { RESTORED_DESIGNS_KEY } from '@/core/storage/storageKeys';
 import { cancelClaims, runClaim } from '@/core/sync/claim';
 import type { ClaimResult } from '@/core/sync/claim';
 import { flushNow, start, stop } from '@/core/sync/engine';
@@ -256,6 +257,35 @@ it('takes the design of the account over an unchanged one when the link opened t
   expect(puts).toEqual([]);
   expect(await nameHere(id)).toBe(LAPTOP);
   expect(nameInAccount(id)).toBe(LAPTOP);
+});
+
+it('takes the design of the account over an unchanged one that lost its restore note', async () => {
+  const id = await openLink();
+  putInAccount(id, LAPTOP);
+  localStorage.removeItem(RESTORED_DESIGNS_KEY);
+  expect(await openLink()).toBe(id);
+
+  await signIn();
+
+  await send();
+  expect(puts).toEqual([]);
+  expect(await nameHere(id)).toBe(LAPTOP);
+  expect(nameInAccount(id)).toBe(LAPTOP);
+});
+
+it('keeps a name that the person changed back on a design that lost its restore note', async () => {
+  const id = await openLink();
+  putInAccount(id, 'Mine');
+  expectOk(await updateDesignName(id, 'Mine'));
+  expectOk(await updateDesignName(id, 'Cup'));
+  localStorage.removeItem(RESTORED_DESIGNS_KEY);
+  expect(await openLink()).toBe(id);
+
+  await signIn();
+
+  await send();
+  expect(await nameHere(id)).toBe('Cup');
+  expect(nameInAccount(id)).toBe('Cup');
 });
 
 it('takes the copy of the account for a design that a link stored beside a changed one', async () => {

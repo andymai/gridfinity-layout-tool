@@ -373,9 +373,12 @@ async function saveRestoredDesign(
       mayReplace: (stored) => {
         // A new export file name does not move `updatedAt`.
         const hasFileName = Boolean(stored.exportFileNameConfig);
-        found.isAsRestored =
-          !hasFileName && copy === last?.copy && stored.updatedAt === last.updatedAt;
         found.isAsSent = !hasFileName && sameJson(sentContent(stored), sentContent(input));
+        const isNeverSavedAgain =
+          stored.createdAt !== undefined && stored.createdAt === stored.updatedAt;
+        found.isAsRestored = last
+          ? !hasFileName && copy === last.copy && stored.updatedAt === last.updatedAt
+          : found.isAsSent && isNeverSavedAgain;
         return found.isAsRestored;
       },
     });
