@@ -168,7 +168,7 @@ export function generateMargin(
 }
 
 /** Footprint-scaled timeout for generic item generation. */
-function computeItemTimeoutMs(item: GridfinityItem): number {
+export function computeItemTimeoutMs(item: GridfinityItem): number {
   const cells = Math.max(1, item.envelope.width * item.envelope.depth);
   return Math.min(120_000, 20_000 + cells * 1500);
 }

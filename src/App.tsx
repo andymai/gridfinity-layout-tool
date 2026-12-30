@@ -10,7 +10,7 @@ import {
   useSelectionStore,
   useViewStore,
 } from '@/core/store';
-import { setLibraryWithoutLost } from '@/core/store/library';
+import { setLibraryWithoutLost, useLibraryStore } from '@/core/store/library';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { useCommunityPublishStore } from '@/core/store/communityPublish';
@@ -31,7 +31,7 @@ import {
 import { useKeyboard } from '@/shell/keyboard';
 import { useDrawerLinkImport, useLayoutRouting } from '@/features/layout-library';
 import { useOwnedShareSync } from '@/features/cloud-share/hooks/useOwnedShareSync';
-import { linkAtStart } from '@/features/cloud-share/utils/linkAtStart';
+import { closeOwnLinkAtStart } from '@/features/cloud-share/utils/linkAtStart';
 import { reconcileLibraryAsync, isShareURL } from '@/core/storage';
 import {
   LazySyncSessionMount,
@@ -173,7 +173,7 @@ export default function App() {
   const hasSharedLayoutPreview = useSharedPreviewStore((state) => state.sharedPreview !== null);
 
   const [hasShareUrl] = useState(() => {
-    linkAtStart();
+    closeOwnLinkAtStart(useLibraryStore.getState().library.entries);
     return isShareURL();
   });
   const hasDrawerLink = useDrawerLinkImport({

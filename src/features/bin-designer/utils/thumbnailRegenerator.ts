@@ -123,8 +123,8 @@ async function renderThumbnail(
       if (liveGenerating()) return PREEMPTED_BY_EDITOR;
       result = await bridge.generateImmediate(params);
     } catch (error) {
-      // The layout's own builds cancel with the same error, but they take no
-      // lease: a caller that asked again after one would cancel it in turn.
+      // Only after a live build: any other build that takes no lease cancels with
+      // the same error, and a caller that asked again would cancel it in turn.
       const cancelled = error instanceof Error && error.message === 'Generation cancelled';
       if (cancelled && liveGenerating()) return PREEMPTED_BY_EDITOR;
       throw error;

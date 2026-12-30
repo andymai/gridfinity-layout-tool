@@ -4,11 +4,12 @@
  */
 
 import { isOk } from '@/core/result';
-import { bridgeManager } from '@/shared/generation/bridge';
+import { bridgeManager, computeGenerationTimeoutMs } from '@/shared/generation/bridge';
 import { loadDesign, updateDesignThumbnail } from '../storage/DesignerStorage';
 import { registerDesign } from '../store/customBinRegistry';
 import type { SavedDesign } from '../types';
 import { editorBuilding, PREEMPTED_BY_EDITOR } from '../utils/editorIdle';
+import { toBuildable } from '../utils/storableParams';
 import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
 import { needsRegen, scheduleIdle, waitUntil } from './useBackgroundThumbnailRegen';
 import { updateThumbnailCache } from './useDesignThumbnail';
@@ -34,6 +35,18 @@ interface BatchResult {
   readonly failed: number;
 }
 
+/** Lowest time limit first, so a slow design holds up no other. */
+function inBuildOrder(designs: readonly SavedDesign[]): SavedDesign[] {
+  const limitMs = ({ params }: SavedDesign): number => {
+    const buildable = params ? toBuildable(params) : null;
+    return buildable ? computeGenerationTimeoutMs(buildable) : 0;
+  };
+  return designs
+    .map((design) => ({ design, limitMs: limitMs(design) }))
+    .sort((a, b) => a.limitMs - b.limitMs)
+    .map(({ design }) => design);
+}
+
 /**
  * Run one regeneration pass over `designs`, yielding back to the event loop
  * between each item and respecting `signal`.
@@ -48,7 +61,7 @@ export async function runThumbnailBatch(
   // Acquire the bridge once for the whole batch; release in finally.
   await bridgeManager.acquire();
   try {
-    const queue = [...designs];
+    const queue = inBuildOrder(designs);
     for (let design = queue.shift(); design; design = queue.shift()) {
       if (signal.aborted) break;
       // Non-bin kinds have no flat `params`; skip thumbnailing for now.
