@@ -309,7 +309,18 @@ describe('in a browser without IndexedDB', () => {
     expect(localStorage.getItem('gridfinity-made-without-database')).toBeNull();
   };
 
-  it('removes what localStorage holds, and keeps the account of what it cannot reach', async () => {
+  it('removes what localStorage holds, with the note of the account', async () => {
+    expect(await runWipe(syncAdapters)).toBe(true);
+    expectWiped();
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBeNull();
+  });
+
+  it('keeps the note of the account when the storage takes no note of the wipe', async () => {
+    const { setItem } = Storage.prototype;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key.startsWith('gflt-pending-wipe:')) throw new DOMException('QuotaExceededError');
+      setItem.call(this, key, value);
+    });
     expect(await runWipe(syncAdapters)).toBe(true);
     expectWiped();
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('u1');
@@ -385,6 +396,7 @@ describe('a wipe that has no database to empty', () => {
     await renameOpenLayout('Made since');
     localStorage.setItem('gridfinity-community-display-name-v1', 'Alex');
     localStorage.setItem('gflt-synced-settings-modified-at', '5');
+    localStorage.setItem('gflt-last-signed-in-user', 'u2');
     expect(await openNextPage()).toEqual({ restarts: 0, names: ['Made since'] });
 
     vi.unstubAllGlobals();
@@ -392,7 +404,7 @@ describe('a wipe that has no database to empty', () => {
     expect(useLayoutStore.getState().layout.name).toBe('Made since');
     expect(localStorage.getItem('gridfinity-community-display-name-v1')).toBe('Alex');
     expect(localStorage.getItem('gflt-synced-settings-modified-at')).toBe('5');
-    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('u1');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('u2');
     expect(await openNextPage()).toEqual({ restarts: 0, names: ['Made since'] });
   });
 

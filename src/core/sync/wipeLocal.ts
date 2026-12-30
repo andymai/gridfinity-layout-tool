@@ -5,9 +5,7 @@ import {
   clearStoredLayouts,
   runDataClear,
 } from '@/core/storage';
-import { existsInLocalStorage } from '@/core/storage/backends/localStorage';
 import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
-import { MADE_WITHOUT_DATABASE_KEY } from '@/core/storage/storageKeys';
 import { queueLibraryWrite } from '@/core/store';
 import { clearLastSignedInUserId } from './lastSignedInUser';
 import { endNotedSession, stopSendingLastChanges } from './session/pendingSignOut';
@@ -106,6 +104,8 @@ function removeEverything(adapters: SyncAdapters, isWanted: () => boolean): Prom
         if (isDatabaseMissing()) {
           await wipeLocal(adapters);
           leaveDatabaseToWipe();
+          // When the storage refuses that note, the next sign-in still has to ask.
+          if (isOnlyDatabaseLeftToWipe()) clearLastSignedInUserId();
           return;
         }
         // Before the rest: edits that stay queued would reach the next account.
@@ -164,8 +164,6 @@ async function emptyDatabase(adapters: SyncAdapters): Promise<void> {
     if (!STORED_WITH_LAYOUTS.has(kind) && kind !== 'settings') await removeItems(adapter);
   }
   await clearLayoutDatabases();
-  // The same account can have signed in again and made that layout.
-  if (!existsInLocalStorage(MADE_WITHOUT_DATABASE_KEY)) clearLastSignedInUserId();
 }
 
 async function wipeLocal(adapters: SyncAdapters): Promise<void> {
