@@ -3,8 +3,7 @@
  * carry flat `params`; non-bin kinds carry `envelope` + `structure`.
  */
 import type { BinParams, SavedDesign } from '../types';
-import { assemblyHeightUnits } from '@/shared/types/assemblyPlacement';
-import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { assemblyDesignHeight } from '@/shared/types/assemblyPlacement';
 
 /** The fields that decide a design's kind. A version's content carries the same set. */
 type DesignKindFields = Pick<SavedDesign, 'kind' | 'params' | 'envelope' | 'structure'>;
@@ -62,15 +61,7 @@ export function designFootprint(
       structure?.kind === 'importedMesh'
         ? structure.heightUnits
         : structure?.kind === 'assembly'
-          ? assemblyHeightUnits(
-              structure,
-              design.envelope.heightUnitMm,
-              GRIDFINITY_SPEC.SOCKET_HEIGHT + structure.base.floorThickness,
-              {
-                w: design.envelope.width * design.envelope.gridUnitMm,
-                d: design.envelope.depth * design.envelope.gridUnitMm,
-              }
-            )
+          ? assemblyDesignHeight(design.envelope, structure)
           : 0;
     return { width: design.envelope.width, depth: design.envelope.depth, height };
   }

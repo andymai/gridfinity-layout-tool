@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { assemblySchema } from '@/shared/items/assembly/descriptor';
+import { assemblyDesignHeight } from '@/shared/types/assemblyPlacement';
 import { DESIGN_READER_LIMITS, myDesignsData, readMyDesignData } from '../contract/designReader';
 import type { MyDesignData, MyDesignsData, ReadMyDesignData } from '../contract/designReader';
 import type { ToolOutput } from '../contract/tool';
@@ -32,8 +35,24 @@ export function unwrap(design: unknown): Unwrapped | null {
   return params === null ? { name: UNNAMED, params: wrapper } : { name, params };
 }
 
+const storedAssembly = z.object({
+  envelope: z.object({
+    width: z.number().positive(),
+    depth: z.number().positive(),
+    gridUnitMm: z.number().positive(),
+    heightUnitMm: z.number().positive(),
+  }),
+  structure: assemblySchema,
+});
+
 export function storedDesignHeight(design: unknown): number | undefined {
-  const height = unwrap(design)?.params?.height ?? record(record(design)?.structure)?.heightUnits;
+  const structure = record(record(design)?.structure);
+  if (structure?.kind === 'assembly') {
+    const assembly = storedAssembly.safeParse(design);
+    if (!assembly.success) return undefined;
+    return assemblyDesignHeight(assembly.data.envelope, assembly.data.structure);
+  }
+  const height = unwrap(design)?.params?.height ?? structure?.heightUnits;
   return typeof height === 'number' && Number.isFinite(height) ? height : undefined;
 }
 

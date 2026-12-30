@@ -7,6 +7,7 @@
  * base floor's top face (the root seat plane).
  */
 import type { AssemblyPartNode, AssemblyStructure, CutterProfile } from '@/shared/types/assembly';
+import type { ItemEnvelope } from '@/shared/types/item';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 
 const DEG = Math.PI / 180;
@@ -210,6 +211,14 @@ export function resolvePlacedParts(
   return placed;
 }
 
+function highestTop(nodes: readonly AssemblyPartNode[], seat: number): number {
+  return nodes.reduce((max, node) => {
+    const top = seat + node.transform.seatZ + partSeatHeight(node);
+    const own = node.type === 'cutter' ? 0 : top;
+    return Math.max(max, own, highestTop(node.children, top));
+  }, 0);
+}
+
 /**
  * Exact standing height in mm, socket and floor included — what the layout's
  * drawer-ceiling check charges for a placed assembly (`assembledRiseMm`).
@@ -219,14 +228,7 @@ export function assemblyRiseMm(
   socketAndFloorMm: number,
   baseExtent?: { w: number; d: number }
 ): number {
-  const placed = resolvePlacedParts(structure);
-  // Cutters are subtractive: their seat plane is not material, so it must not
-  // set the standing height.
-  const maxTop = placed.reduce(
-    (max, p) => (p.node.type === 'cutter' ? max : Math.max(max, p.topZ)),
-    0
-  );
-  const flat = maxTop + socketAndFloorMm;
+  const flat = highestTop(structure.parts, 0) + socketAndFloorMm;
   const wedge = structure.base.wedge;
   if (wedge === undefined || wedge.angleDeg <= 0 || baseExtent === undefined) return flat;
   // The wedge hinges at the low bottom edge: the high edge lifts by the
@@ -252,6 +254,18 @@ export function assemblyHeightUnits(
   return Math.max(
     1,
     Math.ceil(assemblyRiseMm(structure, socketAndFloorMm, baseExtent) / heightUnitMm)
+  );
+}
+
+export function assemblyDesignHeight(
+  envelope: Pick<ItemEnvelope, 'width' | 'depth' | 'gridUnitMm' | 'heightUnitMm'>,
+  structure: AssemblyStructure
+): number {
+  return assemblyHeightUnits(
+    structure,
+    envelope.heightUnitMm,
+    GRIDFINITY_SPEC.SOCKET_HEIGHT + structure.base.floorThickness,
+    { w: envelope.width * envelope.gridUnitMm, d: envelope.depth * envelope.gridUnitMm }
   );
 }
 
