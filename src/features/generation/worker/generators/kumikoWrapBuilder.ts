@@ -44,7 +44,7 @@ import { buildCacheKey, quantize, compactKey } from './cacheKeyUtils';
 import { checkCancelled } from './utils/abort';
 import { getShapeSetCache, setShapeSetCache } from './shapeCache';
 import { applyWallPatternClips } from './wallPatternClips';
-import { computeWallClipContext, stampDepthMm, computeWallClips } from './wallPatternBuilder';
+import { computeWallClipContext, computeWallClips } from './wallPatternBuilder';
 import { KUMIKO_WRAP_BASE_CACHE, KUMIKO_WRAP_CLIPPED_CACHE } from './wallPatternTypes';
 import { FeatureTag } from './featureTags';
 import { collectOrigins } from './pipeline/collectOrigins';
@@ -179,7 +179,7 @@ export function buildKumikoWallPatterns(ctx: PipelineContext): KumikoWallPattern
 
   const bandZ0 = bottomKeepOut;
   const patternCenterZ = bottomKeepOut + patternHeight / 2;
-  const cutDepth = stampDepthMm(wallThickness);
+  const cutDepth = wallThickness * 4;
   const exact = getKernelCapabilities().exact;
   const patternType = calculator.getPatternType();
   const shapeRadius = calculator.getShapeRadius();

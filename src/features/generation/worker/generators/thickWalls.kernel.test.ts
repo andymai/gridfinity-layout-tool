@@ -115,6 +115,37 @@ describe('a honeycomb wall', () => {
   });
 });
 
+describe('a honeycomb wall in front of a close divider', () => {
+  it('leaves the divider whole', () => {
+    const grid = {
+      width: 1.5,
+      depth: 1.5,
+      height: 6,
+      wallThickness: 8,
+      compartments: {
+        ...DEFAULT_BIN_PARAMS.compartments,
+        cols: 1,
+        rows: 5,
+        cells: [0, 1, 2, 3, 4],
+      },
+    };
+    const sides = { front: true, back: false, left: false, right: false };
+    const wallPattern = { ...DEFAULT_BIN_PARAMS.wallPattern, pattern: 'honeycomb' as const, sides };
+    const spansAcross = (enabled: boolean): number[] => {
+      const mesh = generateBin(
+        params({ ...grid, wallPattern: { ...wallPattern, enabled } }),
+        undefined,
+        true
+      );
+      const innerFace = -(1.5 * 42 - 0.5) / 2 + 8;
+      return [-9, -6, -3, 0, 3, 6, 9].map(
+        (x) => verticalSolidSpans(mesh, x, innerFace + 8.9).length
+      );
+    };
+    expect(spansAcross(true)).toEqual(spansAcross(false));
+  });
+});
+
 describe('a bin that its walls fill', () => {
   it('is solid, not a bin with a slit in it', () => {
     const mesh = generateBin(

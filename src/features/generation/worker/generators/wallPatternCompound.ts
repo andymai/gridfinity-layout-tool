@@ -30,7 +30,7 @@ import { applyWallPatternClips } from './wallPatternClips';
 export function buildWallPatternCompound(
   shapeTemplate: Shape3D,
   wall: WallPatternDescriptor,
-  halfDepth: number
+  inwardReach: number
 ): Shape3D | null {
   const elements: Shape3D[] = [];
   try {
@@ -41,7 +41,7 @@ export function buildWallPatternCompound(
       if (center.rotation !== undefined && center.rotation !== 0) {
         ops.push({ type: 'rotate', angle: center.rotation, axis: [0, 0, 1] });
       }
-      ops.push({ type: 'translate', v: [center.x, center.y, -halfDepth] });
+      ops.push({ type: 'translate', v: [center.x, center.y, -inwardReach] });
       ops.push({ type: 'rotate', angle: 90, axis: [1, 0, 0] });
       if (wall.zRotation !== undefined) {
         ops.push({ type: 'rotate', angle: wall.zRotation, axis: [0, 0, 1] });
@@ -83,13 +83,13 @@ export function buildWallPatternCompound(
 function getCachedBaseCompound(
   shapeTemplate: Shape3D,
   wall: WallPatternDescriptor,
-  halfDepth: number,
+  inwardReach: number,
   baseKey: string
 ): Shape3D | null {
   const cached = getFeatureCache(WALL_PATTERN_BASE_CACHE, baseKey);
   if (cached) return cached;
 
-  const built = buildWallPatternCompound(shapeTemplate, wall, halfDepth);
+  const built = buildWallPatternCompound(shapeTemplate, wall, inwardReach);
   if (!built) return null;
   setFeatureCache(WALL_PATTERN_BASE_CACHE, baseKey, built);
   return unwrap(clone(built));
@@ -103,11 +103,11 @@ function getCachedBaseCompound(
 export function buildClippedWallPattern(
   shapeTemplate: Shape3D,
   wall: WallPatternDescriptor,
-  halfDepth: number,
+  inwardReach: number,
   baseKey: string,
   clips: WallPatternClips
 ): Shape3D | null {
-  const base = getCachedBaseCompound(shapeTemplate, wall, halfDepth, baseKey);
+  const base = getCachedBaseCompound(shapeTemplate, wall, inwardReach, baseKey);
   if (!base) return null;
   return applyWallPatternClips(base, wall, clips);
 }

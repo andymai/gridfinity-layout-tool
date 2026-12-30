@@ -89,12 +89,15 @@ import {
 } from '@/shared/utils/slideGeometry';
 
 /**
- * How deep a pattern's prisms run, centred on the wall's inner face. The part past
- * the outer face stops growing with a thick wall, and with it the part that
- * reaches toward the dividers.
+ * How far a pattern's prisms run each way from the wall's inner face. The inward
+ * part stops growing with a thick wall, or it would reach the divider behind it.
  */
-export function stampDepthMm(wallThickness: number): number {
-  return 2 * (wallThickness + plateThicknessMm(wallThickness));
+function stampReachMm(wallThickness: number): {
+  readonly outward: number;
+  readonly inward: number;
+} {
+  const plate = plateThicknessMm(wallThickness);
+  return { outward: wallThickness + plate, inward: 2 * plate };
 }
 
 /**
@@ -563,8 +566,8 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
   // patternResult.calculator is a StampPatternCalculator: getPatternDescriptors
   // filters wrapped-lattice patterns out (they build via kumikoWrapBuilder).
   const { descriptors: wallDescriptors, calculator, patternHeight } = patternResult;
-  const cutDepth = stampDepthMm(params.wallThickness);
-  const halfDepth = cutDepth / 2;
+  const reach = stampReachMm(params.wallThickness);
+  const cutDepth = reach.outward + reach.inward;
   const patternType = calculator.getPatternType();
   const shapeRadius = calculator.getShapeRadius();
   // Resolve the stamped shape from the canonical (bin-uniform) fill height so
@@ -587,7 +590,7 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
     );
   }
 
-  const clipCtx = computeWallClipContext(params, dim, cutDepth);
+  const clipCtx = computeWallClipContext(params, dim, 2 * reach.outward);
 
   for (const wall of wallDescriptors) {
     checkCancelled(signal);
@@ -626,7 +629,7 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
     let shape = getFeatureCache(WALL_PATTERN_CLIPPED_CACHE, clippedKey);
     const clippedCacheHit = shape !== null;
     if (!shape) {
-      const built = buildClippedWallPattern(shapeTemplate, wall, halfDepth, baseKey, clips);
+      const built = buildClippedWallPattern(shapeTemplate, wall, reach.inward, baseKey, clips);
       if (built) {
         setFeatureCache(WALL_PATTERN_CLIPPED_CACHE, clippedKey, built);
         shape = unwrap(clone(built));
