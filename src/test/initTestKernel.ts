@@ -15,6 +15,7 @@ import { copyOnMove } from '@/features/generation/worker/copyOnMove';
 
 /** Initialize occt-wasm and register it as the active brepjs kernel. */
 export async function initTestKernel(): Promise<void> {
+  // Keep the path in this call. scripts/core-reach.ts needs it to see that this reads only WASM.
   const wasmBinary = readFileSync(
     join(process.cwd(), 'node_modules/occt-wasm/dist/occt-wasm.wasm')
   );

@@ -23,6 +23,8 @@ export async function initBrepkitKernel(): Promise<void> {
   if (typeof wasmInit === 'function') {
     const { readFileSync } = await import('fs');
     const { join } = await import('path');
+    // Keep each path of this file in its `readFileSync` call. scripts/core-reach.ts needs it
+    // to see that this file reads only WASM.
     const wasmBytes = readFileSync(
       join(process.cwd(), 'node_modules/brepkit-wasm/brepkit_wasm_bg.wasm')
     );

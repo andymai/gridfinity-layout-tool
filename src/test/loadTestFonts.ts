@@ -24,6 +24,7 @@ export async function loadTestFonts(
     const file = (TEXT_FONT_FILES as Record<string, string | undefined>)[family];
     if (!file) throw new Error(`No bundled file for font family "${family}"`);
     const name = basename(file, '.ttf');
+    // Keep `.ttf` in this call. scripts/core-reach.ts needs it to see that this reads only fonts.
     const buffer = readFileSync(resolve(import.meta.dirname, `../shared/fonts/assets/${name}.ttf`));
     const result = await loadFont(
       buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength),

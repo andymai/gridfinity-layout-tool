@@ -12,7 +12,7 @@ import { changesOf, CODE, READS_DISK, readTree, reasonToRun, RunAll } from './ge
 
 const TEST =
   /^(?:src\/.+\.test\.tsx?|(?:api|scripts|packages|apps\/docs\/\.vitepress)\/.+\.test\.ts)$/;
-const GENERATORS = 'src/features/generation/worker/generators/';
+const OF_GENERATORS = /^src\/features\/generation\/worker\/generators\/.+\.test\.ts$/;
 const TEST_OF_OTHERS = /\/__kernel-tests__\/|^api\/.+\.integration\.test\.ts$/;
 const HEAVY = /heavyGeneratorIncludes = \[([^\]]+)\]/;
 
@@ -25,10 +25,10 @@ export const SETUPS: Readonly<Record<Project, readonly string[]>> = {
 };
 export function testsOf(project: Project, root: string): (file: string) => boolean {
   const isTest = (file: string): boolean => TEST.test(file) && !TEST_OF_OTHERS.test(file);
-  if (project === 'core') return (file) => isTest(file) && !file.startsWith(GENERATORS);
+  if (project === 'core') return (file) => isTest(file) && !OF_GENERATORS.test(file);
   const heavy = HEAVY.exec(readFileSync(join(root, 'vitest.config.ts'), 'utf8'))?.[1];
   if (heavy === undefined) throw new Error('vitest.config.ts names no heavy generator tests');
-  return (file) => isTest(file) && file.startsWith(GENERATORS) && !heavy.includes(`'${file}'`);
+  return (file) => isTest(file) && OF_GENERATORS.test(file) && !heavy.includes(`'${file}'`);
 }
 
 // Any other file runs all tests. A file here that is not code changes only a test
@@ -46,9 +46,10 @@ const SNAPSHOT = /__snapshots__\/([^/]+\.test\.tsx?)\.(?:.+\.)?snap$/;
 // A harmless read takes a path that can only end in `.ttf` or `.wasm`. A changed file of
 // these types runs all generator tests, so the read is no reason to run a test. Any other
 // read leaves the word `readFileSync` or a word of READS_DISK, and then the test always runs.
+// In the path, `${}` contains only a name, because a call there can be another read.
 const RUNS_ALL_GENERATORS = /\.(?:ttf|wasm)$/;
 const HARMLESS_READ =
-  /\breadFileSync\(\s*(?:join|resolve)\(\s*(?:process\.cwd\(\)|(?:__|import\.meta\.)dirname),\s*(['`])[^'`\\\n]+\.(?:ttf|wasm)\1,?\s*\)\s*\)/g;
+  /\breadFileSync\(\s*(?:join|resolve)\(\s*(?:process\.cwd\(\)|(?:__|import\.meta\.)dirname),\s*(['`])(?:[^'`\\\n$]|\$\{\w+\})+\.(?:ttf|wasm)\1,?\s*\)\s*\)/g;
 const HARMLESS_IMPORT =
   /^import \{ (?:(?:readFileSync|mkdirSync|writeFileSync)(?:, | \}))+ from '(?:node:)?fs';|\{ readFileSync \} = await import\('(?:node:)?fs'\)/gm;
 const withoutHarmlessReads = (code: string): string =>
@@ -113,8 +114,8 @@ export function select(
   return { tests, selected };
 }
 
-// The slowest generator tests in the CI logs of 2026-12-29, with their approximate seconds.
-// The size of a file does not predict its time. A stale name only makes the shards less even.
+// Approximate seconds, because the size of a file does not predict its time.
+// A stale name only makes the shards less even.
 const SLOW: readonly [seconds: number, name: RegExp][] = [
   [150, /generators\/(?:connectorSample\.scenario\.test|pipeline\/featureCacheKeyDiscipline)/],
   [

@@ -125,6 +125,7 @@ describe('select for the generators', () => {
     ['a file that tests load through others', 'src/deep.ts', ['bin.test.ts', 'disk.test.ts']],
     ['a snapshot', `${G}/__snapshots__/lid.test.ts.snap`, ['disk.test.ts', 'lid.test.ts']],
     ['a test of generators-heavy', `${G}/heavy.test.ts`, ['disk.test.ts']],
+    ['a picture, which only a test that reads the disk can use', 'public/a.png', ['disk.test.ts']],
   ])('finds the tests of %s', (_, file, expected) => {
     expect(selectFor(file)).toEqual(expected);
   });
@@ -134,6 +135,10 @@ describe('select for the generators', () => {
     ['a read through another name', '\nconst read = readFileSync;'],
     ['a read of another file type', "\nreadFileSync(join(process.cwd(), 'src/bin.json'));"],
     ['another import of fs', "\nimport { existsSync } from 'fs';"],
+    [
+      'a read in the path of a font',
+      '\nreadFileSync(join(__dirname, `${readFileSync(list)}.ttf`));',
+    ],
   ])('runs each test that loads kernelInit.ts after somebody adds %s', (_, code) => {
     write({ [KERNEL]: `${TESTS[KERNEL]}${code}` });
     expect(selectFor(`${G}/lid.test.ts`)).toEqual(['bin.test.ts', 'disk.test.ts', 'lid.test.ts']);
@@ -215,13 +220,14 @@ it.each([
     .filter(({ name }) => (names as readonly string[]).includes(name));
   const setups = new Set(projects.flatMap(({ setupFiles }) => setupFiles));
   expect([...setups]).toEqual(SETUPS[project].map((file) => `./${file}`));
-  const files = execFileSync('git', ['ls-files', '*.test.*'], { cwd: ROOT, encoding: 'utf8' });
+  const tracked = execFileSync('git', ['ls-files', '*.test.*'], { cwd: ROOT, encoding: 'utf8' });
+  const files = [...tracked.split('\n'), `${G}/new.test.ts`, `${G}/new.test.tsx`];
   const isIn = (file: string, globs: string[]) => globs.some((glob) => matchesGlob(file, glob));
   const isNamed = (file: string): boolean =>
     projects.some(({ include, exclude }) => isIn(file, include) && !isIn(file, exclude));
-  const found = files.split('\n').filter(testsOf(project, ROOT));
+  const found = files.filter(testsOf(project, ROOT));
   expect(found).not.toHaveLength(0);
-  expect(found).toEqual(files.split('\n').filter(isNamed));
+  expect(found).toEqual(files.filter(isNamed));
 });
 
 // If this fails, a file that many tests load can now read the disk, so each PR runs them all.
