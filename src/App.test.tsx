@@ -197,6 +197,19 @@ describe('App help window', () => {
     window.history.replaceState(null, '', '/');
   });
 
+  it('keeps the shortcut list on the ? key in Layout on a phone', async () => {
+    setViewportWidth(390);
+    render(<App />);
+    fireEvent.keyDown(window, { key: '?' });
+
+    const dialog = await screen.findByRole(
+      'dialog',
+      { name: en['header.help'] },
+      { timeout: 15_000 }
+    );
+    expect(within(dialog).getByRole('radio', { name: en['help.shortcuts'] })).toBeInTheDocument();
+  }, 30_000);
+
   it.each([
     ['the touch guide in Layout on a phone', '/', 390, en['mobile.help.drawingSelection']],
     ['the tips in Bins on a phone', '/designer', 390, en['help.tipsInfo']],

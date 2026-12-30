@@ -9,6 +9,7 @@ import { useTranslation } from '@/i18n';
 
 export interface AppWindowEventsDeps {
   readonly setIsHelpOpen: Dispatch<SetStateAction<boolean>>;
+  readonly openHelp: () => void;
   readonly setCommandPaletteOpen: (open: boolean) => void;
   readonly setCommandPaletteInitialQuery: (query: string) => void;
   readonly navigateToSupporters: () => void;
@@ -23,6 +24,7 @@ export interface AppWindowEventsDeps {
  */
 export function useAppWindowEvents({
   setIsHelpOpen,
+  openHelp,
   setCommandPaletteOpen,
   setCommandPaletteInitialQuery,
   navigateToSupporters,
@@ -65,10 +67,9 @@ export function useAppWindowEvents({
   }, [handleHelpKeyboard]);
 
   useEffect(() => {
-    const handleOpenHelp = () => setIsHelpOpen(true);
-    window.addEventListener('open-help-modal', handleOpenHelp);
-    return () => window.removeEventListener('open-help-modal', handleOpenHelp);
-  }, [setIsHelpOpen]);
+    window.addEventListener('open-help-modal', openHelp);
+    return () => window.removeEventListener('open-help-modal', openHelp);
+  }, [openHelp]);
 
   useEffect(() => {
     const handleSwitchToDesigner = () => navigateToDesigner();

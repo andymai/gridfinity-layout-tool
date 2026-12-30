@@ -169,7 +169,7 @@ The four phone tabs are:
 
 In the bin designer and the baseplate generator, <Ui k="header.export" /> is a wide button below the settings.
 
-On a phone, the grid has no edge handles. To set the drawer size, tap <Ui k="mobile.settings" /> in the header. <Ui k="mobile.help" /> is near the end of the same panel, and in the bin designer and the baseplate generator it is in the <Ui k="header.moreLinks" /> menu. The command palette and the cutout editor need a larger screen.
+On a phone, the grid has no edge handles. To set the drawer size, tap <Ui k="mobile.settings" /> in the header. Near the end of the same panel, <Ui k="mobile.help" /> opens a guide to the touch gestures, with a search field. In the bin designer and the baseplate generator, use <Ui k="header.helpAndShortcuts" /> in the <Ui k="header.moreLinks" /> menu. The command palette and the cutout editor need a larger screen.
 
 ## Next steps
 

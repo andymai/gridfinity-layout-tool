@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, Suspense } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { GlobalSettingsModal } from '@/shell/Modals/SettingsModal/GlobalSettingsModal';
 import { useProposalReviewRoute } from '@/shell/AskAi/useProposalReviewRoute';
@@ -117,6 +117,7 @@ export default function App() {
   const t = useTranslation();
   useThemeEffect();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isMobileHelpOpen, setIsMobileHelpOpen] = useState(false);
 
   const { isDesignerRoute, navigateToDesigner } = useDesignerRouting();
   const { isBaseplateRoute } = useBaseplateRouting();
@@ -277,8 +278,15 @@ export default function App() {
     hasRenderedInitialLayout = true;
   }, []);
 
+  const showsMobileLayout = isMobile && !isNonLayoutRoute;
+  const openHelp = useCallback(() => {
+    if (showsMobileLayout) setIsMobileHelpOpen(true);
+    else setIsHelpOpen(true);
+  }, [showsMobileLayout]);
+
   useAppWindowEvents({
     setIsHelpOpen,
+    openHelp,
     setCommandPaletteOpen,
     setCommandPaletteInitialQuery,
     navigateToSupporters,
@@ -378,8 +386,8 @@ export default function App() {
         <div className={`h-screen ${entranceClass}`}>
           <Suspense fallback={<LoadingFallback label={t('loading.mobileLayout')} />}>
             <MobileLayout
-              isMobileHelpOpen={isHelpOpen}
-              setIsMobileHelpOpen={setIsHelpOpen}
+              isMobileHelpOpen={isMobileHelpOpen}
+              setIsMobileHelpOpen={setIsMobileHelpOpen}
               saveStatus={saveStatus}
               AskAiButton={askAi.slots.AskAiButton}
             />
@@ -568,7 +576,7 @@ export default function App() {
           />
         </DialogMountBoundary>
       )}
-      {isHelpOpen && (isNonLayoutRoute || !isMobile) && (
+      {isHelpOpen && (
         <DialogMountBoundary
           mountName="HelpModal"
           loading={<LoadingFallback variant="overlay" label={t('loading.help')} />}
