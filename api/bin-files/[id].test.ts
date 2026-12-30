@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { runBaseplateSetup, runDesignBin } from '../_lib/agent/index.js';
+import { TooManyColorsError } from '../_lib/binFiles/index.js';
 import type * as BinFiles from '../_lib/binFiles/index.js';
 
 interface Entry {
@@ -404,6 +405,33 @@ describe('GET /api/bin-files/:id', () => {
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining('memory access out of bounds')
     );
+  });
+
+  it('answers 422 with the color limit of a 3MF file, and logs no error', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    error.mockClear();
+    mocks.makeLayoutFile.mockRejectedValueOnce(new TooManyColorsError('18 colors'));
+    const res = await get(await createBinFilesLink(layoutWithDesigns(1), '3mf', 'layout'));
+    expect(res._status).toBe(422);
+    expect((res._body as { error: string }).error).toMatch(/up to 16 colors/);
+    expect(error).not.toHaveBeenCalled();
+    expect(mocks.blobs.size).toBe(0);
+  });
+
+  it('gives the color limit again without a second charge or a second build', async () => {
+    mocks.makeLayoutFile.mockRejectedValueOnce(new TooManyColorsError('18 colors'));
+    const layout = layoutWithDesigns(1);
+    const first = await get(await createBinFilesLink(layout, '3mf', 'layout'));
+    const day = new Date().toISOString().slice(0, 10);
+    expect(mocks.store.get(`binFiles:made:${day}`)?.value).toBe('2');
+
+    const again = await get(await createBinFilesLink(layout, '3mf', 'layout'));
+    expect(again._status).toBe(422);
+    expect(again._body).toEqual(first._body);
+    expect(mocks.makeLayoutFile).toHaveBeenCalledTimes(1);
+    expect(mocks.checkRateLimit).toHaveBeenCalledTimes(1);
+    expect(mocks.store.get(`binFiles:made:${day}`)?.value).toBe('2');
+    expect([...mocks.store.keys()].some((key) => key.startsWith('binFiles:making:'))).toBe(false);
   });
 
   it('answers 500 and logs a generation error', async () => {

@@ -85,7 +85,8 @@ Delete token: random secret, hashed server-side, required for mutations.
 10. **A pasted link that changes only the hash does not load the page again** - so the importer
     also opens `#share=`, `#plan=` and `#layout=` links on `hashchange`, but not on one
     that comes from another page, which `returnToLink` handles. The latest link wins,
-    also over a late cloud share. An edited preview asks first, and Back drops a loading link.
+    also over a late cloud share. An edited preview asks first, and Back drops a loading link
+    and its answer.
     A paste opens a closed link again, but Back does not: `isEntryRead` tells them apart by a
     mark in `history.state`.
 11. **The library entry decides which link the share window shows** - another tab can change it,
