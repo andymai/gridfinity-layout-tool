@@ -202,19 +202,19 @@ test.describe('Mobile Layout', () => {
   });
 
   test('mobile help modal can be opened', async ({ page }) => {
-    // Look for help button (aria-label includes "help" or "shortcuts")
-    const helpButton = page.getByRole('button', { name: /help|shortcuts|\?/i }).first();
-    if (await helpButton.isVisible()) {
-      await helpButton.click();
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page
+      .getByRole('dialog', { name: 'Settings' })
+      .getByRole('button', { name: 'Help', exact: true })
+      .click();
 
-      // Help modal should be visible with "Touch Gestures" tab (mobile) or "Keyboard Shortcuts" heading
-      await expect(page.getByText(/touch gestures|keyboard shortcuts/i)).toBeVisible({
-        timeout: 3000,
-      });
-
-      // Close it
-      await page.keyboard.press('Escape');
-    }
+    const help = page.getByRole('dialog', { name: 'Help', exact: true });
+    await expect(help).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
+    await help.getByPlaceholder('Search settings and shortcuts...').fill('lid');
+    await expect(help.getByRole('listitem').first()).toBeVisible();
+    await help.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(help).toBeHidden();
   });
 
   test('grid is scrollable/pannable on mobile', async ({ page }) => {
@@ -244,3 +244,32 @@ test.describe('Mobile Layout', () => {
     await expect(sheet.getByRole('button', { name: /add.*layer/i })).toBeVisible();
   });
 });
+
+for (const [locale, title] of [
+  ['en-US', 'Help'],
+  ['de-DE', 'Hilfe'],
+]) {
+  test.describe(`Help window of Bins on a phone in ${locale}`, () => {
+    test.use({ locale, viewport: { width: 390, height: 844 } });
+
+    test('shows the whole hint of the search field', async ({ page }) => {
+      await page.goto('/designer');
+      await page.getByRole('main').first().waitFor();
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('open-help-modal')));
+
+      const search = page.getByRole('dialog', { name: title, exact: true }).getByRole('textbox');
+      await expect(search).toBeVisible();
+      const room = await search.evaluate((field: HTMLInputElement) => {
+        const touchFontSize = '16px';
+        field.style.setProperty('font-size', touchFontSize, 'important');
+        const style = getComputedStyle(field);
+        const text = document.createElement('canvas').getContext('2d');
+        if (!text) throw new Error('no canvas');
+        text.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        return field.clientWidth - padding - text.measureText(field.placeholder).width;
+      });
+      expect(room).toBeGreaterThanOrEqual(0);
+    });
+  });
+}

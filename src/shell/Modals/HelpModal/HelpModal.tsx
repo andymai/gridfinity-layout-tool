@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { BREAKPOINTS } from '@/core/constants';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { Button, Dialog, SearchInput, SegmentedControl } from '@/design-system';
 import { ASK_AI_ICON_PATHS, ICON_PATHS } from '@/shared/constants/iconPaths';
@@ -56,7 +57,14 @@ interface HelpModalProps {
 export function HelpModal({ isOpen, onClose, isTablet = false }: HelpModalProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   return (
-    <Dialog.Root open={isOpen} onClose={onClose} size="3xl" height="fixed" initialFocus={searchRef}>
+    <Dialog.Root
+      open={isOpen}
+      onClose={onClose}
+      size="3xl"
+      height="fixed"
+      fullScreen="mobile"
+      initialFocus={searchRef}
+    >
       <HelpContent onClose={onClose} isTablet={isTablet} searchRef={searchRef} />
     </Dialog.Root>
   );
@@ -76,7 +84,11 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
   const askAiOn = useAskAiStore((s) => s.available);
   const ask = useAskAiEntry((s) => s.ask);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<HelpTab>('shortcuts');
+  const currentRoute = useHelpRoute();
+  const { viewportWidth } = useResponsive();
+  const [activeTab, setActiveTab] = useState<HelpTab>(
+    viewportWidth < BREAKPOINTS.SM && currentRoute !== 'layout' ? 'tips' : 'shortcuts'
+  );
 
   const trimmedQuery = searchQuery.trim();
   // The dialog gives focus back when it closes, so the question field takes it one frame later.
@@ -87,7 +99,6 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
       }
     : undefined;
   const isSearching = trimmedQuery.length > 0;
-  const currentRoute = useHelpRoute();
 
   const allEntries = useSettingEntries(currentRoute);
   const locale = useCurrentLocale();
@@ -118,14 +129,14 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
 
   return (
     <>
-      <Dialog.Header title={t('help.title')} closeAriaLabel={t('common.close')} bordered />
-      <Dialog.SubHeader className="flex items-center gap-4">
+      <Dialog.Header title={t('header.help')} closeAriaLabel={t('common.close')} bordered />
+      <Dialog.SubHeader className="flex items-center gap-4 max-sm:flex-wrap max-sm:gap-y-3">
         {!isSearching && (
           <SegmentedControl
             options={tabOptions}
             value={activeTab}
             onChange={setActiveTab}
-            aria-label={t('help.title')}
+            aria-label={t('header.help')}
           />
         )}
         <SearchInput
@@ -134,9 +145,8 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
           onValueChange={setSearchQuery}
           clearLabel={t('layouts.clearSearch')}
           placeholder={t('help.searchPlaceholder')}
-          wrapperClassName="min-w-0 max-w-xs flex-1"
+          wrapperClassName="min-w-0 max-sm:order-first max-sm:w-full sm:max-w-xs sm:flex-1"
         />
-        {/* A phone's row has no room for it beside the search field. */}
         {askAi && (
           <Button
             type="button"

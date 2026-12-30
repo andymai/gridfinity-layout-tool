@@ -27,9 +27,9 @@ import {
 } from '../../socketPreviewMesh';
 import { buildLightweightBase } from '../../lightweightBaseBuilder';
 import { buildRidgeReliefTool } from '../../ridgeReliefBuilder';
-import { SOCKET_HEIGHT } from '../../generatorConstants';
+import { lipSeatDropMm, SOCKET_HEIGHT } from '../../generatorConstants';
 import type { LightweightBase, LightweightOpenDirection } from '../../lightweightBaseBuilder';
-import { buildBinBox, buildTopShape } from '../../boxBuilder';
+import { buildBinBox, buildLipSeatRecess, buildTopShape } from '../../boxBuilder';
 import { buildBinBoxWithLip } from '../../integratedLipBuilder';
 import { roundTopRim } from '../../rimFilletBuilder';
 import { buildPullTab } from '../../pullTabBuilder';
@@ -58,7 +58,11 @@ import {
 } from '@/features/generation/worker/generators/detachableFeetBuilder';
 import { compactKey } from '@/features/generation/worker/generators/cacheKeyUtils';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
-import { DETACHABLE_PIN_HOLE_DIAMETER_MM, resolveLipTip } from '@/shared/types/bin';
+import {
+  DETACHABLE_PIN_HOLE_DIAMETER_MM,
+  MAX_PLATE_THICKNESS_MM,
+  resolveLipTip,
+} from '@/shared/types/bin';
 import { magnetHoleStyleFrom } from '@/shared/generation/magnetHoleStyle';
 
 /**
@@ -179,6 +183,8 @@ export const shellStage: PipelineStage = {
         !dim.compartmentsBakedIntoShell &&
         getKernelCapabilities().tessellationModel === 'build-time' &&
         !(params.cellMask && maskHasHoles(params.cellMask)) &&
+        // Its cut tool gives the cavity a corner radius that a thick wall uses up.
+        params.wallThickness <= MAX_PLATE_THICKNESS_MM &&
         // Tapered bins take the fuse path on both kernels so the draft
         // preview matches the exact export — the integrated builder has no taper.
         !dim.overhang.taper &&
@@ -281,7 +287,7 @@ export const shellStage: PipelineStage = {
           }
         }
 
-        const binBody = buildBinBox(
+        let binBody = buildBinBox(
           params.width,
           params.depth,
           boxWallHeight,
@@ -298,6 +304,27 @@ export const shellStage: PipelineStage = {
             ? { width: dim.innerW, depth: dim.innerD, x: dim.innerOffsetX, y: dim.innerOffsetY }
             : undefined
         );
+        const seatDrop = dim.hasLip
+          ? lipSeatDropMm(
+              params.wallThickness,
+              dim.solid ? cutoutTopOffset : boxWallHeight - dim.floorThickness
+            )
+          : 0;
+        if (seatDrop > 0) {
+          const whole = scope.register(binBody);
+          const recess = scope.register(
+            buildLipSeatRecess(
+              params.width,
+              params.depth,
+              boxWallHeight,
+              seatDrop,
+              pitch,
+              params.cellMask,
+              dim.overhang
+            )
+          );
+          binBody = unwrap(cut(whole as ValidSolid, recess as ValidSolid));
+        }
         collectOrigins(binBody, FeatureTag.BASE, originToTag);
 
         if (dim.hasLip) {

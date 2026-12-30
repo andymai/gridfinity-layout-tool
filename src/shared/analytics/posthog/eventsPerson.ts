@@ -3,7 +3,7 @@
  * and the feature-adoption flag store.
  *
  * `updatePersonProperties` is called after significant actions to keep
- * the user's PostHog profile current. `markFeatureUsed` records that
+ * the user's PostHog profile current, if they have one (see visitorId.ts). `markFeatureUsed` records that
  * a user has touched a feature once — used for adoption funnels.
  *
  * Kept in its own module so the lower-level event trackers
@@ -75,7 +75,7 @@ const EVENTS_WITHOUT_PROFILE = new Set([
  */
 export function attachPersonProperties(event: OutgoingEvent): void {
   if (!waitingProperties.set && !waitingProperties.once) return;
-  // False until `identify` ran for a new browser: PostHog keeps no person then.
+  // False for a visitor without a profile: PostHog keeps no person then.
   if (event.properties.$process_person_profile !== true) return;
   if (EVENTS_WITHOUT_PROFILE.has(event.event)) return;
 

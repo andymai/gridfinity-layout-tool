@@ -9,6 +9,7 @@ import { useTranslation } from '@/i18n';
 
 export interface AppWindowEventsDeps {
   readonly setIsHelpOpen: Dispatch<SetStateAction<boolean>>;
+  readonly openHelp: () => void;
   readonly setCommandPaletteOpen: (open: boolean) => void;
   readonly setCommandPaletteInitialQuery: (query: string) => void;
   readonly navigateToSupporters: () => void;
@@ -20,9 +21,14 @@ export interface AppWindowEventsDeps {
  * of holding a ref to the shell: the command palette (open pre-filled, jump to
  * /supporters or /designer), the Help modal/keyboard shortcut, and the download
  * trigger. Split out of App.tsx to keep the shell within its line budget.
+ *
+ * The `open-help-modal` event calls `openHelp`, which picks the help surface for
+ * the page and width. The `?` and `/` keys toggle the Help modal through
+ * `setIsHelpOpen` on every page. Returns nothing, and removes its listeners on unmount.
  */
 export function useAppWindowEvents({
   setIsHelpOpen,
+  openHelp,
   setCommandPaletteOpen,
   setCommandPaletteInitialQuery,
   navigateToSupporters,
@@ -65,10 +71,9 @@ export function useAppWindowEvents({
   }, [handleHelpKeyboard]);
 
   useEffect(() => {
-    const handleOpenHelp = () => setIsHelpOpen(true);
-    window.addEventListener('open-help-modal', handleOpenHelp);
-    return () => window.removeEventListener('open-help-modal', handleOpenHelp);
-  }, [setIsHelpOpen]);
+    window.addEventListener('open-help-modal', openHelp);
+    return () => window.removeEventListener('open-help-modal', openHelp);
+  }, [openHelp]);
 
   useEffect(() => {
     const handleSwitchToDesigner = () => navigateToDesigner();

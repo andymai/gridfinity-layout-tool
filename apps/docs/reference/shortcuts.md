@@ -29,9 +29,9 @@ Shortcuts don't work while the cursor is in a text field. If a key does nothing,
 
 ## Open the shortcut list
 
-Can't remember a key? Press <kbd>?</kbd> or <kbd>/</kbd> in any tool to open the <Ui k="help.title" /> panel. Its <Ui k="help.shortcuts" /> tab lists the main shortcuts, and the search field finds a shortcut by its name.
+Can't remember a key? Press <kbd>?</kbd> or <kbd>/</kbd> in any tool to open the <Ui k="header.help" /> window. Its <Ui k="help.shortcuts" /> tab lists the main shortcuts, and the search field finds a shortcut by its name.
 
-<Screenshot id="reference-shortcuts-panel" alt="The Keyboard shortcuts panel open on the Shortcuts tab, with the General and Editing groups." spec="Layout editor with any layout open. Press ? to open the Keyboard shortcuts panel on the Shortcuts tab. The General and Editing groups must be visible. Crop to the panel." />
+<Screenshot id="reference-shortcuts-panel" alt="The Help window open on the Shortcuts tab, with the General and Editing groups." spec="Layout editor with any layout open. Press ? to open the Help window on the Shortcuts tab. The General and Editing groups must be visible. Crop to the window." />
 
 ## Shortcuts in more than one tool
 

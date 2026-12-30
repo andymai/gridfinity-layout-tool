@@ -13,7 +13,7 @@ import {
   BOTTOM_SOLID_SKIRT,
 } from '@/shared/constants/wallBands';
 import type { BinParams } from '@/shared/types/bin';
-import { DEFAULT_PATTERN_SCALE } from '@/shared/types/bin';
+import { DEFAULT_PATTERN_SCALE, plateThicknessMm } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { MASK_CELL_SIZE, isPartialMask, maskToPolygon } from '@/shared/utils/cellMask';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
@@ -109,7 +109,8 @@ function getWallPatternDescriptors(
   // Clear the floor slab (one wallThickness) AND leave a solid skirt above it
   // so the lowest hex row anchors to solid wall, not the floor seam — which an
   // interior fillet lifts by its own rise.
-  const bottomKeepOut = params.wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
+  const bottomKeepOut =
+    plateThicknessMm(params.wallThickness) + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
 
   const patternHeight = wallHeight - TOP_KEEP_OUT - bottomKeepOut;
   const minHeight = calculator.getMinPatternHeight();

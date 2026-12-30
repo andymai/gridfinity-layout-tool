@@ -49,6 +49,13 @@ describe('defaultParamsStorage', () => {
     expect(loaded?.scoop.enabled).toBe(true);
   });
 
+  it('keeps the thickest wall, and drops one that is over the limit', () => {
+    expectOk(saveDefaultParams({ ...DEFAULT_BIN_PARAMS, wallThickness: 8 }));
+    expect(loadDefaultParams()?.wallThickness).toBe(8);
+    localStorage.setItem(KEY, JSON.stringify({ ...DEFAULT_BIN_PARAMS, wallThickness: 9 }));
+    expect(loadDefaultParams()?.wallThickness).toBe(DEFAULT_BIN_PARAMS.wallThickness);
+  });
+
   it('strips per-design geometry before persisting', () => {
     const params: BinParams = {
       ...DEFAULT_BIN_PARAMS,

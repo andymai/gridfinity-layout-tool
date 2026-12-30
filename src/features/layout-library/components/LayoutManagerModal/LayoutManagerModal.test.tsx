@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type * as Storage from '@/core/storage';
 import type * as SharedHooks from '@/shared/hooks';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { resetAllStores } from '@/test/testUtils';
 import { LayoutManagerModal } from '@/features/layout-library/components/LayoutManagerModal';
 import { useLibraryStore } from '@/core/store/library';
 import { useLayoutStore } from '@/core/store/layout';
@@ -724,6 +726,32 @@ describe('LayoutManagerModal Accessibility', () => {
         const library = useLibraryStore.getState().library;
         expect(library.entries.length).toBe(1);
       });
+    });
+  });
+
+  describe('where the focus goes after a delete', () => {
+    beforeEach(() => {
+      const { library } = useLibraryStore.getState();
+      const { layout, activeLayoutId } = useLayoutStore.getState();
+      resetAllStores();
+      useLibraryStore.setState({ library, isLoaded: true });
+      useLayoutStore.setState({ layout, activeLayoutId });
+    });
+
+    it.each([
+      ['Second Layout', 'Test Layout'],
+      ['Test Layout', 'Second Layout'],
+    ])('leaves the focus in the list after a delete of %s', async (name, next) => {
+      const user = userEvent.setup();
+      render(<LayoutManagerModal isOpen={true} onClose={mockOnClose} />);
+      screen.getByRole('button', { name: `More actions for ${name}` }).focus();
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(document.activeElement).toHaveAttribute('role', 'menuitem'));
+      await user.keyboard('{End}{Enter}{Enter}');
+
+      await waitFor(() => expect(screen.queryByText(name)).not.toBeInTheDocument());
+      expect(document.activeElement).toHaveAttribute('role', 'option');
+      expect(document.activeElement).toHaveTextContent(next);
     });
   });
 

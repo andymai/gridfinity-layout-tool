@@ -49,16 +49,22 @@ export function isDialogOpen(): boolean {
   return dialogStack.length > 0;
 }
 
-/**
- * The focus falls to the body when the focused element goes away, as a deleted
- * row does. A key pressed there goes to the dialog as if the focus had never
- * left it, so each handler that looks at the target still sees a dialog.
- */
+export function isTopmostContent(content: HTMLElement): boolean {
+  return dialogStack.at(-1)?.content === content;
+}
+
+export const DIALOG_MESSAGES = '[data-dialog-messages]';
+
+export function isInMessages(target: EventTarget | null): target is HTMLElement {
+  return target instanceof HTMLElement && target.closest(DIALOG_MESSAGES) !== null;
+}
+
 function giveStrayKeyToDialog(e: KeyboardEvent): void {
   const content = dialogStack.at(-1)?.content;
-  if (!content || e.target !== document.body) return;
+  const isLost = e.target === document.body;
+  if (!content || !(isLost || isInMessages(e.target))) return;
   e.stopImmediatePropagation();
-  content.focus();
+  if (isLost) content.focus();
   if (!content.dispatchEvent(new KeyboardEvent(e.type, e))) e.preventDefault();
 }
 

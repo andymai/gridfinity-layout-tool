@@ -62,6 +62,7 @@ export function DesignActions({
     handleClick: handleDeleteClick,
     reset: resetDelete,
   } = useTwoClickDelete(() => {
+    menuButtonRef.current?.focus();
     onDelete();
     closeMenu();
   });

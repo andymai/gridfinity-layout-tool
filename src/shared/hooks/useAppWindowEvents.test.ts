@@ -6,6 +6,7 @@ import { useAppWindowEvents } from './useAppWindowEvents';
 function deps() {
   return {
     setIsHelpOpen: vi.fn(),
+    openHelp: vi.fn(),
     setCommandPaletteOpen: vi.fn(),
     setCommandPaletteInitialQuery: vi.fn(),
     navigateToSupporters: vi.fn(),
@@ -18,7 +19,7 @@ describe('useAppWindowEvents', () => {
     const d = deps();
     renderHook(() => useAppWindowEvents(d));
     window.dispatchEvent(new Event('open-help-modal'));
-    expect(d.setIsHelpOpen).toHaveBeenCalledWith(true);
+    expect(d.openHelp).toHaveBeenCalledTimes(1);
   });
 
   it('opens the command palette pre-filled from open-command-palette', () => {
@@ -43,6 +44,7 @@ describe('useAppWindowEvents', () => {
     const { unmount } = renderHook(() => useAppWindowEvents(d));
     unmount();
     window.dispatchEvent(new Event('open-help-modal'));
+    expect(d.openHelp).not.toHaveBeenCalled();
     expect(d.setIsHelpOpen).not.toHaveBeenCalled();
   });
 });

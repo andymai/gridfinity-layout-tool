@@ -7,6 +7,7 @@ import {
   isMagnetStyle,
   isScrewStyle,
   isUndersideRelief,
+  plateThicknessMm,
 } from '@/features/bin-designer/types/base';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import type { CellInfo } from '@/shared/generation/cellDecomposition';
@@ -284,7 +285,8 @@ function cupVolume(
   const border = relief ? UNDERSIDE_RELIEF_BORDER_MM : wallThickness;
   // As `buildLightweightBase` shifts the cup in its foot: up off a closed
   // bottom, or down under a closed top.
-  const rise = relief || base.spacer ? 0 : floorOpen ? wallThickness : -wallThickness;
+  const plateMm = plateThicknessMm(wallThickness);
+  const rise = relief || base.spacer ? 0 : floorOpen ? plateMm : -plateMm;
   const betweenWalls = floorOpen ? openingsBetweenWalls(params, interior, floorThickness) : null;
   const profile = footProfileFor(socketHeight);
 

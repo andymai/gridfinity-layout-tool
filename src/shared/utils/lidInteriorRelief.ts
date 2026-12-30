@@ -12,6 +12,7 @@
  * alone keeps every arrow pointing one way.
  */
 
+import { MAX_PLATE_THICKNESS_MM } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { LID_KEEPOUT_BELOW_CEILING_MM } from '@/shared/constants/lidKeepout';
@@ -25,13 +26,15 @@ import {
   SLIDE_KEEPOUT_CLEARANCE_MM,
   slidePlateTopBelowWallTopMm,
 } from '@/shared/utils/slideLidPlan';
+import { resolveLowFront } from './lowFrontPlan';
 import { resolveSlant } from './slantPlan';
 
 export function interiorReliefActive(params: BinParams): boolean {
   if (!params.lid.relieveInterior) return false;
   if (!params.lid.enabled) return false;
-  // No lid is built on a slanted bin, so there is no travel to relieve.
-  if (resolveSlant(params)) return false;
+  // No lid is built on these bins, so there is no travel to relieve.
+  if (resolveSlant(params) || resolveLowFront(params)) return false;
+  if (params.wallThickness > MAX_PLATE_THICKNESS_MM) return false;
   // The ring exists for click rails, which a filled lid never has, and its
   // notches at the divider ends are exactly the leak the fill closes.
   if (lidHasFill(params)) return false;

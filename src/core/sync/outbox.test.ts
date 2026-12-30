@@ -9,6 +9,7 @@ import {
   clearAllButDeletesOfAccounts,
   discard,
   discardDeletesOfNoAccount,
+  discardOfAccount,
   enqueue,
   enqueueMany,
   enqueueUnlessNewer,
@@ -18,7 +19,9 @@ import {
   markFailure,
   markSuccess,
   MAX_ATTEMPTS,
+  noteProvisional,
   rescheduleWithoutAttempt,
+  settleProvisional,
   type OutboxEntry,
 } from './outbox';
 
@@ -291,6 +294,81 @@ describe('enqueue on a lost connection', () => {
   });
 });
 
+describe('a write while the browser closes the cached connection', () => {
+  const put = { kind: 'layouts', id: 'new', modifiedAt: 1000, op: 'put' } as const;
+
+  function closeAtNextWrite(): void {
+    const native = IDBDatabase.prototype.transaction;
+    let isClosed = false;
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+      this: IDBDatabase,
+      ...args: Parameters<IDBDatabase['transaction']>
+    ) {
+      if (!isClosed && args[1] === 'readwrite') {
+        isClosed = true;
+        this.close();
+      }
+      return native.apply(this, args);
+    });
+    onTestFinished(() => spy.mockRestore());
+  }
+
+  beforeEach(async () => {
+    localStorage.setItem(LAST_USER, 'ann');
+    await noteProvisional([{ ...put, id: 'waiting', op: 'delete' }], 'ann', 'answer');
+  });
+
+  it.each([
+    ['enqueue', () => enqueue(put), ['new', 'waiting']],
+    ['enqueueUnlessNewer', () => enqueueUnlessNewer(put, Date.now()), ['new', 'waiting']],
+    [
+      'noteProvisional',
+      () => noteProvisional([{ ...put, op: 'delete' }], 'ann', 'answer'),
+      ['new', 'waiting'],
+    ],
+    ['settleProvisional', () => settleProvisional(() => null), []],
+    ['discard', () => discard('layouts', 'waiting'), []],
+    ['discardOfAccount', () => discardOfAccount('ann'), []],
+  ])('%s completes', async (_name, write, ids) => {
+    closeAtNextWrite();
+    await write();
+    expect((await getAll()).map(({ id }) => id)).toEqual(ids);
+  });
+
+  it('settles each entry once', async () => {
+    closeAtNextWrite();
+    const settle = vi.fn(({ waitsFor: _waitsFor, ...entry }: OutboxEntry) => entry);
+    await settleProvisional(settle);
+    expect(settle).toHaveBeenCalledTimes(1);
+    expect((await getDue(Date.now() + 1)).map(({ id }) => id)).toEqual(['waiting']);
+  });
+
+  it('keeps the order of two changes to one item', async () => {
+    closeAtNextWrite();
+    await Promise.all([enqueue(put), enqueue({ ...put, modifiedAt: 2000, op: 'delete' })]);
+    expect(await getAll()).toMatchObject([{ id: 'new', op: 'delete' }, { id: 'waiting' }]);
+  });
+
+  it('keeps an enqueue that starts after clearAll', async () => {
+    closeAtNextWrite();
+    await Promise.all([clearAll(), enqueue(put)]);
+    expect((await getAll()).map(({ id }) => id)).toEqual(['new']);
+  });
+
+  it('clears an enqueue that starts before clearAll', async () => {
+    closeAtNextWrite();
+    await Promise.all([enqueue(put), clearAll()]);
+    expect(await getAll()).toEqual([]);
+  });
+
+  it('does not count an earlier failure against a later change', async () => {
+    await enqueue(put);
+    closeAtNextWrite();
+    await Promise.all([markFailure('layouts', put.id), enqueue({ ...put, modifiedAt: 2000 })]);
+    expect(await getAll()).toMatchObject([{ modifiedAt: 2000, attempts: 0 }, { id: 'waiting' }]);
+  });
+});
+
 describe('getDue', () => {
   it('only returns entries whose nextAttemptAt has passed', async () => {
     await enqueue({ kind: 'layouts', id: 'now', modifiedAt: 1000, op: 'put' });
@@ -434,6 +512,23 @@ describe('discard / clearAll', () => {
     ];
     await Promise.all([...started, clearAll()]);
     expect(await getAll()).toEqual([]);
+  });
+
+  it('clearAll keeps an enqueue that starts after it', async () => {
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' });
+    await Promise.all([
+      clearAll(),
+      enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' }),
+    ]);
+    expect((await getAll()).map((e) => e.id)).toEqual(['b']);
+  });
+
+  it('getAll does not see an enqueue that starts after it', async () => {
+    const [read] = await Promise.all([
+      getAll(),
+      enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' }),
+    ]);
+    expect(read).toEqual([]);
   });
 
   it('discardDeletesOfNoAccount keeps each save', async () => {

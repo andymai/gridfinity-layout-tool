@@ -45,6 +45,7 @@ import {
   isHingeLid,
   LID_CLICK_RAIL_BAND_BELOW_WALL_TOP,
   LID_FIT_CLEARANCE,
+  MAX_PLATE_THICKNESS_MM,
   LID_MAGNET_POST_FLOOR,
   LID_MAGNET_SEAT_GAP,
   lidAnchorZ,
@@ -91,6 +92,8 @@ export type LidCompatibilityId =
   | 'slanted'
   /** One wall is lowered, so the rim no longer runs round the bin; no lid is built. */
   | 'lowFront'
+  /** The wall fills the undercut below the lip that a lid's rails and magnets need; no lid is built. */
+  | 'thickWalls'
   | 'wallCutouts'
   | 'wallCutoutsAllSides'
   | 'knifeSlots'
@@ -384,6 +387,9 @@ export function checkLidCompatibility(params: BinParams): readonly LidCompatibil
   // socket, and a bin stacked on top would lean further still.
   if (resolveSlant(params)) return [{ id: 'slanted', severity: 'blocker' }];
   if (resolveLowFront(params)) return [{ id: 'lowFront', severity: 'blocker' }];
+  if (params.wallThickness > MAX_PLATE_THICKNESS_MM) {
+    return [{ id: 'thickWalls', severity: 'blocker' }];
+  }
   // A sliding lid answers a different set of questions entirely. Branching
   // here — rather than threading `isSlide` through fifteen checks — is what
   // keeps each list readable and stops a cap-lid rule quietly applying to a

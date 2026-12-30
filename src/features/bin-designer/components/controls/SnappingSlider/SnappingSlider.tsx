@@ -38,6 +38,8 @@ interface SnappingSliderProps {
   disabled?: boolean;
   /** Optional tip shown below the description */
   tip?: string;
+  /** Same distance between all stops, for a list whose steps grow along the way. */
+  evenStops?: boolean;
 }
 
 /**
@@ -100,6 +102,7 @@ export function SnappingSlider({
   unit = 'mm',
   disabled = false,
   tip,
+  evenStops = false,
 }: SnappingSliderProps) {
   const t = useTranslation();
   const id = useId();
@@ -142,9 +145,14 @@ export function SnappingSlider({
   // Calculate position percentage for a value (guard against empty options)
   const getPosition = useCallback(
     (v: number): number => {
-      return range === 0 ? 0 : ((v - min) / range) * 100;
+      if (range === 0) return 0;
+      if (!evenStops) return ((v - min) / range) * 100;
+      const reached = values.findIndex((stop) => stop >= v);
+      const next = reached === -1 ? values.length - 1 : Math.max(1, reached);
+      const from = values[next - 1];
+      return ((next - 1 + (v - from) / (values[next] - from)) / (values.length - 1)) * 100;
     },
-    [min, range]
+    [min, range, evenStops, values]
   );
 
   // The visual position - follows drag smoothly, snaps when not dragging
@@ -158,9 +166,12 @@ export function SnappingSlider({
       const span = rect.width - STOP_INSET_PX * 2;
       if (span <= 0) return value;
       const percent = Math.max(0, Math.min(1, (clientX - rect.left - STOP_INSET_PX) / span));
-      return min + percent * range;
+      if (!evenStops) return min + percent * range;
+      const at = percent * (values.length - 1);
+      const last = Math.min(Math.floor(at), values.length - 2);
+      return values[last] + (at - last) * (values[last + 1] - values[last]);
     },
-    [min, range, value]
+    [min, range, value, evenStops, values]
   );
 
   // Handle pointer down - start dragging

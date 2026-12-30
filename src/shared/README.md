@@ -49,16 +49,17 @@ graph TB
 
 ## Key Hooks (`hooks/`)
 
-| Hook                  | Purpose                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `useAutoSave()`       | Debounced save (1s) with idle scheduling, retry, status tracking                   |
-| `useResponsive()`     | Breakpoint detection: mobile (<768), tablet (768-899), desktop (≥900)              |
-| `useGridTemplate()`   | CSS Grid template computation with half-bin fractional support                     |
-| `useCrossTabSync()`   | Catch the library and the open layout up to another tab's save                     |
-| `usePWAUpdate()`      | Detect and prompt for service worker updates                                       |
-| `useIntentPrefetch()` | Warm a lazy destination on pointer-enter / pointer-down / focus                    |
-| `useSharedWithMe()`   | Fetch and track layouts shared via Liveblocks                                      |
-| `useDrawerCeiling()`  | Whether the printed layout clears the measured drawer height; null when unmeasured |
+| Hook                    | Purpose                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `useAutoSave()`         | Debounced save (1s) with idle scheduling, retry, status tracking                   |
+| `useResponsive()`       | Breakpoint detection: mobile (<768), tablet (768-899), desktop (≥900)              |
+| `useGridTemplate()`     | CSS Grid template computation with half-bin fractional support                     |
+| `useCrossTabSync()`     | Catch the library and the open layout up to another tab's save                     |
+| `usePWAUpdate()`        | Detect and prompt for service worker updates                                       |
+| `useIntentPrefetch()`   | Warm a lazy destination on pointer-enter / pointer-down / focus                    |
+| `useSharedWithMe()`     | Fetch and track layouts shared via Liveblocks                                      |
+| `useDrawerCeiling()`    | Whether the printed layout clears the measured drawer height; null when unmeasured |
+| `useFocusAfterDelete()` | Keep the focus in a dialog when a delete removes the focused row                   |
 
 Inline rename lives in the design system: `useInlineEdit` for the headless
 behaviour and `InlineEditText` for the styled preset over it, both from

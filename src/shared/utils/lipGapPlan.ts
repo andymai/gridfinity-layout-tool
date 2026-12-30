@@ -36,7 +36,7 @@
 import { bodyMask } from '@/shared/utils/bodyShape';
 import type { BinParams, HandleConfig, KnifeSpec } from '@/shared/types/bin';
 import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
-import { LID_MIN_RAIL_LENGTH, DEFAULT_KNIFE_SPEC } from '@/shared/types/bin';
+import { LID_MIN_RAIL_LENGTH, DEFAULT_KNIFE_SPEC, plateThicknessMm } from '@/shared/types/bin';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { openSidePolygonExits, openSideWallExits } from '@/shared/utils/cutoutOpenSides';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
@@ -290,7 +290,7 @@ function wallGaps(
     const cutWidth = resolveCutoutSpan(cfg, wallSpan);
     // The builder measures depth against the wall MINUS one thickness, not
     // against the cavity ceiling. Only decides whether the cut is built.
-    const userCutHeight = resolveCutoutDrop(cfg, wallHeight - wallThickness);
+    const userCutHeight = resolveCutoutDrop(cfg, wallHeight - plateThicknessMm(wallThickness));
     if (cutWidth >= 0.1 && userCutHeight >= 0.1 && wallHeight - userCutHeight < band.top) {
       const centre = computeCutoutCenter(
         wallSpan,

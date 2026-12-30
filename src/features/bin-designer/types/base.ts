@@ -7,6 +7,18 @@ import {
 import type { LidClickRails, LidMagnetConfig, TrayAttachment } from './lid';
 import { GRIDFINITY } from '../constants/gridfinity';
 
+/** The widest wall that still stands under the stacking lip, whose throat is this far in. */
+export const MAX_PLATE_THICKNESS_MM = 2.6;
+
+/**
+ * Thickness of what lies flat in a bin: floors, label shelves and foot shells.
+ * They follow the wall only up to here, because a wall made thicker for its look
+ * or its strength would otherwise take the same amount off the usable height.
+ */
+export function plateThicknessMm(wallThickness: number): number {
+  return Math.min(wallThickness, MAX_PLATE_THICKNESS_MM);
+}
+
 /**
  * Thickness of the slab that IS a base-only bin's body, in mm — the ONLY
  * source for it, so `deriveDimensions` and every readout built on top of it
@@ -19,7 +31,7 @@ import { GRIDFINITY } from '../constants/gridfinity';
  */
 export function resolveTileFloorThickness(wallThickness: number): number {
   return Number.isFinite(wallThickness) && wallThickness > 0
-    ? wallThickness
+    ? plateThicknessMm(wallThickness)
     : GRIDFINITY.WALL_THICKNESS;
 }
 
@@ -384,8 +396,9 @@ export function binFloorMm(
   style: BaseStyle,
   grooveDepthMm: number
 ): number {
-  if (style === 'flat') return wallThicknessMm + grooveDepthMm;
-  return Math.max(wallThicknessMm, GRIDFINITY.BASE_HEIGHT - GRIDFINITY.SOCKET_HEIGHT);
+  const plateMm = plateThicknessMm(wallThicknessMm);
+  if (style === 'flat') return plateMm + grooveDepthMm;
+  return Math.max(plateMm, GRIDFINITY.BASE_HEIGHT - GRIDFINITY.SOCKET_HEIGHT);
 }
 
 /** Least engagement a detachable bin gives a pin; a thicker wall gives more. */

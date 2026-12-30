@@ -8,6 +8,7 @@
 import { bodyMask, bodyOverhang } from '@/shared/utils/bodyShape';
 import { box, unwrap, intersect, getBounds } from 'brepjs';
 import type { BinParams, Cutout, SplitConnectorConfig } from '@/shared/types/bin';
+import { plateThicknessMm } from '@/shared/types/bin';
 import type { ExportFormat } from '../../bridge/types';
 
 import { CLEARANCE } from './generatorTypes';
@@ -196,7 +197,7 @@ function splitSolidIntoPieces(
       : rawConnectorConfig;
 
   const splitDims = deriveDimensions(params, true);
-  const scarfNeedsClip = pocketReachesFloor(params, params.wallThickness);
+  const scarfNeedsClip = pocketReachesFloor(params, plateThicknessMm(params.wallThickness));
   const totalHeight = splitDims.totalHeight;
   const wallHeight = splitDims.wallHeight;
   const floorZ = splitDims.baseOffsetZ;
@@ -216,7 +217,7 @@ function splitSolidIntoPieces(
   // loss threshold by the deepest a wall cutout can reach so those pieces
   // export instead of tripping the coplanar-loss guard.
   const maxWallCutoutDropMm = params.walls.enabled
-    ? Math.max(0, wallHeight - params.wallThickness) + splitDims.collarHeight
+    ? Math.max(0, wallHeight - plateThicknessMm(params.wallThickness)) + splitDims.collarHeight
     : 0;
   // A piece can hold the low wall of a low front and none of its slope.
   const lowFront = resolveLowFront(params);
@@ -399,7 +400,7 @@ function splitSolidIntoPieces(
             floorZ,
             wallTopZ,
             wallThickness: params.wallThickness,
-            floorThickness: params.wallThickness,
+            floorThickness: plateThicknessMm(params.wallThickness),
             nozzleSizeMm: connectorConfig.nozzleSizeMm,
             taper: overhang.taper,
             openings,
