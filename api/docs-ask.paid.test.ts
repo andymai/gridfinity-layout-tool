@@ -8,12 +8,16 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { DEEP_MODEL } from './_lib/docsAsk/agent.js';
 import type * as AgentModule from './_lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
+import type * as Condense from './_lib/docsAsk/condense.js';
+import { turnSignature } from './_lib/docsAsk/history.js';
+import type { StoredTurn } from './_lib/docsAsk/history.js';
+import { turnKey } from './_lib/docsAsk/keys.js';
 import type * as Pace from './_lib/docsAsk/pace.js';
-import { paidPool } from './_lib/docsAsk/paid.js';
 import handler from './docs-ask.js';
 
 const mocks = vi.hoisted(() => ({
   runAgent: vi.fn(),
+  condenseChat: vi.fn(),
   sendAskTrace: vi.fn(),
   session: { userId: 'u1' } as { userId: string } | null,
   balance: 0,
@@ -88,6 +92,11 @@ vi.mock('./_lib/docsAsk/traces.js', () => ({
 vi.mock('./_lib/docsAsk/agent.js', async (importOriginal) => ({
   ...(await importOriginal<typeof AgentModule>()),
   runAgent: mocks.runAgent,
+}));
+
+vi.mock('./_lib/docsAsk/condense.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof Condense>()),
+  condenseChat: mocks.condenseChat,
 }));
 
 vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
@@ -453,20 +462,55 @@ describe('beside the questions', () => {
     vi.stubEnv('STRIPE_WEBHOOK_SECRET', undefined);
     expect((await send('GET')).body).not.toHaveProperty('credits');
   });
+});
 
-  it('lets an account with credits condense its chat when the free money rests', async () => {
-    const req = {} as VercelRequest;
-    expect(await paidPool(req, 'app')).toBe('paid');
-    expect(await paidPool(req, 'docs')).toBeNull();
-    mocks.balance = 0;
-    expect(await paidPool(req, 'app')).toBeNull();
+describe('a chat that condenses while the free money rests', () => {
+  const chat = (count: number): StoredTurn[] => {
+    const turns: StoredTurn[] = [];
+    for (let i = 0; i < count; i++) {
+      const { question: text, page, locale } = question;
+      const messages = [[{ type: 'text', text: 'Done.' }]];
+      const fields = { question: text, page, locale, v: 2 as const, messages };
+      const after = turns.at(-1)?.signature ?? question.sessionId;
+      turns.push({ ...fields, signature: turnSignature(turnKey('app') ?? '', fields, after) });
+    }
+    return turns;
+  };
+  const condense = (count: number) =>
+    send('POST', {
+      op: 'compact',
+      door: 'app',
+      sessionId: question.sessionId,
+      turns: chat(count),
+    });
+
+  beforeEach(() => {
+    mocks.rests.add('app');
+    mocks.condenseChat.mockResolvedValue({ ok: true, summary: {}, turns: [], used: 1 });
   });
 
-  it('condenses 5 times a day for each account, because that uses no credit', async () => {
-    const req = {} as VercelRequest;
-    for (let i = 0; i < 5; i++) expect(await paidPool(req, 'app')).toBe('paid');
-    expect(await paidPool(req, 'app')).toBeNull();
+  it('needs credits in the account, and uses none', async () => {
+    expect((await condense(6)).status).toBe(200);
+    expect(mocks.balance).toBe(25);
+    mocks.balance = 0;
+    expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
+    mocks.balance = 25;
+    mocks.session = null;
+    expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
+  });
+
+  it('is open 5 times a day for each account', async () => {
+    for (let i = 0; i < 5; i++) expect((await condense(6)).status).toBe(200);
+    expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
+    expect(mocks.condenseChat).toHaveBeenCalledTimes(5);
     mocks.session = { userId: 'u2' };
-    expect(await paidPool(req, 'app')).toBe('paid');
+    expect((await condense(6)).status).toBe(200);
+  });
+
+  it('does not count when it has nothing to condense', async () => {
+    for (let i = 0; i < 5; i++) {
+      expect((await condense(1)).body).toMatchObject({ code: 'NOTHING_TO_CONDENSE' });
+    }
+    expect((await condense(6)).status).toBe(200);
   });
 });
