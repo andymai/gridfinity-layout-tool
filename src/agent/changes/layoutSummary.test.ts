@@ -1,12 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID } from '@/core/constants';
 import type { Bin, DrawerOutline, Layout } from '@/core/types';
-import { binId, gridUnits, mm } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import { LOW_PROFILE_BAND_CUT_MM } from '@/shared/printSettings/gridfinityGeometry';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { OUTLINE_POINTS_MAX } from '@/shared/utils/outlinePoints';
-import { createTestBin, createTestLayout } from '@/test/testUtils';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { formatGridShift, gridShiftData } from '../contract/gridShift';
 import { formatMyLayout, myLayoutData } from '../contract/reader';
 import { summarizeLayout } from './layoutSummary';
@@ -313,6 +314,83 @@ describe('summarizeLayout drawer margin', () => {
     expect(data).not.toHaveProperty('marginMm');
     expect(data.bins[0]).not.toHaveProperty('margin');
     expect(formatMyLayout(data)).not.toContain('margin');
+  });
+});
+
+describe('summarizeLayout outside size', () => {
+  const base = createTestLayout();
+  const layout = createTestLayout({
+    drawer: { ...base.drawer, width: gridUnits(8.5) },
+    baseplateParams: {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      paddingLeft: mm(10.5),
+      paddingRight: mm(10.5),
+    },
+    bins: [
+      createTestBin({
+        id: binId('wide'),
+        label: 'Wide',
+        width: gridUnits(8.5),
+        depth: gridUnits(3),
+        extendToMargin: true,
+      }),
+      createTestBin({
+        id: binId('lean'),
+        label: 'Lean',
+        x: gridUnits(1),
+        y: gridUnits(3),
+        width: gridUnits(2),
+        depth: gridUnits(1),
+        height: heightUnits(3),
+        slant: { angleDeg: 20, side: 'back' },
+      }),
+      createTestBin({ id: binId('plain'), label: 'Plain', x: gridUnits(4), y: gridUnits(3) }),
+    ],
+  });
+
+  it('gives the size in mm of a bin that reaches past its cells, and of no other', () => {
+    const data = myLayoutData.parse(summarizeLayout(layout));
+    expect(Object.fromEntries(data.bins.map((bin) => [bin.label, bin.outsideMm]))).toEqual({
+      Wide: { width: 378, depth: 126 },
+      Lean: { width: 84, depth: 47.9, atTop: true },
+      Plain: undefined,
+    });
+    expect(data.bins.find((bin) => bin.label === 'Plain')).not.toHaveProperty('outsideMm');
+
+    const lines = formatMyLayout(data).split('\n');
+    const lineOf = (label: string) => lines.find((line) => line.startsWith(`- "${label}"`));
+    expect(lineOf('Wide')).toContain(
+      ', outside size 378 x 126 mm, extends into the drawer margin.'
+    );
+    expect(lineOf('Lean')).toContain(', leans, outside size 84 x 47.9 mm at the top.');
+    expect(lineOf('Plain')).not.toContain('mm');
+  });
+
+  describe('of a linked bin', () => {
+    const [wide] = layout.bins;
+    const linked = { ...layout, bins: [{ ...wide, linkedDesignId: designId('d1') }] };
+    const outside = () => myLayoutData.parse(summarizeLayout(linked)).bins[0].outsideMm;
+
+    beforeEach(() => {
+      resetAllStores();
+    });
+
+    afterEach(() => {
+      registerLinkedSlantResolver(null);
+    });
+
+    it('is left out where no design facts are registered, as on the docs pages', () => {
+      expect(outside()).toBeUndefined();
+    });
+
+    it('follows the kind of the design, and is there for a design that the app does not know', () => {
+      registerLinkedSlantResolver(() => ({ kind: 'importedMesh' }));
+      expect(outside()).toBeUndefined();
+      registerLinkedSlantResolver(() => ({}));
+      expect(outside()).toEqual({ width: 378, depth: 126 });
+      registerLinkedSlantResolver(() => undefined);
+      expect(outside()).toEqual({ width: 378, depth: 126 });
+    });
   });
 });
 
