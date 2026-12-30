@@ -27,6 +27,7 @@ graph TB
 ### Hooks
 
 - `hooks/useDrawerSizePrompt.ts` — `drawer-size-first` test arm (`control` or `ask`) for a new planner user on an empty, unmeasured, unshared layout. Others get `none` and no flag lookup, so no exposure
+- `hooks/useGridResize.ts` — drag of a drawer edge. It commits through `useDrawerChange`, so the baseplate margins follow a measured drawer in the same undo step
 
 ### Utils
 

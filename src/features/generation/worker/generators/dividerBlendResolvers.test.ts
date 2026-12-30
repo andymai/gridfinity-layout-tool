@@ -46,6 +46,21 @@ describe('collectDividers tilt handling', () => {
     expect(dividers).toEqual([]);
   });
 
+  it.each([
+    [[0, 1, 0, 2], 'horizontal', -4],
+    [[0, 1, 0, 2], 'horizontal', 4],
+    [[0, 0, 1, 2], 'vertical', -4],
+    [[0, 0, 1, 2], 'vertical', 4],
+  ] as const)('ends a divider at the shifted one that it meets: %j, %s, %d', (cells, axis, mm) => {
+    const overrides = [1, 2].map((compartmentB): DividerOverride => ({
+      ...{ compartmentA: 0, compartmentB, offsetStart: mm, offsetEnd: mm },
+    }));
+    const params = makeParams({ cols: 2, rows: 2, cells: [...cells] }, overrides);
+    expect(collectDividers(params, INNER_W, INNER_D)).toEqual([
+      expect.objectContaining({ axis, posAlongPerp: 0, spanStart: mm, spanEnd: 40 }),
+    ]);
+  });
+
   it('keeps straight dividers while skipping only the tilted pair', () => {
     // 1×3 stack: boundaries 0|1 and 1|2. Tilt only 0|1.
     const override: DividerOverride = {

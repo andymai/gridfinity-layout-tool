@@ -270,6 +270,19 @@ describe('the chat bridge', () => {
     expect(openDesign).toHaveBeenLastCalledWith(askedAt);
   });
 
+  it('reads the baseplate with the part that the question was asked at', async () => {
+    const baseplateScreen = vi.fn(() => null);
+    renderHook(() =>
+      useChatBridge({ place: () => 'app/baseplate', openDesign: () => null, baseplateScreen })
+    );
+    const askedAt = { session: 0, key: 'piece:A2' };
+    held.chat = { earlier: [], exchanges: [{ askedAt, steps: [] }] };
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk') });
+    const calls = [{ id: 'toolu_plate', name: 'read_my_baseplate', input: {} }];
+    await (held.bridge as ChatBridge).prepareCalls(calls, live);
+    expect(baseplateScreen).toHaveBeenLastCalledWith(askedAt);
+  });
+
   it('counts a change that applies and goes back through an Undo outside its row', async () => {
     vi.mocked(trackEvent).mockClear();
     renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));

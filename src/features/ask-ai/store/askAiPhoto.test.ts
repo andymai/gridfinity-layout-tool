@@ -89,18 +89,18 @@ describe('useAskAiPhoto', () => {
   it('keeps the typed length with its photo, and drops it with the photo', async () => {
     vi.mocked(readyPhoto).mockResolvedValue(photo);
     await useAskAiPhoto.getState().attach(file);
-    useAskAiPhoto.getState().setLength('150');
+    useAskAiPhoto.getState().setLength({ text: '15', unit: 'cm' });
     const taken = useAskAiPhoto.getState().take();
-    expect(useAskAiPhoto.getState().length).toBe('');
+    expect(useAskAiPhoto.getState().length.text).toBe('');
     if (taken === null) throw new Error('nothing taken');
     useAskAiPhoto.getState().giveBack(taken);
-    expect(useAskAiPhoto.getState()).toMatchObject({ photo, length: '150' });
+    expect(useAskAiPhoto.getState()).toMatchObject({ photo, length: { text: '15', unit: 'cm' } });
     // Another photo shows other tools.
     await useAskAiPhoto.getState().attach(file);
-    expect(useAskAiPhoto.getState().length).toBe('');
-    useAskAiPhoto.getState().setLength('80');
+    expect(useAskAiPhoto.getState().length.text).toBe('');
+    useAskAiPhoto.getState().setLength({ text: '80', unit: 'mm' });
     useAskAiPhoto.getState().remove();
-    expect(useAskAiPhoto.getState().length).toBe('');
+    expect(useAskAiPhoto.getState().length.text).toBe('');
   });
 
   it('has a scale only when the caller gave the photo one', async () => {

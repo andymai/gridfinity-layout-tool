@@ -83,7 +83,8 @@ export function useChatBridge(
           gone: photoGone,
           loadLayoutCheck: tool?.loadLayoutCheck?.bind(tool),
           checkBaseplate: tool?.checkChange,
-          baseplateScreen: () => adapter?.baseplateScreen?.() ?? null,
+          baseplateScreen: () =>
+            adapter?.baseplateScreen?.(lastSent(chatSnapshot().exchanges)?.askedAt) ?? null,
           layoutScreen: () => adapter?.layoutScreen?.() ?? null,
           signal,
           seeLayout: adapter?.seeLayout?.bind(adapter),

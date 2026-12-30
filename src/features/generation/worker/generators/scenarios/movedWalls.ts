@@ -69,6 +69,36 @@ export const movedWalls = [
       expect(solidAt(result, params, 2, 3)).toBe(false);
     },
   }),
+  ...([-4, 4] as const).flatMap((through) =>
+    (['x', 'y'] as const).map((axis) =>
+      defineScenario('movedWalls', `a wall along ${axis} ends at one moved by ${through} mm`, {
+        params: {
+          compartments: {
+            cols: 2,
+            rows: 2,
+            cells: axis === 'x' ? [0, 1, 0, 2] : [0, 0, 1, 2],
+            thickness: 1.2,
+            dividerHeight: 12,
+            dividerOverrides: [moved(0, 1, through), moved(0, 2, through), moved(1, 2, 3)],
+          },
+        },
+        forExport: true,
+        assert: 'structural',
+        customAssert: (result, params) => {
+          const at = (along: number, across: number): boolean =>
+            axis === 'x'
+              ? solidAt(result, params, along, across)
+              : solidAt(result, params, across, along);
+          for (let along = -8.05; along < 20; along += 0.5) {
+            const inThrough = Math.abs(along - through) < 0.6;
+            expect(at(along, 3.05), `${along} on the wall`).toBe(inThrough || along > through);
+            expect(at(along, 1.55), `${along} beside the wall`).toBe(inThrough);
+            expect(at(along, 0.05), `${along} on the grid line`).toBe(inThrough);
+          }
+        },
+      })
+    )
+  ),
   defineScenario('movedWalls', 'an angled wall is as thick as set, square to the wall', {
     params: {
       compartments: {

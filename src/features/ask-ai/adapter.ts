@@ -80,7 +80,7 @@ export interface AskAiAdapter {
   /** What the tool shows that its read names, with no content, for the hint with each question. */
   onScreen?(): OnScreen | undefined;
   /** What the baseplate tool shows, for read_my_baseplate; absent in the other tools. */
-  baseplateScreen?(): BaseplateScreen | null;
+  baseplateScreen?(askedAt?: AskedPart): BaseplateScreen | null;
   /** What the layout editor shows, for read_my_layout; absent in the other tools. */
   layoutScreen?(): LayoutScreen | null;
   /** A picture of the whole layout grid at the reader's zoom, for see_layout; absent in the other tools. */

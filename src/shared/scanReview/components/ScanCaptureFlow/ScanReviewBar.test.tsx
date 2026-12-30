@@ -120,9 +120,9 @@ describe('ScanReviewBar', () => {
   describe('with a way to Ask AI', () => {
     const canvas = document.createElement('canvas');
     const askAi = () => screen.queryByRole('button', { name: 'Ask AI about this scan' });
-    const withAskAi = (shown: SceneShape[], disabled = false) => {
+    const withAskAi = (shown: SceneShape[], disabled = false, units: 'mm' | 'px' = 'mm') => {
       const onAsked = vi.fn();
-      const view = scene('mm');
+      const view = scene(units);
       render(
         <ScanReviewBar
           scene={view}
@@ -172,6 +172,16 @@ describe('ScanReviewBar', () => {
       useAskAiEntry.setState({ ask: vi.fn() });
       withAskAi([tool(10)], true);
       expect(askAi()).toBeDisabled();
+    });
+
+    it('waits for a scale, while the bar asks for the length that sets it', () => {
+      const ask = vi.fn();
+      useAskAiEntry.setState({ ask });
+      withAskAi([tool(10)], false, 'px');
+      expect(screen.getByLabelText('How long is your tool, in mm?')).toBeInTheDocument();
+      expect(askAi()).toBeDisabled();
+      fireEvent.click(askAi() as HTMLElement);
+      expect(ask).not.toHaveBeenCalled();
     });
   });
 

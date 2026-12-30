@@ -1,6 +1,6 @@
 import type { DesignRules, SettingShape } from '@/agent/changes/designChanges';
 import { valueAt } from '@/agent/changes/settingsPatch';
-import { isErr, isOk } from '@/core/result';
+import { err, isErr } from '@/core/result';
 import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { migrateFeatureColors } from '@/features/bin-designer/constants/paramMigrationColors';
@@ -10,11 +10,7 @@ import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { BinParams } from '@/features/bin-designer/types';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
 import { validateCompartmentGrid } from '@/features/bin-designer/utils/compartments';
-import {
-  compartmentSizeText,
-  planCompartmentSizes,
-} from '@/features/bin-designer/utils/compartmentSizePlan';
-import { deriveInteriorCard } from '@/features/bin-designer/types/interior';
+import { changeCompartments } from '@/features/bin-designer/utils/compartmentChange';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
 import { withImportedTypes } from '@/features/bin-designer/utils/importedSettings';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
@@ -23,14 +19,14 @@ import { suggestSettings } from '@/features/bin-designer/utils/settingPaths';
 import { kindProblem } from '@/features/bin-designer/utils/settingSchema';
 import { toStorable } from '@/features/bin-designer/utils/storableParams';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
-import {
-  validateBinParams,
-  validateParamsCompartments,
+import { binParamProblems } from '@/features/bin-designer/utils/validation';
+import type {
+  DesignProblems,
+  DesignerValidationError,
 } from '@/features/bin-designer/utils/validation';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { validateMask } from '@/shared/utils/cellMask';
-import { sameJson } from '@/shared/utils/stableJson';
 import {
   GRID_PITCH_MM_MAX,
   GRID_PITCH_MM_MIN,
@@ -54,48 +50,76 @@ function widestOverhang(overhang: BinParams['overhang']): number {
   return Math.max(MAX_OVERHANG, ...sides);
 }
 
-/**
- * The first list of texts that is not a list of texts within the length that
- * cloud sync takes. A path into a list that is not there makes an object.
- */
-function badTexts(params: BinParams): string | null {
+function badTexts(params: BinParams): string[] {
   const lists: readonly (readonly [string, unknown])[] = [
     ['compartments.compartmentTexts', params.compartments.compartmentTexts],
     ['label.rowTexts', params.label.rowTexts],
   ];
-  const bad = lists.find(
+  const bad = lists.filter(
     ([, texts]) =>
       texts !== undefined &&
       (!Array.isArray(texts) ||
         texts.some((text) => typeof text !== 'string' || text.length > TEXT_MAX_LENGTH))
   );
-  return bad?.[0] ?? null;
+  return bad.map(([path]) => path);
 }
 
-function checkDesign(params: BinParams, t: Translate): Problem {
+function* designProblems(params: BinParams, t: Translate): DesignProblems {
   const imported = validateImportedBinParams(params, t);
-  if (!imported.valid) return { path: null, reason: imported.errors.join(' ') };
-  const ranged = validateBinParams(params);
-  if (!isOk(ranged)) return { path: ranged.error.field ?? null, reason: ranged.error.message };
+  if (!imported.valid) {
+    yield err({ code: 'STRUCTURE', message: imported.errors.join(' ') });
+    return;
+  }
+  yield* binParamProblems(params);
   const grid = params.compartments;
-  const sizes = validateParamsCompartments(params);
-  if (isErr(sizes)) return { path: 'compartments', reason: sizes.error.message };
   if (validateCompartmentGrid(grid).length > 0) {
-    return {
-      path: 'compartments',
-      reason: 'Each compartment must be one connected group of cells.',
-    };
+    yield err({
+      code: 'COMPARTMENT_NOT_CONNECTED',
+      field: 'compartments',
+      message: 'Each compartment must be one connected group of cells.',
+      reads: [grid.cols, grid.rows, grid.cells],
+    });
   }
   if (params.cellMask && validateMask(params.cellMask) !== null) {
-    return { path: 'cellMask', reason: 'The custom shape must be one connected outline.' };
+    yield err({
+      code: 'MASK_NOT_CONNECTED',
+      field: 'cellMask',
+      message: 'The custom shape must be one connected outline.',
+    });
   }
-  const texts = badTexts(params);
-  return texts === null
-    ? null
-    : {
-        path: texts,
-        reason: `This is a list of texts, each of at most ${TEXT_MAX_LENGTH} characters.`,
-      };
+  for (const field of badTexts(params)) {
+    yield err({
+      code: 'TEXTS_INVALID',
+      field,
+      message: `This is a list of texts, each of at most ${TEXT_MAX_LENGTH} characters.`,
+    });
+  }
+}
+
+function isOldProblem(
+  error: DesignerValidationError,
+  after: BinParams,
+  before: BinParams,
+  t: Translate
+): boolean {
+  const { code, field } = error;
+  if (field === undefined) return false;
+  const readBy = (one: DesignerValidationError, params: BinParams): readonly unknown[] =>
+    one.reads ?? [valueAt(params, field)];
+  for (const { error: old } of designProblems(before, t)) {
+    if (old.field === field && old.code === code) {
+      return sameJson(readBy(old, before), readBy(error, after));
+    }
+  }
+  return false;
+}
+
+function checkDesign(params: BinParams, t: Translate, before?: BinParams): Problem {
+  for (const { error } of designProblems(params, t)) {
+    if (before && isOldProblem(error, params, before, t)) continue;
+    return { path: error.field ?? null, reason: error.message };
+  }
+  return null;
 }
 
 /** Whether the designer opens these settings from its storage, and from a link, which repairs them first. */
@@ -317,14 +341,8 @@ function shapeOf(path: string): SettingShape | null {
   return OBJECT_DEFS.has(parent) && !OPEN_MAPS.has(at) ? { kind: 'value' } : null;
 }
 
-const TEXTS_PATH = 'compartments.compartmentTexts';
-
 /** A new number of columns or rows builds a fresh grid, as the grid buttons do. */
-function withGrid(
-  params: BinParams,
-  patch: Partial<BinParams>,
-  named: readonly string[]
-): Partial<BinParams> {
+function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinParams> {
   const next = patch.compartments;
   const now = params.compartments;
   if (next === undefined || (next.cols === now.cols && next.rows === now.rows)) return patch;
@@ -333,26 +351,15 @@ function withGrid(
   if (!within(next.cols, 1, max, true) || !within(next.rows, 1, max, true)) {
     throw new RangeError('The compartment grid is out of range.');
   }
+  // One entry of a list by its index counts by the old ids, so it stays out, and
+  // the write's check refuses it with a later call.
+  const old = { cols: now.cols, rows: now.rows, cells: now.cells };
   const { compartments } = regridCompartments(
-    {
-      ...next,
-      cols: now.cols,
-      rows: now.rows,
-      cells: now.cells,
-      compartmentTexts: now.compartmentTexts,
-    },
+    { ...next, ...old, compartmentTexts: now.compartmentTexts },
     next.cols,
     next.rows
   );
-  // A whole caption list is for the new grid. One caption by index counts by the old ids, so it
-  // stays out, and the write's check refuses it with a later call.
-  if (!named.includes(TEXTS_PATH)) return { ...patch, compartments };
-  const { compartmentTexts: _carried, ...rest } = compartments;
-  const texts = next.compartmentTexts;
-  return {
-    ...patch,
-    compartments: texts === undefined ? rest : { ...rest, compartmentTexts: texts },
-  };
+  return { ...patch, compartments };
 }
 
 /** The paths that name the cutout fill. */
@@ -402,35 +409,6 @@ function withStyleSwitch(before: BinParams, after: BinParams): BinParams {
     : paramsWithStyle({ ...after, style: before.style }, after.style);
 }
 
-const interiorCardOf = (params: BinParams): string =>
-  deriveInteriorCard(params.style, params.compartments);
-
-const withSizes: NonNullable<DesignRules['compartments']> = (before, settings, sizes, texts) => {
-  const params = asParams(settings);
-  const plan = planCompartmentSizes(params, sizes, texts);
-  if (isErr(plan)) return { ok: false, path: plan.error.path, reason: plan.error.reason };
-  const next: BinParams = { ...params, compartments: plan.value };
-  const rows = (digits: 1 | 2) =>
-    [compartmentSizeText(asParams(before), digits), compartmentSizeText(next, digits)] as const;
-  const coarse = rows(1);
-  // A move under 0.1 mm must still count as a change.
-  const [from, to] = sameJson(coarse[0], coarse[1]) ? rows(2) : coarse;
-  return {
-    ok: true,
-    params: next as unknown as Settings,
-    changes: [
-      // A grid with merged compartments has no one list of sizes.
-      { path: 'compartments.columnSizes', from: from?.columns ?? '–', to: to?.columns ?? '–' },
-      { path: 'compartments.rowSizes', from: from?.rows ?? '–', to: to?.rows ?? '–' },
-      {
-        path: 'compartments.interiorCard',
-        from: interiorCardOf(asParams(before)),
-        to: interiorCardOf(next),
-      },
-    ],
-  };
-};
-
 /**
  * The bin designer's own rules for a design change: its migration, its
  * checks with the limits that cloud sync holds, and its write with the
@@ -450,16 +428,20 @@ export function designRules(options: {
     controls: (before, after) =>
       withStyleSwitch(asParams(before), asParams(after)) as unknown as Settings,
     check: (params, before) =>
-      checkDesign(asParams(params), options.t) ?? (before ? badChange(before, params) : null),
+      checkDesign(asParams(params), options.t, before && asParams(before)) ??
+      (before ? badChange(before, params) : null),
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
     shape: shapeOf,
     kindProblem,
     suggest: suggestSettings,
-    compartments: withSizes,
+    compartments: (before, params, request) => {
+      const made = changeCompartments(asParams(before), asParams(params), request);
+      return isErr(made) ? { ok: false, ...made.error } : { ok: true, ...made.value };
+    },
     write: (params, patch, named = []) => {
       const base = asParams(params);
-      const merged = paramsAfterSet(base, withGrid(base, patch, named));
+      const merged = paramsAfterSet(base, withGrid(base, patch));
       const set = withStyleSwitch(base, merged);
       const fill = namedFill(base, set, patch, named);
       const written =

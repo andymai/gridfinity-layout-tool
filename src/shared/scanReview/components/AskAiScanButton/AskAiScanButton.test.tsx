@@ -42,6 +42,14 @@ describe('AskAiScanButton', () => {
     expect(onAsked).toHaveBeenCalledTimes(1);
   });
 
+  it('says why it waits', () => {
+    render(
+      <AskAiScanButton scan={() => reviewed} onAsked={vi.fn()} disabled waitsFor="Set the scale." />
+    );
+    expect(button()).toHaveAccessibleDescription('Set the scale.');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Set the scale.');
+  });
+
   it('keeps the scan open when it has nothing to take', () => {
     const onAsked = vi.fn();
     render(<AskAiScanButton scan={() => null} onAsked={onAsked} />);

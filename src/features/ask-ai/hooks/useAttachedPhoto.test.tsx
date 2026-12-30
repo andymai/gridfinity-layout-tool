@@ -6,6 +6,7 @@ import { useAskAiPhoto } from '../store/askAiPhoto';
 import { useAskAiStore } from '../store/askAiStore';
 import { readyPhoto } from '../utils/askAiPhoto';
 import { keepScanTrace } from '../utils/photoTrace';
+import { NO_PHOTO_LENGTH } from '../utils/photoLength';
 import { useAttachedPhoto } from './useAttachedPhoto';
 
 vi.mock(import('../utils/askAiPhoto'), async (original) => ({
@@ -90,7 +91,7 @@ describe('useAttachedPhoto', () => {
     expect(result.current).toEqual({
       photo: picked,
       preparing: false,
-      length: '',
+      length: NO_PHOTO_LENGTH,
       scaled: false,
       problem: null,
     });

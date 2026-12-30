@@ -620,7 +620,7 @@ export function fitRoom(
   const smaller = smallest.width < current.width || smallest.depth < current.depth;
   if (!within || !smaller) return undefined;
   const shrunk = rules.design.write(after, { ...smallest });
-  if (rules.design.check(shrunk) !== null) return undefined;
+  if (rules.design.check(shrunk, after) !== null) return undefined;
   if (rules.offFloor(shrunk).ids.length > 0) return undefined;
   const everyPocket = new Map(cutoutsOf(after).map((c) => [c.id, '']));
   if (addedIssue(rules.issues(after), rules.issues(shrunk), everyPocket)) return undefined;

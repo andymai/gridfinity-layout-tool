@@ -32,16 +32,16 @@ The settings panel is on the left, and the 3D preview of the plate is on the rig
 
 ## Step 2: Check the size
 
-You don't have to type the size again. The baseplate generator works on your active layout, and <Ui k="baseplate.syncWithLayout" /> in the <Ui k="baseplate.sectionDimensions" /> group is on by default. The plate then has the same size as the drawer grid in the layout editor.
+You don't have to type the size again. The baseplate generator works on your active layout, and <Ui k="baseplate.syncWithLayout" /> in the <Ui k="baseplate.sectionDimensions" /> group is on by default. The plate then has the same grid as the layout editor. If you typed the measured size of your drawer there, the plate also fills the gap between the grid and the walls.
 
 While sync is on, you can't change the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers. Change the drawer in the layout editor, and the plate changes with it.
 
-Look at the size line under the steppers. It shows the plate size. The plate must be smaller than the inside of your drawer.
+Look at the size line under the steppers. It shows the plate size. The plate must not be larger than the inside of your drawer.
 
 <Screenshot id="getting-started-first-baseplate-dimensions" alt="The dimensions group of the baseplate generator, with sync with layout on and the plate size in millimeters." spec="Baseplate generator, desktop 1440 px, active layout with a 9 x 7 grid, defaults otherwise. Crop to the dimensions group at the top of the panel." />
 
 ::: tip
-Want the plate to fill the drawer to the edges? Click the size line, then type the inside size of your drawer. The baseplate generator picks the largest grid that fits and fills the gap at the sides with <Ui k="baseplate.padding" />. This turns off <Ui k="baseplate.syncWithLayout" />.
+Want the plate to fill the drawer to the edges? Type the inside size of your drawer in the layout editor. See [Fit the grid to a measured drawer](../layouts/drawer-setup#fit-the-grid-to-a-measured-drawer). When the grid fits, the plate fills the gap at the sides with <Ui k="baseplate.padding" />.
 :::
 
 ## Step 3: Add magnet holes

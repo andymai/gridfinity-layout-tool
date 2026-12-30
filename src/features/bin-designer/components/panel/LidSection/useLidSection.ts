@@ -671,6 +671,8 @@ export function useLidSection() {
       fill: lid.fill === true,
       relieveInteriorDisabledReason: relieveInteriorLock(params, t),
       isHinge,
+      hasRetentionMagnets:
+        lid.attachment === 'magnetic' || (isHinge && resolveLidHinge(lid).catchMode === 'magnets'),
       showMateClearance: lidTakesMateClearance(lid),
       mateClearanceMm,
       mateClearanceSyncKey: mateClearanceResyncs,
