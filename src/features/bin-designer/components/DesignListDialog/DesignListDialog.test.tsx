@@ -751,6 +751,44 @@ describe('DesignListDialog', () => {
     setSettingsSyncTargets(null);
   });
 
+  describe('Reset this bin', () => {
+    const openMenuOf = async (name: string): Promise<void> => {
+      render(<DesignListDialog open={true} onClose={onClose} />);
+      await screen.findByText('Screw Bin');
+      fireEvent.click(screen.getByRole('button', { name: `More actions for ${name}` }));
+      await screen.findByRole('menuitem', { name: 'Rename' });
+    };
+    const resetItem = () => screen.queryByRole('menuitem', { name: 'Reset this bin' });
+
+    it('resets the open bin and closes the list', async () => {
+      useDesignerStore.getState().setParam('width', 7);
+      await openMenuOf('Tool Holder');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Reset this bin' }));
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(useDesignerStore.getState()).toMatchObject({
+        params: { width: DEFAULT_BIN_PARAMS.width },
+        currentDesignId: 'design-1',
+        designName: 'Tool Holder',
+      });
+    });
+
+    it('is not offered for a design that is not open', async () => {
+      await openMenuOf('Screw Bin');
+      expect(resetItem()).toBeNull();
+    });
+
+    it.each([
+      ['a variant, which takes its settings from its parent', { variantOf: designId('design-2') }],
+      ['a tool rack, which has no bin settings', { kind: 'toolRack' as const }],
+    ])('is not offered for %s', async (_what, extra) => {
+      vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(
+        ok([{ ...mockDesigns[0], ...extra }, mockDesigns[1]])
+      );
+      await openMenuOf('Tool Holder');
+      expect(resetItem()).toBeNull();
+    });
+  });
+
   it('closes only the tag dialog on the first Escape', async () => {
     render(<DesignListDialog open={true} onClose={onClose} />);
     await screen.findByText('Screw Bin');

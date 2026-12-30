@@ -3,6 +3,7 @@ import { useTranslation } from '@/i18n';
 import { useAnchoredMenu } from '@/shared/hooks/useAnchoredMenu';
 import { Button, IconButton } from '@/design-system';
 import { useTwoClickDelete } from '@/shared/components';
+import { useDesignPreviewActive } from '../../store/designPreview';
 import type { SavedDesign } from '../../types';
 import { CopySettingsIcon } from '../CopySettingsMenu';
 
@@ -20,6 +21,8 @@ interface DesignActionsProps {
   onCreateVariant?: () => void;
   /** Absent for a design with no bin settings. */
   onCopySettings?: () => void;
+  /** Only for the open bin, and not for a variant. */
+  onReset?: () => void;
   onDelete: () => void;
 }
 
@@ -38,9 +41,11 @@ export function DesignActions({
   onDuplicate,
   onCreateVariant,
   onCopySettings,
+  onReset,
   onDelete,
 }: DesignActionsProps) {
   const t = useTranslation();
+  const previewActive = useDesignPreviewActive();
   const {
     isOpen: isMenuOpen,
     menuStyle,
@@ -295,6 +300,34 @@ export function DesignActions({
               >
                 <CopySettingsIcon className="text-content-secondary" />
                 {t('binDesigner.settingsSync.action')}
+              </Button>
+            )}
+
+            {onReset && (
+              <Button
+                variant="ghost"
+                fullWidth
+                role="menuitem"
+                disabled={previewActive}
+                title={previewActive ? t('binDesigner.preview.applyOrDiscardFirst') : undefined}
+                onClick={handleAction(onReset)}
+                className="w-full px-3 py-2.5 justify-start text-left text-sm text-content hover:bg-surface flex items-center gap-2"
+              >
+                <svg
+                  className="w-4 h-4 shrink-0 text-content-secondary"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+                {t('binDesigner.resetBin')}
               </Button>
             )}
 

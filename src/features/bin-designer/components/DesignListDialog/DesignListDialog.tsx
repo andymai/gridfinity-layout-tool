@@ -49,6 +49,7 @@ import { ItemListShell } from '@/shared/components';
 import { DesignImportView } from '../DesignImportView';
 import { ImportBinDialog, useImportBinDesign } from '../ImportBinDialog';
 import type { SavedDesign, BinParams } from '../../types';
+import { useNewDesign } from '../../hooks/useNewDesign';
 import { useThumbnailRegeneration } from '../../hooks/useThumbnailRegeneration';
 import { useTranslation } from '@/i18n';
 import { AlertTriangleIcon, Button, Dialog, EmptyState } from '@/design-system';
@@ -56,6 +57,7 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog/ConfirmDialog';
 import type { ViewMode } from '@/shared/components/ViewModeToggle';
 import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { isBinDesign } from '@/features/bin-designer/utils/designKind';
+import { resetOpenBin } from '@/features/bin-designer/utils/resetOpenBin';
 import { storeOpenDesign } from '@/features/bin-designer/utils/storeOpenDesign';
 import { navigateToPlaceInLayout } from '@/features/bin-designer/hooks/usePlaceBinInLayout';
 
@@ -111,10 +113,9 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
 
   const loadDesign = useDesignerStore((s) => s.loadDesign);
   const openRef = useLatestRef(open);
-  const newDesign = useDesignerStore((s) => s.newDesign);
   const currentDesignId = useDesignerStore((s) => s.currentDesignId);
   const binOpen = useDesignerStore((s) => s.itemKind === 'bin');
-  const { navigateToDesign, syncUrlToDesign, designIdFromUrl } = useDesignerRouting();
+  const { navigateToDesign, designIdFromUrl } = useDesignerRouting();
   const addToast = useToastStore((s) => s.addToast);
 
   const handleImportedBinSaved = useCallback(
@@ -287,23 +288,12 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   // unsaved-changes gate for a bin and a workshop, so the kind rides state.
   const [pendingNewKind, setPendingNewKind] = useState<ItemKind>('bin');
 
+  const startNewDesign = useNewDesign();
   const createNewDesign = useCallback(
     async (kind: ItemKind) => {
-      const openDesignId = useDesignerStore.getState().currentDesignId;
-      // Replacing the editor drops the open design's only in-memory copy.
-      const saved = await settleDesignSaves();
-      // Dismissed or moved on while the saves landed: no longer asked for.
-      if (!openRef.current || useDesignerStore.getState().currentDesignId !== openDesignId) return;
-      if (!saved) {
-        addToast({ message: t('header.saveFailed'), type: 'error', duration: 4000 });
-        return;
-      }
-      newDesign(kind === 'bin' ? undefined : kind);
-      syncUrlToDesign(null);
-      addToast({ message: t('binDesigner.newDesignCreated'), type: 'success', duration: 2000 });
-      onClose();
+      if (await startNewDesign(kind, () => openRef.current)) onClose();
     },
-    [newDesign, syncUrlToDesign, addToast, onClose, t, openRef]
+    [startNewDesign, onClose, openRef]
   );
 
   const handleNewDesign = useCallback(
@@ -567,6 +557,10 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       .getState()
       .openSettingsSync([], { sourceId: design.id, ticked: null }, 'library_menu');
   };
+  const handleReset = (): void => {
+    onClose();
+    resetOpenBin(t);
+  };
 
   const getGridColumns = useCallback(() => {
     if (effectiveViewMode === 'list' || !gridRef.current) return 1;
@@ -694,6 +688,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     onDuplicate: (design: SavedDesign) => void handleDuplicate(design),
     onCreateVariant: (design: SavedDesign) => void handleCreateVariant(design),
     onCopySettings: handleCopySettingsOf,
+    onReset: handleReset,
     onDelete: (design: SavedDesign) => void handleDelete(design),
     onFocus: setFocusedIndex,
     onToggleSelect: selection.toggle,
