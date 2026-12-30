@@ -103,6 +103,10 @@ Our server sends its warning and error logs to [PostHog Logs](https://posthog.co
 
 When someone supports the project on [Ko-fi](https://ko-fi.com), our server sends PostHog the amount, the currency and whether it was a subscription payment. It sends no name, email address or message with it. The analytics setting doesn't affect this, because the payment notice comes from Ko-fi, not from your browser.
 
+### Support Email (Optional)
+
+When you write to support@gridfinitylayouttool.com, Cloudflare forwards your email to PostHog, where we read and answer it. PostHog stores your email address, your name, your message and its attachments. The analytics setting doesn't affect this, because you send the email yourself. When you ask Link about a payment for credits, Link can send your question to the same address.
+
 ### Layout Data
 
 **Local storage:** Your layouts are stored locally in your browser. This data never leaves your device unless you explicitly share a layout or sign in for sync.
@@ -216,11 +220,12 @@ Signed-in users can report a published design, whether or not they have publishe
 
 | Service    | Purpose                                                                 | Privacy Policy                                                                                                                                                         |
 | ---------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PostHog    | Analytics, server error logs & product emails                           | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
+| PostHog    | Analytics, server error logs, product emails & support email            | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
 | Anthropic  | Ask AI answers and Write it for me drafts                               | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
 | Stripe     | Payments for Ask AI credits (only if you buy them)                      | [stripe.com/privacy](https://stripe.com/privacy)                                                                                                                       |
 | Modal      | Tracing tool photos (only if you allow it or an AI assistant sends one) | [modal.com/legal/privacy-policy](https://modal.com/legal/privacy-policy)                                                                                               |
 | Vercel     | Hosting & storage                                                       | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
+| Cloudflare | Forwarding of support email                                             | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/)                                                                                              |
 | Liveblocks | Real-time collaboration                                                 | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
 | Google     | Sign-in for sync and publishing (only if you sign in)                   | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
 | GitHub     | Sign-in for sync and publishing (only if you sign in)                   | [docs.github.com/site-policy/privacy-policies/github-general-privacy-statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) |
@@ -252,6 +257,7 @@ You can:
 - **Ask AI credits:** We keep the balance until you delete your account. We keep the record of each payment, so that it counts only once. After you delete your account, the record no longer names it
 - **Tool photos:** We keep no copy. Outlines sent between devices are deleted 10 minutes after the scan opens, or 30 minutes for an AI assistant's scan
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
+- **Support emails:** Kept in PostHog until we delete them. You can ask us to delete yours
 - **Account session cookies:** 30 days from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted
 - **Synced layouts and designs:** Retained until you delete them, or until you delete your account
