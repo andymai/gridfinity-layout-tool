@@ -1,11 +1,24 @@
 import { createLogger } from '@/core/logger';
-import { clearPersonalEntries, clearStoredLayouts, runDataClear } from '@/core/storage';
+import {
+  clearLayoutDatabases,
+  clearPersonalEntries,
+  clearStoredLayouts,
+  runDataClear,
+} from '@/core/storage';
 import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
 import { queueLibraryWrite } from '@/core/store';
 import { clearLastSignedInUserId } from './lastSignedInUser';
 import { endNotedSession, stopSendingLastChanges } from './session/pendingSignOut';
 import { clearAll as clearOutbox } from './outbox';
-import { isWipePending, noteWipe, settleWipes, withdrawWipe } from '@/core/storage/pendingWipe';
+import {
+  isOnlyDatabaseLeftToWipe,
+  isWipePending,
+  leaveDatabaseToWipe,
+  noteWipe,
+  settleDatabaseWipes,
+  settleWipes,
+  withdrawWipe,
+} from '@/core/storage/pendingWipe';
 import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from '@/core/sync/adapters/types';
 
@@ -36,8 +49,11 @@ export async function finishPendingWipe(
 ): Promise<void> {
   if (!isWipePending()) return;
   try {
-    if (!(await removeEverything(adapters, isWipePending))) return;
-    if (isWipePending()) throw new Error('some files are left');
+    const wasOnlyDatabase = isOnlyDatabaseLeftToWipe();
+    if (!(await removeEverything(adapters, isWipePending, isOnlyDatabaseLeftToWipe))) return;
+    // A whole wipe that another tab asked for meanwhile is for the next start.
+    const isSameLeft = isOnlyDatabaseLeftToWipe() === wasOnlyDatabase;
+    if (isWipePending() && isSameLeft) throw new Error('some files are left');
     restartApp();
   } catch (error: unknown) {
     // The tab that cleared starts this one again.
@@ -59,8 +75,9 @@ export async function finishPendingWipe(
  * clear failed, and that the layout then still needs the save.
  *
  * Resolves with false, and removes nothing, when `isWanted` says no at its turn.
- * A wipe that ends early, with its page or because another clear runs, is
- * finished by the next start. So is one that rejects with a
+ * Without a database it resolves with true, and the first start that has one
+ * empties it. A wipe that ends early, with its page or because another clear
+ * runs, is finished by the next start. So is one that rejects with a
  * `WipeUnfinishedError`: what is open here can have lost its stored copy, so the
  * caller must start this tab again.
  */
@@ -83,21 +100,32 @@ export async function runWipe(
   }
 }
 
-function removeEverything(adapters: SyncAdapters, isWanted: () => boolean): Promise<boolean> {
+function removeEverything(
+  adapters: SyncAdapters,
+  isWanted: () => boolean,
+  isRestDone = (): boolean => false
+): Promise<boolean> {
   return queueLibraryWrite(() =>
     runDataClear(
       async () => {
         await stopSendingLastChanges();
         if (isDatabaseMissing()) {
           await wipeLocal(adapters);
-          settleWipes();
+          leaveDatabaseToWipe();
+          // When the storage refuses that note, the next sign-in still has to ask.
+          if (isOnlyDatabaseLeftToWipe()) clearLastSignedInUserId();
           return;
         }
         // Before the rest: edits that stay queued would reach the next account.
         await clearOutbox();
+        if (isRestDone()) {
+          await emptyDatabase(adapters);
+          await removeFiles(adapters, settleDatabaseWipes);
+          return;
+        }
         await wipeLocal(adapters);
         clearLastSignedInUserId();
-        await removeFiles(adapters);
+        await removeFiles(adapters, settleWipes);
       },
       { isWanted }
     )
@@ -110,13 +138,13 @@ function removeEverything(adapters: SyncAdapters, isWanted: () => boolean): Prom
  * next start, because this page no longer has a layout to go on with. The wipe
  * stays noted for it.
  */
-async function removeFiles(adapters: SyncAdapters): Promise<void> {
+async function removeFiles(adapters: SyncAdapters, settle: () => void): Promise<void> {
   try {
     // Items of several kinds can share a file.
     for (const adapter of Object.values(adapters) as SyncAdapter[]) {
       await adapter.removeUnusedFiles?.();
     }
-    settleWipes();
+    settle();
   } catch (error: unknown) {
     log.warn('A wipe left files', { error: String(error) });
   }
@@ -137,6 +165,14 @@ async function listItems(adapter: SyncAdapter): Promise<readonly SyncableItem[]>
     if (isDatabaseMissing()) return [];
     throw error;
   }
+}
+
+/** Finishes a wipe that ran without the database, and keeps what localStorage holds since. */
+async function emptyDatabase(adapters: SyncAdapters): Promise<void> {
+  for (const [kind, adapter] of Object.entries(adapters) as [SyncKind, SyncAdapter][]) {
+    if (!STORED_WITH_LAYOUTS.has(kind) && kind !== 'settings') await removeItems(adapter);
+  }
+  await clearLayoutDatabases();
 }
 
 async function wipeLocal(adapters: SyncAdapters): Promise<void> {

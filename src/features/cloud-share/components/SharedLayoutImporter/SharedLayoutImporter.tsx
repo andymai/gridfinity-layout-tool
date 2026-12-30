@@ -26,16 +26,25 @@ import { namesLeftOut, sayDesignsLeftOut } from '@/shared/utils/designsLeftOut';
 import { mayLeavePreview, previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
-import { isShareClosed, linkAtStart, readLink } from '@/features/cloud-share/utils/linkAtStart';
+import {
+  isEntryRead,
+  isLinkClosed,
+  linkAtStart,
+  previewHash,
+  readLink,
+  readRequestedLink,
+  rememberPreviewHash,
+} from '@/features/cloud-share/utils/linkAtStart';
 import type { LinkInURL } from '@/features/cloud-share/utils/linkAtStart';
 
-const initialLink = linkAtStart();
-const { cloudShareId: initialCloudShareId } = initialLink;
-let hasProcessedUrlShare = false;
+let processedLink: LinkInURL | null = null;
 let latestLink: LinkInURL | null = null;
 let openedLink: LinkInURL | null = null;
 let linkQuestion: ((leave: boolean) => void) | null = null;
-let hasAnsweredCloudShare = false;
+let answeredLink: LinkInURL | null = null;
+
+const cameFromAnotherPage = ({ oldURL }: HashChangeEvent): boolean =>
+  /^\w+:\/\/[^/]+\/(?!l\/|[?#]|$)/.test(oldURL);
 
 function leaveLink(): void {
   latestLink = null;
@@ -77,6 +86,8 @@ function nameOwnLayoutInURL(): void {
  */
 export function SharedLayoutImporter() {
   const t = useTranslation();
+  const [initialLink] = useState(linkAtStart);
+  const { cloudShareId: initialCloudShareId } = initialLink;
   // Loading state is only set to true when we confirm we need to cloud fetch
   // (not when there's just a URL ID - it might be a local layout)
   const [isLoading, setIsLoading] = useState(false);
@@ -236,7 +247,8 @@ export function SharedLayoutImporter() {
         return () => {
           if (!isLatest()) return;
           openedLink = link;
-          hasAnsweredCloudShare = true;
+          answeredLink = linkAtStart();
+          if (link.hash !== null) rememberPreviewHash(layout, link.hash);
           setIsLoading(false);
           loadLayoutPreview(
             layout,
@@ -294,15 +306,24 @@ export function SharedLayoutImporter() {
   );
 
   useEffect(() => {
-    if (initialCloudShareId || hasProcessedUrlShare) return;
-    hasProcessedUrlShare = true;
-    openLink(initialLink);
-  }, [openLink]);
+    if (initialCloudShareId || processedLink === initialLink) return;
+    processedLink = initialLink;
+    const { hash } = initialLink;
+    const { sharedPreview } = useSharedPreviewStore.getState();
+    if (hash !== null && (isLinkClosed(hash) || previewHash(sharedPreview?.layout) === hash)) {
+      dropLinkFromURL();
+    } else {
+      openLink(initialLink);
+    }
+  }, [initialCloudShareId, initialLink, openLink]);
 
   useEffect(() => {
-    const openPastedLink = (): void => {
+    const openPastedLink = (event: HashChangeEvent): void => {
+      if (cameFromAnotherPage(event)) return;
       leaveLink();
-      openLink(readLink());
+      const link = isEntryRead() ? readLink() : readRequestedLink();
+      if (link.hash !== null && isLinkClosed(link.hash)) dropLinkFromURL();
+      else openLink(link);
     };
     window.addEventListener('hashchange', openPastedLink);
     return () => window.removeEventListener('hashchange', openPastedLink);
@@ -342,21 +363,22 @@ export function SharedLayoutImporter() {
       (entry) => entry.id === initialCloudShareId || entry.cloudShare?.id === initialCloudShareId
     );
     if (isLocalLayout) {
-      hasAnsweredCloudShare = true;
+      answeredLink = initialLink;
       return;
     }
 
     // Check if we already loaded this share (prevents re-fetching on effect re-runs)
     if (sharedLayoutCloudShareId === initialCloudShareId) {
+      answeredLink = initialLink;
       return;
     }
 
-    if (hasAnsweredCloudShare && getCloudShareIdFromURL() !== initialCloudShareId) {
+    if (answeredLink === initialLink && getCloudShareIdFromURL() !== initialCloudShareId) {
       return;
     }
 
-    if (isShareClosed(initialCloudShareId)) {
-      hasAnsweredCloudShare = true;
+    if (isLinkClosed(initialCloudShareId)) {
+      answeredLink = initialLink;
       nameOwnLayoutInURL();
       return;
     }
@@ -451,7 +473,7 @@ export function SharedLayoutImporter() {
       nameShareInURL();
       await openAfterSave(() => {
         if (!isWanted()) return;
-        hasAnsweredCloudShare = true;
+        answeredLink = initialLink;
         // A layout switch ahead in the queue can change the address.
         nameShareInURL();
         // Auto-track this share in "Shared with me" (unless it's the owner's own)
@@ -474,10 +496,12 @@ export function SharedLayoutImporter() {
     };
 
     void loadCloudShare().then(() => {
-      if (isMounted()) hasAnsweredCloudShare = true;
+      if (isMounted()) answeredLink = initialLink;
     });
     // No cleanup needed - isMountedRef is managed by the separate mount/unmount effect
   }, [
+    initialLink,
+    initialCloudShareId,
     loadLayoutPreview,
     openAfterSave,
     addToast,

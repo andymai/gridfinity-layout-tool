@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@latest/schema.json",
-  "ignoreDependencies": ["axe-core", "events", "@posthog/cli"],
+  "ignoreDependencies": ["axe-core", "events", "hog"],
   "ignoreBinaries": ["ffmpeg", "cwebp"],
   "exclude": ["exports", "types", "duplicates"],
   "workspaces": {

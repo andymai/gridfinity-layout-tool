@@ -1,24 +1,18 @@
+import type { GateCheck } from './gate.core.ts';
 import { gh, note, repo } from './github.ts';
-import type { ShownCheck } from './riskGate.core.ts';
 
 export interface OwnCheck {
   readonly id: number;
   readonly status: string;
   readonly conclusion: string | null;
   readonly title: string | null;
-  readonly externalId?: string;
 }
 
-export const isShown = (
-  latest: OwnCheck | undefined,
-  check: ShownCheck,
-  externalId?: string
-): boolean =>
+const isShown = (latest: OwnCheck | undefined, check: GateCheck): boolean =>
   latest !== undefined &&
   latest.status === (check.conclusion === null ? 'in_progress' : 'completed') &&
   latest.conclusion === check.conclusion &&
-  latest.title === check.title &&
-  latest.externalId === externalId;
+  latest.title === check.title;
 
 /**
  * Updates the check in place. A second run with the same name would leave the
@@ -28,15 +22,13 @@ export function upsertCheck(
   name: string,
   sha: string,
   latest: OwnCheck | undefined,
-  check: ShownCheck,
-  externalId?: string
+  check: GateCheck
 ): void {
-  if (isShown(latest, check, externalId)) return;
+  if (isShown(latest, check)) return;
   const status = check.conclusion === null ? 'in_progress' : 'completed';
   const fields = [
     ...['-f', `status=${status}`],
     ...(check.conclusion === null ? [] : ['-f', `conclusion=${check.conclusion}`]),
-    ...(externalId === undefined ? [] : ['-f', `external_id=${externalId}`]),
     ...['-f', `output[title]=${check.title}`],
     ...['-f', `output[summary]=${check.summary}`],
   ];

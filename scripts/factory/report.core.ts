@@ -58,7 +58,6 @@ export interface ReportData {
   readonly from: Date;
   readonly to: Date;
   readonly workerRuns: number;
-  readonly reviewRuns: number;
   readonly opened: number;
   readonly merged: readonly MergedPr[];
   readonly closedUnmerged: number;
@@ -126,7 +125,6 @@ export function renderReport(d: ReportData): { title: string; body: string } {
     '',
     ...table([
       ['Worker runs', d.workerRuns],
-      ['Risk reviews', d.reviewRuns],
       ['Agent PRs opened', d.opened],
       ['Agent PRs merged', d.merged.length],
       ['Merged with no fix round', `${firstPass} of ${d.merged.length}`],

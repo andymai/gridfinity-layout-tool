@@ -16,7 +16,6 @@ import {
 export const TIMER_WORKFLOW = 'factory-timer.yml';
 export const DISPATCH_WORKFLOW = 'factory-dispatch.yml';
 export const GATE_WORKFLOW = 'factory-gate.yml';
-export const RISK_WORKFLOW = 'factory-risk.yml';
 
 /** A job on a GitHub-hosted runner stops after 6 hours, and factory-timer.yml refuses longer. */
 export const MAX_WAIT_MS = 5 * 60 * 60_000;

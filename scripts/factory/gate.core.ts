@@ -298,8 +298,8 @@ export function gateStatus(check: GateCheck): GateStatus {
   };
 }
 
-export function groupByHead<P extends PullSummary>(pulls: readonly P[]): Map<string, P[]> {
-  const groups = new Map<string, P[]>();
+export function groupByHead(pulls: readonly PullSummary[]): Map<string, PullSummary[]> {
+  const groups = new Map<string, PullSummary[]>();
   for (const pr of pulls) groups.set(pr.headSha, [...(groups.get(pr.headSha) ?? []), pr]);
   return groups;
 }
