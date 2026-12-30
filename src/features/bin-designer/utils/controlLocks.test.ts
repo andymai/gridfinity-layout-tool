@@ -179,6 +179,22 @@ describe('controlLocks', () => {
     expect(dormant['overhang.feet']).toBeUndefined();
   });
 
+  it('locks Open side until an outer wall is picked, while wall cutouts are on', () => {
+    const { walls } = DEFAULT_BIN_PARAMS;
+    const off = { ...walls.left, enabled: false };
+    const none = { ...walls, enabled: true, left: off, right: off, front: off, back: off };
+    const reason = 'binDesigner.wallCutouts.openSideNeedsWall';
+    expect(locked(bin({ walls: none }))['walls.openSide']).toBe(reason);
+    const dividers = { ...none, interior: { ...off, enabled: true } };
+    expect(locked(bin({ walls: dividers }))['walls.openSide']).toBe(reason);
+    const front = { ...none, front: { ...off, enabled: true } };
+    expect(locked(bin({ walls: front }))['walls.openSide']).toBeUndefined();
+    expect(locked(bin({ walls: { ...none, enabled: false } }))['walls.openSide']).toBeUndefined();
+    const solid = bin({ walls: none, style: 'solid', base: base({ solid: true }) });
+    expect(locked(solid)['walls.enabled']).toBeDefined();
+    expect(locked(solid)['walls.openSide']).toBeUndefined();
+  });
+
   it('locks the lid cutout editor where the lid has no face to cut', () => {
     const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
     expect(locked(bin({ lid }))['lid.cutouts']).toBeUndefined();

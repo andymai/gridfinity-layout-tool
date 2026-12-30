@@ -124,6 +124,7 @@ const mockSetHoveredPieceLabel = vi.fn();
 const mockSetSelectedPieceLabel = vi.fn();
 
 vi.mock('../../store/baseplatePageStore', () => ({
+  isPreviewShowing: () => false,
   useBaseplatePageStore: (selector: (state: Record<string, unknown>) => unknown) => {
     const state = {
       tiling: mockTiling,

@@ -322,12 +322,13 @@ function SizeControls({
 }
 
 interface OpenSideButtonProps {
-  open: boolean;
-  onClick: () => void;
+  open?: boolean;
+  onClick?: () => void;
   sideLabelId?: string;
+  reasonId?: string;
 }
 
-function OpenSideButton({ open, onClick, sideLabelId }: OpenSideButtonProps) {
+function OpenSideButton({ open = false, onClick, sideLabelId, reasonId }: OpenSideButtonProps) {
   const t = useTranslation();
   const id = useId();
   return (
@@ -336,6 +337,8 @@ function OpenSideButton({ open, onClick, sideLabelId }: OpenSideButtonProps) {
       type="button"
       variant="secondary"
       onClick={onClick}
+      disabled={reasonId !== undefined}
+      aria-describedby={reasonId}
       aria-pressed={open}
       aria-labelledby={sideLabelId ? `${id} ${sideLabelId}` : undefined}
       className={`rounded-md border border-stroke-subtle px-2 py-1 text-xs font-medium transition-colors ${
@@ -346,6 +349,18 @@ function OpenSideButton({ open, onClick, sideLabelId }: OpenSideButtonProps) {
     >
       {t('binDesigner.wallCutouts.openSide')}
     </Button>
+  );
+}
+
+function LockedOpenSide({ reason }: { reason: string }) {
+  const reasonId = useId();
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <OpenSideButton reasonId={reasonId} />
+      <p id={reasonId} className="text-label text-content-tertiary">
+        {reason}
+      </p>
+    </div>
   );
 }
 
@@ -410,6 +425,7 @@ export function WallCutoutsSection() {
     walls,
     activeSides,
     openSides,
+    openSideReason,
     linked,
     blocksLid,
     showDensityHint,
@@ -459,6 +475,8 @@ export function WallCutoutsSection() {
             onToggle={(side) => handlers.toggleSide(side)}
             ariaLabel={t('binDesigner.wallCutouts')}
           />
+
+          {openSideReason !== undefined && <LockedOpenSide reason={openSideReason} />}
 
           {/* Controls — shown when at least one side is active */}
           {activeSides.length > 0 && (

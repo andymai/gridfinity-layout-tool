@@ -3071,6 +3071,7 @@ const en: Record<string, string> = {
     'The lid rests shut under its own weight. Fine for keeping dust out, and the right answer if you reach into this bin constantly.',
   'binDesigner.lid.hinge.catch.detentHint':
     'A short snap rail on the wall opposite the hinge. Clicks shut, opens with a thumb, needs no hardware.',
+  'binDesigner.lid.hinge.magnetSize': '{magnet}. Change it in {fold}.',
   'binDesigner.lid.hinge.catch.magnetsHint':
     'Press-fit magnets in bosses on the free edge and the bin’s lip. The strongest hold, and the only catch that survives a cutout opposite the hinge, at the cost of two magnets.',
   'binDesigner.lid.hinge.pinOne': 'Needs one {diameter} mm filament offcut, cut to {length} mm',
@@ -4960,6 +4961,7 @@ const en: Record<string, string> = {
   'binDesigner.wallCutouts.linked': 'Linked',
   'binDesigner.wallCutouts.independent': 'Independent',
   'binDesigner.wallCutouts.openSide': 'Open side',
+  'binDesigner.wallCutouts.openSideNeedsWall': 'Pick a wall first',
   'binDesigner.wallCutouts.summary': '{sides}: {span} × {height}',
   'binDesigner.wallCutouts.shape.uShape': 'U-shape',
   'binDesigner.wallCutouts.shape.scoop': 'Scoop',
@@ -5955,6 +5957,9 @@ const en: Record<string, string> = {
   'baseplate.exportBridge.action': 'Place bins in this drawer',
   'baseplate.connectors.label': 'Connectors',
   'baseplate.connectors.none': 'None',
+  'baseplate.connectors.onePiece':
+    'This plate prints in one piece. Connectors join the pieces of a plate larger than your print bed.',
+  'baseplate.connectors.onlyMargins': 'To join the margins, use “{connector}” under “{margins}”.',
   'baseplate.connectors.noRoom': 'A key or clip needs a seam longer than one cell.',
   'baseplate.connectors.snapClipNoStack': "Can't be vertically stacked",
   'baseplate.connectors.snapClipTooThin':

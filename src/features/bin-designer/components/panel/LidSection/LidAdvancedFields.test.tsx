@@ -4,6 +4,8 @@ import { LidAdvancedFields } from './LidAdvancedFields';
 import { useLidSection } from './useLidSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types';
+import type { LidHingeCatch } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 
@@ -64,7 +66,7 @@ describe('LidAdvancedFields', () => {
     expect(field).toHaveValue(2.2);
   });
 
-  it('shows the magnet fields only for a magnetic lid', () => {
+  it('shows no magnet fields for a lid without magnets', () => {
     const { unmount } = render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: /fine tuning/i }));
     expect(screen.queryByRole('slider', { name: 'Magnet diameter' })).toBeNull();
@@ -75,6 +77,32 @@ describe('LidAdvancedFields', () => {
     fireEvent.click(screen.getByRole('button', { name: /fine tuning/i }));
     expect(screen.getByRole('slider', { name: 'Magnet diameter' })).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Clearance' })).toBeInTheDocument();
+  });
+
+  describe('on a hinged lid', () => {
+    const open = (catchMode: LidHingeCatch): void => {
+      seed({ attachment: 'hinge', hinge: { ...DEFAULT_LID_HINGE_CONFIG, catchMode } });
+      render(<Harness />);
+      fireEvent.click(screen.getByRole('button', { name: /fine tuning/i }));
+    };
+
+    it('sets the size of the magnets that hold it shut', () => {
+      open('magnets');
+      fireEvent.change(screen.getByRole('slider', { name: 'Magnet diameter' }), {
+        target: { value: '8' },
+      });
+      expect(useDesignerStore.getState().params.lid.retentionMagnet).toMatchObject({
+        diameter: 8.5,
+        clearance: 0.5,
+      });
+      expect(screen.getByRole('slider', { name: 'Clearance' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Retention magnet depth in millimeters')).toBeInTheDocument();
+    });
+
+    it.each(['none', 'detent'] as const)('has no magnet size with the %s catch', (catchMode) => {
+      open(catchMode);
+      expect(screen.queryByRole('slider', { name: 'Magnet diameter' })).toBeNull();
+    });
   });
 
   describe('retention magnet diameter', () => {
