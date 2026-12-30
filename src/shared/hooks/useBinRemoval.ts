@@ -12,7 +12,8 @@ import { removeBins } from '@/shared/utils/removeBins';
  * @returns A stable `(ids, method) => void`. It deletes the bins in `ids` and
  * their pair partners as one undo step, records the deletion as `method`, and
  * then clears the selection. With the method `bulk` it also shows a toast with
- * the number of bins. Ids of bins that are already gone are ignored.
+ * the number of bins for 2 seconds. Ids of bins that are already gone are
+ * ignored.
  */
 export function useBinRemoval(): (ids: readonly BinId[], method: DeleteMethod) => void {
   const t = useTranslation();
