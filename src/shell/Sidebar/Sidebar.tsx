@@ -1,34 +1,29 @@
-import { useId, useState, useRef, useCallback, useEffect, Suspense } from 'react';
+import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { leftPanelHidden, useViewStore } from '@/core/store/view';
-import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
 import { DrawerShapeSection } from '@/features/drawer-shape';
 import { CONSTRAINTS } from '@/core/constants';
-import { Button, IconButton, SidePanel, Stepper } from '@/design-system';
+import { Button, IconButton, SidePanel } from '@/design-system';
 import { ActiveLayerPanel } from '@/features/layers/components/ActiveLayerPanel';
 import { ActiveBaseplatePanel } from '@/features/baseplate/components/ActiveBaseplatePanel';
 import { LayerPanel } from '@/features/layers/components/LayerPanel';
 import { CategoriesPanel } from '@/features/categories/components/CategoriesPanel';
 import { DeferredNumberInput } from '@/shared/components/DeferredNumberInput';
-import { DrawerDimensionsSummary } from '@/shared/components/DrawerDimensionsSummary';
+import { DrawerSizeFields } from '@/shared/components/DrawerSizeFields';
 import { GridUnitInput } from '@/shared/components/GridUnitInput';
 import { PrintBedInput } from '@/shared/components/PrintBedInput';
 import { PrinterPresetSelect } from '@/shared/components/PrinterPresetSelect';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
 import { SettingsRow } from '@/shared/components/SettingsRow';
-import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { HeightUnitSolver } from '@/shared/components/HeightUnitSolver';
-import { FractionalEdgeToggle } from '@/shared/components/FractionalEdgeToggle';
 import { UserDock } from '@/shared/components/UserDock';
 import { AttributionFooter } from '@/shared/components/AttributionFooter';
 import { AboutGridfinity } from '@/shared/components/AboutGridfinity';
 import { AppVersionRailButton } from '@/shared/components/AppVersionButton';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { useTranslation, useLocale } from '@/i18n';
-import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
-import { LENGTH_DECIMALS, fromMm, toMm } from '@/shared/utils/lengthUnit';
 import { LEARN_LINKS, learnHref } from './learnLinks';
 import { useOnboarding } from '@/features/onboarding';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
@@ -45,9 +40,6 @@ const InspirationGallery = lazyWithRetry(() =>
 
 export function Sidebar() {
   const t = useTranslation();
-  const { unit: measureUnit, withUnit } = useMeasureUnit();
-  const drawerHeightLabel = withUnit(t('sidebar.drawerHeight'));
-  const sizeFieldId = useId();
   const { locale } = useLocale();
   const [isScrolled, setIsScrolled] = useState(false);
   const [showInspirationGallery, setShowInspirationGallery] = useState(false);
@@ -69,48 +61,23 @@ export function Sidebar() {
     }))
   );
 
-  // Use consolidated drawer settings hook
+  const drawerSettings = useDrawerSettings();
   const {
     drawer,
-    fractionalEdges,
-    widthStep,
-    depthStep,
-    drawerMinWidth,
-    drawerMinDepth,
-    hasFractionalWidth,
-    hasFractionalDepth,
-    realWorldDimensions,
     measuredMm,
     plateRiseMm,
     lowProfileBase,
-    drawerFitSuggestion,
-    drawerNoFit,
-    handleMeasuredCommit,
-    acceptDrawerFitSuggestion,
-    dismissDrawerFitSuggestion,
-    clearMeasurement,
     gridUnitMm,
     gridUnitMmY,
     heightUnitMm,
     printBedSize,
     printBedDepth,
     maxGridUnits,
-    halfGridMode,
-    handleDrawerWidthChange,
-    handleDrawerDepthChange,
-    handleDrawerHeightChange,
-    handleDrawerHeightInput,
-    drawerHeightDisplayMm,
-    handleDrawerWidthInput,
-    handleDrawerDepthInput,
-    handleFractionalEdgeChange,
-    handleHalfBinToggle,
     handleGridUnitChange,
     setHeightUnitMm,
     setPrintBedSize,
     resetGridfinityStandard,
-  } = useDrawerSettings();
-  const drawerCeiling = useDrawerCeiling();
+  } = drawerSettings;
   const atGridfinityStandard =
     gridUnitMm === CONSTRAINTS.GRID_UNIT_MM_DEFAULT &&
     gridUnitMmY === gridUnitMm &&
@@ -232,138 +199,7 @@ export function Sidebar() {
                 onExpandedChange={setGridSizeExpanded}
               >
                 <PanelSection className="text-xs text-content-secondary space-y-2">
-                  {/* Width / Depth / Height in compact grid */}
-                  <div data-help-target="drawer-size" className="grid grid-cols-3 gap-1.5">
-                    <div>
-                      <label
-                        htmlFor={`${sizeFieldId}-width`}
-                        className="block text-content-tertiary mb-1"
-                        title={t('sidebar.widthStepTitle', { step: widthStep })}
-                      >
-                        {t('common.widthUnits')}
-                      </label>
-                      <Stepper
-                        value={drawer.width}
-                        onChange={handleDrawerWidthInput}
-                        onStep={handleDrawerWidthChange}
-                        min={drawerMinWidth}
-                        max={CONSTRAINTS.GRID_MAX}
-                        step={widthStep}
-                        size="sm"
-                        fullWidth
-                        aria-label={t('sidebar.drawerWidthAria')}
-                        id={`${sizeFieldId}-width`}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`${sizeFieldId}-depth`}
-                        className="block text-content-tertiary mb-1"
-                        title={t('sidebar.depthStepTitle', { step: depthStep })}
-                      >
-                        {t('common.depthUnits')}
-                      </label>
-                      <Stepper
-                        value={drawer.depth}
-                        onChange={handleDrawerDepthInput}
-                        onStep={handleDrawerDepthChange}
-                        min={drawerMinDepth}
-                        max={CONSTRAINTS.GRID_MAX}
-                        step={depthStep}
-                        size="sm"
-                        fullWidth
-                        aria-label={t('sidebar.drawerDepthAria')}
-                        id={`${sizeFieldId}-depth`}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`${sizeFieldId}-height`}
-                        className="block text-content-tertiary mb-1"
-                        title={drawerHeightLabel}
-                      >
-                        {withUnit(t('common.height'))}
-                      </label>
-                      <Stepper
-                        value={fromMm(drawerHeightDisplayMm, measureUnit)}
-                        onChange={(value) => handleDrawerHeightInput(toMm(value, measureUnit))}
-                        onStep={handleDrawerHeightChange}
-                        min={fromMm(heightUnitMm, measureUnit)}
-                        max={fromMm(CONSTRAINTS.GRID_MAX * heightUnitMm, measureUnit)}
-                        step={fromMm(heightUnitMm, measureUnit)}
-                        inputDecimals={LENGTH_DECIMALS[measureUnit]}
-                        size="sm"
-                        fullWidth
-                        aria-label={drawerHeightLabel}
-                        id={`${sizeFieldId}-height`}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Real-world drawer dimensions — click to type a measured size */}
-                  <DrawerDimensionsSummary
-                    measuredMm={measuredMm}
-                    gridWidthMm={realWorldDimensions.width}
-                    gridDepthMm={realWorldDimensions.depth}
-                    gridHeightMm={realWorldDimensions.height}
-                    minMm={CONSTRAINTS.MEASURED_MM_MIN}
-                    maxMm={CONSTRAINTS.MEASURED_MM_MAX}
-                    minHeightMm={CONSTRAINTS.MIN_LAYER_HEIGHT * heightUnitMm}
-                    maxHeightMm={CONSTRAINTS.GRID_MAX * heightUnitMm}
-                    onCommit={handleMeasuredCommit}
-                    suggestion={drawerFitSuggestion}
-                    noFit={drawerNoFit}
-                    onAcceptSuggestion={acceptDrawerFitSuggestion}
-                    onDismissSuggestion={dismissDrawerFitSuggestion}
-                    onClearMeasurement={clearMeasurement}
-                    ceiling={drawerCeiling}
-                  />
-
-                  {/* Half-bin mode toggle */}
-                  <div className="pt-2">
-                    <FeatureToggle
-                      label={t('sidebar.halfBinMode')}
-                      checked={halfGridMode}
-                      onChange={handleHalfBinToggle}
-                      info={t('sidebar.halfBinTooltip')}
-                      shortcut="H"
-                      ariaLabel={t('sidebar.toggleHalfBinMode')}
-                      helpTarget="half-bin-mode"
-                    />
-                  </div>
-
-                  {/* Fractional edge position toggles - only shown when dimensions are fractional */}
-                  {(hasFractionalWidth || hasFractionalDepth) && (
-                    <div className="pt-2 space-y-1.5">
-                      <div className="text-content-tertiary text-micro mb-1">
-                        {t('sidebar.halfUnitEdgePosition')}
-                      </div>
-                      {hasFractionalWidth && (
-                        <FractionalEdgeToggle
-                          axis="x"
-                          label={t('common.width')}
-                          value={fractionalEdges.x}
-                          onChange={handleFractionalEdgeChange}
-                          startTitle={t('sidebar.halfBinLeft')}
-                          startLabel={t('sidebar.left')}
-                          endTitle={t('sidebar.halfBinRight')}
-                          endLabel={t('sidebar.right')}
-                        />
-                      )}
-                      {hasFractionalDepth && (
-                        <FractionalEdgeToggle
-                          axis="y"
-                          label={t('common.depth')}
-                          value={fractionalEdges.y}
-                          onChange={handleFractionalEdgeChange}
-                          startTitle={t('sidebar.halfBinBottom')}
-                          startLabel={t('sidebar.bottom')}
-                          endTitle={t('sidebar.halfBinTop')}
-                          endLabel={t('sidebar.top')}
-                        />
-                      )}
-                    </div>
-                  )}
+                  <DrawerSizeFields settings={drawerSettings} />
 
                   {/* Non-rectangular drawer shape (issue #2528) */}
                   <DrawerShapeSection />
