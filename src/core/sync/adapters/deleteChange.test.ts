@@ -24,6 +24,28 @@ describe('deleteChange', () => {
     expect(deleteChange('a', lastEditAt)).toEqual({ kind: 'delete', id: 'a', modifiedAt });
   });
 
+  it.each([undefined, Number.NaN, Infinity, -Infinity])(
+    'gives a finite time to a delete of an entry with the time %s',
+    async (time) => {
+      const LOADED_AT = NOW - 1000;
+      vi.resetModules();
+      vi.setSystemTime(LOADED_AT);
+      const fresh = await import('@/core/sync/adapters/deleteChange');
+      const store = await import('@/core/store/library');
+      vi.setSystemTime(NOW);
+      const lastEditAt = time as number;
+      const seen: AdapterChange[] = [fresh.deleteChange('own', lastEditAt)];
+      const unsubscribe = store.useLibraryStore.subscribe(() => {
+        seen.push(fresh.deleteChange('other', lastEditAt));
+      });
+
+      store.setStoredLibrary({ ...store.useLibraryStore.getState().library });
+      unsubscribe();
+
+      expect(seen.map(({ modifiedAt }) => modifiedAt)).toEqual([NOW, LOADED_AT]);
+    }
+  );
+
   it('gives only a delete of another tab the time just after the last edit', () => {
     const seen: AdapterChange[] = [];
     const unsubscribe = useLibraryStore.subscribe(() => {
