@@ -225,14 +225,16 @@ function sizedGrid(
   };
 }
 
-/** Why this bin takes no compartment sizes at all, or null where it does. */
-export function compartmentSizeBlocker(params: BinParams): CompartmentSizeProblem | null {
-  const path = 'compartmentSizes';
+/** Why this bin has no compartment grid to edit, or null where it has one. */
+export function compartmentGridBlocker(
+  params: BinParams,
+  path: string
+): CompartmentSizeProblem | null {
   if (params.style !== 'standard' || isPartialMask(params.cellMask)) {
     return {
       path,
       reason:
-        'Only a rectangular bin with style standard has fixed dividers, so this bin takes no compartment sizes.',
+        'Only a rectangular bin with style standard has fixed dividers, so this bin has no compartments to size or merge.',
       refusal: { kind: 'notDivided' },
     };
   }
@@ -251,6 +253,14 @@ export function compartmentSizeBlocker(params: BinParams): CompartmentSizeProble
       refusal: { kind: 'noInside' },
     };
   }
+  return null;
+}
+
+/** Why this bin takes no compartment sizes at all, or null where it does. */
+export function compartmentSizeBlocker(params: BinParams): CompartmentSizeProblem | null {
+  const path = 'compartmentSizes';
+  const blocker = compartmentGridBlocker(params, path);
+  if (blocker) return blocker;
   if (hasTaper(resolveOverhang(params.overhang))) {
     return {
       path,

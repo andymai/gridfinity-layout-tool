@@ -1164,53 +1164,13 @@ const kitchenLongBin: Shot = {
   },
 };
 
-const kitchenPadding: Shot = {
-  id: 'recipes-kitchen-utensil-drawer-padding',
-  kind: 'clip',
-  storage: HALF_GRID,
-  async take(s) {
-    await openBaseplate(s, KITCHEN_DRAWER);
-    const edit = s.page
-      .getByRole('button', { name: new RegExp(`^${label('baseplate.editDimensions')} `) })
-      .first();
-    const sync = s.page.getByText(label('baseplate.syncWithLayout'), { exact: true }).first();
-    await s.ui.preReveal(edit);
-    const closeUp = frameAround(union(await s.box(sync), await s.box(edit)), 28, 4 / 3, WORKSPACE);
-    const e = await s.box(edit);
-    await s.ui.park(e.x + e.width / 2, e.y + e.height + 60);
-    await s.take(
-      closeUp,
-      async () => {
-        await s.ui.hold(0.4);
-        // The width field opens focused, its value selected.
-        await s.ui.click(edit);
-        await s.ui.hold(0.4);
-        await s.type('405');
-        await s.keys('Tab');
-        await s.type('480');
-        await s.keys('Enter');
-        await s.ui.hold(0.3);
-        s.poster();
-        await s.ui.hold(1.5);
-      },
-      CLIP_WIDTH / closeUp.width
-    );
-    await waitBaseplate(s);
-    await s.ui.hideCursor();
-    const canvas = await s.box(s.page.locator('canvas').first());
-    await s.take(frameAround(await partBox(s), 40, 4 / 3, canvas), async () => {
-      await s.ui.hold(1.8);
-    });
-  },
-};
-
 const kitchenPlateSplit: Shot = {
   id: 'recipes-kitchen-utensil-drawer-plate-split',
   kind: 'still',
   storage: HALF_GRID,
   async take(s) {
     await openBaseplate(s, KITCHEN_DRAWER);
-    // Step 4 of the recipe: the drawer's millimetres typed under the steppers.
+    // The layout editor sets this padding from the measured size, which a fixture skips.
     await s.ui.preClick(
       s.page
         .getByRole('button', { name: new RegExp(`^${label('baseplate.editDimensions')} `) })
@@ -2224,7 +2184,6 @@ export const RECIPES: readonly Shot[] = [
   kitchenHero,
   kitchenFitCard,
   kitchenLongBin,
-  kitchenPadding,
   kitchenPlateSplit,
   craftHero,
   craftCategories,

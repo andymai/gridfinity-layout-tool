@@ -83,6 +83,8 @@ The unit applies to the drawer height and the measured drawer size in the layout
 
 In the bin designer, the unit applies to the sizes that you read. These are the bin and inside sizes, the compartment sizes, the 3D size lines, <Ui k="binDesigner.measure.short" /> and scanned tools. The fields that you type in stay in millimeters, so a size in another unit shows the millimeters when you point at it.
 
+In [Ask AI](../getting-started/ask-ai#send-a-photo), the length that you type for the longest tool in a photo takes the unit too.
+
 ## Grids that are not 42 mm
 
 Bins and baseplates from other Gridfinity makers use the 42 mm grid. Keep 42 mm if you want your parts to fit theirs. Change the grid unit when you build a system of your own, for example a 21 mm half-pitch grid or a 25 mm mini grid.

@@ -158,6 +158,17 @@ describe('binDrawingSvg', () => {
     expect(shifted.y1).toBeGreaterThan(shifted.y2);
   });
 
+  it.each([-4, 4])('ends a wall at the one that it meets, moved by %d mm', (mm) => {
+    const dividerOverrides = [1, 2].map((compartmentB) => ({
+      ...{ compartmentA: 0, compartmentB, offsetStart: mm, offsetEnd: mm },
+    }));
+    const compartments = { ...grid(2, 2, [0, 1, 0, 2]), dividerOverrides };
+    const drawn = walls(binDrawingSvg(bin({ compartments })).svg);
+    const long = drawn.find(({ x1, x2 }) => x1 === x2);
+    const short = drawn.find(({ y1, y2 }) => y1 === y2);
+    expect(short?.x1).toBe(long?.x1);
+  });
+
   it('draws the rim of an overhang around the feet, and gives the size of the rim', () => {
     const { svg } = binDrawingSvg(
       bin({ overhang: { enabled: true, left: 0, right: 10, front: 0, back: 0 } })

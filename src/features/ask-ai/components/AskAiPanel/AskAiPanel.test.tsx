@@ -5,6 +5,7 @@ import { useLayoutStore } from '@/core/store';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/core/store/settings';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { layoutId } from '@/core/types';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession, chatSnapshot } from '../../utils/askAiChat';
@@ -1007,7 +1008,11 @@ describe('AskAiPanel', () => {
   describe('the length of the longest tool in a photo', () => {
     const photo = { data: '/9j/AAAA', width: 640, height: 480 };
     const line = 'The longest tool in the photo is 152.4 mm long.';
-    function ready(length: string, question = 'Cut a pocket for each tool.'): HTMLElement {
+    function ready(
+      length: string,
+      question = 'Cut a pocket for each tool.',
+      beforeSend?: () => void
+    ): HTMLElement {
       useAskAiPrefs.setState({ photosAllowed: true });
       act(() => {
         useAskAiPhoto.getState().remove();
@@ -1017,6 +1022,7 @@ describe('AskAiPanel', () => {
       fireEvent.change(screen.getByRole('textbox', { name: /^Length of the longest tool/ }), {
         target: { value: length },
       });
+      beforeSend?.();
       const field = screen.getByRole('textbox', { name: 'Your question' });
       fireEvent.change(field, { target: { value: question } });
       fireEvent.keyDown(field, { key: 'Enter' });
@@ -1032,6 +1038,34 @@ describe('AskAiPanel', () => {
         photo: { data: '/9j/AAAA' },
       });
       expect(screen.getAllByText(new RegExp(line)).length).toBeGreaterThan(0);
+      act(() => chatSession().newChat());
+    });
+
+    it('goes in mm too when the reader types it in inches', async () => {
+      act(() => setMeasureUnit('in'));
+      hanging();
+      ready('6');
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(bodyOf(0)).toMatchObject({
+        question:
+          'Cut a pocket for each tool.\n\nThe longest tool in the photo is 6 in (152.4 mm) long.',
+      });
+      act(() => chatSession().newChat());
+    });
+
+    it('sends the length that the field shows when the unit changes before the question goes', async () => {
+      act(() => setMeasureUnit('in'));
+      hanging();
+      ready('6.5', undefined, () => {
+        act(() => setMeasureUnit('mm'));
+        expect(
+          screen.getByRole('textbox', { name: 'Length of the longest tool (mm)' })
+        ).toHaveValue('165.1');
+      });
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(bodyOf(0)).toMatchObject({
+        question: 'Cut a pocket for each tool.\n\nThe longest tool in the photo is 165.1 mm long.',
+      });
       act(() => chatSession().newChat());
     });
 
@@ -1051,7 +1085,7 @@ describe('AskAiPanel', () => {
       expect(lengthField).toHaveFocus();
       expect(lengthField).toHaveAccessibleDescription(/from 1 to 1000/);
       expect(screen.getAllByText(/from 1 to 1000/)).toHaveLength(1);
-      expect(useAskAiPhoto.getState()).toMatchObject({ photo, length });
+      expect(useAskAiPhoto.getState()).toMatchObject({ photo, length: { text: length } });
       fireEvent.change(lengthField, { target: { value: '150' } });
       expect(screen.queryByText(/from 1 to 1000/)).not.toBeInTheDocument();
     });
@@ -1089,7 +1123,7 @@ describe('AskAiPanel', () => {
       await waitFor(() => expect(useAskAiPhoto.getState().photo).toEqual(photo));
       expect(ask.mock.calls[0]?.[0]).toContain(line);
       expect(field).toHaveValue('Cut a pocket for each tool.');
-      expect(useAskAiPhoto.getState().length).toBe('152.4');
+      expect(useAskAiPhoto.getState().length.text).toBe('152.4');
       ask.mockRestore();
     });
   });

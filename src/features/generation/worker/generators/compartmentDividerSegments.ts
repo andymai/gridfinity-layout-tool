@@ -3,15 +3,8 @@
 import { box, unwrap, draw, intersect, rotate, translate, applyMatrix } from 'brepjs';
 import type { Shape3D, ValidSolid, DisposalScope } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
-// Pure grid helpers, kept in the compartment-grid util so the main thread can
-// reach them too — the lid's click rails notch around the same runs
-// and cannot import this module, which pulls in brepjs.
-import {
-  buildOverrideLookup,
-  dividerFootDrift,
-  findPairAwareRuns,
-  overrideKey,
-} from '@/shared/types/bin';
+import { dividerFootDrift } from '@/shared/utils/dividerOverrides';
+import { dividerRuns, joinedRuns } from '@/shared/utils/dividerRuns';
 
 import { sketch } from './meshUtils';
 
@@ -202,142 +195,36 @@ export function interiorDividerSegments(
   innerD: number,
   dividerHeight: number
 ): InteriorDividerSegment[] {
-  const { cols, rows, cells } = params.compartments;
-  const out: InteriorDividerSegment[] = [];
-  if (cols <= 1 && rows <= 1) return out;
-
-  const cellW = innerW / cols;
-  const cellD = innerD / rows;
-  const lookup = buildOverrideLookup(params.compartments.dividerOverrides);
   const RAD2DEG = 180 / Math.PI;
-
-  // Without overrides, merge contiguous wall cells into one run (historical
-  // behavior — one window per span). Only split per compartment pair when tilts
-  // exist, since each tilted pair is its own angled wall segment.
-  const hasOverrides = lookup.size > 0;
-  const runsFor = (
-    count: number,
-    pairOf: (i: number) => string | null
-  ): Array<{ start: number; end: number; pairKey: string }> =>
-    hasOverrides
-      ? findPairAwareRuns(count, pairOf)
-      : findWallSegments(count, (i) => pairOf(i) !== null).map(([start, end]) => ({
-          start,
-          end,
-          pairKey: '',
-        }));
-
-  // Vertical dividers (between columns) run along Y; straight ⇒ rotateZ 90.
-  for (let boundary = 1; boundary < cols; boundary++) {
-    const xPos = -innerW / 2 + boundary * cellW;
-    const runs = runsFor(rows, (row) => {
-      const leftId = cells[row * cols + (boundary - 1)];
-      const rightId = cells[row * cols + boundary];
-      return leftId !== rightId ? overrideKey(leftId, rightId) : null;
-    });
-    for (const { start, end, pairKey } of runs) {
-      const segLen = (end - start) * cellD;
-      const midY = -innerD / 2 + (start + (end - start) / 2) * cellD;
-      const ov = lookup.get(pairKey);
-      const grid: DividerGridLine = { between: 'columns', boundary, start, end };
-      out.push(
-        ov
-          ? (() => {
-              const x = xPos + (ov.offsetStart + ov.offsetEnd) / 2;
-              return {
-                segLen,
-                wallLen: Math.hypot(segLen, ov.offsetEnd - ov.offsetStart),
-                x,
-                y: midY,
-                rotateZ: Math.atan2(segLen, ov.offsetEnd - ov.offsetStart) * RAD2DEG,
-                leanDeg: ov.rakeDeg ?? 0,
-                footX: x + dividerFootDrift(ov, dividerHeight),
-                footY: midY,
-                grid,
-              };
-            })()
-          : {
-              segLen,
-              wallLen: segLen,
-              x: xPos,
-              y: midY,
-              rotateZ: 90,
-              leanDeg: 0,
-              footX: xPos,
-              footY: midY,
-              grid,
-            }
-      );
-    }
-  }
-
-  // Horizontal dividers (between rows) run along X; straight ⇒ rotateZ 0.
-  for (let boundary = 1; boundary < rows; boundary++) {
-    const yPos = -innerD / 2 + boundary * cellD;
-    const runs = runsFor(cols, (col) => {
-      const topId = cells[(boundary - 1) * cols + col];
-      const bottomId = cells[boundary * cols + col];
-      return topId !== bottomId ? overrideKey(topId, bottomId) : null;
-    });
-    for (const { start, end, pairKey } of runs) {
-      const segLen = (end - start) * cellW;
-      const midX = -innerW / 2 + (start + (end - start) / 2) * cellW;
-      const ov = lookup.get(pairKey);
-      const grid: DividerGridLine = { between: 'rows', boundary, start, end };
-      out.push(
-        ov
-          ? (() => {
-              const y = yPos + (ov.offsetStart + ov.offsetEnd) / 2;
-              return {
-                segLen,
-                wallLen: Math.hypot(segLen, ov.offsetEnd - ov.offsetStart),
-                x: midX,
-                y,
-                rotateZ: Math.atan2(ov.offsetEnd - ov.offsetStart, segLen) * RAD2DEG,
-                leanDeg: ov.rakeDeg ?? 0,
-                footX: midX,
-                footY: y + dividerFootDrift(ov, dividerHeight),
-                grid,
-              };
-            })()
-          : {
-              segLen,
-              wallLen: segLen,
-              x: midX,
-              y: yPos,
-              rotateZ: 0,
-              leanDeg: 0,
-              footX: midX,
-              footY: yPos,
-              grid,
-            }
-      );
-    }
-  }
-  return out;
-}
-
-/**
- * Find consecutive wall segments along a boundary line.
- * Returns array of [start, end) index pairs where walls are needed.
- */
-export function findWallSegments(
-  count: number,
-  needsWall: (i: number) => boolean
-): Array<[number, number]> {
-  const segments: Array<[number, number]> = [];
-  let segStart: number | null = null;
-
-  for (let i = 0; i < count; i++) {
-    if (needsWall(i)) {
-      if (segStart === null) segStart = i;
-    } else if (segStart !== null) {
-      segments.push([segStart, i]);
-      segStart = null;
-    }
-  }
-  if (segStart !== null) {
-    segments.push([segStart, count]);
-  }
-  return segments;
+  const { dividerOverrides } = params.compartments;
+  const runs = dividerRuns(params.compartments, innerW, innerD);
+  const walls = dividerOverrides?.length ? runs : joinedRuns(runs);
+  return walls.map((run): InteriorDividerSegment => {
+    const { axis, boundary, start, end, line, from, to, offsetStart, offsetEnd, rakeDeg } = run;
+    const segLen = to - from;
+    const sideways = offsetEnd - offsetStart;
+    const middle = (from + to) / 2;
+    const top = line + (offsetStart + offsetEnd) / 2;
+    const foot = top + dividerFootDrift(run, dividerHeight);
+    const shared = { segLen, wallLen: Math.hypot(segLen, sideways), leanDeg: rakeDeg };
+    return axis === 'y'
+      ? {
+          ...shared,
+          x: top,
+          y: middle,
+          rotateZ: Math.atan2(segLen, sideways) * RAD2DEG,
+          footX: foot,
+          footY: middle,
+          grid: { between: 'columns', boundary, start, end },
+        }
+      : {
+          ...shared,
+          x: middle,
+          y: top,
+          rotateZ: Math.atan2(sideways, segLen) * RAD2DEG,
+          footX: middle,
+          footY: foot,
+          grid: { between: 'rows', boundary, start, end },
+        };
+  });
 }

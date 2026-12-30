@@ -144,6 +144,7 @@ export {
   proposeDesignChangesInput,
 } from './designChanges';
 export type {
+  CompartmentMerge,
   CompartmentSizesInput,
   PackOption,
   PackedSize,

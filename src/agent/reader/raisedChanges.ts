@@ -349,7 +349,7 @@ export function prepareRaisedChanges(
   let problem: ReturnType<DesignRules['check']>;
   try {
     after = rules.design.write(open, patch);
-    problem = rules.design.check(after);
+    problem = rules.design.check(after, open);
   } catch {
     return refused(null, 'The designer could not write or check these changes.');
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en';
+import { getStaticTranslation } from '@/i18n';
 import { SETTINGS_CATALOG } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
 import { baseplateRows, catalogRows, designRows, labsWarnings } from './settingRows';
@@ -383,6 +384,27 @@ describe('designRows', () => {
       ['Columns › Width (mm)', '40.6 | 40.6', '54 | 27.1'],
       ['Rows › Depth (mm)', '39.8', '20 | 18.6'],
       ['Interior', 'Grid dividers', 'Bento'],
+    ]);
+  });
+
+  it('shows merges as how many compartments became one, and says when they go', () => {
+    const merged = [{ parts: 2, into: 1 }];
+    const more = [
+      { parts: 6, into: 1 },
+      { parts: 4, into: 2 },
+    ];
+    const [group] = designRows(
+      [
+        { path: 'compartments.count', from: 6, to: 5 },
+        { path: 'compartments.mergedBefore', from: merged, to: null },
+        { path: 'compartments.merged', from: null, to: more },
+      ],
+      getStaticTranslation
+    );
+    expect(group.rows.map(({ label, from, to }) => [label, from, to])).toEqual([
+      ['Compartments', '6', '5'],
+      ['Merged compartments', '2 into 1', 'None'],
+      ['Merged compartments', 'None', '6 into 1, 4 into 2'],
     ]);
   });
 

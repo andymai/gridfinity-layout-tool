@@ -220,6 +220,27 @@ describe('AskAiDesignChanges', () => {
     ]);
   });
 
+  it('names an old size and its nearest step', () => {
+    const size = { code: 'sizeOutOfRange', severity: 'problem', added: false } as const;
+    render(
+      <AskAiDesignChanges
+        call={call({
+          findings: [
+            { ...size, key: 'width', value: 6.6, nearestStep: 6.5 },
+            { ...size, key: 'wallThickness' },
+          ],
+        })}
+        previewing={false}
+      />
+    );
+    const list = screen.getByRole('list', { name: 'Checks of the changed design' });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Problem: Width is 6.6. The nearest step is 6.5.',
+      'Problem: Setting out of range',
+    ]);
+  });
+
   it('says that the checks did not run when they failed, over any list', () => {
     render(
       <AskAiDesignChanges

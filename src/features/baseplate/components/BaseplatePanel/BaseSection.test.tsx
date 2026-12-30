@@ -83,6 +83,74 @@ describe('BaseSection', () => {
     expect(useLayoutStore.getState().layout.baseplateParams?.ecoPlate).toBeUndefined();
   });
 
+  describe('connectors of a plate in one piece', () => {
+    const onePiece = (patch: Partial<StoredBaseplateParams> = {}): void => {
+      const piece = { label: 'A1', col: 0, row: 0, gridOffsetX: 0, gridOffsetY: 0 };
+      useBaseplatePageStore.getState().setTiling({
+        isSplit: false,
+        cols: 1,
+        rows: 1,
+        pieces: [makePiece({ ...piece, widthUnits: 4, depthUnits: 4 })],
+        margins: [],
+        colSizes: [4],
+        rowSizes: [4],
+        totalWidthUnits: 4,
+        totalDepthUnits: 4,
+        stackCount: 1,
+        stackSeparatorThickness: 0,
+        bedLoads: 1,
+        paddingReductionHint: null,
+        isCustomSplit: false,
+        bedOverages: [],
+      });
+      useLayoutStore.getState().setBaseplateParams({ ...DEFAULT_BASEPLATE_PARAMS, ...patch });
+      render(<BaseSection />);
+    };
+    const row = (): HTMLElement =>
+      screen.getByRole('switch', { name: 'baseplate.connectors.label' });
+
+    it('shows one row that is off, with the reason, and no list of styles', () => {
+      onePiece();
+      expect(row()).toBeDisabled();
+      expect(row()).not.toBeChecked();
+      expect(row()).toHaveAccessibleDescription('baseplate.connectors.onePiece');
+      expect(screen.queryByRole('radiogroup')).toBeNull();
+      expect(row().closest('[data-help-target="bp-connectors"]')).not.toBeNull();
+    });
+
+    it('keeps the stored style in sight for when the plate splits', () => {
+      onePiece({ connectorNubs: true, connectorStyle: 'puzzle' });
+      expect(row()).toBeChecked();
+    });
+
+    it('shows the section with only that row on a shaped plate in a stack', () => {
+      useLayoutStore.setState((s) => ({
+        layout: {
+          ...s.layout,
+          drawer: {
+            ...s.layout.drawer,
+            outline: {
+              vertices: [
+                { x: 0, y: 0 },
+                { x: 168, y: 0 },
+                { x: 168, y: 84 },
+                { x: 0, y: 168 },
+              ],
+            },
+          },
+        },
+      }));
+      onePiece({ stackPrint: { enabled: true, copies: 2, gapMm: mm(0.2) } });
+      expect(screen.queryByText('baseplate.magnetHoles')).toBeNull();
+      expect(row()).toBeDisabled();
+    });
+
+    it('waits for the split plan', () => {
+      render(<BaseSection />);
+      expect(screen.queryByText('baseplate.connectors.label')).toBeNull();
+    });
+  });
+
   describe('all-edge slots (issue #2866)', () => {
     /** Minimal split tiling — enough for the connector picker to render. */
     function splitPlate(connectorStyle: 'dovetailKey' | 'snapClip' | 'puzzle'): void {

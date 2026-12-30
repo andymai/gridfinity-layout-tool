@@ -1,11 +1,10 @@
 /**
- * Section 3 of the baseplate panel: connectors (when split), magnet holes,
- * solid floor, mount-down screw holes, and corner radius. While stacking,
- * magnets, the solid floor and the screws are stripped so they hide, but
- * connectors stay reachable (dovetail styles stack fine) and corner rounding
- * stays too, since a radius now shapes the stacked tiles. The group only
- * renders when it still has content, so it never shows as an empty collapsible
- * group.
+ * Section 3 of the baseplate panel: connectors, magnet holes, solid floor,
+ * mount-down screw holes, and corner radius. While stacking, magnets, the solid
+ * floor and the screws are stripped so they hide, but connectors stay reachable
+ * (dovetail styles stack fine) and corner rounding stays too, since a radius
+ * now shapes the stacked tiles. The group only renders when it still has
+ * content, so it never shows as an empty collapsible group.
  */
 
 import { useSettingsStore } from '@/core/store/settings';
@@ -58,7 +57,11 @@ import { isSeatedConnectorStyle } from '@/shared/types/bin';
 import { maxCornerRadiusMm } from '../../utils/buildFullParams';
 import { maxMountMagnetDepthForPlate } from '../../utils/mountMagnetFit';
 import { snapClipFitsPlate } from '../../utils/snapClipFit';
-import { marginSeamsHaveKeyRoom, splitSeamsHaveNoRoom } from '../../utils/connectorKeys';
+import {
+  connectorLockReason,
+  connectorLocks,
+  everyConnectorLock,
+} from '../../utils/connectorLocks';
 import {
   exportedParams,
   mountMagnetsTooDeep,
@@ -124,10 +127,10 @@ export function BaseSection() {
   const lowProfileBase = useLayoutStore((s) => s.layout.lowProfileBase === true);
   const screwPadMm = usePlateScrewPadMm(undefined, exportFormat);
 
-  // Render when the section has any content: connectors (split), magnets/floor
-  // (not stacking), or the corner-radius control (no drawn shape) — which now
-  // shows under stacking too, since a radius shapes the stacked tiles.
-  if (!(tiling?.isSplit || !stackEnabled || !outlineActive)) return null;
+  // Render when the section has any content: connectors (once the split is
+  // planned), magnets/floor (not stacking), or the corner-radius control (no
+  // drawn shape), which shows under stacking too.
+  if (tiling === null && stackEnabled && outlineActive) return null;
 
   const screwHoles = baseplateParams.screwHoles;
   const screwHolesOn = screwHoles?.enabled === true;
@@ -186,28 +189,21 @@ export function BaseSection() {
     previewParam('mountMagnets', mountMagnetsWith(mountMagnets, patch));
   };
 
-  // No split seam has a cell boundary, so a seated key or clip has nowhere to
-  // sit there. Dovetail and Puzzle still put one connector at each seam's
-  // middle, and a keyed detached rail can still seat its key on its own seam.
-  const seamsTooShort = tiling?.isSplit === true && splitSeamsHaveNoRoom(tiling);
-  const railsTakeKeys =
-    baseplateParams.detachMargins === true &&
-    baseplateParams.detachMarginConnector === true &&
-    tiling !== null &&
-    marginSeamsHaveKeyRoom(tiling);
   const exported = exportedParams(baseplateParams, exportFormat);
   const snapClipFits = snapClipFitsPlate(exported, lowProfileBase, nozzleSizeMm, screwPadMm);
-  const snapClipReason = stackEnabled
-    ? t('baseplate.connectors.snapClipNoStack')
-    : !snapClipFits
-      ? t('baseplate.connectors.snapClipTooThin')
-      : seamsTooShort
-        ? t('baseplate.connectors.noRoom')
-        : undefined;
-  const connectorDisabledOptions: Partial<Record<ConnectorChoice, string>> = {
-    ...(seamsTooShort && !railsTakeKeys ? { dovetailKey: t('baseplate.connectors.noRoom') } : {}),
-    ...(snapClipReason !== undefined ? { snapClip: snapClipReason } : {}),
-  };
+  const connectorLock =
+    tiling === null
+      ? {}
+      : connectorLocks({
+          stored: baseplateParams,
+          tiling,
+          stackActive: stackEnabled,
+          snapClipFits,
+        });
+  const allConnectorsLock = everyConnectorLock(connectorLock);
+  const connectorDisabledOptions: Partial<Record<ConnectorChoice, string>> = Object.fromEntries(
+    Object.entries(connectorLock).map(([style, lock]) => [style, connectorLockReason(lock, t)])
+  );
   // A seated style stays on while some seam has a boundary, but a one-cell seam
   // still gets no key or clip, so the warning names that seam too.
   const seatedStyleHasNoRoom = seatedStyleLacksRoom(
@@ -218,6 +214,8 @@ export function BaseSection() {
   );
   const snapClipTooThin = snapClipTooThinFor(baseplateParams, tiling, stackEnabled, snapClipFits);
   const mountMagnetsOverDepth = mountMagnetsTooDeep(exported, lowProfileBase, screwPadMm) !== null;
+
+  const connectorsTip = <FeatureTip tip="connectors" feature={t('baseplate.connectors.label')} />;
 
   const summaryParts: string[] = [];
   if (!stackEnabled && baseplateParams.magnetHoles) {
@@ -238,7 +236,17 @@ export function BaseSection() {
       summary={summaryParts.length > 0 ? summaryParts.join(' · ') : undefined}
     >
       <PanelSection className="space-y-3">
-        {tiling?.isSplit && (
+        {allConnectorsLock !== undefined && (
+          <FeatureToggle
+            label={t('baseplate.connectors.label')}
+            helpTarget={PLATE_CONTROL.connectors}
+            badge={connectorsTip}
+            checked={baseplateParams.connectorNubs === true}
+            onChange={() => undefined}
+            disabledReason={connectorLockReason(allConnectorsLock, t)}
+          />
+        )}
+        {tiling !== null && allConnectorsLock === undefined && (
           <ConnectorPicker
             value={
               // Snap clip is stripped while stacking, so show it as None
@@ -250,7 +258,7 @@ export function BaseSection() {
                   : 'none'
             }
             disabledOptions={connectorDisabledOptions}
-            labelAddon={<FeatureTip tip="connectors" feature={t('baseplate.connectors.label')} />}
+            labelAddon={connectorsTip}
             onChange={(v: ConnectorChoice) => {
               if (v === 'none') {
                 updateParams({ connectorNubs: false, connectorStyle: undefined });
