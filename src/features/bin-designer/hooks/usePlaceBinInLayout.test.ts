@@ -14,7 +14,7 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { LayerId } from '@/core/types';
 import type { TFunction } from '@/i18n';
-import { STAGING_ID } from '@/core/constants';
+import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { Grid } from '@/features/grid-editor';
 import { resetAllStores } from '@/test/testUtils';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
@@ -312,8 +312,8 @@ describe('usePlaceBinFromURL', () => {
   });
 
   it.each([
-    [50, 1],
-    [51, 0],
+    [CONSTRAINTS.GRID_MAX, 1],
+    [CONSTRAINTS.GRID_MAX + 1, 0],
   ])('with a height of %d, adds %d bins', (height, count) => {
     window.history.replaceState(null, '', `/?placeBin=2x2x${height}`);
     renderHook(() => usePlaceBinFromURL());
@@ -338,6 +338,11 @@ describe('usePlaceBinFromURL', () => {
     renderHook(() => usePlaceBinFromURL());
     expect(lastBin()).toMatchObject({ layerId: STAGING_ID, height: 53 });
     expect(lastBin().linkedDesignId).toBe(stored ? 'design-1' : undefined);
+
+    localStorage.clear();
+    window.history.replaceState(null, '', '/?placeBin=4x2x54&placeDesignId=design-1');
+    renderHook(() => usePlaceBinFromURL());
+    expect(useLayoutStore.getState().layout.bins).toHaveLength(1);
   });
 
   it('links the bin when placeDesignId resolves in the registry', () => {
