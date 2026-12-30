@@ -225,6 +225,7 @@ describe('binDirectMesh — canBinUseDirectMesh gate', () => {
     expect(
       canBinUseDirectMesh(bin({ lowFront: { side: 'front', heightMm: 10, angleDeg: 45 } }))
     ).toBe(false);
+    expect(canBinUseDirectMesh(bin({ floorTexture: { pattern: 'ribs' } }))).toBe(false);
   });
 
   it('allows a no-lip standard bin', () => {

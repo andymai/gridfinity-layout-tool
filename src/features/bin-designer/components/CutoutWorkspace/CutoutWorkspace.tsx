@@ -68,6 +68,7 @@ import { useTranslation } from '@/i18n';
 import { useLoadedMeshAssets } from '@/shared/hooks/useMeshOutlines';
 import { useCutoutWorkspaceCamera } from './useCutoutWorkspaceCamera';
 import { useCutoutWorkspacePointer } from './useCutoutWorkspacePointer';
+import { useDoublePress } from '@/features/bin-designer/components/CutoutWorkspace/useDoublePress';
 import { useCutoutRepeatActions } from './useCutoutRepeatActions';
 import { useGhostPocketMarks } from './useGhostPocketMarks';
 import { usePhotoDropAndPaste, type PhotoArrival } from './usePhotoDropAndPaste';
@@ -562,6 +563,24 @@ export function CutoutWorkspace() {
     fitToView,
   });
 
+  const { notePress, noteRelease, selectPressed, openFirstPressed } = useDoublePress(
+    selectCutout,
+    openCutout
+  );
+  const handleDoubleClick = useCallback(
+    (id: string) => {
+      if (!openFirstPressed()) openCutout(id);
+    },
+    [openFirstPressed, openCutout]
+  );
+  const handleBoardPress = useCallback(
+    (worldX: number, worldY: number, event: PointerEvent) => {
+      if (mode.type === 'idle' && !spaceHeld && openFirstPressed()) return;
+      handleBackgroundPointerDown(worldX, worldY, event);
+    },
+    [mode.type, spaceHeld, openFirstPressed, handleBackgroundPointerDown]
+  );
+
   const groupNames = useMemo(
     () => groupDisplayNames(params.cutoutGroupNames, params.cutoutToolSets, t),
     [params.cutoutGroupNames, params.cutoutToolSets, t]
@@ -788,6 +807,8 @@ export function CutoutWorkspace() {
             <div
               ref={canvasContainerRef}
               className={`relative flex-1 overflow-hidden bg-surface ${spaceHeld ? 'cursor-grab' : ''}`}
+              onPointerDownCapture={notePress}
+              onPointerUpCapture={noteRelease}
               onWheel={handleWheel}
               onContextMenu={handleContextMenu}
               {...photoDrop.dropHandlers}
@@ -833,11 +854,11 @@ export function CutoutWorkspace() {
                 pathDrawingPreview={pathDrawingPreview}
                 activeGuides={activeGuides}
                 marquee={marquee}
-                onBackgroundPointerDown={handleBackgroundPointerDown}
+                onBackgroundPointerDown={handleBoardPress}
                 onPointerMove={handleCanvasPointerMove}
                 onPointerUp={handleCanvasPointerUp}
-                onSelectCutout={selectCutout}
-                onDoubleClickCutout={openCutout}
+                onSelectCutout={selectPressed}
+                onDoubleClickCutout={handleDoubleClick}
                 onDragStart={startDrag}
                 onLabelDragStart={startLabelDrag}
                 onResizeStart={startResize}

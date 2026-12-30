@@ -40,6 +40,7 @@ import { buildSpanningDividerClipTools, planSpanningDividerClips } from '../../l
 import { hasOverhang, overhangKey } from '../../overhang';
 import { bodyOverhang } from '@/shared/utils/bodyShape';
 import { dividerFootings } from '../../dividerFootings';
+import { interiorDividerTopZ } from '@/features/generation/worker/generators/wallCutoutPaths';
 import {
   buildCompartmentCavityDrawings,
   buildCompartmentsCacheKey,
@@ -302,7 +303,8 @@ export const shellStage: PipelineStage = {
           dim.floorThickness,
           activePullTab(params)
             ? { width: dim.innerW, depth: dim.innerD, x: dim.innerOffsetX, y: dim.innerOffsetY }
-            : undefined
+            : undefined,
+          dim.wallHeight - interiorDividerTopZ(params, dim)
         );
         const seatDrop = dim.hasLip
           ? lipSeatDropMm(
@@ -418,11 +420,6 @@ export const shellStage: PipelineStage = {
         }
       }
 
-      // Dividers baked into the shell by the multi-cavity cut still run to the
-      // rim, so a wall-to-wall label shelf would be sliced by the ones it
-      // passes over. The cavity drawings are 2D and can't express a
-      // partial height, so drop those divider tops here — before featuresStage
-      // fuses the shelf, which a later cut pass would otherwise eat into.
       if (dim.compartmentsBakedIntoShell) {
         const clips = planSpanningDividerClips(
           params,

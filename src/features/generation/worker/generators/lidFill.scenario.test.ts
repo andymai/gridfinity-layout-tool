@@ -31,7 +31,10 @@ import {
   retentionMagnetInset,
   retentionMagnetPositions,
 } from './retentionMagnetGeometry';
-import { LIP_HEIGHT } from './generatorConstants';
+import {
+  LIP_HEIGHT,
+  LIP_SMALL_TAPER,
+} from '@/features/generation/worker/generators/generatorConstants';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams, Cutout, LidConfig } from '@/features/bin-designer/types';
 import type { MeshData } from '@/features/generation/bridge/types';
@@ -144,7 +147,7 @@ describe('a filled lid fills its hollow flush with its mating edge', () => {
         expect(gap, `gap at (${x}, ${y})`).toBeGreaterThan(0.1);
       }
       if (!params.extraWallHeightMm) {
-        expect(gapAt(bin, lid, dz, 0.1, 20)).toBeLessThan(1);
+        expect(gapAt(bin, lid, dz, 0.1, 20)).toBeCloseTo(2 * LIP_SMALL_TAPER, 2);
       }
 
       expectNoClash(bin, lid, params);
@@ -167,7 +170,7 @@ describe('the bin keeps its divider ends whole', () => {
     // Just inboard of the lip's narrowest point, inside the relief ring's band.
     const filledTop = columnCrossings(filledBin, 0.1, 39).at(-1);
     const openTop = columnCrossings(openBin, 0.1, 39).at(-1);
-    expect(filledTop).toBeCloseTo(wallTop, 1);
+    expect(filledTop).toBeCloseTo(wallTop - LIP_SMALL_TAPER, 1);
     expect(openTop).toBeLessThan(wallTop - 3);
   }, 300000);
 });

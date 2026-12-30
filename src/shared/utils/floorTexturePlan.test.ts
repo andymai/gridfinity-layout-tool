@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
+import { createInitialContext } from '@/features/generation/worker/generators/pipeline/context';
 import { cutoutInterior } from './binDimensions';
 import {
   floorTextureRegions,
@@ -48,6 +49,38 @@ describe('resolveFloorTexture', () => {
     expect(resolveFloorTexture(bin({ base: { ...base, spacer: true } }))).toBeNull();
     expect(resolveFloorTexture(bin({ base: { ...base, lightweight: true } }))).toBeNull();
     expect(resolveFloorTexture(bin({ style: 'slotted' }))).toBeNull();
+  });
+});
+
+describe('a texture and an imported pocket', () => {
+  it('never share a bin, because a pocket is cut only into a solid one', () => {
+    const styles = [
+      'standard',
+      'magnet',
+      'screw',
+      'magnet_and_screw',
+      'weighted',
+      'flat',
+      'lid',
+    ] as const;
+    const flags = [false, true];
+    let textured = 0;
+    for (const style of styles) {
+      for (const solid of flags) {
+        for (const tile of flags) {
+          for (const shell of ['standard', 'solid', 'slotted'] as const) {
+            const params = bin({
+              style: shell,
+              base: { ...DEFAULT_BIN_PARAMS.base, style, solid, tile },
+            });
+            if (resolveFloorTexture(params) === null) continue;
+            textured += 1;
+            expect(createInitialContext(params).dimensions.solid, `${style} ${shell}`).toBe(false);
+          }
+        }
+      }
+    }
+    expect(textured).toBeGreaterThan(0);
   });
 });
 

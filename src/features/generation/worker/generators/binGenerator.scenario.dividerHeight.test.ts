@@ -66,8 +66,9 @@ describe('a typed divider height on a lipped bin', () => {
   });
 
   it('never builds a divider above the wall top', () => {
-    const auto = genDivided();
-    expect(dividerTop(tooTall)).toBeLessThanOrEqual(dividerTop(auto) + 1e-3);
+    const wallTop = 21;
+    expect(dividerTop(tooTall)).toBeCloseTo(wallTop, 3);
+    expect(dividerTop(genDivided())).toBeCloseTo(wallTop - 0.7, 3);
   });
 
   it('keeps the divider between merged narrow cells', () => {

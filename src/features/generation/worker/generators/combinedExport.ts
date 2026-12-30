@@ -16,6 +16,7 @@ import { dividerInterior, slottedHasDividers } from '@/shared/utils/slotMath';
 import { BIN_PIECE_LABEL } from '@/shared/generation/exportUtils';
 import { paramsFingerprint } from '@/shared/generation/paramsFingerprint';
 import { exportBin } from './binGenerator';
+import { solidForStep } from './binExporter';
 import { generateBin } from './binOrchestrator';
 import { deriveDimensions } from './pipeline/context';
 import { getLastSolid, isLastSolidReusableFor } from './shapeCache';
@@ -152,8 +153,9 @@ async function stepAssembly(
   companions: readonly CombinedCompanion[]
 ): Promise<ArrayBuffer> {
   if (!isLastSolidReusableFor(paramsFingerprint(params))) generateBin(params, undefined, true);
-  const binSolid = getLastSolid();
-  if (!binSolid) throw new Error('Failed to get bin solid for compound assembly');
+  const cachedSolid = getLastSolid();
+  if (!cachedSolid) throw new Error('Failed to get bin solid for compound assembly');
+  const { solid: binSolid, owned: ownsBinSolid } = solidForStep(params, cachedSolid);
 
   const { innerW, innerD } = dividerInterior(params);
   const stepDims = deriveDimensions(params, true);
@@ -185,7 +187,7 @@ async function stepAssembly(
     ? buildPlacedSlantSupport(params, slantSupportPlan, true)
     : null;
   const traySolid = companions.includes('slide-tray') ? buildSeatedSlideTray(params) : null;
-  // binSolid is owned by shapeCache, so it is not freed here.
+  // The cached bin solid is owned by shapeCache, so only a textured copy is freed here.
   try {
     if (lidSolid) {
       const positioned = translate(lidSolid, [0, 0, lidZ]);
@@ -215,6 +217,7 @@ async function stepAssembly(
     ]);
     return await unwrap(exportSTEP(assembly)).arrayBuffer();
   } finally {
+    if (ownsBinSolid) binSolid.delete();
     for (const d of dividerSolids) d.delete();
     for (const f of feetSolids) f.delete();
     lidSolid?.delete();

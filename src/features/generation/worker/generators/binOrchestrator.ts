@@ -25,6 +25,7 @@ import { slideLidChannelStage } from './pipeline/stages/slideLidChannelStage';
 import { lidGripDipStage } from './pipeline/stages/lidGripDipStage';
 import { tessellateStage } from './pipeline/stages/tessellateStage';
 import { meshImprintStage } from './pipeline/stages/meshImprintStage';
+import { floorTextureStage } from './pipeline/stages/floorTextureStage';
 import { mergeBaseStage } from './pipeline/stages/mergeBaseStage';
 import type { PerfCollector } from './pipeline/perfCollector';
 
@@ -49,7 +50,7 @@ function assertValidMask(params: BinParams): void {
   if (err) throw new Error(`cellMask is invalid: ${err.message}`);
 }
 
-/** Default generation pipeline: shell -> features -> boolean -> translate -> lid-interior-relief -> tray-bottom -> lid-retention -> slide-lid-channel -> lid-grip-dip -> lid-hinge -> slant -> tessellate -> mesh imprint */
+/** Default generation pipeline: shell -> features -> boolean -> translate -> lid-interior-relief -> tray-bottom -> lid-retention -> slide-lid-channel -> lid-grip-dip -> lid-hinge -> slant -> tessellate -> mesh imprint -> floor texture -> merge base */
 export const DEFAULT_PIPELINE: readonly PipelineStage[] = [
   shellStage,
   featuresStage,
@@ -69,6 +70,7 @@ export const DEFAULT_PIPELINE: readonly PipelineStage[] = [
   slantStage,
   tessellateStage,
   meshImprintStage,
+  floorTextureStage,
   mergeBaseStage,
 ];
 

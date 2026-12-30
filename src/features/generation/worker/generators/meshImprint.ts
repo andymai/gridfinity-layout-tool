@@ -35,7 +35,6 @@ import {
 import type { FaceGroupData, MeshData } from '../../bridge/types';
 import type { BinDimensions } from './pipeline/types';
 import { creaseEdges } from './utils/creaseEdges';
-import { computeCreaseNormals } from './meshImprintNormals';
 import { getLoadedManifoldModule, getManifoldModule } from '../manifoldRuntime';
 import { decodeMeshEntry, meshEntryKey, meshRequestsInProgress } from '../meshFiles';
 import {
@@ -48,10 +47,8 @@ import {
 } from './meshImprintTools';
 import { minTopShoulder } from '@/shared/generation/meshSection';
 import type { PreparedTool, ImprintFrame, Bounds2D } from './meshImprintTools';
-import { extractPositions } from './meshImport';
+import { arraysFromManifold, manifoldFromArrays, type TaggedArrays } from './manifoldArrays';
 
-/** FeatureTag.UNKNOWN — faces with no recorded provenance. */
-const TAG_UNKNOWN = 255;
 /** Prepared tool manifolds kept across designs, keyed by `meshEntryKey`. */
 const MAX_PREPARED_TOOLS = 16;
 
@@ -153,60 +150,7 @@ export async function prepareMeshImprints(
   }
 }
 
-// ── Placement ────────────────────────────────────────────────────────────────
-
-// ── Provenance runs ──────────────────────────────────────────────────────────
-
-interface RunEncoding {
-  readonly runIndex: Uint32Array;
-  readonly runOriginalID: Uint32Array;
-  readonly idToTag: ReadonlyMap<number, number>;
-}
-
-/**
- * Encode `faceGroups` (index-unit ranges) as Manifold mesh runs so tags
- * survive the boolean. Gaps and untagged spans become UNKNOWN runs.
- */
-function encodeRuns(
-  module: ManifoldToplevel,
-  indexCount: number,
-  faceGroups: readonly FaceGroupData[] | undefined
-): RunEncoding | null {
-  const spans: { start: number; count: number; tag: number }[] = [];
-  const sorted = [...(faceGroups ?? [])].sort((a, b) => a.start - b.start);
-  let cursor = 0;
-  for (const group of sorted) {
-    if (group.start > cursor)
-      spans.push({ start: cursor, count: group.start - cursor, tag: TAG_UNKNOWN });
-    if (group.start < cursor || group.count % 3 !== 0 || group.start % 3 !== 0) return null;
-    spans.push({ start: group.start, count: group.count, tag: group.tag });
-    cursor = group.start + group.count;
-  }
-  if (cursor > indexCount) return null;
-  if (cursor < indexCount)
-    spans.push({ start: cursor, count: indexCount - cursor, tag: TAG_UNKNOWN });
-
-  const firstId = module.Manifold.reserveIDs(spans.length);
-  const runIndex = new Uint32Array(spans.length + 1);
-  const runOriginalID = new Uint32Array(spans.length);
-  const idToTag = new Map<number, number>();
-  spans.forEach((span, i) => {
-    runIndex[i] = span.start;
-    runOriginalID[i] = firstId + i;
-    idToTag.set(firstId + i, span.tag);
-  });
-  runIndex[spans.length] = indexCount;
-  return { runIndex, runOriginalID, idToTag };
-}
-
 // ── Core ─────────────────────────────────────────────────────────────────────
-
-export interface ImprintedArrays {
-  readonly positions: Float32Array;
-  readonly normals: Float32Array;
-  readonly indices: Uint32Array;
-  readonly faceGroups: readonly FaceGroupData[] | undefined;
-}
 
 export interface ImprintOptions {
   /**
@@ -253,7 +197,7 @@ export function imprintArrays(
   frame: ImprintFrame,
   clip?: Bounds2D,
   options: ImprintOptions = {}
-): ImprintedArrays | null {
+): TaggedArrays | null {
   const cutouts = visibleMeshCutouts(params);
   if (cutouts.length === 0) return null;
   const module = activeModule ?? getLoadedManifoldModule();
@@ -310,23 +254,14 @@ export function imprintArrays(
     }
     if (tools.length === 0) return null;
 
-    const runs = encodeRuns(module, indices.length, faceGroups);
-    let binManifold: Manifold;
-    try {
-      const binMesh = new module.Mesh({
-        numProp: 3,
-        vertProperties: positions,
-        triVerts: indices,
-        ...(runs ? { runIndex: runs.runIndex, runOriginalID: runs.runOriginalID } : {}),
-      });
-      binMesh.merge();
-      binManifold = new module.Manifold(binMesh);
-    } catch {
+    const bin = manifoldFromArrays(module, positions, indices, faceGroups);
+    if (!bin) {
       // The tessellated bin isn't watertight at Manifold's tolerance — skip
       // the imprint rather than produce a broken mesh or a blank preview.
       console.warn('meshImprint: bin mesh is not manifold, skipping imprint subtraction');
       return null;
     }
+    const { manifold: binManifold, idToTag } = bin;
     disposals.push(binManifold);
 
     const toolUnion = tools.length === 1 ? tools[0] : module.Manifold.union(tools);
@@ -346,41 +281,7 @@ export function imprintArrays(
       components.forEach((c) => c.delete());
     }
 
-    const outMesh = solid.getMesh();
-    const outPositions =
-      outMesh.numProp === 3
-        ? outMesh.vertProperties
-        : extractPositions(outMesh.vertProperties, outMesh.numProp);
-    const outIndices = outMesh.triVerts;
-
-    let outFaceGroups: FaceGroupData[] | undefined;
-    if (runs && outMesh.runIndex.length > 1) {
-      outFaceGroups = [];
-      for (let r = 0; r < outMesh.runOriginalID.length; r++) {
-        const start = outMesh.runIndex[r];
-        const count = outMesh.runIndex[r + 1] - start;
-        if (count === 0) continue;
-        const id = outMesh.runOriginalID[r];
-        const tag = runs.idToTag.get(id) ?? toolIdToTag.get(id) ?? TAG_UNKNOWN;
-        const previous = outFaceGroups.at(-1);
-        if (previous && previous.tag === tag && previous.start + previous.count === start) {
-          outFaceGroups[outFaceGroups.length - 1] = {
-            ...previous,
-            count: previous.count + count,
-          };
-        } else {
-          outFaceGroups.push({ start, count, tag });
-        }
-      }
-    }
-
-    const shaded = computeCreaseNormals(outPositions, outIndices);
-    return {
-      positions: shaded.positions,
-      normals: shaded.normals,
-      indices: shaded.indices,
-      faceGroups: outFaceGroups,
-    };
+    return arraysFromManifold(solid, idToTag && ((id) => idToTag.get(id) ?? toolIdToTag.get(id)));
   } finally {
     for (const m of disposals) m.delete();
   }
@@ -438,7 +339,7 @@ export function imprintPieceArrays(
   dims: ImprintDims,
   pieceBounds: Bounds2D,
   frameShift?: { readonly x: number; readonly y: number }
-): ImprintedArrays | null {
+): TaggedArrays | null {
   if (!dims.solid || !hasMeshImprints(params)) return null;
   const base = frameFromDimensions(params, dims);
   // When the piece mesh was recentered (preview), tools move into the same

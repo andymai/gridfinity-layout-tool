@@ -2,7 +2,7 @@
 
 exports[`scoop + lip interaction > scoop with lip (single compartment, front-row offset active) 1`] = `2708`;
 
-exports[`scoop + lip interaction > scoop with lip + 2 rows (front-row offset vs interior-row) 1`] = `2844`;
+exports[`scoop + lip interaction > scoop with lip + 2 rows (front-row offset vs interior-row) 1`] = `2842`;
 
 exports[`scoop > 2×2 scoop auto radius 1`] = `2708`;
 
@@ -24,7 +24,7 @@ exports[`scoop multi-compartment > 2×2 grid front scoop (flat base) 1`] = `1496
 
 exports[`scoop multi-compartment > 2×2 grid front scoop (standard base + lip) 1`] = `3092`;
 
-exports[`scoop multi-compartment > 2×2 grid left scoop (interior column span-ends) 1`] = `3092`;
+exports[`scoop multi-compartment > 2×2 grid left scoop (interior column span-ends) 1`] = `3096`;
 
 exports[`scoop multi-compartment > irregular grid (tall column + 2 stacked) front scoop 1`] = `2968`;
 

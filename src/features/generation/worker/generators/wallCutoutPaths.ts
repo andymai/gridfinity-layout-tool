@@ -98,28 +98,15 @@ export interface CutoutFrame {
   readonly depthPadding: number;
 }
 
-/**
- * Where the interior dividers actually end, in the body frame.
- *
- * The two divider paths do not agree: the multi-cavity cut leaves pockets that
- * reach the rim, so those dividers stand to the wall top, while divider-wall
- * boxes stop at the interior height, a lip taper short of it, or lower still
- * when a design shortens them.
- */
 export function interiorDividerTopZ(
   params: BinParams,
-  dim: Pick<
-    BinDimensions,
-    'compartmentsBakedIntoShell' | 'wallHeight' | 'interiorHeight' | 'innerW' | 'innerD'
-  >
+  dim: Pick<BinDimensions, 'interiorHeight' | 'innerW' | 'innerD'>
 ): number {
-  return dim.compartmentsBakedIntoShell
-    ? dim.wallHeight
-    : resolveCompartmentDividerHeight(
-        params.compartments.dividerHeight,
-        dim.interiorHeight,
-        dividersRiseIntoLip(params, dim)
-      );
+  return resolveCompartmentDividerHeight(
+    params.compartments.dividerHeight,
+    dim.interiorHeight,
+    dividersRiseIntoLip(params, dim)
+  );
 }
 
 export function cutoutFrame(params: BinParams, dim: BinDimensions, depthPadding = 0): CutoutFrame {

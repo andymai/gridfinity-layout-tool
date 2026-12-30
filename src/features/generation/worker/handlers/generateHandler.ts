@@ -27,6 +27,7 @@ import { floorTextReport } from '../generators/floorTextReport';
 import type { BinParams } from '@/shared/types/bin';
 import { isAbortError } from '../generators/utils/abort';
 import { prepareMeshImprints } from '../generators/meshImprint';
+import { prepareFloorTexture } from '../generators/floorTexture';
 import {
   runGeneration,
   runPreview,
@@ -92,6 +93,7 @@ export function handleGenerate(message: GenerateMessage): Promise<void> {
       // the pipeline runs, not merely requested.
       await ensureDesignFonts(params);
       await prepareImprintsSafe(params);
+      await prepareFloorTexture(params, false);
     }
   );
 }

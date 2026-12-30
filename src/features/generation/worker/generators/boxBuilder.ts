@@ -187,7 +187,8 @@ export function buildBinBox(
    * the body is built, so all five hollowing paths get it from one place.
    */
   floorThickness?: number,
-  cavityOverride?: { width: number; depth: number; x: number; y: number }
+  cavityOverride?: { width: number; depth: number; x: number; y: number },
+  dividerDropMm = 0
 ): Shape3D {
   const polygon = isPartialMask(cellMask);
   const ov = polygon ? undefined : overhang;
@@ -197,6 +198,7 @@ export function buildBinBox(
     !polygon &&
     compartmentCavityDrawings !== undefined &&
     compartmentCavityDrawings.length > 1;
+  const lowersDividers = useMultiCavity && dividerDropMm > 1e-6;
   const pitch = resolvePitch(gridUnitMm);
   const plateMm = plateThicknessMm(wallThickness);
   const boxKey = buildCacheKey(
@@ -212,6 +214,7 @@ export function buildBinBox(
     quantize(cutoutTopOffset),
     polygon ? hashMask(cellMask) : 'rect',
     useMultiCavity ? (compartmentCavityKey ?? 'comp') : 'none',
+    ...(lowersDividers ? [`divdrop${quantize(dividerDropMm)}`] : []),
     ov ? overhangKey(ov) : '0',
     ...(floorThickness !== undefined && floorThickness > plateMm
       ? [`floor${quantize(floorThickness)}`]
@@ -569,7 +572,18 @@ export function buildBinBox(
                   )
                 ),
               ]
-            : plain;
+            : [...plain];
+        if (lowersDividers) {
+          const drop = Math.min(dividerDropMm, wallHeight - plateMm);
+          const slab = scope.register(
+            sketch(makeInnerFootprint(), 'XY', wallHeight - drop).extrude(drop + COPLANAR_MARGIN)
+          );
+          tools.push(
+            lofts
+              ? scope.register(unwrap(intersect(slab as ValidSolid, lofts.cavity as ValidSolid)))
+              : slab
+          );
+        }
         // One multi-tool boolean rather than a cut per compartment: cutting
         // sequentially re-traverses the whole (growing) solid every time, which
         // dominates on a fine grid.

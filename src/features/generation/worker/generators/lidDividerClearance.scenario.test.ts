@@ -29,6 +29,7 @@ import {
 } from './__kernel-tests__/lidSeating';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
+import { compartmentInterior, dividerConstruction } from '@/shared/utils/compartmentCavities';
 
 interface Case {
   readonly name: string;
@@ -363,8 +364,9 @@ describe('lid click rails clear compartment dividers', () => {
       width: 3,
       depth: 2,
       coverage: 100,
-      compartments: grid(3, 2),
+      compartments: { ...grid(3, 2), dividerHeight: 37.25 },
     });
+    expect(dividerConstruction(params, compartmentInterior(params))).toBe('cut');
     const bin = getGenerateBin()(params, undefined, false);
     const blindLid = generateLid({ ...params, compartments: ONE });
     if (!bin) throw new Error('expected the bin to build');

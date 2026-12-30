@@ -20,11 +20,7 @@ import type { BinParams, LipTipStyle } from '@/shared/types/bin';
 import { binDimensions, collarHeightMm } from '@/shared/utils/binDimensions';
 import { isPartialMask, MASK_CELL_SIZE } from '@/shared/utils/cellMask';
 import type { CellMask } from '@/shared/utils/cellMask';
-import {
-  compartmentsBakeIntoShell,
-  compartmentsCanBeBuilt,
-  dividersRiseIntoLip,
-} from '@/shared/utils/compartmentCavities';
+import { compartmentsCanBeBuilt, dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { builtFloorRaises } from '@/shared/utils/insideWallFloor';
 import { binInteriorDimensions, cavityHeightMm } from '@/shared/utils/interiorDimensions';
 import { interiorReliefActive } from '@/shared/utils/lidInteriorRelief';
@@ -210,18 +206,15 @@ export function designSizes(params: BinParams): DesignSizes {
           interiorHeight: dims.interiorHeight,
           collarHeight: dims.collarHeight,
         };
-  // Cut cavities leave dividers as tall as the wall; added divider walls stop at the interior's top.
-  const dividers =
+  const dividerHeight =
     interior !== null && buildsDividers(params) && compartmentsCanBeBuilt(params, interior)
-      ? compartmentsBakeIntoShell(params, interior)
-        ? wall
-        : floorZ +
-          resolveCompartmentDividerHeight(
-            params.compartments.dividerHeight,
-            interior.interiorHeight,
-            dividersRiseIntoLip(params, interior)
-          )
-      : null;
+      ? resolveCompartmentDividerHeight(
+          params.compartments.dividerHeight,
+          interior.interiorHeight,
+          dividersRiseIntoLip(params, interior)
+        )
+      : 0;
+  const dividers = dividerHeight > resolveBinFloorMm(params) ? floorZ + dividerHeight : null;
   const layout =
     interior !== null && buildsLabelTabs(params) && !params.base.solid
       ? planLabelTabLayout(

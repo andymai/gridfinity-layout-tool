@@ -20,7 +20,7 @@ describe('measuredSizesOf', () => {
       tops: {
         floor: 7,
         raisedFloors: null,
-        dividers: 21,
+        dividers: 20.3,
         tabs: 20.3,
         tabRims: null,
         wall: 21,
@@ -35,7 +35,7 @@ describe('measuredSizesOf', () => {
     if (sizes === undefined) throw new Error('no sizes');
     const lines = formatMeasuredSizes(sizes);
     expect(lines.join('\n')).toContain(
-      'dividers 21, label tab shelves 20.3, walls 21, stacking lip 25.4'
+      'dividers 20.3, label tab shelves 20.3, walls 21, stacking lip 25.4'
     );
   });
 
@@ -63,7 +63,7 @@ describe('measuredSizesOf', () => {
         { id: 'tray', name: 'Tray', params: tabbed },
         { open, layout: null }
       );
-      expect(data.sizes?.tops.dividers).toBe(21);
+      expect(data.sizes?.tops.dividers).toBe(20.3);
       expect(formatReadMyDesign({ design: data, missing: null })).toContain(
         'Measured sizes, in mm, from the numbers that the build uses.'
       );
