@@ -1396,6 +1396,33 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           ],
           "type": "object",
         },
+        "paddingMm": {
+          "additionalProperties": false,
+          "description": "The padding of the plate past the grid, in mm on each side. A side left out has none.",
+          "properties": {
+            "back": {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number",
+            },
+            "front": {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number",
+            },
+            "left": {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number",
+            },
+            "right": {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number",
+            },
+          },
+          "type": "object",
+        },
       },
       "required": [
         "grid",

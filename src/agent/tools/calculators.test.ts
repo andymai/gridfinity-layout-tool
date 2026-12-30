@@ -5,7 +5,12 @@ import {
   printerBedInput,
   splitPlanInput,
 } from '@/agent/contract';
+import type { SplitPlanInput } from '@/agent/contract';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { gridUnits, heightUnits, mm } from '@/core/types';
+import { splitLayoutBaseplate } from '@/features/baseplate/domain';
 import { estimateStandardBin } from '@/features/bin-designer/domain';
+import { createTestLayout } from '@/test/testUtils';
 import { runBinSizeFor, runPrintEstimate, runPrinterBed, runSplitPlan } from './calculators';
 
 describe('split_plan', () => {
@@ -41,6 +46,114 @@ describe('split_plan', () => {
       splitPlanInput.parse({ grid: { width: 2, depth: 2 }, bed: { width: 1, unit: 'in' } })
     );
     expect(run.isError).toBe(true);
+  });
+
+  it('keeps the text and the data of a plate with no padding', () => {
+    const plain = { grid: { width: 6, depth: 6 }, bed: { width: 256, unit: 'mm' } };
+    const run = runSplitPlan(splitPlanInput.parse(plain));
+    expect(run.content).toBe(
+      'A 6 x 6 unit baseplate (252 x 252 mm) on a 256 x 256 mm bed, with the default plate: no padding, magnets or connectors.\nIt prints in one piece.'
+    );
+    expect(run.data).toEqual({
+      plateMm: { width: 252, depth: 252 },
+      bedMm: { width: 256, depth: 256 },
+      outcome: 'one-piece',
+      pieces: [],
+      columns: 1,
+      rows: 1,
+      bedLoads: 1,
+      overBed: [],
+    });
+    for (const paddingMm of [{}, { left: 0, right: 0, front: 0, back: 0 }])
+      expect(runSplitPlan(splitPlanInput.parse({ ...plain, paddingMm }))).toEqual(run);
+  });
+
+  const sides = { left: 10, right: 10 };
+  const rows: {
+    width: number;
+    depth: number;
+    bed: number;
+    paddingMm: NonNullable<SplitPlanInput['paddingMm']>;
+    pieces: number;
+    bedLoads: number;
+  }[] = [
+    { width: 6, depth: 6, bed: 256, paddingMm: sides, pieces: 2, bedLoads: 2 },
+    { width: 12, depth: 6, bed: 256, paddingMm: sides, pieces: 3, bedLoads: 3 },
+    {
+      width: 7,
+      depth: 12,
+      bed: 256,
+      paddingMm: { left: 5.5, right: 5.5, front: 1.5, back: 1.5 },
+      pieces: 6,
+      bedLoads: 3,
+    },
+    { width: 1, depth: 1, bed: 60, paddingMm: { left: 30, back: 25 }, pieces: 1, bedLoads: 1 },
+  ];
+  it.each(rows)(
+    'splits a padded $width x $depth plate on a $bed mm bed as the baseplate page does',
+    ({ width, depth, bed, paddingMm, pieces, bedLoads }) => {
+      const page = splitLayoutBaseplate(
+        createTestLayout({
+          drawer: { width: gridUnits(width), depth: gridUnits(depth), height: heightUnits(12) },
+          printBedSize: mm(bed),
+          baseplateParams: {
+            ...DEFAULT_BASEPLATE_PARAMS,
+            paddingLeft: mm(paddingMm.left ?? 0),
+            paddingRight: mm(paddingMm.right ?? 0),
+            paddingFront: mm(paddingMm.front ?? 0),
+            paddingBack: mm(paddingMm.back ?? 0),
+          },
+        })
+      );
+      expect([page.pieces.length, page.bedLoads]).toEqual([pieces, bedLoads]);
+      const { data } = runSplitPlan(
+        splitPlanInput.parse({ grid: { width, depth }, bed: { width: bed, unit: 'mm' }, paddingMm })
+      );
+      expect(data).toMatchObject({
+        pieces: page.pieces.map(({ label, widthUnits, depthUnits }) => ({
+          label,
+          widthUnits,
+          depthUnits,
+        })),
+        columns: page.cols,
+        rows: page.rows,
+        bedLoads: page.bedLoads,
+        overBed: page.bedOverages.map(({ label, overWidthMm, overDepthMm }) => ({
+          label,
+          overWidthMm: Math.max(0, overWidthMm),
+          overDepthMm: Math.max(0, overDepthMm),
+        })),
+      });
+    }
+  );
+
+  it('counts the padding in the plate size, and names each side that has some', () => {
+    const run = runSplitPlan(
+      splitPlanInput.parse({
+        grid: { width: 6, depth: 6 },
+        bed: { width: 256, unit: 'mm' },
+        paddingMm: { left: 0.1, right: 0.2, front: 0, back: 1.5 },
+      })
+    );
+    expect(run.data?.plateMm).toEqual({ width: 252.3, depth: 253.5 });
+    expect(run.content).toContain(
+      'A 6 x 6 unit baseplate (252.3 x 253.5 mm) on a 256 x 256 mm bed, with padding (left 0.1 mm, right 0.2 mm, back 1.5 mm) and no magnets or connectors.'
+    );
+    expect(run.content).not.toContain('no padding');
+    expect(run.content).not.toContain('front');
+  });
+
+  it('takes a padding from 0 to 100 mm on the four sides only', () => {
+    const accepts = (paddingMm: unknown): boolean =>
+      splitPlanInput.safeParse({
+        grid: { width: 2, depth: 2 },
+        bed: { width: 200, unit: 'mm' },
+        paddingMm,
+      }).success;
+    expect(accepts({ left: 0, right: 100 })).toBe(true);
+    expect(accepts({ left: -0.1 })).toBe(false);
+    expect(accepts({ back: 100.1 })).toBe(false);
+    expect(accepts({ top: 5 })).toBe(false);
   });
 
   it('takes whole or half grid units only', () => {

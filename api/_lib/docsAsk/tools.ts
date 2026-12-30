@@ -369,7 +369,7 @@ function listedTools(corpus: AskCorpus, door: Door): Anthropic.Beta.BetaToolUnio
     {
       name: 'split_plan',
       description:
-        "Split a baseplate for a print bed with the baseplate generator's own planner. Give the grid in units and the bed size. Returns whether the default plate prints in one piece, or its pieces, columns, rows and bed loads. Use it for every question about a baseplate on a printer.",
+        "Split a baseplate for a print bed with the baseplate generator's own planner. Give the grid in units and the bed size, and the padding in paddingMm when the plate has any, because padding can change the split. Returns whether the plate, with no magnets or connectors, prints in one piece, or its pieces, columns, rows and bed loads. Use it for every question about a baseplate on a printer.",
       input_schema: inputSchema(splitPlanInput),
     },
     {
