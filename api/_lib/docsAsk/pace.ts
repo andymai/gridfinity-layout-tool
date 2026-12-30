@@ -18,6 +18,11 @@ const BUSY_DAY_SHARES = 2;
 const QUICK_KEPT_USD = 3;
 /** The most that it keeps on each day, as a part of the month's budget, so a small budget still opens Standard. */
 const QUICK_KEPT_PART = 0.01;
+
+const quickKeptUsd = (budget: number): number =>
+  quickShare() === null
+    ? 0
+    : Math.min(QUICK_KEPT_USD, QUICK_KEPT_PART * budget, dailyCapUsd('quick'));
 const MONTH_TTL_SECONDS = 40 * 24 * 60 * 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -43,11 +48,6 @@ export function dayShareUsd(budget: number, spentBeforeToday: number, daysLeft: 
   return Math.min(left, (BUSY_DAY_SHARES * left) / Math.max(1, daysLeft));
 }
 
-const DAY_KEYS: Readonly<Record<AskPool, (day: string) => string>> = {
-  docs: docsAskSpendKey,
-  app: appAskSpendKey,
-  quick: appAskQuickSpendKey,
-};
 const OTHER_POOLS: Readonly<Record<AskPool, readonly [AskPool, AskPool]>> = {
   docs: ['app', 'quick'],
   app: ['docs', 'quick'],
@@ -59,7 +59,10 @@ interface Spent {
   readonly month: number;
 }
 
-const dayKey = (pool: AskPool, day: string): string => DAY_KEYS[pool](day);
+function dayKey(pool: AskPool, day: string): string {
+  if (pool === 'quick') return appAskQuickSpendKey(day);
+  return pool === 'app' ? appAskSpendKey(day) : docsAskSpendKey(day);
+}
 const amount = (value: unknown): number => {
   const usd = Number(value ?? 0);
   return Number.isFinite(usd) ? usd : 0;
@@ -76,12 +79,13 @@ function overCap(spent: Spent, pool: AskPool, paced: boolean, now: Date): boolea
   if (day[pool] >= dailyCapUsd(pool)) return true;
   if (!paced) return false;
   const budget = monthlyBudgetUsd();
-  if (pool === 'quick') return month >= budget;
+  // Quick can spend more than its kept part, so the doors' share alone does not see the month end.
+  if (month >= budget) return true;
+  if (pool === 'quick') return false;
   const doors = day.app + day.docs;
   const left = daysLeftInMonth(now);
-  const kept =
-    quickShare() === null ? 0 : Math.min(QUICK_KEPT_USD, QUICK_KEPT_PART * budget) * left;
-  return doors >= dayShareUsd(budget - kept, month - doors - day.quick, left);
+  const forDoors = budget - quickKeptUsd(budget) * left;
+  return doors >= dayShareUsd(forDoors, month - doors - day.quick, left);
 }
 
 function spentOf(

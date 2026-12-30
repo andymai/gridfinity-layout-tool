@@ -538,6 +538,40 @@ describe('runAgent', () => {
       expect(standard.charge).toHaveBeenCalledTimes(2);
     });
 
+    it.each([
+      { set: [], pockets: { toolSet: 'x' } },
+      { set: [], pack: {} },
+    ])('lets Standard plan a design change with pockets too: %o', async (input) => {
+      const change = { type: 'tool_use', id: 'toolu_d', name: 'propose_design_changes', input };
+      const { run } = onQuick([
+        { events: [], content: [change], stopReason: 'tool_use' },
+        answerRound,
+      ]);
+      expect((await run).level).toEqual({ on: 'standard', stepUp: 'cutouts' });
+    });
+
+    it('keeps a design change without pockets on Quick', async () => {
+      const change = {
+        type: 'tool_use',
+        id: 'toolu_d',
+        name: 'propose_design_changes',
+        input: { set: [{ path: 'height', value: 4 }] },
+      };
+      const { run } = onQuick([
+        { events: [], content: [change], stopReason: 'tool_use' },
+        answerRound,
+      ]);
+      expect((await run).level).toEqual({ on: 'quick' });
+    });
+
+    it('answers on Standard when the connection to the small model drops before the reader sees it', async () => {
+      const dropped = new Anthropic.APIConnectionError({ message: 'reset' });
+      const { run, quick } = onQuick([dropped, answerRound]);
+      expect((await run).level).toEqual({ on: 'standard', stepUp: 'failed' });
+      // It could have been billed, so it counts.
+      expect(quick.charge).toHaveBeenCalledTimes(1);
+    });
+
     it('keeps the billed round of Quick on record when Standard then fails', async () => {
       const { client } = scripted([cutoutRound, new Anthropic.APIUserAbortError()]);
       const progress: AgentProgress = { generations: [], steps: [], links: [] };
@@ -548,6 +582,7 @@ describe('runAgent', () => {
         })
       ).rejects.toThrow();
       expect(progress.generations).toHaveLength(1);
+      expect(progress.level).toEqual({ on: 'standard', stepUp: 'cutouts' });
     });
 
     it('answers on Standard what the small model declines, and shows no refusal', async () => {
@@ -572,7 +607,8 @@ describe('runAgent', () => {
       expect((await handed.run).level).toEqual({ on: 'standard' });
       expect(handed.calls[0]?.model).toBe(MODEL);
       const empty = onQuick([], { quick: false, standard: false });
-      await empty.run;
+      // No round ran, so the level is the one that the reader asked for.
+      expect((await empty.run).level).toEqual({ on: 'quick' });
       expect(empty.events.at(-1)).toMatchObject({ type: 'notice', code: 'resting' });
     });
   });

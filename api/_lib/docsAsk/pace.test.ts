@@ -141,6 +141,28 @@ describe('the paced spend of Ask AI', () => {
       expect(await askRests(fakeRedis(busy(14, 0)).redis, 'app', true, NOW)).toBe(false);
     });
 
+    it('keeps no more for a day than Quick may spend in it', async () => {
+      vi.stubEnv('APP_ASSISTANT_QUICK_DAILY_CAP_USD', '1');
+      // Quick keeps 10 of the 100 left, so the share is 2 * 90 / 10 = 18.
+      expect(await askRests(fakeRedis(busy(17.9, 0)).redis, 'app', true, NOW)).toBe(false);
+      expect(await askRests(fakeRedis(busy(18, 0)).redis, 'app', true, NOW)).toBe(true);
+    });
+
+    it('ends every door with the month when Quick spent more than its kept part', async () => {
+      const last = new Date('2026-12-31T10:00:00Z');
+      const spent = (month: number) =>
+        fakeRedis({
+          'appAsk:quickSpend:2026-12-31': 5,
+          'appAsk:spend:2026-12-31': 1,
+          [MONTH]: month,
+        }).redis;
+      for (const pool of ['app', 'docs', 'quick'] as const) {
+        expect(await askRests(spent(300), pool, false, last)).toBe(pool === 'quick');
+        expect(await askRests(spent(300), pool, true, last)).toBe(true);
+      }
+      expect(await askRests(spent(299), 'app', true, last)).toBe(false);
+    });
+
     it('leaves money for the doors on the first day of a month with a small budget', async () => {
       const first = new Date('2026-12-01T10:00:00Z');
       for (const budget of ['5', '50', '90']) {

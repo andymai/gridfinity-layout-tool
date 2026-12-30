@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { levelRound, quickShare } from './levels.js';
-import type { Level, StepUp, TakeStepUp } from './levels.js';
+import type { Level, StepUp, TakeStepUp, TurnLevel } from './levels.js';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -25,14 +25,14 @@ describe('a round on a level', () => {
     return {
       ran,
       giveBack,
-      run: (on: Level) => {
+      run: ({ on }: TurnLevel) => {
         ran.push(on);
         const answer = answers[on];
         return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
       },
       gaveUp: () => gaveUp,
       takeStepUp: vi.fn<TakeStepUp>(() => Promise.resolve(giveBack)),
-      canRedo: (error: unknown) => (error as Error).message === 'before the start',
+      canRedo: () => answers.quick instanceof Error && answers.quick.message === 'before the start',
       redo: vi.fn(),
       drop: vi.fn(),
     };
