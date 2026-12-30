@@ -12,7 +12,7 @@ import {
   readMyLayoutData,
 } from '../contract/reader';
 import type { FolderRef } from '../contract/folders';
-import type { MyLayoutData, MyLayoutsData, ReadMyLayoutData } from '@/agent/contract/reader';
+import type { MyLayoutsData, ReadMyLayoutData } from '../contract/reader';
 import type { ToolOutput } from '../contract/tool';
 import { day, summarizeLayout } from './layoutSummary';
 
@@ -125,14 +125,6 @@ export function listStoredLayouts(
   return { isError: false, content: formatMyLayouts(data), data };
 }
 
-type ReadBin = MyLayoutData['bins'][number];
-
-function withoutUnknownSize(bin: ReadBin): ReadBin {
-  if (bin.design === undefined) return bin;
-  const { outsideMm: _needsDesignFacts, ...rest } = bin;
-  return rest;
-}
-
 /** The result for `read_my_layout`: the layout, or null for one that is not there or that no reader can show. */
 export function readStoredLayout(stored: StoredLayout | null): ToolOutput<ReadMyLayoutData> {
   const none: ReadMyLayoutData = { layout: null };
@@ -141,8 +133,7 @@ export function readStoredLayout(stored: StoredLayout | null): ToolOutput<ReadMy
   if (stored !== null && layout !== null && workable(layout)) {
     try {
       const summary = summarizeLayout(asLoaded(layout), stored.modifiedAt);
-      const bins = summary.bins.map(withoutUnknownSize);
-      const checked = readMyLayoutData.safeParse({ layout: { ...summary, bins } });
+      const checked = readMyLayoutData.safeParse({ layout: summary });
       if (checked.success) data = checked.data;
     } catch {
       data = none;

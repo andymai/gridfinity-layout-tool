@@ -84,6 +84,10 @@ export type MyLayoutsData = z.infer<typeof myLayoutsData>;
 // format as they did then.
 const entityId = z.string().max(64);
 
+export const outsideSize = z
+  .object({ width: mm, depth: mm, atTop: z.literal(true).optional() })
+  .strict();
+
 const layoutBin = z
   .object({
     id: entityId.optional(),
@@ -122,9 +126,7 @@ const layoutBin = z
       })
       .strict()
       .optional(),
-    outsideMm: z
-      .object({ width: mm, depth: mm, atTop: z.literal(true).optional() })
-      .strict()
+    outsideMm: outsideSize
       .optional()
       .describe(
         'The outside size of a bin that reaches past its cells. atTop marks a leaning bin, measured at its top.'

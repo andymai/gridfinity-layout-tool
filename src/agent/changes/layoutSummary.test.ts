@@ -1,12 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID } from '@/core/constants';
 import type { Bin, DrawerOutline, Layout } from '@/core/types';
-import { binId, gridUnits, heightUnits, mm } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import { LOW_PROFILE_BAND_CUT_MM } from '@/shared/printSettings/gridfinityGeometry';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { OUTLINE_POINTS_MAX } from '@/shared/utils/outlinePoints';
-import { createTestBin, createTestLayout } from '@/test/testUtils';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { formatGridShift, gridShiftData } from '../contract/gridShift';
 import { formatMyLayout, myLayoutData } from '../contract/reader';
 import { summarizeLayout } from './layoutSummary';
@@ -363,6 +364,33 @@ describe('summarizeLayout outside size', () => {
     );
     expect(lineOf('Lean')).toContain(', leans, outside size 84 x 47.9 mm at the top.');
     expect(lineOf('Plain')).not.toContain('mm');
+  });
+
+  describe('of a linked bin', () => {
+    const [wide] = layout.bins;
+    const linked = { ...layout, bins: [{ ...wide, linkedDesignId: designId('d1') }] };
+    const outside = () => myLayoutData.parse(summarizeLayout(linked)).bins[0].outsideMm;
+
+    beforeEach(() => {
+      resetAllStores();
+    });
+
+    afterEach(() => {
+      registerLinkedSlantResolver(null);
+    });
+
+    it('is left out where no design facts are registered, as on the docs pages', () => {
+      expect(outside()).toBeUndefined();
+    });
+
+    it('follows the kind of the design, and is there for a design that the app does not know', () => {
+      registerLinkedSlantResolver(() => ({ kind: 'importedMesh' }));
+      expect(outside()).toBeUndefined();
+      registerLinkedSlantResolver(() => ({}));
+      expect(outside()).toEqual({ width: 378, depth: 126 });
+      registerLinkedSlantResolver(() => undefined);
+      expect(outside()).toEqual({ width: 378, depth: 126 });
+    });
   });
 });
 

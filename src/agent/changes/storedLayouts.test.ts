@@ -121,6 +121,22 @@ describe('readStoredLayout', () => {
     expect(output.content.match(/outside size/g)).toHaveLength(1);
   });
 
+  it('still gives a layout with a bin whose outside size is past what a read carries', () => {
+    const overhang = { left: 1, right: 0, front: 0, back: 0 };
+    const bins = [
+      createTestBin({ layerId: layer, label: 'Huge', width: gridUnits(2), overhang }),
+      createTestBin({ layerId: layer, label: 'Plain', x: gridUnits(3) }),
+    ];
+    const output = readStoredLayout({
+      id: 'a',
+      modifiedAt: DAY,
+      layout: { ...layout, gridUnitMm: 100_000, bins },
+    });
+    const read = readMyLayoutData.parse(output.data).layout?.bins;
+    expect(read?.map((bin) => bin.label)).toEqual(['Huge', 'Plain']);
+    expect(read?.[0]).not.toHaveProperty('outsideMm');
+  });
+
   it('counts no cell outside a shaped drawer as free', () => {
     const plain = readStoredLayout({ id: 'new', modifiedAt: DAY, layout: withBins });
     const w = layout.drawer.width * layout.gridUnitMm;
