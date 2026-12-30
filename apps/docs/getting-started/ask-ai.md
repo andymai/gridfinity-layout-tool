@@ -237,7 +237,7 @@ Ask AI keeps your last chats on this device, and it gives each chat a short titl
 
 ## Limits
 
-Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of free questions on <Ui k="askAi.effort.quick" />, and another on <Ui k="askAi.effort.standard" />. <Ui k="askAi.effort.more" /> has a daily limit of its own. When <Ui k="askAi.effort.standard" /> reaches a limit, <Ui k="askAi.effort.quick" /> still answers. When no free question is left, Ask AI tells you why, and at what time it takes questions again. Until then, the panel has a link to search these docs.
+Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of free questions on <Ui k="askAi.effort.quick" />, and another on <Ui k="askAi.effort.standard" />. When <Ui k="askAi.effort.standard" /> reaches a limit, <Ui k="askAi.effort.quick" /> still answers. When no free question is left, Ask AI tells you why, and at what time it takes questions again. Until then, the panel has a link to search these docs.
 
 ## Hide Ask AI
 
