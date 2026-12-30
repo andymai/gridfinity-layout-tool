@@ -147,7 +147,6 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
           placeholder={t('help.searchPlaceholder')}
           wrapperClassName="min-w-0 max-sm:order-first max-sm:w-full sm:max-w-xs sm:flex-1"
         />
-        {/* A phone's row has no room for it beside the search field. */}
         {askAi && (
           <Button
             type="button"
