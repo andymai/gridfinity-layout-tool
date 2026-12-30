@@ -1,11 +1,12 @@
 import { useState, useRef, useCallback, useMemo } from 'react';
-import type { LayoutEntry, Layout } from '@/core/types';
+import type { LayoutEntry, LayoutId, Layout } from '@/core/types';
 import { LayoutListItem } from '../LayoutListItem';
 import { LayoutGridItem } from '../LayoutGridItem';
 import { useLayoutStore } from '@/core/store/layout';
 import { loadLayoutAsync, downloadLayoutAsFile } from '@/core/storage';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { shownEditTime } from '@/shared/utils/editStamp';
+import { useFocusAfterDelete } from '@/shared/hooks/useFocusAfterDelete';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
@@ -65,6 +66,7 @@ export function LayoutList({
   const t = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [focusedIndex, setFocusedIndex] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -75,6 +77,7 @@ export function LayoutList({
 
   const searchScope = searchEntries ?? entries;
   const showSearch = searchScope.length >= SEARCH_THRESHOLD;
+  const focusAfterDelete = useFocusAfterDelete(rootRef, searchScope, focusedIndex);
 
   // Filter and sort entries based on sortBy option
   const sortedEntries = useMemo(
@@ -126,7 +129,7 @@ export function LayoutList({
   const handleListKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       const totalItems = sortedEntries.length;
-      if (totalItems === 0) return;
+      if (totalItems === 0 || e.defaultPrevented) return;
 
       const cols = getGridColumns();
       let newIndex = focusedIndex;
@@ -237,8 +240,9 @@ export function LayoutList({
   );
 
   const handleDelete = useCallback(
-    (id: string) => {
+    (id: LayoutId) => {
       const entry = searchScope.find((e) => e.id === id);
+      focusAfterDelete(id);
       onDelete(id);
       announceToScreenReader(
         t('layouts.announce.deleted', {
@@ -246,7 +250,7 @@ export function LayoutList({
         })
       );
     },
-    [searchScope, onDelete, announceToScreenReader, t]
+    [searchScope, onDelete, focusAfterDelete, announceToScreenReader, t]
   );
 
   const layoutItemProps = (entry: LayoutEntry, index: number) => ({
@@ -269,7 +273,7 @@ export function LayoutList({
   });
 
   return (
-    <div className="h-full grid grid-rows-[auto_1fr_auto]">
+    <div ref={rootRef} className="h-full grid grid-rows-[auto_1fr_auto]">
       {/* Header: Search */}
       <div className="space-y-4 pb-4">
         {/* Search (appears with 6+ layouts) */}

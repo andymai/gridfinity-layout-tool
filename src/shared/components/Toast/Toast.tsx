@@ -265,6 +265,7 @@ export function ToastContainer() {
       // The region is wider than its toasts, and a tap beside them belongs to the page.
       className={`pointer-events-none ${containerClasses}`}
       role="region"
+      data-dialog-messages=""
       aria-label={t('toast.notifications')}
       aria-live="polite"
     >

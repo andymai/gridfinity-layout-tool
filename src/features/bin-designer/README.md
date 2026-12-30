@@ -691,6 +691,8 @@ which is unnamed, capped at `MAX_HISTORY`, and gone on reload.
   branch of a branch whose parent is itself nested would belong to no rendered
   row and disappear from the list entirely. A design whose parent is filtered out
   or deleted is promoted to the top level for the same reason.
+- **Focus after a delete** goes to the next design, or the last, through
+  `useFocusAfterDelete`. With no design left, it goes to a button of the window.
 - **Deleting a design does not delete its branches** (they are independent
   designs), so the toast says how many survived: the indent implies otherwise.
 
