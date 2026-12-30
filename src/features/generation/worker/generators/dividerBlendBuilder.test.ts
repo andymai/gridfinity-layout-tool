@@ -5,8 +5,9 @@ import {
   buildDividerBlends,
   computeRampZones,
   computeDividerJunctionZones,
+  computeWallPatternInputs,
 } from './dividerBlendBuilder';
-import type { BinParams } from '@/shared/types/bin';
+import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import { DEFAULT_BIN_PARAMS, DISABLED_WALL_CUTOUT } from '@/shared/constants/bin';
 import { LIP_SMALL_TAPER } from './generatorConstants';
 import type { CutoutFrame } from './wallCutoutPaths';
@@ -385,5 +386,82 @@ describe('computeDividerJunctionZones (#1345)', () => {
     const zones = computeDividerJunctionZones('front', params, INNER_W, INNER_D, WALL_HEIGHT);
     expect(zones).toHaveLength(1);
     expect(zones[0].height).toBe(WALL_HEIGHT);
+  });
+
+  const zonesWith = (
+    side: 'front' | 'back' | 'left' | 'right',
+    compartments: BinParams['compartments']
+  ) => {
+    const params = makeParams({ compartments });
+    const direct = computeDividerJunctionZones(side, params, INNER_W, INNER_D, WALL_HEIGHT);
+    const inputs = computeWallPatternInputs(params, FRAME);
+    expect(
+      computeDividerJunctionZones(side, params, INNER_W, INNER_D, WALL_HEIGHT, inputs)
+    ).toEqual(direct);
+    return direct;
+  };
+  const moved = (offsetStart: number, offsetEnd: number, rakeDeg?: number): DividerOverride => ({
+    compartmentA: 0,
+    compartmentB: 1,
+    offsetStart,
+    offsetEnd,
+    rakeDeg,
+  });
+  const COLUMNS = { rows: 1, cols: 2, thickness: 1.2, cells: [0, 1] };
+  const ROWS = { rows: 2, cols: 1, thickness: 1.2, cells: [0, 1] };
+
+  it.each([
+    ['vertical', 'front', COLUMNS],
+    ['vertical', 'back', COLUMNS],
+    ['horizontal', 'left', ROWS],
+    ['horizontal', 'right', ROWS],
+  ] as const)('moves the zone of a shifted %s divider on the %s wall', (_axis, side, grid) => {
+    const compartments = { ...grid, cells: [...grid.cells] };
+    const [straight] = zonesWith(side, compartments);
+    const zones = zonesWith(side, { ...compartments, dividerOverrides: [moved(5, 5)] });
+    expect(zones).toEqual([{ ...straight, offsetAlongWall: 5 }]);
+  });
+
+  it('keeps shifted dividers apart by pair', () => {
+    const zones = zonesWith('front', {
+      rows: 1,
+      cols: 3,
+      thickness: 1.2,
+      cells: [0, 1, 2],
+      dividerOverrides: [moved(-4, -4)],
+    });
+    const offsets = zones.map((z) => z.offsetAlongWall).sort((a, b) => a - b);
+    expect(offsets).toHaveLength(2);
+    expect(offsets[0]).toBeCloseTo(-INNER_W / 6 - 4, 6);
+    expect(offsets[1]).toBeCloseTo(INNER_W / 6, 6);
+  });
+
+  it('makes a zone only on the wall that a shifted divider reaches', () => {
+    const compartments = {
+      rows: 2,
+      cols: 2,
+      thickness: 1.2,
+      cells: [0, 1, 2, 2],
+      dividerOverrides: [moved(5, 5)],
+    };
+    expect(zonesWith('front', compartments).map((z) => z.offsetAlongWall)).toEqual([5]);
+    expect(zonesWith('back', compartments)).toEqual([]);
+  });
+
+  it.each([
+    ['angled', moved(-5, 5)],
+    ['leaning', moved(0, 0, 20)],
+    ['shifted and leaning', moved(5, 5, 20)],
+  ])('makes no zone for an %s divider', (_name, override) => {
+    expect(zonesWith('front', { ...COLUMNS, dividerOverrides: [override] })).toEqual([]);
+  });
+
+  it('gives a shifted divider beside a cutout no ramp', () => {
+    const front = { ...DISABLED_WALL_CUTOUT, enabled: true, widthMm: 20, depth: 50 };
+    const walls = { ...BASE_PARAMS.walls, front };
+    const [cutout] = resolveOuterCutouts(makeParams({ walls }), INNER_W, INNER_D, WALL_HEIGHT);
+    const shift = cutout.cutRight + 0.5;
+    const compartments = { ...COLUMNS, dividerOverrides: [moved(shift, shift)] };
+    expect(computeRampZones('front', makeParams({ walls, compartments }), FRAME)).toEqual([]);
   });
 });
