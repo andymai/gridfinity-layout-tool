@@ -358,7 +358,7 @@ describe('exportLayoutFiles', () => {
 
     const exportColored = (
       count: number,
-      colorsOf: (i: number) => { readonly body: string; readonly base: string }
+      colorsOf: (i: number) => Partial<BinParams['featureColors']>
     ): ReturnType<typeof exportLayoutFiles> => {
       const id = (i: number): DesignId => designId(`colors-${i}`);
       const base = request(id(0), {
@@ -410,6 +410,21 @@ describe('exportLayoutFiles', () => {
         projectError: expect.any(TooManyColorsError),
       });
       expect(result).not.toHaveProperty('zip');
+    });
+
+    it('gives the color limit also when one design alone has too many colors', async () => {
+      const cells = Object.fromEntries(
+        Object.keys(DEFAULT_BIN_PARAMS.featureColors.lip.cells).map((cell, i) => [
+          cell,
+          `#${i.toString(16).repeat(6)}`,
+        ])
+      );
+      const result = await exportColored(1, () => ({ lip: { corners: 4, bands: 4, cells } }));
+
+      expect(result).toMatchObject({
+        kind: 'projectFailed',
+        projectError: expect.any(TooManyColorsError),
+      });
     });
 
     it('gives no ZIP when the 3MF project file fails for another reason', async () => {

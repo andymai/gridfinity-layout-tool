@@ -252,7 +252,7 @@ export function assertColorConfigShape(config: ThreeMFColorConfig, triangleCount
   }
   const slotCount = config.materials.length;
   if (slotCount > MAX_COLOR_SLOTS) {
-    throw new Error(
+    throw new TooManyColorsError(
       `3MF color config: ${slotCount} colors exceeds slicer filament cap of ${MAX_COLOR_SLOTS}`
     );
   }

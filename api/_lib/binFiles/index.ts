@@ -4,6 +4,7 @@
 export {
   BIN_FILE_FORMATS,
   BIN_FILES_APP_VERSION,
+  TooManyColorsError,
   designForFiles,
   layoutExportForFiles,
   layoutForFiles,

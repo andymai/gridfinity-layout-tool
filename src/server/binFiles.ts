@@ -62,6 +62,7 @@ import type { LoadedDesign } from '@/shell/layoutExport/planLayoutBinExport';
 import { countLayoutBinFiles, layoutFileTooLarge } from '@/shared/plan/layoutPrintFiles';
 import { inProcessBridge } from './inProcessBridge';
 
+export { TooManyColorsError } from '@/shared/generation/export';
 export { designForFiles };
 export type { DesignForFilesRefusal };
 

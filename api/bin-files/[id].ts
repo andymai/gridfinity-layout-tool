@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
 import {
   BIN_FILES_APP_VERSION,
+  TooManyColorsError,
   designForFiles,
   layoutExportForFiles,
   layoutForFiles,
@@ -166,6 +167,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await releaseClaim(redis, claimKey, token);
     }
   } catch (error) {
+    if (error instanceof TooManyColorsError) {
+      return sendError(
+        res,
+        422,
+        ErrorCode.VALIDATION_ERROR,
+        'A 3MF file holds up to 16 colors. Use fewer colors, or ask for STL.'
+      );
+    }
     logger.error('Bin file failed', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,

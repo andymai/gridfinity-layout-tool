@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { runBaseplateSetup, runDesignBin } from '../_lib/agent/index.js';
+import { TooManyColorsError } from '../_lib/binFiles/index.js';
 import type * as BinFiles from '../_lib/binFiles/index.js';
 
 interface Entry {
@@ -404,6 +405,17 @@ describe('GET /api/bin-files/:id', () => {
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining('memory access out of bounds')
     );
+  });
+
+  it('answers 422 with the color limit of a 3MF file, and logs no error', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    error.mockClear();
+    mocks.makeLayoutFile.mockRejectedValueOnce(new TooManyColorsError('18 colors'));
+    const res = await get(await createBinFilesLink(layoutWithDesigns(1), '3mf', 'layout'));
+    expect(res._status).toBe(422);
+    expect((res._body as { error: string }).error).toMatch(/up to 16 colors/);
+    expect(error).not.toHaveBeenCalled();
+    expect(mocks.blobs.size).toBe(0);
   });
 
   it('answers 500 and logs a generation error', async () => {
