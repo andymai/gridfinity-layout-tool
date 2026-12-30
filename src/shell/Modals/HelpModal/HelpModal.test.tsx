@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { BREAKPOINTS } from '@/core/constants';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { showOffSettings } from '@/shared/help/shownOffSettings';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
@@ -8,7 +9,7 @@ import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/i18n', () => ({
   useTranslation: () => (key: string) => {
-    if (key === 'help.title') return 'Help';
+    if (key === 'header.help') return 'Help';
     if (key === 'common.close') return 'Close';
     return key;
   },
@@ -61,6 +62,28 @@ describe('HelpModal', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'help.tipsInfo' }));
     expect(screen.queryByText('help.commandPaletteTip')).not.toBeInTheDocument();
+  });
+
+  describe('at each width', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it.each([
+      ['a phone', 390, 'help.tipsInfo'],
+      ['just below sm', BREAKPOINTS.SM - 1, 'help.tipsInfo'],
+      ['sm', BREAKPOINTS.SM, 'help.shortcuts'],
+      ['a desktop', 1280, 'help.shortcuts'],
+    ])('has the title Help on %s, and starts on the tab for it', (_name, width, tab) => {
+      vi.stubGlobal('innerWidth', width);
+      render(<HelpModal isOpen={true} onClose={vi.fn()} />);
+      expect(screen.getByRole('dialog', { name: 'Help' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Help' })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: tab })).toBeChecked();
+      expect(screen.queryAllByText('help.commandPaletteTip')).toHaveLength(
+        tab === 'help.shortcuts' ? 1 : 0
+      );
+    });
   });
 
   it('finds the Ask AI shortcut in search once Ask AI turns on while Help is open', () => {

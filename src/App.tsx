@@ -117,7 +117,6 @@ export default function App() {
   const t = useTranslation();
   useThemeEffect();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const [isMobileHelpOpen, setIsMobileHelpOpen] = useState(false);
 
   const { isDesignerRoute, navigateToDesigner } = useDesignerRouting();
   const { isBaseplateRoute } = useBaseplateRouting();
@@ -379,8 +378,8 @@ export default function App() {
         <div className={`h-screen ${entranceClass}`}>
           <Suspense fallback={<LoadingFallback label={t('loading.mobileLayout')} />}>
             <MobileLayout
-              isMobileHelpOpen={isMobileHelpOpen}
-              setIsMobileHelpOpen={setIsMobileHelpOpen}
+              isMobileHelpOpen={isHelpOpen}
+              setIsMobileHelpOpen={setIsHelpOpen}
               saveStatus={saveStatus}
               AskAiButton={askAi.slots.AskAiButton}
             />
@@ -569,7 +568,7 @@ export default function App() {
           />
         </DialogMountBoundary>
       )}
-      {isHelpOpen && (
+      {isHelpOpen && (isNonLayoutRoute || !isMobile) && (
         <DialogMountBoundary
           mountName="HelpModal"
           loading={<LoadingFallback variant="overlay" label={t('loading.help')} />}
