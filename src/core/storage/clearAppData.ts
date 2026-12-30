@@ -17,7 +17,7 @@
  *   without it, the next person to sign in gets them in their account
  */
 
-import { openDB } from 'idb';
+import { openDB, type IDBPDatabase } from 'idb';
 import { clearAllData as clearIndexedDB } from './backends/indexedDB';
 import { clearEmailContact, pruneAnalyticsData } from '@/shared/analytics/posthog';
 import { clearLabelSizesCache } from '@/shared/analytics/labelSizesCache';
@@ -192,9 +192,10 @@ export async function deleteChatHistory(): Promise<void> {
 
 async function emptyStores(name: string): Promise<void> {
   try {
-    const databases = await indexedDB.databases();
-    if (!databases.some((database) => database.name === name)) return;
-    const db = await openDB(name);
+    // WebKit can run this callback after the abort, and then gives it no database.
+    const db = await openDB(name, undefined, {
+      upgrade: (made: IDBPDatabase | undefined, _old, _new, tx) => void (made && tx.abort()),
+    });
     try {
       const stores = [...db.objectStoreNames];
       const tx = db.transaction(stores, 'readwrite');
