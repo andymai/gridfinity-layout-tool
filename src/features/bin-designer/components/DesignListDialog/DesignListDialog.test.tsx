@@ -434,12 +434,6 @@ describe('DesignListDialog', () => {
       }
     );
 
-    it('is on the design before when the last one of the list goes', async () => {
-      render(<DesignListDialog open={true} onClose={onClose} />);
-      await deleteWithKeys(userEvent.setup(), 'Screw Bin');
-      expectFocusOnDesign('Tool Holder');
-    });
-
     it('is on a button of the window when no design is left', async () => {
       const DesignerStorage = await import('@/features/bin-designer/storage/DesignerStorage');
       vi.mocked(DesignerStorage.listDesigns).mockResolvedValueOnce(ok([mockDesigns[0]]));

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRef, useState } from 'react';
-import { useFocusAfterDelete } from './useFocusAfterDelete';
+import { useFocusAfterDelete } from '@/shared/hooks/useFocusAfterDelete';
 
 const remove = (id: string): boolean => fireEvent.click(screen.getByText(id));
 
@@ -20,17 +20,15 @@ function Harness() {
       <button>Close</button>
       <div ref={listRef} role="listbox">
         {items.map(({ id }, index) => (
-          <div
+          <button
             key={id}
             role="option"
             aria-selected={false}
-            tabIndex={0}
             onFocus={() => setFocusedIndex(index)}
             onClick={() => removeItem(id)}
-            onKeyDown={() => removeItem(id)}
           >
             {id}
-          </div>
+          </button>
         ))}
       </div>
     </div>

@@ -38,7 +38,7 @@ export function LayoutActions({
     menuButtonRef,
     menuRef,
     toggle: handleMenuToggle,
-    closeToButton,
+    close: closeMenu,
     withClose: handleAction,
     onMenuKeyDown,
   } = useAnchoredMenu({ onClose: () => resetDelete() });
@@ -48,8 +48,9 @@ export function LayoutActions({
     handleClick: handleDeleteClick,
     reset: resetDelete,
   } = useTwoClickDelete(() => {
-    closeToButton();
+    menuButtonRef.current?.focus();
     onDelete();
+    closeMenu();
   });
 
   const handleDelete = (e: React.MouseEvent) => {

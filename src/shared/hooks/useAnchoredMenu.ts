@@ -122,14 +122,5 @@ export function useAnchoredMenu({ onClose }: UseAnchoredMenuOptions = {}) {
     [isOpen, close]
   );
 
-  return {
-    isOpen,
-    menuStyle,
-    menuButtonRef,
-    menuRef,
-    toggle,
-    closeToButton,
-    withClose,
-    onMenuKeyDown,
-  };
+  return { isOpen, menuStyle, menuButtonRef, menuRef, toggle, close, withClose, onMenuKeyDown };
 }
