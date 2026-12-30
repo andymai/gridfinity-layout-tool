@@ -41,7 +41,7 @@ import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
-import { spendWork } from '@/shared/utils/workBudget';
+import { isWorkCounted, spendWork } from '@/shared/utils/workBudget';
 
 type Settings = Record<string, unknown>;
 
@@ -86,6 +86,11 @@ const COPY_POINT_WORK = 4;
 const packPoints = (cutouts: readonly Cutout[]): number =>
   cutouts.reduce((sum, c) => sum + 12 + (cutoutOutlineRing(c)?.length ?? 0), 0);
 
+function packWork(cutouts: readonly Cutout[]): number {
+  const copies = copiesOf(cutouts, true).map((copy) => copy.cutout);
+  return packPoints(cutouts) * PACK_POINT_WORK + packPoints(copies) * COPY_POINT_WORK;
+}
+
 /**
  * The `count` smallest bins, no larger than this one on either side, that the
  * editor's packing holds every pocket in. The packing makes its rows as wide as
@@ -100,8 +105,7 @@ function packings(
 ): readonly Packing[] {
   const step = halfGrid ? DESIGNER_CONSTRAINTS.MIN_DIMENSION : 1;
   let best: readonly Packing[] = [];
-  const copies = copiesOf(params.cutouts, true).map((copy) => copy.cutout);
-  const work = packPoints(params.cutouts) * PACK_POINT_WORK + packPoints(copies) * COPY_POINT_WORK;
+  const work = isWorkCounted() ? packWork(params.cutouts) : 0;
   const isFull = (cells: number): boolean =>
     best.length === count && cells >= area(best[count - 1].size);
   for (let width = step; width <= params.width + 1e-9; width += step) {
