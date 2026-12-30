@@ -66,7 +66,7 @@ export function DesignLinkingFallback() {
         duration: 8000,
         action: {
           label: tRef.current('pwaUpdate.reload'),
-          onClick: () => reloadApp(RELOAD_REASON),
+          onClick: () => void reloadApp(RELOAD_REASON),
         },
       });
     };
