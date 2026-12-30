@@ -1,6 +1,11 @@
 import type { z } from 'zod';
 import { openExportInput } from '../contract/openExport';
-import type { EXPORT_FORMATS, ExportKind, OpenExportData } from '../contract/openExport';
+import type {
+  EXPORT_FORMATS,
+  ExportButtonPlace,
+  ExportKind,
+  OpenExportData,
+} from '../contract/openExport';
 
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
@@ -409,7 +414,7 @@ export function prepareBaseplateExport(
   };
 }
 
-export function openedExport(planned: PlannedExport): OpenExportData {
+export function openedExport(planned: PlannedExport, button: ExportButtonPlace): OpenExportData {
   const { kind, name, format, split, plates, bins, skipped, stacked, sizes, designs } = planned;
   return {
     outcome: 'opened',
@@ -423,5 +428,6 @@ export function openedExport(planned: PlannedExport): OpenExportData {
     ...(stacked === undefined ? {} : { stacked }),
     ...(sizes === undefined ? {} : { sizes }),
     ...(designs === undefined ? {} : { designs }),
+    button,
   };
 }

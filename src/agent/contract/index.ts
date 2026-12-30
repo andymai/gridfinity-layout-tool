@@ -312,7 +312,7 @@ export {
   openExportData,
   openExportInput,
 } from './openExport';
-export type { ExportKind, OpenExportData } from './openExport';
+export type { ExportButtonPlace, ExportKind, OpenExportData } from './openExport';
 export {
   COPY_SETTING_IDS,
   OPEN_COPY_SETTINGS,

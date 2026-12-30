@@ -8,6 +8,7 @@ import { useViewStore } from '@/core/store/view';
 import { exportDataOf } from '@/features/ask-ai/utils/exportCalls';
 import type { ExportCallData } from '@/features/ask-ai/utils/exportCalls';
 import { getLinkedBins } from '@/features/design-linking';
+import { exportButtonPlace } from './exportButtonPlace';
 
 const OTHER_LAYOUT =
   'Nothing opened: the reader opened another layout before pressing the button. Call open_export again for the layout that is open now.';
@@ -70,5 +71,5 @@ export function applyLayoutExportCall(call: PreparedCall, signal?: AbortSignal):
     return { outcome: 'refused', reason: CHANGED };
   }
   useViewStore.getState().setLayoutExportOpen(true, planned.format);
-  return openedExport(planned);
+  return openedExport(planned, exportButtonPlace());
 }

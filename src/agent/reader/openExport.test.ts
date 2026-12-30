@@ -207,14 +207,17 @@ describe('the tool of each kind', () => {
 
   it('gives the result only the fields of its kind', () => {
     expect(
-      openedExport({
-        kind: 'layout',
-        name: 'Kitchen',
-        format: 'stl',
-        split: null,
-        bins: 5,
-        skipped: 0,
-      })
+      openedExport(
+        {
+          kind: 'layout',
+          name: 'Kitchen',
+          format: 'stl',
+          split: null,
+          bins: 5,
+          skipped: 0,
+        },
+        'header'
+      )
     ).toEqual({
       outcome: 'opened',
       kind: 'layout',
@@ -223,6 +226,7 @@ describe('the tool of each kind', () => {
       split: null,
       bins: 5,
       skipped: 0,
+      button: 'header',
     });
   });
 });
@@ -319,7 +323,9 @@ describe('prepareExport with sizes', () => {
       sizes: { width: range, depth: range },
     });
     if (prepared.kind !== 'ready') throw new Error('refused');
-    expect(openedExport(prepared.export)).toMatchObject({ sizes: { bins: 6, turned: 3 } });
+    expect(openedExport(prepared.export, 'header')).toMatchObject({
+      sizes: { bins: 6, turned: 3 },
+    });
   });
 });
 

@@ -14,6 +14,7 @@ import {
 } from '@/features/baseplate/store/baseplatePageStore';
 import { layoutGenerationInput } from '@/features/baseplate/utils/layoutGenerationInput';
 import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
+import { exportButtonPlace } from './exportButtonPlace';
 
 const OTHER_LAYOUT =
   'Nothing opened: the reader opened another layout before pressing the button. Call open_export again for the baseplate that is open now.';
@@ -103,5 +104,5 @@ export function applyBaseplateExportCall(call: PreparedCall, signal?: AbortSigna
     page.setSplitExport(planned.split);
   }
   page.setExportDialogOpen(true);
-  return openedExport(planned);
+  return openedExport(planned, exportButtonPlace());
 }
