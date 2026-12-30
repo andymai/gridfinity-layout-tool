@@ -27,11 +27,11 @@ minimumReleaseAgeExclude:
   # versions exempted takes a single `||` union entry, never a second line (see
   # SECURITY.md).
   #
-  # GHSA-p9q2-3w37-w9wr and GHSA-q375-c72j-q2hj. Only the lint and build tools
-  # load these packages. TODO: remove after 2027-01-01.
+  # GHSA-p9q2-3w37-w9wr, GHSA-q375-c72j-q2hj and GHSA-h4px-73qx-fmc4. Only the
+  # lint and build tools load these packages. TODO: remove after 2027-01-03.
   - minimatch@11.0.25
   - '@isaacs/nonrecursive-glob-match@1.1.13'
-  - tar@8.2.1
+  - tar@8.2.2
 
 # Blocks Shai-Hulud-class worms that spread via npm lifecycle scripts.
 # Packages that need to build are listed in allowBuilds.
@@ -166,12 +166,12 @@ overrides:
   # `brace-expansion@<1.1.17` pin is no longer needed (#2974).
   'brace-expansion@>=5.0.0 <5.0.12': '^5.0.12'
   # @mapbox/node-pre-gyp asks for ^7.4.0, but the December 2026 tar advisories
-  # (the last one, GHSA-q375-c72j-q2hj, is fixed at 8.2.1) have no 7.x fix.
+  # (the last one, GHSA-h4px-73qx-fmc4, is fixed at 8.2.2) have no 7.x fix.
   # tar 8 keeps the CommonJS extract/create API node-pre-gyp calls, and only its
   # install/package commands load tar; @vercel/nft uses just pre-binding.find.
   # Lower-bounded because tar 6.x is very common transitively and an unbounded
-  # `<8.2.1` would force any that appeared onto 8.x, which is an ESM/API break.
-  'tar@>=7.0.0 <8.2.1': '^8.2.1'
+  # `<8.2.2` would force any that appeared onto 8.x, which is an ESM/API break.
+  'tar@>=7.0.0 <8.2.2': '^8.2.2'
   # GHSA-8g5g-mxqh-grgj is fixed at 6.4.5, and GHSA-p4f5-76q4-ffq7 at 6.4.6.
   # Parent-scoped because a `vite@>=6.0.0 <6.4.6` selector also matches every
   # plugin's vite peer range and rewrites it to ^6.4.6, under an app that runs vite 8.
