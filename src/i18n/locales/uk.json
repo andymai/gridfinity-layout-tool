@@ -7318,6 +7318,7 @@
   "askAi.finding.pocketThinIsland": "Тонкі острівці",
   "askAi.finding.pocketOffFloor": "Гніздо за межами дна",
   "askAi.finding.pocketCutShort": "Гніздо вирізано мілко",
+  "askAi.finding.floorRaiseCutShort": "Дно піднято менше, ніж задано",
   "askAi.finding.pocketSocketSkipped": "Гніздо етикетки пропущено",
   "askAi.finding.pocketsUnchecked": "Гнізда не перевірено",
   "askAi.finding.pocketsTooMany": "Забагато гнізд для перевірки",
