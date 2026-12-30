@@ -23,6 +23,7 @@ import { createLayoutEntry } from './LayoutManager';
 import { importLayoutJSON, restoreEmbeddedDesigns } from './ShareService';
 import { canStoreDesigns, getDesignStorePort } from './designStorePort';
 import { namesLeftOut } from '@/shared/utils/designsLeftOut';
+import { isRecord } from '@/shared/utils/isRecord';
 import { createLogger } from '@/core/logger';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
@@ -222,6 +223,22 @@ export function parseArchive(json: string): LayoutArchive | null {
   }
 }
 
+interface ReadEntry {
+  readonly name: string | undefined;
+  readonly layout: unknown;
+  readonly linkedDesigns: readonly unknown[];
+}
+
+function readEntry(entry: unknown): ReadEntry | null {
+  if (!isRecord(entry)) return null;
+  const { name, layout, linkedDesigns } = entry;
+  return {
+    name: typeof name === 'string' ? name : undefined,
+    layout,
+    linkedDesigns: Array.isArray(linkedDesigns) ? linkedDesigns : [],
+  };
+}
+
 /**
  * Import all layouts from an archive into the library.
  * Each layout gets new IDs to prevent collisions.
@@ -254,14 +271,14 @@ export async function importArchive(
       library: currentLibrary,
     };
   }
-  const designs = archive.layouts.flatMap((entry) => entry.linkedDesigns ?? []);
+  const entries = archive.layouts.map(readEntry);
+  const designs = entries.flatMap((entry) => entry?.linkedDesigns ?? []);
   if (isErr(await canStoreDesigns(designs))) {
     const errors = ['The designs of the archive could not be stored now'];
     return { result: { imported: 0, skipped: total, errors }, library };
   }
 
-  for (let i = 0; i < archive.layouts.length; i++) {
-    const archiveEntry = archive.layouts[i];
+  for (const [i, archiveEntry] of entries.entries()) {
     onProgress?.({ current: i + 1, total });
 
     // Stop early if we've hit the library limit
@@ -272,11 +289,18 @@ export async function importArchive(
       break;
     }
 
+    const label = archiveEntry?.name?.trim() ? `"${archiveEntry.name}"` : `Layout ${i + 1}`;
+    if (!archiveEntry) {
+      errors.push(`${label}: the entry is damaged`);
+      skipped++;
+      continue;
+    }
+
     // Validate and regenerate all IDs to prevent collisions
     const layoutJson = JSON.stringify(archiveEntry.layout);
     const { layout: importedLayout, errors: validationErrors } = importLayoutJSON(layoutJson);
     if (!importedLayout) {
-      errors.push(`"${archiveEntry.name}": ${validationErrors.join(', ')}`);
+      errors.push(`${label}: ${validationErrors.join(', ')}`);
       skipped++;
       continue;
     }
@@ -284,7 +308,7 @@ export async function importArchive(
     // Stored designs get new ids, so the layout is saved with its bins linked
     // to those. A layout whose designs cannot be stored is still worth having.
     let layout = importedLayout;
-    if (archiveEntry.linkedDesigns && archiveEntry.linkedDesigns.length > 0) {
+    if (archiveEntry.linkedDesigns.length > 0) {
       triedDesigns.push(archiveEntry.linkedDesigns);
       const designsJson = JSON.stringify({ linkedDesigns: archiveEntry.linkedDesigns });
       try {
@@ -303,7 +327,7 @@ export async function importArchive(
     });
 
     if (isErr(createResult)) {
-      errors.push(`"${archiveEntry.name}": storage error`);
+      errors.push(`${label}: storage error`);
       skipped++;
       continue;
     }
