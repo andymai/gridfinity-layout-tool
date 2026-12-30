@@ -4,6 +4,7 @@ import { ok } from '@/core/result';
 import { designId, gridUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { useLayoutStore } from '@/core/store/layout';
+import { layoutCommands } from '@/test/layoutCommands';
 import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 
@@ -846,6 +847,42 @@ describe('useLayoutExport', () => {
     expect(await download()).toBe('meshFault');
     act(() => useLayoutStore.setState({ layout: createTestLayout({ name: 'L', bins }) }));
     expect(result.current.faultyDesigns).toBeNull();
+  });
+
+  describe('when only the print bed changes after the warning', () => {
+    const faultIn = (...faulty: number[]) =>
+      h.bridge.exportBin.mockImplementation(async ({ width }: { width: number }) => ({
+        data: boxStl({ open: faulty.includes(width) }),
+        format: 'stl',
+      }));
+
+    async function warnThenPickPrinter() {
+      h.loadDesign.mockImplementation(async (id: string) =>
+        design(id, id, { width: id === 'd2' ? 2 : 1 })
+      );
+      faultIn(1);
+      const { result } = renderHook(() => useLayoutExport());
+      const download = (accept: boolean) =>
+        act(() => result.current.exportLayout('stl', 'z', CONFIG, accept));
+      expect(await download(false)).toBe('meshFault');
+      act(() => layoutCommands.setPrintBedSize(180, 180));
+      expect(useLayoutStore.getState().layout.printBedSize).toBe(180);
+      return { result, download };
+    }
+
+    it('keeps the warning, and downloads the faults that it named', async () => {
+      const { result, download } = await warnThenPickPrinter();
+      expect(result.current.faultyDesigns).toBe('d1');
+      expect(await download(true)).toBe('delivered');
+    });
+
+    it('stops at a fault that the warning did not name', async () => {
+      const { result, download } = await warnThenPickPrinter();
+      faultIn(1, 2);
+      expect(await download(true)).toBe('meshFault');
+      expect(result.current.faultyDesigns).toBe('d1, d2');
+      expect(await download(true)).toBe('delivered');
+    });
   });
 
   it('names the designs in a message when the layout changed during the export', async () => {
