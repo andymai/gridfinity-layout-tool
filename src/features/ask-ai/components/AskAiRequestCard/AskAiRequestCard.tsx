@@ -94,7 +94,8 @@ export function AskAiRequestCard({
     ({ answers }) => answers[changeId] ?? (allowedBefore ? true : null)
   );
   const asking = request.state === 'asking';
-  const silent = allowedBefore && readable && change !== 'ok';
+  const hasFailed = [...reads, ...changes].some((call) => call.unavailable);
+  const silent = allowedBefore && readable && change !== 'ok' && !hasFailed;
 
   const answered = useRef(false);
   useEffect(() => {
@@ -371,7 +372,7 @@ export function AskAiRequestCard({
               variant="secondary"
               className="flex-1"
               disabled={busy}
-              onClick={() => onAnswer({})}
+              onClick={() => onAnswer(readable ? { reads: readsAnswer === true } : {})}
             >
               {t('askAi.request.continue')}
             </Button>

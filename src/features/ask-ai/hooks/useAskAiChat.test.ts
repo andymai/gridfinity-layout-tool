@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
+import { isDecided, resultOf } from '@/agent/client/exchange';
 import type { AppliedBuild } from '@/agent/contract/designScreen';
+import { PREPARE_FAILED } from '@/agent/contract/prepareFailure';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -669,6 +671,20 @@ describe('a change for a tool that is not on screen', () => {
     const [elsewhere] = await prepare([taller]);
     expect(elsewhere.unavailable).toBe(true);
     expect(elsewhere.data).not.toHaveProperty('prepareFailed');
+  });
+
+  it('shows a card when the code of a change does not load in Bins, and keeps the reason for the model', async () => {
+    const offline = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      prepareChange: () => Promise.reject(new Error('offline')),
+    };
+    renderHook(() => useChatBridge(offline, 'designer'));
+    const [failed] = await prepare([{ ...design, input: { summary: 'Taller', target: 'open' } }]);
+    expect(failed).toMatchObject({ unavailable: true, data: { prepareFailed: true } });
+    expect(isDecided(failed)).toBe(false);
+    const sent = await resultOf(failed, {}, {}, live);
+    expect(sent).toMatchObject({ status: 'shared', data: { reason: PREPARE_FAILED } });
   });
 
   it('reads the open design of the tool that the reader asked from', async () => {

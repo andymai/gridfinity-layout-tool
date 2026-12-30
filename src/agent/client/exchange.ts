@@ -190,7 +190,7 @@ export function isCall(value: unknown): value is BrowserCall {
 
 /** Whether a call goes back whatever the reader does, so it needs no answer. */
 export const isDecided = (call: PreparedCall): boolean =>
-  call.settled !== undefined || call.outdated === true;
+  (call.settled !== undefined && !call.unavailable) || call.outdated === true;
 
 /** A try that ended with nothing to read. */
 export const gaveNothing = ({ status, text }: Exchange): boolean =>

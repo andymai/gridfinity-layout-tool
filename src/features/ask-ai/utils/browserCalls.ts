@@ -486,9 +486,12 @@ export function prepareCalls(
         return await prepareCall(call, t, report, host);
       } catch (error) {
         report(error);
-        return isChangeTool(name)
-          ? settledChange(call, prepareFailure(name))
-          : unavailableRead(call, t);
+        if (!isChangeTool(name)) return unavailableRead(call, t);
+        const settled = prepareFailure(name);
+        const isDesign = name === PROPOSE_DESIGN_CHANGES || name === PROPOSE_CUTOUT_CHANGES;
+        return isDesign && host.inDesigner === true
+          ? { ...unpreparedDesign(call, true), settled }
+          : settledChange(call, settled);
       }
     })
   );

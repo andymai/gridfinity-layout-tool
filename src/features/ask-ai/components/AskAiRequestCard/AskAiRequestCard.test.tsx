@@ -189,6 +189,25 @@ describe('AskAiRequestCard', () => {
     expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
   });
 
+  it('names a failed read beside an allowed one, and Continue still shares the allowed one', () => {
+    useAskAiPrefs.getState().allowReadsAlways();
+    const onAnswer = vi.fn();
+    const read = { preview: null, data: null };
+    render(
+      <AskAiRequestCard
+        request={request([
+          { ...read, id: 'a', title: 'Your layout “Desk”', unavailable: false },
+          { ...read, id: 'b', title: 'Reading your design', unavailable: true },
+        ])}
+        onAnswer={onAnswer}
+      />
+    );
+    expect(screen.getByText('Reading your design')).toBeInTheDocument();
+    expect(onAnswer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(onAnswer).toHaveBeenCalledWith({ reads: true });
+  });
+
   it('answers allowed reads and shows only Apply once a loading card starts to ask', () => {
     useAskAiPrefs.getState().allowReadsForChat();
     const loading: ReaderRequest = { pending: {}, messages: [], calls: [], state: 'loading' };
