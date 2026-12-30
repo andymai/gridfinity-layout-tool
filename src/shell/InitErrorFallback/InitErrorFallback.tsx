@@ -39,7 +39,7 @@ export function InitErrorFallback({ error }: { error: Error }) {
         </Button>
         <p className="text-xs text-content-tertiary mt-4">
           {wiping
-            ? 'If reloading doesn’t help, clear the data of this site in your browser’s site settings. That removes the rest.'
+            ? 'If reloading doesn’t help, clear the data of this site in your browser’s site settings. That removes everything the app keeps on this device, also your saved designs, baseplates, cutouts and settings.'
             : 'If reloading doesn’t help, your browser’s stored data for this site may be corrupted. You can clear it from your browser’s site settings to recover. That removes your saved layouts, so export a backup first if you can still open the app elsewhere.'}
         </p>
       </div>
