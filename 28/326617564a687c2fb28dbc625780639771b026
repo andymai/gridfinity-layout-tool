@@ -1,0 +1,53 @@
+scripts/factory/riskGate.test.ts
+  s_72e1049aaf914e::t_3118a0735f6323 17-18,29-33,41-43,55-60,98,194-212
+  s_72e1049aaf914e::t_98eb9690d1a14d 213-214
+scripts/factory/review.ts
+  s_72e1049aaf914e::t_b9c4400b06d7ea 10,150-151,165-166
+scripts/factory/gate.ts
+  s_72e1049aaf914e::t_b9c4400b06d7ea 267
+scripts/factory/riskGate.ts
+  s_72e1049aaf914e::t_b9c4400b06d7ea 16,43,46,56-57,166-181,196,200-201
+.github/workflows/factory-risk.yml
+  s_72e1049aaf914e::t_b9c4400b06d7ea 67,69-78,84
+  s_72e1049aaf914e::t_3118a0735f6323 68
+scripts/factory/riskGate.core.test.ts
+  s_72e1049aaf914e::t_3118a0735f6323 159-174,222-223,336-337
+scripts/factory/gate.core.test.ts
+  s_72e1049aaf914e::t_3118a0735f6323 97,401-407,572,600
+scripts/factory/gate.core.ts
+  s_72e1049aaf914e::t_b9c4400b06d7ea 214-215,404-407,441,526-532
+scripts/factory/github.ts
+  s_72e1049aaf914e::t_b9c4400b06d7ea 158-187
+scripts/factory/gate.test.ts
+  s_72e1049aaf914e::t_ca883fdcaea085 7-9,54-55
+  s_72e1049aaf914e::t_30663c0b6e9f5e 12,37-40
+  s_72e1049aaf914e::t_3118a0735f6323 24,26,41-42,95-101
+  s_72e1049aaf914e::t_0a31feb4201fc2 102-103
+scripts/factory/review.core.ts
+  s_72e1049aaf914e::t_b9c4400b06d7ea 300-303,317-330,339-340,348,357,375-379,420-455,508,546
+scripts/factory/riskGate.core.ts
+  s_72e1049aaf914e::t_b9c4400b06d7ea 8,16,32-34,36,40,65-66,212-213,297-305,308,311-312
+scripts/factory/brief.test.ts
+  s_72e1049aaf914e::t_3118a0735f6323 2,15-26,57,62,64-65,84,96-105
+scripts/factory/review.core.test.ts
+  s_72e1049aaf914e::t_3118a0735f6323 3-4,8,14,197-198,208,295-297,422-454
+  s_72e1049aaf914e::t_cf8546ac7cf1c2 455
+scripts/factory/factory.ts
+  s_72e1049aaf914e::t_b9c4400b06d7ea 97,690,717
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "28326617564a687c2fb28dbc625780639771b026",
+  "prompts": {},
+  "sessions": {
+    "s_72e1049aaf914e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "09df4ef3-e11b-4f2a-bc1d-23411aeb4f80",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
