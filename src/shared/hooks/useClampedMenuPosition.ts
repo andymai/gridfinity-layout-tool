@@ -17,8 +17,8 @@ interface UseClampedMenuPositionOptions {
  * Keeps a menu that opens at the pointer inside the window, with a margin of 8 px.
  *
  * Side effect: writes `left` and `top` to the element's style before the browser
- * paints, and again when the menu changes size, because sections can load late.
- * Returns nothing, and disconnects its observer when the menu closes or unmounts.
+ * paints, and again when the menu or the window changes size. Returns nothing, and
+ * removes its observer and listener when the menu closes or unmounts.
  *
  * The caller renders `left: x` and `top: y`, and limits the size of the menu to
  * the window less both margins, with a scroll: this hook only moves the menu.
@@ -39,6 +39,10 @@ export function useClampedMenuPosition({ isOpen, x, y, menuRef }: UseClampedMenu
     clamp();
     const observer = new ResizeObserver(clamp);
     observer.observe(menu);
-    return () => observer.disconnect();
+    window.addEventListener('resize', clamp);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', clamp);
+    };
   }, [isOpen, x, y, menuRef]);
 }

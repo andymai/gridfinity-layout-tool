@@ -85,6 +85,27 @@ describe('useClampedMenuPosition', () => {
     expect(disconnect).toHaveBeenCalledOnce();
   });
 
+  it('clamps again when the window changes size, and stops after unmount', () => {
+    vi.stubGlobal('innerWidth', 1280);
+    vi.stubGlobal('innerHeight', 900);
+    const { unmount } = render(<Harness x={1052} y={500} />);
+    const menu = screen.getByTestId('menu');
+    expect(menu).toHaveStyle({ left: '1052px', top: '500px' });
+
+    vi.stubGlobal('innerWidth', 900);
+    vi.stubGlobal('innerHeight', 600);
+    window.dispatchEvent(new Event('resize'));
+    expect(menu).toHaveStyle({
+      left: `${900 - 200 - MARGIN}px`,
+      top: `${600 - 300 - MARGIN}px`,
+    });
+
+    unmount();
+    vi.stubGlobal('innerWidth', 700);
+    window.dispatchEvent(new Event('resize'));
+    expect(menu.style.left).toBe(`${900 - 200 - MARGIN}px`);
+  });
+
   it('does nothing while the menu is closed', () => {
     render(<Harness x={0} y={0} isOpen={false} />);
     expect(screen.getByTestId('menu')).toHaveStyle({ left: '0px', top: '0px' });
