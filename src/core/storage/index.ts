@@ -140,6 +140,7 @@ export {
   clearLayoutDatabases,
   clearPersonalEntries,
   clearStoredLayouts,
+  finishClear,
   runDataClear,
 } from './clearAppData';
 
