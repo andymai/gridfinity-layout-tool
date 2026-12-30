@@ -473,6 +473,7 @@ export function useGeneration(): void {
       bridgeRef.current = null;
       previewBridgeRef.current = null;
       initializedRef.current = false;
+      setWasmStatus('unloaded');
       if (acquired) bridgeManager.release();
       if (acquiredPreview) bridgeManager.releasePreview();
       // A build cut off here ends as a cancel, which leaves the status alone;

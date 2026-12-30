@@ -16,6 +16,7 @@ import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { getEnglishText } from '@/i18n';
 import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
 import { minPrintableStemMm } from '@/shared/utils/typePlan';
+import { ENGINE_FAILURES } from '@/shell/AskAi/adapters/engineProblem';
 
 type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus' | 'ui'>;
 type BuildScreen = Omit<DesignScreen, 'locked' | 'selected'>;
@@ -69,12 +70,6 @@ function buildWarnings(state: Omit<ScreenState, 'ui'>, nozzleSizeMm: number): De
   }
   return warnings;
 }
-
-// The preview puts these ahead of the build, and a build never starts after them.
-const ENGINE_FAILURES: Partial<Record<DesignerState['wasmStatus'], string>> = {
-  unsupported: 'This browser cannot run the 3D engine.',
-  error: 'The 3D engine failed to load.',
-};
 
 const noWarnings = (): Pick<DesignScreen, 'warnings' | 'moreWarnings'> => ({
   warnings: [],

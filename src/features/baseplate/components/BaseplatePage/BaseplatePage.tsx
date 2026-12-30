@@ -21,10 +21,11 @@ import type { TFunction } from '@/i18n';
 import { trackEvent, trackExportOpened } from '@/shared/analytics/posthog';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
+import { HeaderExportButton } from '@/shared/components/HeaderExportButton';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
-import { Button, IconButton, Spinner, cn, isMacPlatform } from '@/design-system';
+import { IconButton, cn, isMacPlatform } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { useBaseplateFirstRun } from '../../hooks/useBaseplateFirstRun';
 import { BaseplateQuickstartCard } from './BaseplateQuickstartCard';
@@ -345,30 +346,14 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
           {!isMobile && <BaseplateSelector />}
 
           <span className="inline-flex" title={blockText ?? undefined}>
-            <Button
-              type="button"
-              variant="ghost"
+            <HeaderExportButton
+              label={t('common.export')}
               onClick={() => setExportDialogOpen(true)}
               disabled={!canExport || isExporting}
-              className="flex h-8 items-center gap-1.5 px-2 text-sm font-normal text-content-secondary hover:text-content"
-              title={blockText ? undefined : t('common.export')}
-              aria-label={t('common.export')}
-              aria-describedby={blockText ? reasonId : undefined}
-            >
-              {isExporting ? (
-                <Spinner size="sm" className="motion-reduce:animate-none" />
-              ) : (
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-              )}
-              <span className="hidden lg:inline">{t('common.export')}</span>
-            </Button>
+              busy={isExporting}
+              title={blockText ?? undefined}
+              describedBy={blockText ? reasonId : undefined}
+            />
             {blockText && (
               <span id={reasonId} className="sr-only">
                 {blockText}
