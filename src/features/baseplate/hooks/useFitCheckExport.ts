@@ -9,7 +9,7 @@ import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { useSampleExport } from '@/shared/hooks/useSampleExport';
 import type { SampleExportContext, UseSampleExportReturn } from '@/shared/hooks/useSampleExport';
 import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
-import { bedOverageValues } from '@/features/baseplate/utils/bedOverageValues';
+import { bedOverageText } from '@/features/baseplate/utils/bedOverageText';
 import { hasEffectivePerimeter } from '@/features/baseplate/utils/buildFullParams';
 import { fitCheckAvailable } from '@/features/baseplate/utils/fitCheck';
 import { buildFitCheckExport } from '@/features/baseplate/utils/fitCheckExport';
@@ -21,7 +21,7 @@ export const FIT_CHECK_BASE_NAME = 'baseplate-fit-check';
 function fitCheckErrorMessage(error: FitCheckExportError, t: TFunction): string {
   switch (error.kind) {
     case 'bedOverage':
-      return t('baseplate.splitOverBed', bedOverageValues(error.overages));
+      return bedOverageText(t, error.overages, true);
     case 'noGeometry':
     case 'generationFailed':
       return t('baseplate.fitCheck.exportFailed');

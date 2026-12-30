@@ -16,6 +16,7 @@ import {
   recordExport,
   recordExportAndShouldPromptSupport,
 } from '@/shared/components/ExportDialog';
+import type { ExportNotReady } from '@/shared/components/ExportDialog';
 import { Alert, Button } from '@/design-system';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import { ExportPrinterQuestion } from '@/features/baseplate/components/ExportPrinterQuestion';
@@ -127,6 +128,26 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
     if (open) trackExportOpened('layout');
   }, [open]);
 
+  const create = canCreate
+    ? {
+        label: t('layoutExport.createDesigns'),
+        hint: t('layoutExport.createDesignsHint'),
+        onClick: () => void createMissing(),
+        busy: isCreating,
+      }
+    : null;
+
+  const noDesigns: ExportNotReady =
+    totalCount === 0
+      ? { message: t('layoutExport.noBins') }
+      : create
+        ? {
+            message: t('layoutExport.noLinkedBinsCreate'),
+            hint: create.hint,
+            actions: [{ ...create, primary: true }],
+          }
+        : { message: t('layoutExport.noLinkedBins') };
+
   return (
     <ExportDialog
       open={open}
@@ -175,31 +196,14 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
         </>
       }
       warningBanner={
-        skipped > 0
+        skipped > 0 && linkedCount > 0
           ? {
               message: t('layoutExport.skippedNotice', { total: totalCount, skipped }),
-              ...(canCreate && !isExporting
-                ? {
-                    action: {
-                      label: t('layoutExport.createDesigns'),
-                      hint: t('layoutExport.createDesignsHint'),
-                      onClick: () => void createMissing(),
-                      busy: isCreating,
-                    },
-                  }
-                : {}),
+              ...(create && !isExporting ? { action: create } : {}),
             }
           : null
       }
-      noMeshWarning={
-        linkedCount > 0
-          ? null
-          : totalCount === 0
-            ? t('layoutExport.noBins')
-            : canCreate
-              ? t('layoutExport.noLinkedBinsCreate')
-              : t('layoutExport.noLinkedBins')
-      }
+      notReady={linkedCount > 0 ? null : noDesigns}
       exported={exportedFileName !== null}
       successContent={
         <ExportSupportPrompt

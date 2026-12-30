@@ -52,6 +52,9 @@ let mockPlates: { widthU: number; text: string }[] = [];
 const ENGINE_READY = { canExport: true, engineReady: true, isExporting: false };
 const ENGINE_AWAY = { canExport: false, engineReady: false, isExporting: false };
 let mockEngine = ENGINE_READY;
+vi.mock('@/shared/hooks/useEngineReady', () => ({
+  useEngineReady: () => mockEngine.engineReady,
+}));
 
 const mockReloadApp = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
@@ -222,16 +225,13 @@ describe('ExportDialog', () => {
       mockEngine = ENGINE_AWAY;
       setupStore({ wasmStatus: 'loading' });
       render(<ExportDialog />);
-      expect(screen.getByRole('button', { name: 'Preparing engine…' })).toBeDisabled();
-      expect(
-        screen.getByText('The 3D engine is still loading. Try again in a moment.')
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Getting the 3D model ready...' })).toBeDisabled();
       expect(reload()).toBeNull();
     });
 
     it.each([
       ['ready', 'The 3D engine stopped. Reload the page to start it again.'],
-      ['error', 'Failed to load 3D engine'],
+      ['error', 'Engine failed to load'],
     ])('offers a reload when the engine is away in the state %s', (wasmStatus, text) => {
       mockEngine = ENGINE_AWAY;
       setupStore({ wasmStatus });
@@ -249,7 +249,7 @@ describe('ExportDialog', () => {
       setupStore({ wasmStatus: 'unsupported' });
       render(<ExportDialog />);
       expect(download()).toBeDisabled();
-      expect(screen.getByText('Browser cannot run the 3D engine')).toBeInTheDocument();
+      expect(screen.getByText('Engine not supported')).toBeInTheDocument();
       expect(reload()).toBeNull();
     });
 
@@ -261,7 +261,10 @@ describe('ExportDialog', () => {
       });
       render(<ExportDialog />);
       expect(download()).toBeDisabled();
-      expect(screen.getByText('Generation failed')).toBeInTheDocument();
+      expect(
+        screen.getByText("The last change can't be built, so there is no file yet.")
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
       expect(reload()).toBeNull();
     });
 
@@ -280,8 +283,25 @@ describe('ExportDialog', () => {
         },
       });
       render(<ExportDialog />);
-      expect(screen.getAllByText('Apply or discard the preview first')).toHaveLength(1);
+      expect(
+        screen.getAllByText("This change isn't applied yet. Apply it to export it.")
+      ).toHaveLength(1);
       expect(reload()).toBeNull();
+    });
+
+    it.each(['ready', 'error'])('offers the reload for several sizes too (%s)', (wasmStatus) => {
+      mockEngine = ENGINE_AWAY;
+      setupStore({ wasmStatus });
+      render(<ExportDialog />);
+      fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+      expect(reload()).toBeEnabled();
+      expect(screen.getByRole('button', { name: /^Download/ })).toBeDisabled();
+    });
+
+    it('gives no estimates before there is a model', () => {
+      setupStore({ generation: DEFAULT_GENERATION_STATE });
+      render(<ExportDialog />);
+      expect(screen.queryByText('Triangles')).toBeNull();
     });
 
     it('offers no reload while an export runs, which starts a new engine by itself', () => {
@@ -507,6 +527,16 @@ describe('ExportDialog', () => {
     });
   });
 
+  it('lets several sizes build while this one fails', () => {
+    useDesignerStore.setState((state) => ({
+      generation: { ...state.generation, status: 'error' },
+    }));
+    render(<ExportDialog />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Download/ })).toBeEnabled();
+  });
+
   it('turns the download off while a design preview shows, and says why', () => {
     useDesignPreviewStore.setState({
       session: {
@@ -524,7 +554,9 @@ describe('ExportDialog', () => {
 
     expect(screen.queryByRole('button', { name: 'Download anyway' })).toBeNull();
     expect(screen.getByRole('button', { name: /download stl/i })).toBeDisabled();
-    expect(screen.getByText('Apply or discard the preview first')).toBeInTheDocument();
+    expect(
+      screen.getByText("This change isn't applied yet. Apply it to export it.")
+    ).toBeInTheDocument();
     useDesignPreviewStore.setState({ session: null });
   });
 

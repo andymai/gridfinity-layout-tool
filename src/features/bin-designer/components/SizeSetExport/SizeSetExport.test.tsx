@@ -8,6 +8,7 @@ import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import type { BatchRequest } from '@/features/bin-designer/batchExport/useBatchExport';
 import type { BatchExportResult } from '@/features/bin-designer/batchExport/runBatchExport';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
+import type { ExportNotReady } from '@/shared/components/ExportDialog';
 import { SizeSetExport } from './SizeSetExport';
 import { startRanges } from './sizeChoice';
 import type { SizeChoice } from './sizeChoice';
@@ -23,7 +24,7 @@ const done: BatchExportResult = {
 function show(
   params: BinParams = DEFAULT_BIN_PARAMS,
   result: BatchExportResult | Promise<BatchExportResult> = done,
-  previewActive = false,
+  notReady: ExportNotReady | null = null,
   start: SizeChoice = { ranges: startRanges(params), flipped: new Set() }
 ) {
   const run = vi.fn(async (_request: BatchRequest) => result);
@@ -39,7 +40,7 @@ function show(
         naming={DEFAULT_EXPORT_FILE_NAME_CONFIG}
         choice={choice}
         run={{ progress: null, start: run, downloadAnyway, cancel: vi.fn() }}
-        previewActive={previewActive}
+        notReady={notReady}
         onChoiceChange={onChoiceChange}
         onExported={onExported}
         onClose={onClose}
@@ -169,7 +170,7 @@ describe('SizeSetExport', () => {
   it('says that the design changed also when the new design has no size to export', async () => {
     const one = { from: 1, to: 1, step: 1 };
     const { height } = DEFAULT_BIN_PARAMS;
-    const { edit } = show(DEFAULT_BIN_PARAMS, { ...done, faulty: ['1×1×3u'] }, false, {
+    const { edit } = show(DEFAULT_BIN_PARAMS, { ...done, faulty: ['1×1×3u'] }, null, {
       ranges: { width: one, depth: one, height: { from: height, to: height, step: 1 } },
       flipped: new Set(),
     });
@@ -237,7 +238,7 @@ describe('SizeSetExport', () => {
   it('counts one height for a base-only design', () => {
     const tile = { ...DEFAULT_BIN_PARAMS, base: { ...DEFAULT_BIN_PARAMS.base, tile: true } };
     const many = { from: 1, to: 10, step: 0.5 };
-    show(tile, done, false, {
+    show(tile, done, null, {
       ranges: { width: many, depth: many, height: { from: 2, to: 20, step: 1 } },
       flipped: new Set(),
     });
@@ -245,9 +246,21 @@ describe('SizeSetExport', () => {
     expect(screen.getByRole('toolbar')).toBeInTheDocument();
   });
 
-  it('waits for a proposal on the canvas to end', () => {
-    show(DEFAULT_BIN_PARAMS, done, true);
-    expect(screen.getByText('Apply or discard the preview first')).toBeInTheDocument();
+  it('says what keeps the sizes from building, with the way out', () => {
+    const apply = vi.fn();
+    show(DEFAULT_BIN_PARAMS, done, {
+      message: 'Not applied yet',
+      actions: [{ label: 'Apply', onClick: apply }],
+    });
+    expect(screen.getByText('Not applied yet')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Download/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(apply).toHaveBeenCalledOnce();
+  });
+
+  it('waits with no notice for a build that ends by itself', () => {
+    show(DEFAULT_BIN_PARAMS, done, 'waiting');
+    expect(screen.getByText('Getting the 3D model ready...')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Download/ })).toBeDisabled();
   });
 });

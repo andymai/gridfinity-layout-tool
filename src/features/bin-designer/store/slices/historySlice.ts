@@ -46,6 +46,10 @@ export function createHistorySlice(set: Set, get: Get) {
       });
     },
 
+    rebuild: () => {
+      set(requestBuild);
+    },
+
     undo: () => {
       const { history } = get();
       if (history.past.length === 0) return;
