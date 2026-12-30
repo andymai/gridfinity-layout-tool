@@ -56,6 +56,11 @@ export function settleWipes(): void {
   for (const request of notedWipes().keys()) forget(request);
 }
 
+/** For the database part of a wipe. A request for a whole one, from meanwhile, stays. */
+export function settleDatabaseWipes(): void {
+  for (const [request, left] of notedWipes()) if (left === ONLY_DATABASE) forget(request);
+}
+
 /**
  * For a wipe that is done except for the database, which this page does not have.
  * A storage that was full did not take the request, and has space for it by now.

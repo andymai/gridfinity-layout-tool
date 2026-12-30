@@ -15,6 +15,7 @@ import {
   isWipePending,
   leaveDatabaseToWipe,
   noteWipe,
+  settleDatabaseWipes,
   settleWipes,
   withdrawWipe,
 } from '@/core/storage/pendingWipe';
@@ -48,8 +49,11 @@ export async function finishPendingWipe(
 ): Promise<void> {
   if (!isWipePending()) return;
   try {
-    if (!(await removeEverything(adapters, isWipePending))) return;
-    if (isWipePending()) throw new Error('some files are left');
+    const wasOnlyDatabase = isOnlyDatabaseLeftToWipe();
+    if (!(await removeEverything(adapters, isWipePending, isOnlyDatabaseLeftToWipe))) return;
+    // A whole wipe that another tab asked for meanwhile is for the next start.
+    const isSameLeft = isOnlyDatabaseLeftToWipe() === wasOnlyDatabase;
+    if (isWipePending() && isSameLeft) throw new Error('some files are left');
     restartApp();
   } catch (error: unknown) {
     // The tab that cleared starts this one again.
@@ -96,7 +100,11 @@ export async function runWipe(
   }
 }
 
-function removeEverything(adapters: SyncAdapters, isWanted: () => boolean): Promise<boolean> {
+function removeEverything(
+  adapters: SyncAdapters,
+  isWanted: () => boolean,
+  isRestDone = (): boolean => false
+): Promise<boolean> {
   return queueLibraryWrite(() =>
     runDataClear(
       async () => {
@@ -110,13 +118,14 @@ function removeEverything(adapters: SyncAdapters, isWanted: () => boolean): Prom
         }
         // Before the rest: edits that stay queued would reach the next account.
         await clearOutbox();
-        if (isOnlyDatabaseLeftToWipe()) {
+        if (isRestDone()) {
           await emptyDatabase(adapters);
-        } else {
-          await wipeLocal(adapters);
-          clearLastSignedInUserId();
+          await removeFiles(adapters, settleDatabaseWipes);
+          return;
         }
-        await removeFiles(adapters);
+        await wipeLocal(adapters);
+        clearLastSignedInUserId();
+        await removeFiles(adapters, settleWipes);
       },
       { isWanted }
     )
@@ -129,13 +138,13 @@ function removeEverything(adapters: SyncAdapters, isWanted: () => boolean): Prom
  * next start, because this page no longer has a layout to go on with. The wipe
  * stays noted for it.
  */
-async function removeFiles(adapters: SyncAdapters): Promise<void> {
+async function removeFiles(adapters: SyncAdapters, settle: () => void): Promise<void> {
   try {
     // Items of several kinds can share a file.
     for (const adapter of Object.values(adapters) as SyncAdapter[]) {
       await adapter.removeUnusedFiles?.();
     }
-    settleWipes();
+    settle();
   } catch (error: unknown) {
     log.warn('A wipe left files', { error: String(error) });
   }

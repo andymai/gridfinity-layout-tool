@@ -286,6 +286,14 @@ function takeDatabaseAway(): void {
   vi.stubGlobal('indexedDB', undefined);
 }
 
+function refuseNotesOfWipes(): void {
+  const { setItem } = Storage.prototype;
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    if (key.startsWith('gflt-pending-wipe:')) throw new DOMException('QuotaExceededError');
+    setItem.call(this, key, value);
+  });
+}
+
 describe('in a browser without IndexedDB', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -316,11 +324,7 @@ describe('in a browser without IndexedDB', () => {
   });
 
   it('keeps the note of the account when the storage takes no note of the wipe', async () => {
-    const { setItem } = Storage.prototype;
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
-      if (key.startsWith('gflt-pending-wipe:')) throw new DOMException('QuotaExceededError');
-      setItem.call(this, key, value);
-    });
+    refuseNotesOfWipes();
     expect(await runWipe(syncAdapters)).toBe(true);
     expectWiped();
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('u1');
@@ -406,6 +410,29 @@ describe('a wipe that has no database to empty', () => {
     expect(localStorage.getItem('gflt-synced-settings-modified-at')).toBe('5');
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('u2');
     expect(await openNextPage()).toEqual({ restarts: 0, names: ['Made since'] });
+  });
+
+  it('leaves a whole wipe that another tab asks for meanwhile to the next start', async () => {
+    await runWipe(syncAdapters);
+    await openNextPage();
+    await renameOpenLayout('Made since');
+    vi.unstubAllGlobals();
+    _resetAppDataCleared();
+    const designs = { ...NOTHING, wipe: () => Promise.resolve(void noteWipe()) };
+    await finishPendingWipe({ ...syncAdapters, designs } as unknown as SyncAdapters, stopFollowing);
+    expect(restartApp).toHaveBeenCalledOnce();
+    expect(isWipePending()).toBe(true);
+    expect(await openNextPage()).toEqual({ restarts: 1, names: ['Untitled layout'] });
+  });
+
+  it('removes what was made since when the person asks for a wipe that storage cannot note', async () => {
+    await runWipe(syncAdapters);
+    await openNextPage();
+    await renameOpenLayout('Made since');
+    vi.unstubAllGlobals();
+    refuseNotesOfWipes();
+    expect(await runWipe(syncAdapters)).toBe(true);
+    expect(await openNextPage()).toEqual({ restarts: 0, names: ['Untitled layout'] });
   });
 
   it('completes the sign-out, also at a start before the server has confirmed it', async () => {
