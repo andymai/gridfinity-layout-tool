@@ -1,0 +1,29 @@
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_37f74829e5f60b::t_df8656cc5c8e60 1112-1117
+src/features/bin-designer/constants/paramMigrationColors.ts
+  s_37f74829e5f60b::t_7da0205c5b6a14 3-8,176-178
+src/features/bin-designer/types/featureColors.test.ts
+  s_37f74829e5f60b::t_50fbfb51d6ef20 505-517
+src/features/bin-designer/types/featureColors.ts
+  s_37f74829e5f60b::t_fc48cdcdee7fd4 427-430,446-448
+src/shared/utils/floorBand.test.ts
+  s_37f74829e5f60b::t_ba0537d5c6421c 77-88
+src/shared/utils/floorBand.ts
+  s_37f74829e5f60b::t_f40ace51aa7778 56-59,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "08df007a6552cc8a054204a74f5baf13fa64e932",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
