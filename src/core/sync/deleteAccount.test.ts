@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 import { runDeleteAccount, type DeleteAccountConfirmPrompt } from './deleteAccount';
 import { UnansweredDeletionError, type SessionUser } from './session/sessionApi';
 import { useSessionStore } from './session/useSession';
-import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
+import {
+  clearLastSignedInUserId,
+  persistLastSignedInUserId,
+  readLastSignedInUserId,
+} from './lastSignedInUser';
+import { __resetForTests, getAll } from '@/core/sync/outbox';
+import { queueProvisionalDeletes } from '@/core/sync/provisionalDeletes';
+import { breakDatabase, installIndexedDbFaults } from '@/test/indexedDbFaults';
+import type * as Outbox from '@/core/sync/outbox';
 import type * as SessionApi from './session/sessionApi';
 import type {
+  AdapterChange,
   SyncAdapter,
   SyncAdapters,
   SyncableItem,
@@ -29,7 +38,8 @@ vi.mock('./session/sessionApi', async (importOriginal) => ({
   deleteAccount: (user: unknown) => apiDeleteAccountMock(user),
 }));
 
-vi.mock('./outbox', () => ({
+vi.mock('./outbox', async (importOriginal) => ({
+  ...(await importOriginal<typeof Outbox>()),
   clearAll: () => clearOutboxMock(),
 }));
 
@@ -224,6 +234,59 @@ describe('runDeleteAccount', () => {
     if (fails) clearOutboxMock.mockRejectedValueOnce(new Error('InvalidStateError'));
     await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
     expect(readLastSignedInUserId()).toBe(noted);
+  });
+
+  describe('with a layout that is deleted while the outbox is cleared', () => {
+    const waiting = async (): Promise<string[]> => {
+      persistLastSignedInUserId('ann');
+      return (await getAll()).map(({ op, id }) => `${op} ${id}`);
+    };
+
+    beforeEach(async () => {
+      const { clearAll } = await vi.importActual<typeof Outbox>('./outbox');
+      await clearAll();
+      signIn(ANN);
+      persistLastSignedInUserId('ann');
+      let hear = (_: AdapterChange): void => undefined;
+      vi.mocked(layouts.subscribe).mockImplementation((listener) => {
+        hear = listener;
+        return () => undefined;
+      });
+      queueProvisionalDeletes({ layouts } as unknown as SyncAdapters, 'comparison');
+      clearOutboxMock.mockImplementationOnce(async () => {
+        const cleared = clearAll();
+        await new Promise((resolve) => setTimeout(resolve));
+        hear({ kind: 'delete', id: 'study', modifiedAt: 2000 });
+        await cleared;
+      });
+      return () => {
+        __resetForTests();
+        clearLastSignedInUserId();
+      };
+    });
+
+    it('leaves the outbox empty', async () => {
+      await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
+      expect(readLastSignedInUserId()).toBeNull();
+      expect(await waiting()).toEqual([]);
+    });
+
+    it.each([
+      ['keeps the account noted', null, 'ann'],
+      ['leaves the note of a later account', 'ben', 'ben'],
+    ])('%s when that delete cannot be dropped', async (_, later, noted) => {
+      onTestFinished(installIndexedDbFaults());
+      const removeItem = vi.spyOn(Storage.prototype, 'removeItem');
+      onTestFinished(() => removeItem.mockRestore());
+      removeItem.mockImplementationOnce(() => {
+        localStorage.clear();
+        breakDatabase('gridfinity-sync-outbox-db');
+        if (later !== null) queueMicrotask(() => persistLastSignedInUserId(later));
+      });
+      const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
+      expect(result).toEqual({ status: 'deleted' });
+      expect(readLastSignedInUserId()).toBe(noted);
+    });
   });
 });
 

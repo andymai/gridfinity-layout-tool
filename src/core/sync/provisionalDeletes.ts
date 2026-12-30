@@ -23,10 +23,11 @@ export function queueProvisionalDeletes(
   if (userId === null) return () => undefined;
   const batch: EnqueueInput[] = [];
   const flush = (): void => {
-    if (batch.length > 0) void warnOnFailure(noteProvisional(batch.splice(0), userId, firstWait));
+    const changes = batch.splice(0);
+    if (changes.length === 0 || readLastSignedInUserId() === null) return;
+    void warnOnFailure(noteProvisional(changes, userId, firstWait));
   };
   const queue = (local: LocalChange): void => {
-    if (readLastSignedInUserId() === null) return;
     // The tab that deleted the item queues that itself. A layout that is lost goes
     // from the list of each tab too, and nobody deleted it.
     if (isOfOtherTab(local.change.id)) return;

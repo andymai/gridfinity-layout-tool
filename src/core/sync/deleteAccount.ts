@@ -3,8 +3,13 @@ import { isSameSession } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
 import { cancelClaims } from './claimRuns';
 import { stop as stopEngine } from './engine';
-import { clearAll as clearOutbox } from './outbox';
-import { clearLastSignedInUserId } from './lastSignedInUser';
+import { clearAll as clearOutbox, discardOfAccount } from '@/core/sync/outbox';
+import {
+  accountOfPage,
+  clearLastSignedInUserId,
+  persistLastSignedInUserId,
+  readLastSignedInUserId,
+} from '@/core/sync/lastSignedInUser';
 import { countLocalItems } from './localItems';
 import type { SyncAdapters } from './adapters/types';
 
@@ -69,9 +74,17 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
 
   // Another tab can also have met the end of the session already.
   if (useSessionStore.getState().user === null || isStillTheirs()) {
+    const notedUserId = accountOfPage();
     const cleared = cancelClaims(async () => {
       await clearOutbox();
       clearLastSignedInUserId();
+      if (notedUserId === null) return;
+      try {
+        await discardOfAccount(notedUserId);
+      } catch (error: unknown) {
+        if (readLastSignedInUserId() === null) persistLastSignedInUserId(notedUserId);
+        throw error;
+      }
     }).catch(() => {
       // The account is gone all the same. With its user still noted, the next account
       // is asked before a leftover edit or delete goes to it.

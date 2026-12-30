@@ -373,6 +373,10 @@ export async function clearAllButDeletesOfAccounts(): Promise<void> {
   await discardWhere((entry) => entry.op !== 'delete' || entry.userId === undefined);
 }
 
+export async function discardOfAccount(userId: string): Promise<void> {
+  await discardWhere((entry) => entry.userId === userId);
+}
+
 async function discardWhere(isDropped: (entry: OutboxEntry) => boolean): Promise<void> {
   const db = await outboxDb.get();
   if (!((await db.getAll(STORE_NAME)) as OutboxEntry[]).some(isDropped)) return;
