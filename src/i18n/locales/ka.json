@@ -4731,6 +4731,8 @@
   "baseplate.exportBridge.action": "ამ უჯრაში ყუთების განთავსება",
   "baseplate.connectors.label": "შემაერთებლები",
   "baseplate.connectors.none": "არცერთი",
+  "baseplate.connectors.marginNoSlots": "ღარები არ კეთდება ველის მქონე მხარეებზე: {sides}.",
+  "baseplate.connectors.shapeNoSlots": "ერთ ნაწილად დაბეჭდილ ფირფიტას ღარები არ აქვს, თუ მას ინდივიდუალური ფორმა ან დიდი კუთხის რადიუსი აქვს.",
   "baseplate.connectors.noRoom": "სოლს ან კლიპს ერთ უჯრედზე გრძელი ნაკერი სჭირდება.",
   "baseplate.connectors.onePiece": "იბეჭდება ერთ ნაწილად. შემაერთებლები საბეჭდ მაგიდაზე დიდ ფირფიტას სჭირდება.",
   "baseplate.connectors.onlyMargins": "ველები: „{connector}“, „{margins}“ ქვეშ.",

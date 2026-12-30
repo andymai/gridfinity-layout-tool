@@ -136,6 +136,8 @@
   "baseplate.connectorStyle.snapClip": "Clip à encliqueter",
   "baseplate.connectors.label": "Connecteurs",
   "baseplate.connectors.none": "Aucun",
+  "baseplate.connectors.marginNoSlots": "Pas de fentes sur les côtés avec une marge : {sides}.",
+  "baseplate.connectors.shapeNoSlots": "Une plaque en une pièce n'a pas de fentes si elle a une forme personnalisée ou un grand rayon de coin.",
   "baseplate.connectors.noRoom": "Une clé ou un clip demande une jointure de plus d'une cellule.",
   "baseplate.connectors.onePiece": "S'imprime en une pièce. Les connecteurs relient les plaques plus grandes que le plateau.",
   "baseplate.connectors.onlyMargins": "Marges : « {connector} » sous « {margins} ».",

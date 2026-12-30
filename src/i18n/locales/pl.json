@@ -142,6 +142,8 @@
   "baseplate.connectorStyle.snapClip": "Zatrzask",
   "baseplate.connectors.label": "Łączniki",
   "baseplate.connectors.none": "Brak",
+  "baseplate.connectors.marginNoSlots": "Brak gniazd po stronach z marginesem: {sides}.",
+  "baseplate.connectors.shapeNoSlots": "Płyta w jednym kawałku nie ma gniazd, gdy ma własny kształt lub duży promień narożnika.",
   "baseplate.connectors.noRoom": "Klucz lub zatrzask wymaga szwu dłuższego niż jedna komórka.",
   "baseplate.connectors.onePiece": "Ta płyta drukuje się w jednym kawałku. Łączniki spajają płyty większe niż stół roboczy.",
   "baseplate.connectors.onlyMargins": "Marginesy połączysz opcją „{connector}” pod „{margins}”.",

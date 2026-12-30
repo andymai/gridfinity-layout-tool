@@ -34,6 +34,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { DEFAULT_STACK_PRINT } from '../../utils/plateSwitches';
 import { snapClipStackStripped, stackPrintActive } from '../../utils/plateWarnings';
+import { useBaseplatePanelDerived } from '@/features/baseplate/components/BaseplatePanel/panelState';
 import { PLATE_CONTROL } from './plateControls';
 
 interface StackPrintSectionProps {
@@ -116,7 +117,13 @@ export function StackPrintSection({ stackPrint, onChange }: StackPrintSectionPro
   const stored = useLayoutStore((s) => s.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS);
   const tiling = useBaseplatePageStore((s) => s.tiling);
   const format = useBaseplatePageStore((s) => s.exportFileNameConfig.format);
-  const snapClipStripped = snapClipStackStripped(stored, tiling, stackPrintActive(stored, format));
+  const { perimeterShaped } = useBaseplatePanelDerived();
+  const snapClipStripped = snapClipStackStripped(
+    stored,
+    tiling,
+    perimeterShaped,
+    stackPrintActive(stored, format)
+  );
 
   const patch = (next: Partial<StackPrintParams>): void => {
     onChange({

@@ -4,7 +4,7 @@ import { gridUnits, mm } from '@/core/types';
 import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
 import { createTestLayout } from '@/test/testUtils';
 import { layoutGenerationInput } from './layoutGenerationInput';
-import { plateWarnings } from './plateWarnings';
+import { outerSlotGaps, plateWarnings } from '@/features/baseplate/utils/plateWarnings';
 import type { PlateWarningInput } from './plateWarnings';
 import { computeBaseplateTiling } from './splitPlanner';
 
@@ -25,6 +25,46 @@ function warningsOf(
     format: extra.format,
   });
 }
+
+describe('outerSlotGaps', () => {
+  const margins = { paddingLeft: mm(12), paddingFront: mm(5) };
+  const gapsOf = (
+    width: number,
+    patch: Partial<StoredBaseplateParams>,
+    { shaped = false, stackActive = false } = {}
+  ) => {
+    const stored: StoredBaseplateParams = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      syncWithLayout: false,
+      baseplateWidth: gridUnits(width),
+      baseplateDepth: gridUnits(4),
+      connectorNubs: true,
+      connectorStyle: 'snapClip',
+      connectorSlotsAllEdges: true,
+      ...patch,
+    };
+    const input = layoutGenerationInput(createTestLayout(), stored, 0.4);
+    const tiling = computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm);
+    return outerSlotGaps(stored, tiling, shaped, stackActive);
+  };
+
+  it.each([4, 10])('names the sides with a margin on a plate %i cells wide', (width) => {
+    expect(gapsOf(width, {})).toEqual([]);
+    expect(gapsOf(width, margins)).toEqual(['paddingLeft', 'paddingFront']);
+    expect(gapsOf(width, { ...margins, detachMargins: true })).toEqual(['paddingFront']);
+  });
+
+  it('names the shape only on a plate in one piece', () => {
+    expect(gapsOf(4, margins, { shaped: true })).toBe('shape');
+    expect(gapsOf(10, {}, { shaped: true })).toEqual([]);
+  });
+
+  it('has nothing to say while no outer edge takes slots', () => {
+    expect(gapsOf(4, { ...margins, connectorStyle: 'puzzle' })).toEqual([]);
+    expect(gapsOf(4, { ...margins, connectorNubs: false })).toEqual([]);
+    expect(gapsOf(4, margins, { stackActive: true })).toEqual([]);
+  });
+});
 
 const kinds = (warnings: ReturnType<typeof warningsOf>) => warnings.map((one) => one.kind);
 
@@ -71,6 +111,21 @@ describe('plateWarnings', () => {
       'snapClipTooThin'
     );
     expect(kinds(warningsOf(createTestLayout(), clips))).not.toContain('snapClipTooThin');
+  });
+
+  it('names a snap clip on a thin plate in one piece only while its outer edges take slots', () => {
+    const base = createTestLayout({ lowProfileBase: true });
+    const small = {
+      ...base,
+      drawer: { ...base.drawer, width: gridUnits(4), depth: gridUnits(4) },
+    };
+    const clips = { connectorNubs: true, connectorStyle: 'snapClip' as const };
+    const slotted = { ...clips, connectorSlotsAllEdges: true };
+    expect(kinds(warningsOf(small, slotted))).toContain('snapClipTooThin');
+    expect(kinds(warningsOf(small, clips))).not.toContain('snapClipTooThin');
+    expect(kinds(warningsOf(small, { ...slotted, cornerRadius: mm(60) }))).not.toContain(
+      'snapClipTooThin'
+    );
   });
 
   it('checks underside magnets with the screw pad that a STEP export prints', () => {

@@ -139,6 +139,8 @@
   "baseplate.connectorStyle.snapClip": "Zaklapávací klip",
   "baseplate.connectors.label": "Spojky",
   "baseplate.connectors.none": "Žádné",
+  "baseplate.connectors.marginNoSlots": "Bez drážek na stranách s okrajem: {sides}.",
+  "baseplate.connectors.shapeNoSlots": "Deska vcelku s vlastním tvarem nebo velkým poloměrem rohu nemá žádné drážky.",
   "baseplate.connectors.noRoom": "Klíč nebo klip potřebuje šev delší než jednu buňku.",
   "baseplate.connectors.onePiece": "Tato deska se tiskne vcelku. Spojky spojují díly desky větší než podložka tiskárny.",
   "baseplate.connectors.onlyMargins": "Okraje spojíš volbou „{connector}“ pod „{margins}“.",

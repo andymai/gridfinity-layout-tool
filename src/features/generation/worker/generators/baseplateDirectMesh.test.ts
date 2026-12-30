@@ -437,6 +437,29 @@ describe('baseplateDirectMesh', () => {
     expect(meshWith.triangleCount).toBe(meshWithout.triangleCount);
   });
 
+  it('marks the outer edges of a plate in one piece as those of a fully outer piece', () => {
+    const slotted = defaults({
+      width: 5,
+      depth: 4,
+      paddingLeft: 5,
+      connectorNubs: true,
+      connectorStyle: 'snapClip',
+      connectorSlotsAllEdges: true,
+    });
+    const bare = generateDirect({ ...slotted, connectorSlotsAllEdges: undefined }, noop);
+    const whole = generateDirect(slotted, noop);
+    const outerPiece = generateDirect(
+      {
+        ...slotted,
+        edges: { left: 'exterior', right: 'exterior', front: 'exterior', back: 'exterior' },
+      },
+      noop
+    );
+
+    expect(whole.triangleCount).toBeGreaterThan(bare.triangleCount);
+    expect(whole.vertices).toEqual(outerPiece.vertices);
+  });
+
   it('marks the middle of a 1-unit seam for the integral styles only', () => {
     const base = defaults({
       width: 1,

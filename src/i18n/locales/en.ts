@@ -5992,6 +5992,9 @@ const en: Record<string, string> = {
     'This plate prints in one piece. Connectors join the pieces of a plate larger than your print bed.',
   'baseplate.connectors.onlyMargins': 'To join the margins, use “{connector}” under “{margins}”.',
   'baseplate.connectors.noRoom': 'A key or clip needs a seam longer than one cell.',
+  'baseplate.connectors.marginNoSlots': 'No slots on the sides with a margin: {sides}.',
+  'baseplate.connectors.shapeNoSlots':
+    'A plate in one piece gets no slots when it has a custom shape or a large corner radius.',
   'baseplate.connectors.snapClipNoStack': "Can't be vertically stacked",
   'baseplate.connectors.snapClipTooThin':
     'A low-profile plate is too thin for clips. Turn on magnets or a solid floor.',

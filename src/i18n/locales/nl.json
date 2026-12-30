@@ -136,6 +136,8 @@
   "baseplate.connectorStyle.snapClip": "Snapclip",
   "baseplate.connectors.label": "Connectoren",
   "baseplate.connectors.none": "Geen",
+  "baseplate.connectors.marginNoSlots": "Geen sleuven aan de zijden met een marge: {sides}.",
+  "baseplate.connectors.shapeNoSlots": "Een plaat uit één stuk krijgt geen sleuven bij een aangepaste vorm of een grote hoekradius.",
   "baseplate.connectors.noRoom": "Een sleutel of clip heeft een naad nodig die langer is dan één cel.",
   "baseplate.connectors.onePiece": "Wordt in één stuk geprint. Connectoren koppelen platen groter dan je printbed.",
   "baseplate.connectors.onlyMargins": "Marges: '{connector}' onder '{margins}'.",

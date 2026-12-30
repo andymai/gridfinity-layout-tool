@@ -63,7 +63,7 @@ If a piece of your plan is bigger than the bed, the map shows a warning and you 
 
 ## Lock the pieces together
 
-By default, <Ui k="baseplate.connectors.label" /> shows <Ui k="baseplate.connectors.none" />, and the pieces sit loose next to each other. To join them, pick a style under <Ui k="baseplate.connectors.label" /> in the <Ui k="baseplate.sectionBase" /> section. On a plate that prints in one piece, <Ui k="baseplate.connectors.label" /> is off, because there is nothing to join. It turns on when the plate splits.
+By default, <Ui k="baseplate.connectors.label" /> shows <Ui k="baseplate.connectors.none" />, and the pieces sit loose next to each other. To join them, pick a style under <Ui k="baseplate.connectors.label" /> in the <Ui k="baseplate.sectionBase" /> section. On a plate that prints in one piece, there are no pieces to join, so only <Ui k="baseplate.connectorStyle.dovetailKey" /> and <Ui k="baseplate.connectorStyle.snapClip" /> are available. Turn on <Ui k="baseplate.connectorSlotsAllEdges" /> to join that plate to another one. With a custom shape or a large corner radius, <Ui k="baseplate.connectors.label" /> is off until the plate splits.
 
 | Style                                           | How it joins                                   |
 | ----------------------------------------------- | ---------------------------------------------- |
@@ -73,13 +73,13 @@ By default, <Ui k="baseplate.connectors.label" /> shows <Ui k="baseplate.connect
 | <Ui k="baseplate.connectorStyle.dovetailKey" /> | <Ui k="baseplate.connectorDesc.dovetailKey" /> |
 | <Ui k="baseplate.connectorStyle.snapClip" />    | <Ui k="baseplate.connectorDesc.snapClip" />    |
 
-A <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" /> is a separate small part. The export includes it: one 3MF file holds as many copies as you need, and with separate files the print guide tells you how many to print. You put one into each seam junction from the top, as the print guide shows.
+A <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" /> is a separate small part. The export includes it: one 3MF file holds as many copies as you need, and with separate files the print guide tells you how many to print. You put one into each seam junction from the top, as the print guide shows. The export doesn't count the slots on the outer edges, so it holds no key or clip for them.
 
 Pick a style, and more settings appear:
 
 - <Ui k="baseplate.connectorFit.label" /> changes the connector gap, from −0.3 to +0.3 mm in steps of 0.05 mm. A higher value gives a looser fit.
 - <Ui k="baseplate.dovetails.invert" /> swaps the tongue and groove sides on the seams. It works with <Ui k="baseplate.connectorStyle.dovetail" /> and <Ui k="baseplate.connectorStyle.puzzle" />.
-- <Ui k="baseplate.connectorSlotsAllEdges" /> also cuts slots into the outer edges, so each piece can key onto a plate that you print later. It works with <Ui k="baseplate.connectorStyle.dovetailKey" /> and <Ui k="baseplate.connectorStyle.snapClip" />. Edges with a margin get no slots.
+- <Ui k="baseplate.connectorSlotsAllEdges" /> also cuts slots into the outer edges, so each piece can key onto a plate that you print later. It also works on a plate in one piece, unless that plate has a custom shape or a large corner radius. It works with <Ui k="baseplate.connectorStyle.dovetailKey" /> and <Ui k="baseplate.connectorStyle.snapClip" />. Edges with a margin get no slots, and the panel names those sides.
 - <Ui k="baseplate.preferIdenticalPieces" /> makes opposite pieces the same shape, so the print guide can group them. This works only when opposite margins are equal.
 
 <Screenshot id="baseplates-splitting-connectors" alt="The seam between two plate pieces, with no connectors. In the Connectors list, Dovetail is picked, and its card opens with Tolerance, Invert connectors and Fewer unique parts. The pieces then get dovetail tongues along the seam." spec="Baseplate generator, 6 by 4 plate on a 180 mm bed, so that it splits into two pieces. Iso view, zoomed in on the seam. The seam, then a close-up of the Connectors list where Dovetail is clicked, then the seam again." />
