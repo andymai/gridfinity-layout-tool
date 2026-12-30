@@ -6542,6 +6542,8 @@
   "askAi.credits.back_other": "Du fikk tilbake {count} kreditter.",
   "askAi.credits.backUsedUp": "Dette svaret bruker fortsatt kredittene sine. Du har allerede fått kreditter tilbake {limit} ganger denne måneden.",
   "askAi.credits.signIn": "Logg inn først, så kredittene blir på kontoen din.",
+  "askAi.credits.agree": "Når du kjøper kreditter, godtar du {terms}.",
+  "askAi.credits.terms": "tjenestevilkårene",
   "askAi.credits.buy_one": "Kjøp {count} kreditt",
   "askAi.credits.buy_other": "Kjøp {count} kreditter",
   "askAi.credits.opening": "Åpner betalingssiden…",

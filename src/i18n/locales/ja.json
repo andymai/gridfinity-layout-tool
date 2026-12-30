@@ -6320,6 +6320,8 @@
   "askAi.credits.back_other": "{count} クレジットが戻りました。",
   "askAi.credits.backUsedUp": "この回答のクレジットは戻りません。今月はすでに {limit} 回戻っています。",
   "askAi.credits.signIn": "クレジットをアカウントに保存するため、先にサインインしてください。",
+  "askAi.credits.agree": "クレジットを購入すると、{terms}に同意したことになります。",
+  "askAi.credits.terms": "利用規約",
   "askAi.credits.buy_other": "{count} クレジットを購入",
   "askAi.credits.opening": "支払いページを開いています…",
   "askAi.credits.failed": "支払いページを開けませんでした。もう一度お試しください。",

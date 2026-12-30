@@ -6542,6 +6542,8 @@
   "askAi.credits.back_other": "დაგიბრუნდათ {count} კრედიტი.",
   "askAi.credits.backUsedUp": "ეს პასუხი მაინც იყენებს თავის კრედიტებს. ამ თვეში კრედიტები უკვე {limit}-ჯერ დაგიბრუნდათ.",
   "askAi.credits.signIn": "ჯერ შედით სისტემაში, რომ კრედიტები თქვენს ანგარიშზე დარჩეს.",
+  "askAi.credits.agree": "კრედიტების ყიდვით ეთანხმებით {terms}.",
+  "askAi.credits.terms": "მომსახურების პირობებს",
   "askAi.credits.buy_one": "{count} კრედიტის ყიდვა",
   "askAi.credits.buy_other": "{count} კრედიტის ყიდვა",
   "askAi.credits.opening": "იხსნება გადახდის გვერდი…",

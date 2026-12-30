@@ -6542,6 +6542,8 @@
   "askAi.credits.back_other": "Você recebeu {count} créditos de volta.",
   "askAi.credits.backUsedUp": "Esta resposta ainda usa os créditos dela. Você já recebeu créditos de volta {limit} vezes neste mês.",
   "askAi.credits.signIn": "Entre primeiro, para que seus créditos fiquem na sua conta.",
+  "askAi.credits.agree": "Ao comprar créditos, você concorda com os {terms}.",
+  "askAi.credits.terms": "Termos de Serviço",
   "askAi.credits.buy_one": "Comprar {count} crédito",
   "askAi.credits.buy_other": "Comprar {count} créditos",
   "askAi.credits.opening": "Abrindo a página de pagamento…",
