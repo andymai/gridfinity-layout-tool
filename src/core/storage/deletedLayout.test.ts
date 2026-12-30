@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CONSTRAINTS, createDefaultLayout } from '@/core/constants';
+import { layoutId } from '@/core/types';
 import type { LayoutLibrary } from '@/core/types';
 import { stampAfter } from '@/shared/utils/editStamp';
 import { expectErr, expectOk } from '@/test/testUtils';
@@ -40,6 +41,19 @@ async function deleted() {
   if (gone === null) throw new Error('kept');
   expect(await loadSnapshots(id)).toEqual([]);
   return { id, garage, ...gone, deletedAt: stampAfter(gone.copy.entry.modifiedAt) };
+}
+
+const STORED_TIME = 5;
+
+async function inTabWithOldList(library: LayoutLibrary) {
+  const [desk] = library.entries;
+  const unstored = { ...desk, id: layoutId('only-in-tab'), name: 'Only in the tab' };
+  const stored = library.entries.map((entry) => ({ ...entry, modifiedAt: STORED_TIME }));
+  expectOk(await saveLibrary({ ...library, listId: 'new', entries: stored }));
+  return {
+    tab: { ...library, listId: 'old', entries: [...library.entries, unstored] },
+    kept: [{ ...desk, modifiedAt: STORED_TIME }, unstored],
+  };
 }
 
 describe('restoreLayout', () => {
@@ -115,11 +129,33 @@ describe('restoreLayout', () => {
     expect((await loadLayoutAsync(id))?.name).toBe('Theirs');
     expect(await loadSnapshots(id)).toHaveLength(1);
   });
+
+  it('keeps the stored times of the other layouts in a tab with an old list', async () => {
+    const { id, copy, library } = await deleted();
+    const { tab, kept } = await inTabWithOldList(library);
+
+    const back = expectOk(await restoreLayout(copy, tab));
+
+    for (const { entries } of [back, await loadLibraryAsync()].filter((one) => one !== null)) {
+      expect(entries.filter((one) => one.id !== id)).toEqual(kept);
+      expect(entries.map((one) => one.id)).toContain(id);
+    }
+  });
 });
 
 describe('deleteLayoutToRestore', () => {
   beforeEach(async () => {
     await clearAllData();
+  });
+
+  it('keeps the stored times of the other layouts in a tab with an old list', async () => {
+    const { id, library } = await saved();
+    const { tab, kept } = await inTabWithOldList(library);
+
+    const gone = expectOk(await deleteLayoutToRestore(id, tab, () => true));
+
+    expect(gone?.library.entries).toEqual(kept);
+    expect((await loadLibraryAsync())?.entries).toEqual(kept);
   });
 
   it('checks the stored entry, and deletes nothing when it moved on', async () => {

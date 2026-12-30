@@ -1,6 +1,6 @@
 import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 import { generateUUID } from '@/shared/utils/uuid';
-import { PENDING_WIPE_KEY_PREFIX } from './storageKeys';
+import { PENDING_CLEAR_KEY, PENDING_WIPE_KEY_PREFIX } from './storageKeys';
 
 const EVERYTHING = '1';
 /** No longer than `EVERYTHING`, so a full storage takes it in that place. */
@@ -81,4 +81,23 @@ export function isOnlyDatabaseLeftToWipe(): boolean {
 export function isWipePending(): boolean {
   if (isDatabaseMissing() && isOnlyDatabaseLeftToWipe()) return false;
   return notedWipes().size > 0;
+}
+
+/** For "Clear all data" on a page without a database. */
+export function leaveDatabasesToClear(): void {
+  note(PENDING_CLEAR_KEY, '1');
+}
+
+/** Whether there are databases that "Clear all data" left to this page. */
+export function isClearPending(): boolean {
+  try {
+    return !isDatabaseMissing() && localStorage.getItem(PENDING_CLEAR_KEY) !== null;
+  } catch {
+    // Nothing was noted either.
+    return false;
+  }
+}
+
+export function settleClear(): void {
+  forget(PENDING_CLEAR_KEY);
 }

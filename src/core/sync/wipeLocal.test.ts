@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eventStore } from '@/core/cqrs/store/eventStore';
 import {
+  clearAllAppData,
   createSnapshot,
   initializeLayoutLibrary,
   loadLayoutAsync,
@@ -9,7 +10,7 @@ import {
   resetStorageBackendCache,
   saveLayoutSync,
 } from '@/core/storage';
-import { eventDb } from '@/core/storage/backends/eventDb';
+import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
 import {
   clearAllData,
   closeDatabase,
@@ -33,6 +34,7 @@ import { enqueue, getAll } from '@/core/sync/outbox';
 import { unlessSignedOut } from '@/core/sync/session/pendingSignOut';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { runSignOut } from '@/core/sync/signOut';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
 import { fakeLocks } from '@/test/mocks/locks';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
@@ -446,6 +448,154 @@ describe('a wipe that has no database to empty', () => {
     expect(onAnonymous).toHaveBeenCalledOnce();
     await openNextPage();
     expect(await unlessSignedOut(user)).toBeNull();
+  });
+
+  describe('and that "Clear all data" asked for', () => {
+    const HISTORY = 'gridfinity-ask-ai-history-v1';
+    const DELETED = [HISTORY, 'gridfinity-mesh-cache', 'gridfinity-baseplate-export-v1'];
+
+    const databasesLeft = async (): Promise<string[]> => {
+      const names = (await indexedDB.databases()).map(({ name }) => name);
+      return DELETED.filter((name) => names.includes(name));
+    };
+
+    async function makeDatabase(name: string): Promise<void> {
+      await new Promise<void>((resolve) => {
+        const request = indexedDB.open(name, 1);
+        request.onsuccess = () => resolve(request.result.close());
+      });
+    }
+
+    it.each(['with the database', 'without it'])(
+      'leaves the next start with the database the same data, %s',
+      async (kind) => {
+        vi.unstubAllGlobals();
+        const id = useLibraryStore.getState().library.activeLayoutId;
+        await createSnapshot(id, useLayoutStore.getState().layout, 'before');
+        await saveMlData('label-sizes', { screws: ['1x1'] });
+        await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
+        for (const name of DELETED) await makeDatabase(name);
+        const payload = { name: 'Box', params: DEFAULT_BIN_PARAMS };
+        await syncAdapters.designs.applyRemote({
+          id: 'design_box',
+          payload,
+          modifiedAt: 1,
+          schemaVersion: 1,
+        });
+        if (kind === 'without it') takeDatabaseAway();
+
+        await clearAllAppData();
+        vi.unstubAllGlobals();
+        const { names } = await openNextPage();
+
+        const left = {
+          names,
+          layout: await loadLayoutAsync(id),
+          snapshots: await loadSnapshots(id),
+          mlData: await loadMlData('label-sizes'),
+          events: await eventDb.run((db) => db.count(EVENTS_STORE)),
+          databases: await databasesLeft(),
+          designs: (await syncAdapters.designs.list()).map((design) => design.id),
+          outbox: (await getAll()).map((entry) => entry.key),
+          account: localStorage.getItem('gflt-last-signed-in-user'),
+        };
+        await syncAdapters.designs.applyRemoteDelete('design_box');
+        expect(left).toEqual({
+          names: ['Untitled layout'],
+          layout: null,
+          snapshots: [],
+          mlData: null,
+          events: 0,
+          databases: [],
+          designs: ['design_box'],
+          outbox: ['layouts:a'],
+          account: 'u1',
+        });
+      }
+    );
+
+    it('opens the app at each start in a browser that never has one', async () => {
+      await clearAllAppData();
+      expect(await openNextPage()).toEqual({ restarts: 0, names: ['Untitled layout'] });
+      expect(await openNextPage()).toEqual({ restarts: 0, names: ['Untitled layout'] });
+    });
+
+    it('keeps what was made since, at the start that empties it and after that', async () => {
+      await clearAllAppData();
+      await openNextPage();
+      await renameOpenLayout('Made since');
+      localStorage.setItem('gridfinity-community-display-name-v1', 'Alex');
+
+      vi.unstubAllGlobals();
+      expect(await openNextPage()).toEqual({ restarts: 1, names: ['Made since'] });
+      expect(useLayoutStore.getState().layout.name).toBe('Made since');
+      expect(localStorage.getItem('gridfinity-community-display-name-v1')).toBe('Alex');
+      expect(await openNextPage()).toEqual({ restarts: 0, names: ['Made since'] });
+    });
+
+    it('finishes next to a wipe after a sign-out, which removes other data', async () => {
+      vi.unstubAllGlobals();
+      await makeDatabase(HISTORY);
+      takeDatabaseAway();
+      await clearAllAppData();
+      await openNextPage();
+      await runWipe(syncAdapters);
+
+      vi.unstubAllGlobals();
+      for (let start = 0; start < 2; start++) {
+        _resetAppDataCleared();
+        await finishPendingWipe(syncAdapters, stopFollowing);
+      }
+      expect(restartApp).toHaveBeenCalledTimes(2);
+      expect(await openNextPage()).toEqual({ restarts: 0, names: ['Untitled layout'] });
+      expect([await databasesLeft(), await getAll()]).toEqual([[], []]);
+    });
+
+    const failToDeleteDatabase = () =>
+      vi.spyOn(indexedDB, 'deleteDatabase').mockImplementation(() => {
+        throw new Error('damaged');
+      });
+
+    const failToRemoveNote = () => {
+      const { removeItem } = Storage.prototype;
+      return vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(function (
+        this: Storage,
+        key
+      ) {
+        if (key === 'gflt-pending-clear') throw new Error('damaged');
+        removeItem.call(this, key);
+      });
+    };
+
+    it.each([
+      ['the database fails', failToDeleteDatabase],
+      ['the note stays', failToRemoveNote],
+    ])('keeps the app closed while %s, and tries again', async (_title, fail) => {
+      await clearAllAppData();
+      vi.unstubAllGlobals();
+      _resetAppDataCleared();
+      const failure = fail();
+      const closed = finishPendingWipe(syncAdapters, vi.fn());
+      await expect(closed).rejects.toBeInstanceOf(WipeUnfinishedError);
+      expect(restartApp).not.toHaveBeenCalled();
+      failure.mockRestore();
+      expect(await openNextPage()).toEqual({ restarts: 1, names: ['Untitled layout'] });
+    });
+
+    it('stays for the next start when the person asks again and the database fails', async () => {
+      vi.unstubAllGlobals();
+      await makeDatabase(HISTORY);
+      takeDatabaseAway();
+      await clearAllAppData();
+      vi.unstubAllGlobals();
+      _resetAppDataCleared();
+      const failure = failToDeleteDatabase();
+      await expect(clearAllAppData()).rejects.toThrow('damaged');
+      failure.mockRestore();
+      expect(await databasesLeft()).toEqual([HISTORY]);
+      expect(await openNextPage()).toEqual({ restarts: 1, names: ['Untitled layout'] });
+      expect(await databasesLeft()).toEqual([]);
+    });
   });
 });
 
