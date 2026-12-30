@@ -515,7 +515,7 @@ describe('arrangeRules', () => {
     });
   });
 
-  it('names no room with another odd width, which the designer would refuse', () => {
+  it('names a room on a step for a pocket that needs more than an odd width', () => {
     useDesignerStore.getState().setParams({ width: 6.6, cutouts: [] });
     const wide = { shape: 'rectangle', x: 2, y: 5, width: 290, depth: 8 };
     const refused = prepareCutoutChanges(
@@ -524,8 +524,10 @@ describe('arrangeRules', () => {
       cutoutRules(DESIGN_RULES)
     );
     if (refused.kind !== 'refused' || refused.data.outcome !== 'refused') throw new Error('fits');
-    expect(refused.data.reason).toMatch(/At 7\.6 x 2 .* Width must be in 0\.5 unit increments/);
-    expect(refused.data.room).toBeUndefined();
+    expect(refused.data.room).toEqual([
+      { path: 'width', value: 8 },
+      { path: 'depth', value: 2 },
+    ]);
   });
 
   it('tells a pocket that the floor could hold to move, and names no room', () => {

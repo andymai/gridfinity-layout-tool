@@ -210,6 +210,18 @@ function fromOrigin(cutouts: readonly Cutout[]): readonly Cutout[] {
   return cutouts.map((c) => applyCutoutPreview(c, { x: c.x + dx, y: c.y + dy }));
 }
 
+function grownOnStep(design: BinParams, shown: readonly Cutout[], halfGrid: boolean): Size | null {
+  const grown = computeGrowToFit(design, shown, halfGrid);
+  if (grown === null) return null;
+  const { DIMENSION_STEP } = DESIGNER_CONSTRAINTS;
+  const onStep = (to: number, from: number): number =>
+    to === from ? to : Math.ceil(to / DIMENSION_STEP - 1e-9) * DIMENSION_STEP;
+  return {
+    width: onStep(grown.width, design.width),
+    depth: onStep(grown.depth, design.depth),
+  };
+}
+
 /** Whether the floor holds the pockets' span, every copy of a repeat with them. */
 function spanFits(params: BinParams, cutouts: readonly Cutout[]): boolean {
   const { innerW, innerD } = cutoutInterior(params);
@@ -385,7 +397,7 @@ export function arrangeRules(
       if (ids.length === 0 || !grows) return { ids, room: null, grows, fits: false, movable: [] };
       // The copies that the floor check sees, so a hidden one far out sizes nothing.
       const shown = fromOrigin(copies.map((c) => c.cutout));
-      const room = computeGrowToFit(design, shown, halfGridMode());
+      const room = grownOnStep(design, shown, halfGridMode());
       // Grow bin to fit gives no size for a span that the floor already holds.
       const fits = room === null && spanFits(design, shown);
       const own = (id: string): Cutout[] =>

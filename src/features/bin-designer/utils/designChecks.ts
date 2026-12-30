@@ -36,13 +36,15 @@ export function checkDesignOnBed(
   for (const { error } of binParamProblems(params)) {
     const { code, field } = error;
     const key = (field ?? code).replace(SAFE_KEY, '').slice(0, 64);
-    if (named.has(key)) continue;
-    named.add(key);
+    const step = code === 'INVALID_STEP' ? offStep(params, field) : {};
+    const row = `${key} ${step.value ?? ''}`;
+    if (named.has(row)) continue;
+    named.add(row);
     findings.push({
       code: 'sizeOutOfRange',
       severity: 'problem',
       ...(key ? { key } : {}),
-      ...(code === 'INVALID_STEP' ? offStep(params, field) : {}),
+      ...step,
     });
   }
   for (const status of getAllFeatureStatuses(params).values()) {
