@@ -88,7 +88,7 @@ describe('a bin preview on the real kernel', () => {
     const { setKernelInitialized } = await import('../handlers/workerContext');
     const { handleGenerate } = await import('../handlers/generateHandler');
     await loadOcctWasm();
-    setKernelInitialized('occt-wasm', false, 1);
+    setKernelInitialized('occt-wasm');
 
     calls.made.clear();
     calls.failing = failing;

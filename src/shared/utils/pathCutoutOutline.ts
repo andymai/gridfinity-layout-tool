@@ -100,17 +100,6 @@ export function pathCutoutOutline(cutout: PathCutoutFrame): Array<{ x: number; y
   return centredRing(cutout, path);
 }
 
-/**
- * A path cutout's island rings, flattened and centred like its outline. A ring
- * that cannot be cut is left out, so that island reads as pocket.
- */
-export function pathCutoutHoles(cutout: PathCutoutFrame): Array<Array<{ x: number; y: number }>> {
-  if (!cutout.holes || pathCutoutOutline(cutout) === null) return [];
-  return cutout.holes
-    .map((ring) => centredRing(cutout, ring))
-    .filter((ring): ring is Array<{ x: number; y: number }> => ring !== null);
-}
-
 /** The two outlines a path cutout is cut between, vertex for vertex. */
 export interface PathCutoutSections {
   /** The insertion clearance: the straight wall, floor to where the chamfer starts. */

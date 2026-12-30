@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react';
 import { SplitPreview } from '@/shell/Print/SplitPreview';
 import type { PrintPiece } from '@/core/types';
 import { gridUnits } from '@/core/types';
-import { splitBinSize } from '@/features/print-export/utils/split';
 
 describe('SplitPreview', () => {
   const piece = (width: number, depth: number, count = 1): PrintPiece => ({
@@ -102,21 +101,19 @@ describe('SplitPreview', () => {
   // beside it still said three.
   describe('fractional pieces', () => {
     it('draws every piece of a three-way split', () => {
-      const pieces = splitBinSize(10, 1, 4);
+      const pieces = [piece(10 / 3, 1, 3)];
       const { container } = render(<SplitPreview width={10} depth={1} pieces={pieces} />);
-      expect(pieces[0].count).toBe(3);
       expect(boxes(container)).toHaveLength(3);
     });
 
     it('draws every piece of a half-grid split', () => {
-      const pieces = splitBinSize(1.5, 1.5, 1);
+      const pieces = [piece(0.75, 0.75, 4)];
       const { container } = render(<SplitPreview width={1.5} depth={1.5} pieces={pieces} />);
-      expect(pieces[0].count).toBe(4);
       expect(boxes(container)).toHaveLength(4);
     });
 
     it('draws a single unsplit piece', () => {
-      const pieces = splitBinSize(2.5, 2.5, 4);
+      const pieces = [piece(2.5, 2.5)];
       const { container } = render(<SplitPreview width={2.5} depth={2.5} pieces={pieces} />);
       expect(boxes(container)).toHaveLength(1);
       expect(screen.getByText('2.5×2.5')).toBeInTheDocument();

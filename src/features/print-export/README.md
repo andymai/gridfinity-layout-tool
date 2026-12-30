@@ -21,7 +21,7 @@ graph TB
 
 ## Split Algorithm
 
-`splitBinSize` cuts each axis into equal pieces at the exporter's own cut planes (`getSplitPositions`).
+`placedBinSplitPieces` plans the pieces the exporter cuts: equal, or along grid lines (`SplitMode`).
 
 ## Print Estimates
 
