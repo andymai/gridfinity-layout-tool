@@ -990,6 +990,7 @@ const shareManage: Shot = {
     await openPublicEditor(s, TWO_LAYERS);
     await routeApi(s, shareServer);
     await makeShareLink(s);
+    await s.page.keyboard.press('Escape');
     const manage = shareButton(s, 'manageShare');
     const remove = s.page.getByRole('button', { name: label('share.deleteShareLink') }).first();
     // Off camera, open it to the delete step once, for the frame.

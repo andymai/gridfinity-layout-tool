@@ -241,14 +241,34 @@ describe('DesignerHeader', () => {
       window.removeEventListener('open-settings-modal', handler);
     });
 
-    it('keeps every action in the tablet bar', () => {
+    it('keeps the name and Export in the tablet bar, and folds the rare actions', () => {
       render(
         <DesignerHeader isDesktop={false} isMobile={false} nameEditor={createMockNameEditor()} />
       );
-      expect(screen.getByLabelText('Open design list')).toBeInTheDocument();
-      expect(screen.getByLabelText('Export bin as STL')).toBeInTheDocument();
-      expect(screen.getByLabelText('Version history')).toBeInTheDocument();
+      expect(screen.getByTitle('Open design list')).toHaveTextContent('Test Design');
+      expect(screen.getByLabelText('Export bin as STL')).toHaveTextContent('Export');
       expect(screen.getByTestId('language-selector')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Version history')).toBeNull();
+      expect(screen.queryByLabelText(PUBLISH_LABEL)).toBeNull();
+
+      openMenu();
+      for (const name of ['Version history', PUBLISH_TEXT, 'Copy settings to other designs'])
+        expect(screen.getByRole('menuitem', { name })).toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: 'Export' })).toBeNull();
+    });
+
+    it('folds the rare actions in a narrow computer window, and keeps New design in the bar', () => {
+      header.compactLinks = true;
+      render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
+      expect(screen.getByLabelText('Export bin as STL')).toHaveTextContent('Export');
+      expect(screen.getByRole('button', { name: 'New design' })).toBeInTheDocument();
+      expect(screen.queryByLabelText('Version history')).toBeNull();
+      expect(screen.queryByLabelText(PUBLISH_LABEL)).toBeNull();
+
+      openMenu();
+      for (const name of ['Version history', PUBLISH_TEXT, 'Copy settings to other designs'])
+        expect(screen.getByRole('menuitem', { name })).toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: 'New design' })).toBeNull();
     });
 
     it('leaves undo, redo and the menu in the phone bar', () => {
@@ -333,7 +353,7 @@ describe('DesignerHeader', () => {
             nameEditor={createMockNameEditor()}
           />
         );
-        expect(screen.getByLabelText('Version history')).toBeInTheDocument();
+        expect(screen.getByText('Test Design')).toBeInTheDocument();
         expect(screen.queryByLabelText('Export bin as STL')).toBeNull();
       });
 
@@ -347,16 +367,9 @@ describe('DesignerHeader', () => {
   );
 
   describe('community publish entry', () => {
-    it.each([
-      ['computer', true],
-      ['tablet', false],
-    ])('shows people and not a cloud on a %s', (_width, isDesktop) => {
+    it('shows people and not a cloud', () => {
       const { container } = render(
-        <DesignerHeader
-          isDesktop={isDesktop}
-          isMobile={false}
-          nameEditor={createMockNameEditor()}
-        />
+        <DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />
       );
       const drawn = [...screen.getByLabelText(PUBLISH_LABEL).querySelectorAll('path')].map((path) =>
         path.getAttribute('d')
@@ -394,7 +407,11 @@ describe('DesignerHeader', () => {
       render(
         <DesignerHeader isDesktop={false} isMobile={false} nameEditor={createMockNameEditor()} />
       );
-      expect(screen.getByLabelText(PUBLISH_LABEL)).not.toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+      expect(screen.getByRole('menuitem', { name: PUBLISH_TEXT })).not.toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
     });
 
     it('stays enabled without a cutout so the dialog can explain the policy', () => {
@@ -413,7 +430,11 @@ describe('DesignerHeader', () => {
       render(
         <DesignerHeader isDesktop={false} isMobile={false} nameEditor={createMockNameEditor()} />
       );
-      expect(screen.getByLabelText(PUBLISH_LABEL)).not.toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+      expect(screen.getByRole('menuitem', { name: PUBLISH_TEXT })).not.toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
     });
   });
 
@@ -530,7 +551,11 @@ describe('DesignerHeader', () => {
         <DesignerHeader isDesktop={false} isMobile={false} nameEditor={createMockNameEditor()} />
       );
       expect(screen.getByLabelText('Export bin as STL')).toBeDisabled();
-      expect(screen.getByLabelText(PUBLISH_LABEL)).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+      expect(screen.getByRole('menuitem', { name: PUBLISH_TEXT })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
       tablet.unmount();
 
       render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);

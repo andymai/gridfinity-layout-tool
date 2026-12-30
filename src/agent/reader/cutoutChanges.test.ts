@@ -1586,6 +1586,25 @@ describe('an editor fix', () => {
     expect(done.rows.map((r) => [r.kind, r.id])).toEqual([['change', 'p1']]);
   });
 
+  it('takes the pocket id alone as it takes the object', () => {
+    const plain = runFix([{ path: 'applyFix.1', value: 'p1' }]);
+    expect(plain.kind).toBe('preview');
+    expect(plain).toEqual(runFix([{ path: 'applyFix.1', value: { id: 'p1' } }]));
+  });
+
+  it.each([
+    ['an unknown id', 'zz', 'The floor has no pocket with the id "zz".'],
+    ['a text that is no id', 'p1; drop', /^id: /],
+    ['an empty text', '', /^id: /],
+    ['a list of ids', ['p1'], /object/],
+    ['a number', 1, /object/],
+  ])('refuses %s in place of the pocket id', (_, value, reason) => {
+    expect(runFix([{ path: 'applyFix.1', value }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'applyFix.1', reason: expect.stringMatching(reason) },
+    });
+  });
+
   it('refuses a pocket with no fix, an unknown id, a field of the fix and a second fix of one number', () => {
     expect(runFix([{ path: 'applyFix.1', value: { id: 'k1' } }])).toMatchObject({
       data: { path: 'applyFix.1', reason: expect.stringContaining('offer no fix') },

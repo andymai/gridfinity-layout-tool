@@ -346,9 +346,10 @@ const en: Record<string, string> = {
   'header.editLayoutName': 'Click to edit layout name',
   'header.switchLayout': 'Switch layout (current: {name})',
   'header.manageLayouts': 'Manage layouts',
-  'header.print': 'Print',
-  'header.printLayout': 'Print layout',
+  'header.print': 'Paper plan',
+  'header.printLayout': 'Print the paper plan',
   'header.export': 'Export',
+  'header.exportHint': 'Download files for your 3D printer',
   'header.saving': 'Saving...',
   'header.saved': 'Saved',
   'header.saveFailed': 'Save failed',
@@ -964,7 +965,7 @@ const en: Record<string, string> = {
   'staging.unlabeled': 'Unlabeled',
 
   // Print / Export
-  'print.title': 'Print layout',
+  'print.title': 'Paper plan',
   'print.printNow': 'Print now',
   'print.makeLabels': 'Labels for a label maker',
   'print.options': 'Options',

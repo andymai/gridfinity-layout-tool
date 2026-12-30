@@ -66,7 +66,7 @@ export function applyFix(
     case 'choose':
       return {
         path,
-        reason: `${named} has a fix for each of ${step.kinds.join(' and ')}. Set kind to the one to fix.`,
+        reason: `${named} has a fix for each of ${step.kinds.join(' and ')}. Set kind to the one to fix, as {id, kind}.`,
       };
     case 'stuck':
       return {

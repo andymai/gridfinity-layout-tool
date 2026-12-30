@@ -122,13 +122,13 @@ describe('PrintModal', () => {
       render(<PrintModal isOpen={true} onClose={vi.fn()} />);
 
       expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByText('Print layout')).toBeInTheDocument();
+      expect(screen.getByText('Paper plan')).toBeInTheDocument();
     });
 
     it('has accessible modal attributes', () => {
       render(<PrintModal isOpen={true} onClose={vi.fn()} />);
 
-      const dialog = screen.getByRole('dialog', { name: 'Print layout' });
+      const dialog = screen.getByRole('dialog', { name: 'Paper plan' });
       expect(dialog).toHaveAttribute('aria-modal', 'true');
     });
 
@@ -463,7 +463,7 @@ describe('PrintModal', () => {
     it('always renders print portal even when closed', () => {
       render(<PrintModal isOpen={false} onClose={vi.fn()} />);
 
-      // Print layout should still be in DOM for Cmd+P
+      // The plan should still be in DOM for Cmd+P
       expect(screen.getByTestId('print-layout')).toBeInTheDocument();
     });
   });
