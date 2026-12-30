@@ -439,6 +439,16 @@ describe('library store', () => {
       expect(recent[4].modifiedAt).toBe(1000);
     });
 
+    it('sorts a found layout by its creation', () => {
+      const { library } = useLibraryStore.getState();
+      const found = { ...library.entries[0], createdAt: 6000, modifiedAt: 1 };
+      useLibraryStore.setState({
+        library: { ...library, entries: [...library.entries.slice(1), found] },
+      });
+
+      expect(useLibraryStore.getState().getRecentEntries(1)).toEqual([found]);
+    });
+
     it('limits to requested count', () => {
       const recent = useLibraryStore.getState().getRecentEntries(3);
 

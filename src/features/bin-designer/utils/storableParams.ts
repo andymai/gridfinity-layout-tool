@@ -1,8 +1,13 @@
 import designSchema from '../../../../public/schema/bin-design.schema.json';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
-import { migrateParams } from '../constants/paramMigration';
+import {
+  migrateParams,
+  STORED_DESIGN,
+  type MigrateOptions,
+} from '@/features/bin-designer/constants/paramMigration';
 import type { BinParams } from '../types';
 import { withCompleteParts } from './completeParts';
+import { PADDING_MAX } from '@/shared/utils/computeAnchoredPaddings';
 import * as units from '@/shared/utils/drawerOutline';
 import { isRecord } from '@/shared/utils/isRecord';
 
@@ -16,7 +21,7 @@ const range = (atLeast: number, maximum: number, type = 'number'): Json => ({
 });
 const PITCH = range(units.GRID_PITCH_MM_MIN, units.GRID_PITCH_MM_MAX);
 const SIDE = range(C.MIN_DIMENSION, C.MAX_DIMENSION);
-const RIM = range(0, C.MAX_OVERHANG + C.MAX_TAPER);
+const RIM = range(0, PADDING_MAX + C.MAX_TAPER);
 const CELLS = range(1, C.MAX_COMPARTMENT_GRID, 'integer');
 const CELL_IDS: Json = { type: 'array', items: { type: 'integer', maximum: C.MAX_COMPARTMENT_ID } };
 const LONGEST_MM = C.MAX_DIMENSION * units.GRID_PITCH_MM_MAX;
@@ -167,7 +172,10 @@ export function isStorable(params: BinParams): boolean {
 }
 
 /** A design from outside as the app stores it, or null when a part of it does not fit. */
-export function toStorable(raw: unknown): { readonly params: BinParams } | null {
+export function toStorable(
+  raw: unknown,
+  options?: MigrateOptions
+): { readonly params: BinParams } | null {
   if (!isRecord(raw)) return null;
   // With no grid, the migration makes a cell for each old divider, so their number has its limit first.
   const { dividers } = raw as { dividers?: { x: number; y: number } };
@@ -175,7 +183,7 @@ export function toStorable(raw: unknown): { readonly params: BinParams } | null 
   const hasGrid = raw.compartments !== undefined;
   try {
     if (!hasGrid && dividers && !(isInGrid(dividers.x) && isInGrid(dividers.y))) return null;
-    const params = migrateParams(withCompleteParts(raw));
+    const params = migrateParams(withCompleteParts(raw), options);
     return isStorable(params) ? { params } : null;
   } catch {
     return null;
@@ -184,5 +192,5 @@ export function toStorable(raw: unknown): { readonly params: BinParams } | null 
 
 /** A design of the library as it is built: with each part complete, or null when a setting is not valid. */
 export function toBuildable(params: BinParams): BinParams | null {
-  return isStorable(params) ? params : (toStorable(params)?.params ?? null);
+  return isStorable(params) ? params : (toStorable(params, STORED_DESIGN)?.params ?? null);
 }

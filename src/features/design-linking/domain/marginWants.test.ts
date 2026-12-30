@@ -116,6 +116,7 @@ describe('movedDesigns', () => {
 
   it('names a design whose last extended bin left the layout, and no other that left', () => {
     expect(movedDesigns(at([bin('a', 0)]), at([]))).toEqual([TRAY]);
+    expect(movedDesigns(at([bin('a', 0)], 60), at([], 60))).toEqual([TRAY]);
     expect(movedDesigns(at([bin('a', 0, { extendToMargin: undefined })]), at([]))).toEqual([]);
   });
 

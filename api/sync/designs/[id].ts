@@ -1,5 +1,6 @@
 import { ErrorCode, isValidDesignId, isValidShareId, MAX_NAME_LENGTH } from '../../_lib/shared.js';
 import { validateDesignerShare, sanitizeTags } from '../../_lib/designerValidation.js';
+import { SYNCED_OVERHANG_MM_MAX } from '../../_lib/binFitValidation.js';
 import { meshRefHashes } from '../../_lib/designerCutoutValidation.js';
 import { validateAssemblyContent } from '../../_lib/assemblyValidation.js';
 import { validateImportedMeshContent } from '../../_lib/importedMeshValidation.js';
@@ -412,6 +413,7 @@ export const resource: SyncResourceConfig<DesignEnvelope> = {
     );
     const validation = validateDesignerShare(validationPayload, preValidationBytes, {
       meshRefs: true,
+      maxOverhangMm: SYNCED_OVERHANG_MM_MAX,
     });
     if (!validation.valid) {
       return {

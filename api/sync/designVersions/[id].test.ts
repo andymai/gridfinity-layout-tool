@@ -158,6 +158,22 @@ describe('PUT', () => {
     expect(body.envelope.designVersion.content.params.width).toBe(2);
   });
 
+  it('keeps the full overhang that the padding gave a design', async () => {
+    const { default: handler } = await import('./[id]');
+    const overhang = { left: 60, right: 0, front: 0, back: 0 };
+    const content = { name: 'Edge bin', params: { ...VALID_DESIGN, overhang } };
+    const res = makeRes();
+
+    await handler(
+      makeReq({ method: 'PUT', body: validBody({ content }) }),
+      res as unknown as VercelResponse
+    );
+
+    expect(res._body).toMatchObject({
+      envelope: { designVersion: { content: { params: { overhang } } } },
+    });
+  });
+
   // A version keyed to nothing would sync forever and appear in no history list.
   it('rejects a version with no design id', async () => {
     const { default: handler } = await import('./[id]');

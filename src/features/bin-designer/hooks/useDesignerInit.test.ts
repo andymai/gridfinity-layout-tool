@@ -98,6 +98,17 @@ describe('useDesignerInit', () => {
     });
   });
 
+  it('opens a remembered design with the full overhang that the padding gave it', async () => {
+    const overhang = { left: 60, right: 0, front: 0, back: 0 };
+    const wide = { ...mockDesign, params: { ...DEFAULT_BIN_PARAMS, overhang } };
+    vi.mocked(DesignerStorage.initializeDesigner).mockResolvedValue(ok(wide));
+
+    renderHook(() => useDesignerInit());
+    await waitFor(() => expect(useDesignerStore.getState().currentDesignId).toBe(wide.id));
+
+    expect(useDesignerStore.getState().params.overhang).toEqual(overhang);
+  });
+
   it('opens a remembered assembly, which has no bin settings', async () => {
     const { params: _none, ...rest } = mockDesign;
     const envelope = createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors);

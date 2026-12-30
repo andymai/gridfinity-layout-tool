@@ -358,7 +358,8 @@ export const designAdapter: DesignAdapter = {
 
   async applyRemote(
     item: SyncableItem<DesignSyncPayload>,
-    onKeptLocal?: () => void
+    onKeptLocal?: () => void,
+    isSignInMerge = false
   ): Promise<void> {
     const session = meshCloudSession();
     const merge: Parameters<typeof savePulledDesign>[1] = (base) => {
@@ -367,7 +368,7 @@ export const designAdapter: DesignAdapter = {
         base &&
         isSyncableDesign(base) &&
         toMs(base.updatedAt) > item.modifiedAt &&
-        !isUnchangedFromLink(toItem(base))
+        !(isSignInMerge && isUnchangedFromLink(toItem(base)))
       ) {
         onKeptLocal?.();
         return null;

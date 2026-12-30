@@ -27,7 +27,7 @@ There are two ways to save one:
 - In the layout manager (<kbd>Ctrl</kbd>+<kbd>O</kbd>, or <kbd>Cmd</kbd>+<kbd>O</kbd> on a Mac), click <Ui k="common.download" /> on the row of a layout.
 - In the command palette, run <Ui k="commandPalette.downloadLayout" /> to save the layout that is open.
 
-Both files include a copy of each saved design that a bin in the layout uses. To save every layout at once, click <Ui k="layouts.exportAll" /> in the layout manager. You get one archive file.
+Both files include a copy of each saved design that a bin in the layout uses. In that copy, an overhang of more than 42 mm, from a wide drawer margin, becomes 42 mm. To save every layout at once, click <Ui k="layouts.exportAll" /> in the layout manager. You get one archive file.
 
 ## Import a layout file
 

@@ -12,10 +12,11 @@ vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
   restartApp: vi.fn(),
 }));
 
-import { clearAllAppData } from '@/core/storage';
+import { clearAllAppData, getLayoutStorageKey, initializeLayoutLibrary } from '@/core/storage';
+import { clearAllData as clearStoredData, saveLayout } from '@/core/storage/backends/indexedDB';
 import { _resetAppDataCleared, restartApp } from '@/core/storage/dataCleared';
 import type * as DataCleared from '@/core/storage/dataCleared';
-import { useLibraryStore } from '@/core/store';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { setStoredLibrary } from '@/core/store/library';
 import { cancelClaims } from '@/core/sync/claimRuns';
 import { finishPendingWipe } from '@/core/sync/wipeLocal';
@@ -857,6 +858,92 @@ describe('a delete while signed out', () => {
 
     expect(await waiting()).toEqual([]);
   });
+});
+
+describe('a sign-in after the browser lost the list of layouts and the note of the account', () => {
+  beforeEach(async () => {
+    resetAllStores();
+    await clearStoredData();
+    clearLastSignedInUserId();
+    for (const name of ['desk', 'shelf']) {
+      await saveLayout(getLayoutStorageKey(name), createTestLayout({ name }));
+    }
+  });
+  afterEach(async () => {
+    clearLastSignedInUserId();
+    await clearStoredData();
+  });
+
+  async function startApp(): Promise<void> {
+    const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
+    expect(library.entries.map(({ name }) => name).sort()).toEqual(['desk', 'shelf']);
+    setStoredLibrary(library);
+    useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
+  }
+
+  it.each(['is empty', 'throws a SecurityError'])(
+    'keeps the newer copy of the account, and sends what it lacks, when localStorage %s',
+    async (storage) => {
+      if (storage === 'throws a SecurityError') {
+        const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+          throw new DOMException('The operation is insecure', 'SecurityError');
+        });
+        onTestFinished(() => getItem.mockRestore());
+      }
+      const editedAt = Date.now() - 60_000;
+      accounts.ann.layouts.set('desk', editedAt);
+      await startApp();
+
+      openPage('ann');
+      await synced();
+
+      expect(received).not.toContain('ann PUT layouts/desk');
+      expect(accounts.ann.layouts.get('desk')).toBe(editedAt);
+      expect(await syncAdapters.layouts.get('desk')).toMatchObject({
+        modifiedAt: editedAt,
+        payload: { name: createTestLayout().name },
+      });
+      expect(received).toContain('ann PUT layouts/shelf');
+      expect(has('ann', 'layouts', 'shelf')).toBe(true);
+    }
+  );
+
+  it.each(['a sign-in', 'a poll'])(
+    'takes the copy that another device found and sent first, at %s',
+    async (moment) => {
+      await startApp();
+      openPage('ann');
+      await synced();
+      const sent = new Map(accounts.ann.layouts);
+      expect([...sent.keys()].sort()).toEqual(['desk', 'shelf']);
+
+      closePage();
+      await stop();
+      resetPullState();
+      resetAllStores();
+      await clearStoredData();
+      clearLastSignedInUserId();
+      await saveLayout(getLayoutStorageKey('desk'), createTestLayout({ name: 'desk' }));
+      await saveLayout(getLayoutStorageKey('shelf'), createTestLayout({ name: 'shelf' }));
+      await startApp();
+      received = [];
+
+      if (moment === 'a sign-in') {
+        openPage('ann');
+        await synced();
+      } else {
+        useSessionStore.setState({
+          status: 'authenticated',
+          user: { userId: 'ann', email: 'ann@example.com', provider: 'google' },
+        });
+        await pullNow(syncAdapters);
+      }
+
+      expect((await syncAdapters.layouts.get('desk'))?.payload.name).toBe(createTestLayout().name);
+      expect(received.filter((line) => line.includes('PUT layouts'))).toEqual([]);
+      expect(accounts.ann.layouts).toEqual(sent);
+    }
+  );
 });
 
 describe('a sign-out while the sign-in merge runs', () => {

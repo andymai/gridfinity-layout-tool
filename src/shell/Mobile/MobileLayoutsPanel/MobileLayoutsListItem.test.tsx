@@ -71,6 +71,22 @@ describe('LayoutListItem', () => {
     expect(screen.getByText('My Layout')).toBeInTheDocument();
   });
 
+  it('shows the date of its creation for a found layout', () => {
+    render(
+      <LayoutListItem
+        entry={makeEntry({ createdAt: 5000, modifiedAt: 1 })}
+        isActive={false}
+        isSwiping={false}
+        swipeX={0}
+        canDelete
+        onSelect={vi.fn()}
+        {...noopHandlers}
+        formatRelativeDate={(time) => `at ${time}`}
+      />
+    );
+    expect(screen.getByText(/at 5000/)).toBeInTheDocument();
+  });
+
   it('calls onSelect when the row is clicked', () => {
     const onSelect = vi.fn();
     render(

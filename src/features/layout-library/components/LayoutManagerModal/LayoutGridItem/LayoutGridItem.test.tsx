@@ -71,6 +71,20 @@ describe('LayoutGridItem', () => {
     expect(screen.getByText('Test Layout')).toBeInTheDocument();
   });
 
+  it('shows the date of its creation for a found layout', () => {
+    render(
+      <LayoutGridItem
+        entry={{ ...mockEntry, modifiedAt: 1 }}
+        isActive={false}
+        isFocused={false}
+        isOnlyLayout={false}
+        {...mockCallbacks}
+      />
+    );
+
+    expect(screen.getByText(/1000000 ago/)).toBeInTheDocument();
+  });
+
   it('displays bin count and drawer dimensions', () => {
     render(
       <LayoutGridItem

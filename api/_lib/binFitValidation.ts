@@ -9,6 +9,7 @@ import { validateCellMask } from './designerCompartmentValidation.js';
 
 /** Mirror `DESIGNER_CONSTRAINTS` and `WallTaperProfile` on the client; pinned by the cross-boundary test. */
 export const BIN_OVERHANG_MM_MAX = 42;
+export const SYNCED_OVERHANG_MM_MAX = 100;
 export const TAPER_FLARE_MM_MAX = 42;
 export const TAPER_BAND_MM_MAX = 1100;
 export const TAPER_ANGLE_DEG_MAX = 45;
@@ -111,10 +112,11 @@ function sanitizeWallTaper(value: unknown): WallTaperShape | undefined {
 /** A stored side is the rim: the base overhang plus that side's flare, each up to its own ceiling. */
 function rimSides(
   value: Record<string, unknown>,
-  taper: WallTaperShape | undefined
+  taper: WallTaperShape | undefined,
+  maxOverhangMm: number
 ): Sides | undefined {
   const side = (name: keyof Sides): number | undefined =>
-    mmWithin(value[name], BIN_OVERHANG_MM_MAX + (taper?.[name] ?? 0));
+    mmWithin(value[name], maxOverhangMm + (taper?.[name] ?? 0));
   const left = side('left');
   const right = side('right');
   const front = side('front');
@@ -125,10 +127,13 @@ function rimSides(
   return { left, right, front, back };
 }
 
-function sanitizeOverhang(value: unknown): BinOverhangShape | undefined {
+function sanitizeOverhang(
+  value: unknown,
+  maxOverhangMm = BIN_OVERHANG_MM_MAX
+): BinOverhangShape | undefined {
   if (!isObject(value)) return undefined;
   const taper = sanitizeWallTaper(value.taper);
-  const overhangSides = rimSides(value, taper);
+  const overhangSides = rimSides(value, taper, maxOverhangMm);
   if (!overhangSides) return undefined;
   return {
     ...(isBoolean(value.enabled) ? { enabled: value.enabled } : {}),
@@ -168,8 +173,11 @@ function sanitizeCellMask(value: unknown): Pick<BinFitFields, 'cellMask'> {
   };
 }
 
-export function withSanitizedOverhang(params: Record<string, unknown>): Record<string, unknown> {
+export function withSanitizedOverhang(
+  params: Record<string, unknown>,
+  maxOverhangMm?: number
+): Record<string, unknown> {
   const { overhang, ...rest } = params;
-  const clean = sanitizeOverhang(overhang);
+  const clean = sanitizeOverhang(overhang, maxOverhangMm);
   return clean ? { ...rest, overhang: clean } : rest;
 }

@@ -104,6 +104,18 @@ describe('browser reads', () => {
     });
   });
 
+  it('gives a found layout the date and the place of its creation', async () => {
+    const found = { ...entry('found', 'Found', 1), createdAt: Date.UTC(2026, 10, 21) };
+    const from = source({ ...library, entries: [...library.entries, found] }, { found: desk });
+    const list = await runReaderTool(from, 'list_my_layouts', {});
+    expect(isOk(list) && myLayoutsData.parse(list.value).layouts[0]).toMatchObject({
+      id: 'found',
+      modified: '2026-11-21',
+    });
+    const read = await runReaderTool(from, 'read_my_layout', { layoutId: 'found' });
+    expect(isOk(read) && readMyLayoutData.parse(read.value).layout?.modified).toBe('2026-11-21');
+  });
+
   it('gives no date for a damaged timestamp', async () => {
     const damaged: LayoutLibrary = {
       ...library,

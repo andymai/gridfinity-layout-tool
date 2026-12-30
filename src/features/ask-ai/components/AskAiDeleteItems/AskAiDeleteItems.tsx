@@ -1,5 +1,6 @@
 import type { PreparedCall } from '@/agent/client/session';
 import { useCurrentLocale, useTranslation } from '@/i18n';
+import { isFoundStamp } from '@/shared/utils/editStamp';
 import { deleteData } from '../../utils/deleteCalls';
 
 export function AskAiDeleteItems({ call }: { readonly call: PreparedCall }) {
@@ -18,7 +19,7 @@ export function AskAiDeleteItems({ call }: { readonly call: PreparedCall }) {
               {[
                 t(kind === 'layout' ? 'askAi.rename.layout' : 'askAi.rename.design'),
                 ...(size === null ? [] : [size]),
-                ...(Number.isFinite(modified)
+                ...(Number.isFinite(modified) && !isFoundStamp(modified)
                   ? [t('askAi.delete.changed', { date: date.format(modified) })]
                   : []),
               ].join(' · ')}
