@@ -767,12 +767,17 @@ describe('layoutAdapter.applyRemote on the undo steps of the open layout', () =>
     expect(useLibraryStore.getState().library.entries[0].folderId).toBe('folder_1_abc');
   };
 
-  it.each(['locked', 'printed'] as const)(
+  it.each<[string, Partial<Bin>, Partial<Bin>]>([
+    ['locked', { locked: true }, { locked: false }],
+    ['printed', { printed: true }, { printed: false }],
+    ['halfTurned', { halfTurned: true }, { halfTurned: false }],
+    ['a custom property', { customProperties: { Color: 'Red' } }, { customProperties: {} }],
+  ])(
     'keeps them when only the folder changed after %s went on and off',
-    async (flag) => {
+    async (_label, on, off) => {
       show(createTestLayout({ bins: [testBin] }));
-      edit({ bins: [{ ...testBin, [flag]: true }] });
-      edit({ bins: [{ ...testBin, [flag]: false }] });
+      edit({ bins: [{ ...testBin, ...on }] });
+      edit({ bins: [{ ...testBin, ...off }] });
       const { past } = useHistoryStore.getState();
 
       await pullFromServer();
@@ -796,6 +801,8 @@ describe('layoutAdapter.applyRemote on the undo steps of the open layout', () =>
   it.each<[string, Partial<Layout>]>([
     ['locked a bin', { bins: [{ ...testBin, locked: true }] }],
     ['marked a bin as printed', { bins: [{ ...testBin, printed: true }] }],
+    ['turned a bin', { bins: [{ ...testBin, halfTurned: true }] }],
+    ['added a custom property', { bins: [{ ...testBin, customProperties: { Color: 'Red' } }] }],
     ['linked a baseplate', { activeBaseplateId: baseplateDesignId('baseplate_1_abc') }],
     ['labelled a bin', { bins: [{ ...testBin, label: 'Screws' }] }],
   ])('clears them when the other device %s', async (_label, changes) => {

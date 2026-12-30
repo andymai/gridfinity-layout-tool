@@ -66,6 +66,9 @@ const withoutFolderAndEmptyValues = (layout: Layout): Layout => ({
     ...bin,
     locked: bin.locked || undefined,
     printed: bin.printed || undefined,
+    halfTurned: bin.halfTurned || undefined,
+    customProperties:
+      Object.keys(bin.customProperties ?? {}).length > 0 ? bin.customProperties : undefined,
   })),
 });
 
