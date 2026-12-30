@@ -165,18 +165,6 @@ export function refusedBeforeStart(error: unknown, started: boolean): boolean {
   return !started && error instanceof Anthropic.APIError && error.status !== undefined;
 }
 
-/**
- * The account cannot pay or let the key in, so the next question would fail
- * too. The API has no code for an empty balance or a workspace's spend limit,
- * only a 400 with a message.
- */
-export function accountRefused(error: unknown): boolean {
-  if (!(error instanceof Anthropic.APIError)) return false;
-  if (error instanceof Anthropic.EnforcedSpendLimitReachedError) return true;
-  if (error.status === 400) return /credit balance|(spend|usage) limit/i.test(error.message);
-  return error.status === 401 || error.status === 402 || error.status === 403;
-}
-
 const DEFAULT_CAPS: Readonly<Record<MoneyPool, number>> = {
   docs: DEFAULT_DAILY_CAP_USD,
   app: DEFAULT_APP_DAILY_CAP_USD,

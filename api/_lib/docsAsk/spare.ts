@@ -4,7 +4,8 @@ import { getRedis } from '../rateLimit.js';
 import { askAiSpareOutKey } from '../redisKeys.js';
 import type { RoundBudget } from './agent.js';
 import { openPool, resting, roundBudget } from './budget.js';
-import { accountRefused, dailyCapUsd, readSpend, spendDay } from './spend.js';
+import { accountRefused, failureDetail } from './failure.js';
+import { dailyCapUsd, readSpend, spendDay } from './spend.js';
 import type { AskPool } from './spend.js';
 import type { Door } from './tools.js';
 
@@ -39,12 +40,12 @@ export async function answerPool(door: Door, paced: boolean): Promise<AskPool | 
 export interface Spare {
   readonly client: Anthropic;
   readonly budget: RoundBudget;
-  /** The account refused a call before it began, which bills nothing. */
-  readonly refused: (error: unknown) => Promise<void>;
+  /** A call failed before the reader saw any of it. */
+  readonly failed: (error: unknown) => Promise<void>;
 }
 
-async function refused(error: unknown): Promise<void> {
-  logger.error('Ask AI spare key refused a call', { error: String(error) });
+async function failed(error: unknown): Promise<void> {
+  logger.error('Ask AI spare key failed a call', { error: failureDetail(error) });
   if (!accountRefused(error)) return;
   await getRedis()
     ?.set(askAiSpareOutKey(), '1', 'EX', OUT_SECONDS)
@@ -57,5 +58,10 @@ async function refused(error: unknown): Promise<void> {
 export async function spareFor(door: Door, paced: boolean): Promise<Spare | null> {
   const apiKey = spareKey(door);
   if (apiKey === null || !(await spareOpen(door))) return null;
-  return { client: new Anthropic({ apiKey }), budget: roundBudget('spare', paced), refused };
+  return {
+    // A retry waits as long as a rate limit says, and Quick can answer at once.
+    client: new Anthropic({ apiKey, maxRetries: 0 }),
+    budget: roundBudget('spare', paced),
+    failed,
+  };
 }

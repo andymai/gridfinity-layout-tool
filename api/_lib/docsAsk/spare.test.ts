@@ -16,7 +16,12 @@ import { answerPool, spareFor, spareOpen, standardRests } from './spare.js';
 import { DEFAULT_SPARE_DAILY_CAP_USD, spendDay } from './spend.js';
 
 const apiError = (status: number, message: string): Anthropic.APIError =>
-  new Anthropic.APIError(status, { error: { type: 'error', message } }, message, new Headers());
+  new Anthropic.APIError(
+    status,
+    { type: 'error', error: { type: 'api_error', message } },
+    undefined,
+    new Headers()
+  );
 
 describe('the spare account of Ask AI', () => {
   let empty: string[];
@@ -41,7 +46,10 @@ describe('the spare account of Ask AI', () => {
     expect(await spareOpen('app')).toBe(true);
     expect(await spareOpen('docs')).toBe(false);
     expect(await spareFor('docs', true)).toBeNull();
-    expect((await spareFor('app', true))?.client.apiKey).toBe('test-key');
+    expect((await spareFor('app', true))?.client).toMatchObject({
+      apiKey: 'test-key',
+      maxRetries: 0,
+    });
     vi.stubEnv('ANTHROPIC_SPARE_API_KEY', ' ');
     expect(await spareOpen('app')).toBe(false);
     expect(await spareFor('app', true)).toBeNull();
@@ -75,9 +83,9 @@ describe('the spare account of Ask AI', () => {
 
   it('rests for an hour once the account has no credit, and not after one failed call', async () => {
     const spare = await spareFor('app', true);
-    await spare?.refused(apiError(529, 'Overloaded'));
+    await spare?.failed(apiError(529, 'Overloaded'));
     expect(await spareOpen('app')).toBe(true);
-    await spare?.refused(apiError(400, 'Your credit balance is too low to access the API.'));
+    await spare?.failed(apiError(400, 'Your credit balance is too low to access the API.'));
     expect(mocks.set).toHaveBeenCalledExactlyOnceWith('askAi:spareOut', '1', 'EX', 3600);
     expect(await spareOpen('app')).toBe(false);
   });
@@ -85,7 +93,7 @@ describe('the spare account of Ask AI', () => {
   it('goes on when the mark cannot be written', async () => {
     mocks.set.mockRejectedValue(new Error('down'));
     const spare = await spareFor('app', true);
-    await expect(spare?.refused(apiError(401, 'invalid key'))).resolves.toBeUndefined();
+    await expect(spare?.failed(apiError(401, 'invalid key'))).resolves.toBeUndefined();
   });
 
   it('rests in production without Redis, which counts its spend', async () => {

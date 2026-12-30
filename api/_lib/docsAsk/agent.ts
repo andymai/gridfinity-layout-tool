@@ -2,18 +2,12 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools.js';
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
+import { accountRefused, failureDetail } from './failure.js';
 import { levelRound } from './levels.js';
 import type { TakeStepUp, TurnLevel } from './levels.js';
 import { LAST_ROUND_NOTE, MAX_ROUNDS, feedsLastRound, stablePrompt } from './prompt.js';
 import { LAST_ROUND_EXTRA_TOKENS, estimateTokens, requestTokens } from './size.js';
-import {
-  accountRefused,
-  backAt,
-  costUsd,
-  refusedBeforeStart,
-  stoppedCostUsd,
-  unfinishedCostUsd,
-} from './spend.js';
+import { backAt, costUsd, refusedBeforeStart, stoppedCostUsd, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation, NoticeCode, ToolCall } from './traces.js';
@@ -103,7 +97,7 @@ export interface AgentOptions {
   readonly spare?: {
     readonly client: Anthropic;
     readonly budget: RoundBudget;
-    readonly refused: (error: unknown) => Promise<void>;
+    readonly failed: (error: unknown) => Promise<void>;
   };
   /**
    * Quick can answer this question too, from its own budget. `start` is the
@@ -425,7 +419,7 @@ async function roundWithRetries(
 /**
  * A round on the door's own account, or on the spare one when that has no
  * money or no credit. The API drops the thinking that the other account wrote,
- * without an error. Null: neither can pay, so Quick can answer.
+ * without an error. Null: neither can answer, so Quick can.
  */
 async function standardRound(
   options: AgentOptions,
@@ -438,11 +432,11 @@ async function standardRound(
   if (spare === undefined) {
     return roundWithRetries(options, messages, lastRound, inputTokens, started);
   }
-  let begun = false;
+  const round = { begun: false };
   // Not before the first event: a refused call must leave what Quick showed.
   const begin = (): void => {
-    if (!begun) started();
-    begun = true;
+    if (!round.begun) started();
+    round.begun = true;
   };
   const send = (event: AgentEvent): void => {
     begin();
@@ -467,18 +461,20 @@ async function standardRound(
       begin();
       throw error;
     }
-    logger.error('Ask AI key refused a call', { error: String(error) });
+    logger.error('Ask AI key refused a call', { error: failureDetail(error) });
   }
   try {
     const result = await run({ ...options, client: spare.client, budget: spare.budget });
     return result && { ...result, spare: true };
   } catch (error) {
-    // A status from 400 up comes before the stream, so the reader saw nothing of the round.
-    if (!(error instanceof Anthropic.APIError) || (error.status ?? 0) < 400) {
+    // Null without Quick reads as rest until tomorrow, which only a refusing account is.
+    const { quick } = options;
+    const quickCan = quick !== undefined && quick.start.stepUp !== 'asked';
+    if (round.begun || options.signal.aborted || !(quickCan || accountRefused(error))) {
       begin();
       throw error;
     }
-    await spare.refused(error);
+    await spare.failed(error);
     return null;
   }
 }
