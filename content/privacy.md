@@ -215,7 +215,7 @@ Signed-in users can report a published design, whether or not they have publishe
 - Precise location (a photo file that an AI assistant sends can hold it, but we don't use or keep it)
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
-- Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, turn on product emails, or write to our support address**
+- Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, turn on product emails, or write to support**
 
 ## Third-Party Services
 
