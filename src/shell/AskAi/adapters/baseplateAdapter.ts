@@ -33,7 +33,7 @@ import {
   baseplateScreenOf,
   plateWarningFinding,
   selectedPlatePartOf,
-} from './baseplateScreen';
+} from '@/shell/AskAi/adapters/baseplateScreen';
 import { followStores, subjectOf } from './situationSource';
 
 // A plate within this much of the drawer fits; the panel rounds to tenths too.

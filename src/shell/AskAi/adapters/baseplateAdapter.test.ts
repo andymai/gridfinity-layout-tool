@@ -54,6 +54,8 @@ beforeEach(() => {
     tiling: null,
     previewParams: null,
     previewGridShift: null,
+    selectedPieceLabel: null,
+    selectedZone: null,
     wasmStatus: 'unloaded',
     generation: { status: 'idle', mesh: null, epoch: 0 },
   });
@@ -333,7 +335,6 @@ describe('the baseplate adapter', () => {
     const { setSelectedPart } = useBaseplatePageStore.getState();
 
     beforeEach(() => {
-      setSelectedPart(null);
       setPlate({
         paddingLeft: mm(5.5),
         splitOverride: { cols: [gridUnits(1), gridUnits(3)], rows: [gridUnits(3)] },
