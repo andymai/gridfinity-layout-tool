@@ -7,7 +7,7 @@ import { createDefaultLayout } from '@/core/constants';
 import type { Layout } from '@/core/types';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
 import { useAskAiDecisions } from '../store/askAiDecisions';
-import { CHANGE_REFUSALS, PREPARE_FAILED } from './changeRefusals';
+import { CHANGE_REFUSALS, PREPARE_FAILED, PREPARE_FAILED_GENERAL } from './changeRefusals';
 import { callsAnswered, callsPrepared, changeShown, changeUndone } from './changeOutcomes';
 
 vi.mock('@/shared/analytics/posthog/trackEvent', () => ({
@@ -138,6 +138,7 @@ describe('change outcomes', () => {
     ['mixed', CHANGE_REFUSALS[PROPOSE_CHANGES][0]],
     ['several', CHANGE_REFUSALS[PROPOSE_CHANGES][1]],
     ['app_error', { outcome: 'refused', path: null, reason: PREPARE_FAILED }],
+    ['app_error', { outcome: 'refused', change: null, reason: PREPARE_FAILED_GENERAL }],
     ['rejected', { outcome: 'refused', change: 1, reason: 'No bin is named "Secret name".' }],
   ])('gives the reason %s, never the text, and no shown event for it', (reason, settled) => {
     const call = propose(PROPOSE_CHANGES, { settled });
