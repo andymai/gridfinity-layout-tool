@@ -1,0 +1,21 @@
+src/features/bin-designer/utils/printScoopVolume.ts
+  s_37f74829e5f60b::t_c1678ab3c76801 10,44
+src/features/bin-designer/utils/stepTexture.test.ts
+  s_37f74829e5f60b::t_7ab467b69b3714 37-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "df60acac7f396c3bea4cf71676d5250185014802",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
