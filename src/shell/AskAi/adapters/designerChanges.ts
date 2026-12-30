@@ -16,15 +16,8 @@ import { intoParams, keptUnits, replacePatch } from './designInto';
 import { changeChecksOf } from './designCheck';
 import type { Settings } from './designCallShared';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
-import { batch } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { isOk } from '@/core/result';
-import { useLayoutStore, useLibraryStore } from '@/core/store';
-import type { Bin } from '@/core/types';
-import { designId as toDesignId } from '@/core/types';
-import { registerChangeOwner } from '@/features/ask-ai/adapter';
-import type { ChangeBuild, ChangeOwner } from '@/features/ask-ai/adapter';
-import type { DesignCallData, DesignInto, DesignPlan } from '@/features/ask-ai/utils/designCalls';
+import type { DesignCallData, DesignInto } from '@/features/ask-ai/utils/designCalls';
 import { useDesignerStore } from '@/features/bin-designer';
 import { createDesign } from './designCreate';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -41,17 +34,10 @@ import {
 import type { BinParams } from '@/features/bin-designer/types';
 import { deriveInteriorCard, hasMovedWalls } from '@/features/bin-designer/types/interior';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { registerDesign, loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { earlierFootprints } from '@/features/bin-designer/store/earlierFootprints';
-import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
-import { supportBreaks } from '@/features/design-linking/domain/resizeSupport';
-import type { Footprints } from '@/features/design-linking/domain/syncOperations';
-import { factsOf, placementPlan, sizeOf, updateOf } from './designPlacement';
-import type { Size } from './designPlacement';
+import { linkedPlan, refreshRegistry, resizeLinked, samePlan, sizeOf } from './designPlacement';
 import { getEnglishText } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
-import { useSharedPreviewStore } from '@/core/store/sharedPreview';
-import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 import { cutoutWallHeightMm } from '@/shared/utils/cutoutFill';
 import { sameJson } from '@/shared/utils/stableJson';
 import { copiesOf } from '@/features/bin-designer/utils/cutoutArrangeRules';
@@ -61,13 +47,8 @@ import { preparePackOn } from './designPack';
 import * as Pockets from './designPockets';
 import { holdPocketOutlines } from './pocketFindings';
 
-// Not getCollabMode: a second importer keeps it in the startup chunk.
-function sharedLive(): boolean {
-  const { activeLayoutId, entries } = useLibraryStore.getState().library;
-  const active = entries.find((entry) => entry.id === activeLayoutId);
-  return resolveCollabMode(useSharedPreviewStore.getState().sharedPreview, active?.cloudShare)
-    .isCollaborative;
-}
+// Only tests read this export. The app needs the line too: loading the file registers the owner.
+export { designOwner } from './designOwner';
 
 export const DESIGN_RULES = {
   ...designRules({
@@ -85,44 +66,6 @@ const refusal = (path: string | null, reason: string): ProposeDesignChangesData 
 });
 
 const SAME = refusal(null, 'The open design already has these values, so nothing would change.');
-
-/**
- * What a change does to the placed bins that link to the design: those that
- * resize, those that stay size-locked, and those that unlink because their new
- * size does not fit where they stand.
- */
-function linkedPlan(id: string | null, before: Settings, after: Settings, variantBins: number) {
-  // A save of the design rewrites its variants whatever the change, so their bins always count.
-  const plan: DesignPlan = { resize: 0, locked: 0, unlink: 0, variantBins, collab: false };
-  const size = sizeOf(after);
-  const was = sizeOf(before);
-  if (id === null || sameJson(size, was)) return { plan, resize: [], unlink: [] };
-  const { layout } = useLayoutStore.getState();
-  const linked = layout.bins.filter((bin) => bin.linkedDesignId === id);
-  const footprints = [was, ...earlierFootprints(id)];
-  const cascade = planSiblingCascade(linked, size, layout, footprints);
-  const placed = placementPlan(cascade.syncable, size, layout, footprints);
-  // Each support reads the design, so the changed design's facts after the
-  // resize are compared with the saved facts before it.
-  const facts = factsOf(after);
-  const broken = supportBreaks(layout, placed.layout, toDesignId(id), (saved) =>
-    saved === undefined ? undefined : facts
-  );
-  const resize = placed.resize.filter((bin) => !broken.has(bin.id));
-  const unlink = [...placed.unlink, ...placed.resize.filter((bin) => broken.has(bin.id))];
-  return {
-    plan: {
-      ...plan,
-      resize: resize.length,
-      locked: cascade.locked.length,
-      unlink: unlink.length,
-      variantBins,
-      collab: sharedLive(),
-    },
-    resize,
-    unlink,
-  };
-}
 
 /** The open design that a new design can go into instead, unless it is a variant. */
 async function intoOf(proposed: Settings): Promise<DesignInto | undefined> {
@@ -357,20 +300,6 @@ function sizesOf(input: unknown, params: Settings): DesignCallData['sizes'] {
   return compartmentSizeText(params as unknown as BinParams);
 }
 
-const samePlan = (a: DesignPlan, b: DesignPlan): boolean =>
-  a.resize === b.resize && a.locked === b.locked && a.unlink === b.unlink && a.collab === b.collab;
-
-/**
- * The registry entry of a design, from its applied settings, as the autosave
- * writes it a second later, so the layout reads the new facts at once.
- */
-function refreshRegistry(id: string, settings: Settings): void {
-  const ref = loadRegistry().find((entry) => entry.id === id);
-  if (ref === undefined) return;
-  const { name, updatedAt } = ref;
-  registerDesign({ id: ref.id, name, updatedAt, params: settings as unknown as BinParams });
-}
-
 /** Shows a design change in the designer's preview canvas, as Apply would make it. */
 export function previewDesignCall(call: PreparedCall): void {
   const data = call.data as DesignCallData | null;
@@ -390,29 +319,6 @@ export function previewDesignCall(call: PreparedCall): void {
 export function clearDesignCallPreview(): void {
   Pockets.endPocketGhosts();
   if (useDesignPreviewStore.getState().session?.phase === 'open') clearDesignPreview();
-}
-
-function resizeLinked(
-  mutations: Mutations,
-  size: Size,
-  before: Footprints,
-  resize: readonly Bin[],
-  unlink: readonly Bin[]
-): { resized: number; unlinked: number } {
-  let resized = 0;
-  let unlinked = 0;
-  const unlinkBin = (bin: Bin): void => {
-    if (isOk(mutations.updateBin(bin.id, { linkedDesignId: null }))) unlinked += 1;
-  };
-  batch(() => {
-    for (const bin of resize) {
-      // A bin that the layout refuses at its new size does not keep a link to a size it lacks.
-      if (isOk(mutations.updateBin(bin.id, updateOf(bin, size, before)))) resized += 1;
-      else unlinkBin(bin);
-    }
-    for (const bin of unlink) unlinkBin(bin);
-  });
-  return { resized, unlinked };
 }
 
 /**
@@ -613,59 +519,3 @@ async function writeOpen(
   const checks = await changeChecksOf(useDesignerStore.getState().params, before);
   return { outcome: 'applied', created: false, ...moved, ...result, ...checks };
 }
-
-const BUILD: Readonly<Record<string, ChangeBuild>> = {
-  idle: 'building',
-  generating: 'building',
-  complete: 'built',
-  error: 'failed',
-};
-
-/**
- * The owner of design changes for the Ask AI panel: the build of the preview
- * that a card shows, and the Undo of an Applied row, which shows while the
- * change is on top of the designer's history, in that design.
- */
-export const designOwner: ChangeOwner = {
-  subscribe(listener: () => void): () => void {
-    const stops = [
-      useDesignerStore.subscribe(listener),
-      useHistoryStore.subscribe(listener),
-      useDesignPreviewStore.subscribe(listener),
-    ];
-    return () => {
-      for (const stop of stops) stop();
-    };
-  },
-  build(): ChangeBuild | null {
-    const session = useDesignPreviewStore.getState().session;
-    if (session?.phase !== 'open') return null;
-    return BUILD[session.generation.status] ?? 'building';
-  },
-  buildError(): string | null {
-    const session = useDesignPreviewStore.getState().session;
-    return session?.phase === 'open' ? session.error : null;
-  },
-  canUndo(callId: string): boolean {
-    const record = undos.get(callId);
-    if (record === undefined) return false;
-    const state = useDesignerStore.getState();
-    // One Undo reverts both steps, so both must still be the last of their histories.
-    return (
-      (record.designId === null || state.currentDesignId === record.designId) &&
-      state.history.past.at(-1)?.params === record.paramsBefore &&
-      (record.layoutStep === null ||
-        useHistoryStore.getState().past.at(-1)?.step === record.layoutStep)
-    );
-  },
-  undo(callId: string): boolean {
-    const record = undos.get(callId);
-    if (record === undefined || !designOwner.canUndo(callId)) return false;
-    useDesignerStore.getState().undo();
-    // The linked bins resized in the same Apply, so they go back with it.
-    if (record.layoutStep !== null) useHistoryStore.getState().undo();
-    return true;
-  },
-};
-
-registerChangeOwner('design', designOwner);
