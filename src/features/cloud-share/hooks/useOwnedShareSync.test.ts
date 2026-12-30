@@ -16,7 +16,7 @@ import {
   apiValidationError,
 } from '@/core/result';
 import type { LayoutLibrary, CloudShareInfo, Layout } from '@/core/types';
-import { gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import { claimRoomSaves, readOwnCopyRevision } from '@/features/cloud-share/utils';
 import {
   __resetShareUploadsForTests,
@@ -719,6 +719,75 @@ describe('useOwnedShareSync', () => {
           bins: [createTestBin({ layerId: STAGING_ID })],
         });
         expect(messages()).toEqual([message]);
+      });
+
+      describe('when the owner edits and opens another layout before the answer', () => {
+        const large = createTestBin({ layerId: STAGING_ID, width: gridUnits(60) });
+        const refused: Layout = { ...createDefaultLayout(), name: 'Garage', bins: [large] };
+
+        async function editAndLeave(edited: Layout): Promise<void> {
+          let refuse: () => void = () => undefined;
+          vi.mocked(shareApi.updateShare).mockImplementationOnce(
+            () =>
+              new Promise((resolve) => {
+                refuse = () => resolve(err(apiValidationError()));
+              })
+          );
+          vi.mocked(storage.loadLayoutAsync).mockResolvedValue(edited);
+          renderHook(() => useOwnedShareSync());
+          await editAndSync(refused);
+          act(() => {
+            useLayoutStore.setState({ layout: edited, lastEditSource: 'local' });
+          });
+          act(() => {
+            useLayoutStore.setState({
+              layout: createDefaultLayout(),
+              activeLayoutId: layoutId('another-layout'),
+              lastEditSource: 'init',
+            });
+          });
+          await act(async () => {
+            refuse();
+            await vi.advanceTimersByTimeAsync(5000);
+          });
+        }
+
+        afterEach(() => {
+          vi.mocked(storage.loadLayoutAsync).mockReset();
+        });
+
+        const sent = (): Layout[] =>
+          vi.mocked(shareApi.updateShare).mock.calls.map(([, , layout]) => layout);
+
+        it('sends the edited layout, and says nothing when the link takes it', async () => {
+          const edited: Layout = { ...refused, bins: [] };
+          await editAndLeave(edited);
+          expect(sent()).toEqual([refused, edited]);
+          expect(messages()).toEqual([]);
+        });
+
+        it('names the cause once when the link refuses the edited layout too', async () => {
+          vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiValidationError()));
+          const small = createTestBin({ id: binId('small'), layerId: STAGING_ID });
+          const edited: Layout = { ...refused, bins: [large, small] };
+          await editAndLeave(edited);
+          expect(sent()).toEqual([refused, edited]);
+          expect(messages()).toEqual([
+            'The share link for "Garage" did not update. A bin has a side over 50 units. Make it smaller or delete it.',
+          ]);
+        });
+
+        it('sends nothing more after the owner deleted the share', async () => {
+          vi.mocked(shareApi.updateShare).mockImplementationOnce(() => {
+            useLibraryStore.setState({ library: createTestLibrary() });
+            return Promise.resolve(err(apiValidationError()));
+          });
+          vi.mocked(storage.loadLayoutAsync).mockResolvedValue({ ...refused, bins: [] });
+          renderHook(() => useOwnedShareSync());
+          await editAndSync(refused);
+          expect(sent()).toEqual([refused]);
+          expect(messages()).toEqual([]);
+        });
       });
 
       it('names the cause again after the owner removed the bin and put it back', async () => {

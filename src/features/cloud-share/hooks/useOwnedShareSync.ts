@@ -17,6 +17,7 @@
 import { useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
+import { asImported } from '@/core/store/layout/coreActions';
 import { useLibraryStore } from '@/core/store/library';
 import { updateShare } from '@/core/api/share';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
@@ -90,13 +91,23 @@ export function useOwnedShareSync(): void {
       const state = useLayoutStore.getState();
       return state.activeLayoutId === layoutId ? state.layout : null;
     };
-    const upload: ShareUpload = {
-      ...refusalOf(layout, cloudShare),
-      key: `local:${layoutFingerprint}`,
-      send: () => updateShare(shareId, deleteToken, layout),
+    const shared = (): boolean => {
+      const entry = useLibraryStore
+        .getState()
+        .library.entries.find((candidate) => candidate.id === layoutId);
+      return (
+        entry?.cloudShare?.id === shareId &&
+        entry.cloudShare.deleteToken === deleteToken &&
+        !roomSavesShare(shareId)
+      );
+    };
+    const uploadOf = (sent: Layout, fingerprint: string, claims: number): ShareUpload => ({
+      ...refusalOf(sent, cloudShare),
+      key: `local:${fingerprint}`,
+      send: () => updateShare(shareId, deleteToken, sent),
       record: ({ lastUpdatedAt }) => {
-        lastSyncedRef.current = { shareId, fingerprint: layoutFingerprint, claimCount };
-        if (lastUpdatedAt) recordOwnCopyRevision(shareId, lastUpdatedAt, layout);
+        lastSyncedRef.current = { shareId, fingerprint, claimCount: claims };
+        if (lastUpdatedAt) recordOwnCopyRevision(shareId, lastUpdatedAt, sent);
       },
       // A remote layout from account sync replaces this one without a local
       // edit, so only the stored layout can say whether it is still current.
@@ -105,18 +116,8 @@ export function useOwnedShareSync(): void {
       // entry and keep its stored layout.
       current: async () => {
         if (layoutId === null) return false;
-        const shared = (): boolean => {
-          const entry = useLibraryStore
-            .getState()
-            .library.entries.find((candidate) => candidate.id === layoutId);
-          return (
-            entry?.cloudShare?.id === shareId &&
-            entry.cloudShare.deleteToken === deleteToken &&
-            !roomSavesShare(shareId)
-          );
-        };
         const matches = (stored: Layout | null): boolean =>
-          stored !== null && roomLayoutFingerprint(stored) === layoutFingerprint;
+          stored !== null && roomLayoutFingerprint(stored) === fingerprint;
 
         if (!shared()) return false;
         const before = active();
@@ -124,6 +125,16 @@ export function useOwnedShareSync(): void {
         const stored = await loadLayoutAsync(layoutId);
         // The owner can open the layout again while storage answers.
         return shared() && matches(active() ?? stored);
+      },
+    });
+    const upload: ShareUpload = {
+      ...uploadOf(layout, layoutFingerprint, claimCount),
+      replacement: async () => {
+        if (layoutId === null || active() || !shared()) return null;
+        const stored = await loadLayoutAsync(layoutId);
+        if (!stored || active() || !shared()) return null;
+        const newer = asImported(stored);
+        return uploadOf(newer, roomLayoutFingerprint(newer), roomClaimCount(shareId));
       },
     };
 

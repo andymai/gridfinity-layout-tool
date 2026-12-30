@@ -32,6 +32,7 @@ export interface ShareUpload {
    * remote one, the owner leaving the room). A retry sends only a current layout.
    */
   readonly current: () => boolean | Promise<boolean>;
+  readonly replacement?: () => Promise<ShareUpload | null>;
 }
 
 /**
@@ -80,7 +81,15 @@ async function tellRefusal(
   error: UploadError
 ): Promise<void> {
   const epoch = epochs.get(shareId);
-  if (!(await upload.refusalStands()) || epochs.get(shareId) !== epoch) return;
+  if (!(await upload.refusalStands())) {
+    const replacement = await upload.replacement?.().catch(() => {
+      // Without a readable copy there is nothing newer to send.
+      return null;
+    });
+    if (replacement && epochs.get(shareId) === epoch) start(shareId, replacement);
+    return;
+  }
+  if (epochs.get(shareId) !== epoch) return;
   const content = upload.content();
   if (toldRefusals.get(shareId) === content) return;
   toldRefusals.set(shareId, content);

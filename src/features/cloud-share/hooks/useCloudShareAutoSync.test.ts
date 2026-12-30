@@ -352,7 +352,6 @@ describe('useCloudShareAutoSync', () => {
       });
 
       it('says nothing when the owner left the room and changed the layout before the answer', async () => {
-        useLayoutStore.setState({ activeLayoutId: OWNED_LAYOUT_ID });
         const { unmount } = renderBothUploaders();
         await advance(500);
         unmount();

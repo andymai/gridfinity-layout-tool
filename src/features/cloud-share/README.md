@@ -67,10 +67,10 @@ Delete token: random secret, hashed server-side, required for mutations.
    `UPLOAD_RETRY_DELAYS_MS` when `isRetryable` allows the error. A newer upload or
    `keepShareLayout` cancels the retry, and it sends only while the upload's `current()`
    holds, so a layout that a local or remote change replaced never goes out late.
-   A permanent error shows one toast (`hooks/shareRefusal.ts`) until an edit or a new link,
-   and none when the open or stored layout already differs. `content()` hashes the delete token
-   and the link's fields in the editor's format. Unlike `key`, it counts the stash, because
-   the server checks it.
+   A permanent error shows one toast (`hooks/shareRefusal.ts`) until a save or a change to
+   `content()`: the delete token and the link's fields. Unlike `key`, it counts the stash, which
+   the server checks. No toast comes when the layout already differs; if it is closed,
+   `replacement()` sends the stored one.
 8. **Every link saves the open layout first** - the importer, a link's decoder and a
    share's fetch load on demand, and the person can edit meanwhile. `leaveAfterCatchUp`
    stores the autosave's last second. When a save fails, the layout stays open, and a link

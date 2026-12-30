@@ -60,7 +60,10 @@ export function refusalOf(
       if (!holder) return false;
       const before = matchesOpen(holder);
       if (before !== null) return before;
-      const stored = await loadLayoutAsync(holder).catch(() => null);
+      const stored = await loadLayoutAsync(holder).catch(() => {
+        // An unreadable copy does not show that the owner corrected the layout.
+        return null;
+      });
       if (holderId() !== holder) return false;
       return matchesOpen(holder) ?? (stored === null || matchesStored(layout, stored));
     },
