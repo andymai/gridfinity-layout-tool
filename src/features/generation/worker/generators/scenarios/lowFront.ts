@@ -68,7 +68,9 @@ function assertProfile(mesh: MeshData, params: BinParams, dividers: readonly num
   };
   const inWall = plan.widthMm / 2 - params.wallThickness / 2 + 0.013;
 
-  expect(topAt(params.wallThickness / 2, 1.37)).toBeCloseTo(plan.sillZ, 1);
+  // Beside the window of a label plate, which opens the middle of the front.
+  const onSill = params.lowFront?.label ? plan.widthMm / 2 - 2.6 : 1.37;
+  expect(topAt(params.wallThickness / 2, onSill)).toBeCloseTo(plan.sillZ, 1);
 
   const { ledge, knee, rim } = lowFrontCorners(plan);
   const middleOf = (a: number, b: number): number => a + (b - a) * 0.5;
@@ -159,6 +161,17 @@ export const lowFront: ScenarioCase[] = [
   lowered('a label tab beside a low left wall', {
     lowFront: low({ side: 'left' }),
     label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+  }),
+  lowered('a wide label plate in front of two lanes', {
+    height: 6,
+    compartments: grid(1, 2),
+    lowFront: low({ label: { plates: 'wide' } }),
+  }),
+  lowered('label plates on the cells of a patterned bin', {
+    width: 3,
+    height: 9,
+    lowFront: low({ heightMm: 30, label: { plates: 'cells' } }),
+    wallPattern: { ...PATTERN, dividers: false },
   }),
   lowered('a thick wall and the steepest slope', {
     wallThickness: 2.4,

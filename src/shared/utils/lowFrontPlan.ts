@@ -10,17 +10,20 @@
 import type { BinParams } from '@/shared/types/bin';
 import {
   isEffectiveTile,
+  LOW_FRONT_LABEL_MIN_HEIGHT_MM,
+  LOW_FRONT_LABEL_PLATES,
   LOW_FRONT_MAX_ANGLE_DEG,
   LOW_FRONT_MAX_HEIGHT_MM,
   LOW_FRONT_MIN_ANGLE_DEG,
   LOW_FRONT_MIN_HEIGHT_MM,
   LOW_FRONT_SIDES,
+  TEXT_MAX_LENGTH,
 } from '@/shared/types/bin';
-import type { LowFrontConfig, LowFrontSide } from '@/shared/types/bin';
+import type { LowFrontConfig, LowFrontLabelConfig, LowFrontSide } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { binDimensions, collarHeightMm, cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { resolveBinFloorMm } from '@/shared/utils/slotMath';
+import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
 
 const LEDGE_MM = 8;
 /** Ledge left behind the low wall, so the step never starts on top of it. */
@@ -32,6 +35,7 @@ const STEP_LEAN = 0.36;
 const BACK_KEEP_MM = 10;
 /** Clear shelf between the slope and a label tab. */
 const TAB_CLEARANCE_MM = 2;
+const LOW_FRONT_LABEL_OPEN_FLOOR_MIN_MM = 14;
 /** Wall the front must lose before it reads as an opening. */
 const MIN_DROP_MM = 4;
 
@@ -83,7 +87,17 @@ function shapeBlocker(params: BinParams): LowFrontBlocker | null {
 export function lowFrontHeightRange(params: BinParams): { min: number; max: number } | null {
   const wallTop = binDimensions(params).wallHeight + collarHeightMm(params);
   const max = Math.min(LOW_FRONT_MAX_HEIGHT_MM, wallTop - MIN_DROP_MM - resolveBinFloorMm(params));
-  return max >= LOW_FRONT_MIN_HEIGHT_MM ? { min: LOW_FRONT_MIN_HEIGHT_MM, max } : null;
+  if (max < LOW_FRONT_MIN_HEIGHT_MM) return null;
+  const labelMin = lowFrontLabelMinHeightMm(params);
+  const holdsLabel = params.lowFront?.label !== undefined && max >= labelMin;
+  return { min: holdsLabel ? labelMin : LOW_FRONT_MIN_HEIGHT_MM, max };
+}
+
+/** An open floor has nothing under the block behind the plate, which then needs its own slope. */
+export function lowFrontLabelMinHeightMm(params: BinParams): number {
+  return isLiteFloorOpen(params)
+    ? LOW_FRONT_LABEL_OPEN_FLOOR_MIN_MM
+    : LOW_FRONT_LABEL_MIN_HEIGHT_MM;
 }
 
 export function lowFrontBlocker(params: BinParams): LowFrontBlocker | null {
@@ -240,17 +254,29 @@ export function lowFrontWallBox(
     : { minU: half - reach, maxU: half, minZ: plan.sillZ };
 }
 
+function migrateLabel(raw: unknown): LowFrontLabelConfig | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { plates, text } = raw as Record<string, unknown>;
+  const known = LOW_FRONT_LABEL_PLATES.find((p) => p === plates);
+  if (!known) return undefined;
+  return typeof text === 'string'
+    ? { plates: known, text: text.replace(/\s+/gu, ' ').slice(0, TEXT_MAX_LENGTH) }
+    : { plates: known };
+}
+
 /** A stored low front as the generator reads it, or undefined so a damaged one leaves no key. */
 export function migrateLowFront(raw: unknown): LowFrontConfig | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
-  const { side, heightMm, angleDeg } = raw as Record<string, unknown>;
+  const { side, heightMm, angleDeg, label: rawLabel } = raw as Record<string, unknown>;
   const known = LOW_FRONT_SIDES.find((s) => s === side);
   if (!known) return undefined;
   if (typeof heightMm !== 'number' || !Number.isFinite(heightMm)) return undefined;
   if (typeof angleDeg !== 'number' || !Number.isFinite(angleDeg)) return undefined;
+  const label = migrateLabel(rawLabel);
   return {
     side: known,
     heightMm: Math.min(LOW_FRONT_MAX_HEIGHT_MM, Math.max(LOW_FRONT_MIN_HEIGHT_MM, heightMm)),
     angleDeg: Math.min(LOW_FRONT_MAX_ANGLE_DEG, Math.max(LOW_FRONT_MIN_ANGLE_DEG, angleDeg)),
+    ...(label ? { label } : {}),
   };
 }

@@ -63,7 +63,7 @@ function buildWarnings(state: Omit<ScreenState, 'ui'>, nozzleSizeMm: number): De
       code: 'captionDropped',
       scope: o.scope,
       index: o.index,
-      host,
+      host: o.scope === 'lowFront' ? 'plate' : host,
       tooShort: o.tooShort === true,
       fitsAtDepthMm: o.fitsAtDepthMm ?? null,
     });

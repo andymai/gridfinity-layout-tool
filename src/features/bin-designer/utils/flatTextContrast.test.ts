@@ -65,6 +65,14 @@ describe('flatTextSurfaces', () => {
     expect([...flatTextSurfaces(lid)]).toEqual(['lid']);
   });
 
+  it('puts the plate of a low front on the label-tab colour', () => {
+    const lowFront = { side: 'front', heightMm: 13, angleDeg: 45 } as const;
+    const front = (text: string): BinParams =>
+      design({ height: 6, lowFront: { ...lowFront, label: { plates: 'wide', text } } });
+    expect([...flatTextSurfaces(front('M3'))]).toEqual(['labelTab']);
+    expect([...flatTextSurfaces(front(''))]).toEqual([]);
+  });
+
   it('puts swappable plates on the label-tab colour, icons included', () => {
     const plates = design({
       ...tabs(['', '']),

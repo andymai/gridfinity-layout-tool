@@ -30,9 +30,21 @@ export const LABEL_PLATE_WIDTHS_U = [1, 2, 3] as const;
 
 export type LabelPlateWidthU = (typeof LABEL_PLATE_WIDTHS_U)[number];
 
-/** Plate width in mm for a standard width (`42·U − 6`): 36 / 78 / 120. */
-export function labelPlateWidthMm(widthU: LabelPlateWidthU): number {
+/** Plate width in mm (`42·U − 6`): 36 / 78 / 120 for the standard widths. */
+export function labelPlateWidthMm(widthU: number): number {
   return widthU * PLATE_PITCH_MM - 6;
+}
+
+/** The width in label units of a plate that is `widthMm` wide. */
+export function labelPlateWidthInU(widthMm: number): number {
+  return Math.round(((widthMm + 6) / PLATE_PITCH_MM) * 1e4) / 1e4;
+}
+
+/** How a list names a plate's width: whole units, or mm for a plate made to fit one bin. */
+export function labelPlateWidthLabel(widthU: number): string {
+  return Number.isInteger(widthU)
+    ? `${widthU}U`
+    : `${Math.round(labelPlateWidthMm(widthU) * 10) / 10} mm`;
 }
 
 export function isLabelPlateWidthU(value: unknown): value is LabelPlateWidthU {

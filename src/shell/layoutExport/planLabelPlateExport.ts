@@ -22,13 +22,13 @@ import type { FeatureColorConfig, TextStyleDefaults } from '@/shared/types/bin';
 import { layoutLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
 import { labelPlateColorKey } from '@/features/bin-designer/utils/labelPlateColors';
 import { LABEL_PLATE_HEIGHT_MM, labelPlateWidthMm } from '@/shared/constants/labelPlates';
-import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import type { LabelPlateIconId } from '@/shared/constants/labelPlates';
 import type { PlacementLayout } from '@/shared/utils/placedBinExport';
 import type { LoadedDesign } from './planLayoutBinExport';
 
 /** A plate to pack: the plates of one design share a text size group. */
 interface SheetPlate {
-  readonly widthU: LabelPlateWidthU;
+  readonly widthU: number;
   readonly text: string;
   readonly icon?: LabelPlateIconId;
   readonly textSizeGroup: string;
@@ -46,7 +46,7 @@ export interface LabelPlatePlanOptions {
 }
 
 export interface LabelPlateManifestEntry {
-  readonly widthU: LabelPlateWidthU;
+  readonly widthU: number;
   readonly text: string;
   readonly icon?: LabelPlateIconId;
   readonly quantity: number;
