@@ -127,7 +127,7 @@ If a message says that your account isn't completely deleted, some of your files
 
 Share links aren't part of your account, so the deletion leaves them in place. Delete each link from the share button first, because only the browser that made a link can delete it. See [Share a layout](./share-links#change-or-delete-a-link).
 
-The local copies on this device stay too. <Ui k="settings.storage.clearAllData" /> on the <Ui k="settings.tabs.storage" /> tab removes your layouts, but it keeps your saved bin designs, your saved baseplates and your settings. To remove everything, clear the browser data for this site.
+The local copies on this device stay too. At the next sign-in to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do with them. <Ui k="settings.storage.clearAllData" /> on the <Ui k="settings.tabs.storage" /> tab removes your layouts, but it keeps your saved bin designs, your saved baseplates and your settings. To remove everything, clear the browser data for this site.
 
 ## When the server has no sign-in
 

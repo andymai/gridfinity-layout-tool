@@ -25,7 +25,7 @@ import { pullState } from './pullState';
 import { createLogger } from '@/core/logger';
 import { extractErrorMessage } from '@/core/storage/errorUtils';
 import { ClearRefusedError } from '@/core/storage/dataCleared';
-import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
+import { accountOfLocalData, persistLastSignedInUserId } from './lastSignedInUser';
 import { settleProvisionalDeletes } from '@/core/sync/provisionalDeletes';
 import { runWipe } from './wipeLocal';
 import { yieldsToAccount } from '@/core/sync/yieldsToAccount';
@@ -158,7 +158,7 @@ export async function runClaim(ctx: ClaimContext): Promise<ClaimResult> {
 
 /** Whether the data here, and each entry in the outbox that names no account, is of another account. */
 function isOfAnotherAccount(userId: string): boolean {
-  const lastUserId = readLastSignedInUserId();
+  const lastUserId = accountOfLocalData();
   return lastUserId !== null && lastUserId !== userId;
 }
 
