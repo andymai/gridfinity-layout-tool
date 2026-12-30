@@ -33,7 +33,10 @@ import {
   centerInBin,
   type CenterAxis,
 } from '../panel/CutoutsSection/geometry';
-import { expandSelectionToGroups, toArrangeUnits } from '../panel/CutoutsSection/cutoutGroups';
+import {
+  expandSelectionToGroups,
+  toArrangeUnits,
+} from '@/features/bin-designer/components/panel/CutoutsSection/cutoutGroups';
 import {
   alignSelection,
   distributeSelection,
