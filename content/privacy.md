@@ -56,7 +56,7 @@ If analytics is enabled, the question and the answer also go to PostHog, so we c
 
 With analytics disabled, Ask AI sends no questions, answers, tool inputs, feedback or reports to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
 
-To limit how many free questions one person can ask in a day, our server counts them. It keeps each count for two days, under a one-way code made from your network address or, if you signed in, from your account ID.
+To limit how many free questions one person can ask in a day, our server counts them. It keeps the counts for two days, under one-way codes: one made from your network address and, if you signed in, one made from your account ID.
 
 ### Ask AI Credits (Optional)
 
