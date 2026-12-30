@@ -16,7 +16,7 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { keepPulledOverEdit, sameLayout } from '@/shared/hooks/openLayoutCatchUp';
 import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
-import { isFoundStamp } from '@/shared/utils/editStamp';
+import { isFoundStamp, stampForAccount } from '@/shared/utils/editStamp';
 import { parseLayoutFromURL, setLayoutURL } from '@/shared/utils/url';
 import {
   computePreview,
@@ -183,7 +183,8 @@ export const layoutAdapter: LayoutAdapter = {
     if (!entry) return null;
     const payload = await loadLayoutAsync(id);
     if (!payload) return null;
-    return { id, payload: withPlacement(payload, entry), modifiedAt: entry.modifiedAt };
+    const modifiedAt = stampForAccount(entry.modifiedAt);
+    return { id, payload: withPlacement(payload, entry), modifiedAt };
   },
 
   isUntouched: (item) => isUntouchedStartingLayout(item.payload),
@@ -210,6 +211,10 @@ export const layoutAdapter: LayoutAdapter = {
       // The folder rides on the wire only; locally the entry holds it.
       const { folderId, ...document } = normalizeIncomingLayout(incoming);
       const layout: Layout = document;
+      if (found && sameLayout(found, layout) && isOpenWithEdit(item.id, found)) {
+        onKeptLocal?.();
+        return;
+      }
 
       // Upsert the library entry so the user sees the updated metadata.
       // For new entries we compute a fresh preview from the remote layout —
@@ -371,6 +376,11 @@ async function latestEntry(library: LayoutLibrary, id: string): Promise<LayoutEn
 async function hasDocument(id: string): Promise<boolean> {
   if (useLayoutStore.getState().activeLayoutId === id) return true;
   return (await loadLayoutAsync(id)) !== null;
+}
+
+function isOpenWithEdit(id: string, stored: Layout): boolean {
+  const { activeLayoutId, layout } = useLayoutStore.getState();
+  return activeLayoutId === id && !sameLayout(layout, stored);
 }
 
 interface EntrySnapshot {

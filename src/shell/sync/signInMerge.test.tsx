@@ -907,6 +907,43 @@ describe('a sign-in after the browser lost the list of layouts and the note of t
       expect(has('ann', 'layouts', 'shelf')).toBe(true);
     }
   );
+
+  it.each(['a sign-in', 'a poll'])(
+    'takes the copy that another device found and sent first, at %s',
+    async (moment) => {
+      await startApp();
+      openPage('ann');
+      await synced();
+      const sent = new Map(accounts.ann.layouts);
+      expect([...sent.keys()].sort()).toEqual(['desk', 'shelf']);
+
+      closePage();
+      await stop();
+      resetPullState();
+      resetAllStores();
+      await clearStoredData();
+      clearLastSignedInUserId();
+      await saveLayout(getLayoutStorageKey('desk'), createTestLayout({ name: 'desk' }));
+      await saveLayout(getLayoutStorageKey('shelf'), createTestLayout({ name: 'shelf' }));
+      await startApp();
+      received = [];
+
+      if (moment === 'a sign-in') {
+        openPage('ann');
+        await synced();
+      } else {
+        useSessionStore.setState({
+          status: 'authenticated',
+          user: { userId: 'ann', email: 'ann@example.com', provider: 'google' },
+        });
+        await pullNow(syncAdapters);
+      }
+
+      expect((await syncAdapters.layouts.get('desk'))?.payload.name).toBe(createTestLayout().name);
+      expect(received.filter((line) => line.includes('PUT layouts'))).toEqual([]);
+      expect(accounts.ann.layouts).toEqual(sent);
+    }
+  );
 });
 
 describe('a sign-out while the sign-in merge runs', () => {

@@ -25,9 +25,14 @@ export function stampForRestore(previous: number | undefined, now: number = Date
 }
 
 export const OLDER_THAN_ANY_ACCOUNT_COPY = 1;
+const OLDEST_ACCOUNT_COPY = OLDER_THAN_ANY_ACCOUNT_COPY + 1;
 
 export function isFoundStamp(modifiedAt: number): boolean {
-  return modifiedAt <= OLDER_THAN_ANY_ACCOUNT_COPY;
+  return modifiedAt <= OLDEST_ACCOUNT_COPY;
+}
+
+export function stampForAccount(modifiedAt: number): number {
+  return Math.max(modifiedAt, OLDEST_ACCOUNT_COPY);
 }
 
 interface Stamped {

@@ -6,6 +6,7 @@ describe('shownEditTime', () => {
     ['the last edit', 5_000, 5_000],
     ['the creation of a found layout', 1, 2_000],
     ['the creation of a found layout that was read without the database', 0, 2_000],
+    ['the creation of a found layout that the account has', 2, 2_000],
   ])('is %s', (_name, modifiedAt, shown) => {
     expect(shownEditTime({ createdAt: 2_000, modifiedAt })).toBe(shown);
   });
