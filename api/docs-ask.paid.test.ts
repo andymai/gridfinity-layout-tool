@@ -106,6 +106,7 @@ type Events = { event: string; data: Record<string, unknown> }[];
 
 /** `leave` in the agent's stand-in closes the response as a reader who presses Stop does. */
 let leave = (): void => undefined;
+let balanceAtEnd = 0;
 
 async function send(method: string, body?: Record<string, unknown>) {
   const events: Events = [];
@@ -124,7 +125,7 @@ async function send(method: string, body?: Record<string, unknown>) {
       return true;
     },
     on: (_event: string, closed: () => void) => ((leave = closed), res),
-    end: () => ((res.writableEnded = true), res),
+    end: () => ((balanceAtEnd = mocks.balance), (res.writableEnded = true), res),
   };
   const req = {
     method,
@@ -257,6 +258,8 @@ describe('a Deep question', () => {
     mocks.runAgent.mockImplementationOnce(agent);
     await askDeep();
     expect(mocks.balance).toBe(left);
+    // The panel reads the balance as soon as the response ends.
+    expect(balanceAtEnd).toBe(left);
     expect(mocks.holds.size).toBe(0);
   });
 });
