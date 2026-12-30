@@ -8,7 +8,7 @@ import {
   persistLastSignedInUserId,
   readLastSignedInUserId,
 } from './lastSignedInUser';
-import { __resetForTests, getAll } from '@/core/sync/outbox';
+import { __resetForTests, getAll, noteProvisional } from '@/core/sync/outbox';
 import { queueProvisionalDeletes } from '@/core/sync/provisionalDeletes';
 import { breakDatabase, installIndexedDbFaults } from '@/test/indexedDbFaults';
 import type * as Outbox from '@/core/sync/outbox';
@@ -242,12 +242,15 @@ describe('runDeleteAccount', () => {
       return (await getAll()).map(({ op, id }) => `${op} ${id}`);
     };
 
+    let hear: (change: AdapterChange) => void;
+    let afterClear: () => Promise<void>;
+
     beforeEach(async () => {
       const { clearAll } = await vi.importActual<typeof Outbox>('@/core/sync/outbox');
       await clearAll();
       signIn(ANN);
       persistLastSignedInUserId('ann');
-      let hear = (_: AdapterChange): void => undefined;
+      afterClear = async () => undefined;
       vi.mocked(layouts.subscribe).mockImplementation((listener) => {
         hear = listener;
         return () => undefined;
@@ -258,6 +261,7 @@ describe('runDeleteAccount', () => {
         await new Promise((resolve) => setTimeout(resolve));
         hear({ kind: 'delete', id: 'study', modifiedAt: 2000 });
         await cleared;
+        await afterClear();
       });
       return () => {
         __resetForTests();
@@ -286,6 +290,48 @@ describe('runDeleteAccount', () => {
       const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
       expect(result).toEqual({ status: 'deleted' });
       expect(readLastSignedInUserId()).toBe(noted);
+    });
+
+    describe('and another tab signs in before this one hears of it', () => {
+      const noteBen = (): void => localStorage.setItem('gflt-last-signed-in-user', 'ben');
+
+      it.each(['request', 'clear'])(
+        'drops only the changes of Ann, from the %s',
+        async (during) => {
+          if (during === 'request') {
+            clearLastSignedInUserId();
+            apiDeleteAccountMock.mockImplementationOnce(async () => noteBen());
+          }
+          afterClear = async () => {
+            noteBen();
+            const change = { kind: 'layouts', id: 'desk', op: 'delete', modifiedAt: 3000 } as const;
+            await noteProvisional([change], 'ben', 'comparison');
+          };
+          await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
+          expect(readLastSignedInUserId()).toBe('ben');
+          expect((await getAll()).map(({ id }) => id)).toEqual(['desk']);
+          expect(await waiting()).toEqual([]);
+        }
+      );
+
+      it('keeps the note of that account when the delete cannot be dropped', async () => {
+        onTestFinished(installIndexedDbFaults());
+        afterClear = async () => {
+          noteBen();
+          breakDatabase('gridfinity-sync-outbox-db');
+        };
+        const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
+        expect(result).toEqual({ status: 'deleted' });
+        expect(readLastSignedInUserId()).toBe('ben');
+      });
+
+      it('queues no later delete for the deleted account', async () => {
+        afterClear = async () => noteBen();
+        await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
+        hear({ kind: 'delete', id: 'shelf', modifiedAt: 4000 });
+        await Promise.resolve();
+        expect(await waiting()).toEqual([]);
+      });
     });
   });
 });

@@ -1,7 +1,7 @@
 import { createLogger } from '@/core/logger';
 import { isOfOtherTab } from '@/core/store/library';
 import type { SyncAdapter, SyncAdapters, SyncKind } from '@/core/sync/adapters/types';
-import { accountOfPage, readLastSignedInUserId } from '@/core/sync/lastSignedInUser';
+import { accountOfPage, isForgottenUser } from '@/core/sync/lastSignedInUser';
 import { queueEntry } from '@/core/sync/localChanges';
 import type { LocalChange } from '@/core/sync/localChanges';
 import { noteProvisional, settleProvisional } from '@/core/sync/outbox';
@@ -24,7 +24,7 @@ export function queueProvisionalDeletes(
   const batch: EnqueueInput[] = [];
   const flush = (): void => {
     const changes = batch.splice(0);
-    if (changes.length === 0 || readLastSignedInUserId() === null) return;
+    if (changes.length === 0 || isForgottenUser(userId)) return;
     void warnOnFailure(noteProvisional(changes, userId, firstWait));
   };
   const queue = (local: LocalChange): void => {

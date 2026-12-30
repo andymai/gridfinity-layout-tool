@@ -6,12 +6,16 @@ import { stop as stopEngine } from './engine';
 import { clearAll as clearOutbox, discardOfAccount } from '@/core/sync/outbox';
 import {
   accountOfPage,
-  clearLastSignedInUserId,
+  forgetDeletedUser,
   persistLastSignedInUserId,
   readLastSignedInUserId,
 } from '@/core/sync/lastSignedInUser';
+import { createLogger } from '@/core/logger';
+import { isOk } from '@/core/result';
 import { countLocalItems } from './localItems';
 import type { SyncAdapters } from './adapters/types';
+
+const log = createLogger('DeleteAccount');
 
 export type DeleteAccountConfirmResult = 'confirm' | 'cancel';
 export type DeleteAccountConfirmPrompt = (input: {
@@ -52,6 +56,7 @@ export type DeleteAccountResult =
  */
 export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<DeleteAccountResult> {
   const { user } = useSessionStore.getState();
+  const userId = user?.userId ?? accountOfPage();
   // Another tab can sign in as somebody else at any wait below.
   const isStillTheirs = (): boolean => isSameSession(useSessionStore.getState().user, user);
 
@@ -74,16 +79,14 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
 
   // Another tab can also have met the end of the session already.
   if (useSessionStore.getState().user === null || isStillTheirs()) {
-    const notedUserId = accountOfPage();
     const cleared = cancelClaims(async () => {
       await clearOutbox();
-      clearLastSignedInUserId();
-      if (notedUserId === null) return;
-      try {
-        await discardOfAccount(notedUserId);
-      } catch {
-        if (readLastSignedInUserId() === null) persistLastSignedInUserId(notedUserId);
-      }
+      if (userId === null) return;
+      forgetDeletedUser(userId);
+      const discarded = await discardOfAccount(userId);
+      if (isOk(discarded)) return;
+      log.warn('The outbox kept a change of the deleted account', { code: discarded.error.code });
+      if (readLastSignedInUserId() === null) persistLastSignedInUserId(userId);
     }).catch(() => {
       // The account is gone all the same. With its user still noted, the next account
       // is asked before a leftover edit or delete goes to it.
