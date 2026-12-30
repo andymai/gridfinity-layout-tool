@@ -86,7 +86,9 @@ interface ToastItemProps {
 function ToastItem({ toast, position, onRemove }: ToastItemProps) {
   const t = useTranslation();
   const [isExiting, setIsExiting] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const isPaused = isHovered || isFocused;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const remainingRef = useRef(toast.duration);
   const startTimeRef = useRef(0);
@@ -156,13 +158,13 @@ function ToastItem({ toast, position, onRemove }: ToastItemProps) {
       `}
       role={toast.type === 'error' ? 'alert' : 'status'}
       onPointerEnter={(event) => {
-        if (event.pointerType !== 'touch') setIsPaused(true);
+        if (event.pointerType !== 'touch') setIsHovered(true);
       }}
       onPointerLeave={(event) => {
-        if (event.pointerType !== 'touch') setIsPaused(false);
+        if (event.pointerType !== 'touch') setIsHovered(false);
       }}
-      onFocus={() => setIsPaused(true)}
-      onBlur={() => setIsPaused(false)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
     >
       {/* Icon */}
       <div className="flex-shrink-0 mt-0.5">

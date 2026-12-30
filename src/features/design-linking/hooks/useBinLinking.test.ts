@@ -805,6 +805,7 @@ describe('useBinLinking', () => {
         message: expect.stringContaining('Test Design'),
         type: 'success',
         duration: 10_000,
+        holdsOnlyCopy: true,
         action: { label: 'Undo', onClick: expect.any(Function) },
       });
       expect(success!).toBe(true);

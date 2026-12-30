@@ -22,6 +22,11 @@ export interface Toast {
   secondaryAction?: ToastAction;
   /** A new toast with the same key replaces this one instead of stacking. */
   key?: string;
+  /**
+   * Its action holds the only copy of something, so newer toasts never push it
+   * out. Needs a duration: these toasts can pass the limit until they time out.
+   */
+  holdsOnlyCopy?: boolean;
 }
 
 interface AddToastOptions {
@@ -31,6 +36,7 @@ interface AddToastOptions {
   action?: ToastAction;
   secondaryAction?: ToastAction;
   key?: string;
+  holdsOnlyCopy?: boolean;
 }
 
 interface ToastState {
@@ -85,13 +91,15 @@ export const useToastStore = create<ToastState>((set) => ({
       action: options.action,
       secondaryAction: options.secondaryAction,
       key: options.key,
+      holdsOnlyCopy: options.holdsOnlyCopy,
     };
 
     set((state) => {
-      let updated = [
+      const all = [
         ...state.toasts.filter((toast) => newToast.key === undefined || toast.key !== newToast.key),
         newToast,
       ];
+      let updated = all.filter((toast) => !toast.holdsOnlyCopy);
 
       while (updated.length > MAX_TOASTS) {
         const lowest = Math.min(...updated.map(staying));
@@ -101,7 +109,7 @@ export const useToastStore = create<ToastState>((set) => ({
         updated = updated.filter((_, index) => index !== dropped);
       }
 
-      return { toasts: updated };
+      return { toasts: all.filter((toast) => toast.holdsOnlyCopy || updated.includes(toast)) };
     });
   },
 

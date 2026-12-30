@@ -30,6 +30,7 @@ export function offerRestore(message: string, restores: readonly Restore[]): voi
       message: text,
       type,
       duration: SHOWN_MS,
+      holdsOnlyCopy: true,
       action: { label: getStaticTranslation('common.undo'), onClick: undo },
     });
   };

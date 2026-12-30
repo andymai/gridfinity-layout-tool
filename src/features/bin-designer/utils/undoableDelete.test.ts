@@ -134,9 +134,10 @@ describe('deleteDesignWithUndo', () => {
         editor().setDesignName('Clamp');
       });
       expect(await settleDesignSaves()).toBe(true);
-      expectOk(await restore());
+      const back = expectOk(await restore());
 
       expect(await stored(vice.id)).toMatchObject({ name: 'Clamp', params: { width: 5 } });
+      expect(back).toEqual(await stored(vice.id));
       expect(editor()).toMatchObject({ currentDesignId: vice.id, saveStatus: 'saved' });
       expect(popstates).toBe(0);
     });

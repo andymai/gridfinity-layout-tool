@@ -31,6 +31,21 @@ describe('offerRestore', () => {
     });
   });
 
+  it('keeps each Undo for its 10 seconds, however many messages follow', async () => {
+    const restores = Array.from({ length: 5 }, () => vi.fn(back));
+    restores.forEach((restore, i) => offerRestore(`Deleted ${i}`, [restore]));
+    for (let i = 0; i < 4; i += 1) useToastStore.getState().addToast(`Saved ${i}`, 'success');
+
+    expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([
+      ...restores.map((_, i) => `Deleted ${i}`),
+      'Saved 1',
+      'Saved 2',
+      'Saved 3',
+    ]);
+    await Promise.resolve(useToastStore.getState().toasts[0].action?.onClick());
+    expect(restores[0]).toHaveBeenCalledOnce();
+  });
+
   it('brings the items back one at a time, the last delete first', async () => {
     const order: string[] = [];
     const restore = (name: string) => async () => {

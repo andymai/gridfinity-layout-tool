@@ -90,7 +90,9 @@ export async function deleteDesignWithUndo(
   if (restore === null) return err(storageNotFound(id));
   return ok(async () => {
     const back = await restore();
-    if (!isErr(back) && wasOpen) await openAgain(back.value, stored);
-    return back;
+    if (isErr(back) || !wasOpen) return back;
+    await openAgain(back.value, stored);
+    const current = await loadDesign(id);
+    return isErr(current) ? back : current;
   });
 }

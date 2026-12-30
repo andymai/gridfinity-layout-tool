@@ -470,6 +470,31 @@ describe('ToastContainer', () => {
       expect(useToastStore.getState().toasts).toHaveLength(0);
     });
 
+    it.each(['focus', 'mouse'] as const)('stays paused by one when the %s leaves', (left) => {
+      useToastStore.getState().addToast({
+        message: 'Deleted',
+        type: 'success',
+        duration: 2000,
+        action: { label: 'Undo', onClick: vi.fn() },
+      });
+      render(<ToastContainer />);
+      const toast = screen.getByRole('status');
+      const undo = screen.getByRole('button', { name: 'Undo' });
+      const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
+      fireEvent.pointerEnter(toast, { pointerType: 'mouse' });
+      act(() => undo.focus());
+      if (left === 'mouse') fireEvent.pointerLeave(toast, { pointerType: 'mouse' });
+      else act(() => undo.blur());
+      wait(5000);
+      expect(useToastStore.getState().toasts).toHaveLength(1);
+
+      if (left === 'mouse') act(() => undo.blur());
+      else fireEvent.pointerLeave(toast, { pointerType: 'mouse' });
+      wait(2200);
+      expect(useToastStore.getState().toasts).toHaveLength(0);
+    });
+
     it('stays paused under the mouse while a finger taps the toast', () => {
       useToastStore.getState().addToast({ message: 'Hovered', type: 'info', duration: 2000 });
 
