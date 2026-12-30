@@ -89,8 +89,9 @@ graph TB
   multi-shell sum rather than a union. `scoopMultiSide` guards that with the Euler
   characteristic (χ = 2 is one shell, a sum reads 4). It must stay on `forExport`: the draft
   path concatenates a separately meshed socket, so the count says nothing there.
-- **Lip peak finish (`base.lipTip`, #4119)**: takes the spec knife edge (`'sharp'`, absent) off
-  the peak, so the top layer has a perimeter instead of a sliver.
+- **Lip peak finish (`base.lipTip`, #4119)**: `'sharp'` (absent) is the spec knife edge.
+  `'round'`, `'chamfer'` and `'flat'` take it off, so the top layer has a perimeter instead of
+  a sliver.
   `finishLipPeak` in `boxTopShape` applies it to both lip paths and returns the untreated
   solid if the kernel refuses; `'flat'` goes through `planeLipPeak`, a half-space cut
   rather than an edge op, so one plane takes the hole rings of an O-shape with the outer
@@ -112,12 +113,11 @@ graph TB
   block face (`buildKnifeBreachChannels` in the worker's `cutoutBuilder.ts`, deliberately
   unclipped). The physical model: spine flush with the fill top, edge floating above the slot
   floor, handle carried by a rest. The rest is planned once in
-  `@/shared/utils/knifeRestPlan.ts` (worker, preview, panel and layout all read it):
+  `@/shared/utils/knifeRestPlan.ts`:
   `companion` builds a separate socketed solid with one circular-segment saddle groove per
   knife (`knifeRestBuilder.ts`, exported as the `knife-rest` piece), `integrated` drops the
   block's own rear section to the same saddle heights. Wall breaches register as
-  `knifeSlot`-source lip gaps via `knifeSlotWallExits` (one source of truth for the lid rail
-  plan and any future pattern clip), and in the layout the block and its companion place as a
+  `knifeSlot`-source lip gaps via `knifeSlotWallExits`, and in the layout the block and its companion place as a
   PAIR of bins sharing a `pairId` (`@/shared/utils/binPairs.ts` + the
   `useKnifeRestPairing` reconciler in design-linking) — moving, stashing, deleting and
   rotating act on the unit while the gap between them stays free grid space
@@ -485,8 +485,9 @@ Gridfinity bin saved as an `importedMesh` item kind (`ImportedMeshStructure`, no
 11. **Two-piece export** — `EXPORT_COMBINED` emits the lid as its own piece for STL/3MF and
     folds it into the STEP compound.
 12. **The lid is built in lid-local coordinates** (Z=0 = lid floor top) — so the STEP path
-    must `translate()` it by `totalHeight - lidAnchorZ(...)`. Worker and preview share
-    `lidAnchorZ` (`types/lidBase.ts`); never copy the formula.
+    must `translate()` it by `lipTopZ - lidAnchorZ(...)`, or for a sliding lid by a fixed
+    depth under `wallTopZ`. Worker and preview share `lidAnchorZ` (`types/lidBase.ts`); never
+    copy the formula.
 13. **SVG import unit contract** — `svgImport/svgParser.ts` treats user units
     as mm 1:1 unless the SVG declares a physical `width`/`height`
     (mm/cm/in/pt/pc/Q) **and** carries an explicit `viewBox`. Without a real
@@ -714,7 +715,7 @@ A variant is a design kept in step with another except for values it claims
 
 ## Thumbnail Pipeline
 
-Two paths produce design thumbnails, written to IndexedDB and surfaced in the design-list modal:
+Two paths produce design thumbnails:
 
 1. **Live-canvas capture** (`utils/thumbnail.ts` → `captureThumbnailAtPreset`) — reuses the main `PreviewCanvas`'s WebGL context, so the designer must be mounted.
 2. **Offscreen regenerator** (`utils/thumbnailRegenerator.ts`) — uses its own `THREE.WebGLRenderer` and the shared bridge, so it works without the designer. A design that `toBuildable` refuses gets no new picture.

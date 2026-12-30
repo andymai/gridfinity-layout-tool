@@ -25,15 +25,14 @@ graph TB
 
 ## Key Files
 
-- `components/ShareModal.tsx` — shares any stored layout
 - `components/SharedLayoutBanner.tsx` — `SharedLayoutBannerFallback` is a Reload strip if its file fails
 - `hooks/useOwnedShareSync.ts` — auto-sync of owned shares; `hooks/useCloudShareAutoSync.ts` in a collab room
 - `utils/shareRequests.ts` — one share request per layout at a time
 
 ## Permission Model
 
-Anyone with the link can read a `view` share and edit an `edit` share. A mutation needs the
-delete token, which the server stores only as a hash.
+Anyone with the link can read a `view` share, and edit an `edit` share in the live room. `PUT`
+and `DELETE` need the delete token, which the server stores only as a hash.
 
 ## Gotchas
 
@@ -47,7 +46,7 @@ delete token, which the server stores only as a hash.
    `api/_lib/validation.ts`, `validationImport.ts` AND `validationSalvage.ts`: all three
    rebuild bins field by field and silently drop anything unlisted.
    A signed-in sharer's designs name their meshes by file, with CDN URLs in `meshFiles`;
-   otherwise the meshes travel inline, inside the 512KB.
+   otherwise the meshes travel inline, inside `MAX_LINKED_DESIGNS_BYTES`.
 6. **Restored design ids are derived, not generated** - hashed from (share id, source design
    id) so re-opening a link updates them. A design changed since the restore
    (`src/core/storage/restoredDesigns.ts`) stays. If its content differs or it has an export
@@ -70,7 +69,8 @@ delete token, which the server stores only as a hash.
    opened before their queue turn stays open. When an own layout opened first, a save stores
    nothing and says so. `SharedLayoutBannerFallback` replaces the link only as the page reloads.
 10. **A pasted link that changes only the hash does not load the page again** - so the importer
-    opens hash links on `hashchange`, except from another page, which `returnToLink` handles.
+    opens `#share=`, `#plan=` and `#layout=` links on `hashchange`, except from another page,
+    which `returnToLink` handles.
     The latest link in the address wins, also over a late cloud share. An edited preview asks
     first, and Back drops a loading link and its answer. A paste opens a closed link again, but
     Back does not: `isEntryRead` finds a mark in `history.state`.
