@@ -76,6 +76,8 @@ Ask AI answers a number of questions for free each day. Where credits are on sal
 
 **When a question uses credits.** An answer can be wrong, and it still uses its credits. Check each change before you apply it. When our server fails to answer, the question uses no credits.
 
+**Bad answers.** A thumbs down on an answer gives its credits back. It works for one day after the answer, and up to 3 times a month for each account.
+
 **Limits.** The paid questions of all makers share a daily limit. When they reach it, your credits wait until the next day.
 
 **Refunds.** You can get a refund for the credits that you didn't use, within 14 days of the payment. Ask [Link support](https://support.link.com/topics/sold-through-link). A refund removes its credits from your account.

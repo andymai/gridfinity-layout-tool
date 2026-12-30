@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   session: { userId: 'u1' } as { userId: string } | null,
   balance: 0,
   holds: new Map<string, number>(),
+  answers: new Map<string, number>(),
   waitCredits: vi.fn(),
   redis: new Map<string, number>(),
   /** The free pools with no money left. */
@@ -88,6 +89,22 @@ vi.mock('./_lib/credits/ledger.js', () => ({
     return Promise.resolve(used);
   },
   waitCredits: mocks.waitCredits,
+  answerCredits: (...[, , id]: Parameters<typeof Ledger.answerCredits>) => {
+    const held = mocks.holds.get(id) ?? 0;
+    mocks.holds.delete(id);
+    if (held > 0) mocks.answers.set(id, held);
+    return Promise.resolve(held);
+  },
+  giveBackAnswer: (...[, , id, times]: Parameters<typeof Ledger.giveBackAnswer>) => {
+    const held = mocks.answers.get(id);
+    if (held === undefined) return Promise.resolve(null);
+    const count = (mocks.redis.get(times.key) ?? 0) + 1;
+    mocks.redis.set(times.key, count);
+    if (count > times.limit) return Promise.resolve(0);
+    mocks.answers.delete(id);
+    mocks.balance += held;
+    return Promise.resolve(held);
+  },
 }));
 
 vi.mock('./_lib/docsAsk/traces.js', () => ({
@@ -187,6 +204,7 @@ beforeEach(() => {
   mocks.redis.clear();
   mocks.rests.clear();
   mocks.holds.clear();
+  mocks.answers.clear();
   mocks.session = { userId: 'u1' };
   mocks.balance = 25;
   mocks.settleFails = false;
@@ -473,6 +491,73 @@ describe('a paid turn that waits for the browser', () => {
     expect((await resume({ ...pending, paid: { ...paid, id: randomUUID() } })).status).toBe(400);
     const { paid: _paid, ...free } = pending;
     expect((await resume(free)).status).toBe(400);
+  });
+});
+
+describe('a thumbs down', () => {
+  const thumb = (traceId: unknown, more: Record<string, unknown> = {}) =>
+    send('POST', {
+      op: 'feedback',
+      door: 'app',
+      sessionId: question.sessionId,
+      traceId,
+      value: -1,
+      ...more,
+    });
+  const traceOf = ({ events }: { events: Events }): unknown => events[0]?.data.traceId;
+
+  it('gives the credits of its answer back, one time', async () => {
+    const traceId = traceOf(await askDeep());
+    expect(mocks.balance).toBe(23);
+    expect(await thumb(traceId)).toMatchObject({ status: 200, body: { credits: 2 } });
+    expect(mocks.balance).toBe(25);
+    expect((await thumb(traceId)).status).toBe(204);
+    expect(mocks.balance).toBe(25);
+  });
+
+  it('finds an answer that waited for the browser', async () => {
+    const pending = { calls: [{ id: 'toolu_b', name: 'read_my_layout', input: {} }], rounds: 1 };
+    mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+      const [call] = pending.calls;
+      options.send({ type: 'message', content: [{ type: 'tool_use', ...call }] } as never);
+      return Promise.resolve(result('', { pending }));
+    });
+    const first = await askDeep();
+    expect((await thumb(traceOf(first))).status).toBe(204);
+    const second = await send('POST', {
+      op: 'resume',
+      door: 'app',
+      sessionId: question.sessionId,
+      turns: [],
+      pending: first.last?.data.pending,
+      results: [{ callId: 'toolu_b', status: 'declined' }],
+    });
+    expect(traceOf(second)).toBe(traceOf(first));
+    expect((await thumb(traceOf(second))).body).toEqual({ credits: 2 });
+  });
+
+  it('gives credits back 3 times a month, and then says that it does not', async () => {
+    const bodies = [];
+    for (let i = 0; i < 4; i++) bodies.push((await thumb(traceOf(await askDeep()))).body);
+    expect(bodies).toEqual([{ credits: 2 }, { credits: 2 }, { credits: 2 }, { credits: 0 }]);
+    expect(mocks.balance).toBe(23);
+  });
+
+  it.each([
+    ['is a thumbs up', { value: 1 }, 'u1'],
+    ['only tells the reason', { reason: 'wrong' }, 'u1'],
+    ['comes from a reader who is signed out', {}, null],
+  ])('gives nothing back when it %s', async (_name, more, userId) => {
+    const traceId = traceOf(await askDeep());
+    mocks.session = userId === null ? null : { userId };
+    expect((await thumb(traceId, more)).status).toBe(204);
+    expect(mocks.balance).toBe(23);
+  });
+
+  it('gives nothing back for a free question', async () => {
+    const traceId = traceOf(await ask({ level: 'standard' }));
+    expect((await thumb(traceId)).status).toBe(204);
+    expect(mocks.balance).toBe(25);
   });
 });
 

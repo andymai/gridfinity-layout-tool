@@ -1235,6 +1235,59 @@ describe('createSession', () => {
     expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
+  describe('an answer that credits paid for', () => {
+    const paidAnswer = (): Response =>
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000002', level: { on: 'deep' } }],
+        ['message', { content: [{ type: 'text', text: 'Like this.' }] }],
+        [
+          'done',
+          {
+            paid: 2,
+            turn: { question: 'Q?', page: '/', locale: 'en', v: 2, signature: 'a'.repeat(64) },
+          },
+        ],
+      ]);
+    const credits = (left: number): Response =>
+      new Response(JSON.stringify({ credits: left }), { status: 200 });
+
+    it('keeps what a thumbs down gave back, also when that is nothing', async () => {
+      for (const back of [2, 0]) {
+        fetchMock.mockResolvedValueOnce(paidAnswer());
+        await session.ask('Q?', '/');
+        const current = state.exchanges.at(-1);
+        if (!current) throw new Error('no exchange');
+        expect(current.paid).toBe(2);
+        fetchMock.mockResolvedValueOnce(credits(back));
+        expect(await session.sendFeedback(current, -1)).toBe(true);
+        expect(current.creditsBack).toBe(back);
+      }
+    });
+
+    it('tells of no credits when the server names none', async () => {
+      fetchMock.mockResolvedValueOnce(paidAnswer());
+      await session.ask('Q?', '/');
+      const current = state.exchanges[0];
+      if (!current) throw new Error('no exchange');
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+      expect(await session.sendFeedback(current, -1)).toBe(true);
+      expect(current).not.toHaveProperty('creditsBack');
+    });
+
+    it('stays one after a reload, and the server never gets that back', async () => {
+      fetchMock.mockResolvedValueOnce(paidAnswer());
+      await session.ask('Q?', '/');
+      session = start();
+      session.restore();
+      expect(state.exchanges[0]).toMatchObject({ paid: 2, status: 'done' });
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.ask('And then?', '/');
+      const [sent] = (bodyOf(1) as { turns: Record<string, unknown>[] }).turns;
+      expect(sent).toMatchObject({ question: 'Q?' });
+      expect(sent).not.toHaveProperty('paid');
+    });
+  });
+
   it('sends a thumb once for each value', async () => {
     fetchMock.mockResolvedValueOnce(answer());
     await session.ask('Q?', '/');

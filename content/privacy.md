@@ -64,6 +64,8 @@ When you start a payment, our server sends Stripe your account ID and the addres
 
 Our server keeps the balance of your account. It also keeps a record of each payment: Stripe's payment ID, your account ID, the number of credits and the part that was refunded. The record holds no name and no email address. When you delete your account, we take the account ID out of these records. Stripe keeps its own records of the payment.
 
+A thumbs down on an answer that used credits can give them back. For this, our server keeps the random ID of the answer and its number of credits with your balance for one day. It deletes them at your next question after that. It also counts how many times a month you got credits back, under a one-way code made from your account ID. It deletes that count 32 days after the last time. This works with analytics disabled too, and then the thumbs down goes only to our server.
+
 Our server sends PostHog the number of credits in each sale and each refund, without your account ID, name or email address. The analytics setting doesn't affect this, because the notice comes from Stripe, not from your browser. If analytics is enabled, the number of credits that a question used goes to PostHog with that question.
 
 ### Tool Photos

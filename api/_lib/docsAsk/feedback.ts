@@ -4,6 +4,7 @@ import { ErrorCode, rateLimited, sendError } from '../shared.js';
 import { z } from 'zod';
 import { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS, sendReportInput } from '../agent/index.js';
 import { clean, sessionIdField } from './history.js';
+import { creditsForBadAnswer } from './paid.js';
 import { sendAskFeedback, sendAskReport } from './traces.js';
 
 export const feedbackRequestSchema = z
@@ -29,7 +30,10 @@ export async function handleFeedback(
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid feedback');
   const { analytics, sessionId, traceId, value, reason, note } = body.data;
   if (analytics) sendAskFeedback(sessionId, traceId, value, { reason, note });
-  return res.status(204).end();
+  // The reason and the note of a thumbs down come after it, in a request of their own.
+  const thumbsDown = value === -1 && reason === undefined && note === undefined;
+  const credits = thumbsDown ? await creditsForBadAnswer(req, traceId) : null;
+  return credits === null ? res.status(204).end() : res.status(200).json({ credits });
 }
 
 const reportRequestSchema = z.object({

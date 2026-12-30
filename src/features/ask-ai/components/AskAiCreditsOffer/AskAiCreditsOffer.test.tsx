@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useSessionStore } from '@/core/sync/session/useSession';
-import { trackAskAiBuyCredits } from '@/shared/analytics/posthog/events';
+import { trackAskAiBuyCredits, trackAskAiCreditsOffer } from '@/shared/analytics/posthog/events';
 import type * as events from '@/shared/analytics/posthog/events';
 import { resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
@@ -12,6 +12,7 @@ import { AskAiCreditsOffer } from './AskAiCreditsOffer';
 vi.mock('@/shared/analytics/posthog/events', async (original) => ({
   ...(await original<typeof events>()),
   trackAskAiBuyCredits: vi.fn(),
+  trackAskAiCreditsOffer: vi.fn(),
 }));
 vi.mock('../../utils/buyCredits', async (original) => ({
   ...(await original<typeof buy>()),
@@ -35,11 +36,25 @@ beforeEach(() => {
 });
 
 describe('AskAiCreditsOffer', () => {
+  // First, because the page counts each place one time.
+  it('counts one time in each place that it showed', () => {
+    for (const from of ['menu', 'rest', 'menu', 'rest'] as const) {
+      render(<AskAiCreditsOffer tool="layout" from={from} />).unmount();
+    }
+    expect(vi.mocked(trackAskAiCreditsOffer).mock.calls).toEqual([
+      [{ tool: 'layout', from: 'menu', signed_in: true }],
+      [{ tool: 'layout', from: 'rest', signed_in: true }],
+    ]);
+  });
+
   it('names the pack, its price and what a question uses', () => {
     render(<AskAiCreditsOffer tool="layout" from="rest" />);
     expect(screen.getByText('25 credits for $5')).toBeInTheDocument();
     expect(
       screen.getByText('A question uses 1 on Standard and 2 on Deep. Credits never expire.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Bad answer? A thumbs down gives its credits back, up to 3 times a month.')
     ).toBeInTheDocument();
   });
 

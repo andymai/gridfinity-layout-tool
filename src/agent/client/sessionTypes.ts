@@ -199,6 +199,10 @@ export interface Exchange {
   askedToday?: number;
   traceId: string | null;
   feedback: 1 | -1 | null;
+  /** The credits that the answer used. */
+  paid?: number;
+  /** The credits that a thumbs down gave back, in this page only. 0: the account had all of its month. */
+  creditsBack?: number;
   stored: boolean;
 }
 

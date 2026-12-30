@@ -21,6 +21,7 @@ import { countAskAiQuestion } from '@/shared/support/kofiAsk';
 import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
+import { refreshAskAiStatus } from '../store/askAiStore';
 import { keepChat } from './chatPlace';
 import { levelToAsk, noteAnswered } from './effort';
 import { nameChat } from './chatTitle';
@@ -199,9 +200,17 @@ export function liveExchange(id: number): Exchange | undefined {
 }
 
 /** Resolves true when the server took the thumb, or the reason and note of a thumbs down. */
-export function rateExchange(id: number, value: 1 | -1, detail?: FeedbackDetail): Promise<boolean> {
+export async function rateExchange(
+  id: number,
+  value: 1 | -1,
+  detail?: FeedbackDetail
+): Promise<boolean> {
   const live = liveExchange(id);
-  return live ? chatSession().sendFeedback(live, value, detail) : Promise.resolve(false);
+  if (!live) return false;
+  const arrived = await chatSession().sendFeedback(live, value, detail);
+  // The panel shows the balance, and a thumbs down can give credits back.
+  if (detail === undefined && live.creditsBack) void refreshAskAiStatus();
+  return arrived;
 }
 
 /** `unconfirmed`: PostHog can take a report and answer too late, so only a 4xx says that it did not go. */
