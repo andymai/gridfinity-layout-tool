@@ -15,6 +15,9 @@ import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import type { LowFrontSide } from '@/shared/types/bin';
+import { resolveLowFront, type LowFrontPlan } from '@/shared/utils/lowFrontPlan';
+import { lowFrontBandShare } from './printLowFrontVolume';
 import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
 import { interiorFilletCornerMm, interiorFilletRiseMm } from '@/shared/utils/interiorFillet';
@@ -54,6 +57,14 @@ const PATTERN_VOID_FRACTION: Record<WallPatternType, number> = {
   'tsumiishi-kikko': 0.45,
 };
 
+const WALLS = ['front', 'back', 'left', 'right'] as const;
+
+interface PatternedSpan {
+  readonly length: number;
+  /** What a low front leaves of the wall's pattern band. */
+  readonly share: number;
+}
+
 export interface WallPatternReduction {
   readonly wallsMm3: number;
   readonly dividersMm3: number;
@@ -77,23 +88,24 @@ export function computeWallPatternReduction(
   const innerW = outerW - 2 * wallThickness;
   const innerD = outerD - 2 * wallThickness;
 
+  // wallThickness clears the floor slab; the skirt is the solid band above it
+  // that anchors the lowest element row. Mirrors wallPatterns.ts.
+  const bottomKeepOut = wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
   const sides = resolveWallPatternSides(params.wallPattern);
   const free = getSlotFreeWalls(params);
-  const spans = [
-    free.front && sides.front ? innerW : 0,
-    free.back && sides.back ? innerW : 0,
-    free.left && sides.left ? innerD : 0,
-    free.right && sides.right ? innerD : 0,
-  ];
+  const lowFront = resolveLowFront(params);
+  const bandShare = (side: LowFrontSide): number =>
+    lowFront ? lowFrontBandShare(lowFront, side, bottomKeepOut, stampBandTop(params, totalH)) : 1;
+  const spans = WALLS.filter((side) => free[side] && sides[side]).map((side) => ({
+    length: side === 'front' || side === 'back' ? innerW : innerD,
+    share: bandShare(side),
+  }));
 
   // Must match wallPatterns.ts constants (cross-feature import not allowed)
   const HEX_RADIUS = 1.8;
   const WEB_THICKNESS = 0.8;
 
   const wallHeight = totalH - bottomH;
-  // wallThickness clears the floor slab; the skirt is the solid band above it
-  // that anchors the lowest element row. Mirrors wallPatterns.ts.
-  const bottomKeepOut = wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
   const patternHeight = wallHeight - TOP_KEEP_OUT - bottomKeepOut;
   const minPatternH = Math.sqrt(3) * HEX_RADIUS + WEB_THICKNESS;
   const fractionFits = patternHeight >= minPatternH;
@@ -110,10 +122,12 @@ export function computeWallPatternReduction(
     : 0;
 
   const wallOpenArea = isKumikoPattern(params.wallPattern.pattern)
-    ? spans.reduce((sum, span) => sum + span, 0) * patternHeight * coverageFraction
+    ? spans.reduce((sum, { length, share }) => sum + length * share, 0) *
+      patternHeight *
+      coverageFraction
     : stampedWallOpenArea(params, spans, totalH, wallThickness);
   const dividersMm3 = fractionFits
-    ? dividerPatternReduction(params, innerW, innerD, coverageFraction)
+    ? dividerPatternReduction(params, innerW, innerD, coverageFraction, lowFront)
     : 0;
 
   // Prisms cut straight through the wall, so each mm² open removes one wall thickness.
@@ -128,18 +142,13 @@ export function computeWallPatternReduction(
  */
 function stampedWallOpenArea(
   params: BinParams,
-  spans: readonly number[],
+  spans: readonly PatternedSpan[],
   totalH: number,
   wallThickness: number
 ): number {
   const hasLip = params.base.stackingLip;
-  const bandTop = computeInteriorHeight(
-    baseWallHeight(params.base, totalH),
-    hasLip,
-    GRIDFINITY.LIP_SMALL_TAPER
-  );
   const bottomKeepOut = wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
-  const bandHeight = bandTop - TOP_KEEP_OUT - bottomKeepOut;
+  const bandHeight = stampBandTop(params, totalH) - bottomKeepOut;
 
   const { pattern, webThickness } = params.wallPattern;
   const scale = params.wallPattern.scale ?? DEFAULT_PATTERN_SCALE;
@@ -157,20 +166,29 @@ function stampedWallOpenArea(
     hasLip ? 0 : CUTOUT_BORDER_WIDTH
   );
   return spans.reduce(
-    (sum, span) =>
-      span > 0
-        ? sum +
-          stampPatternOpenArea(
-            pattern,
-            params.height,
-            scale,
-            Math.max(0, span - 2 * cornerKeepOut),
-            bandHeight,
-            webThickness
-          )
-        : sum,
+    (sum, { length, share }) =>
+      sum +
+      share *
+        stampPatternOpenArea(
+          pattern,
+          params.height,
+          scale,
+          Math.max(0, length - 2 * cornerKeepOut),
+          bandHeight,
+          webThickness
+        ),
     0
   );
+}
+
+/** Top of the band that the worker stamps on an outer wall, from the bottom of the box. */
+function stampBandTop(params: BinParams, totalH: number): number {
+  const interiorHeight = computeInteriorHeight(
+    baseWallHeight(params.base, totalH),
+    params.base.stackingLip,
+    GRIDFINITY.LIP_SMALL_TAPER
+  );
+  return interiorHeight - TOP_KEEP_OUT;
 }
 
 /**
@@ -219,7 +237,8 @@ function dividerPatternReduction(
   params: BinParams,
   innerW: number,
   innerD: number,
-  coverageFraction: number
+  coverageFraction: number,
+  lowFront: LowFrontPlan | null
 ): number {
   // Mirrors the worker's `dividerPatternsApply` gate — subtracting for a bin
   // the generator never patterns would make the estimate disagree with the
@@ -232,17 +251,24 @@ function dividerPatternReduction(
 
   const dividerHeight = effectiveDividerHeight(params);
 
-  const bandHeight =
-    dividerHeight -
-    TOP_KEEP_OUT -
-    (params.wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params));
+  const bandBottom = params.wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
+  const bandTop = dividerHeight - TOP_KEEP_OUT;
+  const bandHeight = bandTop - bandBottom;
   if (bandHeight <= 0) return 0;
 
   const length = patternedDividerLength(params, innerW, innerD);
   if (length <= 0) return 0;
 
-  return length * bandHeight * coverageFraction * params.compartments.thickness;
+  // A lane divider loses what the wall beside the low one loses. Rows spread over
+  // the depth lose that much on average.
+  const share = lowFront
+    ? lowFrontBandShare(lowFront, wallBeside(lowFront.side), bandBottom, bandTop)
+    : 1;
+  return length * bandHeight * share * coverageFraction * params.compartments.thickness;
 }
+
+const wallBeside = (side: LowFrontSide): LowFrontSide =>
+  side === 'front' || side === 'back' ? 'left' : 'front';
 
 /**
  * Volume removed by the floor pattern: the open area of every window times what
