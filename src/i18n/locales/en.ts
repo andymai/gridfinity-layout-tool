@@ -2948,6 +2948,8 @@ const en: Record<string, string> = {
     'A grip raised above the wall, to pull the bin out of a snug drawer.',
   'binDesigner.featureTip.overhang':
     'Grow the walls past the grid to fill the gap at the edge of a drawer.',
+  'binDesigner.featureTip.lowFront':
+    'Lower one wall so your hand reaches the parts, like a parts bin on a workshop shelf.',
   'binDesigner.featureTip.slant': 'Lean the bin so tall things like pens fit a shallow drawer.',
   'binDesigner.featureTip.wallPattern':
     'Cut a pattern through the walls to save filament and see what is inside.',
@@ -3726,7 +3728,7 @@ const en: Record<string, string> = {
     'This slanted bin is too big for your {width} \u00d7 {depth} mm print bed.',
   'binDesigner.lowFront.title': 'Low front',
   'binDesigner.lowFront.aboutDetail':
-    'Lowers one wall to a short front and slopes the walls beside it, so your hand reaches the parts from there. Dividers follow the slope.',
+    'The walls beside it and the dividers slope up from the low wall. Label tabs stay only on walls that keep their full height.',
   'binDesigner.lowFront.side': 'Faces',
   'binDesigner.lowFront.height': 'Front height',
   'binDesigner.lowFront.angle': 'Wall slope',

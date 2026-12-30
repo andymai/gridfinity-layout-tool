@@ -11,6 +11,7 @@ import {
   LOW_FRONT_SIDES,
 } from '@/features/bin-designer/types/lowFront';
 import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge';
+import { FeatureTip } from '../../FeatureTip';
 import { FeatureToggle } from '../FeatureToggle';
 import { FieldLabel, Hint, SideSelector } from '../shared';
 import { useLowFrontSection } from './useLowFrontSection';
@@ -30,8 +31,16 @@ export function LowFrontSection() {
       onChange={handlers.toggle}
       // A low front already set stays switchable, so a blocked one can be removed.
       disabledReason={state.enabled ? undefined : meta.unavailable}
-      badge={<ExperimentalBadge />}
-      info={t('binDesigner.lowFront.aboutDetail')}
+      badge={
+        <>
+          <FeatureTip
+            tip="lowFront"
+            feature={t('binDesigner.lowFront.title')}
+            detail={t('binDesigner.lowFront.aboutDetail')}
+          />
+          <ExperimentalBadge />
+        </>
+      }
       primaryControls={
         state.enabled && meta.unavailable ? (
           <Hint>{meta.unavailable}</Hint>
