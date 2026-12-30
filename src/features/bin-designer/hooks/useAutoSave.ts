@@ -25,6 +25,7 @@ import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import {
   designItem,
   holdUnsavedEdit,
+  inDesignOrder,
   registerOpenDesignFlush,
   takeUnsavedEdit,
   trackDesignWrite,
@@ -34,6 +35,7 @@ import {
   registerOpenDesignStoredCheck,
 } from '@/features/bin-designer/hooks/openDesignSaveState';
 import { designId as toDesignId } from '@/core/types';
+import type { DesignId } from '@/core/types';
 import type { BinParams, ExportFileNameConfig, GenerationStatus } from '../types';
 
 const AUTO_SAVE_DELAY_MS = 1000;
@@ -81,6 +83,14 @@ function waitForGenerationComplete(
     };
     check();
   });
+}
+
+async function loadAfterWrites(id: DesignId): ReturnType<typeof loadDesign> {
+  for (;;) {
+    const { designName } = useDesignerStore.getState();
+    const stored = await inDesignOrder(designItem(id), () => loadDesign(id));
+    if (useDesignerStore.getState().designName === designName) return stored;
+  }
 }
 
 /**
@@ -166,7 +176,7 @@ export function useAutoSave(): void {
     };
     isBehind.current = !isUnedited();
     if (isBehind.current) return;
-    const stored = await loadDesign(id);
+    const stored = await loadAfterWrites(id);
     if (!isOk(stored) || !isBinDesign(stored.value)) return;
     isBehind.current = !isUnedited();
     const base = storedBaseOf(id);

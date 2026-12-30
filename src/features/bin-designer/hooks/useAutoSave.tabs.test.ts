@@ -14,7 +14,9 @@ async function loadTab() {
   const { useDesignerStore } = await import('@/features/bin-designer/store');
   const { useToastStore } = await import('@/core/store/toast');
   const { useAutoSave } = await import('@/features/bin-designer/hooks/useAutoSave');
-  const { settleDesignSaves } = await import('@/features/bin-designer/hooks/designSaveGate');
+  const { renameOpenDesign, settleDesignSaves } =
+    await import('@/features/bin-designer/hooks/designSaveGate');
+  const { storeOpenDesign } = await import('@/features/bin-designer/utils/storeOpenDesign');
   const storage = await import('@/features/bin-designer/storage/DesignerStorage');
   const versions = await import('@/features/bin-designer/storage/DesignVersionService');
   const writeOver = await import('@/features/bin-designer/utils/writeOverDesign');
@@ -24,6 +26,8 @@ async function loadTab() {
     design,
     preview: preview.useDesignPreviewStore,
     writeOver,
+    renameOpenDesign,
+    storeOpenDesign,
     storage,
     versions,
     useDesignerStore,
@@ -142,6 +146,54 @@ describe('useAutoSave with one design open in two tabs', () => {
     b.mount();
     await waitFor(() => expect(b.design().params.height).toBe(6));
   });
+
+  it('keeps both edits when the designer opens again before the last save has ended', async () => {
+    b.edit({ wallThickness: 1.6 });
+    a.edit({ height: 6 });
+    await a.save();
+    cleanup();
+    b.mount();
+    await b.save();
+    expect(b.design().params).toMatchObject({ height: 3, wallThickness: 1.6 });
+    b.edit({ height: 4 });
+    await b.save();
+    expect(await stored()).toMatchObject({ height: 4, wallThickness: 1.6 });
+    expect(await keptCopies()).toMatchObject([{ height: 6, wallThickness: 1.2 }]);
+  });
+
+  it('shows the edit that a retry stores while the designer opens again', async () => {
+    b.edit({ wallThickness: 1.6 });
+    a.edit({ height: 6 });
+    await a.save();
+    const writes = vi.spyOn(b.storage, 'updateDesignParams');
+    writes.mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+    cleanup();
+    await b.save();
+    const retry = b.storeOpenDesign();
+    await vi.waitFor(() => expect(writes).toHaveBeenCalledTimes(2), { interval: 0 });
+    b.mount();
+    await act(() => retry);
+    await b.save();
+    expect(b.design().params).toEqual(await stored());
+  });
+
+  it.each(['before', 'after'])(
+    'keeps a new name given just %s the design is read again',
+    async (moment) => {
+      const rename = () => {
+        b.design().setDesignName('Renamed');
+        return b.renameOpenDesign(id, 'Renamed');
+      };
+      act(() => b.preview.setState({ session: {} as never }));
+      a.edit({ height: 6 });
+      await a.save();
+      const early = moment === 'before' ? rename() : null;
+      act(() => b.preview.setState({ session: null }));
+      await (early ?? rename());
+      await waitFor(() => expect(b.design().params.height).toBe(6));
+      expect(b.design().designName).toBe('Renamed');
+    }
+  );
 
   it('keeps the export settings that the other tab saved', async () => {
     const config = { ...a.design().exportFileNameConfig, format: '3mf' as const };

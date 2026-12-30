@@ -6,6 +6,7 @@ import type { DesignId } from '@/core/types';
 import {
   designItem,
   holdUnsavedEdit,
+  inDesignOrder,
   isStoredOrGone,
   settleDesignSaves,
   takeUnsavedEditOf,
@@ -40,7 +41,7 @@ async function storeEditOfClosedDesigner(): Promise<Result<unknown, StorageError
   const held = currentDesignId ? takeUnsavedEditOf(currentDesignId) : null;
   if (held === null || held.params !== params || held.config !== exportFileNameConfig) return OK;
   const id = designId(held.designId);
-  const write = storeUnlessNewer(id, held);
+  const write = inDesignOrder(designItem(id), () => storeUnlessNewer(id, held));
   trackDesignWrite(write.then(isStoredOrGone), designItem(id));
   const result = await write;
   if (isOk(result)) {
