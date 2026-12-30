@@ -16,7 +16,7 @@ export { MAX_SETTING_CHANGES };
  * design open in the bin designer, or a new design, the designer previews
  * them, and the reader applies them as one designer edit.
  */
-export const PROPOSE_DESIGN_CHANGES = 'propose_design_changes';
+export { PROPOSE_DESIGN_CHANGES } from './toolNames';
 
 /**
  * The text settings that the design tool names. A design with no text stores

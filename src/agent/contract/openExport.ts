@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const OPEN_EXPORT = 'open_export';
+export { OPEN_EXPORT } from './toolNames';
 
 export const EXPORT_FORMATS = ['3mf', 'stl', 'step'] as const;
 export const EXPORT_KINDS = ['design', 'labelPlates', 'layout', 'baseplate', 'designs'] as const;

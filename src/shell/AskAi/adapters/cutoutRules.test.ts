@@ -13,7 +13,6 @@ import {
   CUTOUT_CHANGE_LIMITS,
   KNIFE_HANDLE_SIDES,
   KNIFE_PRESET_IDS,
-  PROPOSE_CUTOUT_CHANGES,
   type SmoothOp,
 } from '@/agent/contract';
 import { KNIFE_SLOT_PRESETS } from '@/features/bin-designer/components/panel/CutoutsSection/knifeSlotPresets';
@@ -53,7 +52,6 @@ import { keepPhotoOutlines } from '@/features/ask-ai/utils/photoOutlineStore';
 import { withScanFit } from '@/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLanding';
 import { SCAN_CLEARANCE_MM } from '@/shared/scanReview';
 import { DESIGN_RULES } from './designerChanges';
-import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
 import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { pointInPolygon } from '@/shared/utils/polygon';
 import { isCutoutSocketMode } from '@/shared/utils/cutoutLabelSocketPlan';
@@ -253,11 +251,10 @@ describe('cutoutRules', () => {
     });
   });
 
-  it('keeps the limits of the tool to the editor, and its name to the contract', () => {
+  it('keeps the limits of the tool to the editor', () => {
     expect(CUTOUT_CHANGE_LIMITS.SIZE_MIN_MM).toBe(MIN_CUTOUT_SIZE);
     expect(CUTOUT_CHANGE_LIMITS.LABEL).toBe(TEXT_MAX_LENGTH);
     expect(CUTOUT_CHANGE_LIMITS.TAPER).toBe(MAX_TRAPEZOID_TAPER);
-    expect(NAMED_IN_ADAPTER).toBe(PROPOSE_CUTOUT_CHANGES);
     expect(CUTOUT_CHANGE_LIMITS.SMOOTH_SIMPLIFY_MAX_MM).toBe(SIMPLIFY_MAX_MM);
     expect(CUTOUT_CHANGE_LIMITS.SMOOTH_ROUND_MAX_MM).toBe(ROUND_MAX_MM);
     expect(CUTOUT_CHANGE_LIMITS.SMOOTH_SIMPLIFY_STEP_MM).toBe(SIMPLIFY_STEP_MM);

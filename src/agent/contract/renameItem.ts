@@ -3,7 +3,7 @@ import { renameItemInput } from './edits';
 
 export { renameItemInput };
 
-export const RENAME_ITEM = 'rename_item';
+export { RENAME_ITEM } from './toolNames';
 
 export const RENAME_NAME_MAX = { layout: 64, design: 100 } as const;
 

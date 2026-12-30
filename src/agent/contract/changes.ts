@@ -13,7 +13,7 @@ import { changeChecks, formatChangeFindings } from './checks';
  * with a `#changes=` link instead. The browser adds the layout id and
  * revision, so the model never writes them.
  */
-export const PROPOSE_CHANGES = 'propose_changes';
+export { PROPOSE_CHANGES } from './toolNames';
 
 export const proposeChangesInput = z
   .object({

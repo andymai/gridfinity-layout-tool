@@ -11,7 +11,7 @@ import type { SettingsCatalogEntry } from '@/shared/schema/settingsCatalog';
  * the app shows them while the card waits, and the reader applies them. They
  * are settings of this device, so they take no layout and no tool.
  */
-export const PROPOSE_APPEARANCE_CHANGES = 'propose_appearance_changes';
+export { PROPOSE_APPEARANCE_CHANGES } from './toolNames';
 
 export {
   ACCENT_COLORS,

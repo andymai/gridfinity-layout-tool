@@ -14,7 +14,7 @@ import type { CutoutBoard } from './raisedChanges';
  * remove on the floor of the bin design open in the bin designer, the board
  * shows them as ghost pockets, and the reader applies them as one designer edit.
  */
-export const PROPOSE_CUTOUT_CHANGES = 'propose_cutout_changes';
+export { PROPOSE_CUTOUT_CHANGES } from './toolNames';
 
 export { CUTOUT_CHANGE_LIMITS };
 
