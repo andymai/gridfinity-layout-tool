@@ -21,24 +21,9 @@ describe('HeaderExportButton', () => {
     );
   });
 
-  it('gives the reason in place of the hint when it is off', () => {
-    render(
-      <HeaderExportButton
-        label="Export"
-        onClick={vi.fn()}
-        disabled
-        title="Apply the change first"
-      />
-    );
-
-    const button = screen.getByRole('button', { name: 'Export' });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', 'Apply the change first');
-  });
-
-  it('runs its action', () => {
+  it.each([false, true])('runs its action, also during an export (%s)', (busy) => {
     const onClick = vi.fn();
-    render(<HeaderExportButton label="Export" onClick={onClick} />);
+    render(<HeaderExportButton label="Export" onClick={onClick} busy={busy} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     expect(onClick).toHaveBeenCalledOnce();

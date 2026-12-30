@@ -148,7 +148,7 @@ export {
 export { cleanupLocalStorageBackups } from './localStorageCleanup';
 export type { CleanupStats } from './localStorageCleanup';
 
-export { createDbAccessor } from './backends/openSingleton';
+export { createDbAccessor, isReportedStorageError } from '@/core/storage/backends/openSingleton';
 export type { DbAccessor, DbAccessorOptions } from './backends/openSingleton';
 
 export { getStorageBackend, resetStorageBackendCache } from './backend';

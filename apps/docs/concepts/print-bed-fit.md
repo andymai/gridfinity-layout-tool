@@ -116,9 +116,9 @@ For a bin design, turn off <Ui k="binDesigner.splitToFitBed" />. Each bin of tha
 
 For a baseplate, clear <Ui k="baseplate.export.enableSplit" /> in the export dialog of the baseplate generator. That box isn't there while <Ui k="baseplate.stackPrint.enable" /> is on.
 
-### The baseplate export is gray
+### A baseplate piece doesn't fit the bed
 
-Click <Ui k="baseplate.splitResetAuto" />, or move your split lines so that each piece fits the bed. A red message in the split view names the pieces that are too large. The baseplate generator stops the export until every piece fits.
+Click <Ui k="baseplate.export.splitForBed" /> in the export dialog, or move your split lines so that each piece fits. The dialog and the split view name the pieces that are too large. You can download the plate when every piece fits.
 
 ## Next steps
 

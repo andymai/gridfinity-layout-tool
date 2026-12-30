@@ -24,6 +24,7 @@ import {
   loadSharedWithMeEntries,
   clearSharedWithMeEntries,
 } from '@/core/storage/backends/indexedDB';
+import { isReportedStorageError } from '@/core/storage/backends/openSingleton';
 import type {
   Bin,
   CompressedSnapshot,
@@ -207,6 +208,20 @@ describe('indexedDB backend', () => {
         [cause, { source: 'indexeddb', idb_database: 'gridfinity-db', idb_step: 'open' }],
       ]);
     });
+  });
+
+  it('marks each failed open as reported, also after the one report of the page load', async () => {
+    const causes = [new Error('first'), new Error('second')];
+    const open = vi.spyOn(indexedDB, 'open');
+    for (const cause of causes) {
+      open.mockImplementationOnce(() => {
+        throw cause;
+      });
+      expect(isReportedStorageError(cause)).toBe(false);
+      await expect(loadLibraryIndex()).rejects.toBe(cause);
+      expect(isReportedStorageError(cause)).toBe(true);
+    }
+    open.mockRestore();
   });
 
   describe('in a browser without IndexedDB', () => {

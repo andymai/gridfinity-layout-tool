@@ -19,7 +19,8 @@ import { claimPlaceBinOffer } from '@/features/bin-designer/utils/placeBinOffer'
 import { LayoutExportOffer } from '@/features/bin-designer/components/LayoutExportOffer';
 import { claimLayoutExportOffer } from '@/features/bin-designer/utils/layoutExportOffer';
 import { useExport } from '@/features/bin-designer/hooks/useExport';
-import { useExportBlock } from '@/features/bin-designer/hooks/useExportBlock';
+import { useExportNotReady } from '@/features/bin-designer/hooks/useExportNotReady';
+import { engineIssue } from '@/shared/generation/engineIssue';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { slantedBinFitsOnlyDiagonally } from '@/shared/utils/slantPlan';
 import { useLabelPlateExport } from '@/features/bin-designer/hooks/useLabelPlateExport';
@@ -66,7 +67,6 @@ import {
   claimSupportPrompt,
   recordExport,
 } from '@/shared/components/ExportDialog';
-import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { shakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
 import type { ExportFileFormat } from '@/features/bin-designer/types';
 
@@ -118,6 +118,8 @@ export function ExportDialog() {
   );
   const { canPublish, openPublish } = useCommunityPublishEntry();
   const previewActive = useDesignPreviewActive();
+  const notReady = useExportNotReady();
+  const wasmStatus = useDesignerStore((s) => s.wasmStatus);
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
   const chooseSplit = useDesignerStore((s) => s.chooseExportSplit);
   const setExportFileNameConfig = useDesignerStore((s) => s.setExportFileNameConfig);
@@ -201,7 +203,8 @@ export function ExportDialog() {
     locked: isExporting || isExportingPlates,
     several: severalSizes,
     onSeveralChange: setSeveralSizes,
-    previewActive,
+    // A size that fails can still leave others that build.
+    notReady: previewActive || engineIssue(wasmStatus, engineReady) ? notReady : null,
     onExported: shakeForExport,
     onClose: closeDialog,
   });
@@ -478,14 +481,9 @@ export function ExportDialog() {
     t,
   ]);
 
-  const exportIsOn = canExport && engineReady && !previewActive;
-  const exportBlock = useExportBlock(exportIsOn || isExporting || isExportingPlates, engineReady);
-
   let downloadLabel: string;
   if (isExportingBin) {
     downloadLabel = t('binDesigner.exporting');
-  } else if (exportBlock?.reason === 'loading') {
-    downloadLabel = t('binDesigner.export.engine.preparing');
   } else if (useSplitExport) {
     downloadLabel = t('binDesigner.splitExport.downloadSplit', {
       format: activeFormat.toUpperCase(),
@@ -511,7 +509,7 @@ export function ExportDialog() {
       fileName={fileName}
       displayExtension={displayExtension}
       // A design preview covers the scene the 3MF thumbnail captures.
-      canExport={exportIsOn}
+      canExport={canExport && engineReady && !previewActive}
       isExporting={isExporting || isExportingPlates}
       exportProgress={
         isExportingBin
@@ -547,23 +545,21 @@ export function ExportDialog() {
       }
       formatStates={formatStates}
       warningBanner={
-        previewActive
-          ? { message: t('binDesigner.preview.applyOrDiscardFirst') }
-          : keptWhole
+        keptWhole
+          ? {
+              message: t('binDesigner.printFit.keptWhole', {
+                width: printBedSize,
+                depth: printBedDepth ?? printBedSize,
+              }),
+            }
+          : slantFitsDiagonally || (fitsDiagonally && !offerSplit)
             ? {
-                message: t('binDesigner.printFit.keptWhole', {
+                message: t('binDesigner.printFit.fitsDiagonally', {
                   width: printBedSize,
                   depth: printBedDepth ?? printBedSize,
                 }),
               }
-            : slantFitsDiagonally || (fitsDiagonally && !offerSplit)
-              ? {
-                  message: t('binDesigner.printFit.fitsDiagonally', {
-                    width: printBedSize,
-                    depth: printBedDepth ?? printBedSize,
-                  }),
-                }
-              : null
+            : null
       }
       extras={
         showMeshFault ||
@@ -668,22 +664,14 @@ export function ExportDialog() {
           </>
         ) : null
       }
-      estimates={estimateRows}
+      estimates={triangleCount > 0 ? estimateRows : null}
       estimatesTitle={t('binDesigner.printEstimatesPla')}
       estimatesDisclaimer={t('binDesigner.printEstimatesDisclaimer', {
         nozzle: printSettings.nozzleSizeMm,
         infill: printSettings.infillPercent,
         layerHeight: printSettings.layerHeightMm,
       })}
-      noMeshWarning={exportBlock?.reason === 'preview' ? null : exportBlock?.text}
-      noMeshAction={
-        exportBlock?.reason === 'stopped' || exportBlock?.reason === 'failed'
-          ? {
-              label: t('pwaUpdate.reload'),
-              onClick: () => void reloadApp('designer_export', { dropWasmCache: true }),
-            }
-          : null
-      }
+      notReady={notReady}
       sourceDownload={{
         label: t('binDesigner.downloadDesignJson'),
         hint: t('binDesigner.export.jsonHint'),

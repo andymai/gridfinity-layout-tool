@@ -1,10 +1,10 @@
 /**
- * A reader who leaves, over real connections: the reader, this endpoint and a
- * local server in place of the model API. Only the ledger, the money and the
- * corpus are stand-ins.
+ * A reader who leaves, and the marks that a question's trace carries, over real
+ * connections: the reader, this endpoint and a local server in place of the
+ * model API. Only the ledger, the money and the corpus are stand-ins.
  */
 import { createServer } from 'node:http';
-import type { RequestListener, Server, ServerOptions } from 'node:http';
+import type { RequestListener, Server, ServerOptions, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { VercelResponse } from '@vercel/node';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -129,6 +129,41 @@ async function endlessModel(
   }, options);
   return model;
 }
+
+type Reply = (send: Send, res: ServerResponse) => void;
+
+const answers: Reply = (send, res) => {
+  writes(send);
+  send('content_block_stop', { index: 0 });
+  const usage = { input_tokens: 1000, output_tokens: 40 };
+  send('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage });
+  send('message_stop', {});
+  res.end();
+};
+const breaksOff: Reply = (send, res) => {
+  writes(send);
+  send('error', { error: { type: 'overloaded_error', message: 'Overloaded' } });
+  res.end();
+};
+
+/** A model that ends its one round by itself. No reply: the API refuses the call. */
+const modelOf = (reply: Reply | null) =>
+  listen((req, res) => {
+    req.resume();
+    if (reply === null) {
+      res.writeHead(400, { 'content-type': 'application/json' });
+      const error = { type: 'invalid_request_error', message: 'Refused' };
+      res.end(JSON.stringify({ type: 'error', error }));
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    const send: Send = (type, data) =>
+      res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
+    const usage = { input_tokens: 1000, output_tokens: 1 };
+    const message = { id: 'msg_1', type: 'message', role: 'assistant', content: [], usage };
+    send('message_start', { message: { ...message, model: 'claude-opus-5-6' } });
+    reply(send, res);
+  });
 
 /** The endpoint as the host runs it: the body is read before the handler starts. */
 const endpoint = (closed: () => void = () => undefined) =>
@@ -304,4 +339,48 @@ describe('a reader who leaves', () => {
     expect(mocks.balance).toBe(25);
     expect(traced()).toHaveLength(1);
   });
+});
+
+describe('the marks of a trace', () => {
+  async function askToTheEnd(reply: Reply | null): Promise<void> {
+    vi.stubEnv('ANTHROPIC_BASE_URL', await modelOf(reply));
+    const response = await network(await endpoint(), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(question),
+    });
+    expect(response.status).toBe(200);
+    await response.text();
+    await hostEnds();
+  }
+
+  it.each([
+    { call: 'that the API refuses', reply: null, error: 'API error 400 invalid_request_error' },
+    {
+      call: 'that breaks off in its answer',
+      reply: breaksOff,
+      error: 'API error with no status overloaded_error',
+    },
+  ])('marks the trace of a model call $call as an error', async ({ reply, error }) => {
+    await askToTheEnd(reply);
+    expect(traced().map(({ properties }) => properties)).toEqual([
+      expect.objectContaining({ $ai_is_error: true, $ai_error: error }),
+    ]);
+  });
+
+  it.each([
+    { account: 'a staff account', listed: 'u0, u1', staff: true },
+    { account: 'another account', listed: 'u0', staff: false },
+  ])(
+    'tells $account in each event while the door is open to everyone',
+    async ({ listed, staff }) => {
+      vi.stubEnv('APP_ASSISTANT_STAFF', listed);
+      await askToTheEnd(answers);
+      expect(traces.map(({ event, properties }) => [event, properties.docs_ask_staff])).toEqual([
+        ['$ai_generation', staff],
+        ['$ai_trace', staff],
+      ]);
+      expect(traced()[0]?.properties).toMatchObject({ $ai_is_error: false });
+    }
+  );
 });

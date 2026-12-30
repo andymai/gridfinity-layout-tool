@@ -58,8 +58,24 @@ async function read(ids?: readonly string[], bins = BINS, check?: ReaderSource['
 }
 
 describe('the merge check in the layout read', () => {
-  it('says that 1 x 6 behind 1 x 7 needs a 1 x 13 grid, over the limit of 12', async () => {
-    const { merge, text } = await read(['seven', 'six']);
+  it('merges 1 x 6 behind 1 x 7', async () => {
+    const { merge } = await read(['seven', 'six']);
+    expect(merge).toMatchObject({ width: 1, depth: 13, compartments: 2 });
+  });
+
+  it('refuses walls that no grid can hold', async () => {
+    const tight = [at('a', [0, 0, 0.5, 1]), at('b', [0.5, 0, 0.5, 1]), at('c', [1, 0, 49, 1])];
+    const { merge, text } = await read(['a', 'b', 'c'], tight);
+    expect(merge).toEqual({ outcome: 'refused', reason: { kind: 'no-grid', max: 12 } });
+    expect(text).toContain('their sizes are too uneven, so no grid of at most 12 columns');
+  });
+
+  it('says that 13 bins in a column need a 1 x 13 grid, over the limit of 12', async () => {
+    const thirteen = Array.from({ length: 13 }, (_, i) => at(`n${i}`, [0, i, 1, 1]));
+    const { merge, text } = await read(
+      thirteen.map(({ id }) => id),
+      thirteen
+    );
     const reason = { kind: 'grid-overflow', cols: 1, rows: 13, max: 12 };
     expect(merge).toEqual({ outcome: 'refused', reason });
     expect(text).toMatch(/a grid of 1 x 13 compartments, .* at most 12 columns and 12 rows/);

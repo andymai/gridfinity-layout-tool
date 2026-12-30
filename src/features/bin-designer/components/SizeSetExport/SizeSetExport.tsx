@@ -29,6 +29,7 @@ import {
 } from '@/features/bin-designer/components/BatchExportDialog';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
+import { ExportNotReadyNotice, type ExportNotReady } from '@/shared/components/ExportDialog';
 import { showsColors } from '@/features/bin-designer/utils/multiColorDesign';
 import { FootprintGrid } from './FootprintGrid';
 import { SizeRangeFields } from './SizeRangeFields';
@@ -57,7 +58,8 @@ interface SizeSetExportProps {
   readonly naming: ExportFileNameConfig;
   readonly choice: SizeChoice;
   readonly run: ReturnType<typeof useBatchExport>;
-  readonly previewActive: boolean;
+  /** Null while the sizes can build. */
+  readonly notReady: ExportNotReady | null;
   readonly onChoiceChange: (choice: SizeChoice) => void;
   readonly onExported: () => void;
   readonly onClose: () => void;
@@ -69,7 +71,7 @@ export function SizeSetExport({
   naming,
   choice,
   run: { progress, start, downloadAnyway, cancel },
-  previewActive,
+  notReady,
   onChoiceChange,
   onExported,
   onClose,
@@ -155,13 +157,12 @@ export function SizeSetExport({
     if (result.faulty.length > 0) setHeld({ params, request, result });
     else settle({ request, result });
   };
-  const offered = previewActive ? null : held;
+  const offered = notReady ? null : held;
 
   let status = t('binDesigner.sizeSet.none');
   let warns = false;
-  if (previewActive) {
-    status = t('binDesigner.preview.applyOrDiscardFirst');
-    warns = true;
+  if (notReady === 'waiting') {
+    status = t('export.preparing');
   } else if (failed.length > 0) {
     status = t('binDesigner.sizeSet.failed', { count: failed.length, sizes: nameSome(failed) });
     warns = true;
@@ -177,7 +178,7 @@ export function SizeSetExport({
   } else if (jobs.length > 0) {
     status = estimateText(estimate, t);
   }
-  if (designChanged && !previewActive) {
+  if (designChanged && !notReady) {
     const changed = t('binDesigner.sizeSet.designChanged');
     status = warns || jobs.length === 0 ? `${changed} ${status}` : changed;
     warns = true;
@@ -197,6 +198,7 @@ export function SizeSetExport({
   return (
     <>
       <Dialog.Body padding="none" className="px-4 py-3 md:px-[var(--space-2xl)]">
+        {notReady !== null && notReady !== 'waiting' && <ExportNotReadyNotice {...notReady} />}
         <SizeRangeFields
           ranges={ranges}
           minHeight={minHeightUnits(params.base, params.heightUnitMm)}
@@ -249,7 +251,7 @@ export function SizeSetExport({
         status={status}
         warns={warns}
         ended={failed.length > 0 || offered !== null || designChanged}
-        disabled={previewActive || jobs.length === 0 || estimate.tooLarge}
+        disabled={notReady !== null || jobs.length === 0 || estimate.tooLarge}
         faulty={offered?.result.faulty}
         onDownloadAnyway={() => {
           if (offered === null) return;

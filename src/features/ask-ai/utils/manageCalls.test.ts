@@ -15,6 +15,9 @@ import { registerItemManager } from '../adapter';
 import type { ItemManager } from '../adapter';
 import { applyManageCall, manageData, manageUndoes, prepareManageCall } from './manageCalls';
 
+const captured = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: captured }));
+
 const t = (key: string, vars?: Readonly<Record<string, string | number>>): string =>
   vars === undefined ? key : `${key} ${JSON.stringify(vars)}`;
 
@@ -435,5 +438,32 @@ describe('manage_item calls', () => {
     registerItemManager(null);
     const card = await prepare({ action: 'open', kind: 'baseplate', id: 'thin' });
     expect(card.unavailable).toBe(true);
+    expect(captured).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['throws', (error: Error) => Promise.reject(error)],
+    [
+      'gives an error',
+      (error: Error) => Promise.resolve(err(storageUnavailable('indexedDB', error))),
+    ],
+  ])('reports a read that %s, at the card and at Apply', async (_name, listDesignSummaries) => {
+    const error = new Error('broken');
+    const input = { action: 'open', kind: 'design', id: 'vice' };
+    const card = await prepare(input);
+    registerDesignStorePort({
+      listDesignSummaries: () => listDesignSummaries(error),
+    } as unknown as DesignStorePort);
+    expect(await prepare(input)).toMatchObject({ unavailable: true });
+    expect(captured).toHaveBeenCalledExactlyOnceWith(error, {
+      source: 'ask_ai_prepare_change',
+      tool: 'items',
+    });
+    captured.mockClear();
+    expect(await applyManageCall(card, actions)).toMatchObject({ outcome: 'refused' });
+    expect(captured).toHaveBeenCalledExactlyOnceWith(error, {
+      source: 'ask_ai_apply_change',
+      tool: 'items',
+    });
   });
 });

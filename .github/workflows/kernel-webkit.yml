@@ -1,0 +1,80 @@
+name: Kernel in WebKit
+
+# Safari can refuse a kernel that Chromium loads, and the other browser jobs run
+# in Chromium. Not a required check: a pull request that changes neither the
+# version of a kernel package nor this job has no run of it.
+on:
+  pull_request:
+    paths:
+      - pnpm-lock.yaml
+      - .github/workflows/kernel-webkit.yml
+      - e2e/bin-designer/exact-kernel.spec.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Makes a very slow or silent checkout fail and retry: see ci.yml.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
+jobs:
+  version:
+    name: Kernel version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its first parent, which is the base.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Compare the kernel packages with the base
+        id: compare
+        run: |
+          kernels() { git show "$1:pnpm-lock.yaml" | grep -E '^  (brepjs|occt-wasm)@[^(]+:$'; }
+          base=$(kernels HEAD^1)
+          head=$(kernels HEAD)
+          printf 'Base:\n%s\nHead:\n%s\n' "$base" "$head"
+          changed=false
+          if [ "$base" != "$head" ]; then changed=true; fi
+          git diff --quiet HEAD^1 HEAD -- .github/workflows/kernel-webkit.yml e2e/bin-designer/exact-kernel.spec.ts || changed=true
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+  webkit:
+    name: Kernel in WebKit
+    needs: [version]
+    if: needs.version.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm + Node and install dependencies
+        uses: ./.github/actions/setup-pnpm
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Install Playwright WebKit
+        run: pnpm exec playwright install --with-deps webkit
+
+      - name: Export a bin with the exact kernel
+        run: pnpm exec playwright test e2e/bin-designer/exact-kernel.spec.ts --project=webkit
+
+      - name: Upload traces on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kernel-webkit-traces
+          path: test-results/
+          retention-days: 7
