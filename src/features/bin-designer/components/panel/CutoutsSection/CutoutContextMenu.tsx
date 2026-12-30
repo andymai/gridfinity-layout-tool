@@ -70,7 +70,7 @@ export function CutoutContextMenu({ x, y, actions, onClose }: CutoutContextMenuP
       <div
         ref={menuRef}
         data-testid="cutout-context-menu"
-        className="fixed z-50 max-h-[calc(100dvh-16px)] max-w-[calc(100vw-16px)] overflow-y-auto scrollbar-thin rounded-md border border-stroke-subtle bg-surface-elevated shadow-lg py-1 min-w-[140px]"
+        className="fixed z-50 max-h-[calc(100dvh-16px)] w-max max-w-[calc(100vw-16px)] overflow-y-auto scrollbar-thin rounded-md border border-stroke-subtle bg-surface-elevated shadow-lg py-1 min-w-[140px]"
         style={{ left: x, top: y }}
       >
         {actions.map((action, index) => (

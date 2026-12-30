@@ -111,6 +111,22 @@ describe('CutoutContextMenu', () => {
       });
     });
 
+    it('keeps its natural width when the pointer is at the right edge', () => {
+      render(
+        <CutoutContextMenu
+          x={window.innerWidth - 10}
+          y={100}
+          actions={defaultActions}
+          onClose={mockOnClose}
+        />
+      );
+
+      expect(screen.getByTestId('cutout-context-menu')).toHaveClass(
+        'w-max',
+        'max-w-[calc(100vw-16px)]'
+      );
+    });
+
     it('opens at the pointer where it fits', () => {
       mockMenuSize(220, 526);
       render(<CutoutContextMenu x={100} y={120} actions={defaultActions} onClose={mockOnClose} />);
