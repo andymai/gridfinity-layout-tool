@@ -264,6 +264,36 @@ it.each([
   expect(await nameHere(id)).toBe('Cup v2');
 });
 
+it.each([
+  { failedPolls: 0, retry: 'first' },
+  { failedPolls: 1, retry: 'second' },
+])(
+  'takes a newer edit of the account when a link opens during the $retry retry of a failed sign-in download',
+  async ({ failedPolls }) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const openedAt = Date.now();
+    const id = await openLink();
+    putInAccount(id, LAPTOP, openedAt + 1_000);
+    failing = (path) => path !== 'manifest';
+    await signIn();
+    for (let poll = 0; poll < failedPolls; poll++) await pullNow(syncAdapters);
+    failing = () => false;
+    const held = holdAnswer('GET');
+    const retrying = pullNow(syncAdapters);
+    await held.asked;
+
+    vi.setSystemTime(openedAt + 2_000);
+    expect(await openLink('Cup v2')).toBe(id);
+    held.release();
+    await retrying;
+
+    await send();
+    expect(await nameHere(id)).toBe(LAPTOP);
+    expect(nameInAccount(id)).toBe(LAPTOP);
+    expect(pullState.unqueued.has('designs')).toBe(false);
+  }
+);
+
 it('leaves nothing for the next session when a cancelled sign-in merge fails to download', async () => {
   const id = await openLink();
   putInAccount(id, LAPTOP);

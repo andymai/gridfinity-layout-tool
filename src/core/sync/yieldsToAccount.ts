@@ -8,7 +8,7 @@ export function yieldsToAccount(
   return (
     item !== undefined &&
     entry.deletedAt === undefined &&
-    item.modifiedAt > entry.modifiedAt &&
+    item.modifiedAt !== entry.modifiedAt &&
     adapter.isUnchangedFromLink?.(item) === true
   );
 }
