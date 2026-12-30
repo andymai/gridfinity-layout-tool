@@ -218,11 +218,11 @@ export interface LabelTabFit {
  * Lowered under the wall, the shelf would be left hanging in the air; under the
  * shelf alone, it would lose the front of its caption or its plate socket.
  */
-function tabHasRoom(
+export function tabHasRoom(
   rows: number,
   boundary: number,
   anchor: TabAnchorSide,
-  { tabDepth, inset, cellD, tabRoom }: LabelTabFit
+  { tabDepth, inset, cellD, tabRoom }: Omit<LabelTabFit, 'bothEdges'>
 ): boolean {
   if (!tabRoom) return true;
   const wallY = (boundary - rows / 2) * cellD;

@@ -195,6 +195,7 @@ describe('ParameterPanel', () => {
       const shape = railTargets[0];
       expect(shape.slice(shape.indexOf('bd-wall-cutouts'))).toEqual([
         'bd-wall-cutouts',
+        'bd-low-front',
         'bd-handles',
         'bd-pull-tab',
         'bd-print-fit',

@@ -19,9 +19,7 @@ import type { WallCutoutReach } from './wallCutoutBuilder';
 
 /** How far the prism runs past the bin, so no face of it lies in an outer face. */
 const OVERSHOOT_MM = 5;
-const LEDGE_RADIUS_MM = 3;
-const KNEE_RADIUS_MM = 6;
-const RIM_RADIUS_MM = 4;
+const CORNER_RADIUS_MM = 1.5;
 
 /** Turns the front, which opens toward -Y, to the plan's side. */
 const TURN_DEG: Record<LowFrontSide, number> = { front: 0, right: 90, back: 180, left: -90 };
@@ -44,10 +42,10 @@ export function buildLowFrontTool(plan: LowFrontPlan, growMm = 0): Shape3D {
     y(rim[0]),
     plan.rimZ,
     slopeLean,
-    Math.min(RIM_RADIUS_MM, slopeMm * 0.4)
+    Math.min(CORNER_RADIUS_MM, slopeMm * 0.4)
   );
-  const ledgeRadius = Math.min(LEDGE_RADIUS_MM, ledge[0] * 0.5, stepMm * 0.4);
-  const kneeRadius = Math.min(KNEE_RADIUS_MM, stepMm * 0.8, slopeMm * 0.4);
+  const ledgeRadius = Math.min(CORNER_RADIUS_MM, ledge[0] * 0.5, stepMm * 0.4);
+  const kneeRadius = Math.min(CORNER_RADIUS_MM, stepMm * 0.8, slopeMm * 0.4);
   const bends = slopeLean - plan.stepLean > 0.05;
 
   let pen = draw([outsideY, ledge[1]])
