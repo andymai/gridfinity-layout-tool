@@ -6,6 +6,7 @@ import { ErrorCode, rateLimited, sendError, serviceUnavailable } from '../shared
 import { changesOn, doorOf } from './access.js';
 import { roundBudget } from './budget.js';
 import { condenseChat, keptTurns } from './condense.js';
+import type { CondenseResult } from './condense.js';
 import { rests } from './dayLimits.js';
 import { MAX_CHAT_TURNS, checkChain, compactRequestSchema } from './history.js';
 import { turnKey } from './keys.js';
@@ -14,6 +15,7 @@ import { toolRunner } from './prepare.js';
 import { repeated, tooLong } from './replies.js';
 import { chatSize } from './size.js';
 import { freeAccounts } from './spare.js';
+import type { Account } from './spare.js';
 import type { Asker } from './streamTurn.js';
 import { toolDefinitions } from './tools.js';
 import { sendCompactionTrace } from './traces.js';
@@ -75,26 +77,31 @@ export async function handleCompact(
       .status(409)
       .json({ error: 'The chat has nothing to condense yet.', code: 'NOTHING_TO_CONDENSE' });
   }
-  if (takePaid !== null && !(await takePaid())) return rests(res);
-  const result = await condenseChat({
-    accounts:
-      takePaid === null
-        ? free
-        : [{ client: new Anthropic(), budget: roundBudget('paid', who.paced) }],
-    key,
-    door: origin.door,
-    to: door,
-    sessionId,
-    corpus: source.corpus,
-    run,
-    localeOf,
-    tools,
-    turns: verified,
-    keep,
-    previous: chain.summary,
-    focus: body.data.focus || undefined,
-    signal: AbortSignal.timeout(SUMMARY_DEADLINE_MS),
-  });
+  const signal = AbortSignal.timeout(SUMMARY_DEADLINE_MS);
+  const condense = (accounts: readonly Account[]): Promise<CondenseResult> =>
+    condenseChat({
+      accounts,
+      key,
+      door: origin.door,
+      to: door,
+      sessionId,
+      corpus: source.corpus,
+      run,
+      localeOf,
+      tools,
+      turns: verified,
+      keep,
+      previous: chain.summary,
+      focus: body.data.focus || undefined,
+      signal,
+    });
+  let result = free.length === 0 ? null : await condense(free);
+  // Only a call tells that the spare account has no credit, so the reader's credits can still pay.
+  if (result === null || (!result.ok && result.reason === 'resting')) {
+    const take = takePaid ?? (await condensePayer(req, door));
+    if (take === null || !(await take())) return rests(res);
+    result = await condense([{ client: new Anthropic(), budget: roundBudget('paid', who.paced) }]);
+  }
   if (!result.ok) {
     if (result.reason === 'resting') return rests(res);
     return res.status(502).json({
