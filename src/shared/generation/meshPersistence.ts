@@ -32,6 +32,7 @@ import {
 } from './meshCacheRevisions';
 import { recordMeshCache } from './meshCacheMetric';
 import { createLogger } from '@/core/logger';
+import { fnv1a } from '@/shared/utils/binParamsHash';
 import { djb2 } from '@/shared/utils/djb2';
 import { stableJson } from '@/shared/utils/stableJson';
 
@@ -102,7 +103,9 @@ const meshDb = createDbAccessor({
  */
 export function binMeshCacheKey(params: BinParams, kernel: KernelName): string {
   const revision = KERNEL_MESH_REVISION[kernel];
-  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:${BIN_MESH_REVISION}:${djb2(stableJson(params))}`;
+  // djb2 alone gives two short captions one hash, such as `B1` and `AR`.
+  const json = stableJson(params);
+  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:${BIN_MESH_REVISION}:${djb2(json)}${fnv1a(json)}`;
 }
 
 /**

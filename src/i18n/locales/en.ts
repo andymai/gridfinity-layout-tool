@@ -638,6 +638,7 @@ const en: Record<string, string> = {
   'layoutExport.labelsFailed':
     'The label plates failed to export and were left out of the archive.',
   'layoutExport.binsCrashed': 'Left out of the ZIP because the 3D engine crashed: {names}.',
+  'layoutExport.floorTextOmitted': 'No room for the floor text in: {names}. It is left out.',
   'layoutExport.moreDesigns': '+{count} more',
   'layoutExport.meshFault':
     'The shape of these designs has a fault, so their files can print wrong: {names}. Change the designs, or download the ZIP anyway: a slicer can repair a small gap.',
@@ -4858,6 +4859,10 @@ const en: Record<string, string> = {
   'binDesigner.floor.text.disabled': 'Needs a standard bin with a closed floor.',
   'binDesigner.floor.text.anchor': 'Floor text position',
   'binDesigner.floor.text.fieldAria': 'Floor text to print',
+  'binDesigner.floor.text.fromBin': 'Linked bins print their layout labels',
+  'binDesigner.floor.text.fromBinHint':
+    'Bins placed with this design print their label from the layout, or the text above if none.',
+  'binDesigner.floor.text.noRoom': 'No room on the floor for this text. The bin prints without it.',
   'binDesigner.walls.text.heading': 'Wall text',
   'binDesigner.walls.text.placeholder': 'e.g. Cables',
   'binDesigner.walls.text.sideAria': '{side} wall text',

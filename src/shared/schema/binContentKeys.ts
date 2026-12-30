@@ -106,6 +106,7 @@ export const SURFACE_TEXT_KEYS = [
   'lidText',
   'lidTextRotation',
   'floorText',
+  'floorTextFromBin',
   'floorTextRotation',
   'walls',
   'wallAlign',

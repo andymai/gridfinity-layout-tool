@@ -22,6 +22,7 @@ import {
   classifyExportError,
 } from './workerContext';
 import { exportLabelTextOverflow } from '../generators/labelTextFit';
+import { floorTextReport } from '../generators/floorTextReport';
 import { prepareMeshImprints } from '../generators/meshImprint';
 import { ensureDesignFonts } from '../wasmInstantiator';
 
@@ -111,6 +112,7 @@ export async function handleSplitExport(message: ExportSplitMessage): Promise<vo
       return {
         pieces: result.pieces,
         ...(labelTextOverflow.length > 0 ? { labelTextOverflow } : {}),
+        ...floorTextReport(payload.params),
       };
     },
     'Split export failed',

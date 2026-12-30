@@ -2965,6 +2965,11 @@
           "type": "string",
           "description": "Text on the interior floor of a standard hollow bin. It takes the largest clear part of the floor."
         },
+        "floorTextFromBin": {
+          "type": "boolean",
+          "default": false,
+          "description": "Prints the layout label of each linked bin on its floor in place of floorText. A bin with no label prints floorText."
+        },
         "floorTextRotation": {
           "enum": [0, 90, 180, 270],
           "default": 0,

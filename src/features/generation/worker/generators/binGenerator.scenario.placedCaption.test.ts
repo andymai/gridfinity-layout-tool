@@ -9,7 +9,7 @@ import { loadTestFonts } from '@/test/loadTestFonts';
 import { clearAllCaches } from './shapeCache';
 import { FeatureTag } from './featureTags';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { withPlacedTabCaption } from '@/shared/utils/placedCaption';
+import { withPlacedLabel } from '@/shared/utils/placedCaption';
 import type { BinParams, CompartmentConfig, LabelTabConfig } from '@/shared/types/bin';
 import type { FaceGroupData } from '@/shared/types/generation';
 
@@ -46,17 +46,17 @@ describe('layout label in a blank caption', () => {
     const blank = design();
     expect(textTriangles(getGenerateBin()(blank))).toBe(0);
 
-    const placed = withPlacedTabCaption(blank, 'Screws');
+    const placed = withPlacedLabel(blank, 'Screws');
     expect(textTriangles(getGenerateBin()(placed))).toBeGreaterThan(0);
   }, 120_000);
 
   it('keeps the glyphs through the export fuse', () => {
-    const placed = withPlacedTabCaption(design(), 'Screws');
+    const placed = withPlacedLabel(design(), 'Screws');
     expect(textTriangles(getGenerateBin()(placed, undefined, true))).toBeGreaterThan(0);
   }, 180_000);
 
   it('cuts the label into the one spanning tab of a single-row design', () => {
-    const placed = withPlacedTabCaption(
+    const placed = withPlacedLabel(
       design({ cols: 3, rows: 1, cells: [0, 1, 2] }, { span: true }),
       'Cables'
     );

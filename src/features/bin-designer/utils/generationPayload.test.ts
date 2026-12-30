@@ -21,6 +21,11 @@ describe('generation payload', () => {
     expect(payload.timingMs).toBe(0);
   });
 
+  it('keeps that the floor text found no room', () => {
+    expect(meshDataToPayload({ ...mesh, floorTextOmitted: true }).floorTextOmitted).toBe(true);
+    expect(meshDataToPayload(mesh).floorTextOmitted).toBeUndefined();
+  });
+
   it('carries a build result timing', () => {
     expect(toMeshPayload({ mesh, timingMs: 42 }).timingMs).toBe(42);
   });

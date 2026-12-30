@@ -19,6 +19,7 @@ import {
   wallTextFace,
 } from '@/features/bin-designer/types/text';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
+import { DEFAULT_DESIGN_NAMES } from '@/features/bin-designer/utils/fileNaming';
 import type { Set, Get } from './types';
 
 export function createSurfaceTextActions(set: Set, get: Get) {
@@ -82,6 +83,39 @@ export function createSurfaceTextActions(set: Set, get: Get) {
           ...(clamped !== '' ? { floorText: clamped } : {}),
         };
         state.params.surfaceText = Object.keys(next).length > 0 ? next : undefined;
+      });
+    },
+
+    setFloorTextFromBin: (on: boolean) => {
+      const { params, designName } = get();
+      if ((params.surfaceText?.floorTextFromBin === true) === on) return;
+      const named = DEFAULT_DESIGN_NAMES.has(designName) ? '' : normalizeTextInput(designName);
+      const startText = on && params.surfaceText?.floorText === undefined ? named.trim() : '';
+
+      set((state) => {
+        pushHistoryEntry(state, { affectsGeometry: startText !== '' });
+        const { floorTextFromBin: _drop, ...rest } = state.params.surfaceText ?? {};
+        const next = {
+          ...rest,
+          ...(startText !== '' ? { floorText: startText } : {}),
+          ...(on ? { floorTextFromBin: true as const } : {}),
+        };
+        state.params.surfaceText = Object.keys(next).length > 0 ? next : undefined;
+      });
+    },
+
+    clearFloorText: () => {
+      const { floorText, floorTextFromBin } = get().params.surfaceText ?? {};
+      if (floorText === undefined && floorTextFromBin === undefined) return;
+
+      set((state) => {
+        pushHistoryEntry(state, { affectsGeometry: floorText !== undefined });
+        const {
+          floorText: _text,
+          floorTextFromBin: _follows,
+          ...rest
+        } = state.params.surfaceText ?? {};
+        state.params.surfaceText = Object.keys(rest).length > 0 ? rest : undefined;
       });
     },
 

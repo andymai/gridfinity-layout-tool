@@ -172,6 +172,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
               labelPlates: response.labelPlates,
               labelTextOverflow: response.labelTextOverflow,
               typeStem: response.typeStem,
+              floorTextOmitted: response.floorTextOmitted,
             },
             timingMs: response.timingMs,
             perfSnapshot: response.perfSnapshot,
@@ -218,6 +219,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
           fileName: response.fileName,
           format: response.format,
           faceGroups: response.faceGroups,
+          floorTextOmitted: response.floorTextOmitted,
         });
         break;
 
@@ -245,6 +247,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
           faceGroups: response.faceGroups,
           lidFaceGroups: response.lidFaceGroups,
           labelTextOverflow: response.labelTextOverflow,
+          floorTextOmitted: response.floorTextOmitted,
           unfinished: response.unfinished,
         });
         break;
@@ -253,6 +256,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
         ctx.resolveExport('split', response.requestId, {
           pieces: response.pieces,
           labelTextOverflow: response.labelTextOverflow,
+          floorTextOmitted: response.floorTextOmitted,
         });
         break;
 
