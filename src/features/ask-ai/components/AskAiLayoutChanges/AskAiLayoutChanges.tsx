@@ -86,7 +86,7 @@ function behindLine(
   activeLayerId: LayerId,
   t: TFunction
 ): string | null {
-  const live = new Set<string>(before.layers.map((layer) => layer.id));
+  const live = new Set(before.layers.map((layer) => layer.id));
   const visible = { ...changes, bins: changes.bins.filter((bin) => live.has(bin.layerId)) };
   const { resized, reshaped } = frameChanges(before, after);
   const lines: string[] = [];
