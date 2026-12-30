@@ -16,6 +16,7 @@ import { BinContextMenu } from '@/shell/Mobile/BinContextMenu/BinContextMenu';
 const L1 = layerId('layer1');
 const L2 = layerId('layer2');
 const RESTORED = 'Restored 1 bin from stash';
+const HALF_RESTORED = 'Restored 1/2 from stash (1 still in stash)';
 const MOVED = '1 bin moved to layer';
 const DRAG = 'Drag bin from stash to place it on a layer';
 
@@ -130,7 +131,7 @@ describe('BinContextMenu "Move to grid" on a stashed bin', () => {
 
     expect(place('block')).toEqual({ layerId: STAGING_ID, x: block.x, y: block.y });
     expect(place('rest')).toEqual({ layerId: L1, x: rest.x, y: rest.y });
-    expect(toasts()).toEqual([RESTORED]);
+    expect(toasts()).toEqual([HALF_RESTORED]);
   });
 
   it('puts one half back when its partner is already on the grid', () => {
