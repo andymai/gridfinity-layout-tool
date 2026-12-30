@@ -88,7 +88,11 @@ export interface AgentOptions {
    * Quick can answer this question too, from its own budget. `start` is the
    * level of the first round. Absent: MODEL alone answers.
    */
-  readonly quick?: { readonly budget: RoundBudget; readonly start: TurnLevel };
+  readonly quick?: {
+    readonly budget: RoundBudget;
+    readonly start: TurnLevel;
+    readonly takeStepUp: () => Promise<boolean>;
+  };
   /** Filled as rounds finish, so a failed answer still reports what it spent. */
   readonly progress: AgentProgress;
   readonly signal: AbortSignal;
@@ -408,6 +412,7 @@ function leveledRound(
         ? 'cutouts'
         : null;
     },
+    takeStepUp: () => quick?.takeStepUp() ?? Promise.resolve(false),
     canRedo: (error) => !options.signal.aborted && refusedBeforeStart(error, false),
     redo: ({ message }) => {
       const steps = message.content.flatMap((block) =>

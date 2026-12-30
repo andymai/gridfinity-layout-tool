@@ -8,6 +8,7 @@ import {
   openLevels,
   questionsADay,
   rests,
+  takeStepUp,
 } from './_lib/docsAsk/dayLimits.js';
 import { closedTurn } from './_lib/docsAsk/close.js';
 import { handleCompact } from './_lib/docsAsk/compactTurn.js';
@@ -120,7 +121,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
     const access = await doorAccess(door, req);
     if (access === 'closed') return serviceUnavailable(res, 'Ask AI is not available.');
-    const who = { staff: access === 'staff', paced: !(await staffAccount(req)) };
+    const who = {
+      staff: access === 'staff',
+      paced: !(await staffAccount(req)),
+      takeStepUp: () => takeStepUp(req),
+    };
     if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
     const op = (req.body as { op?: unknown } | undefined)?.op;
     // A reply can push a chat past the ask cap; compaction must still take it.

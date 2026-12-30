@@ -30,14 +30,13 @@ const refusedChange = (result: ClientResult): boolean =>
   (result.data as { readonly outcome?: unknown } | null)?.outcome === 'refused';
 
 /** The level that a waiting turn goes on with. A change of Quick that the app refused goes to Standard. */
-function resumedLevel(
+async function resumedLevel(
   level: TurnLevel | undefined,
-  results: readonly ClientResult[]
-): TurnLevel | undefined {
-  if (level === undefined || quickShare() === null) return undefined;
-  return level.on === 'quick' && results.some(refusedChange)
-    ? { on: 'standard', stepUp: 'refused' }
-    : level;
+  results: readonly ClientResult[],
+  takeStepUp: Asker['takeStepUp']
+): Promise<TurnLevel | undefined> {
+  if (level?.on !== 'quick' || !results.some(refusedChange) || !(await takeStepUp())) return level;
+  return { on: 'standard', stepUp: 'refused' };
 }
 
 /**
@@ -82,9 +81,9 @@ export async function handleResume(
   const pictures = picturesById(body.data.pictures);
   if (photo === null || pictures === null)
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
-  const level = resumedLevel(pending.level, results);
+  const waited = quickShare() === null ? undefined : pending.level;
   const rest =
-    level === undefined
+    waited === undefined
       ? await resting(door, who.paced)
       : (await openPool(door, who.paced)) === null;
   if (rest) return rests(res);
@@ -113,6 +112,8 @@ export async function handleResume(
   if (claim === 'unavailable') return serviceUnavailable(res, 'Ask AI cannot go on right now.');
   if (claim === 'used')
     return res.status(409).json({ error: 'This request already ran.', code: 'USED' });
+  // After the claim, so an envelope that comes twice counts one time.
+  const level = await resumedLevel(waited, results, who.takeStepUp);
   return streamTurn(res, {
     door,
     sessionId,
