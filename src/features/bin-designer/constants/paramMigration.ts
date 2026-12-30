@@ -49,6 +49,7 @@ import type { LidConfig } from '../types/lid';
 import type { LabelTabConfig } from '../types/labelTabs';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '../types/text';
 import type { TextStyleDefaults } from '../types/text';
+import { PADDING_MAX } from '@/shared/utils/computeAnchoredPaddings';
 import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import {
   DEFAULT_BIN_PARAMS,
@@ -169,6 +170,12 @@ type MigrateParamsInput = Omit<Partial<BinParams>, 'wallPattern' | 'featureColor
     featureColors?: FeatureColorConfig | LegacyFeatureColorInput;
   };
 
+export interface MigrateOptions {
+  readonly maxOverhang?: number;
+}
+
+export const STORED_DESIGN: MigrateOptions = { maxOverhang: PADDING_MAX };
+
 /**
  * Populate missing bin parameters with default values.
  * Handles backward compatibility for old designs:
@@ -178,7 +185,10 @@ type MigrateParamsInput = Omit<Partial<BinParams>, 'wallPattern' | 'featureColor
  * @param params - Partial bin parameters to migrate; any fields not provided will be filled from `DEFAULT_BIN_PARAMS`.
  * @returns A complete `BinParams` object with unspecified fields taken from `DEFAULT_BIN_PARAMS`.
  */
-export function migrateParams(params: MigrateParamsInput): BinParams {
+export function migrateParams(
+  params: MigrateParamsInput,
+  { maxOverhang = DESIGNER_CONSTRAINTS.MAX_OVERHANG }: MigrateOptions = {}
+): BinParams {
   // Migrate old boolean scoop format to ScoopConfig
   let scoopConfig = DEFAULT_BIN_PARAMS.scoop;
   if (params.scoop !== undefined) {
@@ -630,7 +640,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     ...(rawSplitToFitBed === false ? { splitToFitBed: false } : {}),
     ...(isSplitMode(rawSplitMode) ? { splitMode: rawSplitMode } : {}),
     slant: migrateSlant((rest as Record<string, unknown>).slant),
-    overhang: migrateOverhang(rest.overhang),
+    overhang: migrateOverhang(rest.overhang, maxOverhang),
     ...optionalLabelList(rawLabelList),
   });
   return withStoreSyncs(migrated);
@@ -648,20 +658,20 @@ function migrateTextDefaults(raw: Partial<TextStyleDefaults> | undefined): TextS
   };
 }
 
-function migrateOverhang(raw: unknown): OverhangConfig | undefined {
+function migrateOverhang(raw: unknown, maxOverhang: number): OverhangConfig | undefined {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     return DEFAULT_BIN_PARAMS.overhang;
   }
   const stored = raw as Record<string, unknown>;
   const taper = isObj(stored.taper) && stored.taper.enabled !== false ? stored.taper : {};
   const ROUNDING_MM = 1e-6;
-  const { MIN_OVERHANG, MAX_OVERHANG, MIN_TAPER, MAX_TAPER } = DESIGNER_CONSTRAINTS;
+  const { MIN_OVERHANG, MIN_TAPER, MAX_TAPER } = DESIGNER_CONSTRAINTS;
   const side = (key: 'left' | 'right' | 'front' | 'back'): number => {
     const value = clampNumber(stored[key], MIN_OVERHANG, Infinity, 0);
     const flare = clampNumber(taper[key], MIN_TAPER, MAX_TAPER, 0);
-    const widest = MAX_OVERHANG + flare;
+    const widest = maxOverhang + flare;
     if (value <= widest + ROUNDING_MM) return value;
-    return value <= MAX_OVERHANG + MAX_TAPER ? widest : MAX_OVERHANG;
+    return value <= maxOverhang + MAX_TAPER ? widest : maxOverhang;
   };
   return {
     ...(stored as Partial<OverhangConfig>),

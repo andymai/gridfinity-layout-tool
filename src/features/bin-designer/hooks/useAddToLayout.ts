@@ -11,6 +11,7 @@ import type { LayoutEntry, LayoutId } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
+import { shownEditTime } from '@/shared/utils/editStamp';
 import { loadDesign, updateDesignName } from '../storage/DesignerStorage';
 import { renameRegistryEntry } from '../store/customBinRegistry';
 import { useDesignerStore } from '../store/designer';
@@ -81,7 +82,7 @@ export function useAddToLayout(): AddToLayout {
     () =>
       entries
         .filter((e) => e.id !== activeLayoutId)
-        .sort((a, b) => b.modifiedAt - a.modifiedAt)
+        .sort((a, b) => shownEditTime(b) - shownEditTime(a))
         .slice(0, OTHER_LAYOUTS),
     [entries, activeLayoutId]
   );

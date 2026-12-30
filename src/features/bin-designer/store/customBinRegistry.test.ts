@@ -899,6 +899,13 @@ describe('customBinRegistry', () => {
       unsubscribe();
     });
 
+    it('keeps the full overhang that the padding gave a design', () => {
+      const overhang = { left: 60, right: 0, front: 0, back: 0 };
+      localStorage.setItem('gridfinity-custom-bins-v1', JSON.stringify([makeRef('wide')]));
+      refreshOne('wide', { ...DEFAULT_BIN_PARAMS, overhang });
+      expect(loadRegistry()[0].overhangMm).toEqual(overhang);
+    });
+
     // A sync pull hands over the design's params alone, possibly stored before
     // newer fields existed; the support is sized from all of these.
     it('refreshes everything that sizes the support, from params of any age', () => {

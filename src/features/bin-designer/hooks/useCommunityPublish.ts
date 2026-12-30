@@ -24,6 +24,7 @@ import { assemblyHeightUnits } from '@/shared/types/assemblyPlacement';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { loadPendingPublishAction } from '@/shared/utils/communityPendingAction';
 import type { PendingPublishAction } from '@/shared/utils/communityPendingAction';
+import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { useDesignerStore } from '../store/designer';
 import { blockedByDesignPreview, useDesignPreviewActive } from '../store/designPreview';
 import type { DesignerState } from '../types';
@@ -156,6 +157,9 @@ function assemblyContent(assembly: { envelope: ItemEnvelope; structure: Assembly
   return { kind: 'assembly' as const, ...assembly, paramsHash: hashDesignContent(assembly) };
 }
 
+const withSharedOverhang = (params: BinParams): BinParams =>
+  params.overhang ? { ...params, overhang: migrateParams(params).overhang } : params;
+
 /**
  * Only a bin's params are published, so only they are resolved: an assembly
  * still holds the params of the last bin the designer showed, and a missing
@@ -176,7 +180,7 @@ async function binContent(
   const byRef = signedIn && (await accountHoldsMeshFiles(holderMeshHashes({ params }), session));
   const resolved = byRef ? params : inline.value;
   // A published design carries standard feet; the downloader's drawer decides.
-  const standard = withoutLowProfileBase(resolved);
+  const standard = withSharedOverhang(withoutLowProfileBase(resolved));
   return { params: standard, paramsHash: hashBinParams(standard) };
 }
 

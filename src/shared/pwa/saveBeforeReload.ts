@@ -101,8 +101,12 @@ function run(save: EditSaver): Promise<{ save: EditSaver; isStored: boolean }>[]
 }
 
 /** For a reload that a person starts: the browser asks first when an edit could not be stored. */
-export async function saveEditsOrAsk(): Promise<void> {
-  if (await saveEdits()) return;
+export async function saveEditsOrAsk(staysOpen: () => boolean = () => false): Promise<void> {
+  const isSaved = await saveEdits();
+  if (!isSaved && !staysOpen()) askBeforeReload();
+}
+
+export function askBeforeReload(): void {
   window.addEventListener('beforeunload', (event) => event.preventDefault(), { once: true });
 }
 

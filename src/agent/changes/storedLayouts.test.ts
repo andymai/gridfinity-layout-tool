@@ -78,6 +78,11 @@ describe('listStoredLayouts', () => {
     expect(output.data?.total).toBe(3);
   });
 
+  it('gives no date for a layout that a device found again', () => {
+    const output = listStoredLayouts(1, [{ id: 'found', modifiedAt: 1, layout }]);
+    expect(output.data?.layouts[0].modified).toBeNull();
+  });
+
   it('holds 50 layouts at most', () => {
     const many = Array.from({ length: 60 }, (_, at) => ({ id: `l${at}`, modifiedAt: at, layout }));
     expect(listStoredLayouts(60, many).data?.layouts).toHaveLength(50);

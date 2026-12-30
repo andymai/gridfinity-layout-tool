@@ -553,3 +553,30 @@ describe('a wall pattern by the name that the design read gives', () => {
     });
   });
 });
+
+describe('a design with an overhang from the baseplate padding', () => {
+  const NONE = { left: 0, right: 0, front: 0, back: 0 };
+  const change = (overhang: object, path: string, value: unknown) =>
+    prepareDesignChanges(
+      { ...DEFAULT_BIN_PARAMS, overhang },
+      { summary: 'Edge', target: 'open', set: [{ path, value }] },
+      rules
+    );
+
+  it.each([
+    { ...NONE, left: 60 },
+    { ...NONE, left: 90, taper: { profile: 'chamfer', bandHeight: 8, ...NONE, left: 30 } },
+  ])('keeps it when another setting changes: %j', (overhang) => {
+    expect(change(overhang, 'height', 5)).toMatchObject({
+      kind: 'preview',
+      params: { height: 5, overhang },
+    });
+  });
+
+  it('refuses a side over the limit of the designer in a design without one', () => {
+    expect(change(NONE, 'overhang.left', 60)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'overhang.left' },
+    });
+  });
+});

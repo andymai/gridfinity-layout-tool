@@ -36,7 +36,7 @@ import { parseEntry, type CustomBinRef } from './customBinRegistryEntry';
 import { noteFootprint } from './earlierFootprints';
 import { isSocketlessBase, resolveTrayBottomConfig } from '../types/base';
 import { isHingeLid, resolveLidPlateThickness } from '../types/lid';
-import { migrateParams } from '../constants/paramMigration';
+import { migrateParams, STORED_DESIGN } from '@/features/bin-designer/constants/paramMigration';
 import { designFootprint } from '../utils/designKind';
 
 export type { CustomBinRef };
@@ -376,7 +376,8 @@ export function refreshRegistryEntries(
     const params = stored.get(ref.id);
     if (!params) return ref;
     const { id, name, updatedAt } = ref;
-    const fresh = registryParamsEntry({ id, name, updatedAt, params: migrateParams(params) });
+    const migrated = migrateParams(params, STORED_DESIGN);
+    const fresh = registryParamsEntry({ id, name, updatedAt, params: migrated });
     return fresh === null || sortedJson(fresh) === sortedJson(ref) ? ref : fresh;
   });
   if (next.every((ref, i) => ref === refs[i])) return ok(undefined);

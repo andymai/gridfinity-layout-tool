@@ -77,7 +77,7 @@ async function copyFor(
       originalOf(other.id) === original &&
       sameJson(other.params, params) &&
       (margin === null || sameJson(givesBack(other.id), previous)) &&
-      (liveWants(layoutId, other.id) ?? []).every(
+      heldBy({ ...other, params }, liveWants(layoutId, other.id) ?? []).every(
         (want) => (want.overhang === null) === (margin === null)
       )
   );

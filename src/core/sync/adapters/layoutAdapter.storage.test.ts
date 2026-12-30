@@ -101,6 +101,22 @@ describe('layoutAdapter beside a save in another tab', () => {
     expect(entryIn(await loadLibraryAsync(), id)?.modifiedAt).toBe(createdAt() - 1);
   });
 
+  it('keeps an unsaved edit of a found layout when its own upload comes back', async () => {
+    const entries = library.entries.map((entry) => ({ ...entry, modifiedAt: 1 }));
+    expectOk(await saveLibrary({ ...library, entries }));
+    useLibraryStore.getState().setLibrary({ ...library, entries });
+    useLayoutStore.getState().importLayout(named('Drawer'), id as LayoutId, 'init');
+    const sent = await layoutAdapter.get(id);
+    if (!sent) throw new Error('The found layout is not here');
+    const edited = { ...sent.payload, name: 'Edited' };
+    useLayoutStore.getState().importLayout(edited, id as LayoutId, 'init');
+
+    await layoutAdapter.applyRemote({ ...sent, schemaVersion: LAYOUT_SCHEMA_VERSION });
+
+    expect(useLayoutStore.getState().layout.name).toBe('Edited');
+    expect(sent.modifiedAt).toBeGreaterThan(1);
+  });
+
   it('removes a layout deleted elsewhere, and keeps the later save of another layout', async () => {
     const { entry: later } = expectOk(await saveElsewhere(other, 'Shelf, edited'));
 

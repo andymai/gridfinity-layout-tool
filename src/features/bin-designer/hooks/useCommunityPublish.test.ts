@@ -130,6 +130,22 @@ describe('useCommunityPublish', () => {
       );
     });
 
+    it('lowers only the side of a wide drawer margin that is over the shared limit', async () => {
+      const overhang = { left: 60, right: 10, front: 0, back: 0 };
+      const wide = { ...DEFAULT_BIN_PARAMS, overhang };
+      useDesignerStore.setState({ params: wide });
+
+      await openCommunityPublish(null);
+
+      const { context } = useCommunityPublishStore.getState();
+      const lowered = { ...wide, overhang: { ...overhang, left: 42 } };
+      expect(context).toMatchObject({
+        params: { overhang: lowered.overhang },
+        paramsHash: hashBinParams(lowered),
+      });
+      expect(useDesignerStore.getState().params.overhang).toEqual(overhang);
+    });
+
     it('publishes a design whose meshes are refs with its meshes inline', async () => {
       const asset: MeshAsset = {
         name: 'wrench',

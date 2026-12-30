@@ -17,7 +17,8 @@ import * as designs from '@/features/bin-designer/storage/DesignerStorage';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { useSyncStatusStore } from '@/core/sync/status';
-import { createTestLayout, expectOk } from '@/test/testUtils';
+import { clearAllData as clearStoredData } from '@/core/storage/backends/indexedDB';
+import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { syncAdapters } from './syncAdapters';
 
 const [FIRST, BETWEEN, LAST] = [1_000_000, 2_000_000, 3_000_000];
@@ -226,8 +227,10 @@ describe('an item that the browser refuses to store', () => {
 
   let refused: string[];
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    resetAllStores();
+    await clearStoredData();
     localStorage.clear();
     refused = ['plate-bad', 'ver-bad'];
     const put = IDBObjectStore.prototype.put;

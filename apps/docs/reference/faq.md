@@ -77,7 +77,7 @@ Sign in on both computers, and your layouts sync. Use <Ui k="auth.signIn" /> on 
 ### How do I back up my layouts?
 
 1. Open the layout manager with <kbd>Ctrl</kbd>+<kbd>O</kbd> (<kbd>Cmd</kbd>+<kbd>O</kbd> on a Mac).
-2. Click <Ui k="layouts.exportAll" />. You get one archive file with every layout and the bin designs that the layouts link to.
+2. Click <Ui k="layouts.exportAll" />. You get one archive file with every layout and the bin designs that the layouts link to. In the archive, an overhang of more than 42 mm, from a wide drawer margin, becomes 42 mm.
 
 To bring the layouts back, open the layout manager, click <Ui k="common.import" /> and drop the archive file. The layout manager shows what the archive holds. Then click the **Import All** button. A bin design that no layout uses doesn't go into the archive. Export it as a design file from <Ui k="binDesigner.savedDesigns" />.
 

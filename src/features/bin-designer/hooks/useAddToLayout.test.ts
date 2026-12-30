@@ -283,6 +283,15 @@ describe('useAddToLayout', () => {
     expect(result.current.suggestedName).toBe('3×4 bin');
   });
 
+  it('lists a found layout by its creation', () => {
+    const others = Array.from({ length: 8 }, (_, i) => entry(`l${i}`, 1000 + i));
+    const entries = [entry('open', 5000), ...others, { ...entry('found', 1), createdAt: 3000 }];
+    useLibraryStore.setState({ library: { ...createTestLibrary(layoutId('open')), entries } });
+
+    const { result } = renderHook(() => useAddToLayout());
+    expect(result.current.otherLayouts[0].id).toBe('found');
+  });
+
   it('counts the bins on the grid, lists the newest other layouts, and shows the bins', async () => {
     const design = await openDesign('Pen cup');
     const linked = { linkedDesignId: design.id };
@@ -302,7 +311,8 @@ describe('useAddToLayout', () => {
         ],
       }),
     });
-    const entries = [entry('open', 50), ...Array.from({ length: 10 }, (_, i) => entry(`l${i}`, i))];
+    const others = Array.from({ length: 10 }, (_, i) => entry(`l${i}`, 1000 + i));
+    const entries = [entry('open', 5000), ...others];
     useLibraryStore.setState({ library: { ...createTestLibrary(layoutId('open')), entries } });
     useSelectionStore.getState().setActiveLayer(OTHER);
 
