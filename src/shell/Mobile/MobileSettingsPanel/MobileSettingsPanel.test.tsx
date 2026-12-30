@@ -1,7 +1,8 @@
 import { beforeEach, describe, it, expect, vi, onTestFinished } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { INITIAL_MOBILE_STATE, useMobileStore } from '@/core/store/mobile';
+import { useMobileStore } from '@/core/store/mobile';
 import { useSessionStore } from '@/core/sync/session/useSession';
+import { resetAllStores } from '@/test/testUtils';
 import { MobileSettingsPanel } from './MobileSettingsPanel';
 
 const mockUpdateSetting = vi.hoisted(() => vi.fn());
@@ -28,7 +29,8 @@ vi.mock('@/core/store/settings', () => {
   const useSettingsStore = (selector: (state: Record<string, unknown>) => unknown) =>
     selector(state);
   useSettingsStore.getState = () => state;
-  return { useSettingsStore };
+  useSettingsStore.setState = vi.fn();
+  return { useSettingsStore, DEFAULT_SETTINGS: state.settings };
 });
 
 vi.mock('@/core/store/labs', () => {
@@ -38,10 +40,12 @@ vi.mock('@/core/store/labs', () => {
   };
   const useLabsStore = (selector: (state: Record<string, unknown>) => unknown) => selector(state);
   useLabsStore.getState = () => state;
+  useLabsStore.setState = vi.fn();
   return { useLabsStore, resolveFeatureEnabled: () => false };
 });
 
-vi.mock('@/core/labs', () => ({
+vi.mock('@/core/labs', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getFeature: () => null,
 }));
 
@@ -111,7 +115,7 @@ const appSettingsButton = () =>
 
 describe('MobileSettingsPanel', () => {
   beforeEach(() => {
-    useMobileStore.setState(INITIAL_MOBILE_STATE);
+    resetAllStores();
   });
 
   it('renders the GitHub link in legal section', () => {

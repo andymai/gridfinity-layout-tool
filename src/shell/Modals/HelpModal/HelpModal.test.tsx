@@ -67,14 +67,18 @@ describe('HelpModal', () => {
   describe('at each width', () => {
     afterEach(() => {
       vi.unstubAllGlobals();
+      window.history.replaceState(null, '', '/');
     });
 
     it.each([
-      ['a phone', 390, 'help.tipsInfo'],
-      ['just below sm', BREAKPOINTS.SM - 1, 'help.tipsInfo'],
-      ['sm', BREAKPOINTS.SM, 'help.shortcuts'],
-      ['a desktop', 1280, 'help.shortcuts'],
-    ])('has the title Help on %s, and starts on the tab for it', (_name, width, tab) => {
+      ['a phone in Bins', '/designer', 390, 'help.tipsInfo'],
+      ['a phone in Baseplate', '/baseplate', 390, 'help.tipsInfo'],
+      ['a phone in Layout', '/', 390, 'help.shortcuts'],
+      ['just below sm', '/designer', BREAKPOINTS.SM - 1, 'help.tipsInfo'],
+      ['sm', '/designer', BREAKPOINTS.SM, 'help.shortcuts'],
+      ['a desktop', '/designer', 1280, 'help.shortcuts'],
+    ])('has the title Help on %s, and starts on the tab for it', (_name, path, width, tab) => {
+      window.history.replaceState(null, '', path);
       vi.stubGlobal('innerWidth', width);
       render(<HelpModal isOpen={true} onClose={vi.fn()} />);
       expect(screen.getByRole('dialog', { name: 'Help' })).toBeInTheDocument();

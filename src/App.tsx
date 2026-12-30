@@ -279,6 +279,7 @@ export default function App() {
   }, []);
 
   const showsMobileLayout = isMobile && !isNonLayoutRoute;
+  if (isMobileHelpOpen && !showsMobileLayout) setIsMobileHelpOpen(false);
   const openHelp = useCallback(() => {
     if (showsMobileLayout) setIsMobileHelpOpen(true);
     else setIsHelpOpen(true);

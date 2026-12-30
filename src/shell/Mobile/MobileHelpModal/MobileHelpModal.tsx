@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { IconButton, Input, XIcon } from '@/design-system';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { IconButton, Input, useFocusTrap, XIcon } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { DocsLink } from '@/shared/components/DocsLink';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
@@ -59,6 +59,8 @@ interface MobileHelpModalProps {
  */
 export function MobileHelpModal({ isOpen, onClose }: MobileHelpModalProps) {
   const t = useTranslation();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, isOpen, 'container');
   const [searchQuery, setSearchQuery] = useState('');
   const trimmedQuery = searchQuery.trim();
   const isSearching = trimmedQuery.length > 0;
@@ -107,7 +109,9 @@ export function MobileHelpModal({ isOpen, onClose }: MobileHelpModalProps) {
     >
       <div role="presentation" onClick={(e) => e.stopPropagation()}>
         <div
-          className="w-full sm:max-w-md mx-0 sm:mx-4 max-h-[85vh] overflow-y-auto scrollbar-thin animate-slide-up rounded-t-2xl sm:rounded-2xl"
+          ref={dialogRef}
+          tabIndex={-1}
+          className="w-full sm:max-w-md mx-0 sm:mx-4 max-h-[85vh] overflow-y-auto scrollbar-thin animate-slide-up rounded-t-2xl sm:rounded-2xl outline-none!"
           style={STYLES.modal}
           role="dialog"
           aria-modal="true"

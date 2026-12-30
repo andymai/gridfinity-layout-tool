@@ -84,9 +84,10 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
   const askAiOn = useAskAiStore((s) => s.available);
   const ask = useAskAiEntry((s) => s.ask);
   const [searchQuery, setSearchQuery] = useState('');
+  const currentRoute = useHelpRoute();
   const { viewportWidth } = useResponsive();
   const [activeTab, setActiveTab] = useState<HelpTab>(
-    viewportWidth < BREAKPOINTS.SM ? 'tips' : 'shortcuts'
+    viewportWidth < BREAKPOINTS.SM && currentRoute !== 'layout' ? 'tips' : 'shortcuts'
   );
 
   const trimmedQuery = searchQuery.trim();
@@ -98,7 +99,6 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
       }
     : undefined;
   const isSearching = trimmedQuery.length > 0;
-  const currentRoute = useHelpRoute();
 
   const allEntries = useSettingEntries(currentRoute);
   const locale = useCurrentLocale();

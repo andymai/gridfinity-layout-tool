@@ -197,17 +197,42 @@ describe('App help window', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('keeps the shortcut list on the ? key in Layout on a phone', async () => {
+  it.each(['?', '/'])(
+    'opens the shortcut list on the %s key in Layout on a phone',
+    async (key) => {
+      setViewportWidth(390);
+      render(<App />);
+      fireEvent.keyDown(window, { key });
+
+      const dialog = await screen.findByRole(
+        'dialog',
+        { name: en['header.help'] },
+        { timeout: 15_000 }
+      );
+      expect(within(dialog).getByRole('radio', { name: en['help.shortcuts'] })).toBeChecked();
+    },
+    30_000
+  );
+
+  it('does not open the touch guide again when a turned phone turns back', async () => {
+    const help = { name: en['header.help'] };
+    const resizeTo = (width: number) => {
+      setViewportWidth(width);
+      fireEvent(window, new Event('resize'));
+    };
+    const phoneNav = { name: en['mobile.nav.list'] };
     setViewportWidth(390);
     render(<App />);
-    fireEvent.keyDown(window, { key: '?' });
+    act(() => void window.dispatchEvent(new CustomEvent('open-help-modal')));
+    await screen.findByRole('dialog', help, { timeout: 15_000 });
 
-    const dialog = await screen.findByRole(
-      'dialog',
-      { name: en['header.help'] },
-      { timeout: 15_000 }
-    );
-    expect(within(dialog).getByRole('radio', { name: en['help.shortcuts'] })).toBeInTheDocument();
+    resizeTo(844);
+    await waitFor(() => expect(screen.queryByRole('button', phoneNav)).toBeNull());
+    expect(screen.queryByRole('dialog', help)).toBeNull();
+
+    resizeTo(390);
+    await screen.findByRole('button', phoneNav);
+    expect(screen.queryByRole('dialog', help)).toBeNull();
   }, 30_000);
 
   it.each([
