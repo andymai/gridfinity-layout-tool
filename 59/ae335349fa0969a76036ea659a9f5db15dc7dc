@@ -1,0 +1,47 @@
+content/cs/gridfinity-generator.md
+  s_56cdbfe7709b88::t_59ec09572743a9 4
+content/de/gridfinity-generator.md
+  s_56cdbfe7709b88::t_1f1ffb52600f32 4
+content/es/gridfinity-generator.md
+  s_56cdbfe7709b88::t_2f992415cd0ae1 4
+content/fr/gridfinity-generator.md
+  s_56cdbfe7709b88::t_00b494656cb3b1 4
+content/gridfinity-generator.md
+  s_56cdbfe7709b88::t_c9c1f458e927cc 4
+content/ko/gridfinity-generator.md
+  s_56cdbfe7709b88::t_d33651c013ee9e 4
+content/nb/gridfinity-generator.md
+  s_56cdbfe7709b88::t_47cac82ddbf9e6 4
+content/nl/gridfinity-generator.md
+  s_56cdbfe7709b88::t_005e7f809ae67e 4
+content/pl/gridfinity-generator.md
+  s_56cdbfe7709b88::t_8ab269bbd9dacd 4
+content/privacy.md
+  s_56cdbfe7709b88::t_e88fd3000c45d7 6
+content/pt-BR/gridfinity-generator.md
+  s_56cdbfe7709b88::t_88c5c17b17a323 4
+content/sv/gridfinity-generator.md
+  s_56cdbfe7709b88::t_1a516344720415 4
+content/terms.md
+  s_56cdbfe7709b88::t_2f9840aba36000 6
+content/uk/gridfinity-generator.md
+  s_56cdbfe7709b88::t_bd8471ad8dd3e1 4
+content/zh-CN/gridfinity-generator.md
+  s_56cdbfe7709b88::t_548b88eb6baeaa 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59ae335349fa0969a76036ea659a9f5db15dc7dc",
+  "prompts": {},
+  "sessions": {
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
