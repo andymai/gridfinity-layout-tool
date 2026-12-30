@@ -274,10 +274,11 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
     it('comes back when its question fails, also after it waited', async () => {
       await begin('a');
-      await endTrial(redis, USER, 'a', false);
+      expect(await endTrial(redis, USER, 'a', false)).toBe(true);
+      expect(await endTrial(redis, USER, 'a', false)).toBe(false);
       expect(await has()).toBe(true);
       await begin('b');
-      await endTrial(redis, USER, 'b', true);
+      expect(await endTrial(redis, USER, 'b', true)).toBe(false);
       await endTrial(redis, USER, 'b', false);
       expect(await has()).toBe(true);
     });

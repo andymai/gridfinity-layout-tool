@@ -106,8 +106,9 @@ vi.mock('./_lib/credits/ledger.js', () => ({
     const ends = free ? (mocks.redis.get(free.key) ?? 0) + 1 : 0;
     if (free) mocks.redis.set(free.key, ends);
     const back = free ? ends <= free.limit : !used;
-    if (back && mocks.trial === id) mocks.trial = null;
-    return Promise.resolve();
+    const ended = back && mocks.trial === id;
+    if (ended) mocks.trial = null;
+    return Promise.resolve(ended);
   },
   giveBackAnswer: (...[, , id, times]: Parameters<typeof Ledger.giveBackAnswer>) => {
     const held = mocks.answers.get(id);
@@ -627,6 +628,27 @@ describe('the free question on Deep', () => {
     mocks.address = '203.0.113.2';
     expect((await free()).last?.event).toBe('done');
     expect(places()).toEqual([4]);
+  });
+
+  it('uses no place of the day when the server fails', async () => {
+    const counts = (): number[] =>
+      [...mocks.redis].filter(([key]) => key.startsWith('askAi:deepTrials:')).map(([, n]) => n);
+    mocks.runAgent.mockRejectedValueOnce(new Error('down'));
+    await free();
+    expect(counts()).toEqual([0, 0]);
+    mocks.runAgent.mockImplementationOnce(waits);
+    const first = await free();
+    expect(counts()).toEqual([1, 1]);
+    mocks.runAgent.mockRejectedValueOnce(new Error('down'));
+    await resume(first);
+    expect(counts()).toEqual([0, 0]);
+    // The same end again finds nothing to give back.
+    mocks.runAgent.mockRejectedValueOnce(new Error('down'));
+    await resume(first);
+    expect(counts()).toEqual([0, 0]);
+    mocks.runAgent.mockImplementationOnce(() => Promise.resolve(result('')));
+    await free();
+    expect(counts()).toEqual([1, 1]);
   });
 
   it('uses one place of the day for parallel questions of one account', async () => {

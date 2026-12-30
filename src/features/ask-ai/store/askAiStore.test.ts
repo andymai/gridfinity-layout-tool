@@ -153,6 +153,7 @@ describe('Ask AI availability', () => {
     ofB(status(9));
     await act(() => Promise.resolve());
     expect(useAskAiStore.getState().credits?.left).toBe(7);
+    useAskAiStore.setState({ credits: { onSale: true, left: 7, open: true, trial: 'now' } });
     const pending = refreshAskAiStatus();
     const ofLast = answer;
     // The read that follows the sign-out fails, so only the old answer arrives.
@@ -160,7 +161,7 @@ describe('Ask AI availability', () => {
     act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
     ofLast(status(7));
     await pending;
-    expect(useAskAiStore.getState().credits?.left).toBe(0);
+    expect(useAskAiStore.getState().credits).toEqual({ onSale: true, left: 0, open: true });
   });
 
   it('asks again when the account changes before the first answer', async () => {

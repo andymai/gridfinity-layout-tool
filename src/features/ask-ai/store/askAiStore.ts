@@ -264,7 +264,10 @@ function followAccount({ user, status }: Session, before: Session): void {
   // An answer that is still on its way tells of the last account.
   newestRead = reads + 1;
   const { credits, quick } = useAskAiStore.getState();
-  if (credits !== null) useAskAiStore.setState({ credits: { ...credits, left: 0 } });
+  if (credits !== null) {
+    const { onSale, open } = credits;
+    useAskAiStore.setState({ credits: { onSale, left: 0, open } });
+  }
   // Without levels, nothing on screen belongs to an account. The first answer can still tell of them.
   if ((quick !== null || onTheirWay > 0) && status !== 'unknown') void refreshAskAiStatus();
 }

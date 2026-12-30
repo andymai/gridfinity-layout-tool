@@ -103,19 +103,11 @@ export function paidEnd(
   return answered || seen.resumed ? 'used' : 'dropped';
 }
 
-const freeDrops = (by: string): FreeEnds => ({
-  key: askAiPaidDropsKey(by, new Date().toISOString().slice(0, 10)),
-  limit: FREE_DROPS_A_DAY,
-});
+const utcDay = (): string => new Date().toISOString().slice(0, 10);
 
-const trialOf = (redis: Redis, userId: string, turn: PaidTurn): Paid => ({
-  ...turn,
-  async settle(end) {
-    const used = end === 'used' || end === 'waits';
-    const free = end === 'dropped' ? freeDrops(turn.by) : undefined;
-    await endTrial(redis, userId, turn.id, used, free);
-    return 0;
-  },
+const freeDrops = (by: string): FreeEnds => ({
+  key: askAiPaidDropsKey(by, utcDay()),
+  limit: FREE_DROPS_A_DAY,
 });
 
 const paymentOf = (redis: Redis, userId: string, turn: PaidTurn): Paid => ({
@@ -137,7 +129,7 @@ interface TrialCount {
   readonly limit: number;
 }
 
-/** The address goes first, so that a full one uses no place of the day. Null: nothing can name it. */
+/** The daily counts that a free question enters. Null: nothing can name its address. */
 function trialCounts(req: VercelRequest): readonly TrialCount[] | null {
   const address = addressTag(getClientIP(req));
   if (address === null) return null;
@@ -145,6 +137,28 @@ function trialCounts(req: VercelRequest): readonly TrialCount[] | null {
     { key: (day) => askAiDeepTrialsKey(day, address), limit: DEEP_TRIALS_AN_ADDRESS },
     { key: (day) => askAiDeepTrialsKey(day), limit: DEEP_TRIALS_A_DAY },
   ];
+}
+
+const countTrial = (counts: readonly TrialCount[], uses: number, day: string): Promise<number[]> =>
+  Promise.all(counts.map(({ key }) => countToday(() => key(day), 'Free questions on Deep', uses)));
+
+function trialOf(
+  redis: Redis,
+  userId: string,
+  turn: PaidTurn,
+  counts: readonly TrialCount[]
+): Paid {
+  const day = utcDay();
+  return {
+    ...turn,
+    async settle(end) {
+      const used = end === 'used' || end === 'waits';
+      const free = end === 'dropped' ? freeDrops(turn.by) : undefined;
+      const back = await endTrial(redis, userId, turn.id, used, free);
+      if (back && end === 'failed') await countTrial(counts, -1, day);
+      return 0;
+    },
+  };
 }
 
 /** Whether this account, or a reader who signs in, can ask on Deep for free now. */
@@ -155,7 +169,7 @@ async function trialOpen(
   paced: boolean
 ): Promise<boolean> {
   if (counts === null || !onSale(userId)) return false;
-  const day = new Date().toISOString().slice(0, 10);
+  const day = utcDay();
   const [rests, used, unused] = await Promise.all([
     resting('app', paced),
     Promise.all(counts.map(({ key }) => redis.get(key(day)))),
@@ -169,15 +183,14 @@ async function takeTrial(
   redis: Redis,
   counts: readonly TrialCount[],
   userId: string,
-  id: string
-): Promise<boolean> {
-  if (!(await beginTrial(redis, userId, id))) return false;
-  for (const { key, limit } of counts) {
-    if ((await countToday(key, 'Free questions on Deep')) <= limit) continue;
-    await endTrial(redis, userId, id, false);
-    return false;
-  }
-  return true;
+  turn: PaidTurn
+): Promise<Paid | null> {
+  if (!(await beginTrial(redis, userId, turn.id))) return null;
+  const trial = trialOf(redis, userId, turn, counts);
+  const used = await countTrial(counts, 1, utcDay());
+  if (counts.every(({ limit }, index) => (used[index] ?? Infinity) <= limit)) return trial;
+  await trial.settle('failed');
+  return null;
 }
 
 export interface Payer {
@@ -214,9 +227,8 @@ export async function payerOf(
   return {
     async take() {
       const id = randomUUID();
-      if (trial !== null && (await takeTrial(redis, trial, userId, id))) {
-        return trialOf(redis, userId, { id, credits: 0, by });
-      }
+      const free = trial && (await takeTrial(redis, trial, userId, { id, credits: 0, by }));
+      if (free) return free;
       if (!agreed) return null;
       const held = await holdCredits(redis, userId, { id, credits });
       return held ? paymentOf(redis, userId, { id, credits, by }) : null;
@@ -236,7 +248,9 @@ export async function resumedPayment(req: VercelRequest, turn: PaidTurn): Promis
   if (session === null || redis === null || payerTag(session.userId) !== turn.by) {
     return { ...turn, settle: () => Promise.resolve(turn.credits) };
   }
-  return (turn.credits === 0 ? trialOf : paymentOf)(redis, session.userId, turn);
+  return turn.credits === 0
+    ? trialOf(redis, session.userId, turn, trialCounts(req) ?? [])
+    : paymentOf(redis, session.userId, turn);
 }
 
 /**

@@ -138,14 +138,16 @@ return 1
 
 const END_TRIAL_LUA = `
 local trial = redis.call('HGET', KEYS[1], 'trial')
-if not trial or string.match(trial, '^%S+') ~= ARGV[1] then return end
+if not trial or string.match(trial, '^%S+') ~= ARGV[1] then return 0 end
 local back = ARGV[2] == '0'
 if KEYS[2] then
   local ends = redis.call('INCR', KEYS[2])
   redis.call('EXPIRE', KEYS[2], ARGV[4])
   back = ends <= tonumber(ARGV[3])
 end
-if back then redis.call('HDEL', KEYS[1], 'trial') else redis.call('HSET', KEYS[1], 'trial', ARGV[1] .. ' used') end
+if back then return redis.call('HDEL', KEYS[1], 'trial') end
+redis.call('HSET', KEYS[1], 'trial', ARGV[1] .. ' used')
+return 0
 `;
 
 /**
@@ -273,17 +275,17 @@ export async function beginTrial(
   return (await redis.eval(BEGIN_TRIAL_LUA, 1, userCreditsKey(userId), ...args)) === 1;
 }
 
-/** Marks the free question as used, or gives it back when the question `id` took it. */
+/** Marks the free question as used, or gives it back when the question `id` took it. True: it went back. */
 export async function endTrial(
   redis: Redis,
   userId: string,
   id: string,
   used: boolean,
   free?: FreeEnds
-): Promise<void> {
+): Promise<boolean> {
   const keys = [userCreditsKey(userId), ...(free ? [free.key] : [])];
   const args = [id, used ? 1 : 0, ...(free ? [free.limit, FREE_ENDS_SECONDS] : [])];
-  await redis.eval(END_TRIAL_LUA, keys.length, ...keys, ...args);
+  return (await redis.eval(END_TRIAL_LUA, keys.length, ...keys, ...args)) === 1;
 }
 
 /**

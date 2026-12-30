@@ -76,6 +76,19 @@ describe('AskAiEffortPicker', () => {
     expect(screen.getByRole('button', { name: 'Get credits' })).toBeInTheDocument();
   });
 
+  it('keeps the free question on Deep while the credits rest for all', () => {
+    const now = credits(0, { trial: 'now', open: false });
+    const { unmount } = render(<Picker usedUp={{ ...NONE, deep: false }} credits={now} />);
+    fireEvent.click(button());
+    fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+    expect(onPick).toHaveBeenCalledWith('deep');
+    expect(screen.queryByRole('button', { name: 'Get credits' })).toBeNull();
+    unmount();
+    render(<Picker credits={credits(0, { trial: 'signIn', open: false })} />);
+    fireEvent.click(button());
+    expect(screen.queryByRole('radio', { name: 'Deep' })).toBeNull();
+  });
+
   it.each(['Escape', 'Tab'])('closes on %s and gives the focus back to its button', (key) => {
     render(<Picker />);
     fireEvent.click(button());
