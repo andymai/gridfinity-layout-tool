@@ -26,7 +26,7 @@ Four independent gate layers; each catches things the others miss:
 Key facts:
 
 - **Pre-commit runs neither tsc nor vitest** (`test:affected` is commented out in `.husky/pre-commit`). **knip runs nowhere in CI.** So "hooks passed" ≠ "CI will pass". Before pushing, always run `pnpm run quality` (typecheck + lint + knip) and `pnpm run test:run`.
-- All grep-based gates read `git diff --cached` only. An unstaged fix does not count — `git add` it first. Exception: the component-structure check looks for the sibling test on disk, not in the index. The hooks skip test files (`*.test.*`), which get relaxed lint rules. In a merge, `dangerous-patterns.sh` and `a11y-check.sh` skip files that equal `MERGE_HEAD`.
+- All grep-based gates read `git diff --cached` only. An unstaged fix does not count — `git add` it first. Exception: the component-structure check looks for the sibling test on disk, not in the index. The hooks skip test files (`*.test.*`), which get relaxed lint rules. In a merge of `origin/main`, `dangerous-patterns.sh` and `a11y-check.sh` skip main's unchanged files.
 - There is no pre-push hook. Main is protected; everything lands via PR.
 - PostToolUse hooks (`use-shallow-check`, `effect-cleanup-check`, `auto-format`, `geometry-sanity-check`) are informational — they never block, and `post-edit-test.sh` is on disk but not wired, so tests do not auto-run after edits.
 

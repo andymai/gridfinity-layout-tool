@@ -66,6 +66,7 @@ describe.each([
     stage(dir, 'theirs.tsx', mainText.theirs);
     stage(dir, 'both.tsx', `${SAFE(1)}${SPACER}${mainText.both}`);
     git(dir, 'commit', '-qm', 'main');
+    git(dir, 'update-ref', 'refs/remotes/origin/main', 'main');
     git(dir, 'checkout', '-q', 'feat');
     git(dir, 'merge', '--no-commit', '--no-ff', 'main');
     return dir;
@@ -74,6 +75,20 @@ describe.each([
   it('allows a merge when only files that are the same as on the other side match', () => {
     const dir = merging({ theirs: bad, both: 'export const m = 1;\n' });
     expect(output(dir)).toEqual({ status: 0, stderr: '' });
+  });
+
+  it('blocks a merge of a branch that is not on origin/main', () => {
+    const dir = merging({ theirs: bad, both: 'export const m = 1;\n' });
+    git(dir, 'update-ref', 'refs/remotes/origin/main', 'main~1');
+    const { status, stderr } = output(dir);
+    expect(status).toBe(2);
+    expect(stderr).toContain('src/theirs.tsx');
+  });
+
+  it('blocks a merge when there is no origin/main', () => {
+    const dir = merging({ theirs: bad, both: 'export const m = 1;\n' });
+    git(dir, 'update-ref', '-d', 'refs/remotes/origin/main');
+    expect(output(dir).status).toBe(2);
   });
 
   it('blocks a pattern that the merge commit adds to a file', () => {
