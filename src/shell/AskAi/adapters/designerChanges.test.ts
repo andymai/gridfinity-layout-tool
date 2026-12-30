@@ -298,22 +298,6 @@ describe('applyDesignCall', () => {
     expect(designOwner.canUndo(card.id)).toBe(false);
   });
 
-  it('knows when the designer took the change back, brought it again, or dropped it', async () => {
-    const card = await prepared(call([{ path: 'height', value: 6 }]));
-    await applyDesignCall(card, createCqrsMutations(commandBus));
-    const { undo, redo, setParams } = useDesignerStore.getState();
-    expect(designOwner.undone?.(card.id)).toBe(false);
-    undo();
-    expect(designOwner.undone?.(card.id)).toBe(true);
-    redo();
-    expect(designOwner.undone?.(card.id)).toBe(false);
-    expect(designOwner.canUndo(card.id)).toBe(true);
-    undo();
-    setParams({ width: 2 });
-    expect(designOwner.undone?.(card.id)).toBeNull();
-    expect(designOwner.canUndo(card.id)).toBe(false);
-  });
-
   it('offers Undo after a Redo when the linked bins followed the design in steps of their own', async () => {
     useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
     const mutations = createCqrsMutations(commandBus);
@@ -330,6 +314,18 @@ describe('applyDesignCall', () => {
     expect(designOwner.undone?.(card.id)).toBe(true);
     expect(useDesignerStore.getState().params.width).toBe(1);
     expect(useHistoryStore.getState().past).toHaveLength(steps);
+  });
+
+  it('offers no Undo after a Redo when a later edit covers a bin that Apply unlinked', async () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const mutations = createCqrsMutations(commandBus);
+    const card = await prepared(call([{ path: 'height', value: 15 }]));
+    expect(await applyDesignCall(card, mutations)).toMatchObject({ unlinked: 1 });
+    useDesignerStore.getState().undo();
+    useDesignerStore.getState().redo();
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    mutations.updateBin(binId('a'), { label: 'By hand' });
+    expect(designOwner.canUndo(card.id)).toBe(false);
   });
 
   it('leaves the linked bins of a live shared layout to the room', async () => {

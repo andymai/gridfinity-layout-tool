@@ -3,12 +3,16 @@ import { registerChangeOwner } from '@/features/ask-ai/adapter';
 import type { ChangeBuild, ChangeOwner } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
-import { stepUndone } from '@/features/ask-ai/utils/stepUndone';
+import { stepUndone } from '@/shared/utils/stepUndone';
 import { undos } from './designCallShared';
 import type { DesignUndo } from '@/shell/AskAi/adapters/designCallShared';
 
 const layoutOnTop = ({ layoutStep }: DesignUndo): boolean =>
   layoutStep !== null && useHistoryStore.getState().past.at(-1)?.step === layoutStep;
+
+const layoutFollows = ({ layoutStep, wentBack, unlinks }: DesignUndo): boolean =>
+  wentBack === true &&
+  (unlinks !== true || stepUndone(layoutStep ?? undefined, useHistoryStore.getState()) === true);
 
 const BUILD: Readonly<Record<string, ChangeBuild>> = {
   idle: 'building',
@@ -50,7 +54,7 @@ export const designOwner: ChangeOwner = {
       (record.designId === null || state.currentDesignId === record.designId) &&
       record.step !== undefined &&
       state.history.past.at(-1)?.step === record.step &&
-      (record.layoutStep === null || record.wentBack === true || layoutOnTop(record))
+      (record.layoutStep === null || layoutOnTop(record) || layoutFollows(record))
     );
   },
   undone(callId: string): boolean | null {

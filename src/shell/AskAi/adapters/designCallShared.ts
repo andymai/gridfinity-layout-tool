@@ -65,6 +65,7 @@ export interface DesignUndo {
   readonly step: number | undefined;
   /** The layout undo step of the linked-bin resize, when one ran. */
   readonly layoutStep: number | null;
+  readonly unlinks?: boolean;
   readonly wentBack?: boolean;
 }
 

@@ -534,6 +534,7 @@ async function writeOpen(
   undos.set(call.id, {
     designId: open.id,
     step: stepFrom(before),
+    unlinks: moved.unlinked > 0,
     layoutStep:
       moved.resized + moved.unlinked > 0
         ? (useHistoryStore.getState().past.at(-1)?.step ?? null)

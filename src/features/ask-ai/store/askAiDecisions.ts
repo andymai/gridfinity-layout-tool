@@ -1,12 +1,9 @@
 import { create } from 'zustand';
-import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
-import { changeOwnerOf } from '@/features/ask-ai/adapter';
 import type { DesignRef } from '../adapter';
 import type { PreviewBin } from '../utils/changePreview';
 import type { SettingRowGroup } from '../utils/settingRows';
-import { stepUndone } from '@/features/ask-ai/utils/stepUndone';
 
 /** The settings that a card listed, with the design or the layout whose controls they name. */
 export type DecisionRows =
@@ -88,10 +85,6 @@ export const useAskAiDecisions = create<DecisionsState>()((set, get) => ({
     for (const id of undoSteps.keys()) if (!(id in decisions)) undoSteps.delete(id);
     keepDecisions(decisions);
     set({ decisions });
-    const owner = decision.tool === undefined ? undefined : changeOwnerOf(decision.tool);
-    if (owner?.undone !== undefined) watch(owner);
-    if (undoSteps.has(callId)) watch(useHistoryStore);
-    followHistories();
   },
   setUndone: (callId, undone) => {
     const decision = get().decisions[callId] as Decision | undefined;
@@ -101,25 +94,6 @@ export const useAskAiDecisions = create<DecisionsState>()((set, get) => ({
     set({ decisions });
   },
 }));
-
-const watched = new Set<object>();
-
-function watch(source: { subscribe(listener: () => void): unknown }): void {
-  if (watched.has(source)) return;
-  watched.add(source);
-  source.subscribe(followHistories);
-}
-
-function followHistories(): void {
-  const { decisions, setUndone } = useAskAiDecisions.getState();
-  for (const [callId, { tool }] of Object.entries(decisions)) {
-    const undone =
-      tool === undefined
-        ? stepUndone(undoSteps.get(callId), useHistoryStore.getState())
-        : changeOwnerOf(tool)?.undone?.(callId);
-    if (typeof undone === 'boolean') setUndone(callId, undone);
-  }
-}
 
 /** The undo step of an applied set, while this page has it. */
 export function undoStepOf(callId: string): number | undefined {

@@ -6,6 +6,7 @@ import { undoStepOf, useAskAiDecisions } from '@/features/ask-ai/store/askAiDeci
 import type { Decision } from '../store/askAiDecisions';
 import type { AskAiMode } from '../utils/askAiMode';
 import { changeUndone } from '../utils/changeOutcomes';
+import '@/features/ask-ai/utils/followUndo';
 
 const noop = (): void => undefined;
 

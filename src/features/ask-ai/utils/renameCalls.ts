@@ -24,7 +24,7 @@ import type { ChangeErrorSource } from '@/features/ask-ai/utils/changeErrors';
 import { renameSummary } from './renameSummary';
 import type { RenameSummary } from './renameSummary';
 import type { DesignRenamer } from '../adapter';
-import { stepUndone } from '@/features/ask-ai/utils/stepUndone';
+import { stepUndone } from '@/shared/utils/stepUndone';
 
 export interface RenameCallData {
   readonly tool: 'rename';
