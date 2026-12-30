@@ -1,0 +1,24 @@
+src/core/sync/wipeLocal.ts
+  s_996fb9c4061e06::t_88dd7418da68fc 18,52-56,103-107,121,123-124,126-128,141,147
+src/core/storage/pendingWipe.ts
+  s_996fb9c4061e06::t_88dd7418da68fc 59-63
+src/core/sync/wipeLocal.test.ts
+  s_996fb9c4061e06::t_88dd7418da68fc 289-296,327,415-436
+  s_996fb9c4061e06::t_f12eef0cdc02f8 437
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dd0a5bf11648daf66ea41c3b799010ff2d9b953a",
+  "prompts": {},
+  "sessions": {
+    "s_996fb9c4061e06": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97911c02-8f51-4d2e-b6ca-f9067a172bb5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
