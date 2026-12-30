@@ -47,6 +47,18 @@ For a custom scoop, click the <Ui k="binDesigner.scoopRadiusAutoLabel" /> button
 
 Each value is 5 mm or more. When the height is more than two times the run, the panel warns you. A scoop that steep can print with rough overhangs.
 
+### Make a sloped floor
+
+For a floor that slopes from the back to the front, use a long, straight scoop:
+
+1. Under <Ui k="binDesigner.scoopSide" />, pick the wall where the floor is highest.
+2. Under <Ui k="binDesigner.scoopStyle" />, pick <Ui k="binDesigner.scoopStyleStraight" />.
+3. Click the <Ui k="binDesigner.scoopRadiusAutoLabel" /> button beside <Ui k="binDesigner.scoopRadius" />.
+4. Set <Ui k="binDesigner.scoopRun" /> to the inside depth of the compartment. The largest value is 140 mm.
+5. Set <Ui k="binDesigner.scoopHeight" /> to the height of the slope at the wall.
+
+In a compartment deeper than 140 mm, the rest of the floor stays flat.
+
 ### When the scoop is not available
 
 The finger scoop needs a solid floor in a rectangular bin with compartment walls. If you can't turn it on, the panel tells you why:
