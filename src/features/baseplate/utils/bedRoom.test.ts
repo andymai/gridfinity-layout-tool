@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { DEFAULT_BASEPLATE_PARAMS, MARGIN_MIN_DETACH_MM } from '@/core/baseplateDefaults';
 import { gridUnits, mm } from '@/core/types';
 import type { StoredBaseplateParams } from '@/core/types';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
@@ -87,6 +87,24 @@ describe('tightPieces', () => {
     expect(joined('puzzle')).toEqual(tongued);
     expect(joined('dovetailKey')).toEqual([]);
     expect(joined('snapClip')).toEqual([]);
+  });
+
+  it.each([
+    [252.4, ['A1']],
+    [259.9, ['A1']],
+    [260, []],
+  ])('never notes a tongue on a detached margin, on a %d mm bed', (bedMm, overBed) => {
+    const params = plate(6, 4, {
+      paddingLeft: mm(MARGIN_MIN_DETACH_MM),
+      detachMargins: true,
+      detachMarginConnector: true,
+      connectorNubs: true,
+      splitOverride: { cols: [gridUnits(6)], rows: [gridUnits(4)] },
+    });
+    const tiling = computeBaseplateTiling(params, bedMm);
+    expect(tiling.pieces[0].edges.left).toBe('marginSeam');
+    expect(tiling.bedOverages.map((o) => o.label)).toEqual(overBed);
+    expect(tightPieces(tiling, params, bedMm, bedMm)).toEqual([]);
   });
 
   it('does not warn about the normal split of a plate', () => {
