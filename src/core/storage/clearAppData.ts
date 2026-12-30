@@ -51,7 +51,7 @@ import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from 
 import { clearEventLog } from './backends/eventDb';
 import { isClearPending, leaveDatabasesToClear, settleClear } from './pendingWipe';
 import { createLogger } from '@/core/logger';
-import { flatMap, ok, storageUnavailable, tryCatchAsync, unwrap } from '@/core/result';
+import { flatMap, isErr, ok, storageUnavailable, tryCatchAsync } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 
@@ -182,7 +182,11 @@ export function finishClear(): Promise<boolean> {
 
 /** Together, so that one which fails keeps none of the others. */
 async function clearDatabases(): Promise<void> {
-  await allRemoved([clearIndexedDB(), deleteGeometryCaches(), deleteChatHistory().then(unwrap)]);
+  await allRemoved([
+    clearIndexedDB(),
+    deleteGeometryCaches(),
+    deleteChatHistory().then(throwIfFailed),
+  ]);
   settleClear();
 }
 
@@ -192,6 +196,11 @@ export async function deleteChatHistory(): Promise<Result<void, StorageError>> {
   const emptied = await tryCatchAsync(() => emptyStores(ASK_AI_HISTORY_DB_NAME), failed);
   const deleted = await tryCatchAsync(() => deleteDatabase(ASK_AI_HISTORY_DB_NAME), failed);
   return flatMap(deleted, (isGone) => (isGone ? ok(undefined) : emptied));
+}
+
+/** For a clear, which a thrown error ends. The start page shows the browser's own reason. */
+export function throwIfFailed(result: Result<void, StorageError>): void {
+  if (isErr(result)) throw result.error.cause;
 }
 
 async function emptyStores(name: string): Promise<void> {

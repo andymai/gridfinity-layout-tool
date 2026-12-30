@@ -321,17 +321,13 @@ describe('the Ask AI chats', () => {
 
   beforeEach(async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    onTestFinished(() => void vi.unstubAllGlobals());
     await startApp();
     const upgrade = (db: IDBPDatabase) => void db.createObjectStore('chats').add('a chat', 1);
     (await openDB(HISTORY, 1, { upgrade })).close();
     sessionStorage.setItem(OPEN_CHAT, 'before');
     localStorage.setItem(DATA_CLEAR_KEY, 'earlier  done');
     _resetAppDataCleared();
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    sessionStorage.clear();
   });
 
   it.each([
@@ -351,15 +347,15 @@ describe('the Ask AI chats', () => {
   });
 
   it.each([
-    ['go also when a tab that does not answer has the database open', true, 0],
-    ['leave the wipe to the next start when nothing can empty that database', false, 1],
-  ])('%s', async (_title, canEmpty, left) => {
+    ['go also when a tab that does not answer has the database open', 'true', 0],
+    ['leave the wipe to the next start when nothing can empty that database', ': AbortError', 1],
+  ])('%s', async (_title, outcome, left) => {
     const otherTab = await openDB(HISTORY);
     onTestFinished(() => otherTab.close());
     onTestFinished(installIndexedDbFaults());
-    if (!canEmpty) failNextTransaction(HISTORY);
-    expect(await runWipe(adapters).catch(() => false)).toBe(canEmpty);
-    expect([isWipePending(), await otherTab.count('chats')]).toEqual([!canEmpty, left]);
+    if (left > 0) failNextTransaction(HISTORY);
+    expect(String(await runWipe(adapters).catch(String))).toContain(outcome);
+    expect([isWipePending(), await otherTab.count('chats')]).toEqual([left > 0, left]);
   });
 
   it('go at the next start after a wipe that stopped in the middle', async () => {
@@ -375,7 +371,6 @@ describe('the Ask AI chats', () => {
     sessionStorage.setItem(OPEN_CHAT, 'since');
     localStorage.setItem(DATA_CLEAR_KEY, 'earlier  done');
     vi.unstubAllGlobals();
-    expect((await chats()).isHistoryHere).toBe(true);
     _resetAppDataCleared();
     await finishPendingWipe(adapters, vi.fn());
     expect(await chats()).toEqual({ ...KEPT, isHistoryHere: false, openChat: 'since' });

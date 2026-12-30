@@ -142,6 +142,7 @@ export {
   deleteChatHistory,
   finishClear,
   runDataClear,
+  throwIfFailed,
 } from './clearAppData';
 
 export { cleanupLocalStorageBackups } from './localStorageCleanup';

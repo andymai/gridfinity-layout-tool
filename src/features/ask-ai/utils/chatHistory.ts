@@ -61,7 +61,7 @@ const historyDb = createDbAccessor({
     db.createObjectStore(BODIES);
   },
   onUnavailable: () => null,
-  // "Clear all data" and a wipe delete this database by name and reload the page.
+  // "Clear all data" deletes this database by name and reloads the page.
   closeOnVersionChange: true,
 });
 
