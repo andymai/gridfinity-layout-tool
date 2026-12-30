@@ -368,6 +368,17 @@ describe('pocketFindings', () => {
     expect(fix({ id: 'a', kind: 'island' }, params)).toMatchObject({ kind: 'preview' });
   });
 
+  it('names the form with a kind when a plain id has two fixes', () => {
+    const params = design([both()]);
+    const plain = fix('a', params);
+    expect(plain).toMatchObject({
+      kind: 'refused',
+      data: { path: 'applyFix.1', reason: expect.stringContaining('floor and island') },
+    });
+    expect(plain).toMatchObject({ data: { reason: expect.stringContaining('{id, kind}') } });
+    expect(plain).toEqual(fix({ id: 'a' }, params));
+  });
+
   it('refuses a fix that would leave its own finding, as on a fill too thin for it', () => {
     const params = design([pocket('a', 10, 10, { cutDepth: 1 })]);
     // A fill of 1.5 mm: the fix cuts no shallower than 0.5 mm, so 1 mm of floor stays.
