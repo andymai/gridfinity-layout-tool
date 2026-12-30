@@ -11,9 +11,13 @@ const TIMEOUT_MS = 60_000;
 function buildInWorker(request: PlateProjectRequest): Promise<ProjectFileResult | null> {
   if (typeof Worker === 'undefined') return Promise.resolve(null);
   return new Promise((resolve) => {
-    const worker = new Worker(new URL('./plateProject.worker.ts', import.meta.url), {
-      type: 'module',
-    });
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL('./plateProject.worker.ts', import.meta.url), { type: 'module' });
+    } catch {
+      resolve(null);
+      return;
+    }
     const settle = (project: ProjectFileResult | null): void => {
       clearTimeout(timer);
       worker.terminate();

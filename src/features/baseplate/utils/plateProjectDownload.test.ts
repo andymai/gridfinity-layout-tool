@@ -86,6 +86,13 @@ describe('plateProjectDownload', () => {
     expect(FakeWorker.last.terminate).toHaveBeenCalled();
   });
 
+  it('packs on the page when the browser refuses to make a worker', async () => {
+    vi.stubGlobal('Worker', function blocked() {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    expect(await names((await plateProjectDownload(exported(), BED)).blob)).toHaveLength(3);
+  });
+
   it.each([
     ['does not start', () => FakeWorker.last.onerror?.({ preventDefault: () => {} })],
     ['fails', () => FakeWorker.last.onmessage?.({ data: null })],
