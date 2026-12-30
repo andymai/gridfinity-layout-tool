@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS, DISABLED_WALL_CUTOUT as OFF } from '@/shared/constants/bin';
+import { DEFAULT_LID_HINGE_CONFIG } from '@/shared/types/bin';
 import type { BinParams, WallCutout } from '@/shared/types/bin';
 import { openCutoutCorners } from './wallCutoutCorners';
 
@@ -8,16 +9,10 @@ const OPEN: WallCutout = { ...OFF, enabled: true, width: 100, depth: 100 };
 const at = (offset: number): WallCutout => ({ ...OPEN, width: 95, offset });
 
 function corners(walls: Partial<BinParams['walls']>, over: Partial<BinParams> = {}): string[] {
+  const closed = { ...DEFAULT_BIN_PARAMS.walls, enabled: true, left: OFF, right: OFF };
   const params: BinParams = {
     ...DEFAULT_BIN_PARAMS,
-    walls: {
-      ...DEFAULT_BIN_PARAMS.walls,
-      enabled: true,
-      shape: 'u-shape',
-      left: OFF,
-      right: OFF,
-      ...walls,
-    },
+    walls: { ...closed, shape: 'u-shape', ...walls },
     ...over,
   };
   return openCutoutCorners(params, CAVITY).map((c) => `${c.frontBack} ${c.leftRight}`);
@@ -50,13 +45,15 @@ describe('openCutoutCorners', () => {
     expect(corners({ front: OPEN, left: OPEN }, { cellMask })).toEqual([]);
   });
 
-  it('keeps the post that a magnetic lid hangs its magnet pad on', () => {
-    const withLid = (attachment: BinParams['lid']['attachment']): string[] =>
-      corners(
-        { front: OPEN, left: OPEN },
-        { lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, attachment } }
-      );
-    expect(withLid('magnetic')).toEqual([]);
-    expect(withLid('clickRails')).toEqual(['front left']);
+  it('keeps only the posts that a lid hangs its magnet pads on', () => {
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+    const hinge = { ...DEFAULT_LID_HINGE_CONFIG, side: 'back', catchMode: 'magnets' } as const;
+    const short: WallCutout = { ...OPEN, width: 30, offset: -50 };
+    const walls = { front: short, back: short, left: OPEN };
+    const withLid = (over: Partial<BinParams['lid']>): string[] =>
+      corners(walls, { width: 3, depth: 3, height: 9, lid: { ...lid, ...over } });
+    expect(withLid({ attachment: 'magnetic' })).toEqual([]);
+    expect(withLid({ attachment: 'clickRails' })).toEqual(['front left', 'back left']);
+    expect(withLid({ attachment: 'hinge', hinge })).toEqual(['back left']);
   });
 });

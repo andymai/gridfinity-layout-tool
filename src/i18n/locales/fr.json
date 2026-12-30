@@ -2808,7 +2808,7 @@
   "binDesigner.wallCutouts.independent": "Indépendant",
   "binDesigner.wallCutouts.openSide": "Côté ouvert",
   "binDesigner.wallCutouts.openSideNeedsWall": "Choisissez d'abord une paroi",
-  "binDesigner.wallCutouts.openCornerHint": "Deux côtés ouverts se rejoignent dans un coin. Un bin posé dessus n'y a aucun appui.",
+  "binDesigner.wallCutouts.openCornerHint": "Deux côtés ouverts se rejoignent dans un coin. Un bac posé dessus n'y a aucun appui.",
   "binDesigner.wallCutouts.interior": "Parois intérieures",
   "binDesigner.wallCutouts.interiorPathHint": "Chaque ouverture traverse en ligne droite les séparations sur son passage.",
   "binDesigner.wallCutouts.left": "Gauche",

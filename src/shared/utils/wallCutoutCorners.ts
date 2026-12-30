@@ -45,17 +45,17 @@ export function openCutoutCorners(
     ({ frontBack, leftRight }) =>
       reaches(frontBack, leftRight) && reaches(leftRight, sideWallEnd(frontBack))
   );
-  return open.length > 0 && cornersHoldLidMagnets(params) ? [] : open;
+  return open.filter((corner) => !holdsLidMagnet(params, corner));
 }
 
 export function sideWallEnd(frontBack: OpenCutoutCorner['frontBack']): keyof CornerSlack {
   return frontBack === 'front' ? 'left' : 'right';
 }
 
-function cornersHoldLidMagnets(params: BinParams): boolean {
-  return (
-    (params.lid.attachment === 'magnetic' ||
-      planHingeLid(params).geometry?.catchMode === 'magnets') &&
-    shouldGenerateLid(params)
-  );
+function holdsLidMagnet(params: BinParams, corner: OpenCutoutCorner): boolean {
+  if (!shouldGenerateLid(params)) return false;
+  if (params.lid.attachment === 'magnetic') return true;
+  const hinge = planHingeLid(params).geometry;
+  if (hinge?.catchMode !== 'magnets') return false;
+  return hinge.catchSide === corner.frontBack || hinge.catchSide === corner.leftRight;
 }

@@ -112,7 +112,7 @@ The button beside each value changes it between a percentage of the wall and mil
 
 For a bin that is open on one side, click <Ui k="binDesigner.wallCutouts.openSide" /> on that wall. It picks <Ui k="binDesigner.wallCutouts.shape.uShape" /> and sets <Ui k="binDesigner.wallCutouts.span" /> and <Ui k="binDesigner.wallCutouts.height" /> to 100 percent, which is the largest opening that a wall takes. The button is off until you pick an outer wall. With one open side, or two that lie opposite each other, the corner posts stay, so the bin still stacks.
 
-When two neighboring sides are open, the corner between them is open too. A bin on top then has no support at that corner. If a lid holds with magnets in the corners of the bin, the corner posts stay, because they carry the magnets.
+When two neighboring sides are open, the corner between them is open too. A bin on top then has no support at that corner. A corner post stays when it carries a magnet for the lid. On a bin with a custom shape, all corner posts stay.
 
 ## Add handles
 
