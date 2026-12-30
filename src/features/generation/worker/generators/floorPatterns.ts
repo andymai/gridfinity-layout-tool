@@ -276,6 +276,21 @@ export function standingFeatureKeepOuts(
   dim: BinDimensions,
   span: { readonly z0: number; readonly z1: number }
 ): WorldKeepOut[] {
+  const dividers = isPartialMask(params.cellMask)
+    ? []
+    : dividerBounds(params, dim, span).map(({ x0, x1, y0, y1 }): WorldKeepOut => ({
+        xMin: x0 + dim.innerOffsetX,
+        xMax: x1 + dim.innerOffsetX,
+        yMin: y0 + dim.innerOffsetY,
+        yMax: y1 + dim.innerOffsetY,
+        zMin: 0,
+        zMax: 0,
+      }));
+  return [...rampKeepOuts(params, dim), ...dividers];
+}
+
+/** The scoop ramps and the interior fillet, in bin-centred mm. */
+export function rampKeepOuts(params: BinParams, dim: BinDimensions): WorldKeepOut[] {
   const { innerOffsetX, innerOffsetY } = dim;
   const out: WorldKeepOut[] = [];
 
@@ -289,16 +304,10 @@ export function standingFeatureKeepOuts(
   // Polygon footprints have dividers and scoops filtered out of the feature
   // pipeline entirely (see `featuresStage`), so nothing else stands on their
   // floor.
-  if (isPartialMask(params.cellMask)) return out;
+  if (!isPartialMask(params.cellMask)) out.push(...scoopKeepOuts(params, dim));
 
-  for (const { x0, x1, y0, y1 } of dividerBounds(params, dim, span)) {
-    out.push({ xMin: x0, xMax: x1, yMin: y0, yMax: y1, zMin: 0, zMax: 0 });
-  }
-
-  out.push(...scoopKeepOuts(params, dim));
-
-  // Divider segments and scoop footprints are both resolved in the interior
-  // frame; an asymmetric overhang shifts that frame relative to the bin origin.
+  // Both are resolved in the interior frame; an asymmetric overhang shifts that
+  // frame relative to the bin origin.
   if (innerOffsetX === 0 && innerOffsetY === 0) return out;
   return out.map((k) => ({
     ...k,

@@ -3,6 +3,7 @@
  */
 
 import { exportSTEP, getSolids, mesh } from 'brepjs';
+import type { Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import type { ExportFormat, FaceGroupData } from '../../bridge/types';
 
@@ -14,6 +15,15 @@ import { EXPORT_ANGULAR_TOLERANCE_RAD, EXPORT_TOLERANCE } from './utils/toleranc
 import { unwrapExportBlob } from './utils/exportUnwrap';
 import { exportSolidMeshToStl, exportSolidToStl } from './utils/stlMeshFallback';
 import { hasMeshImprints, prepareMeshImprints } from './meshImprint';
+import {
+  hasFloorTexture,
+  prepareFloorTexture,
+  texturedExportMesh,
+  texturedStepSolid,
+} from './floorTexture';
+import { deriveDimensions } from './pipeline/context';
+import { toIndexedMeshData } from './utils/mesh';
+import { taggedArrays, type TaggedArrays } from './manifoldArrays';
 import { buildSTLBufferFromIndexed } from '../../export/stlExporter';
 import { dropCollapsedTriangles } from '../../export/collapsedTriangles';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
@@ -24,6 +34,39 @@ export interface ExportResult {
   readonly data: ArrayBuffer;
   readonly fileName: string;
   readonly faceGroups?: readonly FaceGroupData[];
+}
+
+function exportMesh(solid: Shape3D): TaggedArrays {
+  return taggedArrays(
+    toIndexedMeshData(
+      mesh(solid, { tolerance: EXPORT_TOLERANCE, angularTolerance: EXPORT_ANGULAR_TOLERANCE_RAD })
+    )
+  );
+}
+
+/**
+ * The exact solid that a STEP file gets. The cached solid never has the texture,
+ * so `owned` says whether this one is a copy that the caller deletes.
+ */
+export function solidForStep(
+  params: BinParams,
+  solid: Shape3D
+): { readonly solid: Shape3D; readonly owned: boolean } {
+  if (!hasFloorTexture(params)) return { solid, owned: false };
+  const textured = texturedStepSolid(solid, { params, dim: deriveDimensions(params, true) });
+  return { solid: textured, owned: textured !== solid };
+}
+
+/** The writers keep collapsed triangles so the drop below can shift `faceGroups` with them. */
+const KEEP_FOR_REMAP = { keepCollapsedTriangles: true } as const;
+
+function stlFromMesh(
+  { positions, normals, indices, faceGroups }: TaggedArrays,
+  name: string
+): ExportResult {
+  const stl = buildSTLBufferFromIndexed(positions, normals, indices, name, KEEP_FOR_REMAP);
+  const cleaned = dropCollapsedTriangles(stl, faceGroups);
+  return { data: cleaned.data, fileName: `${name}.stl`, faceGroups: cleaned.faceGroups };
 }
 
 /**
@@ -38,9 +81,6 @@ export interface ExportResult {
  * `exportSTL` with the same constants here so all three calls hit the same
  * cached tessellation.
  */
-/** The writers keep collapsed triangles so the drop below can shift `faceGroups` with them. */
-const KEEP_FOR_REMAP = { keepCollapsedTriangles: true } as const;
-
 async function runExportAttempt(
   params: BinParams,
   format: ExportFormat,
@@ -48,11 +88,14 @@ async function runExportAttempt(
   onProgress?: (progress: number) => void
 ): Promise<ExportResult> {
   onProgress?.(0.02);
+  // Before the build: an await while the cached solid is in use lets another build delete it.
+  await prepareFloorTexture(params, true);
 
   // Mesh imprint designs export the imprinted MESH, never the BREP solid —
   // the pocket subtraction happens post-tessellation (meshImprintStage), so
   // `exportSolidToStl(solid, …)` would silently ship a bin without pockets.
-  if (hasMeshImprints(params)) {
+  // A bin with a floor texture has an open floor, so it cannot have pockets.
+  if (hasMeshImprints(params) && !hasFloorTexture(params)) {
     if (format === 'step') {
       throw new Error(
         'STEP export is not available for designs with mesh imprint cutouts — use STL or 3MF'
@@ -61,16 +104,9 @@ async function runExportAttempt(
     await prepareMeshImprints(params);
     const meshData = generateBin(params, (_stage, p) => onProgress?.(0.02 + p * 0.9), true);
     onProgress?.(0.95);
-    const data = buildSTLBufferFromIndexed(
-      meshData.vertices,
-      meshData.normals,
-      meshData.indices,
-      name,
-      KEEP_FOR_REMAP
-    );
+    const result = stlFromMesh(taggedArrays(meshData), name);
     onProgress?.(1);
-    const cleaned = dropCollapsedTriangles(data, meshData.faceGroups);
-    return { data: cleaned.data, fileName: `${name}.stl`, faceGroups: cleaned.faceGroups };
+    return result;
   }
 
   let faceGroups: readonly FaceGroupData[] | undefined;
@@ -89,10 +125,22 @@ async function runExportAttempt(
   if (format === 'step') {
     // STEP carries exact BREP geometry; faceGroups don't ride along, so
     // skip the re-mesh that the STL/3MF path needs.
-    const blob = unwrapExportBlob(exportSTEP(solid), 'STEP');
-    const data = await blob.arrayBuffer();
+    const step = solidForStep(params, solid);
+    try {
+      const blob = unwrapExportBlob(exportSTEP(step.solid), 'STEP');
+      const data = await blob.arrayBuffer();
+      onProgress?.(1);
+      return { data, fileName: `${name}.step` };
+    } finally {
+      if (step.owned) step.solid.delete();
+    }
+  }
+
+  if (hasFloorTexture(params)) {
+    const source = { params, dim: deriveDimensions(params, true) };
+    const result = stlFromMesh(texturedExportMesh(solid, source, exportMesh), name);
     onProgress?.(1);
-    return { data, fileName: `${name}.step` };
+    return result;
   }
 
   // Cached export-quality solid — re-derive faceGroups from the brepjs mesh

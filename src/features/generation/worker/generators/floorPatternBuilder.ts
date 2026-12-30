@@ -43,15 +43,19 @@ export interface FloorPatternResult {
   readonly key: string;
 }
 
+type FloorPatternContext = Pick<PipelineContext, 'params' | 'dimensions' | 'originToTag'> &
+  Partial<Pick<PipelineContext, 'signal' | 'perfCollector'>>;
+
 /**
  * Build the floor-pattern cut targets for a bin.
  *
  * `cuts` is empty (and `key` blank) whenever the feature is off, unavailable
  * for this bin, or no window is large enough for a single element. Each returned
  * tool is owned by the caller and must be cut from BOTH the body and the
- * deferred socket.
+ * deferred socket. `aboveMm` makes the tools that much taller, for a part that
+ * stands on the floor.
  */
-export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
+export function buildFloorPattern(ctx: FloorPatternContext, aboveMm = 0): FloorPatternResult {
   const { params, dimensions: dim, signal, originToTag, perfCollector } = ctx;
   const NONE: FloorPatternResult = { cuts: [], key: '' };
 
@@ -84,8 +88,9 @@ export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
   });
   if (!factory) return NONE;
 
-  const cutDepth = plan.cutZ1 - plan.cutZ0;
-  const centerZ = (plan.cutZ0 + plan.cutZ1) / 2;
+  const cutZ1 = plan.cutZ1 + aboveMm;
+  const cutDepth = cutZ1 - plan.cutZ0;
+  const centerZ = (plan.cutZ0 + cutZ1) / 2;
 
   const start = perfCollector ? performance.now() : 0;
   const cuts: DeferredCut[] = [];

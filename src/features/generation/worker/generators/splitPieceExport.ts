@@ -18,9 +18,18 @@ import { creaseEdges } from './utils';
 import { PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { hasMeshImprints, imprintPieceArrays } from './meshImprint';
+import {
+  hasFloorTexture,
+  prepareFloorTexture,
+  textureBinPreview,
+  texturedExportMesh,
+  texturedStepSolid,
+  type TextureSource,
+} from './floorTexture';
 import { unwrapExportBlob } from './utils/exportUnwrap';
 import { dropPlugSeams } from './pipeline/floorPlugs';
 import { deriveDimensions } from './pipeline/context';
+import { taggedArrays, type TaggedArrays } from './manifoldArrays';
 
 /** Result of a split export: array of piece buffers with grid labels */
 export interface SplitExportResult {
@@ -73,6 +82,34 @@ export interface SplitPieceInfo {
 }
 
 /**
+ * Gap between the texture and the floor joint at a seam (mm), on top of the
+ * joint itself, which moves the seam by the thickness of the floor.
+ */
+const SEAM_TEXTURE_GAP = 0.3;
+
+function pieceTexture(
+  piece: SplitPieceInfo,
+  params: BinParams,
+  outerW: number,
+  outerD: number
+): TextureSource {
+  const dim = deriveDimensions(params, true);
+  const inset = dim.floorThickness + SEAM_TEXTURE_GAP;
+  const x0 = piece.xMinFromOrigin - outerW / 2;
+  const y0 = piece.yMinFromOrigin - outerD / 2;
+  return {
+    params,
+    dim,
+    within: {
+      x0: x0 + inset,
+      x1: x0 + piece.widthMm - inset,
+      y0: y0 + inset,
+      y1: y0 + piece.depthMm - inset,
+    },
+  };
+}
+
+/**
  * Tessellate a split piece and serialize it to a binary STL ArrayBuffer.
  *
  * Path: `brepjs.mesh()` → `buildSTLBufferFromIndexed()`.
@@ -97,9 +134,17 @@ function tessellateAndExportPiece(
   angularTolerance: number
 ): PieceExport {
   const { solid: pieceSolid } = piece;
+  const meshOf = (solid: Shape3D): TaggedArrays =>
+    taggedArrays(toIndexedMeshData(mesh(solid, { tolerance, angularTolerance, cache: false })));
   try {
-    const m = toIndexedMeshData(mesh(pieceSolid, { tolerance, angularTolerance, cache: false }));
-    let { vertices, normals, indices, faceGroups } = m;
+    let {
+      positions: vertices,
+      normals,
+      indices,
+      faceGroups,
+    } = hasFloorTexture(params)
+      ? texturedExportMesh(pieceSolid, pieceTexture(piece, params, outerW, outerD), meshOf)
+      : meshOf(pieceSolid);
     // Mesh imprint pockets subtract post-tessellation (they never exist on
     // the BREP solid). Export pieces stay in the bin frame, so tools place
     // directly; a pocket straddling a seam cuts every piece it touches.
@@ -147,12 +192,22 @@ function tessellateAndExportPiece(
  * The piece keeps the bin's own coordinate frame, matching the STL path, so an
  * importer that opens every piece at once sees them already aligned.
  */
-async function exportPieceAsStep(piece: SplitPieceInfo): Promise<PieceExport> {
+async function exportPieceAsStep(
+  piece: SplitPieceInfo,
+  params: BinParams,
+  outerW: number,
+  outerD: number
+): Promise<PieceExport> {
   const { solid: pieceSolid } = piece;
+  let exported = pieceSolid;
   try {
-    const blob = unwrapExportBlob(exportSTEP(pieceSolid), 'STEP');
+    if (hasFloorTexture(params)) {
+      exported = texturedStepSolid(pieceSolid, pieceTexture(piece, params, outerW, outerD));
+    }
+    const blob = unwrapExportBlob(exportSTEP(exported), 'STEP');
     return { data: await blob.arrayBuffer() };
   } finally {
+    if (exported !== pieceSolid) exported.delete();
     pieceSolid.delete();
   }
 }
@@ -167,7 +222,7 @@ export interface PieceExport {
  * Write one split piece in the requested format. Both branches dispose the
  * piece solid — callers only clean up pieces they never handed over.
  */
-export function exportPiece(
+export async function exportPiece(
   piece: SplitPieceInfo,
   params: BinParams,
   outerW: number,
@@ -176,10 +231,9 @@ export function exportPiece(
   angularTolerance: number,
   format: ExportFormat
 ): Promise<PieceExport> {
-  if (format === 'step') return exportPieceAsStep(piece);
-  return Promise.resolve(
-    tessellateAndExportPiece(piece, params, outerW, outerD, tolerance, angularTolerance)
-  );
+  if (format === 'step') return exportPieceAsStep(piece, params, outerW, outerD);
+  await prepareFloorTexture(params, true);
+  return tessellateAndExportPiece(piece, params, outerW, outerD, tolerance, angularTolerance);
 }
 
 /**
@@ -274,6 +328,12 @@ export function tessellatePiece(
       edgeVertices: creaseEdges({ vertices: imprinted.positions, triangles: imprinted.indices }),
       faceGroups: imprinted.faceGroups ? [...imprinted.faceGroups] : undefined,
     };
+  }
+  if (hasFloorTexture(params)) {
+    meshData = textureBinPreview(meshData, {
+      ...pieceTexture(piece, params, outerW, outerD),
+      origin: { x: pieceCenterX, y: pieceCenterY },
+    });
   }
 
   return {
