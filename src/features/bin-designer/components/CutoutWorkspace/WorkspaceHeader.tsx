@@ -13,7 +13,7 @@ import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/st
 import { CursorReadout, type CursorReadoutProps } from './CursorReadout';
 import { GroupBreadcrumb } from './GroupBreadcrumb';
 import { groupDisplayNames } from '../panel/CutoutsSection/toolSets/toolSetName';
-import { Button, Checkbox, IconButton, Input } from '@/design-system';
+import { Button, Checkbox, cn, IconButton, Input } from '@/design-system';
 import {
   AlignCenterHorizontalIcon,
   AlignCenterVerticalIcon,
@@ -192,8 +192,8 @@ function AutoArrangePopover({
     </div>
   );
 }
-function Separator() {
-  return <div className="mx-1 h-4 w-px bg-stroke-subtle" />;
+function Separator({ className }: { readonly className?: string }) {
+  return <div className={cn('mx-1 h-4 w-px bg-stroke-subtle', className)} />;
 }
 interface WorkspaceHeaderProps {
   readonly zoomPercent: number;
@@ -345,7 +345,7 @@ export function WorkspaceHeader({
       type="button"
       size="sm"
       touchTarget={false}
-      className="text-content-tertiary"
+      className="size-5.5 text-content-tertiary"
       onClick={onClick}
       title={title}
       aria-label={title}
@@ -407,6 +407,9 @@ export function WorkspaceHeader({
     if (selection.size < 2) return null;
     // Spacing moves the shapes between the outer two, so it needs a third.
     const tooFewToSpace = selection.size < 3;
+    // Half of a 1920 px window is a 960 px editor. The narrow buttons and
+    // dividers keep the toolbar on one row there, with Group and with Ungroup.
+    const divider = <Separator className="mx-0.5" />;
     return (
       <div
         role="toolbar"
@@ -443,7 +446,7 @@ export function WorkspaceHeader({
           t('binDesigner.cutouts.alignBottom'),
           <AlignEndHorizontalIcon size="xs" />
         )}
-        <Separator />
+        {divider}
         {iconBtn(
           handleDistributeH,
           t('binDesigner.cutouts.distributeH'),
@@ -468,7 +471,7 @@ export function WorkspaceHeader({
           <AlignVerticalDistributeCenterIcon size="xs" />,
           tooFewToSpace
         )}
-        <Separator />
+        {divider}
         <TransformControls
           selectedIds={selectedIds}
           cutouts={cutouts}
@@ -477,7 +480,7 @@ export function WorkspaceHeader({
           onUpdateBatch={onUpdateBatch}
           disabled={disabled}
         />
-        <Separator />
+        {divider}
         <PathfinderControls
           selectedIds={selectedIds}
           cutouts={cutouts}
@@ -486,11 +489,11 @@ export function WorkspaceHeader({
           disabled={disabled}
           compact
         />
-        <Separator />
+        {divider}
         <ArrangeControls selectedIds={selectedIds} onReorder={onReorder} disabled={disabled} />
-        <div className="flex-1" />
-        {/* Three icons, not a text button plus two: the row is already at its
-            width budget. These and the text actions are one unit each, so a
+        <div className="mx-0.5 h-4 flex-1 border-l border-stroke-subtle" />
+        {/* Three icons, not a text button plus two: the row has no width for
+            the text. These and the text actions are one unit each, so a
             narrow editor wraps neither of them in the middle. */}
         <div className="flex items-center gap-0.5">
           {iconBtn(

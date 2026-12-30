@@ -169,7 +169,7 @@ export function PathfinderControls({
             key={op}
             type="button"
             variant="ghost"
-            className={getSegmentClass(isActive, { size: 'sm' })}
+            className={getSegmentClass(isActive, { size: compact ? 'icon' : 'sm' })}
             onClick={() => handleClick(op)}
             disabled={allDisabled}
             title={label}
