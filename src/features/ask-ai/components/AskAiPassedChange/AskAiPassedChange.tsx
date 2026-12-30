@@ -41,9 +41,8 @@ export function AskAiPassedChange({
     subscribe,
     useCallback(() => passedElsewhere(data, toolMode), [data, toolMode])
   );
-  const label = t(
-    isPartly ? 'askAi.passed.partly' : CARD_KINDS[passedKindOf({ call, data })].declinedLabel
-  );
+  const kind = passedKindOf({ call, data });
+  const label = t(isPartly ? 'askAi.passed.partly' : CARD_KINDS[kind].declinedLabel);
   const note = isPartly
     ? t('askAi.passed.saved')
     : elsewhere === 'layout'
@@ -54,7 +53,7 @@ export function AskAiPassedChange({
           ? null
           : // This reason tells the model what to say.
             problem === null || isPrepareFailure(problem)
-            ? t('askAi.passed.failed')
+            ? t(kind === 'report' ? 'askAi.passed.reportFailed' : 'askAi.passed.failed')
             : t('askAi.passed.refused', { reason: problem });
   return (
     <section

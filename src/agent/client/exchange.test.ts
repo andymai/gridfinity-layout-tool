@@ -12,6 +12,7 @@ import {
 } from '@/agent/client/exchange';
 import type { StoredTurn } from '@/agent/client/history';
 import type { Exchange, PreparedCall } from '@/agent/client/sessionTypes';
+import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '@/agent/contract/prepareFailure';
 
 const NETWORK_MESSAGES = [
   'Load failed',
@@ -64,6 +65,57 @@ describe('the step of a look that gave no picture', () => {
     expect(stateAfter({ outcome: 'shown', sha256: 'a', width: 1, height: 1 })).toBe('done');
     expect(stateAfter({ photo: null, missing: 'failed' })).toBe('done');
     expect(stateAfter(null)).toBe('done');
+  });
+});
+
+describe('the step of a change that the browser answered', () => {
+  const change: PreparedCall = {
+    id: 'toolu_c',
+    kind: 'change',
+    title: 'Add a bin',
+    preview: null,
+    data: null,
+    unavailable: false,
+  };
+  const refused = (reason: string) => ({ outcome: 'refused', change: null, reason });
+
+  it.each([
+    [{ status: 'unavailable' }, 'error'],
+    [{ status: 'failed' }, 'error'],
+    [{ status: 'shared', data: refused(PREPARE_FAILED) }, 'error'],
+    [{ status: 'shared', data: refused(PREPARE_FAILED_GENERAL) }, 'error'],
+    [{ status: 'declined' }, 'done'],
+    [{ status: 'shared', data: { outcome: 'applied' } }, 'done'],
+    [{ status: 'shared', data: refused('Two bins overlap.') }, 'done'],
+  ] as const)('after %o is %s, also after a reload', (result, state) => {
+    const answered = { callId: 'toolu_c', ...result };
+    const target: Exchange = {
+      ...exchange(),
+      steps: [{ id: 'toolu_c', kind: 'change', state: 'waiting', label: 'Add a bin' }],
+    };
+    markAnswered(target, [change], [answered], () => 'Not applied');
+    expect(target.steps[0].state).toBe(state);
+
+    const stored: StoredTurn = {
+      question: 'Add a bin',
+      page: '/',
+      locale: 'en',
+      signature: 's',
+      messages: [[{ type: 'tool_use', id: 'toolu_c', name: 'propose_changes', input: {} }]],
+      results: [answered],
+    };
+    const { exchanges } = restoredExchanges({ sessionId: 's', turns: [stored] }, () => 1);
+    expect(exchanges[0].steps[0].state).toBe(state);
+  });
+
+  it('leaves a read that was not available as it is', () => {
+    const target: Exchange = {
+      ...exchange(),
+      steps: [{ id: 'toolu_c', kind: 'yours', state: 'waiting', label: 'Read' }],
+    };
+    const read = { ...change, kind: undefined, unavailable: true };
+    markAnswered(target, [read], [{ callId: 'toolu_c', status: 'unavailable' }], () => 'No');
+    expect(target.steps[0].state).toBe('done');
   });
 });
 

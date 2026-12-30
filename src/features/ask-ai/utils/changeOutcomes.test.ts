@@ -149,6 +149,21 @@ describe('change outcomes', () => {
     expect(JSON.stringify(sent())).not.toContain('Secret');
   });
 
+  it('counts the card of a design change that could not be prepared as shown, and its failure once', () => {
+    const settled = { outcome: 'refused', path: null, reason: PREPARE_FAILED };
+    const call = prepared('failed-card', { settled, unavailable: true });
+    callsPrepared([{ id: call.id, name: PROPOSE_DESIGN_CHANGES, input: {} }], [call]);
+    const refused = { tool: PROPOSE_DESIGN_CHANGES, outcome: 'refused', reason: 'app_error' };
+    expect(sent()).toEqual([refused]);
+    changeShown(call.id);
+    changeShown(call.id);
+    callsAnswered([call], [shared(call, settled)]);
+    expect(sent()).toEqual([
+      refused,
+      { tool: PROPOSE_DESIGN_CHANGES, outcome: 'shown', reason: null },
+    ]);
+  });
+
   it('calls a refusal at Apply stale', () => {
     const call = propose(PROPOSE_CHANGES);
     callsAnswered([call], [shared(call, { outcome: 'refused', reason: 'x' })]);

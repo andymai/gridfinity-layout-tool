@@ -15,6 +15,7 @@ import {
   wroteChange,
 } from './history';
 import type { Conversation, StoredTurn } from './history';
+import { isFailedChange } from '@/agent/client/failedChange';
 import { restOf } from './rest';
 import type {
   BrowserCall,
@@ -189,7 +190,7 @@ export function isCall(value: unknown): value is BrowserCall {
 
 /** Whether a call goes back whatever the reader does, so it needs no answer. */
 export const isDecided = (call: PreparedCall): boolean =>
-  call.settled !== undefined || call.outdated === true;
+  (call.settled !== undefined && !call.unavailable) || call.outdated === true;
 
 /** A try that ended with nothing to read. */
 export const gaveNothing = ({ status, text }: Exchange): boolean =>
@@ -396,10 +397,10 @@ export function restoredExchanges(
     ...(turn.photo === undefined ? {} : { photoGone: true as const }),
     text: answerText(turn),
     ...checkLead(storedCommand(turn.command), turn.messages),
-    steps: changeCalls(turn).map(({ id, summary, decided, rename }) => ({
+    steps: changeCalls(turn).map(({ id, summary, decided, failed: isFailed, rename }) => ({
       id,
       kind: 'change' as const,
-      state: 'done' as const,
+      state: isFailed ? ('error' as const) : ('done' as const),
       label: summary,
       ...(decided === undefined ? {} : { decided }),
       ...(rename === undefined ? {} : { rename }),
@@ -478,7 +479,6 @@ function gaveNoPicture(result: CallResult): boolean {
   return NO_PICTURE.includes((result.data as { outcome?: unknown } | null)?.outcome);
 }
 
-/** The steps of a request once the browser answered it: each call done, a declined one with the host's label. */
 export function answeredSteps(
   steps: readonly Step[],
   asked: ReadonlyMap<string, PreparedCall>,
@@ -489,10 +489,12 @@ export function answeredSteps(
     results.filter((result) => result.status === 'declined').map((result) => result.callId)
   );
   const empty = new Set(results.filter(gaveNoPicture).map((result) => result.callId));
+  const failedChanges = new Set(results.filter(isFailedChange).map((result) => result.callId));
   return steps.map((step) => {
     const call = asked.get(step.id);
     if (call === undefined) return step;
-    if (empty.has(step.id)) return { ...step, state: 'error' };
+    const isFailed = step.kind === 'change' && failedChanges.has(step.id);
+    if (isFailed || empty.has(step.id)) return { ...step, state: 'error' };
     if (!declined.has(step.id)) return { ...step, state: 'done' };
     // The host's label replaces the server's, key and values with it.
     const { key: _key, vars: _vars, ...rest } = step;
