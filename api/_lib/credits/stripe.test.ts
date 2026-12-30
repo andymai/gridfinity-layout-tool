@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCheckout, creditsEvent, isReturnTool, isSignedByStripe, onSale } from './stripe.js';
+import { buyerPlace, createCheckout, creditsEvent, isSignedByStripe, onSale } from './stripe.js';
 
 const SECRET = 'whsec_test';
 const NOW = 1_800_000_000_000;
@@ -43,12 +43,13 @@ describe('the sale', () => {
 });
 
 describe('a checkout', () => {
-  it('sells one pack through Managed Payments and comes back to the tool', async () => {
+  it('sells one pack through Managed Payments and comes back to the open design', async () => {
     const fetched = vi.fn(async (_url: string, _init: RequestInit) =>
       Response.json({ url: 'https://checkout.stripe.com/c/pay/1' })
     );
     vi.stubGlobal('fetch', fetched);
-    expect(await createCheckout('u1', 'designer')).toBe('https://checkout.stripe.com/c/pay/1');
+    const from = { tool: 'designer', design: 'd-1' } as const;
+    expect(await createCheckout('u1', from)).toBe('https://checkout.stripe.com/c/pay/1');
     const [url, init] = fetched.mock.calls[0] ?? [];
     expect(url).toBe('https://api.stripe.com/v1/checkout/sessions');
     expect(Object.fromEntries(init?.body as URLSearchParams)).toEqual({
@@ -59,26 +60,26 @@ describe('a checkout', () => {
       client_reference_id: 'u1',
       'metadata[pack]': 'ask-ai-credits',
       'metadata[credits]': '25',
-      success_url: 'https://example.test/designer?credits=bought',
-      cancel_url: 'https://example.test/designer',
+      success_url: 'https://example.test/designer?id=d-1&credits=bought',
+      cancel_url: 'https://example.test/designer?id=d-1&credits=cancelled',
     });
   });
 
   it('fails with the code of Stripe, and without its message, which can hold a part of the key', async () => {
     const error = { type: 'invalid_request_error', code: 'resource_missing', message: 'sk_live_x' };
     vi.stubGlobal('fetch', async () => Response.json({ error }, { status: 400 }));
-    await expect(createCheckout('u1', 'layout')).rejects.toThrow(
+    await expect(createCheckout('u1', { tool: 'layout' })).rejects.toThrow(
       /^Stripe answered 400 invalid_request_error resource_missing$/
     );
   });
 
-  it('knows its own tools only', () => {
-    expect(['layout', 'https://evil.test', 'toString', undefined].map(isReturnTool)).toEqual([
-      true,
-      false,
-      false,
-      false,
-    ]);
+  it('takes no place outside its own tools', () => {
+    const takes = (from: unknown): boolean => buyerPlace.safeParse(from).success;
+    expect(takes({ tool: 'layout' })).toBe(true);
+    expect(takes({ tool: 'https://evil.test' })).toBe(false);
+    expect(takes({ tool: 'toString' })).toBe(false);
+    expect(takes({ tool: 'designer', design: '../?x=1' })).toBe(false);
+    expect(takes(undefined)).toBe(false);
   });
 });
 

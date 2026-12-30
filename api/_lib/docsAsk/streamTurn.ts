@@ -114,6 +114,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   let result: AgentResult | null = null;
   let wrote = false;
   let rested = false;
+  let credits: number | undefined;
   const seen = () => ({
     resumed: turn.earlier.rounds > 0,
     stopped: abort.signal.aborted,
@@ -232,12 +233,13 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       writeEvent(res, 'error', { code: failureCode(caught) });
     }
   } finally {
+    // Before the end of the response, so the panel reads the right balance after it.
+    credits = await turn.paid?.settle(paidEnd(result, seen())).catch(logSettleError);
     res.end();
   }
   // A reader who stopped the answer chose that, so only an answer that the server did not start goes back.
   const unanswered = progress.generations.length === 0 && !abort.signal.aborted;
   if (unanswered) await turn.giveBack?.().catch(() => undefined);
-  const credits = await turn.paid?.settle(paidEnd(result, seen())).catch(logSettleError);
   if (!turn.analytics) return undefined;
   const answer = result?.answer ?? '';
   sendAskTrace({
