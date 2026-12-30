@@ -414,7 +414,7 @@ export function ProcessingScreen({
         </div>
       )}
       <div className="flex flex-col items-center gap-1.5">
-        <div className="flex items-center gap-2.5 text-content-primary">
+        <div className="flex items-center gap-2.5 text-content">
           <Spinner size="sm" />
           <p className="text-base font-medium">
             {t(stage === 'reading' ? 'scan.reading' : 'scan.processing')}
