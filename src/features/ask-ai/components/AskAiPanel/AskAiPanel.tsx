@@ -14,7 +14,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackAskAiCheckClean } from '@/shared/analytics/posthog/events';
-import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
+import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/questionMax';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import type { OpenTool } from '../../hooks/useAskAiChat';
@@ -308,12 +308,8 @@ export function AskAiPanel({
       setHeld(null);
     }
     setCommandError(null);
-    if (question.trim().length > ASK_AI_QUESTION_MAX) {
-      setCommandError(t('askAi.questionTooLong', { max: ASK_AI_QUESTION_MAX }));
-      return;
-    }
     const typed = parseCommand(question);
-    if (typed === null) {
+    if (typed === null || question.trim().length > ASK_AI_QUESTION_MAX) {
       ask(question, origin);
       return;
     }

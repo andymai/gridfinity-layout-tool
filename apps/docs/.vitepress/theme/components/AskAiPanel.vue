@@ -16,7 +16,13 @@ import {
   sendFeedback,
   stop,
 } from '../askAi/useAskAi';
-import { DOCS_COMMANDS, menuCommands, nextOption, typedCommand } from '../askAi/commands';
+import {
+  DOCS_COMMANDS,
+  menuCommands,
+  nextOption,
+  questionError,
+  typedCommand,
+} from '../askAi/commands';
 import type { DocsCommand } from '../askAi/commands';
 import { KOFI_URL } from '@/shared/constants/links';
 import {
@@ -158,6 +164,11 @@ function pick(command: DocsCommand): void {
 
 async function submit(question: string = draft.value): Promise<void> {
   if (!question.trim() || busy()) return;
+  const tooLong = questionError(question);
+  if (tooLong !== null) {
+    commandError.value = tooLong;
+    return;
+  }
   const typed = typedCommand(question);
   if (typed !== null) {
     if ('unknown' in typed) {
@@ -480,7 +491,6 @@ onBeforeUnmount(() => {
             ref="input"
             v-model="draft"
             rows="1"
-            maxlength="1000"
             placeholder="Ask about the Layout Tool"
             aria-label="Your question"
             aria-autocomplete="list"

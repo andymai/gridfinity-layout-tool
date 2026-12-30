@@ -50,7 +50,7 @@ Each of these puts its text in Ask AI's question field, and you send it. A quest
 
 ## Ask a question
 
-Type your question, then press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. A question holds up to 1,000 characters.
+Type your question, then press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. A question holds up to 4,000 characters.
 
 A new chat shows suggestions under <Ui k="askAi.try" />. They fit the tool and the state of your work:
 

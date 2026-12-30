@@ -48,6 +48,7 @@ export {
   formatFindBuildCause,
 } from './contract/buildCause';
 export type { FindBuildCauseData } from './contract/buildCause';
+export { ASK_AI_QUESTION_MAX } from '@/shared/askAi/questionMax';
 export { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE_PX } from '@/shared/photo/downscalePhoto';
 export { jpegSize } from '@/shared/photo/jpegMetadata';
 export { runBinSizeFor, runPrintEstimate, runPrinterBed, runSplitPlan } from './tools/calculators';
