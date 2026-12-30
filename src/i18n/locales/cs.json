@@ -373,6 +373,7 @@
   "baseplate.splitInfo_one": "{count} díl",
   "baseplate.splitInfo_few": "{count} díly",
   "baseplate.splitInfo_other": "{count} dílů",
+  "baseplate.bedRoomTight": "K okraji podložky tiskárny zbývá jen {mm} mm. Límec (brim) nebo obrys (skirt) se nemusí vejít.",
   "baseplate.splitOverBed": "{pieces} se nevejde na podložku tiskárny (přesah {mm} mm). Export je zakázán.",
   "baseplate.splitReason": "Rozděleno, aby se vešlo na podložku tiskárny {printBed} mm",
   "baseplate.splitResetAuto": "Obnovit automatické",

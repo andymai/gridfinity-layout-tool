@@ -385,6 +385,7 @@
   "baseplate.splitInfo_few": "{count} частини",
   "baseplate.splitInfo_many": "{count} частин",
   "baseplate.splitInfo_other": "{count} частин",
+  "baseplate.bedRoomTight": "До краю друкарського стола лишилося тільки {mm} мм. Кайма (brim) або спідниця (skirt) може не вміститися.",
   "baseplate.splitOverBed": "{pieces} не вміщується на друкарському столі (на {mm}мм завелика). Експорт вимкнено.",
   "baseplate.splitReason": "Розділено для друкарського стола {printBed}мм",
   "baseplate.splitResetAuto": "Повернути автоматичний",

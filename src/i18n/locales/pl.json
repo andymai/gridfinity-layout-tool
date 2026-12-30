@@ -385,6 +385,7 @@
   "baseplate.splitInfo_few": "{count} części",
   "baseplate.splitInfo_many": "{count} części",
   "baseplate.splitInfo_other": "{count} części",
+  "baseplate.bedRoomTight": "Do krawędzi stołu roboczego zostało tylko {mm} mm. Brim lub skirt może się nie zmieścić.",
   "baseplate.splitOverBed": "{pieces} nie mieści się na stole roboczym (o {mm} mm za dużo). Eksport jest wyłączony.",
   "baseplate.splitReason": "Podzielono, aby zmieścić na stole roboczym {printBed} mm",
   "baseplate.splitResetAuto": "Przywróć automatyczny",

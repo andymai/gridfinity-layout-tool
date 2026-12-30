@@ -361,6 +361,7 @@
   "baseplate.splitEditHint": "Auf eine Linie klicken, um eine Teilung hinzuzufügen oder zu entfernen",
   "baseplate.splitInfo_one": "{count} Teil",
   "baseplate.splitInfo_other": "{count} Teile",
+  "baseplate.bedRoomTight": "Nur noch {mm} mm bis zum Rand des Druckbetts. Ein Brim oder Skirt passt vielleicht nicht.",
   "baseplate.splitOverBed": "{pieces} passt nicht auf das Druckbett ({mm}mm zu groß). Der Export ist deaktiviert.",
   "baseplate.splitReason": "Aufgeteilt für {printBed}mm Druckbett",
   "baseplate.splitResetAuto": "Auf automatisch zurücksetzen",

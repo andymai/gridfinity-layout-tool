@@ -361,6 +361,7 @@
   "baseplate.splitEditHint": "Fai clic su una linea per aggiungere o rimuovere una divisione",
   "baseplate.splitInfo_one": "{count} pezzo",
   "baseplate.splitInfo_other": "{count} pezzi",
+  "baseplate.bedRoomTight": "Restano solo {mm} mm fino al bordo del piano di stampa. Un brim o uno skirt potrebbe non starci.",
   "baseplate.splitOverBed": "{pieces} non entra nel piano di stampa ({mm}mm in eccesso). L'esportazione è disattivata.",
   "baseplate.splitReason": "Diviso per adattarsi al piano di stampa da {printBed}mm",
   "baseplate.splitResetAuto": "Ripristina automatico",

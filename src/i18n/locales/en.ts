@@ -5816,6 +5816,8 @@ const en: Record<string, string> = {
   'baseplate.splitSeamHorizontal': 'Horizontal split at row {position}',
   'baseplate.splitOverBed':
     "{pieces} won't fit the print bed (over by {mm}mm). Export is disabled.",
+  'baseplate.bedRoomTight':
+    'Only {mm} mm left to the edge of the print bed. A brim or skirt may not fit.',
   'baseplate.magnetDepthInfo': '2mm for typical 6\u00d72mm magnets',
   'baseplate.magnetCrushRibs': 'Crush ribs',
   'baseplate.magnetCrushRibsDetail':

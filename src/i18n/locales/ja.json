@@ -349,6 +349,7 @@
   "baseplate.splitCustom": "カスタム分割",
   "baseplate.splitEditHint": "線をクリックして分割を追加または削除します",
   "baseplate.splitInfo_other": "{count}個のパーツ",
+  "baseplate.bedRoomTight": "プリントベッドの端まで {mm} mm しかありません。ブリムやスカートが収まらない可能性があります。",
   "baseplate.splitOverBed": "{pieces}はプリントベッドに収まりません（{mm}mm超過）。エクスポートは無効です。",
   "baseplate.splitReason": "{printBed}mmのプリントベッドに収めるため分割",
   "baseplate.splitResetAuto": "自動に戻す",
