@@ -262,6 +262,12 @@ describe('the card of each kind of change', () => {
     }
   );
 
+  it('takes the kind of a delete from its data, before the name of its tool', () => {
+    const call = { id: 'toolu_card', name: 'manage_item', input: {} };
+    expect(passedKindOf({ call, data: deletion })).toBe('delete');
+    expect(passedKindOf({ call, data: null })).toBe('items');
+  });
+
   it('takes a change with no data as a layout change', () => {
     const call = cardOf(null);
     expect(previewsOf(call)).toEqual(['layout']);
