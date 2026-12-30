@@ -13,7 +13,12 @@ import { scrollParent } from '@/shared/utils/scrollParent';
 import type { HelpRoute, HelpTarget } from './helpEntry';
 
 const PULSE_CLASS = 'help-target-pulse';
-const PULSE_DURATION_MS = 1600;
+const LIT_CLASS = 'help-target-lit';
+const ROOM_PROPERTY = '--tint-room';
+const PULSE_DURATION_MS = 2500;
+const START_TIMEOUT_MS = 8000;
+const STILL_FRAMES = 3;
+const STILL_FRAMES_OUT_OF_PLACE = 10;
 const DEFAULT_TIMEOUT_MS = 2000;
 
 export const HELP_JUMP_EVENT_PREFIX = 'help-jump:';
@@ -234,20 +239,126 @@ function scrollBlock(element: HTMLElement): 'start' | 'center' | null {
   return box.top >= top && box.top <= top + 1 ? null : 'start';
 }
 
+function clipRoom(element: HTMLElement): number {
+  const box = element.getBoundingClientRect();
+  const panel = scrollParent(element);
+  const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(element);
+  const stuckAbove = parseFloat(scrollMarginTop) || 0;
+  const stuckBelow = parseFloat(scrollMarginBottom) || 0;
+  let room = window.innerWidth;
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(node);
+    if (/auto|scroll|hidden|clip/.test(`${overflowX} ${overflowY}`)) {
+      const outer = node.getBoundingClientRect();
+      const left = outer.left + node.clientLeft;
+      const edge = outer.top + node.clientTop;
+      const top = node === panel ? edge + stuckAbove : edge - node.scrollTop;
+      const bottom =
+        node === panel ? edge + node.clientHeight - stuckBelow : top + node.scrollHeight;
+      room = Math.min(
+        room,
+        box.left - left,
+        left + node.clientWidth - box.right,
+        box.top - top,
+        bottom - box.bottom
+      );
+    }
+    if (node === panel) break;
+  }
+  return Math.max(0, Math.floor(room));
+}
+
+function rowOf(element: HTMLElement): HTMLElement {
+  return element.matches(':disabled') && element.parentElement
+    ? rowOf(element.parentElement)
+    : element;
+}
+
+function giveFocus(control: HTMLElement, element: HTMLElement): void {
+  control.focus({ preventScroll: true });
+  if (document.activeElement === control) return;
+  const row = rowOf(element);
+  if (!row.hasAttribute('tabindex')) {
+    row.setAttribute('tabindex', '-1');
+    const restore = (): void => {
+      if (document.activeElement === row) return;
+      row.removeAttribute('tabindex');
+      row.removeEventListener('blur', restore);
+    };
+    row.addEventListener('blur', restore);
+  }
+  row.focus({ preventScroll: true });
+}
+
+function isRendered(element: HTMLElement): boolean {
+  return element.isConnected && (!('checkVisibility' in element) || element.checkVisibility());
+}
+
+let endMark: (() => void) | null = null;
+
 /** `focus` is null where the keyboard has to stay where it is. */
 export function pointAt(
   element: HTMLElement,
   focus: HTMLElement | null = findFocusTarget(element)
 ): void {
-  element.classList.remove(PULSE_CLASS);
-  // Force reflow so the animation re-triggers on rapid successive jumps.
-  void element.offsetWidth;
-  // Ahead of the scroll, which its margins keep clear of the stuck headings.
+  endMark?.();
+  let arrived = false;
+  let lastTop = Number.NaN;
+  let stillFrames = 0;
+  let frame = 0;
+  let timer = 0;
+
+  const end = (): void => {
+    cancelAnimationFrame(frame);
+    window.clearTimeout(timer);
+    element.classList.remove(PULSE_CLASS, LIT_CLASS);
+    element.style.removeProperty(ROOM_PROPERTY);
+    endMark = null;
+  };
+  const light = (): void => {
+    cancelAnimationFrame(frame);
+    window.clearTimeout(timer);
+    if (!isRendered(element)) {
+      end();
+      return;
+    }
+    element.style.setProperty(ROOM_PROPERTY, '0px');
+    element.style.setProperty(ROOM_PROPERTY, `${clipRoom(element)}px`);
+    element.classList.add(LIT_CLASS);
+    if (focus && document.activeElement === document.body) giveFocus(focus, element);
+    timer = window.setTimeout(end, PULSE_DURATION_MS);
+  };
+  const look = (): void => {
+    if (!element.isConnected) {
+      const id = element.getAttribute(HELP_TARGET_ATTR);
+      const next = id ? document.querySelector<HTMLElement>(helpTargetSelector(id)) : null;
+      if (next) {
+        pointAt(next, focus ? undefined : null);
+        return;
+      }
+    }
+    if (isRendered(element)) {
+      const block = scrollBlock(element);
+      if (!arrived) {
+        arrived = true;
+        if (block) element.scrollIntoView({ block, behavior: motionReduced() ? 'auto' : 'smooth' });
+        if (focus) giveFocus(focus, element);
+      }
+      const { top } = element.getBoundingClientRect();
+      stillFrames = top === lastTop ? stillFrames + 1 : 0;
+      lastTop = top;
+      if (stillFrames >= (block ? STILL_FRAMES_OUT_OF_PLACE : STILL_FRAMES)) {
+        light();
+        return;
+      }
+    }
+    frame = requestAnimationFrame(look);
+  };
+
+  endMark = end;
   element.classList.add(PULSE_CLASS);
-  const block = scrollBlock(element);
-  if (block) element.scrollIntoView({ block, behavior: motionReduced() ? 'auto' : 'smooth' });
-  focus?.focus({ preventScroll: true });
-  window.setTimeout(() => element.classList.remove(PULSE_CLASS), PULSE_DURATION_MS);
+  timer = window.setTimeout(light, START_TIMEOUT_MS);
+  look();
 }
 
 export function waitUntilShown(

@@ -21,7 +21,7 @@ function findRule(file: string, matches: (rule: Rule) => boolean): Rule {
 function declarations(rule: Rule): Record<string, string> {
   const values: Record<string, string> = {};
   rule.walkDecls((decl) => {
-    values[decl.prop] = `${decl.value}${decl.important ? ' !important' : ''}`;
+    values[decl.prop] = `${decl.value.replace(/\s+/g, ' ')}${decl.important ? ' !important' : ''}`;
   });
   return values;
 }
@@ -49,5 +49,25 @@ describe('the reduced-motion rules', () => {
       'animation-duration': '0.01ms !important',
       'animation-delay': '0s !important',
     });
+  });
+
+  it('hold the ring of a help jump still, the same for both settings', () => {
+    const os = declarations(
+      findRule(
+        'index.css',
+        (rule) => isInReducedMotionQuery(rule) && rule.selector === '.help-target-lit'
+      )
+    );
+    const app = declarations(
+      findRule(
+        'shell/styles/themes.css',
+        (rule) => rule.selector === "html[data-reduce-motion='true'] .help-target-lit"
+      )
+    );
+    expect(os).toMatchObject({
+      animation: 'none !important',
+      outline: '2px solid var(--color-accent) !important',
+    });
+    expect(app).toEqual(os);
   });
 });
