@@ -226,11 +226,12 @@ describe('/api/photo-trace', () => {
     expect(reply.body).toMatchObject({ tools: [], credits: 0 });
   });
 
-  it('gives everything back when the trace fails', async () => {
+  it('gives everything back when no call was charged', async () => {
     const giveBack = freeAdmit();
-    mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'failed', call: CALL });
+    mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'failed' });
     expect((await call()).status).toBe(502);
     expect(giveBack).toHaveBeenCalledTimes(1);
+    expect(mocks.checkRateLimit).not.toHaveBeenCalledWith('203.0.113.1', 'app.photoTraceEmpty');
 
     const settle = paidAdmit();
     mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'resting' });
@@ -243,6 +244,20 @@ describe('/api/photo-trace', () => {
     mocks.tracePhoto.mockRejectedValue(new Error('boom'));
     expect((await call({ body: { photo: PHOTO, credits: 1 } })).status).toBe(500);
     expect(settle).toHaveBeenCalledTimes(2);
+  });
+
+  it('holds a charged call with no usable reply to the same daily count as an empty photo', async () => {
+    const giveBack = freeAdmit();
+    mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'failed', call: CALL });
+    mocks.checkRateLimit.mockImplementation((_ip: string, bucket: string) =>
+      Promise.resolve({ allowed: bucket !== 'app.photoTraceEmpty' })
+    );
+    expect((await call()).status).toBe(502);
+    expect(giveBack).not.toHaveBeenCalled();
+
+    const settle = paidAdmit();
+    expect((await call({ body: { photo: PHOTO, credits: 1 } })).status).toBe(502);
+    expect(settle).toHaveBeenCalledWith('dropped');
   });
 
   it('rests when no money is free and nobody pays', async () => {
