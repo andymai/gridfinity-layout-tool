@@ -96,11 +96,13 @@ describe('useCopyBinList', () => {
     expect(result.current.copied).toBe(false);
   });
 
-  it('gives a copy after the feedback time its own two seconds', async () => {
+  it('gives a copy after the feedback time its own two seconds, also after a double copy', async () => {
     const { result } = renderHook(() => useCopyBinList());
 
     await act(() => result.current.copyBinList([row], layout));
-    act(() => vi.advanceTimersByTime(2000));
+    act(() => vi.advanceTimersByTime(1500));
+    await act(() => result.current.copyBinList([row], layout));
+    act(() => vi.advanceTimersByTime(500));
     expect(result.current.copied).toBe(false);
 
     await act(() => result.current.copyBinList([row], layout));
