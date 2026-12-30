@@ -113,7 +113,7 @@ describe('MobilePrintList', () => {
     for (const text of ['Label tabs are blank', 'Exceeds print size, prints in one piece']) {
       const warning = screen.getByText(text);
       expect(column).not.toContainElement(warning);
-      expect(row).not.toContainElement(warning);
+      expect(row?.compareDocumentPosition(warning)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       expect(row?.parentElement).toContainElement(warning);
     }
   });
