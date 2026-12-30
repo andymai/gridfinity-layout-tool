@@ -77,7 +77,6 @@ import {
   reviewFindings,
   tailOfLog,
   type FailedJob,
-  type ReviewComment,
 } from './gate.core.ts';
 import {
   MAX_TRIAGE_ATTEMPTS,
@@ -113,6 +112,7 @@ import {
   listComments,
   listIssues,
   listPulls,
+  listReviewThreads,
   mainFailingChecks,
   note,
   parseJson,
@@ -678,10 +678,6 @@ function failedJobs(sha: string): FailedJob[] {
   });
 }
 
-/**
- * Only Greptile's own review of the head commit, and text from maintainers. A
- * comment from anyone else on a public PR must not steer the worker.
- */
 /** GitHub computes this on request, so a first read can be null. */
 async function mergesCleanly(pr: number): Promise<boolean> {
   for (let attempt = 0; attempt < 10; attempt++) {
@@ -718,21 +714,9 @@ async function writeFixBrief(
       : 'none';
 
   const conversation = listComments(pr);
-  const inline = ghLines<ReviewComment>(
-    `repos/${repo()}/pulls/${pr}/comments?per_page=100`,
-    '.[] | {author: .user.login, originalCommitId: .original_commit_id, inReplyTo: (.in_reply_to_id // null), path, line: (.line // .original_line), body}'
+  const maintainerComments = conversation.filter((c) =>
+    config.maintainers.includes(normalizeLogin(c.author))
   );
-  const isMaintainer = (login: string): boolean =>
-    config.maintainers.includes(normalizeLogin(login));
-  const maintainerComments = [
-    ...conversation.filter((c) => isMaintainer(c.author)),
-    ...inline
-      .filter((c) => isMaintainer(c.author))
-      .map((c) => ({
-        author: `${c.author} on ${c.path}${c.line === null ? '' : `:${c.line}`}`,
-        body: c.body,
-      })),
-  ];
 
   writeFileSync(
     join(dir, 'brief.md'),
@@ -743,9 +727,14 @@ async function writeFixBrief(
       mainSha,
       headSha: target.headSha,
       greptileSummary: greptileSummary(conversation, target.headSha),
-      findings: reviewFindings(inline, target.headSha),
+      findings: reviewFindings(listReviewThreads(pr), target.headSha, (login) =>
+        isTrustedAuthor(login, config)
+      ),
       failedJobs: failedJobs(target.headSha),
       maintainerComments,
+      earlierRounds: conversation
+        .filter((c) => c.author === config.bot && /^Fix round \d+: /.test(c.body))
+        .map((c) => c.body.trim()),
       taskBrief: buildBrief(detail, config),
       merge,
       mainFailing: mainFailingChecks(REQUIRED_CHECKS),
