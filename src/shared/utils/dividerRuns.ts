@@ -33,6 +33,17 @@ export interface DividerRun {
   readonly rakeDeg: number;
 }
 
+interface GridSide {
+  readonly count: number;
+  readonly length: number;
+}
+
+const gridLine = ({ count, length }: GridSide, cell: number): number =>
+  -length / 2 + (cell * length) / count;
+
+const isStraight = ({ offsetStart, offsetEnd, rakeDeg }: DividerRun): boolean =>
+  offsetStart === offsetEnd && rakeDeg === 0;
+
 /** Those along Y first, then those along X. */
 export function dividerRuns(
   { cols, rows, cells, dividerOverrides }: CompartmentConfig,
@@ -44,7 +55,7 @@ export function dividerRuns(
     axis: Axis,
     count: number,
     length: number,
-    across: { readonly count: number; readonly length: number },
+    across: GridSide,
     cellAt: (pos: number, side: number) => number
   ): DividerRun[] =>
     Array.from({ length: across.count - 1 }, (_, i) => i + 1).flatMap((boundary) =>
@@ -59,9 +70,9 @@ export function dividerRuns(
           boundary,
           start,
           end,
-          line: -across.length / 2 + (boundary * across.length) / across.count,
-          from: -length / 2 + (start * length) / count,
-          to: -length / 2 + (end * length) / count,
+          line: gridLine(across, boundary),
+          from: gridLine({ count, length }, start),
+          to: gridLine({ count, length }, end),
           offsetStart,
           offsetEnd,
           rakeDeg,
@@ -70,10 +81,40 @@ export function dividerRuns(
     );
   const columns = { count: cols, length: innerW };
   const lines = { count: rows, length: innerD };
-  return [
-    ...along('y', rows, innerD, columns, (row, col) => cells[row * cols + col]),
-    ...along('x', cols, innerW, lines, (col, row) => cells[row * cols + col]),
-  ];
+  return endedAtThroughDividers(
+    [
+      ...along('y', rows, innerD, columns, (row, col) => cells[row * cols + col]),
+      ...along('x', cols, innerW, lines, (col, row) => cells[row * cols + col]),
+    ],
+    { x: innerW / cols, y: innerD / rows }
+  );
+}
+
+function endedAtThroughDividers(
+  runs: readonly DividerRun[],
+  cellSize: Readonly<Record<Axis, number>>
+): readonly DividerRun[] {
+  const runAt = runFinder(runs);
+  const throughOffset = (run: DividerRun, cell: number): number => {
+    const { axis, boundary, offsetStart } = run;
+    const acrossAxis = axis === 'x' ? 'y' : 'x';
+    const before = runAt(acrossAxis, cell, boundary - 1);
+    const after = runAt(acrossAxis, cell, boundary);
+    const isCrossing = runAt(axis, boundary, cell === run.start ? cell - 1 : cell) !== undefined;
+    if (!before || !after || isCrossing) return 0;
+    const offset = before.offsetStart;
+    const holds =
+      [run, before, after].every(isStraight) &&
+      after.offsetStart === offset &&
+      Math.abs(offset) < cellSize[axis] &&
+      Math.abs(offsetStart) < cellSize[acrossAxis];
+    return holds ? offset : 0;
+  };
+  return runs.map((run) => {
+    const from = run.from + throughOffset(run, run.start);
+    const to = run.to + throughOffset(run, run.end);
+    return to > from ? { ...run, from, to } : run;
+  });
 }
 
 /** How far a run moves across its grid line for each mm along it. */
@@ -216,6 +257,16 @@ function joined(stretches: readonly Stretch[]): readonly Stretch[] {
   }, []);
 }
 
+const endsOffLine = (
+  pieces: readonly (DividerRun | undefined)[],
+  cell: number,
+  line: number
+): boolean =>
+  pieces.some(
+    (run) =>
+      run && ((run.start === cell && run.from !== line) || (run.end === cell && run.to !== line))
+  );
+
 /**
  * The walls that join a moved divider to the walls at its ends. Every wall
  * stands on its own grid line apart from its offset, so where two pieces of
@@ -238,11 +289,12 @@ export function dividerJogs(
   const across: DividerJog[] = [];
   for (let row = 1; row < rows; row++) {
     for (let col = 1; col < cols; col++) {
-      const x = -innerW / 2 + col * cellW;
-      const y = -innerD / 2 + row * cellD;
+      const x = gridLine({ count: cols, length: innerW }, col);
+      const y = gridLine({ count: rows, length: innerD }, row);
       const cellAt = (right: 0 | 1, up: 0 | 1) => cells[(row - 1 + up) * cols + col - 1 + right];
       const level = [runAt('x', row, col - 1), runAt('x', row, col)] as const;
       const upright = [runAt('y', col, row - 1), runAt('y', col, row)] as const;
+      if (endsOffLine(level, col, x) || endsOffLine(upright, row, y)) continue;
       const beside = jogStretches({
         cellAt,
         pieces: level,

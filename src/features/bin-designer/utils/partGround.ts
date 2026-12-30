@@ -300,6 +300,14 @@ function jogInCell(jog: DividerJog, cell: Rect, frame: DividerFrame): Piece | nu
 const isMoved = ({ offsetStart, offsetEnd, rakeDeg }: DividerRun): boolean =>
   offsetStart !== 0 || offsetEnd !== 0 || rakeDeg !== 0;
 
+const STEPS = [-1, 0, 1] as const;
+type Step = (typeof STEPS)[number];
+
+interface Share {
+  readonly step: Step;
+  readonly bounds: Piece;
+}
+
 /**
  * The ground of each compartment between its dividers. A divider that moved into
  * a cell leaves the strip behind it to the compartment across, so each cell is
@@ -322,7 +330,7 @@ export function openingsOf(
     before: DividerRun | undefined,
     after: DividerRun | undefined,
     edges: Piece
-  ): readonly { readonly step: -1 | 0 | 1; readonly bounds: Piece }[] => {
+  ): readonly Share[] => {
     const low = before && dividerFaces(before, frame);
     const high = after && dividerFaces(after, frame);
     const own = [...(low ? [turned(low.high)] : []), ...(high ? [turned(high.low)] : [])];
@@ -337,23 +345,44 @@ export function openingsOf(
     ];
   };
 
+  const runInto = (
+    axis: DividerRun['axis'],
+    boundary: number,
+    cell: number,
+    step: Step
+  ): DividerRun | undefined => {
+    const own = runAt(axis, boundary, cell);
+    if (step === 0) return own;
+    const run = own ?? runAt(axis, boundary, cell + step);
+    if (!run) return undefined;
+    const edge = step > 0 ? cell + 1 : cell;
+    const line = axis === 'x' ? x(edge) - offsetX : y(edge) - offsetY;
+    if (own) return (step > 0 ? own.to - line : line - own.from) > -EDGE_MM ? own : undefined;
+    return (step > 0 ? line - run.from : run.to - line) > EDGE_MM ? run : undefined;
+  };
+
   const openings = new Map<number, Piece[]>();
   const share = (minCol: number, minRow: number, maxCol: number, maxRow: number): void => {
     const block: Rect = { x0: x(minCol), x1: x(maxCol + 1), y0: y(minRow), y1: y(maxRow + 1) };
-    const across = shared(runAt('y', minCol, minRow), runAt('y', maxCol + 1, minRow), [
-      ...(minCol > 0 ? [[1, 0, 0, -block.x0] as const] : []),
-      ...(maxCol < cols - 1 ? [[-1, 0, 0, block.x1] as const] : []),
-    ]);
-    const along = shared(runAt('x', minRow, minCol), runAt('x', maxRow + 1, minCol), [
-      ...(minRow > 0 ? [[0, 1, 0, -block.y0] as const] : []),
-      ...(maxRow < rows - 1 ? [[0, -1, 0, block.y1] as const] : []),
-    ]);
+    const across = (step: Step): readonly Share[] =>
+      shared(runInto('y', minCol, minRow, step), runInto('y', maxCol + 1, minRow, step), [
+        ...(minCol > 0 ? [[1, 0, 0, -block.x0] as const] : []),
+        ...(maxCol < cols - 1 ? [[-1, 0, 0, block.x1] as const] : []),
+      ]);
+    const along = (step: Step): readonly Share[] =>
+      shared(runInto('x', minRow, minCol, step), runInto('x', maxRow + 1, minCol, step), [
+        ...(minRow > 0 ? [[0, 1, 0, -block.y0] as const] : []),
+        ...(maxRow < rows - 1 ? [[0, -1, 0, block.y1] as const] : []),
+      ]);
     const walls = jogs.flatMap((jog) => {
       const piece = jogInCell(jog, block, frame);
       return piece ? [piece] : [];
     });
-    for (const a of across) {
-      for (const b of along) {
+    for (const stepX of STEPS) {
+      for (const stepY of STEPS) {
+        const a = across(stepY).find(({ step }) => step === stepX);
+        const b = along(stepX).find(({ step }) => step === stepY);
+        if (!a || !b) continue;
         const owner = cells[(minRow + b.step) * cols + minCol + a.step];
         const place = walls.reduce<Place>(
           (pieces, wall) => pieces.flatMap((piece) => without(piece, wall)),
