@@ -19,6 +19,8 @@ it.each([
   [640, true],
   [664, true],
   [667, true],
+  [720, true],
+  [721, false],
   [740, false],
   [844, false],
 ])('under two rows of buttons on a screen %i px high, is hidden: %s', (height, hidden) => {
