@@ -4385,8 +4385,11 @@ const en: Record<string, string> = {
   'binDesigner.toolSets.editTitle': 'Edit tool set',
   'binDesigner.toolSets.intro':
     'Pick the sizes you have. Each tool gets a pocket in its shape, with its size engraved beside it.',
+  'binDesigner.toolSets.introUpright': 'Each one stands upright in a round hole, {depth} mm deep.',
   'binDesigner.toolSets.family.combinationWrench': 'Combination wrenches',
   'binDesigner.toolSets.family.hexKey': 'Hex keys',
+  'binDesigner.toolSets.family.roundCell': 'Batteries',
+  'binDesigner.toolSets.family.drillBit': 'Drill bits',
   'binDesigner.toolSets.kind': 'Tool',
   'binDesigner.toolSets.units': 'Units',
   'binDesigner.toolSets.unitsMetric': 'Metric',
@@ -4398,6 +4401,7 @@ const en: Record<string, string> = {
   'binDesigner.toolSets.fingerChannel': 'Finger channel',
   'binDesigner.toolSets.clearance': 'Fit clearance',
   'binDesigner.toolSets.noSizes': 'Pick at least one size.',
+  'binDesigner.toolSets.cellLimit': 'A set holds up to {n} batteries.',
   'binDesigner.toolSets.summary': 'The set takes {width} × {depth} mm.',
   'binDesigner.toolSets.fitNote': 'Sizes are typical, so print a fit test first.',
   'binDesigner.toolSets.rebuildWarning':
@@ -4413,6 +4417,12 @@ const en: Record<string, string> = {
   'binDesigner.toolSets.pocketNameHexKeySae': '{size} in hex key',
   'binDesigner.toolSets.groupNameHexKeyMetric': 'Hex keys {from} to {to} mm',
   'binDesigner.toolSets.groupNameHexKeySae': 'Hex keys {from} to {to} in',
+  'binDesigner.toolSets.pocketNameCell': '{size} battery',
+  'binDesigner.toolSets.pocketNameDrillMetric': '{size} mm drill bit',
+  'binDesigner.toolSets.pocketNameDrillSae': '{size} in drill bit',
+  'binDesigner.toolSets.groupNameDrillMetric': 'Drill bits {from} to {to} mm',
+  'binDesigner.toolSets.groupNameDrillSae': 'Drill bits {from} to {to} in',
+  'binDesigner.toolSets.grows': 'The bin grows to {width} × {depth} units, {height} units high.',
   'binDesigner.toolSets.hexKeyNote': 'The pockets fit standard short-arm keys, not long-arm keys.',
   'binDesigner.toolSets.overBed':
     'With this set, the bin is larger than your print bed, so it prints in pieces.',

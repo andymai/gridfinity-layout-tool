@@ -3,11 +3,17 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import type { MeshData } from '@/features/generation/bridge/types';
+import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { fromSplitFrame } from '@/shared/utils/cutoutSplit';
 import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout } from '@/shared/toolSets/generateToolSet';
 import { defineScenario } from '../__kernel-tests__/scenarioTypes';
-import { boundingBox, columnCrossings } from '../__kernel-tests__/meshAssertions';
+import {
+  assertWatertight,
+  boundingBox,
+  columnCrossings,
+  meshVolume,
+} from '../__kernel-tests__/meshAssertions';
 
 /** No lip, so the mesh's top IS the fill surface the cuts are measured from. */
 const FLAT = {
@@ -57,6 +63,52 @@ function dropAt(result: MeshData, params: BinParams, x: number, y: number): numb
   const innerD = bb.maxY - bb.minY - 2 * params.wallThickness;
   const crossings = columnCrossings(result, -innerW / 2 + x, -innerD / 2 + y);
   return bb.maxZ - (crossings.at(-1) ?? 0);
+}
+
+const batteries: ToolSetSpec = {
+  ...spec,
+  family: 'roundCell',
+  sizes: [...Array.from({ length: 7 }, () => 'AAA'), 'AA', 'AA', 'AA', 'C', 'D'],
+};
+const inchBits = [...(TOOL_FAMILIES.drillBit.presets.sae.at(0) ?? [])];
+const drillBits: ToolSetSpec = { ...spec, family: 'drillBit', units: 'sae', sizes: inchBits };
+
+const RASTER_MM = 0.75;
+
+/** The separate openings in the solid at `below` mm under its top, read off the mesh alone. */
+function openingsAt(result: MeshData, params: BinParams, below: number): number {
+  const bb = boundingBox(result.vertices);
+  const cols = Math.floor((bb.maxX - bb.minX - 2 * params.wallThickness) / RASTER_MM);
+  const rows = Math.floor((bb.maxY - bb.minY - 2 * params.wallThickness) / RASTER_MM);
+  const open = new Set<number>();
+  for (let i = 0; i < cols * rows; i++) {
+    const [x, y] = [(i % cols) * RASTER_MM + 0.01, Math.floor(i / cols) * RASTER_MM + 0.01];
+    if (dropAt(result, params, x, y) > below) open.add(i);
+  }
+  let count = 0;
+  for (const start of open) {
+    count++;
+    const next = [start];
+    for (let i = next.pop(); i !== undefined; i = next.pop()) {
+      if (!open.delete(i)) continue;
+      next.push(i + cols, i - cols);
+      if (i % cols > 0) next.push(i - 1);
+      if (i % cols < cols - 1) next.push(i + 1);
+    }
+  }
+  return count;
+}
+
+function expectHoles(result: MeshData, params: BinParams, count: number, depth: number): void {
+  assertWatertight(result);
+  expect(meshVolume(result)).toBeGreaterThan(0);
+  const holes = params.cutouts.filter((c) => c.shape === 'circle').flatMap(expandCutoutArray);
+  expect(holes).toHaveLength(count);
+  for (const hole of holes) {
+    const [x, y] = [hole.x + hole.width / 2, hole.y + hole.depth / 2];
+    expect(dropAt(result, params, x, y)).toBeCloseTo(depth, 1);
+  }
+  expect(openingsAt(result, params, 2)).toBe(count);
 }
 
 export const toolSets = [
@@ -138,6 +190,21 @@ export const toolSets = [
         walls++;
       }
       expect(walls).toBeGreaterThan(6);
+    },
+  }),
+  defineScenario('toolSets', 'a battery set: a hole for each cell, with a floor under it', {
+    params: toolSetBin(batteries),
+    forExport: true,
+    assert: 'structural',
+    customAssert: (result, params) => expectHoles(result, params, 12, 25),
+  }),
+  defineScenario('toolSets', 'an inch drill bit set: a hole and a size for each bit', {
+    params: toolSetBin(drillBits),
+    forExport: true,
+    assert: 'structural',
+    customAssert: (result, params) => {
+      expectHoles(result, params, inchBits.length, 20);
+      expect(params.cutouts.filter((c) => c.shape === 'text')).toHaveLength(inchBits.length);
     },
   }),
 ];
