@@ -1,0 +1,21 @@
+src/features/bin-designer/README.md
+  s_37f74829e5f60b::t_bfd93025024ceb 30-31
+src/features/bin-designer/components/panel/LowFrontSection/useLowFrontSection.test.ts
+  s_37f74829e5f60b::t_68950b0b891314 1-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f789b756c2302bbb33b758bde66b25506778d529",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
