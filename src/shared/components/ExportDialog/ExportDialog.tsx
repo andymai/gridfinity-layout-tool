@@ -123,6 +123,7 @@ export interface ExportDialogProps {
 
   /** Warning when no mesh is available */
   noMeshWarning?: string | null;
+  noMeshAction?: { label: string; onClick: () => void } | null;
 
   title?: string;
   /** Section header text */
@@ -170,6 +171,7 @@ export function ExportDialog({
   secondaryDownload,
   sourceDownload,
   noMeshWarning,
+  noMeshAction,
   title,
   sectionTitle,
   sectionDescription,
@@ -441,7 +443,14 @@ export function ExportDialog({
             )}
 
             {noMeshWarning && !canExport && (
-              <p className="mt-2 text-center text-xs text-warning">{noMeshWarning}</p>
+              <div className="mt-2 flex flex-col items-center gap-2">
+                <p className="text-center text-xs text-warning">{noMeshWarning}</p>
+                {noMeshAction && (
+                  <Button variant="secondary" size="sm" onClick={noMeshAction.onClick}>
+                    {noMeshAction.label}
+                  </Button>
+                )}
+              </div>
             )}
 
             {sourceDownload && (
