@@ -16,9 +16,8 @@ export function useExportNotReady(): ExportNotReady {
     useDesignerStore((s) => s.wasmStatus),
     useEngineReady()
   );
-  const failed = useDesignerStore(
-    ({ generation: { status, mesh } }) => status === 'error' || (mesh?.error ?? null) !== null
-  );
+  // Not `mesh.error`, which stays from the failed build while the next one runs.
+  const failed = useDesignerStore((s) => s.generation.status === 'error');
   const canUndo = useDesignerStore((s) => s.history.past.length > 0);
 
   if (previewOpen) return preview;
@@ -43,7 +42,7 @@ export function useExportNotReady(): ExportNotReady {
   if (engine === 'stopped') return { message: t('export.engineStopped'), actions: [reload] };
   if (!failed || engine === 'loading') return 'waiting';
 
-  const { undo, setParams, params } = useDesignerStore.getState();
+  const { undo, rebuild } = useDesignerStore.getState();
   return {
     message: t('binDesigner.export.buildFailed'),
     actions: [
@@ -59,7 +58,7 @@ export function useExportNotReady(): ExportNotReady {
             },
           ]
         : []),
-      { label: t('binDesigner.retry'), onClick: () => setParams({ ...params }) },
+      { label: t('binDesigner.retry'), onClick: rebuild },
     ],
   };
 }

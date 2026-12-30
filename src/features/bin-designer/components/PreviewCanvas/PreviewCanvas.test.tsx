@@ -725,6 +725,19 @@ describe('PreviewCanvas', () => {
       addToastSpy.mockRestore();
     });
 
+    it('builds the same design again on Retry, with no step for Revert to land on', () => {
+      useDesignerStore.setState({
+        wasmStatus: 'ready',
+        generation: { ...DEFAULT_GENERATION_STATE, status: 'error', epoch: 1 },
+        history: { past: [], future: [] },
+      });
+      render(<PreviewCanvas />);
+
+      fireEvent.click(screen.getByLabelText('Retry loading'));
+      expect(useDesignerStore.getState().generation.epoch).toBe(2);
+      expect(useDesignerStore.getState().history.past).toEqual([]);
+    });
+
     it('does not show revert button for WASM errors (only retry)', () => {
       useDesignerStore.setState({
         wasmStatus: 'error',

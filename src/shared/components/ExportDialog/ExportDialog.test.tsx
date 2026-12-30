@@ -210,9 +210,16 @@ describe('ExportDialog', () => {
       const { rerender } = render(<ExportDialog {...props} canExport={false} />);
       expect(screen.getByRole('button', { name: 'Getting the 3D model ready...' })).toBeDisabled();
       expect(screen.queryByRole('button', { name: /download/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Getting the 3D model ready...');
 
       rerender(<ExportDialog {...props} canExport />);
       expect(screen.getByRole('button', { name: /download/i })).toBeEnabled();
+      expect(screen.getByRole('status')).toHaveTextContent(/^Download/);
+    });
+
+    it('announces nothing for a download that is there from the start', () => {
+      render(<ExportDialog {...defaultProps} />);
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
     });
 
     it('keeps the keyboard in the window when its pressed button goes', () => {
