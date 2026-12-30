@@ -1,0 +1,21 @@
+src/features/bin-designer/README.md
+  s_8e2b026472031f::t_628ac41c0ea001 797
+  s_8e2b026472031f::t_dba2fa70443296 148,175,533,795
+  s_8e2b026472031f::t_00c3956de4514d 202,779
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4faff6181b82cbb040ec7d2fbce2be012e7cdcb9",
+  "prompts": {},
+  "sessions": {
+    "s_8e2b026472031f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "23f16f25-8645-44ed-8462-e5d83974f2d9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
