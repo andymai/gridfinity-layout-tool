@@ -45,7 +45,7 @@ import { readPhotoOutlines } from './photoTrace';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareBaseplateCall } from './baseplateCalls';
 import { prepareBinDesignsCall } from './binDesignCalls';
-import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from './changeRefusals';
+import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '@/agent/contract/prepareFailure';
 import { prepareManageCall } from './manageCalls';
 import { prepareRenameCall } from './renameCalls';
 import { prepareReportCall } from './reportCalls';

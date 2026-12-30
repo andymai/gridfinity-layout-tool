@@ -92,4 +92,5 @@ export {
 export { prepareDesignProposal } from './tools/designProposal';
 export { runBaseplateSetup } from './tools/baseplateSetup';
 export { askFactsSchema } from './contract/askFacts';
+export { isPrepareFailure } from './contract/prepareFailure';
 export type { AskFacts } from './contract/askFacts';

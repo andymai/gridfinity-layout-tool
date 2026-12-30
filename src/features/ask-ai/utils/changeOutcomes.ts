@@ -5,7 +5,8 @@ import { trackAskAiChange } from '@/shared/analytics/posthog/events';
 import type { AskAiChangeReason } from '@/shared/analytics/posthog/events';
 import { undoStepOf } from '../store/askAiDecisions';
 import type { ChangeEffort } from './effort';
-import { CHANGE_REFUSALS, isChangeTool, isPrepareFailure } from './changeRefusals';
+import { isPrepareFailure } from '@/agent/contract/prepareFailure';
+import { CHANGE_REFUSALS, isChangeTool } from './changeRefusals';
 import type { ChangeTool } from './changeRefusals';
 
 /** The change calls that wait for an answer. */

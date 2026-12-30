@@ -7,7 +7,8 @@ import { createDefaultLayout } from '@/core/constants';
 import type { Layout } from '@/core/types';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
 import { useAskAiDecisions } from '../store/askAiDecisions';
-import { CHANGE_REFUSALS, PREPARE_FAILED, PREPARE_FAILED_GENERAL } from './changeRefusals';
+import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '@/agent/contract/prepareFailure';
+import { CHANGE_REFUSALS } from './changeRefusals';
 import { callsAnswered, callsPrepared, changeShown, changeUndone } from './changeOutcomes';
 
 vi.mock('@/shared/analytics/posthog/trackEvent', () => ({

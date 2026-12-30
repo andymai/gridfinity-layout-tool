@@ -5,7 +5,7 @@ import { useLayoutStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerDesignOnScreen } from '../../adapter';
-import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '../../utils/changeRefusals';
+import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '@/agent/contract/prepareFailure';
 import { AskAiPassedChange } from './AskAiPassedChange';
 
 const change = (extra: Partial<PassedChange> = {}): PassedChange => ({

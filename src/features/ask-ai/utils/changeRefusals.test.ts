@@ -12,14 +12,8 @@ import {
   renameItemData,
   sendReportData,
 } from '@/agent/contract';
-import {
-  CHANGE_TOOLS,
-  PREPARE_FAILED,
-  PREPARE_FAILED_GENERAL,
-  isChangeTool,
-  isPrepareFailure,
-  prepareFailure,
-} from './changeRefusals';
+import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '@/agent/contract/prepareFailure';
+import { CHANGE_TOOLS, isChangeTool, prepareFailure } from './changeRefusals';
 
 const SCHEMAS = {
   propose_changes: proposeChangesData,
@@ -47,13 +41,6 @@ describe('the refusal of a change that the app failed to prepare', () => {
     );
     expect(inDesigner).toEqual(['propose_design_changes', 'propose_cutout_changes']);
     expect(PREPARE_FAILED_GENERAL).not.toMatch(/bin designer/i);
-  });
-
-  it('is known by either text, and by no other reason', () => {
-    expect(isPrepareFailure(PREPARE_FAILED)).toBe(true);
-    expect(isPrepareFailure(PREPARE_FAILED_GENERAL)).toBe(true);
-    expect(isPrepareFailure('Two bins overlap.')).toBe(false);
-    expect(isPrepareFailure(undefined)).toBe(false);
   });
 
   it('knows a change tool from a read', () => {

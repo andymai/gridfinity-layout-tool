@@ -4,10 +4,10 @@ import { useLayoutStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { isPrepareFailure } from '@/agent/contract/prepareFailure';
 import { subscribeDesignOnScreen } from '../../adapter';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
-import { isPrepareFailure } from '../../utils/changeRefusals';
 import { passedElsewhere } from '../../utils/passedTarget';
 
 export interface AskAiPassedChangeProps {
