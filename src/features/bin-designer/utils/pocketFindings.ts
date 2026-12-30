@@ -39,7 +39,7 @@ const GROWS_WORSE: ReadonlySet<CheckCode> = new Set([
   'pocketPastWall',
 ]);
 
-const round = (mm: number): number => Math.round(mm * 100) / 100;
+export const roundFindingMm = (mm: number): number => Math.round(mm * 100) / 100;
 
 /**
  * The cutout editor's own pocket checks of a solid bin's floor, its keep-apart
@@ -71,7 +71,7 @@ function findingsOf(params: BinParams, withMembers: boolean): MemberedFinding[] 
   for (const issue of checkSpacing(params.cutouts, params, board)) {
     const wall = issue.kind === 'apartWall';
     // Below zero, the gap is how far the outline reaches into its neighbour or past the wall line.
-    const gap = round(issue.mm);
+    const gap = roundFindingMm(issue.mm);
     const code =
       gap < 0
         ? wall
@@ -151,7 +151,7 @@ function findingsOf(params: BinParams, withMembers: boolean): MemberedFinding[] 
         code,
         severity: of.some((f) => f.through) ? 'problem' : 'warning',
         count: ids.length,
-        ...(worst === undefined ? {} : { mm: round(Math.max(0, worst)) }),
+        ...(worst === undefined ? {} : { mm: roundFindingMm(Math.max(0, worst)) }),
         names,
       },
       // Each member scans every finding of its code, which costs more than the checks on a

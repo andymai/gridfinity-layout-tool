@@ -7328,6 +7328,7 @@
   "askAi.finding.pocketThinIsland": "Cienkie wysepki",
   "askAi.finding.pocketOffFloor": "Gniazdo poza dnem",
   "askAi.finding.pocketCutShort": "Gniazdo wycięte za płytko",
+  "askAi.finding.floorRaiseCutShort": "Dno podniesione mniej, niż ustawiono",
   "askAi.finding.pocketSocketSkipped": "Pominięte gniazdo na etykietę",
   "askAi.finding.pocketsUnchecked": "Gniazda niesprawdzone",
   "askAi.finding.pocketsTooMany": "Za dużo gniazd do sprawdzenia",
