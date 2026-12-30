@@ -4646,6 +4646,7 @@
   "layoutExport.nothingToExport": "Ingenting kunne eksporteres.",
   "layoutExport.itemsFailed_one": "{count} koblet design kunne ikke eksporteres og ble utelatt fra arkivet.",
   "layoutExport.itemsFailed_other": "{count} koblede design kunne ikke eksporteres og ble utelatt fra arkivet.",
+  "layoutExport.labelsFailed": "Etikettplatene kunne ikke eksporteres og ble utelatt fra arkivet.",
   "layoutExport.binsCrashed": "Mangler i ZIP-filen fordi 3D-motoren krasjet: {names}.",
   "layoutExport.moreDesigns": "+{count} til",
   "layoutExport.meshFault": "Formen på disse designene har en feil, så filene deres kan skrives ut feil: {names}. Endre designene, eller last ned ZIP-filen likevel: en slicer kan reparere en liten åpning.",

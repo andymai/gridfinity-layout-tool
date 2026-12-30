@@ -635,6 +635,8 @@ const en: Record<string, string> = {
     '{count} holder design failed to export and was left out of the archive.',
   'layoutExport.itemsFailed_other':
     '{count} holder designs failed to export and were left out of the archive.',
+  'layoutExport.labelsFailed':
+    'The label plates failed to export and were left out of the archive.',
   'layoutExport.binsCrashed': 'Left out of the ZIP because the 3D engine crashed: {names}.',
   'layoutExport.moreDesigns': '+{count} more',
   'layoutExport.meshFault':

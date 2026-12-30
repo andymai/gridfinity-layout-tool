@@ -199,6 +199,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
           addToast(t('layoutExport.nothingToExport'), 'error');
           return 'failed';
         }
+        if (result.labelsFailed) leftOut.push(t('layoutExport.labelsFailed'));
         const binsLeftOut = result.crashedDesigns.length > 0;
         if (binsLeftOut) {
           const names = designNames(result.crashedDesigns, loaded);

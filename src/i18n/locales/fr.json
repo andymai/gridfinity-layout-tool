@@ -4646,6 +4646,7 @@
   "layoutExport.nothingToExport": "Rien n'a pu être exporté.",
   "layoutExport.itemsFailed_one": "{count} modèle lié n'a pas pu être exporté et a été exclu de l'archive.",
   "layoutExport.itemsFailed_other": "{count} modèles liés n'ont pas pu être exportés et ont été exclus de l'archive.",
+  "layoutExport.labelsFailed": "Les plaques d'étiquette n'ont pas pu être exportées et ont été exclues de l'archive.",
   "layoutExport.binsCrashed": "Non inclus dans le ZIP, car le moteur 3D a planté : {names}.",
   "layoutExport.moreDesigns": "+{count} de plus",
   "layoutExport.meshFault": "La forme de ces modèles a un défaut, leurs fichiers peuvent donc mal s'imprimer : {names}. Modifiez les modèles, ou téléchargez quand même le ZIP : un slicer peut réparer un petit trou.",

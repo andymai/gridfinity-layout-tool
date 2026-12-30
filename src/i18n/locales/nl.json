@@ -4646,6 +4646,7 @@
   "layoutExport.nothingToExport": "Er kon niets worden geëxporteerd.",
   "layoutExport.itemsFailed_one": "{count} gekoppeld ontwerp kon niet worden geëxporteerd en is uit het archief weggelaten.",
   "layoutExport.itemsFailed_other": "{count} gekoppelde ontwerpen konden niet worden geëxporteerd en zijn uit het archief weggelaten.",
+  "layoutExport.labelsFailed": "De labelplaatjes konden niet worden geëxporteerd en zijn uit het archief weggelaten.",
   "layoutExport.binsCrashed": "Niet in de ZIP, omdat de 3D-engine is gecrasht: {names}.",
   "layoutExport.moreDesigns": "+{count} meer",
   "layoutExport.meshFault": "De vorm van deze ontwerpen heeft een fout, dus hun bestanden kunnen verkeerd printen: {names}. Pas de ontwerpen aan, of download de ZIP toch: een slicer kan een kleine opening herstellen.",

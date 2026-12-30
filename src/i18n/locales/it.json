@@ -4646,6 +4646,7 @@
   "layoutExport.nothingToExport": "Non è stato possibile esportare nulla.",
   "layoutExport.itemsFailed_one": "{count} design collegato non è stato esportato ed è stato escluso dall'archivio.",
   "layoutExport.itemsFailed_other": "{count} design collegati non sono stati esportati e sono stati esclusi dall'archivio.",
+  "layoutExport.labelsFailed": "Le targhette etichetta non sono state esportate e sono state escluse dall'archivio.",
   "layoutExport.binsCrashed": "Fuori dallo ZIP perché il motore 3D è andato in crash: {names}.",
   "layoutExport.moreDesigns": "+{count} altri",
   "layoutExport.meshFault": "La forma di questi design ha un difetto, quindi i loro file possono stamparsi male: {names}. Modifica i design, oppure scarica comunque lo ZIP: uno slicer può riparare un piccolo buco.",
