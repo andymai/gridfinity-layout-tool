@@ -1,6 +1,13 @@
 import { randomUUID } from 'crypto';
 import type { VercelRequest } from '@vercel/node';
-import { holdCredits, readCredits, returnCredits, settleCredits } from '../credits/ledger.js';
+import type { Redis } from 'ioredis';
+import {
+  HOLD_MS,
+  holdCredits,
+  readCredits,
+  settleCredits,
+  waitCredits,
+} from '../credits/ledger.js';
 import { CREDIT_PRICES } from '../agent/index.js';
 import { creditsConfigured, onSale } from '../credits/stripe.js';
 import { countToday } from '../dailyCount.js';
@@ -11,6 +18,7 @@ import type { AgentResult } from './agent.js';
 import { paidRests } from './budget.js';
 import { payerTag } from './keys.js';
 import type { Level } from './levels.js';
+import { PENDING_TTL_MS } from './pending.js';
 import type { Door } from './tools.js';
 
 const PRICES: Readonly<Partial<Record<Level, number>>> = CREDIT_PRICES;
@@ -25,11 +33,14 @@ const FREE_DROPS_A_DAY = 3;
 /**
  * How a paid request ended. `failed`: by the server, so its credits go back.
  * `dropped`: without an answer, for a reason that the reader can cause.
+ * `waits`: used, but a failure of the turn's next request gives them back.
  */
-export type PaidEnd = 'used' | 'failed' | 'dropped';
+export type PaidEnd = 'used' | 'waits' | 'failed' | 'dropped';
 
 /** What the envelope of a paid turn holds. */
 export interface PaidTurn {
+  /** The hold in the ledger. */
+  readonly id: string;
   readonly credits: number;
   readonly by: string;
 }
@@ -60,12 +71,29 @@ export function paidEnd(
 ): PaidEnd {
   if (result === null && !seen.stopped) return 'failed';
   if (seen.rested || result?.level?.on === 'quick') return 'failed';
+  if (result !== null && result.pending !== null) return 'waits';
   const answered =
-    result === null
-      ? seen.wrote
-      : result.pending !== null || (ANSWERED.has(result.stopReason) && result.answer.trim() !== '');
+    result === null ? seen.wrote : ANSWERED.has(result.stopReason) && result.answer.trim() !== '';
   return answered || seen.resumed ? 'used' : 'dropped';
 }
+
+const dropFree = async (by: string): Promise<boolean> =>
+  (await countToday((day) => askAiPaidDropsKey(by, day), 'Paid drops')) <= FREE_DROPS_A_DAY;
+
+const paymentOf = (redis: Redis, userId: string, turn: PaidTurn): Paid => ({
+  ...turn,
+  async settle(end) {
+    if (end === 'waits') {
+      // The next request can start as late as the envelope ends, and then it runs.
+      await waitCredits(redis, userId, turn.id, Date.now() + PENDING_TTL_MS + HOLD_MS);
+      return turn.credits;
+    }
+    const free = end === 'failed' || (end === 'dropped' && (await dropFree(turn.by)));
+    const used = free ? 0 : turn.credits;
+    await settleCredits(redis, userId, turn.id, used);
+    return used;
+  },
+});
 
 export interface Payer {
   /** Null: the account has too few credits. */
@@ -90,22 +118,11 @@ export async function payerOf(
   const { userId } = session;
   const by = payerTag(userId);
   if (by === null) return null;
-  const dropFree = async (): Promise<boolean> =>
-    (await countToday((day) => askAiPaidDropsKey(by, day), 'Paid drops')) <= FREE_DROPS_A_DAY;
   return {
     async take() {
       const id = randomUUID();
-      if (!(await holdCredits(redis, userId, { id, credits }))) return null;
-      return {
-        credits,
-        by,
-        async settle(end) {
-          const free = end === 'failed' || (end === 'dropped' && (await dropFree()));
-          const used = free ? 0 : credits;
-          await settleCredits(redis, userId, id, used);
-          return used;
-        },
-      };
+      const held = await holdCredits(redis, userId, { id, credits });
+      return held ? paymentOf(redis, userId, { id, credits, by }) : null;
     },
   };
 }
@@ -119,17 +136,9 @@ export async function payerOf(
 export async function resumedPayment(req: VercelRequest, turn: PaidTurn): Promise<Paid> {
   const session = await readOptionalSession(req);
   const redis = getRedis();
-  return {
-    ...turn,
-    async settle(end) {
-      if (end !== 'failed') return turn.credits;
-      if (session === null || redis === null || payerTag(session.userId) !== turn.by) {
-        return turn.credits;
-      }
-      await returnCredits(redis, session.userId, turn.credits);
-      return 0;
-    },
-  };
+  return session !== null && redis !== null && payerTag(session.userId) === turn.by
+    ? paymentOf(redis, session.userId, turn)
+    : { ...turn, settle: () => Promise.resolve(turn.credits) };
 }
 
 /** An account with credits can still condense its chat when the free money is used up. */

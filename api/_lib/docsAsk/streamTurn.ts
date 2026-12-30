@@ -114,13 +114,15 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   let result: AgentResult | null = null;
   let wrote = false;
   let rested = false;
-  let credits: number | undefined;
   const seen = () => ({
     resumed: turn.earlier.rounds > 0,
     stopped: abort.signal.aborted,
     wrote,
     rested,
   });
+  let settling: Promise<number | undefined> | undefined;
+  const settle = () =>
+    (settling ??= turn.paid?.settle(paidEnd(result, seen())).catch(logSettleError));
   const deep = turn.level?.on === 'deep';
   try {
     result = await runAgent({
@@ -171,10 +173,10 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     const envelopeKey = pendingKey(turn.door);
     const level = deep ? turn.level : result.level;
     const leveled = level === undefined ? {} : { level };
-    const paid = paidEnd(result, seen()) === 'used' ? turn.paid : undefined;
     if (result.pending !== null) {
       if (envelopeKey === null) throw new Error('No key to sign a pending turn');
       const seconds = (performance.now() - started) / 1000;
+      const paid = paidEnd(result, seen()) === 'waits' ? turn.paid : undefined;
       const pending = {
         ...fields,
         messages: sent,
@@ -185,7 +187,9 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         nonce: randomUUID(),
         trace: nextTrace(turn.earlier.trace, traceId, seconds, progress),
         ...leveled,
-        ...(paid === undefined ? {} : { paid: { credits: paid.credits, by: paid.by } }),
+        ...(paid === undefined
+          ? {}
+          : { paid: { id: paid.id, credits: paid.credits, by: paid.by } }),
       };
       writeEvent(res, 'pending', {
         traceId,
@@ -208,11 +212,12 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       );
       const signature = key === null || !answered ? null : turnSignature(key, stored, head);
       const { messages: storedMessages, ...rest } = stored;
+      const used = await settle();
       writeEvent(res, 'done', {
         traceId,
         stopReason: result.stopReason,
         ...leveled,
-        ...(paid === undefined ? {} : { paid: paid.credits }),
+        ...(used ? { paid: used } : {}),
         // A compact copy differs from what streamed, so the panel keeps these messages.
         turn: { ...rest, ...(stored.compact ? { messages: storedMessages } : {}), signature },
         size: sizeAfter(
@@ -234,7 +239,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     }
   } finally {
     // Before the end of the response, so the panel reads the right balance after it.
-    credits = await turn.paid?.settle(paidEnd(result, seen())).catch(logSettleError);
+    await settle();
     res.end();
   }
   // A reader who stopped the answer chose that, so only an answer that the server did not start goes back.
@@ -261,9 +266,9 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     photo: turn.photo !== undefined,
     photoScale: photoScaleOf(sent, turn.earlier.results),
     onScreen: turn.onScreen,
-    level: turn.level && (progress.level ?? turn.level),
+    level: deep ? turn.level : turn.level && (progress.level ?? turn.level),
     // The first request of a turn names them, so a trace of its resume does not count them again.
-    credits: turn.earlier.rounds === 0 ? credits : undefined,
+    credits: turn.earlier.rounds === 0 ? await settle() : undefined,
     staff: turn.staff,
     earlier: turn.earlier.trace,
     waitsFor: error === null ? result?.pending?.calls.map((call) => call.name) : undefined,
