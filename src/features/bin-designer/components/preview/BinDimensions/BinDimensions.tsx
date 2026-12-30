@@ -13,8 +13,9 @@
  * readout, and the generated mesh cannot disagree.
  */
 
-import { Line, Text } from '@react-three/drei';
+import { Line } from '@react-three/drei';
 import { useMemo } from 'react';
+import { SceneText } from '@/shared/components/preview/SceneText';
 import type { AssembledSegment } from '@/shared/printSettings/assembledHeight';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
@@ -269,7 +270,7 @@ export function BinDimensions({
             />
           )}
           {band.showLabel && (
-            <Text
+            <SceneText
               position={band.labelPos}
               fontSize={FONT_SIZE * BAND_FONT_SCALE}
               color={colors.lineColor}
@@ -278,13 +279,13 @@ export function BinDimensions({
               anchorY="middle"
             >
               {band.label}
-            </Text>
+            </SceneText>
           )}
         </group>
       ))}
 
       {stackPitchLabel && (
-        <Text
+        <SceneText
           position={[
             dimensions.height.labelPos[0],
             dimensions.height.labelPos[1],
@@ -297,7 +298,7 @@ export function BinDimensions({
           anchorY="middle"
         >
           {stackPitchLabel}
-        </Text>
+        </SceneText>
       )}
     </group>
   );

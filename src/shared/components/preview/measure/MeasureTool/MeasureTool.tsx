@@ -17,7 +17,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { Line, Text } from '@react-three/drei';
+import { Line } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Group, Object3D } from 'three';
 import { Vector2, Vector3 } from 'three';
@@ -26,6 +26,7 @@ import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import { mmPerPixel } from '@/shared/components/preview/cutView/cutRig';
 import { isDrag } from '@/shared/components/preview/pointerTravel';
+import { SceneText } from '@/shared/components/preview/SceneText';
 import { isOnViewCube } from '@/shared/components/preview/ViewCube';
 import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { measureBetween, type MeasurePoint, type Vec3 } from '../measure3d';
@@ -383,7 +384,7 @@ export function MeasureTool({
 
       {mid && label && (
         <ScreenSized at={mid}>
-          <Text
+          <SceneText
             {...LABEL}
             position={[0, 5, 0]}
             fontSize={LABEL_PX}
@@ -391,9 +392,9 @@ export function MeasureTool({
             anchorY="bottom"
           >
             {label}
-          </Text>
+          </SceneText>
           {deltas && (
-            <Text
+            <SceneText
               {...LABEL}
               position={[0, -5, 0]}
               fontSize={DELTAS_PX}
@@ -401,7 +402,7 @@ export function MeasureTool({
               anchorY="top"
             >
               {deltas}
-            </Text>
+            </SceneText>
           )}
         </ScreenSized>
       )}

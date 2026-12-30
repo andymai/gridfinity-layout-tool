@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { STARTER_IDS } from '@/agent/contract/askFacts';
 import { readCutouts } from '@/agent/reader/cutouts';
 import type { BinParams } from '@/features/bin-designer/types';
@@ -10,6 +10,7 @@ import { useDesignPreviewStore } from '@/features/bin-designer/store/designPrevi
 import { useLayoutStore } from '@/core/store';
 import { mm } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { bridgeManager } from '@/shared/generation/bridge';
 import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
 import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 import { resetAllStores } from '@/test/testUtils';
@@ -51,7 +52,7 @@ beforeEach(() => {
   startup.ended.clear();
   startup.over = false;
   resetAllStores();
-  useDesignerStore.setState({ params: firstParams });
+  useDesignerStore.setState({ params: firstParams, wasmStatus: 'unloaded' });
 });
 
 describe('designerPlace', () => {
@@ -760,6 +761,59 @@ describe('the export window', () => {
     expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
     useDesignPreviewStore.setState({ session: null });
   });
+
+  it.each([
+    ['ready', 'stopped', 'reload the page'],
+    ['error', 'failed to load', 'reload the page'],
+    ['unsupported', 'cannot run', 'a reload does not help, and that another browser does'],
+  ] as const)(
+    'opens nothing with the engine status %s and no engine, at the card or at its button',
+    async (wasmStatus, problem, advice) => {
+      const card = await preparedExport();
+      useDesignerStore.setState({ wasmStatus });
+      const refused = {
+        outcome: 'refused',
+        reason: expect.stringMatching(new RegExp(`${problem}.*${advice}`)),
+      };
+      for (const kind of ['design', 'labelPlates']) {
+        await expect(
+          designerAdapter.prepareChange?.({ ...exportCall, input: { kind } })
+        ).resolves.toMatchObject({ data: null, settled: refused });
+      }
+      await expect(
+        designerAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+      ).resolves.toEqual(refused);
+      expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    }
+  );
+
+  it('names the baseplate page for a baseplate export while the engine is stopped', async () => {
+    await preparedExport();
+    useDesignerStore.setState({ wasmStatus: 'ready' });
+    await expect(
+      designerAdapter.prepareChange?.({ ...exportCall, input: { kind: 'baseplate' } })
+    ).resolves.toMatchObject({
+      settled: { reason: expect.stringContaining('baseplate page is not on screen') },
+    });
+  });
+
+  it.each([
+    ['loading', false],
+    ['ready', true],
+  ] as const)(
+    'opens the window while the engine status is %s and its readiness is %s',
+    async (wasmStatus, ready) => {
+      const engine = vi.spyOn(bridgeManager, 'engineReady', 'get').mockReturnValue(ready);
+      onTestFinished(() => engine.mockRestore());
+      useDesignerStore.setState({ wasmStatus });
+      const card = await preparedExport();
+      expect(card.settled).toBeUndefined();
+      await expect(
+        designerAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+      ).resolves.toMatchObject({ outcome: 'opened' });
+      expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(true);
+    }
+  );
 
   it('opens nothing after a Stop', async () => {
     const card = await preparedExport();
