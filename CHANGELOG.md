@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.615.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.614.0...gridfinity-layout-tool-v4.615.0) (2026-12-30)
+
+
+### Features
+
+* **ask-ai:** use the spare account before the app's own money ([#7403](https://github.com/andymai/gridfinity-layout-tool/issues/7403)) ([e127905](https://github.com/andymai/gridfinity-layout-tool/commit/e1279050c03e2f4395c57971fe56a541a70aa08d))
+* **baseplate:** add the clips to the export of a plate in one piece ([#7396](https://github.com/andymai/gridfinity-layout-tool/issues/7396)) ([20a418d](https://github.com/andymai/gridfinity-layout-tool/commit/20a418dfadd5bbe86643747c84c008d46f762ebb))
+
 ## [4.614.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.613.0...gridfinity-layout-tool-v4.614.0) (2026-12-30)
 
 
