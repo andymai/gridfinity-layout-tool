@@ -268,11 +268,7 @@ describe('the layout checks that do not load', () => {
     const [card] = await prepareCalls(
       [{ id: 'c', name: 'propose_changes', input: { summary: 'Add a bin', ops } }],
       (key) => key,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      layout.loadLayoutCheck
+      { loadLayoutCheck: layout.loadLayoutCheck }
     );
     await expect(layout.check?.()).rejects.toThrow();
 

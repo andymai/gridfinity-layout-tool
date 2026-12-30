@@ -17,7 +17,7 @@ describe('the cause read with a chunk that does not load', () => {
         { id: 'd', name: 'read_my_design', input: {} },
       ],
       t,
-      open
+      { openDesign: open }
     );
 
     expect(cause).toMatchObject({ id: 'f', unavailable: true, data: null });

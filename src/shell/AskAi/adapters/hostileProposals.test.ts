@@ -196,7 +196,7 @@ async function panelRun(
   beforeApply?: () => void
 ): Promise<ProposalRun[]> {
   const browserCalls = calls.map((call) => ({ ...call, id: `toolu_${++seq}` }));
-  const cards = await prepareCalls(browserCalls, t, () => null, tool.prepareChange);
+  const cards = await prepareCalls(browserCalls, t, { prepareChange: tool.prepareChange });
   const mutations = countedMutations();
   const runs: ProposalRun[] = [];
   for (const card of cards) {
@@ -1612,8 +1612,7 @@ describe('open_export in the panel', () => {
     await exportSubject.reset();
     const cards = await prepareCalls(
       [{ id: 'toolu_x', name: OPEN_EXPORT, input: { kind: 'design' } }],
-      t,
-      () => null
+      t
     );
     expect(cards[0].settled).toMatchObject({ outcome: 'refused' });
     expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
