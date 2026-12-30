@@ -17,6 +17,7 @@ function parseDesignIds(raw: string | null, layoutId: LayoutId): readonly Design
     const ids: readonly unknown[] = record.designIds;
     return ids.every((id) => typeof id === 'string') ? ids.map((id) => designId(id)) : [];
   } catch {
+    // A damaged record counts as empty, so the count starts over.
     return [];
   }
 }
