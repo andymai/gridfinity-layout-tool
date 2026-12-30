@@ -401,8 +401,9 @@ function planWallCutoutTools(
   wallHeight: number,
   collarHeight: number,
   hasLip: boolean,
-  dividerTopZ: number
-): { tools: SizedCutoutTool[]; corners: readonly CornerCut[] } {
+  dividerTopZ: number,
+  depthPadding: number
+): { tools: SizedCutoutTool[]; corners: CornerCut[] } {
   const dividers = isPartialMask(params.cellMask)
     ? []
     : interiorDividerSegments(params, innerW, innerD, dividerTopZ);
@@ -417,8 +418,9 @@ function planWallCutoutTools(
     ...tool,
     halfDepth: outerCutterHalfDepth(params, hasLip, tool.position, dividers),
   }));
-  const plan = planCornerCuts(params, { innerW, innerD, wallHeight }, outerTools);
-  const tools: SizedCutoutTool[] = [...plan.tools];
+  const openCorners = openCutoutCorners(params, { innerW, innerD, wallHeight });
+  const outer = planCornerCuts(openCorners, outerTools, depthPadding);
+  const tools: SizedCutoutTool[] = outer.tools;
 
   // Interior divider walls — skip entirely on polygon bins, since
   // compartmentWallsFeature is filtered out for custom shapes and the
@@ -443,7 +445,7 @@ function planWallCutoutTools(
       halfDepth: wallCutterDepthMm(params, hasLip) / 2,
     });
   }
-  return { tools, corners: plan.corners };
+  return { tools, corners: outer.corners };
 }
 
 function buildWallCutoutCutsInScope(
@@ -459,7 +461,8 @@ function buildWallCutoutCutsInScope(
     wallHeight,
     collarHeight,
     hasLip,
-    dividerTopZ
+    dividerTopZ,
+    depthPadding
   );
   const cutShapes = tools.map((tool) =>
     buildSingleCutoutInScope(
@@ -491,10 +494,7 @@ function buildWallCutoutCutsInScope(
       tool.collarHeight
     )
   );
-  cutShapes.push(
-    ...corners.map((corner) => buildCornerCut(scope, corner, depthPadding)),
-    ...pathCuts
-  );
+  cutShapes.push(...corners.map((corner) => buildCornerCut(scope, corner)), ...pathCuts);
 
   // Inline fuse so the fused intermediate is registered in `scope` — the
   // shared fuseAllOrNull allocates a new WASM handle that would otherwise
@@ -550,7 +550,8 @@ export function wallCutoutReaches(
     wallHeight,
     collarHeight,
     hasLip,
-    dividerTopZ
+    dividerTopZ,
+    depthPadding
   );
   const walls = tools.map((tool) => {
     const safe = safeCutoutCornerRadii(
@@ -576,14 +577,7 @@ export function wallCutoutReaches(
       zMin: tool.topZ - tool.cutHeight,
     };
   });
-  const cornerReaches = corners.map((c) => ({
-    xMin: c.x - c.halfX - depthPadding,
-    xMax: c.x + c.halfX + depthPadding,
-    yMin: c.y - c.halfY - depthPadding,
-    yMax: c.y + c.halfY + depthPadding,
-    zMin: c.zMin,
-  }));
-  return [...walls, ...cornerReaches, ...paths];
+  return [...walls, ...corners, ...paths];
 }
 
 /** The box around one path cut, its divider's lean included. */
