@@ -2476,6 +2476,7 @@
   "binDesigner.sizeSet.failed_few": "Не вдалося створити {count} розміри: {sizes}",
   "binDesigner.sizeSet.failed_many": "Не вдалося створити {count} розмірів: {sizes}",
   "binDesigner.sizeSet.failed_other": "Не вдалося створити {count} розміру: {sizes}",
+  "binDesigner.sizeSet.designChanged": "Дизайн змінився, тому нічого не завантажено. Експортуйте його ще раз.",
   "binDesigner.selectDesign": "Вибрати {name}",
   "binDesigner.sendToComputer.action": "Надіслати на комп'ютер",
   "binDesigner.sendToComputer.noLink": "Цей дизайн не вміщується в посилання. Файл дизайну є у вікні «Експорт».",

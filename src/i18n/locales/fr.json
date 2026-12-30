@@ -2378,6 +2378,7 @@
   "binDesigner.sizeSet.exported_other": "{count} bacs exportés",
   "binDesigner.sizeSet.failed_one": "{count} taille n'a pas pu être créée : {sizes}",
   "binDesigner.sizeSet.failed_other": "{count} tailles n'ont pas pu être créées : {sizes}",
+  "binDesigner.sizeSet.designChanged": "Le modèle a changé, donc rien n'a été téléchargé. Exportez-le à nouveau.",
   "binDesigner.selectDesign": "Sélectionner {name}",
   "binDesigner.sendToComputer.action": "Envoyer à mon ordinateur",
   "binDesigner.sendToComputer.noLink": "Ce design ne tient pas dans un lien. Le fichier de design se trouve dans la fenêtre Exporter.",

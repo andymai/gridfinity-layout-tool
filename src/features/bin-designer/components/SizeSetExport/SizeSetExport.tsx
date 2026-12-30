@@ -86,7 +86,12 @@ export function SizeSetExport({
   const [output, setOutput] = useState<BatchOutput>('files');
   const [failed, setFailed] = useState<readonly string[]>([]);
   const [held, setHeld] = useState<(HeldBatch & { readonly params: BinParams }) | null>(null);
-  if (held !== null && held.params !== params) setHeld(null);
+  const [designChanged, setDesignChanged] = useState(false);
+  if (held !== null && held.params !== params) {
+    setHeld(null);
+    setFailed([]);
+    setDesignChanged(true);
+  }
 
   const { ranges, flipped } = choice;
   const asked = sizeCount(params, ranges);
@@ -114,6 +119,7 @@ export function SizeSetExport({
   const forget = (): void => {
     setFailed([]);
     setHeld(null);
+    setDesignChanged(false);
   };
   const change = (next: Partial<SizeChoice>): void => {
     forget();
@@ -167,6 +173,9 @@ export function SizeSetExport({
     warns = true;
   } else if (estimate.tooLarge) {
     status = t(project ? 'binDesigner.sizeSet.tooLargeProject' : 'binDesigner.sizeSet.tooLarge');
+    warns = true;
+  } else if (designChanged && jobs.length > 0) {
+    status = t('binDesigner.sizeSet.designChanged');
     warns = true;
   } else if (jobs.length > 0) {
     status = estimateText(estimate, t);
@@ -237,7 +246,7 @@ export function SizeSetExport({
         progress={progress}
         status={status}
         warns={warns}
-        ended={failed.length > 0 || offered !== null}
+        ended={failed.length > 0 || offered !== null || designChanged}
         disabled={previewActive || jobs.length === 0 || estimate.tooLarge}
         faulty={offered?.result.faulty}
         onDownloadAnyway={() => {

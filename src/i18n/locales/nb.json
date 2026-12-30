@@ -2378,6 +2378,7 @@
   "binDesigner.sizeSet.exported_other": "Eksporterte {count} binner",
   "binDesigner.sizeSet.failed_one": "{count} størrelse kunne ikke lages: {sizes}",
   "binDesigner.sizeSet.failed_other": "{count} størrelser kunne ikke lages: {sizes}",
+  "binDesigner.sizeSet.designChanged": "Designet ble endret, så ingenting ble lastet ned. Eksporter det på nytt.",
   "binDesigner.selectDesign": "Velg {name}",
   "binDesigner.sendToComputer.action": "Send til datamaskinen",
   "binDesigner.sendToComputer.noLink": "Dette designet får ikke plass i en lenke. Du finner designfilen i Eksporter-vinduet.",

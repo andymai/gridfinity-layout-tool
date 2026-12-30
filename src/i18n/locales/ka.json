@@ -4448,6 +4448,7 @@
   "binDesigner.sizeSet.exported_other": "ექსპორტირებულია {count} ყუთი",
   "binDesigner.sizeSet.failed_one": "{count} ზომის აგება ვერ მოხერხდა: {sizes}",
   "binDesigner.sizeSet.failed_other": "{count} ზომის აგება ვერ მოხერხდა: {sizes}",
+  "binDesigner.sizeSet.designChanged": "დიზაინი შეიცვალა, ამიტომ არაფერი ჩამოტვირთულა. ხელახლა დააექსპორტეთ.",
   "binDesigner.selectDesign": "{name}-ის არჩევა",
   "binDesigner.bulk.selected_one": "არჩეულია {count}",
   "binDesigner.bulk.selected_other": "არჩეულია {count}",

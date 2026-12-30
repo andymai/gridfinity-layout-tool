@@ -2378,6 +2378,7 @@
   "binDesigner.sizeSet.exported_other": "Esportati {count} bin",
   "binDesigner.sizeSet.failed_one": "Impossibile creare {count} misura: {sizes}",
   "binDesigner.sizeSet.failed_other": "Impossibile creare {count} misure: {sizes}",
+  "binDesigner.sizeSet.designChanged": "Il design è cambiato, quindi non è stato scaricato nulla. Esportalo di nuovo.",
   "binDesigner.selectDesign": "Seleziona {name}",
   "binDesigner.sendToComputer.action": "Invia al mio computer",
   "binDesigner.sendToComputer.noLink": "Questo design non entra in un link. Il file di design si trova nella finestra Esporta.",

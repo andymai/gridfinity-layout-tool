@@ -2378,6 +2378,7 @@
   "binDesigner.sizeSet.exported_other": "Exporterade {count} fack",
   "binDesigner.sizeSet.failed_one": "{count} storlek kunde inte skapas: {sizes}",
   "binDesigner.sizeSet.failed_other": "{count} storlekar kunde inte skapas: {sizes}",
+  "binDesigner.sizeSet.designChanged": "Designen ändrades, så inget laddades ner. Exportera den igen.",
   "binDesigner.selectDesign": "Välj {name}",
   "binDesigner.sendToComputer.action": "Skicka till min dator",
   "binDesigner.sendToComputer.noLink": "Den här designen får inte plats i en länk. Designfilen finns i fönstret Exportera.",

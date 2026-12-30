@@ -135,6 +135,8 @@ Do you need the same bin in many sizes? Export the open design at each size in o
 
 The dialog shows about how long the export takes and how big the download is. When the ranges give more than 5,000 sizes, the dialog asks you to narrow them first.
 
+When a size has a fault and the design changes before you download the files, for example after an Undo, the dialog drops them. It tells you that the design changed, so export it again.
+
 ## Bins that are too big for the bed
 
 A bin that is bigger than your print bed splits into pieces in all three formats. In STEP, the ZIP holds one STEP file for each piece. The lid, the dividers and other parts come as separate files in the same ZIP. See [Fitting the print bed](../concepts/print-bed-fit).

@@ -22,7 +22,7 @@ const done: BatchExportResult = {
 
 function show(
   params: BinParams = DEFAULT_BIN_PARAMS,
-  result: BatchExportResult = done,
+  result: BatchExportResult | Promise<BatchExportResult> = done,
   previewActive = false,
   start: SizeChoice = { ranges: startRanges(params), flipped: new Set() }
 ) {
@@ -132,6 +132,38 @@ describe('SizeSetExport', () => {
     edit({ ...DEFAULT_BIN_PARAMS, height: DEFAULT_BIN_PARAMS.height + 1 });
     edit(DEFAULT_BIN_PARAMS);
     expect(screen.queryByRole('button', { name: 'Download anyway' })).not.toBeInTheDocument();
+  });
+
+  it('says that the design changed while the sizes built, until the next export', async () => {
+    let finish = (_result: BatchExportResult): void => undefined;
+    const ending = new Promise<BatchExportResult>((resolve) => {
+      finish = resolve;
+    });
+    const { edit, start, onClose } = show(DEFAULT_BIN_PARAMS, ending);
+    const changed = 'The design changed, so nothing was downloaded. Export it again.';
+    await download();
+    edit({ ...DEFAULT_BIN_PARAMS, height: DEFAULT_BIN_PARAMS.height + 1 });
+    expect(screen.queryByText(changed)).not.toBeInTheDocument();
+    const failed = [{ id: '1×2×3u', name: '1×2×3u', error: new Error('kernel') }];
+    await act(async () => finish({ ...done, failed, faulty: ['1×1×3u'] }));
+    expect(screen.getByText(changed)).toBeInTheDocument();
+    expect(screen.queryByText(/could not be built/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Download anyway' })).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    start.mockResolvedValue(done);
+    await download();
+    expect(screen.queryByText(changed)).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('says that the design changed when it drops a warning, until the sizes change', async () => {
+    const { edit } = show(DEFAULT_BIN_PARAMS, { ...done, faulty: ['1×1×3u'] });
+    await download();
+    edit({ ...DEFAULT_BIN_PARAMS, height: DEFAULT_BIN_PARAMS.height + 1 });
+    expect(screen.getByText(/^The design changed/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '3 × 1' }));
+    expect(screen.queryByText(/^The design changed/)).not.toBeInTheDocument();
   });
 
   it('stops ranges that make too many sizes before it plans them', () => {
