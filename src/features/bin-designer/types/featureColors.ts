@@ -424,8 +424,10 @@ export interface AccentCutPlanes {
  *
  * OVERLAP: on a bin shorter than the two bands combined the bottom plane is
  * clamped UP to the top plane, so the bands meet and tile the body instead of
- * fighting over the middle. Neither stored height is touched, so shrinking a
- * bin and growing it back restores both bands at their authored sizes.
+ * fighting over the middle. A bottom band that follows the floor keeps its
+ * height instead, or the floor would take the color of the top band. Neither
+ * stored height is touched, so shrinking a bin and growing it back restores
+ * both bands at their authored sizes.
  */
 export function accentCutPlanes(
   c: FeatureColorConfig,
@@ -441,6 +443,9 @@ export function accentCutPlanes(
   const topZ = topLive ? topAccentCutZ(c.topAccent, extent.max) : null;
   const rawBottomZ = bottomLive ? bottomAccentCutZ(c.bottomAccent, extent.min) : null;
   if (rawBottomZ === null || topZ === null) return { topZ, bottomZ: rawBottomZ };
+  if (c.bottomAccent?.heightMode === 'floor') {
+    return { topZ: Math.max(topZ, rawBottomZ), bottomZ: rawBottomZ };
+  }
   return { topZ, bottomZ: Math.min(rawBottomZ, topZ) };
 }
 

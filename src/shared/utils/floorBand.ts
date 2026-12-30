@@ -53,13 +53,14 @@ export function accentBandMaxMm(params: BinParams): number {
   return Number.isFinite(max) ? Math.max(1, max) : 1;
 }
 
-/** The design with a bottom band in `floor` mode set to the top of its floor. */
+/**
+ * The design with a bottom band in `floor` mode set to the top of its floor. A bin
+ * with no level floor keeps the last height and the mode, up to its own height.
+ */
 export function withFloorBand(params: BinParams): BinParams {
   const band = params.featureColors.bottomAccent;
   if (band?.heightMode !== 'floor') return params;
-  const top = floorTopMm(params);
-  if (top === null) return params;
-  const heightMm = Math.min(top, accentBandMaxMm(params));
+  const heightMm = Math.min(floorTopMm(params) ?? band.heightMm, accentBandMaxMm(params));
   if (heightMm === band.heightMm) return params;
   return {
     ...params,

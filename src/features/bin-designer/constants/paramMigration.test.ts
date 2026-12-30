@@ -1109,6 +1109,12 @@ describe('migrateParams', () => {
     expect(band(fixed)).toEqual(fixed);
   });
 
+  it('loads a design with an empty bottom band', () => {
+    const featureColors = { ...DEFAULT_BIN_PARAMS.featureColors, bottomAccent: null };
+    const load = () => migrateParams({ featureColors } as unknown as Partial<BinParams>);
+    expect(load().featureColors.bottomAccent?.enabled).toBe(false);
+  });
+
   it('should provide default featureColors when absent', () => {
     const result = migrateParams({});
     expect(result.featureColors).toEqual({

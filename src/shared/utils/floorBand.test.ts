@@ -74,6 +74,18 @@ describe('withFloorBand', () => {
     expect(solid.featureColors.bottomAccent).toEqual(FOLLOWING);
   });
 
+  it('follows again after a time as a lower bin with no floor', () => {
+    const solid = { style: 'solid', base: { ...base, solid: true } } as const;
+    const tall = withStoreSyncs(banded({ floorTexture: { pattern: 'diamond' } }));
+    const low = withStoreSyncs({ ...tall, ...solid, height: 1 });
+    expect(low.featureColors.bottomAccent).toEqual({
+      ...FOLLOWING,
+      heightMm: accentBandMaxMm(low),
+    });
+    const { style } = DEFAULT_BIN_PARAMS;
+    expect(heightOf({ ...low, height: 4, style, base })).toBe(heightOf(tall));
+  });
+
   it('never stands taller than the bin', () => {
     const low = banded({ height: 1, floorTexture: { pattern: 'diamond', scale: 1 } });
     expect(heightOf(low)).toBeLessThanOrEqual(accentBandMaxMm(low));
