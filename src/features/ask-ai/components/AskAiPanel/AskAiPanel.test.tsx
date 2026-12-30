@@ -1002,7 +1002,7 @@ describe('AskAiPanel', () => {
       act(() => chatSession().newChat());
     });
 
-    it('keeps the typed length when the unit changes before the question goes', async () => {
+    it('sends the length that the field shows when the unit changes before the question goes', async () => {
       act(() => setMeasureUnit('in'));
       hanging();
       ready('6.5', undefined, () => {
@@ -1013,8 +1013,7 @@ describe('AskAiPanel', () => {
       });
       await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
       expect(bodyOf(0)).toMatchObject({
-        question:
-          'Cut a pocket for each tool.\n\nThe longest tool in the photo is 6.5 in (165.1 mm) long.',
+        question: 'Cut a pocket for each tool.\n\nThe longest tool in the photo is 165.1 mm long.',
       });
       act(() => chatSession().newChat());
     });

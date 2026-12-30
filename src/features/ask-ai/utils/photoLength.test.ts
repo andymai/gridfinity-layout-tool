@@ -3,7 +3,7 @@ import { err, ok } from '@/core/result';
 import { interpolate } from '@/i18n/interpolate';
 import en from '@/i18n/locales/en';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
-import { photoLengthMm, photoLengthRange, photoLengthText, withPhotoLength } from './photoLength';
+import { photoLengthIn, photoLengthMm, photoLengthRange, withPhotoLength } from './photoLength';
 
 const t = (key: string, vars?: Record<string, string | number>): string =>
   interpolate(en[key] ?? key, vars);
@@ -46,16 +46,21 @@ describe('photoLengthMm', () => {
   });
 });
 
-describe('photoLengthText', () => {
-  it('shows a length in the unit of now, and as typed in its own unit', () => {
-    expect(photoLengthText({ text: '6,5', unit: 'in' }, 'in')).toBe('6,5');
-    expect(photoLengthText({ text: '6,5', unit: 'in' }, 'mm')).toBe('165.1');
-    expect(photoLengthText({ text: '100', unit: 'mm' }, 'in')).toBe('3.937');
+describe('photoLengthIn', () => {
+  it.each([
+    ['6,5', 'in', 'in', '6,5'],
+    ['6,5', 'in', 'mm', '165.1'],
+    ['100', 'mm', 'in', '3.937'],
+    ['long', 'in', 'mm', 'long'],
+    ['', 'in', 'mm', ''],
+  ] as const)('gives "%s" %s in %s as "%s"', (text, unit, shown, inShown) => {
+    expect(photoLengthIn({ text, unit }, shown)).toEqual({ text: inShown, unit: shown });
   });
 
-  it('keeps a text that is no number', () => {
-    expect(photoLengthText({ text: 'long', unit: 'in' }, 'mm')).toBe('long');
-    expect(photoLengthText({ text: '', unit: 'in' }, 'mm')).toBe('');
+  it('takes a length that rounds into the range as the field shows it', () => {
+    const shown = photoLengthIn({ text: '1000.004', unit: 'mm' }, 'in');
+    expect(shown.text).toBe(photoLengthRange('in').max);
+    expect(photoLengthMm(shown)).toBe(1000);
   });
 });
 
@@ -65,6 +70,7 @@ describe('withPhotoLength', () => {
     ['16.51', 'cm', '16.51 cm (165.1 mm)'],
     ['6,5', 'in', '6.5 in (165.1 mm)'],
     ['6.123', 'in', '6.123 in (155.52 mm)'],
+    ['0.0394', 'in', '0.0394 in (1 mm)'],
   ] as const)('names %s %s as the reader typed it, and in mm', (text, unit, named) => {
     expect(withPhotoLength('Cut a pocket.', { photo, length: { text, unit } }, t)).toEqual(
       ok(`Cut a pocket.\n\nThe longest tool in the photo is ${named} long.`)

@@ -43,13 +43,13 @@ describe('AskAiAttachedPhoto', () => {
     expect(onLength).toHaveBeenCalledWith({ text: '152,4', unit: 'mm' });
   });
 
-  it('shows a typed length in the new unit after a switch, and judges what was typed', () => {
+  it('shows a typed length in the new unit after a switch, and judges the number on screen', () => {
     setMeasureUnit('mm');
-    render(
-      <AskAiAttachedPhoto photo={photo} length={{ text: '1', unit: 'mm' }} onLength={vi.fn()} />
-    );
+    const length = { text: '1000.004', unit: 'mm' } as const;
+    render(<AskAiAttachedPhoto photo={photo} length={length} onLength={vi.fn()} />);
+    expect(lengthField()).toHaveAttribute('aria-invalid', 'true');
     act(() => setMeasureUnit('in'));
-    expect(lengthField()).toHaveValue('0.039');
+    expect(lengthField()).toHaveValue('39.37');
     expect(lengthField()).not.toHaveAttribute('aria-invalid', 'true');
   });
 

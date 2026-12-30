@@ -24,10 +24,11 @@ export function photoLengthMm({ text, unit }: PhotoLength): number | null | unde
   return mm >= MIN_MM && mm <= MAX_MM ? Number(formatLength(mm, 'mm')) : null;
 }
 
-/** The typed length as the field shows it in the unit of now. */
-export function photoLengthText({ text, unit }: PhotoLength, shown: LengthUnit): string {
+/** The length as the field shows it in the unit of now, which is also what gets checked and sent. */
+export function photoLengthIn({ text, unit }: PhotoLength, shown: LengthUnit): PhotoLength {
   const mm = toMm(parseTypedNumber(text), unit);
-  return unit === shown || !Number.isFinite(mm) ? text : formatLength(mm, shown);
+  const kept = unit === shown || !Number.isFinite(mm);
+  return { text: kept ? text : formatLength(mm, shown), unit: shown };
 }
 
 export const photoLengthRange = (
@@ -40,11 +41,11 @@ export const photoLengthRange = (
 /** What is wrong with the typed length, in the reader's language. */
 export const photoLengthProblem = (
   length: PhotoLength,
-  { unit, symbol }: { readonly unit: LengthUnit; readonly symbol: string },
+  symbol: string,
   t: TFunction
 ): string | null => {
   if (photoLengthMm(length) !== null) return null;
-  const { min, max } = photoLengthRange(unit);
+  const { min, max } = photoLengthRange(length.unit);
   return t('askAi.photo.lengthInvalid', { min, max, unit: symbol });
 };
 
@@ -52,8 +53,7 @@ export const photoLengthProblem = (
 function lengthInBoth({ text, unit }: PhotoLength, mm: number, t: TFunction): string {
   const inMm = `${mm} ${t('units.symbol.mm')}`;
   if (unit === 'mm') return inMm;
-  const typed = formatLength(toMm(parseTypedNumber(text), unit), unit);
-  return `${typed} ${t(`units.symbol.${unit}`)} (${inMm})`;
+  return `${parseTypedNumber(text)} ${t(`units.symbol.${unit}`)} (${inMm})`;
 }
 
 /**

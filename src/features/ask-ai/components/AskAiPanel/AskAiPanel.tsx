@@ -34,7 +34,7 @@ import { chatSession, liveExchange, rateExchange } from '../../utils/askAiChat';
 import { checkErrorKey, cleanAnswerKey, freshCheck } from '../../utils/askCheck';
 import { modeOf, pageFor } from '../../utils/askAiMode';
 import type { AskAiMode } from '../../utils/askAiMode';
-import { withPhotoLength } from '../../utils/photoLength';
+import { photoLengthIn, withPhotoLength } from '../../utils/photoLength';
 import { AskAiAnswer } from '../AskAiAnswer';
 import { AskAiComposer } from '../AskAiComposer';
 import { AskAiEmpty } from '../AskAiEmpty';
@@ -229,8 +229,9 @@ export function AskAiPanel({
       setDraft(question, origin);
       return;
     }
-    const photo = useAskAiPhoto.getState().photo;
-    const asked = withPhotoLength(question, useAskAiPhoto.getState(), t);
+    const { photo, length: typed } = useAskAiPhoto.getState();
+    const length = photoLengthIn(typed, useSettingsStore.getState().settings.measureUnit);
+    const asked = withPhotoLength(question, { photo, length }, t);
     if (isErr(asked)) {
       setDraft(question, origin);
       setCommandError(asked.error);

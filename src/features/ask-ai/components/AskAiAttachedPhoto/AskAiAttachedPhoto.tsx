@@ -4,7 +4,7 @@ import type { AskPhoto } from '@/agent/client/session';
 import { IconButton, Input, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
-import { photoLengthProblem, photoLengthText } from '../../utils/photoLength';
+import { photoLengthIn, photoLengthProblem } from '../../utils/photoLength';
 import type { PhotoLength } from '../../utils/photoLength';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
@@ -30,7 +30,8 @@ export function AskAiAttachedPhoto({
   const lengthId = useId();
   const noteId = useId();
   const measure = useMeasureUnit();
-  const problem = photoLengthProblem(length, measure, t);
+  const shown = photoLengthIn(length, measure.unit);
+  const problem = photoLengthProblem(shown, measure.symbol, t);
   return (
     <div className="mb-2 animate-fade-in rounded-xl border border-stroke-subtle bg-surface p-1.5 pr-2 text-xs text-content-secondary">
       <div className="flex items-center gap-2.5">
@@ -79,7 +80,7 @@ export function AskAiAttachedPhoto({
               size="sm"
               className="w-24 flex-none"
               placeholder={t('askAi.photo.lengthOptional')}
-              value={photoLengthText(length, measure.unit)}
+              value={shown.text}
               error={problem !== null}
               aria-describedby={noteId}
               onChange={(event) => onLength({ text: event.target.value, unit: measure.unit })}
