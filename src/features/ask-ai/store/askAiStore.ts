@@ -207,11 +207,13 @@ function follow(): void {
 }
 
 let reads = 0;
+let onTheirWay = 0;
 let newestRead = 0;
 
 /** Reads what the server takes now, and gives whether the door is open. Null: no answer. */
 async function readStatus(): Promise<boolean | null> {
   const read = ++reads;
+  onTheirWay++;
   try {
     const response = await fetch(`${ASK_AI_ENDPOINT}?door=app`, {
       headers: { Accept: 'application/json' },
@@ -235,6 +237,8 @@ async function readStatus(): Promise<boolean | null> {
   } catch {
     // Offline, or a server without the endpoint.
     return null;
+  } finally {
+    onTheirWay--;
   }
 }
 
@@ -253,7 +257,8 @@ function followAccount({ user, status }: Session, before: Session): void {
   newestRead = reads + 1;
   const { credits, quick } = useAskAiStore.getState();
   if (credits !== null) useAskAiStore.setState({ credits: { ...credits, left: 0 } });
-  if (quick !== null && status !== 'unknown') void refreshAskAiStatus();
+  // Without levels, nothing on screen belongs to an account. The first answer can still tell of them.
+  if ((quick !== null || onTheirWay > 0) && status !== 'unknown') void refreshAskAiStatus();
 }
 
 function followAll(): () => void {
