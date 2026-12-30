@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { render, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDesignerKeyboard } from '@/features/bin-designer/hooks/useDesignerKeyboard';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
@@ -13,6 +13,7 @@ const view = {
   onResetView: vi.fn(),
   onToggleWireframe: vi.fn(),
   onToggleXray: vi.fn(),
+  onToggleCut: vi.fn(),
   onToggleProjection: vi.fn(),
   onUndo: vi.fn(),
   onRedo: vi.fn(),
@@ -141,6 +142,46 @@ describe.each(['the 3D view', 'the editor'])(
       press('z', { ctrlKey: true }, toggle);
       toggle.remove();
       expect(view.onUndo).toHaveBeenCalledOnce();
+    });
+
+    describe('with the focus on a radio', () => {
+      const focusRadio = (parent: HTMLElement): HTMLElement => {
+        const radio = parent.appendChild(document.createElement('button'));
+        radio.setAttribute('role', 'radio');
+        return radio;
+      };
+      const addParent = (attribute: string): HTMLElement => {
+        const parent = document.body.appendChild(document.createElement('div'));
+        parent.setAttribute(attribute, '');
+        return parent;
+      };
+
+      afterEach(() => document.body.replaceChildren());
+
+      it('of the editor, keeps its shortcuts from the 3D view', () => {
+        open(IDLE);
+        const radio = focusRadio(addParent('data-cutout-editor'));
+        press('s', {}, radio);
+        press('z', { ctrlKey: true }, radio);
+        press('Escape', {}, radio);
+        expect(editor.setMode).toHaveBeenCalledWith({ type: 'placing', shape: 'slot' });
+        expect(editor.undoWithToast).toHaveBeenCalledOnce();
+        expect(editor.deselectAll).toHaveBeenCalledOnce();
+        expect(view.onToggleCut).not.toHaveBeenCalled();
+        expect(view.onUndo).not.toHaveBeenCalled();
+      });
+
+      it('outside the editor, leaves every key alone', () => {
+        open(IDLE);
+        const radio = focusRadio(document.body);
+        for (const key of ['Delete', 'Escape', 's', 'ArrowLeft']) press(key, {}, radio);
+        press('z', { ctrlKey: true }, radio);
+        expect(editor.setMode).not.toHaveBeenCalled();
+        expect(editor.deselectAll).not.toHaveBeenCalled();
+        expect(editor.undoWithToast).not.toHaveBeenCalled();
+        expect(view.onToggleCut).toHaveBeenCalledOnce();
+        expect(view.onUndo).toHaveBeenCalledOnce();
+      });
     });
   }
 );

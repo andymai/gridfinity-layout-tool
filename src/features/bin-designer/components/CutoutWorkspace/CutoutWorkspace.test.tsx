@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ComponentType } from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { useToastStore } from '@/core/store/toast';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
 import type {
@@ -9,6 +9,7 @@ import type {
   CutoutTarget,
   PathPoint,
 } from '@/features/bin-designer/types';
+import { useCutoutQuickstart } from '@/features/bin-designer/hooks/useCutoutQuickstart';
 import { startScan, startToolSet } from '@/features/bin-designer/utils/startScan';
 import type * as PostHogModule from '@/shared/analytics/posthog';
 import { resetAllStores } from '@/test/testUtils';
@@ -458,6 +459,96 @@ describe('CutoutWorkspace', () => {
       expect(boardProps().mode.type).toBe('idle');
       press('a', { ctrlKey: true });
       expect([...boardProps().selection]).toEqual(['b']);
+    });
+  });
+
+  describe('with the focus on an option of the inspector', () => {
+    const labelled = cutout('a', {
+      x: 60,
+      y: 45,
+      width: 40,
+      depth: 20,
+      label: 'M4',
+      engraveLabel: true,
+    });
+
+    const openSelected = (shape: Cutout) => {
+      const base = { ...store().params.base, solid: true };
+      store().setParams({ width: 4, depth: 2, height: 6, style: 'solid', base });
+      openWith([shape]);
+      // The quick start card takes the first Escape while it shows.
+      const { result: quickstart } = renderHook(useCutoutQuickstart);
+      act(() => quickstart.current.markQuickstartSeen());
+      select(shape.id);
+    };
+
+    const option = (group: string, name: string) =>
+      within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name });
+
+    const pressFocused = (key: string, modifiers: KeyboardEventInit = {}) =>
+      fireEvent.keyDown(document.activeElement ?? document.body, { key, ...modifiers });
+
+    it.each<[keys: string, press: () => boolean, check: () => void]>([
+      ['Delete', () => pressFocused('Delete'), () => expect(ids()).toEqual([])],
+      ['Escape', () => pressFocused('Escape'), () => expect(boardProps().selection.size).toBe(0)],
+      [
+        'Ctrl+C',
+        () => pressFocused('c', { ctrlKey: true }),
+        () => expect(toasts()).toEqual([{ message: 'Copied 1 cutout', type: 'info' }]),
+      ],
+      [
+        'Ctrl+D',
+        () => pressFocused('d', { ctrlKey: true }),
+        () => expect(cutouts()).toHaveLength(2),
+      ],
+      [
+        'Ctrl+Z',
+        () => pressFocused('z', { ctrlKey: true }),
+        () => expect(toasts()).toEqual([{ message: 'Undone', type: 'info' }]),
+      ],
+      [
+        'S',
+        () => pressFocused('s'),
+        () => expect(boardProps().mode).toEqual({ type: 'placing', shape: 'slot' }),
+      ],
+      ['R', () => pressFocused('r'), () => expect(cutouts()[0].rotation).toBe(90)],
+    ])('%s still acts on the board', (_keys, pressKeys, check) => {
+      openSelected(labelled);
+      const engrave = option('Label type', 'Engrave');
+      act(() => engrave.focus());
+      fireEvent.click(engrave);
+      expect(engrave).toHaveFocus();
+
+      pressKeys();
+
+      check();
+    });
+
+    it('the arrow keys change the option and leave the shape where it is', () => {
+      openSelected({ ...labelled, labelMode: 'socket', textAnchor: 'top' });
+      expect(screen.getByRole('radiogroup', { name: 'Plate width' })).toBeVisible();
+      act(() => option('Plate orientation', 'Horizontal').focus());
+
+      // The wall is too near for a vertical plate, so a warning replaces the plate width.
+      pressFocused('ArrowRight');
+      expect(cutouts()[0].textAngle).toBe(90);
+      expect(screen.queryByRole('radiogroup', { name: 'Plate width' })).toBeNull();
+      expect(option('Plate orientation', 'Vertical')).toHaveFocus();
+
+      pressFocused('ArrowLeft');
+      expect(cutouts()[0]).toMatchObject({ textAngle: 0, x: 60, y: 45 });
+      expect(screen.getByRole('radiogroup', { name: 'Plate width' })).toBeVisible();
+      expect(option('Plate orientation', 'Horizontal')).toHaveFocus();
+    });
+
+    it('the arrow keys leave the shape where it is after a click between the options', () => {
+      openSelected(labelled);
+      // A click on the edge of the row gives the focus to the row itself.
+      act(() => screen.getByRole('radiogroup', { name: 'Label type' }).focus());
+
+      pressFocused('ArrowRight');
+
+      expect(cutouts()[0]).toMatchObject({ labelMode: 'socket', x: 60, y: 45 });
     });
   });
 

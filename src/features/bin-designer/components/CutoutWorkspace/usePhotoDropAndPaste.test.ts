@@ -43,6 +43,19 @@ describe('usePhotoDropAndPaste', () => {
     expect(intoField.defaultPrevented).toBe(false);
   });
 
+  it('hands on a photo pasted while an option of the editor has the focus', () => {
+    const onPhoto = vi.fn();
+    renderHook(() => usePhotoDropAndPaste(true, onPhoto));
+    const editor = document.createElement('div');
+    editor.setAttribute('data-cutout-editor', '');
+    const radio = document.createElement('button');
+    radio.setAttribute('role', 'radio');
+    editor.appendChild(radio);
+
+    paste([photo], radio);
+    expect(onPhoto).toHaveBeenCalledWith(photo, 'paste');
+  });
+
   it('leaves a paste made inside another dialog to that dialog', () => {
     const onPhoto = vi.fn();
     renderHook(() => usePhotoDropAndPaste(true, onPhoto));

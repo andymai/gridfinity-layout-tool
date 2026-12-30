@@ -20,6 +20,11 @@ const groupVariants = cva(['relative rounded-lg bg-surface p-0.5', 'border borde
     fullWidth: {
       true: 'flex w-full',
     },
+    size: {
+      sm: '',
+      compact: 'border-stroke-subtle',
+      md: '',
+    },
   },
 });
 
@@ -35,6 +40,7 @@ const segmentVariants = cva(
     variants: {
       size: {
         sm: ['text-label', 'px-2', 'py-0.5'],
+        compact: ['text-xs', 'px-2', 'py-1'],
         md: ['text-xs', 'px-2.5', 'py-1.5'],
       },
       activeStyle: {
@@ -99,9 +105,10 @@ export interface SegmentedControlProps<T extends string> {
   options: SegmentedControlOption<T>[];
 
   /**
-   * Currently selected value.
+   * Currently selected value, or null when there is no single one, as for a
+   * mixed selection. Null checks no option.
    */
-  value: T;
+  value: T | null;
 
   /**
    * Called with the newly selected value. Not called when the
@@ -110,16 +117,23 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
 
   /**
+   * Called when the selected segment is clicked again. Only for a value that
+   * can show as selected while something else is stored.
+   */
+  onReselect?: (value: T) => void;
+
+  /**
    * Accessible label for the radiogroup.
    */
   'aria-label': string;
 
   /**
-   * Segment density. 'sm' is compact for dense desktop groups;
-   * 'md' is touch-friendly.
+   * Segment density. 'sm' is for dense desktop groups; 'compact' keeps the
+   * text of 'md' and matches the height of the panel's SegmentGrid; 'md' is
+   * touch-friendly.
    * @default 'md'
    */
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'compact' | 'md';
 
   /**
    * Active segment treatment: 'subtle' raised neutral pill or
@@ -290,6 +304,7 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  onReselect,
   'aria-label': ariaLabel,
   size = 'md',
   activeStyle = 'subtle',
@@ -362,7 +377,8 @@ export function SegmentedControl<T extends string>({
         disabled={option.disabled}
         tabIndex={option.value === tabStop ? 0 : -1}
         onClick={() => {
-          if (!isSelected) onChange(option.value);
+          if (isSelected) onReselect?.(option.value);
+          else onChange(option.value);
         }}
         className={cn(
           segmentVariants({ size, activeStyle, active: isSelected, fullWidth: stretch })
@@ -384,7 +400,7 @@ export function SegmentedControl<T extends string>({
       tabIndex={-1}
       onKeyDown={handleKeyDown}
       className={cn(
-        groupVariants({ layout: gridSizes === null ? 'row' : 'grid', fullWidth }),
+        groupVariants({ layout: gridSizes === null ? 'row' : 'grid', fullWidth, size }),
         className
       )}
     >

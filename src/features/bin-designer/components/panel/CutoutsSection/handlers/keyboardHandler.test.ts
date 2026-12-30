@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Cutout } from '@/features/bin-designer/types';
 import type { InteractionMode } from '../useCutoutInteraction';
-import { handleCutoutKeyDown } from './keyboardHandler';
+import { focusKeepsKey, handleCutoutKeyDown } from './keyboardHandler';
 import type { KeyboardHandlerContext } from './keyboardHandler';
 
 function makeCutout(overrides: Partial<Cutout> = {}): Cutout {
@@ -165,6 +165,50 @@ describe('handleCutoutKeyDown — segmented controls', () => {
     expect(ctx.nudgeSelected).not.toHaveBeenCalled();
     expect(tab.preventDefault).not.toHaveBeenCalled();
     expect(ctx.setSelection).not.toHaveBeenCalled();
+  });
+});
+
+describe('focusKeepsKey', () => {
+  const OWN = [
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'Home',
+    'End',
+    ' ',
+    'Enter',
+    'Tab',
+  ];
+  const SHORTCUTS = ['Delete', 'Backspace', 'Escape', 'c', 'd', 's', 'z'];
+
+  const focused = (markup: string): Element => {
+    const holder = document.createElement('div');
+    holder.innerHTML = markup;
+    const control = holder.querySelector('button, input, [role="radiogroup"]');
+    if (!control) throw new Error('no control');
+    return control;
+  };
+  const keptBy = (target: Element) =>
+    [...OWN, ...SHORTCUTS].filter((key) => focusKeepsKey(target, key));
+
+  it.each([
+    ['a radio', '<button role="radio"></button>'],
+    ['a row of radios', '<div role="radiogroup"></div>'],
+  ])('gives %s of the editor only the keys that it uses', (_name, markup) => {
+    expect(keptBy(focused(`<div data-cutout-editor="">${markup}</div>`))).toEqual(OWN);
+  });
+
+  it.each([
+    ['a radio outside the editor', '<button role="radio"></button>'],
+    ['a field of the editor', '<div data-cutout-editor=""><input /></div>'],
+    ['a switch of the editor', '<div data-cutout-editor=""><button role="switch"></button></div>'],
+  ])('gives %s every key', (_name, markup) => {
+    expect(keptBy(focused(markup))).toEqual([...OWN, ...SHORTCUTS]);
+  });
+
+  it('gives a plain button none', () => {
+    expect(keptBy(focused('<div data-cutout-editor=""><button></button></div>'))).toEqual([]);
   });
 });
 

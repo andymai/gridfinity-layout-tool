@@ -88,6 +88,20 @@ describe('SegmentedControl', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('tells the caller about a click on the selected option only through onReselect', () => {
+    const onChange = vi.fn();
+    const onReselect = vi.fn();
+    render(<SegmentedControl {...defaultProps} onChange={onChange} onReselect={onReselect} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'List' }));
+    expect(onReselect).toHaveBeenCalledTimes(1);
+    expect(onReselect).toHaveBeenCalledWith('list');
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Grid' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onReselect).toHaveBeenCalledTimes(1);
+  });
+
   it('selects the next option on ArrowRight and ArrowDown', () => {
     const onChange = vi.fn();
     render(<SegmentedControl {...defaultProps} onChange={onChange} />);
@@ -223,6 +237,12 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: 'List' }).className).toContain('text-label');
   });
 
+  it('keeps the md text in a lower row for size compact', () => {
+    render(<SegmentedControl {...defaultProps} size="compact" />);
+    const classes = screen.getByRole('radio', { name: 'List' }).className.split(' ');
+    expect(classes).toEqual(expect.arrayContaining(['text-xs', 'px-2', 'py-1']));
+  });
+
   it('stretches segments equally when fullWidth', () => {
     render(<SegmentedControl {...defaultProps} fullWidth />);
     expect(screen.getByRole('radiogroup').className).toContain('w-full');
@@ -273,6 +293,43 @@ describe('SegmentedControl', () => {
     );
     expect(screen.getByRole('radio', { name: 'List view' })).toHaveAttribute('title', 'List view');
     expect(screen.getByRole('radio', { name: 'Grid view' })).toBeInTheDocument();
+  });
+});
+
+describe('SegmentedControl with a mixed value', () => {
+  const mixedProps: SegmentedControlProps<Mode> = {
+    ...defaultProps,
+    options: [
+      { value: 'list', label: 'List', disabled: true },
+      { value: 'grid', label: 'Grid' },
+      { value: 'table', label: 'Table' },
+    ],
+    value: null,
+  };
+
+  it('checks no option and makes the first enabled one the tab stop', () => {
+    render(<SegmentedControl {...mixedProps} />);
+    expect(screen.queryByRole('radio', { checked: true })).not.toBeInTheDocument();
+    const stops = screen.getAllByRole('radio').map((radio) => radio.tabIndex);
+    expect(stops).toEqual([-1, 0, -1]);
+  });
+
+  it('reports any enabled option once per click, and no disabled one', () => {
+    const onChange = vi.fn();
+    const onReselect = vi.fn();
+    render(<SegmentedControl {...mixedProps} onChange={onChange} onReselect={onReselect} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'List' }));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('radio', { name: 'Grid' }));
+    expect(onChange.mock.calls).toEqual([['grid']]);
+    expect(onReselect).not.toHaveBeenCalled();
+  });
+
+  it('steps the arrow keys from the tab stop', () => {
+    const onChange = vi.fn();
+    render(<SegmentedControl {...mixedProps} onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowRight' });
+    expect(onChange.mock.calls).toEqual([['table']]);
   });
 });
 

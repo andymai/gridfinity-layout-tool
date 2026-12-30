@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { CutoutFillControls } from './CutoutFillControls';
@@ -23,10 +23,7 @@ describe('CutoutFillControls', () => {
 
   it('measures from the rim by default', () => {
     render(<CutoutFillControls />);
-    expect(screen.getByRole('button', { name: 'binDesigner.cutouts.fillFromRim' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    expect(screen.getByRole('radio', { name: 'binDesigner.cutouts.fillFromRim' })).toBeChecked();
     expect(screen.getByText('binDesigner.cutouts.topOffset')).toBeInTheDocument();
   });
 
@@ -39,9 +36,37 @@ describe('CutoutFillControls', () => {
 
   it('writes the reference when a segment is clicked', () => {
     render(<CutoutFillControls />);
-    fireEvent.click(screen.getByRole('button', { name: 'binDesigner.cutouts.fillFromFloor' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'binDesigner.cutouts.fillFromFloor' }));
     expect(config().fillReference).toBe('floor');
   });
+
+  it.each([undefined, 'rim', 'floor'] as const)(
+    'writes nothing for a click on the reference that is already on (stored: %s)',
+    (stored) => {
+      const { updateCutoutConfig, undo } = useDesignerStore.getState();
+      updateCutoutConfig({ fillReference: stored });
+      // An edit and its undo, so that a stray write would clear the redo.
+      updateCutoutConfig({ topOffset: 1 });
+      undo();
+      render(<CutoutFillControls />);
+      const before = useDesignerStore.getState();
+      expect(before.history.future).toHaveLength(1);
+
+      const group = screen.getByLabelText('binDesigner.cutouts.fillMeasuredFrom');
+      fireEvent.click(
+        within(group).getByText(
+          stored === 'floor'
+            ? 'binDesigner.cutouts.fillFromFloor'
+            : 'binDesigner.cutouts.fillFromRim'
+        )
+      );
+
+      const after = useDesignerStore.getState();
+      expect(after.history).toEqual(before.history);
+      expect(after.generation.epoch).toBe(before.generation.epoch);
+      expect(after.params).toBe(before.params);
+    }
+  );
 
   it('stores an offset even while the slider shows a fill height', () => {
     // The point of the swap: one stored plane, shown from either end. A second
