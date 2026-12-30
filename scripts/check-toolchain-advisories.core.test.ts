@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  actionFindings,
   dockerHubRepository,
   fixedVersions,
   githubAnnotation,
@@ -12,7 +13,8 @@ import {
   readTarFiles,
   readToolchainPins,
   satisfiesNodeRange,
-  versionForCommit,
+  versionsForCommit,
+  type ActionAdvisory,
 } from './check-toolchain-advisories.core.js';
 
 const DIGEST = `sha256:${'a'.repeat(64)}`;
@@ -133,9 +135,10 @@ describe('publishedPlatforms', () => {
   });
 });
 
-describe('versionForCommit', () => {
+describe('versionsForCommit', () => {
   const lsRemote = [
     `${SHA}\trefs/tags/v7`,
+    `${SHA}\trefs/tags/v7.0.0`,
     `${SHA}\trefs/tags/v7.0.1`,
     `${SHA}\trefs/tags/latest`,
     `${'d'.repeat(40)}\trefs/tags/v6.0.0`,
@@ -143,16 +146,16 @@ describe('versionForCommit', () => {
     `${'f'.repeat(40)}\trefs/tags/v2.7.0^{}`,
   ].join('\n');
 
-  it('picks the most specific version tag on the commit', () => {
-    expect(versionForCommit(lsRemote, SHA)).toBe('7.0.1');
+  it('picks each release on the commit, without the moving major tag', () => {
+    expect(versionsForCommit(lsRemote, SHA)).toEqual(['7.0.1', '7.0.0']);
   });
 
   it('follows the peeled commit of an annotated tag', () => {
-    expect(versionForCommit(lsRemote, 'f'.repeat(40))).toBe('2.7.0');
+    expect(versionsForCommit(lsRemote, 'f'.repeat(40))).toEqual(['2.7.0']);
   });
 
-  it('returns undefined for a commit no version tag points at', () => {
-    expect(versionForCommit(lsRemote, '1'.repeat(40))).toBeUndefined();
+  it('returns an empty list for a commit no version tag points at', () => {
+    expect(versionsForCommit(lsRemote, '1'.repeat(40))).toEqual([]);
   });
 });
 
@@ -345,6 +348,63 @@ describe('partitionByUpstreamFix', () => {
   it('keeps an advisory outstanding when the current build still carries it with no fix', () => {
     const presentButUnfixable = new Set([a.key, b.key]);
     expect(partitionByUpstreamFix([a, b], presentButUnfixable).fixedUpstream).toEqual([]);
+  });
+});
+
+describe('actionFindings', () => {
+  const source = { file: 'ci.yml', line: 3 };
+  const advisory = (...entries: [name: string, fixed: string | null][]): ActionAdvisory => ({
+    ghsa_id: 'GHSA-1',
+    summary: 'Bad.',
+    vulnerabilities: entries.map(([name, fixed]) => ({
+      package: { name },
+      first_patched_version: fixed,
+    })),
+  });
+
+  async function scan(answer: ActionAdvisory[] | number, versions = ['1.0.5'], token = '') {
+    const calls: string[] = [];
+    const request = (url: string, init: { headers: Record<string, string> }) => {
+      calls.push(`${url} ${init.headers.Authorization ?? 'no token'}`);
+      const body = url.endsWith('/repos/o/act') ? { full_name: 'O/Act' } : answer;
+      const status = typeof body === 'number' ? body : 200;
+      return Promise.resolve(Response.json(body, { status }));
+    };
+    const pin = { name: 'o/act', sha: SHA, source };
+    return { calls, findings: await actionFindings(pin, versions, token, request as typeof fetch) };
+  }
+
+  it('looks up each release in the spelling of the pin and of the repo', async () => {
+    const list = 'advisories?ecosystem=actions&is_withdrawn=false&per_page=100&affects=';
+    const releases = ['o/act@1.0.5,O/Act@1.0.5', 'o/act@1.0.4,O/Act@1.0.4'].map((r) => list + r);
+    const urls = ['repos/o/act', ...releases].map((path) => `https://api.github.com/${path}`);
+    const versions = ['1.0.5', '1.0.4'];
+    expect((await scan([], versions)).calls).toEqual(urls.map((url) => `${url} no token`));
+    expect((await scan([], versions, 't')).calls).toEqual(urls.map((url) => `${url} Bearer t`));
+  });
+
+  it('gives a commit one error with each fixed version of this action', async () => {
+    const answer = [advisory(['O/Act', '1.0.6'], ['o/act', '2.0.1'], ['x/y', '9.0.0'])];
+    const title = 'o/act@1.0.5: GHSA-1';
+    expect((await scan(answer, ['1.0.5', '1.0.4'])).findings).toEqual([
+      { level: 'error', title, message: 'Bad. (fixed in 1.0.6, 2.0.1)', source },
+    ]);
+  });
+
+  it('gives a warning when this action has no fixed version', async () => {
+    const { findings } = await scan([advisory(['O/Act', null], ['x/y', '9.0.0'])]);
+    expect(findings).toMatchObject([{ level: 'warning', message: 'Bad. (no fixed release yet)' }]);
+  });
+
+  it('gives a warning for a pin without a release tag', async () => {
+    const warning = { level: 'warning', title: 'o/act@bbbbbbbbbbbb: no release tag' };
+    expect(await scan([], [])).toMatchObject({ calls: [], findings: [warning] });
+  });
+
+  it('fails when a request fails or the list fills a page', async () => {
+    await expect(scan(503)).rejects.toThrow(/-> 503$/);
+    expect((await scan(Array(99).fill(advisory()))).findings).toHaveLength(1);
+    await expect(scan(Array(100).fill(advisory()))).rejects.toThrow(/fills a page/);
   });
 });
 
