@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { ToastContainer } from '@/shared/components/Toast/Toast';
 import { useToastStore } from '@/core/store/toast';
+import { resetAllStores } from '@/test/testUtils';
 
 // Mock useResponsive hook
 vi.mock('@/shared/hooks', () => ({
@@ -171,7 +172,7 @@ describe('Toast Store', () => {
 describe('ToastContainer', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    useToastStore.setState({ toasts: [] });
+    resetAllStores();
     mockUseResponsive.mockReturnValue({ isMobile: false });
   });
 
@@ -320,7 +321,7 @@ describe('ToastContainer', () => {
       });
 
       // Hover to pause
-      fireEvent.mouseEnter(toast);
+      fireEvent.pointerEnter(toast, { pointerType: 'mouse' });
 
       // Advance past original duration
       act(() => {
@@ -344,14 +345,14 @@ describe('ToastContainer', () => {
       });
 
       // Pause
-      fireEvent.mouseEnter(toast);
+      fireEvent.pointerEnter(toast, { pointerType: 'mouse' });
 
       act(() => {
         vi.advanceTimersByTime(500);
       });
 
       // Resume
-      fireEvent.mouseLeave(toast);
+      fireEvent.pointerLeave(toast, { pointerType: 'mouse' });
 
       // Should still have ~1000ms remaining
       act(() => {
@@ -368,6 +369,63 @@ describe('ToastContainer', () => {
 
       // Now should be removed from store
       expect(useToastStore.getState().toasts).toHaveLength(0);
+    });
+
+    it('keeps the timer running after a tap on a touch screen', () => {
+      useToastStore.getState().addToast({ message: 'Tapped', type: 'info', duration: 2000 });
+
+      render(<ToastContainer />);
+
+      const toast = screen.getByRole('status');
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      fireEvent.pointerEnter(toast, { pointerType: 'touch' });
+      fireEvent.pointerDown(toast, { pointerType: 'touch' });
+
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+
+      fireEvent.pointerUp(toast, { pointerType: 'touch' });
+      fireEvent.pointerLeave(toast, { pointerType: 'touch' });
+      fireEvent.mouseEnter(toast);
+      fireEvent.click(toast);
+
+      act(() => {
+        vi.advanceTimersByTime(800);
+      });
+
+      expect(useToastStore.getState().toasts).toHaveLength(1);
+
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+
+      expect(useToastStore.getState().toasts).toHaveLength(0);
+    });
+
+    it('stays paused under the mouse while a finger taps the toast', () => {
+      useToastStore.getState().addToast({ message: 'Hovered', type: 'info', duration: 2000 });
+
+      render(<ToastContainer />);
+
+      const toast = screen.getByRole('status');
+
+      fireEvent.pointerEnter(toast, { pointerType: 'mouse' });
+      fireEvent.pointerEnter(toast, { pointerType: 'touch' });
+      fireEvent.pointerLeave(toast, { pointerType: 'touch' });
+
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      expect(useToastStore.getState().toasts).toHaveLength(1);
     });
   });
 
