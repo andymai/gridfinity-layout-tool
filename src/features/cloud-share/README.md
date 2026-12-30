@@ -78,7 +78,8 @@ Delete token: random secret, hashed server-side, required for mutations.
    of another person.
 9. **Save and discard replace the share link in the address** - otherwise a reload opens it again.
    A return to the planner reads the address again (`returnToLink`), but not for a link that
-   this tab closed (`closePreviewLink`, in sessionStorage).
+   this tab closed (`closePreviewLink`, in sessionStorage). Both act on the layout
+   that the person saw: a second link that opened before their queue turn stays open.
 10. **A pasted link that changes only the hash does not load the page again** - so the importer
     also opens `#share=`, `#plan=` and `#layout=` links on `hashchange`, but not on one
     that comes from another page, which `returnToLink` handles. The latest link wins,
