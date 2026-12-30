@@ -25,6 +25,7 @@ import {
   sameDesign,
   sameParams,
   summaryOf,
+  stepFrom,
   undos,
   variantsOf,
 } from './designCallShared';
@@ -280,7 +281,7 @@ export async function applyCutoutCall(
   }
   if (watchBuild) markWritten(call.id);
   pocketIds.forget(call.id);
-  undos.set(call.id, { designId: open.id, paramsBefore: before, layoutStep: null });
+  undos.set(call.id, { designId: open.id, step: stepFrom(before), layoutStep: null });
   const count = (kind: PocketRow['kind']): number =>
     prepared.rows.filter((r) => r.kind === kind).length;
   const checks = await changeChecksOf(useDesignerStore.getState().params, before);

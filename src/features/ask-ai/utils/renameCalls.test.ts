@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RENAME_ITEM, renameItemData } from '@/agent/contract';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { err, ok, storageUnavailable } from '@/core/result';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
@@ -147,6 +150,40 @@ describe('rename calls', () => {
     await vi.waitFor(() => expect(entryName('desk')).toBe('Workbench drawer'));
     expect(setName).toHaveBeenLastCalledWith('Workbench drawer');
     expect(owner().canUndo(card.id)).toBe(false);
+  });
+
+  describe('a rename of the open layout, which is a step of its history', () => {
+    const mutations = createCqrsMutations(commandBus);
+    const { undo, redo } = useHistoryStore.getState();
+    const undone = (id: string) => owner().undone?.(id);
+
+    beforeEach(() => useHistoryStore.getState().clear());
+
+    it('follows Undo and Redo of the layout, before and after its own Undo', async () => {
+      const card = await call({ kind: 'layout', id: 'desk', name: 'Garage drawer' });
+      await applyRenameCall(card, mutations);
+      expect(undone(card.id)).toBe(false);
+      undo();
+      expect(undone(card.id)).toBe(true);
+      redo();
+      expect(undone(card.id)).toBe(false);
+
+      expect(await owner().undo(card.id)).toBe(true);
+      expect(undone(card.id)).toBe(true);
+      undo();
+      expect(useLayoutStore.getState().layout.name).toBe('Garage drawer');
+      expect(undone(card.id)).toBe(false);
+      expect(owner().canUndo(card.id)).toBe(true);
+    });
+
+    it('does not call a rename of several items undone when only the layout went back', async () => {
+      const more = [{ kind: 'layout', id: 'garage', name: 'Shed' }];
+      const card = await call({ kind: 'layout', id: 'desk', name: 'Garage drawer', more });
+      await applyRenameCall(card, mutations);
+      undo();
+      expect(useLayoutStore.getState().layout.name).toBe('Workbench drawer');
+      expect(undone(card.id)).toBeNull();
+    });
   });
 
   it("shows the open layout's live name, which a header edit sets before autosave", async () => {

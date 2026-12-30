@@ -1,7 +1,10 @@
+import { useLayoutEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
+import { isDecided, resultOf } from '@/agent/client/exchange';
 import type { AppliedBuild } from '@/agent/contract/designScreen';
+import { PREPARE_FAILED } from '@/agent/contract/prepareFailure';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -94,6 +97,18 @@ const managed = async (id: string, input: unknown): Promise<unknown> => {
 };
 
 describe('the chat bridge', () => {
+  it('is there as soon as the panel is on screen', () => {
+    held.bridge = null;
+    let atCommit: unknown = null;
+    renderHook(() => {
+      useChatBridge();
+      useLayoutEffect(() => {
+        atCommit = held.bridge;
+      }, []);
+    });
+    expect(atCommit).not.toBeNull();
+  });
+
   it('reports an Apply that threw, but not one that the reader ended', async () => {
     renderHook(() => useChatBridge());
     const { apply } = held.bridge as ChatBridge;
@@ -654,6 +669,35 @@ describe('a change for a tool that is not on screen', () => {
       expect(openTool).toHaveBeenCalledWith('designer');
       expect(prepared).toMatchObject({ id: 'toolu_d', kind: 'change', unavailable: true });
     }
+  });
+
+  it('says that a design change failed only when Bins is on screen without its code', async () => {
+    const unloaded = { place: () => 'app/designer', openDesign: () => null, loaded: () => null };
+    const taller = { ...design, input: { summary: 'Taller', target: 'open' } };
+    renderHook(() => useChatBridge(unloaded, 'designer'));
+    const [inBins] = await prepare([taller]);
+    expect(inBins).toMatchObject({ unavailable: true, data: { prepareFailed: true } });
+
+    renderHook(() => useChatBridge(layoutAdapter, 'layout', () => Promise.resolve(unloaded)));
+    const [opened] = await prepare([design]);
+    expect(opened).toMatchObject({ unavailable: true, data: { prepareFailed: true } });
+    const [elsewhere] = await prepare([taller]);
+    expect(elsewhere.unavailable).toBe(true);
+    expect(elsewhere.data).not.toHaveProperty('prepareFailed');
+  });
+
+  it('shows a card when the code of a change does not load in Bins, and keeps the reason for the model', async () => {
+    const offline = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      prepareChange: () => Promise.reject(new Error('offline')),
+    };
+    renderHook(() => useChatBridge(offline, 'designer'));
+    const [failed] = await prepare([{ ...design, input: { summary: 'Taller', target: 'open' } }]);
+    expect(failed).toMatchObject({ unavailable: true, data: { prepareFailed: true } });
+    expect(isDecided(failed)).toBe(false);
+    const sent = await resultOf(failed, {}, {}, live);
+    expect(sent).toMatchObject({ status: 'shared', data: { reason: PREPARE_FAILED } });
   });
 
   it('reads the open design of the tool that the reader asked from', async () => {

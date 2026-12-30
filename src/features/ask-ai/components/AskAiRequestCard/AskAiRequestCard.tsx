@@ -88,12 +88,14 @@ export function AskAiRequestCard({
   // the choice as the card first showed holds while it waits. The card mounts
   // while the calls load, so the answer comes from the choice alone.
   const [allowedBefore] = useState(() => readsAllowed(useAskAiPrefs.getState()));
+  const shownReads = allowedBefore ? reads.filter((call) => call.unavailable) : reads;
   const changeId = changes[0]?.id ?? '';
   const readsAnswer = useReadsAnswers(
     ({ answers }) => answers[changeId] ?? (allowedBefore ? true : null)
   );
   const asking = request.state === 'asking';
-  const silent = allowedBefore && readable && change !== 'ok';
+  const hasFailed = [...reads, ...changes].some((call) => call.unavailable);
+  const silent = allowedBefore && readable && change !== 'ok' && !hasFailed;
 
   const answered = useRef(false);
   useEffect(() => {
@@ -211,11 +213,11 @@ export function AskAiRequestCard({
           <AskAiLayoutChanges key={call.id} call={call} previewing={inTool && asking} />
         )
       )}
-      {reads.length > 0 && !allowedBefore && (
+      {shownReads.length > 0 && (
         <div className={cn('space-y-2 px-3.5', change === 'none' ? 'pb-3' : 'py-3')}>
           <p className="text-xs text-content-secondary">{t('askAi.request.readHint')}</p>
           <ul className="space-y-1.5">
-            {reads.map((call) => (
+            {shownReads.map((call) => (
               <li key={call.id} className="text-sm">
                 <span className="font-medium text-content">{call.title}</span>
                 {call.unavailable ? (
@@ -244,7 +246,7 @@ export function AskAiRequestCard({
               </li>
             ))}
           </ul>
-          {readable && (
+          {readable && !allowedBefore && (
             <p className="text-xs text-content-tertiary">
               {t('askAi.request.readNote')}{' '}
               <a
@@ -370,7 +372,7 @@ export function AskAiRequestCard({
               variant="secondary"
               className="flex-1"
               disabled={busy}
-              onClick={() => onAnswer({})}
+              onClick={() => onAnswer(readable ? { reads: readsAnswer === true } : {})}
             >
               {t('askAi.request.continue')}
             </Button>

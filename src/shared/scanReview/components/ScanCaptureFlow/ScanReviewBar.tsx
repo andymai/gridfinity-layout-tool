@@ -67,6 +67,7 @@ export function ScanReviewBar({
             currentMm={null}
             label={t(shown.length > 1 ? 'scan.review.lengthAsk' : 'scan.review.lengthAskOne', {
               index: 1,
+              unit: symbol,
             })}
             autoFocus={false}
             disabled={disabled}

@@ -166,7 +166,7 @@ export function pullTabUnavailableReason(p: PullTabHost): string | undefined {
     p.base.spacer
   )
     return 'binDesigner.pullTab.hollowOnly';
-  if (p.lowFront) return 'binDesigner.pullTab.needsPlainWall';
+  if (p.lowFront) return 'binDesigner.pullTab.lowFront';
   if (p.lid.enabled) return 'binDesigner.pullTab.noLid';
   if (
     p.overhang?.enabled !== false &&

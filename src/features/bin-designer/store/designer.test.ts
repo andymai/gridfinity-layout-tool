@@ -239,6 +239,21 @@ describe('useDesignerStore', () => {
       expect(useDesignerStore.getState().params.width).toBe(5);
     });
 
+    it('keeps the name of a step through undo and redo, and names a new edit anew', () => {
+      const history = () => useDesignerStore.getState().history;
+      const { setParam, undo, redo } = useDesignerStore.getState();
+      setParam('width', 5);
+      const step = history().past.at(-1)?.step;
+      expect(step).toBeDefined();
+      undo();
+      expect(history().future[0]?.step).toBe(step);
+      redo();
+      expect(history().past.at(-1)?.step).toBe(step);
+      undo();
+      setParam('width', 6);
+      expect(history().past.at(-1)?.step).not.toBe(step);
+    });
+
     it('should not undo when history is empty', () => {
       const before = useDesignerStore.getState().params;
       useDesignerStore.getState().undo();

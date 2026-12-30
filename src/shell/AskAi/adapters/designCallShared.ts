@@ -62,10 +62,16 @@ export const sameDesign = (
 export interface DesignUndo {
   /** Null for a design that had no id yet; the designer's history alone then says it is on top. */
   readonly designId: string | null;
-  /** The design before the change, which the designer's top undo entry holds while it is on top. */
-  readonly paramsBefore: unknown;
+  readonly step: number | undefined;
   /** The layout undo step of the linked-bin resize, when one ran. */
   readonly layoutStep: number | null;
+  readonly unlinks?: boolean;
+  readonly wentBack?: boolean;
 }
 
 export const undos = new Map<string, DesignUndo>();
+
+export function stepFrom(before: unknown): number | undefined {
+  const newest = useDesignerStore.getState().history.past.at(-1);
+  return newest?.params === before ? newest?.step : undefined;
+}

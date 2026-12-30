@@ -60,10 +60,6 @@ export interface PreparedCall {
   readonly preview: string | null;
   readonly data: unknown;
   readonly unavailable: boolean;
-  /**
-   * Data that goes back whatever the reader does, such as a change that the
-   * app refused. A request of only such calls goes back at once.
-   */
   readonly settled?: unknown;
   /**
    * The server asked for a tool that this version of the app does not have. The

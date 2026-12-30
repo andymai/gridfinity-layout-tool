@@ -1,6 +1,8 @@
 import { useSettingsStore } from '@/core/store';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { resetAllStores } from '@/test/testUtils';
 import { ScanScaleField } from './ScanScaleField';
 import { scaleTargetMm } from './scanIngest';
 import type { ParsedScan } from './scanIngest';
@@ -21,6 +23,7 @@ const parsed = {
 
 describe('ScanScaleField', () => {
   beforeEach(() => {
+    resetAllStores();
     URL.createObjectURL = vi.fn(() => 'blob:preview');
     URL.revokeObjectURL = vi.fn();
   });
@@ -39,10 +42,32 @@ describe('ScanScaleField', () => {
       screen.getByText('binDesigner.cutouts.scanImport.resultSize 75x37.5xunits.symbol.mm')
     ).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('binDesigner.cutouts.scanImport.scaleLabel'), {
-      target: { value: '150' },
-    });
+    fireEvent.change(
+      screen.getByLabelText('binDesigner.cutouts.scanImport.scaleLabel units.symbol.mm'),
+      { target: { value: '150' } }
+    );
     expect(onChange).toHaveBeenCalledWith('150');
+  });
+
+  it.each([
+    [false, 'binDesigner.cutouts.scanImport.scaleLabel units.symbol.in'],
+    [true, 'binDesigner.cutouts.scanImport.scaleLabelLongest units.symbol.in'],
+  ])('takes the measurement in the unit and hands on mm (longest: %s)', (sizedByLongest, label) => {
+    setMeasureUnit('in');
+    const onChange = vi.fn<(text: string) => void>();
+    const scan = { ...parsed, sizedByLongest };
+    render(<ScanScaleField svg="<svg/>" parsed={scan} targetText="" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(label), { target: { value: '6,5' } });
+    expect(scaleTargetMm(onChange.mock.lastCall?.[0] ?? '')).toBeCloseTo(165.1, 9);
+    expect(screen.getByLabelText(label)).toHaveValue('6,5');
+  });
+
+  it('refuses a text that only starts with a number', () => {
+    const onChange = vi.fn<(text: string) => void>();
+    render(<ScanScaleField svg="<svg/>" parsed={parsed} targetText="" onChange={onChange} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '12abc' } });
+    expect(scaleTargetMm(onChange.mock.lastCall?.[0] ?? '')).toBeNull();
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('reads the size in the unit the user measures in, with the millimetres on hover', () => {

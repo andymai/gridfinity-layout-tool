@@ -124,6 +124,8 @@ Ask AI doesn't see your layouts, your designs or your settings by itself. When a
 
 After <Ui k="askAi.request.allowAlways" />, a new chat has an <Ui k="askAi.empty.askFirst" /> button that brings the card back.
 
+When this browser can't run a read, a card names that read, also after you allowed reads. If the card has a <Ui k="askAi.request.continue" /> button, click it to go on without that read. If not, answer the card with its other buttons.
+
 In the app, a layout read can also check whether some of your bins can [merge into one bin](../layouts/multi-select#merge-the-selection-into-one-bin). Ask AI then tells you how many compartments the new bin gets, or why the Layout Tool can't merge them. You do the merge yourself.
 
 A read of the design open in the bin designer includes each setting that the panel greys out, with the reason that the panel gives. So you can ask why the panel greys out a setting.
@@ -140,7 +142,7 @@ Ask AI sends your questions, and what you let it read, to Anthropic. [Your data 
 
 ## Apply a change
 
-When you ask for a change, or tell Ask AI what you want, such as "I want a divider in the middle of the bin", or say that you are stuck on its steps, it shows a card with the title <Ui k="askAi.change.title" />. The card lists each thing that changes. Click <Ui k="askAi.change.apply" />, or click <Ui k="askAi.change.dontApply" />. To change the proposal, type what to change. The card closes, and Ask AI reads your words with the change that it proposed. If you don't apply a change, Ask AI offers other versions of it on buttons, such as **2 mm shorter**. For anything else, type what you want. A question about how to do something gets the steps instead of a card. After you apply a change, one Undo reverts all of it.
+When you ask for a change, or tell Ask AI what you want, such as "I want a divider in the middle of the bin", or say that you are stuck on its steps, it shows a card with the title <Ui k="askAi.change.title" />. The card lists each thing that changes. Click <Ui k="askAi.change.apply" />, or click <Ui k="askAi.change.dontApply" />. To change the proposal, type what to change. The card closes, and Ask AI reads your words with the change that it proposed. If you don't apply a change, Ask AI offers other versions of it on buttons, such as **2 mm shorter**. For anything else, type what you want. A question about how to do something gets the steps instead of a card. After you apply a change, one Undo reverts all of it. For a change to the layout, the open bin or the baseplate, the chat then shows <Ui k="toast.undone" />, and <Ui k="askAi.decision.applied" /> again after a Redo.
 
 When Ask AI proposes a new design while a design is open in the bin designer, the card has two buttons. <Ui k="askAi.change.makeNew" /> saves the new design and opens it. <Ui k="askAi.change.changeOpen" /> puts the proposed bin into the open design. The open design keeps its name, and the settings and pockets of the proposed bin replace its own. Placed bins that link to it resize with it, and one Undo reverts all of it. The second button shows only when the open design has the same grid, height, magnet and nozzle settings as the new design, so it gets the same bin that the card shows.
 

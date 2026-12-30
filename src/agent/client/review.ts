@@ -1,5 +1,13 @@
 import { contentBlocks } from './history';
-import { dropRequest, isDecided, markAnswered, resultOf, unavailableCall } from './exchange';
+import { isFailedChange } from '@/agent/client/failedChange';
+import {
+  answeredSteps,
+  dropRequest,
+  isDecided,
+  markAnswered,
+  resultOf,
+  unavailableCall,
+} from '@/agent/client/exchange';
 import type { PassedRequest } from './exchange';
 import type {
   BrowserCall,
@@ -123,6 +131,10 @@ export function createReviews({
     } else {
       // A stopped Apply wrote nothing, so the change waits as before.
       target.passed = signal.aborted ? passed : { ...passed, problem };
+      if (!signal.aborted && isFailedChange(result)) {
+        const asked = new Map([[call.id, call]]);
+        target.steps = answeredSteps(target.steps, asked, [result], host.declinedLabel);
+      }
     }
     host.answered?.([call], [result]);
   }

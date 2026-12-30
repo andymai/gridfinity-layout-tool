@@ -316,6 +316,7 @@ async function setUpStage(
           'surfaceText',
           'pullTab',
           'slant',
+          'lowFront',
           'wallLabelSlots',
           'interiorFilletMm',
         ])

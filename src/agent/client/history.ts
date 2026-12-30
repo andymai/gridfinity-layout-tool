@@ -7,6 +7,7 @@ import {
   RENAME_ITEM,
   SEND_REPORT,
 } from '@/agent/contract/toolNames';
+import { isFailedChange } from '@/agent/client/failedChange';
 import { levelOf } from './level';
 import type { AnswerLevel } from './sessionTypes';
 
@@ -370,6 +371,7 @@ export interface StoredChange {
   readonly summary: string;
   /** Absent for a set that the app refused, or that the docs handed to the app. */
   readonly decided?: Decided;
+  readonly failed?: true;
   readonly rename?: RenameTally;
 }
 
@@ -474,6 +476,7 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
           id,
           summary: typeof summary === 'string' ? summary : '',
           ...(decided === undefined ? {} : { decided }),
+          ...(result !== undefined && isFailedChange(result) ? { failed: true as const } : {}),
           ...(rename === undefined ? {} : { rename }),
         },
       ];

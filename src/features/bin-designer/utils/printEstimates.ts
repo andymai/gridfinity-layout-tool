@@ -25,6 +25,8 @@ import { overhangExpansion, resolveOverhang, type ResolvedOverhang } from '@/sha
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { dividerSection } from './printDividers';
 import { taperedWalls, type TaperedWalls } from './printTaper';
+import { behindLowFront, lowFrontShellCut, lowFrontStops } from './printLowFrontVolume';
+import { resolveLowFront, type LowFrontPlan } from '@/shared/utils/lowFrontPlan';
 import { binDimensions } from '@/shared/utils/binDimensions';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
@@ -269,6 +271,12 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
     relief(wallTop) +
     walls.relief(innerW, innerD, floorThickness, wallTop);
 
+  const lowFront = resolveLowFront({ ...params, wallThickness });
+  const opened = lowFront
+    ? lowFrontShellCut(lowFront, walls, wallThickness, params.base.stackingLip)
+    : null;
+  if (opened) volume -= opened.volumeMm3;
+
   // A solid bin fills the cavity the shell model leaves empty. Without this
   // term every solid bin was priced as the hollow one it is not — measured at
   // 3.1x to 5.3x low across sizes, and completely unmoved by cutouts, so a
@@ -279,7 +287,14 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
   const dividerShare = wallCoreShare(params.compartments.thickness, sideMm);
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
-    const dividers = computeDividerVolume(params, walls, interior, floorThickness, wallTop);
+    const dividers = computeDividerVolume(
+      params,
+      walls,
+      interior,
+      floorThickness,
+      wallTop,
+      lowFront
+    );
     const raised = raisedFloors(params, outerW, outerD, wallThickness);
     const room = interior.interiorHeight - floorThickness;
     volume += dividers + raised.volumeMm3 + raisedShapesVolume(params, room);
@@ -343,6 +358,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
       fill.pocketWallMm2 * sideMm
   );
   core += wallArea * Math.max(0, wallTop - floorThickness - fill.heightMm) * wallShare;
+  if (opened) core -= opened.wallMm3 * wallShare;
   return { volumeMm3: Math.max(0, volume), coreMm3: Math.max(0, core) };
 }
 
@@ -491,7 +507,8 @@ function computeDividerVolume(
   walls: TaperedWalls,
   interior: CompartmentInterior,
   floorThickness: number,
-  wallTop: number
+  wallTop: number,
+  lowFront: LowFrontPlan | null
 ): number {
   const section = dividerSection(params, interior);
   if (!section) return 0;
@@ -499,7 +516,7 @@ function computeDividerVolume(
   const top = compartmentsBakeIntoShell(params, interior)
     ? wallTop
     : effectiveDividerHeight(params);
-  return walls.overHeight(floorThickness, top, (z) => {
+  const sectionAt = (z: number): number => {
     const { left, right, front, back } = walls.insetsAt(z);
     const within = {
       x0: left - innerW / 2,
@@ -507,8 +524,12 @@ function computeDividerVolume(
       y0: front - innerD / 2,
       y1: innerD / 2 - back,
     };
-    return section(within, top - z);
-  });
+    return section(lowFront ? behindLowFront(lowFront, within, z) : within, top - z);
+  };
+  const stops = lowFront ? lowFrontStops(lowFront, floorThickness, top) : [floorThickness, top];
+  return stops
+    .slice(1)
+    .reduce((sum, stop, i) => sum + walls.overHeight(stops[i], stop, sectionAt), 0);
 }
 
 /**

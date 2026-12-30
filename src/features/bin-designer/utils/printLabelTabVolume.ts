@@ -8,6 +8,8 @@ import {
   compartmentHasTiltedFrontWall,
   getCompartmentBounds,
 } from '@/features/bin-designer/utils/compartments';
+import { lowFrontTabRoom, type LabelTabRoom } from '@/shared/utils/lowFrontPlan';
+import { tabHasRoom } from './compartmentTabFit';
 
 /** Builder constant: max unsupported shelf span between bracket gussets. */
 const BRACKET_GUSSET_SPACING_MM = 10;
@@ -20,6 +22,8 @@ interface LabelTabGeom {
   readonly widthPercent: number;
   readonly inset: number;
   readonly support: LabelTabSupport;
+  /** Where a low front leaves the walls that a tab hangs from at their full height. */
+  readonly tabRoom: LabelTabRoom | undefined;
 }
 
 /**
@@ -57,6 +61,7 @@ export function computeLabelTabVolume(
     widthPercent,
     inset,
     support,
+    tabRoom: lowFrontTabRoom(params) ?? undefined,
   };
 
   const includeBack = edges === 'back' || edges === 'both';
@@ -121,6 +126,9 @@ function sumTabVolumesAtRow(
   const anchorsTab = (c: number): boolean =>
     isOuterEdgeRow || cellAt(c) !== cells[(row + neighborRowOffset) * cols + c];
 
+  const boundary = anchor === 'back' ? row + 1 : row;
+  if (!tabHasRoom(rows, boundary, anchor, { ...geom, cellD })) return 0;
+
   let volume = 0;
   let col = 0;
 
@@ -153,7 +161,6 @@ function sumTabVolumesAtRow(
       groupEnd++;
     }
 
-    const groupCols = groupEnd - col;
     const groupMinCol = col;
     const groupMaxCol = groupEnd - 1;
 
@@ -163,7 +170,11 @@ function sumTabVolumesAtRow(
     const leftDeduction = groupMinCol > 0 && cellAt(groupMinCol - 1) !== cellId ? thickness / 2 : 0;
     const rightDeduction =
       groupMaxCol < cols - 1 && cellAt(groupMaxCol + 1) !== cellId ? thickness / 2 : 0;
-    const availableWidth = groupCols * cellW - leftDeduction - rightDeduction;
+    const left = (groupMinCol - cols / 2) * cellW + leftDeduction;
+    const right = (groupMaxCol + 1 - cols / 2) * cellW - rightDeduction;
+    const availableWidth =
+      Math.min(right, geom.tabRoom?.maxX ?? Infinity) -
+      Math.max(left, geom.tabRoom?.minX ?? -Infinity);
     const tabWidth = (availableWidth * geom.widthPercent) / 100;
 
     volume += tabContribution(geom, tabWidth);

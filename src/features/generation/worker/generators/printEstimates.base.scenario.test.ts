@@ -402,6 +402,54 @@ describe('print estimate against the exported solid', () => {
     expect(await residual(params)).toBeLessThan(MAX_SIMPLIFIED_RESIDUAL);
   });
 
+  const lowered = (
+    rest: Partial<BinParams> = {},
+    lowFront: Partial<NonNullable<BinParams['lowFront']>> = {},
+    base: Partial<BaseConfig> = {}
+  ): BinParams =>
+    on(base, {
+      depth: 3,
+      height: 6,
+      ...rest,
+      lowFront: { side: 'front', heightMm: 13, angleDeg: 45, ...lowFront },
+    });
+
+  it.each<[string, BinParams]>([
+    ['a low front', lowered()],
+    ['a low front without a lip', lowered({}, {}, { stackingLip: false })],
+    ['a low front with a gentle slope', lowered({}, { side: 'right', angleDeg: 30 })],
+    ['a low front on a flat base', lowered({}, { side: 'left', heightMm: 5 }, { style: 'flat' })],
+    ['a low front under a collar', lowered({ extraWallHeightMm: 10 }, { side: 'back' })],
+    ['a low front beside an overhang', lowered({ overhang: SPREAD })],
+    ['a low front with lanes', lowered(grid(4, 1, { thickness: 2 }))],
+    ['a low front with lanes and rows', lowered(grid(3, 3), { side: 'left' })],
+    [
+      'a low front that shortens label tabs',
+      lowered({ label: { ...P.label, enabled: true }, ...grid(2, 2) }, { side: 'right' }),
+    ],
+    ['a low front with scoops', lowered({ scoop: { ...P.scoop, enabled: true }, ...grid(2, 1) })],
+  ])('prices %s', async (_name, params) => {
+    expect(await residual(params)).toBeLessThan(MAX_RESIDUAL);
+  });
+
+  // The estimate prices a tab's fillet and a pattern's holes by a simpler shape,
+  // so these are held to the same bin with four full walls.
+  it.each<[string, Partial<BinParams>]>([
+    [
+      'the label tabs that it takes',
+      { label: { ...P.label, enabled: true, edges: 'both' }, ...grid(1, 3) },
+    ],
+    ['a wall pattern', { wallPattern: { ...P.wallPattern, ...honeycomb }, ...grid(3, 1) }],
+    [
+      'a wall pattern on the dividers too',
+      { wallPattern: { ...P.wallPattern, ...honeycomb, dividers: true }, ...grid(3, 1) },
+    ],
+  ])('prices a low front as well as full walls with %s', async (_name, rest) => {
+    const params = lowered(rest);
+    const full = await residual({ ...params, lowFront: undefined });
+    expect(await residual(params)).toBeLessThan(Math.max(full, MAX_RESIDUAL));
+  });
+
   it('prices dividers in the interior that a thick pull tab wall leaves', async () => {
     const pullTab = { ...DEFAULT_PULL_TAB, enabled: true, thickness: 10 };
     const bin = (cols: number): BinParams =>

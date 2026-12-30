@@ -30,3 +30,22 @@ it('marks all of the status as taken, so the bar of a selected part stays clear 
   const taken = screen.getByText('Building').closest('[data-at-bottom]');
   expect(taken).toContainElement(screen.getByText('About 1h'));
 });
+
+it('puts the build message last in a narrow preview, and cuts it short', () => {
+  render(
+    <PreviewBottom
+      status={
+        <>
+          <span role="status">Building</span>
+          <span>About 1h</span>
+        </>
+      }
+    />
+  );
+  const row = screen.getByRole('status').parentElement;
+  expect(row).toHaveClass(
+    '@max-[720px]:flex-row',
+    '@max-[720px]:[&>[role=status]]:order-last',
+    '@max-[720px]:[&>[role=status]]:basis-24'
+  );
+});

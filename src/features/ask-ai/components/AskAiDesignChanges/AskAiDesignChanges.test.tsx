@@ -160,6 +160,20 @@ describe('AskAiDesignChanges', () => {
       <AskAiDesignChanges call={call({ changes: [], plan: null }, true)} previewing={false} />
     );
     expect(screen.getByText('Open the design in Bins, then ask again.')).toBeInTheDocument();
+    expect(screen.queryByText(/could not prepare/)).toBeNull();
+  });
+
+  it('says that the app could not prepare the change when Bins was on screen', () => {
+    render(
+      <AskAiDesignChanges
+        call={call({ changes: [], plan: null, prepareFailed: true }, true)}
+        previewing={false}
+      />
+    );
+    expect(
+      screen.getByText('The app could not prepare this change. Try again.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Open the design/)).toBeNull();
   });
 
   it('lists pocket changes line by line, and says that the board shows them as ghosts', () => {

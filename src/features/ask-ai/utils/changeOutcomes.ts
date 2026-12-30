@@ -13,6 +13,7 @@ import type { ChangeTool } from './changeRefusals';
 interface Waiting {
   readonly tool: ChangeTool;
   shown: boolean;
+  readonly hasOutcome: boolean;
   /** The reader passed its card, then reviewed it again. */
   readonly again?: true;
   readonly effort: ChangeEffort;
@@ -61,12 +62,13 @@ export function callsPrepared(
     if (call === undefined || !isChangeTool(name)) continue;
     const again = seen.has(id) ? { again: true as const } : {};
     seen.add(id);
-    // Final already, and the reader can leave the read beside it unanswered.
-    if (isRefused(call.settled)) {
+    const hasOutcome = isRefused(call.settled);
+    if (hasOutcome) {
       const reason = reasonOf(name, call, call.settled);
       trackAskAiChange({ tool: name, outcome: 'refused', reason, ...again, ...effort });
-    } else {
-      waiting.set(id, { tool: name, shown: false, ...again, effort });
+    }
+    if (!hasOutcome || call.unavailable) {
+      waiting.set(id, { tool: name, shown: false, hasOutcome, ...again, effort });
     }
   }
 }
@@ -96,6 +98,7 @@ export function callsAnswered(
     const { tool } = waited;
     const facts = factsOf(waited);
     waiting.delete(result.callId);
+    if (waited.hasOutcome) continue;
     if (result.status !== 'shared') {
       trackAskAiChange({ tool, outcome: result.status, reason: null, ...facts });
     } else if (isRefused(result.data)) {

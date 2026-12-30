@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { IconButton, Spinner } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { ScanOverlay } from '@/shared/scanReview';
 import type { Point, SceneShape, SceneTrace } from '@/shared/scanTrace';
 import { toImage, useViewport } from './viewport';
@@ -74,6 +75,7 @@ export function TraceCanvas({
   pointed = null,
 }: TraceCanvasProps) {
   const t = useTranslation();
+  const { format, readoutValue, symbol } = useMeasureUnit();
   const box = useRef<HTMLDivElement | null>(null);
   const { width, height } = photo.image;
   const { view, box: measured, zoomBy, panBy, fit } = useViewport(photo.image, box);
@@ -181,6 +183,7 @@ export function TraceCanvas({
         ? applied.paper.corners
         : [];
   const rulerMm = mode !== 'ruler' && applied?.kind === 'ruler' ? applied.ruler.lengthMm : null;
+  const shownLength = applied?.kind === 'ruler' && applied.ruler.fromTool ? readoutValue : format;
 
   // A press that has not moved is a mark about to land, and on a touch screen
   // there was no hover before it; a press that moved is a pan.
@@ -299,7 +302,10 @@ export function TraceCanvas({
               strokeWidth={label * 0.25}
               paintOrder="stroke"
             >
-              {t('binDesigner.cutouts.traceView.rulerLength', { length: rulerMm })}
+              {t('binDesigner.cutouts.traceView.rulerLength', {
+                length: shownLength(rulerMm),
+                unit: symbol,
+              })}
             </text>
           )}
           {(mode === 'ruler' ? ruler : mode === 'paper' ? paper : []).map((p, i) => (
