@@ -11,6 +11,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import { binId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
 import { lowProfileConnectorsFit } from '@/features/baseplate/domain';
+import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 import type { Mutations } from '@/shared/contexts';
 import { placedSlant, slantConflicts } from '@/shared/utils/placedSlant';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -22,6 +23,12 @@ import {
   stashedByChange,
 } from './baseplateCalls';
 import type { BaseplateCallData, BaseplateCheck } from './baseplateCalls';
+
+const captured = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
+  ...(await importOriginal<typeof EventsErrors>()),
+  captureException: captured,
+}));
 
 const call = (set: { path: string; value: unknown }[]) => ({
   id: 'toolu_b',
@@ -102,6 +109,24 @@ describe('baseplate calls', () => {
     const result = await applyBaseplateCall(prepared, createCqrsMutations(commandBus), broken);
     expect(result).toEqual({ outcome: 'applied', checksFailed: true });
     expect(useLayoutStore.getState().layout.baseplateParams?.magnetHoles).toBe(true);
+  });
+
+  it('reports checks that throw, at the card and at Apply', async () => {
+    const error = new Error('broken');
+    const broken: BaseplateCheck = () => {
+      throw error;
+    };
+    const report = { source: 'ask_ai_apply_change', tool: 'baseplate' };
+    captured.mockReset();
+    const prepared = prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), broken);
+    expect(prepared.data).toMatchObject({ checksFailed: true });
+    expect(captured).toHaveBeenCalledExactlyOnceWith(error, report);
+    captured.mockClear();
+    expect(await applyBaseplateCall(prepared, createCqrsMutations(commandBus), broken)).toEqual({
+      outcome: 'applied',
+      checksFailed: true,
+    });
+    expect(captured).toHaveBeenCalledExactlyOnceWith(error, report);
   });
 
   it('runs no check on a change that the app refuses', async () => {

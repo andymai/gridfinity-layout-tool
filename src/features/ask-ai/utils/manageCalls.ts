@@ -21,6 +21,8 @@ import type { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
 import { PREVIEW_KEPT, withEditsDropped } from '@/shared/utils/previewEdits';
 import { sameJson } from '@/shared/utils/stableJson';
 import { loadItemManager } from '../adapter';
+import { reportChangeError, reportUnread } from '@/features/ask-ai/utils/changeErrors';
+import type { ChangeErrorSource } from '@/features/ask-ai/utils/changeErrors';
 import { asksDelete, prepareDeleteCall } from './deleteCalls';
 
 export interface ManageCallData {
@@ -50,13 +52,23 @@ export const manageUndoes = (call: PreparedCall): boolean => {
   return plan?.action === 'open' && plan.kind === 'baseplate';
 };
 
-async function readItems(input: unknown): Promise<ManagedItems | null> {
+const readItems = (input: unknown, source: ChangeErrorSource): Promise<ManagedItems | null> =>
+  itemsFor(input, source).catch((error: unknown) => {
+    reportChangeError(source, 'items', error);
+    return null;
+  });
+
+async function itemsFor(input: unknown, source: ChangeErrorSource): Promise<ManagedItems | null> {
   const kind = (input as { kind?: unknown } | null)?.kind;
   const [designs, manager] = await Promise.all([
     kind === 'design' ? getDesignStorePort()?.listDesignSummaries({ thumbnails: false }) : null,
     kind === 'baseplate' ? loadItemManager() : null,
   ]);
-  if (kind === 'design' && (!designs || !isOk(designs))) return null;
+  if (kind === 'design' && !designs) return null;
+  if (designs && !isOk(designs)) {
+    reportUnread(source, 'items', designs.error);
+    return null;
+  }
   if (kind === 'baseplate' && manager === null) return null;
   const { activeLayoutId, layout } = useLayoutStore.getState();
   const saved = isRealLayoutId(activeLayoutId) && !isPlanPreview(activeLayoutId);
@@ -69,13 +81,11 @@ async function readItems(input: unknown): Promise<ManagedItems | null> {
       .getState()
       .library.entries.map(({ id, name }) => ({ id, name: currentLayoutName(id) ?? name })),
     designs:
-      designs && isOk(designs)
-        ? designs.value.map(({ id, name, kind: of = 'bin' }) => ({
-            id,
-            name,
-            ...(of === 'bin' ? {} : { notBin: true as const }),
-          }))
-        : [],
+      designs?.value.map(({ id, name, kind: of = 'bin' }) => ({
+        id,
+        name,
+        ...(of === 'bin' ? {} : { notBin: true as const }),
+      })) ?? [],
     baseplates: manager?.baseplates() ?? [],
     layout: saved
       ? { id: activeLayoutId, name: layout.name, baseplateId: layout.activeBaseplateId ?? null }
@@ -141,7 +151,7 @@ export async function prepareManageCall(call: BrowserCall, t: TFunction): Promis
     data,
     unavailable: false,
   };
-  const items = await readItems(call.input).catch(() => null);
+  const items = await readItems(call.input, 'ask_ai_prepare_change');
   if (items === null) return { ...base, unavailable: true };
   const prepared = prepareManageItem(items, call.input);
   if (prepared.kind === 'refused') return { ...base, settled: prepared.data };
@@ -311,7 +321,7 @@ export async function applyManageCall(
   signal?: AbortSignal
 ): Promise<ManageItemData> {
   const data = manageData(call);
-  const items = await readItems(data?.input).catch(() => null);
+  const items = await readItems(data?.input, 'ask_ai_apply_change');
   if (data === null || data.plan === null || items === null) return UNREAD;
   const prepared = prepareManageItem(items, data.input);
   if (prepared.kind === 'refused') return prepared.data;

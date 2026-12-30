@@ -8,11 +8,18 @@ import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import type { LayoutEntry } from '@/core/types';
+import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 import { resetAllStores } from '@/test/testUtils';
 import { changeOwnerOf, registerDesignRenamer } from '../adapter';
 import type { DesignRenamer } from '../adapter';
 import { applyRenameCall, isRenameCall, prepareRenameCall, renameDecision } from './renameCalls';
 import type { RenameCallData } from './renameCalls';
+
+const captured = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
+  ...(await importOriginal<typeof EventsErrors>()),
+  captureException: captured,
+}));
 
 const t = (key: string, vars?: Readonly<Record<string, string | number>>): string =>
   vars === undefined ? key : `${key} ${JSON.stringify(vars)}`;
@@ -86,6 +93,7 @@ describe('rename calls', () => {
     // A rename keeps later saves in storage, so the names of an earlier test must go.
     await clearAllData();
     setName.mockReset();
+    captured.mockReset();
     designNames.clear();
     unlisted.clear();
     designNames.set('vice', 'Vice Grips');
@@ -295,6 +303,55 @@ describe('rename calls', () => {
     const card = await call({ kind: 'design', id: 'vice', name: 'Vice Grips 5' });
     expect(card.unavailable).toBe(true);
     expect(card.settled).toBeUndefined();
+  });
+
+  describe('reports of a rename that fails', () => {
+    const error = new Error('broken');
+    const prepareReport = { source: 'ask_ai_prepare_change', tool: 'rename' };
+    const applyReport = { source: 'ask_ai_apply_change', tool: 'rename' };
+    const input = { kind: 'design', id: 'vice', name: 'Vice Grips 5' };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('reports a read that throws for the card', async () => {
+      vi.spyOn(port, 'listDesignSummaries').mockRejectedValue(error);
+      expect(await call(input)).toMatchObject({ unavailable: true });
+      expect(captured).toHaveBeenCalledExactlyOnceWith(error, prepareReport);
+    });
+
+    it('reports the cause of an error that the read gives, at the card and at Apply', async () => {
+      const card = await call(input);
+      vi.spyOn(port, 'listDesignSummaries').mockResolvedValue(
+        err(storageUnavailable('indexedDB', error))
+      );
+      expect(await call(input)).toMatchObject({ unavailable: true });
+      expect(captured).toHaveBeenCalledExactlyOnceWith(error, prepareReport);
+      captured.mockClear();
+      expect(await applyRenameCall(card, writes)).toMatchObject({ outcome: 'refused' });
+      expect(captured).toHaveBeenCalledExactlyOnceWith(error, applyReport);
+    });
+
+    it('reports a write that throws at Apply', async () => {
+      const card = await call(input);
+      vi.spyOn(renamer, 'rename').mockRejectedValueOnce(error);
+      expect(await applyRenameCall(card, writes)).toMatchObject({
+        outcome: 'refused',
+        reason: expect.stringContaining('could not save'),
+      });
+      expect(captured).toHaveBeenCalledExactlyOnceWith(error, applyReport);
+    });
+
+    it('reports an Undo that throws, and keeps the Undo', async () => {
+      const card = await call(input);
+      await applyRenameCall(card, writes);
+      expect(captured).not.toHaveBeenCalled();
+      vi.spyOn(renamer, 'rename').mockRejectedValueOnce(error);
+      expect(await owner().undo(card.id)).toBe(false);
+      expect(owner().canUndo(card.id)).toBe(true);
+      expect(captured).toHaveBeenCalledExactlyOnceWith(error, applyReport);
+    });
   });
 
   describe('several renames on one card', () => {

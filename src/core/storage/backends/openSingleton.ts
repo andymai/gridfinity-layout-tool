@@ -162,12 +162,22 @@ type RetryOutcome = 'recovered' | 'failed' | 'none';
 const reportedRetries = new WeakSet<IDBPDatabase>();
 const reportedStandalone = new WeakSet<IDBPDatabase>();
 
+const reportedErrors = new WeakSet<object>();
+
+export function markStorageErrorReported(error: unknown): void {
+  if (typeof error === 'object' && error !== null) reportedErrors.add(error);
+}
+
+export const isReportedStorageError = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && reportedErrors.has(error);
+
 function reportLostConnection(
   database: string,
   lost: IDBPDatabase,
   cause: unknown,
   outcome: RetryOutcome
 ): void {
+  markStorageErrorReported(cause);
   const reported = outcome === 'none' ? reportedStandalone : reportedRetries;
   if (reported.has(lost)) return;
   reported.add(lost);
@@ -386,6 +396,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
         invalidate(second.connection);
         // Its loss is part of this failure, already reported.
         reportedRetries.add(second.connection);
+        markStorageErrorReported(second.cause);
         throw second.cause;
       }
     }

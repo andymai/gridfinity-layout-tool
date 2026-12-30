@@ -12,7 +12,7 @@ import {
   installIndexedDbFaults,
 } from '@/test/indexedDbFaults';
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '../dataCleared';
-import { createDbAccessor } from './openSingleton';
+import { createDbAccessor, isReportedStorageError } from '@/core/storage/backends/openSingleton';
 
 vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
 
@@ -518,6 +518,25 @@ describe('createDbAccessor on a lost connection', () => {
       expect.objectContaining({ idb_retry: 'failed' })
     );
     expect(unhandled).not.toHaveBeenCalled();
+    accessor.close();
+  });
+
+  it('knows the failures that it reported from the ones that it left to the caller', async () => {
+    const { name, accessor, db } = await seeded();
+    const failureOf = (work: Promise<unknown>): Promise<unknown> =>
+      work.then(
+        () => null,
+        (error: unknown) => error
+      );
+    const refused = await failureOf(db.add('things', 'duplicate', 'key'));
+    expect(refused).toMatchObject({ name: 'ConstraintError' });
+    expect(isReportedStorageError(refused)).toBe(false);
+
+    breakDatabase(name);
+    const lost = await failureOf(db.get('things', 'key'));
+    expect(lost).toMatchObject({ name: 'UnknownError' });
+    expect(isReportedStorageError(lost)).toBe(true);
+    await expectReportedOnce('UnknownError', 'failed');
     accessor.close();
   });
 
