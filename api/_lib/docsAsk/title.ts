@@ -6,7 +6,7 @@ import { docsAskTitleKey } from '../redisKeys.js';
 import { ErrorCode, rateLimited, sendError, serviceUnavailable } from '../shared.js';
 import { doorOf } from './access.js';
 import type { RoundBudget } from './agent.js';
-import { resting, roundBudget } from './budget.js';
+import { openPool, roundBudget } from './budget.js';
 import { rests } from './dayLimits.js';
 import { failureDetail } from './failure.js';
 import { TURN_VERSION, checkChain, titleRequestSchema } from './history.js';
@@ -142,7 +142,8 @@ export async function handleTitle(
   const { sessionId, turn } = body.data;
   const key = turnKey(door);
   if (key === null) return serviceUnavailable(res, 'Ask AI is not available.');
-  if (await resting(door, paced)) return rests(res);
+  const pool = await openPool(door, paced);
+  if (pool === null) return rests(res);
   const chain = checkChain(key, sessionId, undefined, [turn]);
   // The signature of an older turn covers no chat id and no turn before it, so any
   // turn of any old chat would pass as a first one.
@@ -155,7 +156,7 @@ export async function handleTitle(
   const written = await writeTitle(
     new Anthropic(),
     turn,
-    roundBudget(door, paced, titleCeilingUsd)
+    roundBudget(pool, paced, titleCeilingUsd)
   );
   if (!written.ok) {
     if (written.reason === 'resting') {

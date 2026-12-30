@@ -1,8 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { bodyBytes } from './_lib/bodyBytes.js';
 import { doorAccess, doorOf, staffAccount } from './_lib/docsAsk/access.js';
-import { askStatus, rests, takeQuestion } from './_lib/docsAsk/dayLimits.js';
-import { resting } from './_lib/docsAsk/budget.js';
+import {
+  admit,
+  askStatus,
+  levelAsk,
+  openLevels,
+  questionsADay,
+  rests,
+  takeStepUp,
+} from './_lib/docsAsk/dayLimits.js';
 import { closedTurn } from './_lib/docsAsk/close.js';
 import { handleCompact } from './_lib/docsAsk/compactTurn.js';
 import { failureDetail } from './_lib/docsAsk/failure.js';
@@ -38,7 +45,9 @@ async function handleAsk(
     return rateLimited(res, limit.retryAfterSeconds, 'Too many questions. Try again later.');
   const body = askRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
-  if (await resting(door, who.paced)) return rests(res);
+  const leveled = levelAsk(door, body.data);
+  const levels = await openLevels(door, leveled, who.paced);
+  if (levels.length === 0) return rests(res);
   const { sessionId, question, page, summary, turns, analytics, command, passed, onScreen } =
     body.data;
   // Commands, photos and the screen come from the app panel; the docs door takes none.
@@ -76,8 +85,8 @@ async function handleAsk(
   const floor = chat.tokens + messageTokens(asked);
   if (floor > SIZE_BUDGET_TOKENS) return tooLong(res);
   // The last gate, so a question that another gate refuses does not use the asker's day.
-  const giveBack = door !== 'app' || who.staff ? undefined : await takeQuestion(req);
-  if (giveBack === null) return rests(res, 'DAILY_LIMIT');
+  const admitted = door === 'app' ? await admit(req, leveled, levels) : {};
+  if (admitted === null) return rests(res, 'DAILY_LIMIT', questionsADay(leveled));
   return streamTurn(res, {
     door,
     sessionId,
@@ -93,7 +102,7 @@ async function handleAsk(
     panel: panelSent(body.data),
     messages: [...chat.history, ...asked],
     floor,
-    giveBack,
+    ...admitted,
     // A closed turn after a turn that did not verify is dropped with it.
     ...(closed && chat.dropped === 0 ? { closed } : {}),
     earlier: { messages: [], results: [], rounds: 0 },
@@ -112,7 +121,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
     const access = await doorAccess(door, req);
     if (access === 'closed') return serviceUnavailable(res, 'Ask AI is not available.');
-    const who = { staff: access === 'staff', paced: !(await staffAccount(req)) };
+    const who = {
+      staff: access === 'staff',
+      paced: !(await staffAccount(req)),
+      takeStepUp: () => takeStepUp(req),
+    };
     if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
     const op = (req.body as { op?: unknown } | undefined)?.op;
     // A reply can push a chat past the ask cap; compaction must still take it.

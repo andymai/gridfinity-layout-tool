@@ -59,6 +59,10 @@ const UNLISTED: Prices = {
 export const DEFAULT_DAILY_CAP_USD = 5;
 /** The app door's own share, counted apart, so neither door can spend the other's money. */
 export const DEFAULT_APP_DAILY_CAP_USD = 20;
+export const DEFAULT_QUICK_DAILY_CAP_USD = 5;
+
+/** What pays for a model call: a door's own money, or the app door's money for its Quick level. */
+export type AskPool = Door | 'quick';
 /**
  * Set aside before each round. It covers a round's full MAX_TOKENS of output
  * even at the unlisted price of a fallback model, so rounds that start
@@ -126,14 +130,20 @@ export function refusedBeforeStart(error: unknown, started: boolean): boolean {
   return !started && error instanceof Anthropic.APIError && error.status !== undefined;
 }
 
-export function dailyCapUsd(door: Door = 'docs'): number {
-  const value = Number(
-    door === 'app'
-      ? process.env.APP_ASSISTANT_DAILY_CAP_USD
-      : process.env.DOCS_ASSISTANT_DAILY_CAP_USD
-  );
-  if (Number.isFinite(value) && value >= 0) return value;
-  return door === 'app' ? DEFAULT_APP_DAILY_CAP_USD : DEFAULT_DAILY_CAP_USD;
+const DEFAULT_CAPS: Readonly<Record<AskPool, number>> = {
+  docs: DEFAULT_DAILY_CAP_USD,
+  app: DEFAULT_APP_DAILY_CAP_USD,
+  quick: DEFAULT_QUICK_DAILY_CAP_USD,
+};
+
+export function dailyCapUsd(pool: AskPool = 'docs'): number {
+  const set: Readonly<Record<AskPool, string | undefined>> = {
+    docs: process.env.DOCS_ASSISTANT_DAILY_CAP_USD,
+    app: process.env.APP_ASSISTANT_DAILY_CAP_USD,
+    quick: process.env.APP_ASSISTANT_QUICK_DAILY_CAP_USD,
+  };
+  const value = Number(set[pool]);
+  return Number.isFinite(value) && value >= 0 ? value : DEFAULT_CAPS[pool];
 }
 
 export type SpendPool = Door | 'communityDescribe';
