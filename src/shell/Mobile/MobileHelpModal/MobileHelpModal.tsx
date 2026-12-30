@@ -5,7 +5,9 @@ import { DocsLink } from '@/shared/components/DocsLink';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { findHelpEntries } from '@/shell/Modals/HelpModal/looseSearch';
 import { HelpSearchResultRow } from '@/shell/Modals/HelpModal/HelpSearchResultRow';
+import type { HelpRoute } from '@/shared/help/helpEntry';
 import { useHelpRoute } from '@/shell/Modals/HelpModal/useHelpRoute';
+import { canOpen } from '@/shell/Modals/HelpModal/useOpenHelpEntry';
 import { useSettingEntries } from '@/shell/Modals/HelpModal/useSettingEntries';
 
 // Style constants to avoid recreating objects on each render
@@ -197,6 +199,7 @@ export function MobileHelpModal({ isOpen, onClose }: MobileHelpModalProps) {
             <MobileSearchResultsList
               results={rankedResults}
               query={trimmedQuery}
+              currentRoute={currentRoute}
               onJump={handleClose}
             />
           ) : (
@@ -341,10 +344,16 @@ export function MobileHelpModal({ isOpen, onClose }: MobileHelpModalProps) {
 interface MobileSearchResultsListProps {
   results: ReturnType<typeof findHelpEntries>;
   query: string;
+  currentRoute: HelpRoute;
   onJump: () => void;
 }
 
-function MobileSearchResultsList({ results, query, onJump }: MobileSearchResultsListProps) {
+function MobileSearchResultsList({
+  results,
+  query,
+  currentRoute,
+  onJump,
+}: MobileSearchResultsListProps) {
   const t = useTranslation();
   if (results.length === 0) {
     return (
@@ -357,7 +366,11 @@ function MobileSearchResultsList({ results, query, onJump }: MobileSearchResults
     <ul aria-label={t('help.searchResultsAriaLabel')} className="space-y-1">
       {results.map(({ entry }) => (
         <li key={entry.id}>
-          <HelpSearchResultRow entry={entry} onJump={onJump} showJumpButton={false} />
+          <HelpSearchResultRow
+            entry={entry}
+            onJump={onJump}
+            showJumpButton={canOpen(entry, currentRoute)}
+          />
         </li>
       ))}
     </ul>

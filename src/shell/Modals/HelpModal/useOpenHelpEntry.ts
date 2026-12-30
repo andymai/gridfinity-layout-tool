@@ -16,19 +16,9 @@ import { offSettingOf } from './offSettingOf';
 import { SETTINGS_SURFACE } from './settingEntries';
 import { useHelpRoute } from './useHelpRoute';
 
-/**
- * Whether a jump can land. Off a desktop, the settings of another page can sit
- * in an overlay that a jump does not open, and the baseplate leaves out a
- * setting that does not apply. A jump goes to `off.at` then, where there is one.
- */
-export function canOpen(
-  entry: HelpEntry,
-  page: HelpRoute,
-  isDesktop: boolean,
-  off?: OffSetting | null
-): boolean {
+export function canOpen(entry: HelpEntry, page: HelpRoute, off?: OffSetting | null): boolean {
   if (entry.kind !== 'feature') return false;
-  if (entry.routes && !entry.routes.includes(page)) return isDesktop;
+  if (entry.routes && !entry.routes.includes(page)) return true;
   if (entry.target.surface !== 'baseplate') return true;
   return document.querySelector(helpTargetSelector(off?.at ?? entry.target.controlId)) !== null;
 }

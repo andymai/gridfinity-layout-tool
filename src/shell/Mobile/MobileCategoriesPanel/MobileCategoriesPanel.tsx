@@ -40,7 +40,7 @@ export function MobileCategoriesPanel() {
   };
 
   return (
-    <div className="pb-4">
+    <div className="pb-4" data-help-target="categories-panel">
       <p className="text-sm mb-4 text-content-tertiary">
         {selectedBinIds.length > 0
           ? t('mobile.categories.tapToApply', { count: selectedBinIds.length })

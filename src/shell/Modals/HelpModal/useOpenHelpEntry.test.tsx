@@ -1,6 +1,9 @@
-import { renderHook } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useMobileStore } from '@/core/store/mobile';
 import { useToastStore } from '@/core/store/toast';
+import { useViewStore } from '@/core/store/view';
+import { ParameterPanel } from '@/features/bin-designer/components/ParameterPanel';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { ControlAvailabilityContext } from '@/features/bin-designer/search/controlAvailability';
 import { offSettings } from '@/features/bin-designer/search/offSettings';
@@ -9,7 +12,13 @@ import type { TFunction } from '@/i18n';
 import { showOffSettings, type OffSetting } from '@/shared/help/shownOffSettings';
 import type { FeatureHelpEntry, HelpRoute } from '@/shared/help/helpEntry';
 import { markJumpReady } from '@/shared/help/helpJumpDispatcher';
+import { LocalMutationsProvider } from '@/shared/contexts';
+import { useTabletPanels } from '@/shared/hooks/useTabletPanels';
+import { MobileLayout } from '@/shell/layouts/MobileLayout';
+import { Sidebar } from '@/shell/Sidebar';
+import { TabletPanelOverlay } from '@/shell/Tablet';
 import { resetAllStores } from '@/test/testUtils';
+import { getAllHelpEntries } from './helpEntryAggregator';
 import { offSettingOf } from './offSettingOf';
 import { settingEntries } from './settingEntries';
 import { canOpen, useOpenHelpEntry } from './useOpenHelpEntry';
@@ -22,6 +31,8 @@ vi.mock('@/shared/hooks/useDesignerRouting', () => ({
 vi.mock('@/shared/hooks/useBaseplateRouting', () => ({
   useBaseplateRouting: () => ({ navigateToBaseplate: route.baseplate }),
 }));
+vi.mock('@/shell/layouts/ShellGrid', () => ({ ShellGrid: () => null }));
+vi.mock('@/features/staging/components/Staging', () => ({ Staging: () => null }));
 
 const entry = (
   controlId: string,
@@ -234,30 +245,113 @@ describe('useOpenHelpEntry', () => {
   });
 });
 
+describe('off a desktop', () => {
+  const PHONE = 390;
+  const TABLET = 820;
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const arrive = (jump: Promise<void>): Promise<void> => act(() => jump);
+
+  function TabletSidebar() {
+    const { leftPanelOpen, closeLeftPanel } = useTabletPanels(true);
+    return (
+      <TabletPanelOverlay isOpen={leftPanelOpen} onClose={closeLeftPanel} side="left">
+        <Sidebar />
+      </TabletPanelOverlay>
+    );
+  }
+  const layoutEntries = getAllHelpEntries('layout').filter(
+    (it): it is FeatureHelpEntry => it.kind === 'feature'
+  );
+
+  it('has entries of the Layout page to open', () => {
+    expect(layoutEntries.length).toBeGreaterThan(5);
+  });
+
+  it.each(layoutEntries.map((it) => [it.target.controlId, it] as const))(
+    'opens the closed sheet of a phone that holds %s',
+    async (controlId, it) => {
+      vi.stubGlobal('innerWidth', PHONE);
+      route.page = 'baseplate';
+      useMobileStore.getState().setMobileLayersTab('tools');
+      render(
+        <LocalMutationsProvider>
+          <MobileLayout isMobileHelpOpen={false} setIsMobileHelpOpen={vi.fn()} saveStatus="idle" />
+        </LocalMutationsProvider>
+      );
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await arrive(open(it));
+      const sheet = screen.getByRole('dialog');
+      expect(pointedAt()).toEqual([controlId]);
+      expect(sheet.querySelector('.help-target-pulse')).toBeInTheDocument();
+    }
+  );
+
+  it.each(layoutEntries.map((it) => [it.target.controlId, it] as const))(
+    'opens the closed panel of a tablet that holds %s',
+    async (controlId, it) => {
+      vi.stubGlobal('innerWidth', TABLET);
+      route.page = 'designer';
+      render(
+        <LocalMutationsProvider>
+          <TabletSidebar />
+        </LocalMutationsProvider>
+      );
+      expect(useViewStore.getState().leftPanelCollapsed).toBe(true);
+      await arrive(open(it));
+      expect(useViewStore.getState().leftPanelCollapsed).toBe(false);
+      expect(pointedAt()).toEqual([controlId]);
+    }
+  );
+
+  it.each([PHONE, TABLET])('opens the closed section Lid of Bins at %i px', async (width) => {
+    vi.stubGlobal('innerWidth', width);
+    route.page = 'baseplate';
+    const jump = open(entry('bd-lid', 'binDesigner', ['designer']));
+    expect(route.designer).toHaveBeenCalledOnce();
+    render(<ParameterPanel />);
+    await arrive(jump);
+    expect(pointedAt()).toEqual(['bd-lid']);
+    expect(document.querySelector('.help-target-pulse')?.closest('[inert], [hidden]')).toBeNull();
+  });
+
+  it.each([PHONE, TABLET])('says why a setting of Bins is off at %i px', async (width) => {
+    vi.stubGlobal('innerWidth', width);
+    route.page = 'layout';
+    render(<ParameterPanel />);
+    await arrive(open(entry('bd-lid-text', 'binDesigner', ['designer'])));
+    await vi.waitFor(() => expect(pointedAt()).toEqual(['bd-lid']));
+    expect(useToastStore.getState().toasts).toHaveLength(1);
+  });
+});
+
 describe('canOpen', () => {
-  it('offers another page only on a desktop', () => {
-    const plate = entry('bp-size', 'baseplate', ['baseplate']);
-    expect(canOpen(plate, 'layout', true)).toBe(true);
-    expect(canOpen(plate, 'layout', false)).toBe(false);
+  it('offers another page', () => {
+    expect(canOpen(entry('bp-size', 'baseplate', ['baseplate']), 'layout')).toBe(true);
+    expect(canOpen(entry('bd-lid', 'binDesigner', ['designer']), 'baseplate')).toBe(true);
+    expect(canOpen(entry('drawer-size', 'sidebar:grid-size', ['layout']), 'designer')).toBe(true);
   });
 
   it('offers a setting of the open baseplate only while it shows', () => {
     const plate = entry('bp-connectors', 'baseplate', ['baseplate']);
-    expect(canOpen(plate, 'baseplate', true)).toBe(false);
+    expect(canOpen(plate, 'baseplate')).toBe(false);
     show('bp-connectors');
-    expect(canOpen(plate, 'baseplate', true)).toBe(true);
+    expect(canOpen(plate, 'baseplate')).toBe(true);
   });
 
   it('offers the switch that hides a setting of the open baseplate', () => {
     const plate = entry('bp-screws', 'baseplate', ['baseplate']);
     const stack = { reason: 'Turn off Vertical stack first', at: 'bp-stack' };
     show('bp-stack');
-    expect(canOpen(plate, 'baseplate', true)).toBe(false);
-    expect(canOpen(plate, 'baseplate', true, stack)).toBe(true);
+    expect(canOpen(plate, 'baseplate')).toBe(false);
+    expect(canOpen(plate, 'baseplate', stack)).toBe(true);
   });
 
   it('has nowhere to go for a tip', () => {
     const { target: _target, ...tip } = entry('x', 'x');
-    expect(canOpen({ ...tip, kind: 'tip' }, 'layout', true)).toBe(false);
+    expect(canOpen({ ...tip, kind: 'tip' }, 'layout')).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MobileHelpModal } from './MobileHelpModal';
 import { resetAllStores } from '@/test/testUtils';
 
@@ -19,6 +19,9 @@ describe('MobileHelpModal', () => {
   beforeEach(() => {
     resetAllStores();
     vi.clearAllMocks();
+  });
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
   });
 
   it('renders without crashing when open', () => {
@@ -90,6 +93,34 @@ describe('MobileHelpModal', () => {
     fireEvent.change(input, { target: { value: 'xyznonexistent' } });
 
     expect(screen.getByText('No matches for "xyznonexistent"')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['binDesigner.lid.attachment', 'toolSwitcher.binDesigner › binDesigner.group.top'],
+    ['baseplate.cornerRadius', 'toolSwitcher.baseplateGenerator › baseplate.sectionBase'],
+    ['help.target.drawerSize.title', 'toolSwitcher.layout'],
+  ])('closes, and goes to %s', (title, path) => {
+    const onClose = vi.fn();
+    render(<MobileHelpModal isOpen={true} onClose={onClose} />);
+    fireEvent.change(screen.getByPlaceholderText('Search shortcuts and features...'), {
+      target: { value: title },
+    });
+    const row = screen.getByText(title).closest('li');
+    if (!row) throw new Error(`no row for ${title}`);
+    expect(within(row).getByText(path)).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole('button', { name: 'help.goTo' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('gives a result with no place to open its path and no button', () => {
+    render(<MobileHelpModal isOpen={true} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText('Search shortcuts and features...'), {
+      target: { value: 'binDesigner.savedDesigns' },
+    });
+    const row = screen.getByText('binDesigner.savedDesigns').closest('li');
+    if (!row) throw new Error('no row for the saved designs');
+    expect(within(row).getByText('toolSwitcher.binDesigner')).toBeInTheDocument();
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('clears the search query when the modal is closed (no stale filter on reopen)', () => {
