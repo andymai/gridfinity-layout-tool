@@ -215,8 +215,9 @@ export interface Admitted {
 
 /**
  * Counts the question on the level that the reader wants, while they have a
- * free one there. Then their credits pay, if they agreed to that. Only then
- * the other level answers. Null: none of these can.
+ * free one there. A step up that they asked for uses a question on Standard
+ * once its own free ones are gone. Then their credits pay, if they agreed to
+ * that. Only then the other level answers. Null: none of these can.
  */
 export async function admit(
   req: VercelRequest,
@@ -231,7 +232,8 @@ export async function admit(
   };
   const free = async (open: readonly FreeLevel[]): Promise<Admitted | null> => {
     for (const on of open) {
-      const giveBack = await takeQuestion(req, asked?.stepUp ? 'stepUp' : on);
+      const giveBack =
+        (asked?.stepUp ? await takeQuestion(req, 'stepUp') : null) ?? (await takeQuestion(req, on));
       if (giveBack !== null) return { ...onLevel(on), giveBack };
     }
     return null;
@@ -251,11 +253,11 @@ export const questionsADay = (asked: LevelAsk | null): number =>
 async function quickStatus(
   req: VercelRequest,
   paced: boolean
-): Promise<{ quick?: { share: number; open: boolean } }> {
+): Promise<{ quick?: { share: number; open: boolean; standardADay: number } }> {
   const share = quickShare();
   if (share === null) return {};
   const full = (await resting('quick', paced)) || (await dayFull(req, 'quick'));
-  return { quick: { share, open: !full } };
+  return { quick: { share, open: !full, standardADay: dailyQuestions() } };
 }
 
 /** What the status request answers: whether the door is open, and whether it takes a question now. */

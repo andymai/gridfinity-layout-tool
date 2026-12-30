@@ -96,9 +96,14 @@ export function noteStart(
   else if (count !== undefined) target.askedToday = count;
 }
 
-export function noteRest(state: Pick<SessionState, 'resting' | 'rest'>, body: unknown): void {
+export function noteRest(
+  state: Pick<SessionState, 'resting' | 'rest'>,
+  body: unknown,
+  target?: Exchange
+): void {
   const rest = restOf(body);
-  if (rest === null) return;
+  // Quick still answers after Standard refused a try with more effort.
+  if (rest === null || target?.asked?.stepUp === true) return;
   state.resting = true;
   state.rest = rest;
 }
@@ -160,7 +165,7 @@ export async function failed(
   expired: boolean
 ): Promise<void> {
   const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
-  noteRest(state, body);
+  noteRest(state, body, target);
   target.status = 'error';
   target.notice =
     expired && response.status === 410 ? 'expired' : errorNotice(response.status, body?.code);
@@ -182,6 +187,10 @@ export function isCall(value: unknown): value is BrowserCall {
 /** Whether a call goes back whatever the reader does, so it needs no answer. */
 export const isDecided = (call: PreparedCall): boolean =>
   call.settled !== undefined || call.outdated === true;
+
+/** A try that ended with nothing to read. */
+export const gaveNothing = ({ status, text }: Exchange): boolean =>
+  status === 'error' || status === 'stopped' || (status === 'done' && text === '');
 
 /** The last question that went to the server, which is the one that Retry asks again. */
 export const lastSent = (exchanges: readonly Exchange[]): Exchange | undefined =>
@@ -222,6 +231,17 @@ export const localExchange = (
   page: string,
   text: string
 ): Exchange => ({ ...exchange(id, question, page), text, status: 'done', local: true });
+
+/** A request of the stream, while the host prepares its calls. */
+export const loadingRequest = (
+  pending: unknown,
+  messages: readonly unknown[]
+): NonNullable<Exchange['request']> => ({
+  pending,
+  messages: [...messages],
+  calls: [],
+  state: 'loading',
+});
 
 export const unavailableCall = (call: BrowserCall): PreparedCall => ({
   id: call.id,
@@ -266,6 +286,7 @@ export function keptTurn(
     ...signedTurn(turn, signature, streamed),
     ...(target.personal ? { personal: true as const } : {}),
     ...(target.traceId ? { traceId: target.traceId } : {}),
+    ...(target.level ? { level: target.level } : {}),
     ...(Object.keys(target.plans).length > 0 ? { plans: { ...target.plans } } : {}),
   };
 }
@@ -277,7 +298,9 @@ export interface PassedRequest {
 }
 
 export const sendable = (turns: readonly StoredTurn[]): unknown[] =>
-  turns.map(({ traceId: _local, plans: _drawn, personal: _private, ...turn }) => turn);
+  turns.map(
+    ({ traceId: _local, plans: _drawn, personal: _private, level: _answered, ...turn }) => turn
+  );
 
 export function exchange(
   id: number,
@@ -374,6 +397,7 @@ export function restoredExchanges(
     personal: (shared ||= sharedData(turn)),
     applied: appliedChanges(turn),
     traceId: turn.traceId ?? null,
+    ...(turn.level === undefined ? {} : { level: turn.level }),
     status: 'done' as const,
     stored: true,
   }));

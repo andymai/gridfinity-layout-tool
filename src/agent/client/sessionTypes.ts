@@ -133,6 +133,21 @@ export interface AskedPart {
   readonly key: string;
 }
 
+/** The level that a question asks for, in a panel with levels. */
+export interface AskLevel {
+  readonly level: 'quick' | 'standard';
+  /** The reader pressed for more effort on the answer of Quick. */
+  readonly stepUp?: true;
+  /** For the trace: how the chat got its level. Absent for a chat from before levels, or one opened again. */
+  readonly start?: 'quick' | 'standard' | 'picked';
+}
+
+/** The level that answered. `stepUp`: why Standard took the question over from Quick. */
+export interface AnswerLevel {
+  readonly on: 'quick' | 'standard';
+  readonly stepUp?: string;
+}
+
 export interface Exchange {
   readonly id: number;
   readonly question: string;
@@ -146,6 +161,9 @@ export interface Exchange {
   askedAt?: AskedPart;
   /** How it started, in this page only, for its trace. */
   origin?: AskOrigin;
+  /** The level that it asked for, in this page only. */
+  asked?: AskLevel;
+  level?: AnswerLevel;
   /** Its turn had a photo that a reload did not keep, so Retry cannot ask it the same way. */
   readonly photoGone?: true;
   text: string;
@@ -235,6 +253,13 @@ export interface SessionHost {
   readonly countQuestion?: () => number;
   /** What the tool on screen shows, with no content. Absent for the docs panel. */
   readonly onScreen?: () => OnScreen | undefined;
+  /** The level for a question. Null, or absent for the docs panel: the server's own model answers. */
+  readonly levelFor?: (
+    asked: Pick<Exchange, 'page' | 'photo'>,
+    moreEffort: boolean
+  ) => AskLevel | null;
+  /** Called when the server names the level of an answer, and again when that level changes. */
+  readonly leveled?: (asked: AskLevel, level: AnswerLevel) => void;
   /**
    * Runs each call in the browser. It must resolve, with a call marked
    * unavailable when it cannot run. The signal aborts on Stop and on another chat.
@@ -320,8 +345,14 @@ export interface Session {
    * `refresh` reads a command's facts again first, such as the findings of a
    * check, because the app can change after the first ask. When it resolves
    * null, nothing is asked and the answer stays.
+   * With `moreEffort` it asks Standard. When that try gives no answer, the old
+   * answer comes back, and this resolves with the reason.
    */
-  retry(page: string, refresh?: (command: AskCommand) => Promise<AskCommand | null>): Promise<void>;
+  retry(
+    page: string,
+    refresh?: (command: AskCommand) => Promise<AskCommand | null>,
+    moreEffort?: boolean
+  ): Promise<NoticeCode | null>;
   newChat(): void;
   /** Shows another chat in place of this one, such as one from a history, and goes on with it. */
   open(conversation: Conversation): void;

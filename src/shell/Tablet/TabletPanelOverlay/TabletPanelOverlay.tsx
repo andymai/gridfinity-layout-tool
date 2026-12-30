@@ -9,11 +9,15 @@ interface TabletPanelOverlayProps {
   children: ReactNode;
 }
 
-/** A key from a field that points at an option of its open list, or from inside a menu or a list box. */
+/**
+ * A key from a field that points at an option of its open list, from the button
+ * of an open popover, or from inside a menu or a list box.
+ */
 function inOpenMenu(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   if (target.getAttribute('aria-activedescendant')) return true;
-  return target.closest('[role="listbox"], [role="menu"]') !== null;
+  const open = '[aria-haspopup][aria-expanded="true"], [role="listbox"], [role="menu"]';
+  return target.closest(open) !== null;
 }
 
 /**

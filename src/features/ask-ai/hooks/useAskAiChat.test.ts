@@ -252,7 +252,7 @@ describe('the chat bridge', () => {
     const openDesign = vi.fn(() => null);
     renderHook(() => useChatBridge({ place: () => 'app/designer', openDesign }));
     const askedAt = { session: 1, key: 'cutout:a' };
-    held.chat = { earlier: [], exchanges: [{ askedAt }] };
+    held.chat = { earlier: [], exchanges: [{ askedAt, steps: [] }] };
     const calls = [{ id: 'toolu_pockets', name: 'read_my_cutouts', input: {} }];
     await (held.bridge as ChatBridge).prepareCalls(calls, live);
     expect(openDesign).toHaveBeenLastCalledWith(askedAt);
@@ -454,7 +454,8 @@ describe('the chat bridge', () => {
   it('traces the newest photo that the chat holds, also one behind the divider', async () => {
     const photo = { data: '/9j/', width: 640, height: 480 };
     const older = { ...photo, width: 320 };
-    const asked = (id: number, sent?: typeof photo): Exchange => ({ id, photo: sent }) as Exchange;
+    const asked = (id: number, sent?: typeof photo): Exchange =>
+      ({ id, photo: sent, steps: [] }) as unknown as Exchange;
     const chat = (earlier: Exchange[], exchanges: Exchange[]): unknown => ({ earlier, exchanges });
     const adapter = { place: () => 'app/designer/cutouts', openDesign: () => null };
     renderHook(() => useChatBridge(adapter));

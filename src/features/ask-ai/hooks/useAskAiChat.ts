@@ -18,6 +18,7 @@ import {
 } from '../utils/askAiChat';
 import type { ChatSnapshot } from '../utils/askAiChat';
 import { callsAnswered, callsPrepared } from '../utils/changeOutcomes';
+import { effortOfCall } from '../utils/effort';
 import { offerUpdate } from '../utils/offerUpdate';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
@@ -115,7 +116,8 @@ export function useChatBridge(
           adapter?.seeLayout?.bind(adapter)
         );
         if (!signal.aborted) {
-          callsPrepared(calls, prepared);
+          const { exchanges } = chatSnapshot();
+          callsPrepared(calls, prepared, effortOfCall(exchanges, calls.at(0)?.id));
           if (prepared.some((call) => call.outdated === true)) offerUpdate(t);
         }
         return prepared;

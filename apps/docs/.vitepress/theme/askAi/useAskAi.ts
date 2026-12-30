@@ -219,7 +219,7 @@ export const ask = (question: string, page: string): Promise<boolean> => chat.as
 export const answerRequest = (target: Exchange, answer: RequestAnswer): Promise<void> =>
   chat.answerRequest(target, answer);
 export const stop = (): void => chat.stop();
-export const retry = (page: string): Promise<void> => chat.retry(page);
+export const retry = (page: string): Promise<unknown> => chat.retry(page);
 export const newChat = (): void => {
   forgetReadsForChat();
   chat.newChat();
