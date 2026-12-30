@@ -184,6 +184,23 @@ describe('createSession', () => {
     expect(state.exchanges[0]).toMatchObject({ status: 'done', text: '', notice: 'unfinished' });
   });
 
+  it('takes back the reasoning of a round that another level does again, and keeps the rounds before it', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000001' }],
+        ['thinking', { text: 'Read the design.' }],
+        ['message', { content: [call] }],
+        ['thinking', { text: 'Move the pocket.' }],
+        ['redo', { steps: [] }],
+        ['thinking', { text: 'Grow the bin.' }],
+        ['message', { content: [{ type: 'text', text: 'A larger bin.' }] }],
+        ['done', {}],
+      ])
+    );
+    await session.ask('Q?', '/');
+    expect(state.exchanges[0]?.thinking).toBe('Read the design.\n\nGrow the bin.');
+  });
+
   // The server passes on the empty deltas that the API sends while the model thinks.
   it('adds no blank lines to the reasoning for a round whose thinking has no text', async () => {
     fetchMock.mockResolvedValueOnce(

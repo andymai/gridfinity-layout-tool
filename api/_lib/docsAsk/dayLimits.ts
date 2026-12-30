@@ -6,6 +6,8 @@ import { appAskPersonKey } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import { doorAccess, isStaff, staffAccount } from './access.js';
 import { resting } from './budget.js';
+import { quickShare } from './levels.js';
+import type { Level, TakeStepUp, TurnLevel } from './levels.js';
 import { backAt, spendDay } from './spend.js';
 import type { Door } from './tools.js';
 
@@ -16,18 +18,30 @@ export const dailyQuestions = (): number =>
   Math.floor(capFromEnv(process.env.APP_ASSISTANT_DAILY_QUESTIONS, DEFAULT_DAILY_QUESTIONS)) ||
   DEFAULT_DAILY_QUESTIONS;
 
+export const DEFAULT_QUICK_QUESTIONS = 50;
+
+/** The same on Quick, counted apart, so Quick takes nothing from the questions on Standard. */
+export const quickQuestions = (): number =>
+  Math.floor(
+    capFromEnv(process.env.APP_ASSISTANT_QUICK_DAILY_QUESTIONS, DEFAULT_QUICK_QUESTIONS)
+  ) || DEFAULT_QUICK_QUESTIONS;
+
 /** The body of a 429 that lasts until `backAt`: the door's budget, or one person's day. */
-export function restBody(code: 'RESTING' | 'DAILY_LIMIT'): Record<string, unknown> {
+export function restBody(
+  code: 'RESTING' | 'DAILY_LIMIT',
+  limit = dailyQuestions()
+): Record<string, unknown> {
   return code === 'RESTING'
     ? { error: "Ask AI used today's share of its monthly budget", code, backAt: backAt() }
-    : { error: 'Too many questions today', code, backAt: backAt(), limit: dailyQuestions() };
+    : { error: 'Too many questions today', code, backAt: backAt(), limit };
 }
 
 /** Answers 429 until `backAt`: the door rests, or the asker's day is full. */
 export const rests = (
   res: VercelResponse,
-  code: 'RESTING' | 'DAILY_LIMIT' = 'RESTING'
-): VercelResponse => res.status(429).json(restBody(code));
+  code: 'RESTING' | 'DAILY_LIMIT' = 'RESTING',
+  limit?: number
+): VercelResponse => res.status(429).json(restBody(code, limit));
 
 /**
  * The accounts that one address can give a full day each. Past it, a new
@@ -59,9 +73,18 @@ interface DayCount {
 
 const LABEL = 'App ask person';
 
-function dayCount(who: string, limit: number): DayCount {
+/** What a question counts as. A step up is free for the reader, so it has its own count, with the limit of Standard. */
+export type QuestionKind = Level | 'stepUp';
+
+const COUNT_NAMES: Readonly<Record<QuestionKind, string>> = {
+  standard: 'appAsk',
+  quick: 'appAskQuick',
+  stepUp: 'appAskStepUp',
+};
+
+function dayCount(who: string, limit: number, kind: QuestionKind): DayCount {
   // Salted, because the IPv4 addresses are few enough to hash them all.
-  const salted = `${process.env.TOKEN_SALT ?? ''}:appAsk:${who}`;
+  const salted = `${process.env.TOKEN_SALT ?? ''}:${COUNT_NAMES[kind]}:${who}`;
   const person = createHash('sha256').update(salted).digest('hex').slice(0, 16);
   return { key: (day) => appAskPersonKey(day, person), limit };
 }
@@ -72,13 +95,19 @@ function dayCount(who: string, limit: number): DayCount {
  * so a shared address serves some accounts, and a new account is no way
  * around the limit. Null for a staff account, which has no limit.
  */
-async function dayCounts(req: VercelRequest): Promise<readonly DayCount[] | null> {
+async function dayCounts(
+  req: VercelRequest,
+  kind: QuestionKind
+): Promise<readonly DayCount[] | null> {
   const session = await readOptionalSession(req);
   if (session && isStaff(session.userId)) return null;
-  const limit = dailyQuestions();
+  const limit = kind === 'quick' ? quickQuestions() : dailyQuestions();
   const address = `ip:${addressGroup(getClientIP(req))}`;
-  if (!session) return [dayCount(address, limit)];
-  return [dayCount(`u:${session.userId}`, limit), dayCount(address, limit * ADDRESS_ACCOUNTS)];
+  if (!session) return [dayCount(address, limit, kind)];
+  return [
+    dayCount(`u:${session.userId}`, limit, kind),
+    dayCount(address, limit * ADDRESS_ACCOUNTS, kind),
+  ];
 }
 
 // The day is fixed for one question: a give-back after midnight goes to the day that took it.
@@ -89,8 +118,11 @@ const change = (counts: readonly DayCount[], uses: number, day: string): Promise
  * Counts one question in the asker's day. Null: the day is full. Else a
  * function that gives the question back, for one that no model call answered.
  */
-export async function takeQuestion(req: VercelRequest): Promise<(() => Promise<void>) | null> {
-  const counts = await dayCounts(req);
+export async function takeQuestion(
+  req: VercelRequest,
+  kind: QuestionKind = 'standard'
+): Promise<(() => Promise<void>) | null> {
+  const counts = await dayCounts(req, kind);
   if (counts === null) return () => Promise.resolve();
   const day = spendDay();
   const giveBack = async (): Promise<void> => {
@@ -109,11 +141,21 @@ export async function takeQuestion(req: VercelRequest): Promise<(() => Promise<v
   return null;
 }
 
+/**
+ * Counts a step up that no press of the reader asked for. The browser reports
+ * a refused change, so without a count a client could move each question of
+ * Quick to Standard. Null also when the count fails: Quick then goes on.
+ */
+export async function takeStepUp(req: VercelRequest): ReturnType<TakeStepUp> {
+  const giveBack = await takeQuestion(req, 'stepUp').catch(() => null);
+  return giveBack && (() => giveBack().catch(() => undefined));
+}
+
 /** The asker's day is full. A read only, for the panel's first status. */
-async function dayFull(req: VercelRequest): Promise<boolean> {
+async function dayFull(req: VercelRequest, kind: Level = 'standard'): Promise<boolean> {
   const redis = getRedis();
   if (!redis) return false;
-  const counts = await dayCounts(req);
+  const counts = await dayCounts(req, kind);
   if (counts === null) return false;
   const day = spendDay();
   const full = await Promise.all(
@@ -125,11 +167,83 @@ async function dayFull(req: VercelRequest): Promise<boolean> {
   return full.includes(true);
 }
 
+/** A question from a panel with levels. */
+export interface LevelAsk {
+  readonly wanted: Level;
+  readonly stepUp: boolean;
+}
+
+/** Null for a question that Standard alone answers: Quick is off, or the panel sent no level. */
+export function levelAsk(
+  door: Door,
+  asked: { readonly level?: Level | undefined; readonly stepUp?: true | undefined }
+): LevelAsk | null {
+  if (door !== 'app' || asked.level === undefined || quickShare() === null) return null;
+  return { wanted: asked.level, stepUp: asked.stepUp === true && asked.level === 'standard' };
+}
+
+/**
+ * The levels with money for a question, the wanted one first. The other one
+ * answers when the wanted one is used up, but not for a step up: the reader
+ * has the answer of Quick already.
+ */
+export async function openLevels(
+  door: Door,
+  asked: LevelAsk | null,
+  paced: boolean
+): Promise<Level[]> {
+  if (asked === null) return (await resting(door, paced)) ? [] : ['standard'];
+  const other: Level = asked.wanted === 'quick' ? 'standard' : 'quick';
+  const levels = asked.stepUp ? [asked.wanted] : [asked.wanted, other];
+  const rest = await Promise.all(
+    levels.map((level) => resting(level === 'quick' ? 'quick' : 'app', paced))
+  );
+  return levels.filter((_, index) => !rest[index]);
+}
+
+export interface Admitted {
+  /** Absent for a question that Standard alone answers. */
+  readonly level?: TurnLevel;
+  readonly giveBack: () => Promise<void>;
+}
+
+/** Counts the question on the first of the levels with room in the asker's day. Null: none has room. */
+export async function admit(
+  req: VercelRequest,
+  asked: LevelAsk | null,
+  levels: readonly Level[]
+): Promise<Admitted | null> {
+  for (const on of levels) {
+    const giveBack = await takeQuestion(req, asked?.stepUp ? 'stepUp' : on);
+    if (giveBack === null) continue;
+    if (asked === null) return { giveBack };
+    return { level: asked.stepUp ? { on, stepUp: 'asked' } : { on }, giveBack };
+  }
+  return null;
+}
+
+/** The questions that the asker had today, when no level has room for one more. */
+export const questionsADay = (asked: LevelAsk | null): number =>
+  dailyQuestions() + (asked === null || asked.stepUp ? 0 : quickQuestions());
+
+/** For a panel with levels. The other fields tell of Standard, as a panel without levels reads them. */
+async function quickStatus(
+  req: VercelRequest,
+  paced: boolean
+): Promise<{ quick?: { share: number; open: boolean } }> {
+  const share = quickShare();
+  if (share === null) return {};
+  const full = (await resting('quick', paced)) || (await dayFull(req, 'quick'));
+  return { quick: { share, open: !full } };
+}
+
 /** What the status request answers: whether the door is open, and whether it takes a question now. */
 export async function askStatus(door: Door, req: VercelRequest): Promise<Record<string, unknown>> {
   if ((await doorAccess(door, req)) === 'closed') return { enabled: false, resting: false };
-  if (await resting(door, !(await staffAccount(req)))) {
-    return { enabled: true, resting: true, backAt: backAt() };
+  const paced = !(await staffAccount(req));
+  const quick = door === 'app' ? await quickStatus(req, paced) : {};
+  if (await resting(door, paced)) {
+    return { enabled: true, resting: true, backAt: backAt(), ...quick };
   }
   if (door === 'app' && (await dayFull(req))) {
     return {
@@ -138,7 +252,8 @@ export async function askStatus(door: Door, req: VercelRequest): Promise<Record<
       limited: true,
       limit: dailyQuestions(),
       backAt: backAt(),
+      ...quick,
     };
   }
-  return { enabled: true, resting: false };
+  return { enabled: true, resting: false, ...quick };
 }
