@@ -51,6 +51,7 @@ export interface AskTrace {
   readonly latencySeconds: number;
   readonly error: string | null;
   readonly notice?: NoticeCode | undefined;
+  readonly sizeLimit?: true | undefined;
   readonly generations: readonly Generation[];
   /** What the daily cap took for calls that ended early: an estimate that can be more than their cost. */
   readonly unfinishedUsd?: number | undefined;
@@ -233,6 +234,7 @@ export function sendAskTrace(trace: AskTrace): void {
     $ai_is_error: trace.error !== null,
     ...(trace.error === null ? {} : { $ai_error: trace.error }),
     ...(trace.notice === undefined ? {} : { docs_ask_notice: trace.notice }),
+    ...(trace.sizeLimit ? { docs_ask_size_limit: true } : {}),
     docs_ask_corpus_version: trace.corpusVersion,
     docs_ask_steps: [...(earlier?.steps ?? []), ...trace.steps],
     docs_ask_pages: [...(earlier?.links ?? []), ...trace.links],
