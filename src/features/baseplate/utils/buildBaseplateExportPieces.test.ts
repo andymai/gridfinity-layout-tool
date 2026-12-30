@@ -342,6 +342,33 @@ describe('buildBaseplateExportPieces', () => {
     expect(stacked.pieces.find((p) => p.label === 'body')?.copies).toBe(1);
   });
 
+  it.each([
+    ['snapClip', 'clip'],
+    ['dovetailKey', 'key'],
+  ] as const)(
+    'names the connector part of the style %s "%s", in the guide too',
+    async (connectorStyle, label) => {
+      const { exportBaseplate, exportMargin } = makeBridge();
+      const exportConnectorKey = vi.fn(() =>
+        Promise.resolve({ data: stlBuf(), fileName: '', format: 'stl' })
+      );
+      const split = await buildBaseplateExportPieces(
+        { exportBaseplate, exportMargin, exportConnectorKey } as unknown as GenerationBridge,
+        null,
+        input({
+          printBedWidthMm: 180,
+          printBedDepthMm: 180,
+          drawerWidth: 8,
+          drawerDepth: 8,
+          baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, connectorNubs: true, connectorStyle },
+        })
+      );
+      const labels = split.pieces.map((p) => p.label);
+      expect(labels.filter((l) => l === 'clip' || l === 'key')).toEqual([label]);
+      expect(split.guideText).toContain(`${split.baseNameNoExt}_${label}.stl)`);
+    }
+  );
+
   it('prints the connector keys once per stacked plate', async () => {
     const { exportBaseplate, exportMargin } = makeBridge();
     const exportConnectorKey = vi.fn(() =>

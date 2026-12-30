@@ -71,7 +71,7 @@ By default, <Ui k="baseplate.connectors.label" /> shows <Ui k="baseplate.connect
 | <Ui k="baseplate.connectorStyle.dovetailKey" /> | <Ui k="baseplate.connectorDesc.dovetailKey" /> |
 | <Ui k="baseplate.connectorStyle.snapClip" />    | <Ui k="baseplate.connectorDesc.snapClip" />    |
 
-A <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" /> is a separate small part. The export includes it: a 3MF project holds as many copies as you need, and with separate files the print guide tells you how many to print. You put one into each seam junction from the top, as the print guide shows.
+A <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" /> is a separate small part. The export includes it: one 3MF file holds as many copies as you need, and with separate files the print guide tells you how many to print. You put one into each seam junction from the top, as the print guide shows.
 
 Pick a style, and more settings appear:
 
@@ -110,10 +110,10 @@ Want only the strips, because you have the plate already? Click <Ui k="common.ex
 
 Click <Ui k="common.export" /> in the header. The export dialog tells you that the plate is bigger than the bed, and it selects the <Ui k="baseplate.export.enableSplit" /> box for you. Then <Ui k="binDesigner.batchExport.output" /> sets what you download:
 
-| <Ui k="binDesigner.batchExport.output" />        | What you get                                               | Formats        |
-| ------------------------------------------------ | ---------------------------------------------------------- | -------------- |
-| <Ui k="binDesigner.batchExport.outputProject" /> | One `.3mf` file with all the parts. Picked for you in 3MF. | 3MF            |
-| <Ui k="baseplate.export.outputFiles" />          | A ZIP with one file for each piece and a print guide.      | 3MF, STL, STEP |
+| <Ui k="binDesigner.batchExport.output" /> | What you get                                               | Formats        |
+| ----------------------------------------- | ---------------------------------------------------------- | -------------- |
+| <Ui k="baseplate.export.outputOne" />     | One `.3mf` file with all the parts. Picked for you in 3MF. | 3MF            |
+| <Ui k="baseplate.export.outputFiles" />   | A ZIP with one file for each piece and a print guide.      | 3MF, STL, STEP |
 
 The window keeps your pick until you reload the page.
 
@@ -121,24 +121,24 @@ Did you never pick a printer, and is the bed still the default 256 mm? Then, for
 
 Want the whole plate as one part instead? Clear <Ui k="baseplate.export.enableSplit" />.
 
-<Screenshot id="baseplates-splitting-export" alt="The export dialog of a plate that is bigger than the print bed. 3MF is selected. A note says that the plate exports as 4 pieces, Split into pieces is selected, and Files shows One project." spec="Baseplate generator, 10 by 7 plate on a 256 mm bed, so that it splits into four pieces. Click Export in the header, then 3MF. Crop to the dialog." />
+<Screenshot id="baseplates-splitting-export" alt="The export dialog of a plate that is bigger than the print bed. 3MF is selected. A note says that the plate exports as 4 pieces, Split into pieces is selected, and Files shows One file with everything." spec="Baseplate generator, 10 by 7 plate on a 256 mm bed, so that it splits into four pieces. Click Export in the header, then 3MF. Crop to the dialog." />
 
-### All parts in one project
+### One file with everything
 
-1. Under <Ui k="export.format" />, pick 3MF. <Ui k="binDesigner.batchExport.output" /> changes to <Ui k="binDesigner.batchExport.outputProject" />.
+1. Under <Ui k="export.format" />, pick 3MF. <Ui k="binDesigner.batchExport.output" /> changes to <Ui k="baseplate.export.outputOne" />, and a line below names what the file holds.
 2. Click the download button, and open the file in your slicer.
 3. In Bambu Studio or OrcaSlicer, press <kbd>A</kbd> (Arrange all objects) to spread the parts across plates.
 
 The file holds each part as often as you need it, so there's nothing to copy by hand:
 
 - Each piece, named by its label, such as A1.
-- The connector keys or clips, named `key`.
+- The connector keys or clips, named `key` or `clip`.
 - The detached margin strips, named by their side, such as `margin-left-1`.
 - With <Ui k="baseplate.stackPrint.enable" /> on, the stacks in place of the single pieces.
 
-The parts are laid out on build plates of your print bed size, with a gap between them. So they can take a plate more than the window counts. [Open a layout project file](../printing/slicers#open-a-layout-project-file) explains what each slicer does with them. The print guide and the assembly map are not in the project. To see where a piece goes, find its label on the map in the panel.
+The parts are laid out on build plates of your print bed size, with a gap between them. So they can take a plate more than the window counts. [Open a layout project file](../printing/slicers#open-a-layout-project-file) explains what each slicer does with them. The print guide and the assembly map are not in the file. To see where a piece goes, find its label on the map in the panel.
 
-### One file for each piece
+### One file per piece
 
 The ZIP holds these files:
 

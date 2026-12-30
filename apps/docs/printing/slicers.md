@@ -69,7 +69,7 @@ Use 3MF for a multi-color bin. STL and STEP lose the colors.
 
 ## Open a layout project file
 
-A layout export in 3MF is one project file. It holds every part of the layout, packed onto build plates of your bed size. The `manifest.txt` in the ZIP tells you how many plates the parts need. A [split baseplate in 3MF](../baseplates/splitting#all-parts-in-one-project) is a project file too, without the ZIP.
+A layout export in 3MF is one project file. It holds every part of the layout, packed onto build plates of your bed size. The `manifest.txt` in the ZIP tells you how many plates the parts need. A [split baseplate in 3MF](../baseplates/splitting#one-file-with-everything) is a project file too, without the ZIP.
 
 - Do the parts fit on one plate? Then the file is ready to slice.
 - With more plates, Bambu Studio and OrcaSlicer load all the parts as one group on the first plate. Press <kbd>A</kbd> (Arrange all objects) to spread them across plates.

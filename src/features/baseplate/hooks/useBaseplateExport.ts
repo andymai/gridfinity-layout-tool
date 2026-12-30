@@ -39,7 +39,7 @@ export interface DownloadBaseplateOptions {
   readonly oneProject?: boolean;
 }
 
-interface UseBaseplateExportReturn {
+export interface UseBaseplateExportReturn {
   readonly isExporting: boolean;
   readonly canExport: boolean;
   readonly blockedBy: BaseplateExportBlock | null;

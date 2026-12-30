@@ -70,7 +70,7 @@ The three tools share their data, so you never type the same size twice.
 | ------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | One print file      | <Ui k="common.export" /> in the bin designer or baseplate generator   | One bin or one baseplate as a 3MF, STL or STEP file.                                           |
 | A ZIP of the drawer | <Ui k="header.export" /> in the layout editor                         | The files for each linked bin and for the baseplate.                                           |
-| Baseplate pieces    | <Ui k="common.export" /> in the baseplate generator                   | For a plate larger than your print bed: one 3MF project, or a ZIP with a file for every piece. |
+| Baseplate pieces    | <Ui k="common.export" /> in the baseplate generator                   | For a plate larger than your print bed: one 3MF file, or a ZIP with a separate file per piece. |
 | The print list      | <Ui k="rightPanel.binList" /> in the right panel of the layout editor | Each bin size, how many you need, and estimates of filament, print time and cost.              |
 | A paper plan        | <Ui k="header.print" /> in the layout editor header                   | A drawing of the drawer with labels, a legend and the bin list, to print on paper.             |
 

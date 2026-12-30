@@ -61,6 +61,7 @@ import { BaseplateExportBridge } from '../BaseplateExportBridge';
 import { ExportFilesChoice } from '@/features/baseplate/components/ExportFilesChoice';
 import { ExportPrinterQuestion } from '@/features/baseplate/components/ExportPrinterQuestion';
 import { shouldOfferPlacingBins } from '../../utils/placeBinsOffer';
+import { plateContents } from '../../utils/plateContents';
 import {
   ExportDialog,
   ExportSupportPrompt,
@@ -244,6 +245,11 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   // user can't opt out, so there's no split checkbox to gate it.
   const useSplitExport = stackEnabled ? tiling?.isSplit === true : showSplitBanner && splitExport;
   const oneProject = useSplitExport && activeFormat === '3mf' && projectExport;
+  const contents = useMemo(() => {
+    if (!useSplitExport || !tiling) return null;
+    const stacks = stackEnabled ? { count: stackFileCount, copies: stackCopies } : null;
+    return plateContents(tiling, fullParams, stacks);
+  }, [useSplitExport, tiling, stackEnabled, stackFileCount, stackCopies, fullParams]);
   const isZipExport = !oneProject && (useSplitExport || stackFileCount > 1);
   const displayExtension = isZipExport ? '.zip' : FORMAT_EXTENSIONS[activeFormat];
 
@@ -507,10 +513,11 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
         extras={
           <>
             <ExportPrinterQuestion splitsAutomatically={showSplitBanner && !tiling.isCustomSplit} />
-            {useSplitExport && (
+            {contents && (
               <ExportFilesChoice
                 format={activeFormat}
                 oneProject={projectExport}
+                contents={contents}
                 onChange={setProjectExport}
               />
             )}

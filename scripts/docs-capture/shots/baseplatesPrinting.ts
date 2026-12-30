@@ -844,7 +844,9 @@ const splitExport: Shot = {
     const dialog = s.page.getByRole('dialog').first();
     await s.until(dialog.getByText(label('baseplate.export.enableSplit')));
     await s.ui.preClick(dialog.getByRole('radio', { name: '3MF' }));
-    await s.until(dialog.getByText(label('baseplate.export.projectNoGuide')));
+    await s.until(
+      dialog.getByRole('radio', { name: label('baseplate.export.outputOne'), checked: true })
+    );
     await s.dismissToasts();
     await s.still(await s.box(dialog));
   },

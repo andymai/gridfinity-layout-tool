@@ -39,6 +39,7 @@ vi.mock('@/i18n', async () => {
   const echo = await import('@/test/mocks/i18nEcho');
   return {
     ...echo,
+    useLocale: () => ({ locale: 'en' }),
     useTranslation: () => (key: string, params?: Record<string, unknown>) => {
       mocks.translated(key, params);
       return echo.getStaticTranslation(key, params);
@@ -701,7 +702,7 @@ describe('BaseplatePage one project for a split plate', () => {
   const pick = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
   const files = (): HTMLElement | null =>
     screen.queryByRole('radiogroup', { name: 'binDesigner.batchExport.output' });
-  const PROJECT = 'binDesigner.batchExport.outputProject';
+  const PROJECT = 'baseplate.export.outputOne';
   const PIECES = 'baseplate.export.outputFiles';
 
   async function download(name = 'export.downloadFormat'): Promise<unknown> {
@@ -783,6 +784,8 @@ describe('BaseplatePage one project for a split plate', () => {
     expect(screen.getByText('.zip')).toBeInTheDocument();
     pick('3MF');
     expect(screen.getByText('.3mf')).toBeInTheDocument();
+    expect(mocks.translated).toHaveBeenCalledWith('baseplate.export.stacks', { count: 4 });
+    expect(mocks.translated).toHaveBeenCalledWith('baseplate.export.strips', { count: 2 });
     expect(await download('baseplate.export.marginsOnly')).toEqual([
       '3mf',
       { splitEnabled: true, oneProject: true, marginsOnly: true },
