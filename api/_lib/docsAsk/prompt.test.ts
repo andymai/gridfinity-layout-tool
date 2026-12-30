@@ -330,6 +330,9 @@ describe('contextMessage on the app door', () => {
     expect(rule).toContain('do not guess why');
     expect(rule).toContain('2 or 3 tap answers');
     expect(rule).toContain('other versions of the same change');
+    // A rename has no number and no place, and a delete has no other version.
+    expect(rule).toContain('a number, a place or a name');
+    expect(rule).toContain('such as a delete, ask without taps');
     expect(rule).toContain('Never repeat the refused version');
     const taps = [...rule.matchAll(/\[\[reply:([^\]]+)\]\]/g)].map(([, text]) => text);
     expect(taps).toEqual(['2 mm shorter', 'On the back wall']);
