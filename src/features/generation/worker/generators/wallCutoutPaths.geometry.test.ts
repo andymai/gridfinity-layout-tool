@@ -239,6 +239,42 @@ describe('divider parallel to the wall of a cutout in a tall bin', () => {
   }, 120_000);
 });
 
+describe('divider 5 mm from the wall of a cutout while the interior toggle is off', () => {
+  it.each([
+    ['alone', 1, [0, 1]],
+    ['with a divider that crosses to the wall', 2, [0, 1, 0, 2]],
+  ])(
+    'keeps its full height across its whole thickness, %s',
+    async (_name, rows, cells) => {
+      await initBrepjs();
+      const thickness = 2.6;
+      const pocket = 5;
+      const dividerX = INNER_W / 2 - pocket - thickness / 2;
+      const mesh = gen({ right: cut(true, { width: 100 }) }, false, {
+        compartments: {
+          ...buildParams({}).compartments,
+          cols: 2,
+          rows,
+          cells,
+          thickness,
+          dividerOverrides: [
+            { compartmentA: 0, compartmentB: 1, offsetStart: dividerX, offsetEnd: dividerX },
+            { compartmentA: 0, compartmentB: 2, offsetStart: dividerX, offsetEnd: dividerX },
+          ].slice(0, rows),
+        },
+      });
+      assertWatertight(mesh, 'divider close to the wall');
+      for (const y of [-40, 20]) {
+        for (const across of [-1.2, 0, 0.9, 1.2]) {
+          expect(topAt(mesh, dividerX + across, y + N)).toBeCloseTo(41.3, 1);
+        }
+        expect(topAt(mesh, OUTER_W / 2 - WALL / 2, y + N)).toBeLessThan(25);
+      }
+    },
+    180_000
+  );
+});
+
 describe('divider ending at the wall of a cutout while the interior toggle is off', () => {
   const FRONT_FACE_Y = -INNER_D / 2;
   const columns = (widthMm: number): MeshData =>
