@@ -1,17 +1,17 @@
 src/core/storage/preview.test.ts
-  s_37d1e98be2413d::t_5e2e47176e499a 48,70-71,73-74
+  s_37d1e98be2413d::t_35a1318a517783 48,70-71,73-74
 src/core/storage/preview.ts
-  s_c6f74ba3ee2837::t_6709d2660125bb 10,27-37
+  s_c6f74ba3ee2837::t_cee8bab99cbea0 10,27-37
 src/core/types/preview.ts
-  s_c6f74ba3ee2837::t_68913391d6882a 13-14
+  s_c6f74ba3ee2837::t_4a485ec1ecf963 13-14
 src/features/staging/components/Staging/StagingBin.test.tsx
-  s_c6f74ba3ee2837::t_0f74474ec77d98 449-469
+  s_c6f74ba3ee2837::t_ecfb9ac2e58364 449-469
 src/features/staging/components/Staging/StagingBin.tsx
-  s_c6f74ba3ee2837::t_7458377c7cf95f 157-163,165,168,173,196
+  s_2081e8468b72cd::t_7326fd33b68aa8 157-163,165,168,173,196
 src/shared/components/LayoutThumbnail/LayoutThumbnail.test.tsx
-  s_c6f74ba3ee2837::t_3c2c6f8138d74b 154-191
+  s_c6f74ba3ee2837::t_03a2f6c0014e4a 154-191
 src/shared/components/LayoutThumbnail/LayoutThumbnail.tsx
-  s_c6f74ba3ee2837::t_634ff1ab3864d3 1,3-5,120-121,126-140,146-168,207-222
+  s_c6f74ba3ee2837::t_e4f286ae6c671b 1,3-5,120-121,126-140,146-168,207-222
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -19,6 +19,14 @@ src/shared/components/LayoutThumbnail/LayoutThumbnail.tsx
   "base_commit_sha": "5a9bcf9ddb2e6e5437db913330de3923d69f55bc",
   "prompts": {},
   "sessions": {
+    "s_2081e8468b72cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_37d1e98be2413d": {
       "agent_id": {
         "tool": "claude",
