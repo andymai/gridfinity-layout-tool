@@ -13,7 +13,10 @@ import { AskAiRequestCard } from './AskAiRequestCard';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
-import { prepareAppearanceCall, showAppearancePreview } from '../../utils/appearanceCalls';
+import {
+  prepareAppearanceCall,
+  showAppearancePreview,
+} from '@/features/ask-ai/utils/appearanceCalls';
 
 const request = (calls: ReaderRequest['calls']): ReaderRequest => ({
   pending: {},
