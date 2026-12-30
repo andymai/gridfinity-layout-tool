@@ -5706,7 +5706,7 @@
   "toast.drawerLinkOpened": "Diseño ajustado a tu cajón: cuadrícula de {width} × {depth}",
   "toast.drawerLinkInvalid": "Ese enlace de cajón tiene un tamaño que el planificador no puede abrir",
   "toast.layoutDeleteFailed": "Error al eliminar diseño",
-  "toast.layoutDeleted": "Diseño eliminado",
+  "toast.layoutDeleted": "\"{name}\" eliminado",
   "toast.layoutDuplicateFailed": "Error al duplicar diseño",
   "toast.layoutDuplicated": "Diseño duplicado",
   "toast.layoutImportFailed": "Error al importar diseño",

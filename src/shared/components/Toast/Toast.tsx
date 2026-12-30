@@ -177,7 +177,9 @@ function ToastItem({ toast, position, onRemove }: ToastItemProps) {
 
       {/* Message and action */}
       <div className="flex-1 min-w-0">
-        <div className="text-sm leading-relaxed whitespace-pre-wrap pr-1">{toast.message}</div>
+        <div className="text-sm leading-relaxed whitespace-pre-wrap break-words pr-1">
+          {toast.message}
+        </div>
         {toast.action && (
           <div className="mt-2 flex items-center gap-3">
             <Button

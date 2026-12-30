@@ -5540,7 +5540,7 @@
   "toast.drawerLinkOpened": "서랍에 맞춘 레이아웃: {width} × {depth} 그리드",
   "toast.drawerLinkInvalid": "이 서랍 링크의 크기는 플래너에서 열 수 없습니다",
   "toast.layoutDeleteFailed": "레이아웃 삭제에 실패했습니다",
-  "toast.layoutDeleted": "레이아웃을 삭제했습니다",
+  "toast.layoutDeleted": "\"{name}\"을(를) 삭제했습니다",
   "toast.layoutDuplicateFailed": "레이아웃 복제에 실패했습니다",
   "toast.layoutDuplicated": "레이아웃을 복제했습니다",
   "toast.layoutImportFailed": "레이아웃 가져오기에 실패했습니다",

@@ -5706,7 +5706,7 @@
   "toast.drawerLinkOpened": "Layout anpassad efter din låda: rutnät på {width} × {depth}",
   "toast.drawerLinkInvalid": "Den här lådlänken har en storlek som planeraren inte kan öppna",
   "toast.layoutDeleteFailed": "Det gick inte att radera layout",
-  "toast.layoutDeleted": "Layout raderad",
+  "toast.layoutDeleted": "\"{name}\" raderad",
   "toast.layoutDuplicateFailed": "Det gick inte att duplicera layout",
   "toast.layoutDuplicated": "Layout duplicerad",
   "toast.layoutImportFailed": "Det gick inte att importera layout",

@@ -5706,7 +5706,7 @@
   "toast.drawerLinkOpened": "Layout afgestemd op je lade: raster van {width} × {depth}",
   "toast.drawerLinkInvalid": "Deze ladelink heeft een maat die de planner niet kan openen",
   "toast.layoutDeleteFailed": "Verwijderen van layout mislukt",
-  "toast.layoutDeleted": "Layout verwijderd",
+  "toast.layoutDeleted": "\"{name}\" verwijderd",
   "toast.layoutDuplicateFailed": "Dupliceren van layout mislukt",
   "toast.layoutDuplicated": "Layout gedupliceerd",
   "toast.layoutImportFailed": "Importeren van layout mislukt",

@@ -5540,7 +5540,7 @@
   "toast.drawerLinkOpened": "ドロワーに合わせたレイアウト: {width} × {depth} グリッド",
   "toast.drawerLinkInvalid": "このドロワーリンクのサイズはプランナーで開けません",
   "toast.layoutDeleteFailed": "レイアウトの削除に失敗しました",
-  "toast.layoutDeleted": "レイアウトを削除しました",
+  "toast.layoutDeleted": "「{name}」を削除しました",
   "toast.layoutDuplicateFailed": "レイアウトの複製に失敗しました",
   "toast.layoutDuplicated": "レイアウトを複製しました",
   "toast.layoutImportFailed": "レイアウトのインポートに失敗しました",

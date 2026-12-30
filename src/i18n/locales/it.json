@@ -5706,7 +5706,7 @@
   "toast.drawerLinkOpened": "Layout adattato al tuo cassetto: griglia {width} × {depth}",
   "toast.drawerLinkInvalid": "Questo link del cassetto ha una misura che il pianificatore non può aprire",
   "toast.layoutDeleteFailed": "Eliminazione del layout non riuscita",
-  "toast.layoutDeleted": "Layout eliminato",
+  "toast.layoutDeleted": "Eliminato \"{name}\"",
   "toast.layoutDuplicateFailed": "Duplicazione del layout non riuscita",
   "toast.layoutDuplicated": "Layout duplicato",
   "toast.layoutImportFailed": "Importazione del layout non riuscita",

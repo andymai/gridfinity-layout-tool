@@ -5706,7 +5706,7 @@
   "toast.drawerLinkOpened": "Layout an deine Schublade angepasst: Raster {width} × {depth}",
   "toast.drawerLinkInvalid": "Dieser Schubladen-Link enthält eine Größe, die der Planer nicht öffnen kann",
   "toast.layoutDeleteFailed": "Layout-Löschung fehlgeschlagen",
-  "toast.layoutDeleted": "Layout gelöscht",
+  "toast.layoutDeleted": "\"{name}\" gelöscht",
   "toast.layoutDuplicateFailed": "Layout-Duplizierung fehlgeschlagen",
   "toast.layoutDuplicated": "Layout dupliziert",
   "toast.layoutImportFailed": "Layout-Import fehlgeschlagen",

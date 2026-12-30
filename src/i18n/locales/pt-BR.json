@@ -5706,7 +5706,7 @@
   "toast.drawerLinkOpened": "Layout ajustado à sua gaveta: grade de {width} × {depth}",
   "toast.drawerLinkInvalid": "Esse link de gaveta tem um tamanho que o planejador não consegue abrir",
   "toast.layoutDeleteFailed": "Falha ao excluir layout",
-  "toast.layoutDeleted": "Layout excluído",
+  "toast.layoutDeleted": "\"{name}\" excluído",
   "toast.layoutDuplicateFailed": "Falha ao duplicar layout",
   "toast.layoutDuplicated": "Layout duplicado",
   "toast.layoutImportFailed": "Falha ao importar layout",

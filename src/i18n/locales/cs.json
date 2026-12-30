@@ -5873,7 +5873,7 @@
   "toast.drawerLinkOpened": "Rozvržení přizpůsobené tvé zásuvce: mřížka {width} × {depth}",
   "toast.drawerLinkInvalid": "Tento odkaz obsahuje rozměr zásuvky, který plánovač neumí otevřít",
   "toast.layoutDeleteFailed": "Smazání rozvržení selhalo",
-  "toast.layoutDeleted": "Rozvržení smazáno",
+  "toast.layoutDeleted": "Smazáno „{name}“",
   "toast.layoutDuplicateFailed": "Duplikace rozvržení selhala",
   "toast.layoutDuplicated": "Rozvržení duplikováno",
   "toast.layoutImportFailed": "Import rozvržení selhal",

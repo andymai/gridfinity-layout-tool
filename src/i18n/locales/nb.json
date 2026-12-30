@@ -5706,7 +5706,7 @@
   "toast.drawerLinkOpened": "Layout tilpasset skuffen din: rutenett på {width} × {depth}",
   "toast.drawerLinkInvalid": "Denne skuffelenken har en størrelse planleggeren ikke kan åpne",
   "toast.layoutDeleteFailed": "Kunne ikke slette layout",
-  "toast.layoutDeleted": "Layout slettet",
+  "toast.layoutDeleted": "\"{name}\" slettet",
   "toast.layoutDuplicateFailed": "Kunne ikke duplisere layout",
   "toast.layoutDuplicated": "Layout duplisert",
   "toast.layoutImportFailed": "Kunne ikke importere layout",
