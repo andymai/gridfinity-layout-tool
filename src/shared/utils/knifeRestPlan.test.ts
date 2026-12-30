@@ -114,6 +114,18 @@ describe('planKnifeRest', () => {
     );
   });
 
+  it('a groove depth of 0 leaves the shelf flat and still cuts the lower saddles', () => {
+    const flat = { enabled: true, style: 'integrated', grooveDepthMm: 0 } as const;
+    const one = planKnifeRest(block({ knifeRest: flat }));
+    expect(one?.grooves).toEqual([]);
+
+    const paring = knifeSlot({ id: 'k2', y: 25, depth: 3.3, cutDepth: 24, knife: PARING });
+    const mixed = planKnifeRest(block({ knifeRest: flat, cutouts: [knifeSlot(), paring] }));
+    expect(mixed?.grooves.map((g) => g.depthMm)).toEqual([
+      expect.closeTo(CHEF.handleHeightMm - PARING.handleHeightMm, 5),
+    ]);
+  });
+
   it('enforces the minimum body height', () => {
     // A very short block: saddle clamps near the socket, top still ≥ 2 units.
     const plan = planKnifeRest(

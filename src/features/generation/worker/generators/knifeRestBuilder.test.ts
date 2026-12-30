@@ -73,6 +73,21 @@ describe('knife rest companion', () => {
     ).toBeCloseTo(bb.maxZ, 1);
   }, 120_000);
 
+  it('an integrated rest with a groove depth of 0 is a flat shelf', () => {
+    const params = buildParams({
+      ...knifeBlock[1].params,
+      knifeRest: { enabled: true, style: 'integrated', grooveDepthMm: 0 },
+    });
+    const plan = planKnifeRest(params);
+    expect(plan).not.toBeNull();
+    if (!plan) return;
+    const bin = getGenerateBin()(params, undefined, undefined);
+    assertKernelReturnedGeometry(bin, 'block with a flat rest');
+    // Beside the blade slot: under the handle, and past where a groove would end.
+    for (const y of [4, 16]) expect(columnTopZ(bin, 115, y)).toBeCloseTo(plan.bodyTopZMm, 1);
+    expect(columnTopZ(bin, 0, 10)).toBeGreaterThan(plan.bodyTopZMm + 10);
+  }, 120_000);
+
   it('returns null without an enabled rest or without any open-ended slot', () => {
     expect(generateKnifeRest(buildParams(knifeBlock[1].params))).toBeNull();
     expect(
