@@ -60,9 +60,9 @@ Delete token: random secret, hashed server-side, required for mutations.
    CDN URL; otherwise the meshes travel inline, inside the 512KB.
 6. **Restored design ids are derived, not generated** - hashed from (share id, source design
    id) so re-opening a link updates them. A design changed since
-   (`src/core/storage/restoredDesigns.ts` keeps the `updatedAt` of each restore) stays, and the
-   link's design goes to the id plus `_sent`, or `_sent2` when that copy changed too.
-   A sign-in replaces an unchanged one with the account's.
+   (`src/core/storage/restoredDesigns.ts` keeps the `updatedAt` of each restore) stays. If its
+   content differs or it has an export name, the link's gets the id plus `_sent` (then `_sent2`).
+   Sign-in replaces an unchanged one with the account's.
 7. **A failed auto-sync upload retries** - `utils/shareUploads.ts` sends it again after
    `UPLOAD_RETRY_DELAYS_MS` when `isRetryable` allows the error. A newer upload or
    `keepShareLayout` cancels the retry, and it sends only while the upload's `current()`
