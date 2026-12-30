@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import { render, renderHook, screen, fireEvent, act, within } from '@testing-library/react';
 import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -21,6 +21,7 @@ import { useViewStore } from '@/core/store/view';
 import { binId, designId, layoutId } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { AddToLayout } from '@/features/bin-designer/hooks/useAddToLayout';
+import { useResponsive } from '@/shared/hooks/useResponsive';
 import { onShakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
 import type * as ToastStore from '@/core/store/toast';
 import type * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
@@ -1601,6 +1602,46 @@ describe('ExportDialog', () => {
           layoutExportFormat: saved ? '3mf' : null,
         });
         expect(mockAddToast.mock.calls).toEqual(saved ? [] : [['Save failed', 'error']]);
+      });
+
+      const becomePhone = (): void => {
+        vi.stubGlobal('innerWidth', 400);
+        window.dispatchEvent(new Event('resize'));
+      };
+
+      it.each([
+        [
+          'another layout opens',
+          () => useLayoutStore.setState({ activeLayoutId: layoutId('shelf') }),
+        ],
+        ['the window becomes as narrow as a phone', becomePhone],
+      ])('opens nothing when %s during the save', async (_case, change) => {
+        await downloadFirst();
+        await download('b');
+        let settle = (_saved: boolean): void => undefined;
+        saveGate.trackDesignWrite(new Promise<boolean>((resolve) => (settle = resolve)));
+        await click(ALL);
+        act(change);
+        await vi.waitFor(() => expect(card()).toBeNull());
+
+        await act(async () => settle(true));
+        expect(isOpen()).toBe(true);
+        expect(window.location.pathname).toBe('/designer');
+        expect(useViewStore.getState().layoutExportOpen).toBe(false);
+      });
+
+      it('keeps the offer when the window becomes as narrow as a phone during the download', async () => {
+        await downloadFirst();
+        let settle = (_done: boolean): void => undefined;
+        mockDownloadBin.mockReturnValueOnce(new Promise<boolean>((resolve) => (settle = resolve)));
+        await download('b');
+        const screenSize = renderHook(() => useResponsive());
+        act(becomePhone);
+        await vi.waitFor(() => expect(screenSize.result.current.isMobile).toBe(true));
+
+        await act(async () => settle(true));
+        expect(isOpen()).toBe(false);
+        expect(mockTrackEvent).not.toHaveBeenCalled();
       });
 
       it('counts no design that opened while another one downloaded', async () => {

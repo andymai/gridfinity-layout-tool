@@ -161,6 +161,10 @@ export function ExportDialog() {
   const splitEnabled = exportSplit ?? splitChoice ?? !fitsDiagonally;
   const { placeable, needsName, suggestedName, add: addToLayout } = useAddToLayout();
   const { isMobile } = useResponsive();
+  const isPhoneNow = useRef(isMobile);
+  useEffect(() => {
+    isPhoneNow.current = isMobile;
+  }, [isMobile]);
   const { navigateToPlanner } = useDesignerRouting();
   const [exportSuccess, setExportSuccess] = useState<{
     readonly placeBin: boolean;
@@ -385,7 +389,7 @@ export function ExportDialog() {
       if (placeBin) {
         trackEvent('designer_planner_bridge', { action: 'shown', surface: 'success_view' });
       }
-      const layoutExport = claimLayoutExportOffer(downloadedDesign.current, !isMobile);
+      const layoutExport = claimLayoutExportOffer(downloadedDesign.current, !isPhoneNow.current);
       if (layoutExport !== null) {
         const bins = countOfferedBins(layoutExport, useLayoutStore.getState());
         trackEvent('layout_export_offer', { action: 'shown', bins });
@@ -400,7 +404,7 @@ export function ExportDialog() {
       closeDialog();
       void offerPublish();
     },
-    [activeFormat, addToast, closeDialog, isMobile, offerPublish, placeable, t]
+    [activeFormat, addToast, closeDialog, offerPublish, placeable, t]
   );
 
   const dismissDialog = useCallback(() => {
@@ -410,7 +414,11 @@ export function ExportDialog() {
     if (binOnly || cardOnly) void offerPublish();
   }, [closeDialog, exportSuccess, offerPublish]);
 
-  const openLayoutExport = async (bins: number, format: ExportFileFormat): Promise<void> => {
+  const openLayoutExport = async (
+    claim: ClaimedLayoutExport,
+    format: ExportFileFormat
+  ): Promise<void> => {
+    const bins = countOfferedBins(claim, useLayoutStore.getState());
     trackEvent('layout_export_offer', { action: 'clicked', bins });
     const started = session.current;
     const saved = await settleDesignSaves();
@@ -419,6 +427,7 @@ export function ExportDialog() {
       addToast(t('header.saveFailed'), 'error');
       return;
     }
+    if (isPhoneNow.current || countOfferedBins(claim, useLayoutStore.getState()) === 0) return;
     closeDialog();
     navigateToPlanner();
     useViewStore.getState().setLayoutExportOpen(true, format);
@@ -727,10 +736,10 @@ export function ExportDialog() {
           nextStep={
             exportSuccess?.placeBin ? (
               <BinExportBridge onPlaceBin={placeBinInLayout} />
-            ) : exportSuccess !== null && layoutBinCount > 0 && !isMobile ? (
+            ) : exportSuccess && layoutExportClaim && layoutBinCount > 0 && !isMobile ? (
               <LayoutExportOffer
                 count={layoutBinCount}
-                onOpen={() => openLayoutExport(layoutBinCount, exportSuccess.format)}
+                onOpen={() => openLayoutExport(layoutExportClaim, exportSuccess.format)}
               />
             ) : null
           }
