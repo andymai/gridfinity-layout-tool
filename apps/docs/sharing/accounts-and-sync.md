@@ -32,7 +32,7 @@ At the bottom of the side panel, the account button reads <Ui k="dock.workingLoc
 
 The same buttons are also in Settings, on the <Ui k="settings.tabs.account" /> tab.
 
-Your first sign-in on a device keeps the work that is already there. The Layout Tool merges the local layouts and designs with the copies in your account. When a share link put a design on the device and you didn't change it there, each sign-in keeps the copy in your account, even if that copy is older. If the data on the device belongs to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do. Add the data to the account that you use now, or click <Ui k="syncDialog.accountMismatch.discard" /> to remove it from the device. The Layout Tool then starts again and gets the layouts and designs of your account.
+Your first sign-in on a device keeps the work that is already there. The Layout Tool merges the local layouts and designs with the copies in your account. When a share link put a design on the device and you didn't change it there, each sign-in keeps the copy in your account, even if that copy is older. The same is true for a layout that the Layout Tool found again after the browser lost the list of layouts, until you change it. If the data on the device belongs to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do. Add the data to the account that you use now, or click <Ui k="syncDialog.accountMismatch.discard" /> to remove it from the device. The Layout Tool then starts again and gets the layouts and designs of your account.
 
 A sign-in lasts 30 days. After that, the Layout Tool signs you out and keeps your local copies. Sign in again to start the sync again.
 
@@ -73,7 +73,7 @@ When your account reaches a limit, the server refuses the new item, and a messag
 
 ## When two devices change the same item
 
-Each layout, design and folder records the time of its last change. When two devices change the same item, the newer change wins. The older device takes the newer copy and shows this message: <Ui k="sync.conflictPulled" />
+Each layout, design and folder records the time of its last change. When two devices change the same item, the newer change wins. A layout that the Layout Tool found again after the browser lost the list of layouts counts as the older one. The older device takes the newer copy and shows this message: <Ui k="sync.conflictPulled" />
 
 The newer copy replaces the whole item, so two sets of changes never merge into one layout. If the two changes have the same time to the millisecond, all devices pick the same winner.
 
