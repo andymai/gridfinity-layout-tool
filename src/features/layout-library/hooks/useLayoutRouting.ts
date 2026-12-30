@@ -340,7 +340,12 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
         layoutId = urlInfo?.layoutId ?? null;
       }
 
-      if (!layoutId || layoutId === useLayoutStore.getState().activeLayoutId) return;
+      if (!layoutId) return;
+      if (layoutId === useLayoutStore.getState().activeLayoutId) {
+        const entry = getEntry(toLayoutId(layoutId));
+        if (entry && getCanonicalRedirect(layoutId, entry.name)) setLayoutURL(layoutId, entry.name);
+        return;
+      }
 
       // Navigate asynchronously
       openFromUrl(layoutId, false, isLatest)
@@ -350,7 +355,7 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [shouldSkipRouting, openFromUrl, addToast, syncUrlToActiveLayout, t]);
+  }, [shouldSkipRouting, openFromUrl, addToast, syncUrlToActiveLayout, getEntry, t]);
 
   // Update URL when active layout changes (from UI interactions)
   useEffect(() => {

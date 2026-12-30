@@ -87,10 +87,14 @@ export function setLayoutURL(layoutId: string, layoutName: string, addToHistory 
     return;
   }
 
-  if (addToHistory && !isPreviewTwin(window.history.state)) {
+  const current: unknown = window.history.state;
+  const isTwin = isPreviewTwin(current);
+  if (addToHistory && !isTwin) {
     window.history.pushState({ layoutId, slug }, '', newPath);
   } else {
-    window.history.replaceState({ layoutId, slug }, '', newPath);
+    const staysTwin = isTwin && getLayoutIdFromHistoryState(current) === layoutId;
+    const state = staysTwin ? { layoutId, slug, preview: 'twin' } : { layoutId, slug };
+    window.history.replaceState(state, '', newPath);
   }
 }
 
