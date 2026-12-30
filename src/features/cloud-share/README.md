@@ -67,10 +67,10 @@ Delete token: random secret, hashed server-side, required for mutations.
    `UPLOAD_RETRY_DELAYS_MS` when `isRetryable` allows the error. A newer upload or
    `keepShareLayout` cancels the retry, and it sends only while the upload's `current()`
    holds, so a layout that a local or remote change replaced never goes out late.
-   An error that is not retryable shows one toast (`hooks/shareRefusal.ts`) until the layout
+   A permanent error shows one toast (`hooks/shareRefusal.ts`) until the layout
    changes or the owner makes the link again. `content()` holds the delete token and a hash
    of the fields that the link stores. Unlike `key`, it counts the stash, because the server
-   also checks the stash.
+   also checks it.
 8. **Every link saves the open layout first** - the importer, a link's decoder and a
    share's fetch load on demand, and the person can edit meanwhile. `leaveAfterCatchUp`
    stores the autosave's last second. When a save fails, the layout stays open, and a link
@@ -79,8 +79,9 @@ Delete token: random secret, hashed server-side, required for mutations.
 9. **Save and discard replace the share link in the address** - otherwise a reload opens it again.
    A return to the planner reads the address again (`returnToLink`), but not for a link that
    this tab closed (`closePreviewLink`, in sessionStorage). Both act on the layout
-   that the person saw: a different link that opened before their queue turn stays open. When an
-   own layout opened first, a save stores nothing and says so.
+   the person saw: another link opened before their queue turn stays open. When an own layout
+   opened first, a save stores nothing and says so. `SharedLayoutBannerFallback` replaces
+   the link only as the page reloads.
 10. **A pasted link that changes only the hash does not load the page again** - so the importer
     also opens `#share=`, `#plan=` and `#layout=` links on `hashchange`, but not on one
     that comes from another page, which `returnToLink` handles. The latest link wins,
