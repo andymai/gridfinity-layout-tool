@@ -4,14 +4,20 @@ import { expect, test as base } from '@playwright/test';
 /**
  * The bin designer opens one section of its settings at a time. A spec sets
  * controls in any of them, so it starts with all of them open, unless it picks a
- * view itself.
+ * view itself. The card that asks a new person for the drawer size covers the
+ * middle of the empty grid, where specs draw, so it counts as answered.
  */
 const test = base.extend({
   page: async ({ page }, provide) => {
     await page.addInitScript(() => {
-      const key = 'gridfinity-designer-view-mode-v1';
+      const defaults = {
+        'gridfinity-designer-view-mode-v1': 'scroll',
+        'gridfinity-planner-size-prompt-done': 'true',
+      };
       try {
-        if (localStorage.getItem(key) === null) localStorage.setItem(key, 'scroll');
+        for (const [key, value] of Object.entries(defaults)) {
+          if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+        }
       } catch {
         return;
       }

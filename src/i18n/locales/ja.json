@@ -3826,6 +3826,7 @@
   "drawerDims.suggestionDismiss": "提案を閉じる",
   "drawerSizePrompt.title": "引き出しの大きさは？",
   "drawerSizePrompt.help": "内寸を測ってください。グリッドがそれに合わせます。",
+  "drawerSizePrompt.optional": "任意",
   "drawerSizePrompt.set": "サイズを設定",
   "drawerSizePrompt.skip": "スキップ",
   "drawerDims.suggestionHalfNote": "ハーフグリッドモードが有効になります。",

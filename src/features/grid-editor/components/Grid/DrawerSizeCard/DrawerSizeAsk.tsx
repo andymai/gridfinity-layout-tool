@@ -15,8 +15,8 @@ export function DrawerSizeAsk({ onShown, onDone }: DrawerSizeAskProps) {
     onShown();
   }, [onShown]);
   const handleSet = useCallback(
-    (widthMm: number, depthMm: number) => {
-      if (!fitDrawerToMeasurement(widthMm, depthMm)) return;
+    (widthMm: number, depthMm: number, heightMm?: number) => {
+      if (!fitDrawerToMeasurement(widthMm, depthMm, heightMm)) return;
       trackDrawerSizePrompt('set');
       onDone();
     },

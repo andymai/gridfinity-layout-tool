@@ -7278,6 +7278,7 @@ const en: Record<string, string> = {
   'drawerDims.suggestionDismiss': 'Dismiss suggestion',
   'drawerSizePrompt.title': 'How big is your drawer?',
   'drawerSizePrompt.help': 'Measure the inside. The grid will fit it.',
+  'drawerSizePrompt.optional': 'Optional',
   'drawerSizePrompt.set': 'Set size',
   'drawerSizePrompt.skip': 'Skip',
   'drawerShape.toggle': 'Custom drawer shape',

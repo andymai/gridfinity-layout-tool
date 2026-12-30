@@ -7,6 +7,7 @@ questions:
   - 'I made the grid smaller, and some of my bins vanished. Where are they?'
 sources:
   - src/features/onboarding/hooks/useOnboarding.ts
+  - src/features/grid-editor/components/Grid/DrawerSizeCard/
   - src/shell/Sidebar/Sidebar.tsx
   - src/shared/components/DrawerDimensionsSummary/
   - src/shared/hooks/useDrawerFitSuggestion.ts
@@ -40,9 +41,19 @@ Ask AI, at the side of this page, can plan a first layout for you. Tell it the d
 
 Open the [layout editor](https://gridfinitylayouttool.com/?tool=layout) in your browser.
 
-When you have no layouts of your own yet, you get an empty layout. On a desktop screen, the grid is 10 grid units wide and 8 grid units deep. An animated hint on the grid says <Ui k="onboarding.drawTutorial.hint" />, and it stays until you draw your first bin.
+When you have no layouts of your own yet, you get an empty layout. On a desktop screen, the grid is 10 grid units wide and 8 grid units deep. On your first visit, a card on the grid asks <Ui k="drawerSizePrompt.title" />
+
+After you answer or skip the card, an animated hint says <Ui k="onboarding.drawTutorial.hint" />, and it stays until you draw your first bin.
 
 ## Step 2: Set the drawer size
+
+If you see the card, type your sizes into it:
+
+1. Under <Ui k="settings.measureUnit" />, pick the unit of your tape measure. A number that you already typed stays the same, so 13 mm becomes 13 inches.
+2. Type the inside <Ui k="common.width" /> and <Ui k="common.depth" /> of the drawer. The <Ui k="common.height" /> is optional.
+3. Click <Ui k="drawerSizePrompt.set" />. The grid takes the largest whole number of grid units that fits.
+
+No card, or do you want to change the size later? Use the left sidebar:
 
 1. At the top of the left sidebar, in the <Ui k="sidebar.gridSize" /> group, click <Ui k="drawerDims.addMeasured" /> under the steppers.
 2. Type the sizes that you measured, then press <kbd>Enter</kbd>:
@@ -52,7 +63,7 @@ When you have no layouts of your own yet, you get an empty layout. On a desktop 
 
 <Screenshot id="getting-started-first-drawer-measured-size" alt="Typing a measured drawer size of 400 by 300 by 80 mm into the Grid size group. A card then suggests a grid that fits." spec="Layout editor, desktop 1440 px, default empty layout. Add a measured size of 400 x 300 x 80 mm and press Enter. Crop to the grid size group with the suggestion card." />
 
-Your measurement doesn't resize the grid on its own. Instead, a card suggests the largest grid that fits.
+A size that you type in the sidebar doesn't resize the grid on its own. Instead, a card suggests the largest grid that fits.
 
 3. Click <Ui k="drawerDims.suggestionUse" /> on the card. The grid snaps to the new size.
 

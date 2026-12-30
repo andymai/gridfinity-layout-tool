@@ -3929,6 +3929,7 @@
   "drawerDims.suggestionDismiss": "Descartar sugerencia",
   "drawerSizePrompt.title": "¿Qué tamaño tiene tu cajón?",
   "drawerSizePrompt.help": "Mide el interior. La cuadrícula se ajustará a él.",
+  "drawerSizePrompt.optional": "Opcional",
   "drawerSizePrompt.set": "Definir tamaño",
   "drawerSizePrompt.skip": "Omitir",
   "drawerDims.suggestionHalfNote": "Activa el modo media cuadrícula.",

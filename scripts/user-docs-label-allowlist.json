@@ -241,7 +241,6 @@
     "your2026.empty.sample"
   ],
   "exempt": {
-    "askAi.credits.opening": "Replaces the text of the buy button for the moment before Stripe's page opens",
-    "drawerSizePrompt.set": "Only the ask arm of the drawer-size-first experiment shows it; document it if the arm launches"
+    "askAi.credits.opening": "Replaces the text of the buy button for the moment before Stripe's page opens"
   }
 }
