@@ -1,31 +1,31 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`custom-shape > 1.5×1.5 half-bin L user halfSockets off 1`] = `2678`;
+exports[`custom-shape > 1.5×1.5 half-bin L user halfSockets off 1`] = `2684`;
 
-exports[`custom-shape > 1.5×1.5 half-bin L with lip 1`] = `4658`;
+exports[`custom-shape > 1.5×1.5 half-bin L with lip 1`] = `4664`;
 
-exports[`custom-shape > 2×2 mixed-detail per-cell half sockets 1`] = `3864`;
+exports[`custom-shape > 2×2 mixed-detail per-cell half sockets 1`] = `3872`;
 
 exports[`custom-shape > 3×3 L flat base no lip 1`] = `380`;
 
-exports[`custom-shape > 3×3 L with front cutout (polygon-aware side mapping) 1`] = `4732`;
+exports[`custom-shape > 3×3 L with front cutout (polygon-aware side mapping) 1`] = `4740`;
 
-exports[`custom-shape > 3×3 L with front handle (polygon-aware side mapping) 1`] = `5088`;
+exports[`custom-shape > 3×3 L with front handle (polygon-aware side mapping) 1`] = `5096`;
 
-exports[`custom-shape > 3×3 L with honeycomb + front cutout (outermost-edge clip) 1`] = `7392`;
+exports[`custom-shape > 3×3 L with honeycomb + front cutout (outermost-edge clip) 1`] = `7400`;
 
-exports[`custom-shape > 3×3 L with honeycomb pattern (polygon edge enumeration) 1`] = `7364`;
+exports[`custom-shape > 3×3 L with honeycomb pattern (polygon edge enumeration) 1`] = `7372`;
 
-exports[`custom-shape > 3×3 L with lip 1`] = `4620`;
+exports[`custom-shape > 3×3 L with lip 1`] = `4628`;
 
 exports[`custom-shape > 3×3 O-shape (ring) with lip 1`] = `4912`;
 
-exports[`custom-shape > 3×3 T with lip 1`] = `3956`;
+exports[`custom-shape > 3×3 T with lip 1`] = `3972`;
 
-exports[`custom-shape > 3×3 U with front + left handles (multi-side polygon) 1`] = `5224`;
+exports[`custom-shape > 3×3 U with front + left handles (multi-side polygon) 1`] = `5240`;
 
-exports[`custom-shape > 3×3 U with front cutout (single candidate edge) 1`] = `4868`;
+exports[`custom-shape > 3×3 U with front cutout (single candidate edge) 1`] = `4884`;
 
-exports[`custom-shape > 3×3 U with honeycomb pattern (multi-side polygon pattern) 1`] = `8396`;
+exports[`custom-shape > 3×3 U with honeycomb pattern (multi-side polygon pattern) 1`] = `8412`;
 
-exports[`custom-shape > 3×3 U with lip 1`] = `4756`;
+exports[`custom-shape > 3×3 U with lip 1`] = `4772`;

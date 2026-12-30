@@ -2,18 +2,18 @@
 
 exports[`cutout corners > W-only scoop in a 0.8mm corner 1`] = `2328`;
 
-exports[`cutout corners > chamfered + scooped array in a corner 1`] = `5226`;
+exports[`cutout corners > chamfered + scooped array in a corner 1`] = `5212`;
 
-exports[`cutout corners > chamfered + scooped group with a small member in a 0.8mm corner 1`] = `2420`;
+exports[`cutout corners > chamfered + scooped group with a small member in a 0.8mm corner 1`] = `2424`;
 
-exports[`cutout corners > chamfered + scooped rectangle in a 0.8mm corner 1`] = `2886`;
+exports[`cutout corners > chamfered + scooped rectangle in a 0.8mm corner 1`] = `2868`;
 
-exports[`cutout corners > chamfered + scooped rectangle in a tapered 0.8mm corner 1`] = `3086`;
+exports[`cutout corners > chamfered + scooped rectangle in a tapered 0.8mm corner 1`] = `3052`;
 
-exports[`cutout corners > chamfered pocket in a shallow pocket in a 0.8mm corner 1`] = `2450`;
+exports[`cutout corners > chamfered pocket in a shallow pocket in a 0.8mm corner 1`] = `2456`;
 
 exports[`cutout corners > round entry in a shallow pocket in a 0.8mm corner 1`] = `2528`;
 
 exports[`cutout corners > scoop with its front wall off in a 0.8mm corner 1`] = `2328`;
 
-exports[`cutout corners > scooped pocket that leans into a 0.8mm corner 1`] = `2820`;
+exports[`cutout corners > scooped pocket that leans into a 0.8mm corner 1`] = `2824`;
