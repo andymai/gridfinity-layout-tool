@@ -274,6 +274,8 @@ async function streamRound(
   let outputTokens = 0;
   let arrived = '';
   let writingSince: number | null = null;
+  // A second attempt has its own input and its own output limit.
+  let fellBack = false;
   let charged = false;
   const send = (event: AgentEvent): void => {
     shown.visible = true;
@@ -305,6 +307,8 @@ async function streamRound(
       } else if (event.type === 'message_delta') {
         outputTokens = event.usage.output_tokens;
         partial = withDelta(partial, event.usage);
+      } else if (event.type === 'content_block_start' && event.content_block.type === 'fallback') {
+        fellBack = true;
       } else if (event.type === 'content_block_start' && event.content_block.type === 'tool_use') {
         // What the round said before its call is narration: it never shows.
         if (!hold.flowing) hold.text = '';
@@ -350,7 +354,9 @@ async function streamRound(
       const model = partial?.model ?? options.model ?? MODEL;
       const arrivedTokens = estimateTokens(arrived);
       const seconds = writingSince === null ? 0 : (performance.now() - writingSince) / 1000;
-      const usd = options.signal.aborted
+      // A broken connection can meet a closed signal, so the error tells a stop.
+      const stopped = error instanceof Anthropic.APIUserAbortError && !fellBack;
+      const usd = stopped
         ? stoppedCostUsd(
             model,
             { inputTokens, arrivedTokens, seconds, maxTokens: MAX_TOKENS },

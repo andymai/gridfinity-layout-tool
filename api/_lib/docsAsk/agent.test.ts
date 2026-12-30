@@ -843,7 +843,11 @@ describe('runAgent', () => {
     }) as unknown as Anthropic;
 
   /** The charge for a round that connects for 10 seconds, and that the reader stops `seconds` after `events`. */
-  const chargeOfStop = async (events: object[], seconds: number): Promise<number | undefined> => {
+  const chargeOfStop = async (
+    events: object[],
+    seconds: number,
+    error: Error = new Anthropic.APIUserAbortError()
+  ): Promise<number | undefined> => {
     const reader = new AbortController();
     let now = 1000;
     const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -853,7 +857,7 @@ describe('runAgent', () => {
         yield* events;
         now += seconds * 1000;
         reader.abort();
-        throw new Anthropic.APIUserAbortError();
+        throw error;
       },
       finalMessage: () => Promise.reject(new Error('never')),
     });
@@ -907,6 +911,17 @@ describe('runAgent', () => {
       costUsd(MODEL, { ...cached, output_tokens: 7000 }),
       10
     );
+  });
+
+  it('charges the full estimate when the connection broke as the reader stopped', async () => {
+    const broken = new Anthropic.APIConnectionError({ message: 'reset' });
+    expect(await chargeOfStop([begun], 1, broken)).toBeGreaterThanOrEqual(firstRoundEstimate());
+  });
+
+  it('charges the full estimate for a stop after a fallback model took over', async () => {
+    const block = { type: 'fallback', from: { model: MODEL }, to: { model: 'claude-sonnet-5-5' } };
+    const fallback = { type: 'content_block_start', index: 0, content_block: block };
+    expect(await chargeOfStop([begun, fallback], 1)).toBeGreaterThanOrEqual(firstRoundEstimate());
   });
 
   it('starts no round for a reader who left while the tools ran, and charges none', async () => {
