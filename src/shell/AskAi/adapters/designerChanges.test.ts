@@ -348,7 +348,7 @@ describe('applyDesignCall', () => {
 
 describe('the settings that an Apply moved beside the asked ones', () => {
   const initial = useDesignerStore.getState();
-  const solid = { path: 'style', value: 'solid' };
+  const solid = { path: 'base.solid', value: true };
   const lost = [
     { path: 'compartments.cols', from: 3, to: 1 },
     { path: 'compartments.rows', from: 6, to: 1 },
@@ -398,6 +398,10 @@ describe('the settings that an Apply moved beside the asked ones', () => {
   });
 
   it('gives no list for a new design, a copy, or a new design put into the open one', async () => {
+    const input = { summary: 'Fill', target: 'new', name: 'Block', set: [solid] };
+    expect(prepareDesignChanges(null, input, DESIGN_RULES)).toMatchObject({
+      moved: [{ path: 'style', from: 'standard', to: 'solid' }],
+    });
     const copy = await applySet([solid], { target: 'copy', name: 'Block' });
     const fresh = await applySet([solid], { target: 'new', name: 'Block' });
     const replaced = await applySet(
