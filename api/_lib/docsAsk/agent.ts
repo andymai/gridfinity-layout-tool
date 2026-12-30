@@ -6,7 +6,7 @@ import { levelRound } from './levels.js';
 import type { TakeStepUp, TurnLevel } from './levels.js';
 import { LAST_ROUND_NOTE, MAX_ROUNDS, feedsLastRound, stablePrompt } from './prompt.js';
 import { estimateTokens, requestTokens } from './size.js';
-import { backAt, costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
+import { backAt, costUsd, refusedBeforeStart, stoppedCostUsd, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation, ToolCall } from './traces.js';
@@ -269,9 +269,13 @@ async function streamRound(
   const started = performance.now();
   let firstToken: number | null = null;
   // A round that fails or that the reader stops is billed too, so the spend
-  // counter takes at least the round's estimate.
+  // counter takes an estimate of it.
   let partial: PartialUsage | null = null;
   let outputTokens = 0;
+  let arrived = '';
+  let writingSince: number | null = null;
+  // A second attempt has its own input and its own output limit.
+  let fellBack = false;
   let charged = false;
   const send = (event: AgentEvent): void => {
     shown.visible = true;
@@ -299,9 +303,12 @@ async function streamRound(
     for await (const event of stream) {
       if (event.type === 'message_start') {
         partial = { ...event.message.usage, model: event.message.model };
+        writingSince = performance.now();
       } else if (event.type === 'message_delta') {
         outputTokens = event.usage.output_tokens;
         partial = withDelta(partial, event.usage);
+      } else if (event.type === 'content_block_start' && event.content_block.type === 'fallback') {
+        fellBack = true;
       } else if (event.type === 'content_block_start' && event.content_block.type === 'tool_use') {
         // What the round said before its call is narration: it never shows.
         if (!hold.flowing) hold.text = '';
@@ -309,17 +316,21 @@ async function streamRound(
       } else if (event.type === 'content_block_delta') {
         if (event.delta.type === 'thinking_delta') {
           const { thinking } = event.delta;
+          arrived += thinking;
           // An empty delta keeps the connection open while the model thinks.
           // The reader sees nothing of it, so the round can still be tried again.
           if (thinking === '') options.send({ type: 'thinking', text: '' });
           else send({ type: 'thinking', text: thinking });
         } else if (event.delta.type === 'text_delta') {
           firstToken ??= performance.now();
+          arrived += event.delta.text;
           if (hold.flowing) send({ type: 'text', text: event.delta.text });
           else {
             hold.text += event.delta.text;
             if (hold.text.length >= HELD_CHARS) release();
           }
+        } else if (event.delta.type === 'input_json_delta') {
+          arrived += event.delta.partial_json;
         }
       }
     }
@@ -341,7 +352,17 @@ async function streamRound(
         output_tokens: Math.max(outputTokens, partial.output_tokens),
       };
       const model = partial?.model ?? options.model ?? MODEL;
-      const usd = unfinishedCostUsd(model, inputTokens, MAX_TOKENS, counted);
+      const arrivedTokens = estimateTokens(arrived);
+      const seconds = writingSince === null ? 0 : (performance.now() - writingSince) / 1000;
+      // A broken connection can meet a closed signal, so the error tells a stop.
+      const stopped = error instanceof Anthropic.APIUserAbortError && !fellBack;
+      const usd = stopped
+        ? stoppedCostUsd(
+            model,
+            { inputTokens, arrivedTokens, seconds, maxTokens: MAX_TOKENS },
+            counted
+          )
+        : unfinishedCostUsd(model, inputTokens, MAX_TOKENS, counted);
       options.progress.unfinishedUsd = (options.progress.unfinishedUsd ?? 0) + usd;
       await options.budget.charge(usd).catch(() => undefined);
     }

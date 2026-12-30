@@ -11,6 +11,7 @@ import {
   reserveSpend,
   roundReserveUsd,
   spendDay,
+  stoppedCostUsd,
   unfinishedCostUsd,
 } from './spend.js';
 
@@ -34,6 +35,21 @@ describe('unfinishedCostUsd', () => {
     expect(unfinishedCostUsd(model, 10, 100, { input_tokens: 10, output_tokens: 500 })).toBeCloseTo(
       costUsd(model, { input_tokens: 10, output_tokens: 500 })
     );
+  });
+});
+
+describe('stoppedCostUsd', () => {
+  const model = 'claude-sonnet-5-6';
+  const call = { inputTokens: 1000, arrivedTokens: 0, seconds: 0, maxTokens: 16_000 };
+
+  it('counts no more output than the call may write, unless the API reported more', () => {
+    const hour = { ...call, seconds: 3600 };
+    expect(stoppedCostUsd(model, hour, null)).toBeCloseTo(
+      costUsd(model, { input_tokens: 1000, output_tokens: 16_000 }),
+      10
+    );
+    const counted = { input_tokens: 10, output_tokens: 17_000 };
+    expect(stoppedCostUsd(model, hour, counted)).toBeCloseTo(costUsd(model, counted), 10);
   });
 });
 

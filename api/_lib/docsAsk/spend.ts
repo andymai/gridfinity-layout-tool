@@ -114,11 +114,11 @@ export function costUsd(model: string, usage: Usage): number {
 }
 
 /**
- * What a call that ended without its final usage costs. The API bills a call
- * that stops early, and a client could start calls and leave to spend past
- * the cap, so the charge is at least the reserved estimate: the input and
- * every output token that the call may write. The input that the stream
- * counted, with that output, wins when it is larger.
+ * What a call that failed without its final usage costs. The API can go on
+ * with a call whose connection broke, and bill it, so the charge is at least
+ * the reserved estimate: the input and every output token that the call may
+ * write. The input that the stream counted, with that output, wins when it is
+ * larger.
  */
 export function unfinishedCostUsd(
   model: string,
@@ -130,6 +130,32 @@ export function unfinishedCostUsd(
   if (counted === null) return estimate;
   const output = Math.max(counted.output_tokens, maxTokens);
   return Math.max(estimate, costUsd(model, { ...counted, output_tokens: output }));
+}
+
+/** Faster than the models write, so a stopped call is not charged too little. */
+const TOKENS_PER_SECOND = 250;
+
+/**
+ * What a call that its reader stopped costs: its input, and the output that it
+ * wrote until then. The API bills the thinking, but streams only a late
+ * summary of it, so the seconds since the stream began set the count.
+ */
+export function stoppedCostUsd(
+  model: string,
+  call: {
+    readonly inputTokens: number;
+    readonly arrivedTokens: number;
+    readonly seconds: number;
+    readonly maxTokens: number;
+  },
+  counted: Usage | null
+): number {
+  const written = Math.max(call.arrivedTokens, Math.ceil(call.seconds * TOKENS_PER_SECOND));
+  const output = Math.max(counted?.output_tokens ?? 0, Math.min(written, call.maxTokens));
+  return costUsd(model, {
+    ...(counted ?? { input_tokens: call.inputTokens }),
+    output_tokens: output,
+  });
 }
 
 /** The API answered with an error status before the stream began, so it bills nothing. */

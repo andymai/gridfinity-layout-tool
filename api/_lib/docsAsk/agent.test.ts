@@ -842,12 +842,86 @@ describe('runAgent', () => {
       },
     }) as unknown as Anthropic;
 
-  it('charges the estimate for a round that the reader stops before its stream starts', async () => {
+  /** The charge for a round that connects for 10 seconds, and that the reader stops `seconds` after `events`. */
+  const chargeOfStop = async (
+    events: object[],
+    seconds: number,
+    error: Error = new Anthropic.APIUserAbortError()
+  ): Promise<number | undefined> => {
+    const reader = new AbortController();
+    let now = 1000;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const stream = () => ({
+      async *[Symbol.asyncIterator]() {
+        now += 10_000;
+        yield* events;
+        now += seconds * 1000;
+        reader.abort();
+        throw error;
+      },
+      finalMessage: () => Promise.reject(new Error('never')),
+    });
+    const client = { beta: { messages: { stream } } } as unknown as Anthropic;
     const held = budget();
-    const stopped = new Anthropic.APIUserAbortError();
-    await expect(runAgent(options(failing(stopped), [], held))).rejects.toThrow();
+    const asked = { ...options(client, [], held), signal: reader.signal };
+    await expect(runAgent(asked)).rejects.toThrow();
+    clock.mockRestore();
     expect(held.charge).toHaveBeenCalledTimes(1);
-    expect(held.charge.mock.calls[0]?.[0]).toBeGreaterThanOrEqual(firstRoundEstimate());
+    expect(held.charge.mock.calls[0]?.[0]).toBe(asked.progress.unfinishedUsd);
+    return asked.progress.unfinishedUsd;
+  };
+  const cached = {
+    input_tokens: 200,
+    cache_read_input_tokens: 50_000,
+    cache_creation_input_tokens: 0,
+  };
+  const begun = {
+    type: 'message_start',
+    message: { model: MODEL, usage: { ...cached, output_tokens: 1 } },
+  };
+  const delta = (part: object) => ({ type: 'content_block_delta', index: 0, delta: part });
+
+  it('charges a stop before the stream starts for the estimated input alone', async () => {
+    const allOutput = costUsd(MODEL, { input_tokens: 0, output_tokens: 16_000 });
+    expect(await chargeOfStop([], 2)).toBeCloseTo(firstRoundEstimate() - allOutput, 4);
+  });
+
+  it('charges a stop during hidden thinking for the reported input and the time', async () => {
+    const thinking = delta({ type: 'thinking_delta', thinking: '' });
+    expect(await chargeOfStop([begun, thinking], 8)).toBeCloseTo(
+      costUsd(MODEL, { ...cached, output_tokens: 2000 }),
+      10
+    );
+  });
+
+  it.each([
+    ['text', { type: 'text_delta', text: 'a'.repeat(2998) }],
+    ['a tool call', { type: 'input_json_delta', partial_json: 'a'.repeat(2998) }],
+    ['a summary', { type: 'thinking_delta', thinking: 'a'.repeat(2998) }],
+  ])('charges a stop for %s that came faster than the time allows', async (_name, part) => {
+    expect(await chargeOfStop([begun, delta(part)], 0.1)).toBeCloseTo(
+      costUsd(MODEL, { ...cached, output_tokens: 1000 }),
+      10
+    );
+  });
+
+  it('charges a stop no less than the output that the API reported', async () => {
+    const reported = { type: 'message_delta', delta: {}, usage: { output_tokens: 7000 } };
+    expect(await chargeOfStop([begun, reported], 1)).toBeCloseTo(
+      costUsd(MODEL, { ...cached, output_tokens: 7000 }),
+      10
+    );
+  });
+
+  it('charges the full estimate when the connection broke as the reader stopped', async () => {
+    const broken = new Anthropic.APIConnectionError({ message: 'reset' });
+    expect(await chargeOfStop([begun], 1, broken)).toBeGreaterThanOrEqual(firstRoundEstimate());
+  });
+
+  it('charges the full estimate for a stop after a fallback model took over', async () => {
+    const block = { type: 'fallback', from: { model: MODEL }, to: { model: 'claude-sonnet-5-5' } };
+    const fallback = { type: 'content_block_start', index: 0, content_block: block };
+    expect(await chargeOfStop([begun, fallback], 1)).toBeGreaterThanOrEqual(firstRoundEstimate());
   });
 
   it('starts no round for a reader who left while the tools ran, and charges none', async () => {
