@@ -114,6 +114,13 @@ describe('ToolSetDialog', () => {
     expect(screen.getByRole('switch', { name: 'Finger channel' })).toBeChecked();
   });
 
+  it('keeps the finger channel off from wrenches to hex keys', () => {
+    render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Finger channel' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Hex keys' }));
+    expect(screen.getByRole('switch', { name: 'Finger channel' })).not.toBeChecked();
+  });
+
   it('says nothing about growth when the open bin holds the set', () => {
     useDesignerStore.getState().setParams({ style: 'solid', width: 6, depth: 6, height: 8 });
     render(<ToolSetDialog setId={null} onClose={vi.fn()} />);

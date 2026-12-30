@@ -148,10 +148,11 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
   };
   const setFamily = (id: ToolFamilyId) => {
     if (id === spec.family) return;
+    const stands = standsUpright(TOOL_FAMILIES[id]);
     update({
       family: id,
       sizes: firstPreset(id, spec.units),
-      fingerChannel: !standsUpright(TOOL_FAMILIES[id]),
+      fingerChannel: stands === upright ? spec.fingerChannel : !stands,
     });
   };
 

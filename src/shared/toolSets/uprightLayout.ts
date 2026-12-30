@@ -34,6 +34,9 @@ interface Layout extends Size {
   readonly spare: number;
 }
 
+/** The widest hole and the widest engraved size of one column. */
+type Column = { readonly holeMm: number; readonly labelMm: number };
+
 const boxRing = (x: number, y: number, w: number, d: number): LaidOutTool['ring'] => [
   [x, y],
   [x + w, y],
@@ -144,20 +147,20 @@ export function layOutDrillBits(
   ctx: UprightContext
 ): LaidOutSet | null {
   const bits = entries.map((entry) => ({ ...entry, label: ctx.labelSize?.(entry.key) ?? null }));
-  const widest = (list: typeof bits): Size => ({
-    width: Math.max(...list.map((b) => b.diameterMm)),
-    depth: Math.max(...list.map((b) => b.label?.width ?? 0)),
+  const widest = (list: typeof bits): Column => ({
+    holeMm: Math.max(...list.map((b) => b.diameterMm)),
+    labelMm: Math.max(...list.map((b) => b.label?.width ?? 0)),
   });
 
   const inColumns = (cols: number): Layout => {
     const columns = upTo(cols).map((col) => widest(bits.filter((_, i) => i % cols === col - 1)));
-    const half = ({ width, depth }: Size): number => Math.max(width, depth) / 2;
+    const half = ({ holeMm, labelMm }: Column): number => Math.max(holeMm, labelMm) / 2;
     const centres: number[] = [];
     columns.forEach((column, i) => {
       if (i === 0) return void centres.push(half(column));
       const before = columns[i - 1];
-      const holes = (before.width + column.width) / 2 + ctx.gap;
-      const labels = (before.depth + column.depth) / 2 + ctx.labelGap;
+      const holes = (before.holeMm + column.holeMm) / 2 + ctx.gap;
+      const labels = (before.labelMm + column.labelMm) / 2 + ctx.labelGap;
       centres.push(centres[i - 1] + Math.max(holes, ctx.labelSize ? labels : 0) + SPARE_MM);
     });
 
