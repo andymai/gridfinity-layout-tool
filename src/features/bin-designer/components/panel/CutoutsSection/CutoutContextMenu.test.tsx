@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CutoutContextMenu } from './CutoutContextMenu';
 import type { ContextMenuAction } from './CutoutContextMenu';
@@ -82,6 +82,69 @@ describe('CutoutContextMenu', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(mockOnClose).toHaveBeenCalledOnce();
+  });
+
+  describe('position', () => {
+    const mockMenuSize = (width: number, height: number) =>
+      vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockImplementation(() => ({ width, height }) as DOMRect);
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('stays inside the window near the bottom right corner', () => {
+      mockMenuSize(220, 526);
+      render(
+        <CutoutContextMenu
+          x={window.innerWidth - 10}
+          y={window.innerHeight - 10}
+          actions={defaultActions}
+          onClose={mockOnClose}
+        />
+      );
+
+      expect(screen.getByTestId('cutout-context-menu')).toHaveStyle({
+        left: `${window.innerWidth - 220 - 8}px`,
+        top: `${window.innerHeight - 526 - 8}px`,
+      });
+    });
+
+    it('keeps its natural width when the pointer is at the right edge', () => {
+      render(
+        <CutoutContextMenu
+          x={window.innerWidth - 10}
+          y={100}
+          actions={defaultActions}
+          onClose={mockOnClose}
+        />
+      );
+
+      expect(screen.getByTestId('cutout-context-menu')).toHaveClass(
+        'w-max',
+        'max-w-[calc(100vw-16px)]'
+      );
+    });
+
+    it('opens at the pointer where it fits', () => {
+      mockMenuSize(220, 526);
+      render(<CutoutContextMenu x={100} y={120} actions={defaultActions} onClose={mockOnClose} />);
+
+      expect(screen.getByTestId('cutout-context-menu')).toHaveStyle({
+        left: '100px',
+        top: '120px',
+      });
+    });
+
+    it('starts at the top margin and scrolls in a window that is lower than the menu', () => {
+      mockMenuSize(220, window.innerHeight + 200);
+      render(<CutoutContextMenu x={100} y={300} actions={defaultActions} onClose={mockOnClose} />);
+
+      const menu = screen.getByTestId('cutout-context-menu');
+      expect(menu).toHaveStyle({ top: '8px' });
+      expect(menu).toHaveClass('overflow-y-auto', 'max-h-[calc(100dvh-16px)]');
+    });
   });
 
   it('renders dividers after actions with dividerAfter flag', () => {
