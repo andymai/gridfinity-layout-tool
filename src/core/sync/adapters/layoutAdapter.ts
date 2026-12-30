@@ -211,7 +211,7 @@ export const layoutAdapter: LayoutAdapter = {
       // The folder rides on the wire only; locally the entry holds it.
       const { folderId, ...document } = normalizeIncomingLayout(incoming);
       const layout: Layout = document;
-      if (found && sameLayout(found, layout) && isOpenWithEdit(item.id, found)) {
+      if (found && sameLayout(found, layout) && isOpenWithEdit(item.id as LayoutId, found)) {
         onKeptLocal?.();
         return;
       }
@@ -378,7 +378,7 @@ async function hasDocument(id: string): Promise<boolean> {
   return (await loadLayoutAsync(id)) !== null;
 }
 
-function isOpenWithEdit(id: string, stored: Layout): boolean {
+function isOpenWithEdit(id: LayoutId, stored: Layout): boolean {
   const { activeLayoutId, layout } = useLayoutStore.getState();
   return activeLayoutId === id && !sameLayout(layout, stored);
 }

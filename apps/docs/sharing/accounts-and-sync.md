@@ -73,7 +73,7 @@ When your account reaches a limit, the server refuses the new item, and a messag
 
 ## When two devices change the same item
 
-Each layout, design and folder records the time of its last change. When two devices change the same item, the newer change wins. A layout that the Layout Tool found again after the browser lost the list of layouts counts as the older one. The older device takes the newer copy and shows this message: <Ui k="sync.conflictPulled" />
+Each layout, design and folder records the time of its last change. When two devices change the same item, the newer change wins. A layout that the Layout Tool found again after the browser lost the list of layouts counts as the older one, until you change it. The older device takes the newer copy and shows this message: <Ui k="sync.conflictPulled" />
 
 The newer copy replaces the whole item, so two sets of changes never merge into one layout. If the two changes have the same time to the millisecond, all devices pick the same winner.
 
