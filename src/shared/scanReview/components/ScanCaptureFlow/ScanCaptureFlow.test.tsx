@@ -733,7 +733,7 @@ describe('ScanCaptureFlow', () => {
       });
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       selectPhoto();
-      expect(await screen.findByText('scan.error.decode')).toBeInTheDocument();
+      expect(await screen.findByText('scan.error.trace')).toBeInTheDocument();
     });
 
     it('says that a long trace is slow, then stops waiting', async () => {

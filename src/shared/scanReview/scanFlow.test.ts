@@ -8,7 +8,6 @@ import {
   sharpenOnServer,
   svgFromCleaned,
   svgFromShapes,
-  SlowTraceError,
   traceAll,
   traceTap,
   visibleShapes,
@@ -185,17 +184,37 @@ describe('traceAll', () => {
     }
   });
 
-  it('throws when the model outlasts the limit and nothing else found an outline', async () => {
+  it('gives one limit to the whole trace, not one to each tool', async () => {
+    vi.useFakeTimers();
+    try {
+      const found = scene([box(5, 5, 30, 40), box(50, 5, 90, 40), box(100, 5, 130, 40)]);
+      mockTrace.mockReturnValue(ok(found));
+      mockTraceSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      // Each tool's answer takes 600 of the 1000 ms.
+      mockSegment.mockImplementation(
+        () => new Promise((resolve) => setTimeout(() => resolve({}), 600))
+      );
+
+      const traced = traceAll(CANVAS, IMAGE, {}, undefined, 1000);
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(await traced).toEqual(ok({ scene: found, canRefine: false }));
+      expect(mockSegment).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says slow when the model outlasts the limit and nothing else found an outline', async () => {
     vi.useFakeTimers();
     try {
       mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       mockSegment.mockReturnValue(new Promise(() => {}));
 
       const traced = traceAll(CANVAS, IMAGE, {}, undefined, 1000);
-      const caught = traced.catch((error: unknown) => error);
       await vi.advanceTimersByTimeAsync(1000);
 
-      expect(await caught).toBeInstanceOf(SlowTraceError);
+      expect(await traced).toEqual(err('slow'));
     } finally {
       vi.useRealTimers();
     }
