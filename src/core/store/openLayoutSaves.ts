@@ -38,6 +38,7 @@ const keptEntryTimes = new Map<string, Map<number, { kept: number; afterRead: nu
 const storedCopies = new Map<string, Layout>();
 // Layouts with a write under way, or one that failed: storage can hold either copy.
 const unsettled = new Set<string>();
+const ownNames = new Map<string, Set<string>>();
 let roomLayoutId: string | null = null;
 let deletedEntry: LayoutEntry | null = null;
 
@@ -73,7 +74,16 @@ export function noteOpenLayoutSaved(read: OpenLayoutRead): void {
 export function noteStoredCopy(id: string, layout: Layout): void {
   storedCopies.set(id, layout);
   unsettled.delete(id);
+  ownNames.delete(id);
   if (deletedEntry?.id === id) deletedEntry = null;
+}
+
+export function noteOwnName(id: LayoutId, name: string): void {
+  ownNames.set(id, new Set(ownNames.get(id)).add(name));
+}
+
+export function isOwnName(id: LayoutId, name: string): boolean {
+  return ownNames.get(id)?.has(name) ?? false;
 }
 
 /** The copy of layout `id` that storage holds, as far as this tab knows. */
@@ -100,7 +110,9 @@ export function followsRoom(id: string): boolean {
  * written.
  */
 export function noteOpenLayoutWrite(read: OpenLayoutRead): void {
-  if (read.id !== null) unsettled.add(read.id);
+  if (read.id === null) return;
+  unsettled.add(read.id);
+  noteOwnName(read.id, read.layout.name);
 }
 
 /**
@@ -265,6 +277,7 @@ export function _resetOpenLayoutSaves(): void {
   keptEntryTimes.clear();
   storedCopies.clear();
   unsettled.clear();
+  ownNames.clear();
   roomLayoutId = null;
   deletedEntry = null;
 }

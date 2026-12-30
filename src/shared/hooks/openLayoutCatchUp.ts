@@ -2,6 +2,7 @@ import {
   deletedOpenEntry,
   followsRoom,
   isOpenLayoutEdited,
+  isOwnName,
   isStoredCopy,
   leaveWithinWrite,
   noteOpenLayoutDeleted,
@@ -191,12 +192,12 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
   }
 
   const base = storedCopyOf(id) ?? (document && sameLayout(open, document) ? open : undefined);
-  // This tab named the entry itself, and an undo can have taken that name back since.
-  const isOwnName = own.name === theirs.name && base !== undefined && base.name !== theirs.name;
-  const saved = document && (isOwnName ? document : withListedName(document, theirs));
+  const isOwnRename = base !== undefined && base.name !== theirs.name && isOwnName(id, theirs.name);
+  const asListed = document && withListedName(document, theirs);
+  const saved = isOwnRename ? document : asListed;
   const isListRename = saved !== document;
   if (saved && sameLayout(open, saved)) {
-    if (!isListRename) noteStoredCopy(id, open);
+    if (asListed === document) noteStoredCopy(id, open);
     takeLibrary(stored, { mine });
     if (conflict.layoutId === id) conflict.clear();
     return 'adopted';
@@ -209,6 +210,12 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
   }
   const renamedBase = base && withName(base, saved.name);
   const isNamedHere = open.name !== base?.name;
+  if (isOwnRename && !isNamedHere && renamedBase && sameLayout(renamedBase, saved)) {
+    noteStoredCopy(id, renamedBase);
+    takeLibrary(stored);
+    if (conflict.layoutId === id) conflict.clear();
+    return 'adopted';
+  }
   // Without the list, it can be a return to the name that the document still has.
   const takesName = isListRename
     ? !isNamedHere || conflict.layoutId !== id
