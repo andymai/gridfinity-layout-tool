@@ -63,6 +63,21 @@ describe('theme text contrast', () => {
   );
 });
 
+describe('accent fill contrast', () => {
+  const ACCENTS = ['amber', 'rose', 'fuchsia', 'emerald', 'sky', 'violet'];
+  const SELECTORS = ACCENTS.flatMap((accent) => [
+    `html[data-accent='${accent}']`,
+    `html[data-theme='light'][data-accent='${accent}']`,
+  ]);
+
+  it.each(SELECTORS)('keeps a focus ring in the text color visible on the fill of %s', (name) => {
+    const accent = tokens('shell/styles/themes.css', name);
+    expect(contrast(accent['--text-on-accent'], accent['--color-primary'])).toBeGreaterThanOrEqual(
+      3
+    );
+  });
+});
+
 describe('quiet chrome', () => {
   const QUIET = "html[data-accent='amber'] [data-chrome='quiet']";
   const CASES = [
