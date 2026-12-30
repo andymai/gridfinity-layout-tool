@@ -1,7 +1,7 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_DESIGN_CHANGES, proposeDesignChangesInput } from '@/agent/contract';
 import type { PackedSize, ProposeDesignChangesData } from '@/agent/contract';
-import { prepareDesignChanges } from '@/agent/changes/designChanges';
+import { movedSettings, prepareDesignChanges } from '@/agent/changes/designChanges';
 import {
   identityOf,
   openBin,
@@ -428,7 +428,7 @@ export async function applyDesignCall(
     shown: prepared.params,
     keepFill: namesFill || fills === true,
     planned,
-    result: counts,
+    result: { ...counts, ...movedSettings(prepared.moved) },
   });
 }
 

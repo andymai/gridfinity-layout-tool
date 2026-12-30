@@ -3,7 +3,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { prepareChanges } from '@/agent/reader/changes';
 import { createTestLayout } from '@/test/testUtils';
 import { prepareBaseplateChanges } from './baseplateChanges';
-import { prepareDesignChanges } from './designChanges';
+import { movedSettings, prepareDesignChanges } from './designChanges';
 import type { DesignRules } from './designChanges';
 
 const DEFAULTS = {
@@ -475,6 +475,37 @@ describe('prepareDesignChanges', () => {
         }
       )
     ).toMatchObject({ kind: 'preview', lowProfileBase: true });
+  });
+});
+
+describe('movedSettings', () => {
+  it('gives short plain values, and only the setting for any other value', () => {
+    const short = 'x'.repeat(40);
+    expect(
+      movedSettings([
+        { path: 'a', from: 1.5, to: null },
+        { path: 'b', from: true, to: short },
+        { path: 'c', from: 'ok', to: `${short}x` },
+        { path: 'd', from: [1], to: 2 },
+        { path: 'e', from: undefined, to: 2 },
+      ])
+    ).toEqual({
+      alsoChanged: [
+        { path: 'a', from: 1.5, to: null },
+        { path: 'b', from: true, to: short },
+        { path: 'c' },
+        { path: 'd' },
+        { path: 'e' },
+      ],
+    });
+  });
+
+  it('lists at most 12 and counts the rest, and gives nothing for no setting', () => {
+    const moved = (length: number) =>
+      movedSettings(Array.from({ length }, (_, i) => ({ path: `s${i}`, from: 0, to: 1 })));
+    expect(moved(12)).not.toHaveProperty('moreChanged');
+    expect(moved(15)).toMatchObject({ alsoChanged: { length: 12 }, moreChanged: 3 });
+    expect(moved(0)).toEqual({});
   });
 });
 

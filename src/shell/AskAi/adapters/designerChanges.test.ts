@@ -346,6 +346,72 @@ describe('applyDesignCall', () => {
   });
 });
 
+describe('the settings that an Apply moved beside the asked ones', () => {
+  const initial = useDesignerStore.getState();
+  const solid = { path: 'style', value: 'solid' };
+  const lost = [
+    { path: 'compartments.cols', from: 3, to: 1 },
+    { path: 'compartments.rows', from: 6, to: 1 },
+    { path: 'scoop.enabled', from: true, to: false },
+    { path: 'label.enabled', from: true, to: false },
+  ];
+  const applySet = async (
+    set: { path: string; value: unknown }[],
+    extra: object = {},
+    into: Pick<PreparedCall, 'alternative'> = {}
+  ) => {
+    const card = await prepared(call(set, extra));
+    const result = await applyDesignCall({ ...card, ...into }, createCqrsMutations(commandBus));
+    if (result.outcome !== 'applied') throw new Error(JSON.stringify(result));
+    return result;
+  };
+
+  beforeEach(() => {
+    useDesignerStore.getState().setParams({
+      ...DEFAULT_BIN_PARAMS,
+      width: 3,
+      depth: 6,
+      compartments: {
+        ...DEFAULT_BIN_PARAMS.compartments,
+        cols: 3,
+        rows: 6,
+        cells: Array.from({ length: 18 }, (_, index) => index),
+      },
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+      scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true },
+    });
+  });
+
+  afterEach(() => {
+    useDesignerStore.setState(initial, true);
+  });
+
+  it.each(['solid', 'slotted'])('lists what the style %s turns off', async (value) => {
+    const { alsoChanged, moreChanged } = await applySet([{ path: 'style', value }]);
+    const byPath = (a: { path: string }, b: { path: string }) => a.path.localeCompare(b.path);
+    expect([...(alsoChanged ?? [])].sort(byPath)).toEqual([...lost].sort(byPath));
+    expect(moreChanged).toBeUndefined();
+  });
+
+  it('lists nothing for a change that moves nothing else', async () => {
+    expect(await applySet([{ path: 'height', value: 5 }])).not.toHaveProperty('alsoChanged');
+  });
+
+  it('gives no list for a new design, a copy, or a new design put into the open one', async () => {
+    const copy = await applySet([solid], { target: 'copy', name: 'Block' });
+    const fresh = await applySet([solid], { target: 'new', name: 'Block' });
+    const replaced = await applySet(
+      [solid],
+      { target: 'new', name: 'Block' },
+      { alternative: true }
+    );
+    expect([copy.copy, fresh.created, replaced.replaced]).toEqual([true, true, true]);
+    for (const result of [copy, fresh, replaced]) {
+      expect(result).not.toHaveProperty('alsoChanged');
+    }
+  });
+});
+
 describe('a Stop during Apply', () => {
   it('changes nothing when it comes before the write', async () => {
     const card = await prepared(call([{ path: 'width', value: 2 }]));
@@ -1174,7 +1240,8 @@ describe('compartments of exact sizes', () => {
       )
     );
     expect(card.settled).toBeUndefined();
-    await applyDesignCall(card, createCqrsMutations(commandBus));
+    const applied = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(applied).not.toHaveProperty('alsoChanged');
     expect(widths().slice(0, 3).map(Math.round)).toEqual([20, 30, 40]);
     expect(useDesignerStore.getState().params.compartments.compartmentTexts).toEqual(texts);
   });
