@@ -160,6 +160,22 @@ describe('FloorGrid', () => {
     expect(container).toBeTruthy();
   });
 
+  it('puts the floor plane just below the underside of the bins at z = 0', () => {
+    const { container } = render(<FloorGrid width={10} depth={8} />);
+    const position = container.querySelector('mesh')?.getAttribute('position');
+    expect(position?.split(',').map(Number)).toEqual([5, 4, -0.01]);
+  });
+
+  it('keeps every grid line just above z = 0', () => {
+    const { container } = render(<FloorGrid width={10.5} depth={8} />);
+    const lines = [...container.querySelectorAll('lineSegments')];
+    expect(lines.map((line) => line.getAttribute('position'))).toEqual([
+      '0,0,0.01',
+      '0,0,0.01',
+      '0,0,0.01',
+    ]);
+  });
+
   it('renders with fractional width', () => {
     const { container } = render(<FloorGrid width={10.5} depth={8} />);
     expect(container).toBeTruthy();

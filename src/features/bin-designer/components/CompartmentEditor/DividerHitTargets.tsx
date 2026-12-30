@@ -264,7 +264,7 @@ function DividerHitLine({
         aria-label={label}
         aria-pressed={isSelected}
         data-bin-cell=""
-        className={`pointer-events-auto absolute ${cursorClass} hover:bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2`}
+        className={`pointer-events-auto absolute p-0 ${cursorClass} hover:bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2`}
         style={containerStyle}
       />
       <span
