@@ -20,7 +20,7 @@ import { setLayoutURL } from '@/shared/utils/url';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackPlanLinkSaved } from '@/shared/analytics/posthog';
-import { closePreviewLink } from '@/features/cloud-share/utils/linkAtStart';
+import { closePreviewLink, isSamePreview } from '@/features/cloud-share/utils/linkAtStart';
 import { linkNoLipDesigns } from '@/features/cloud-share/utils/planNoLipDesigns';
 
 /** The toasts of a phone start at the top of the screen, where this bar is. */
@@ -111,8 +111,8 @@ export function SharedLayoutBanner() {
     const outcome = await queueLibraryWrite(async (library) => {
       const { sharedPreview: open } = useSharedPreviewStore.getState();
       if (open === null) return null;
-      const isStillOpen = open === preview;
-      const latest = () => (isStillOpen ? useLayoutStore.getState().layout : seen);
+      const isStillOpen = isSamePreview(open, preview);
+      const latest = () => (open === preview ? useLayoutStore.getState().layout : seen);
       let edited = latest();
       let noLipFailed = 0;
       let keptLip = 0;
@@ -176,7 +176,8 @@ export function SharedLayoutBanner() {
     try {
       // Restore the user's previous layout
       const started = await queueLibraryWrite(async () => {
-        if (useSharedPreviewStore.getState().sharedPreview !== sharedPreview) return null;
+        const { sharedPreview: open } = useSharedPreviewStore.getState();
+        if (!isSamePreview(open, sharedPreview)) return null;
         const result = await initializeLayoutLibrary();
         if (isOk(result)) {
           const { library: restoredLibrary, activeLayout: restored } = result.value;
