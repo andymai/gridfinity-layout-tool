@@ -290,6 +290,7 @@ export function keptTurn(
     ...(target.personal ? { personal: true as const } : {}),
     ...(target.traceId ? { traceId: target.traceId } : {}),
     ...(target.level ? { level: target.level } : {}),
+    ...(target.paid ? { paid: target.paid } : {}),
     ...(Object.keys(target.plans).length > 0 ? { plans: { ...target.plans } } : {}),
   };
 }
@@ -302,7 +303,14 @@ export interface PassedRequest {
 
 export const sendable = (turns: readonly StoredTurn[]): unknown[] =>
   turns.map(
-    ({ traceId: _local, plans: _drawn, personal: _private, level: _answered, ...turn }) => turn
+    ({
+      traceId: _local,
+      plans: _drawn,
+      personal: _private,
+      level: _answered,
+      paid: _used,
+      ...turn
+    }) => turn
   );
 
 export function exchange(
@@ -401,6 +409,7 @@ export function restoredExchanges(
     applied: appliedChanges(turn),
     traceId: turn.traceId ?? null,
     ...(turn.level === undefined ? {} : { level: turn.level }),
+    ...(turn.paid === undefined ? {} : { paid: turn.paid }),
     status: 'done' as const,
     stored: true,
   }));

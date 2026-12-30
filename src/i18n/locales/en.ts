@@ -8025,6 +8025,12 @@ const en: Record<string, string> = {
   'askAi.credits.pack_other': '{count} credits for {price}',
   'askAi.credits.uses':
     'A question uses {standard} on Standard and {deep} on Deep. Credits never expire.',
+  'askAi.credits.backRule':
+    'Bad answer? A thumbs down gives its credits back, up to {limit} times a month.',
+  'askAi.credits.back_one': 'You got {count} credit back.',
+  'askAi.credits.back_other': 'You got {count} credits back.',
+  'askAi.credits.backUsedUp':
+    'This answer still uses its credits. You got credits back {limit} times this month.',
   'askAi.credits.signIn': 'Sign in first, so that your credits stay with your account.',
   'askAi.credits.buy_one': 'Buy {count} credit',
   'askAi.credits.buy_other': 'Buy {count} credits',

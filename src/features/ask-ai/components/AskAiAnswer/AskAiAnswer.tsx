@@ -13,6 +13,7 @@ import { stepSentence, stepText } from '../../utils/stepText';
 import { AskAiAnswerBody } from '../AskAiAnswerBody';
 import { AskAiCostLine } from '../AskAiCostLine';
 import { AskAiDecisionRow } from '../AskAiDecisionRow';
+import { AskAiCreditsBack } from '../AskAiCreditsBack';
 import { AskAiFeedback } from '../AskAiFeedback';
 import { AskAiGlyph } from '../AskAiGlyph';
 import { AskAiPassedChange } from '../AskAiPassedChange';
@@ -397,31 +398,33 @@ export function AskAiAnswer({
               />
             </IconButton>
           )}
-          {canRate && exchange.traceId && exchange.status === 'done' && (
+          {(canRate || exchange.paid) && exchange.traceId && exchange.status === 'done' && (
             <>
-              <IconButton
-                size="sm"
-                touchTarget={touch}
-                aria-label={t('askAi.good')}
-                title={t('askAi.good')}
-                className={action}
-                pressed={exchange.feedback === 1}
-                onClick={() => {
-                  void onFeedback(1);
-                  setAsksWhy(false);
-                }}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.8}
-                  aria-hidden="true"
+              {canRate && (
+                <IconButton
+                  size="sm"
+                  touchTarget={touch}
+                  aria-label={t('askAi.good')}
+                  title={t('askAi.good')}
+                  className={action}
+                  pressed={exchange.feedback === 1}
+                  onClick={() => {
+                    void onFeedback(1);
+                    setAsksWhy(false);
+                  }}
                 >
-                  <path d="M7 10v11H3V10zm2 11h8.6a2 2 0 0 0 2-1.6l1.3-7A2 2 0 0 0 18.9 10H14l.9-4.3A1.6 1.6 0 0 0 13.3 4L9 10z" />
-                </svg>
-              </IconButton>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  >
+                    <path d="M7 10v11H3V10zm2 11h8.6a2 2 0 0 0 2-1.6l1.3-7A2 2 0 0 0 18.9 10H14l.9-4.3A1.6 1.6 0 0 0 13.3 4L9 10z" />
+                  </svg>
+                </IconButton>
+              )}
               <IconButton
                 ref={badButton}
                 size="sm"
@@ -460,6 +463,9 @@ export function AskAiAnswer({
             </Button>
           )}
         </div>
+      )}
+      {exchange.feedback === -1 && exchange.creditsBack !== undefined && (
+        <AskAiCreditsBack credits={exchange.creditsBack} />
       )}
       {asksWhy && canRate && exchange.feedback === -1 && (
         <AskAiFeedback

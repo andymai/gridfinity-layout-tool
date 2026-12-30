@@ -63,7 +63,7 @@ While Ask AI works, it shows each step, such as a search of these docs or a read
 
 - **Answers with buttons.** Ask AI can ask you a question back, with a button for each usual answer. Click one, or type your own answer.
 - **Controls in an answer.** On a computer or a tablet, the name of a control in an answer can be a link. Click it, and the app opens the section or tab that holds the control and shows it to you. On a computer, a link can also name a control in another tool: the app opens that tool first.
-- **Under an answer.** <Ui k="askAi.copy" /> copies the answer. Under the newest answer, <Ui k="askAi.retry" /> asks the question again. With <Ui k="settings.helpImprove" /> on in Settings, two thumbs rate the answer.
+- **Under an answer.** <Ui k="askAi.copy" /> copies the answer. Under the newest answer, <Ui k="askAi.retry" /> asks the question again. With <Ui k="settings.helpImprove" /> on in Settings, two thumbs rate the answer. An answer that used credits always has the thumbs down.
 
 Ask AI answers from these docs. It can also do the math of a drawer. It finds how many grid units fit, and which bin size holds an object. It splits a baseplate for your print bed, and it estimates the print of a bin. Name your printer, and it looks up the bed size in the app's printer list.
 
@@ -91,7 +91,9 @@ You can use Ask AI without credits. They pay for <Ui k="askAi.effort.deep" />, a
 2. Sign in, if you didn't yet. The credits belong to your account, so they work on each device where you sign in.
 3. Click the button to buy the pack, and pay on Stripe's page. The app shows the price first, and tax can come on top.
 
-Before you send a question that uses credits, a line above the question field shows how many it uses and how many you have. If our server fails to answer, the question uses none. An answer can be wrong, and it still uses its credits.
+Before you send a question that uses credits, a line above the question field shows how many it uses and how many you have. If our server fails to answer, the question uses none.
+
+When an answer that used credits is bad, click the thumbs down under it. You get its credits back at once. This works for one day after the answer, up to 3 times a month.
 
 Credits don't expire. The paid questions of all makers share a daily limit. At that limit, your credits wait until the next day. For a refund of unused credits, ask [Link support](https://support.link.com/topics/sold-through-link) within 14 days of the payment. Link is the service of Stripe that sells the credits. The [terms](https://gridfinitylayouttool.com/terms) have the full rules.
 

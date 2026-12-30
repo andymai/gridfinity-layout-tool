@@ -468,6 +468,22 @@ describe('AskAiAnswer', () => {
     expect(screen.queryByRole('button', { name: 'Bad answer' })).toBeNull();
   });
 
+  it('keeps the thumbs down on an answer that credits paid for, without a question that would reach nobody', () => {
+    const rated = (more: Partial<Exchange>) => (
+      <AskAiAnswer
+        {...props}
+        canRate={false}
+        exchange={exchange({ status: 'done', traceId: 't1', paid: 2, ...more })}
+      />
+    );
+    const { rerender } = render(rated({}));
+    expect(screen.queryByRole('button', { name: 'Good answer' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Bad answer' }));
+    rerender(rated({ feedback: -1, creditsBack: 2 }));
+    expect(screen.getByRole('status')).toHaveTextContent('You got 2 credits back.');
+    expect(screen.queryByRole('heading', { name: 'What was wrong?' })).toBeNull();
+  });
+
   it('offers no Retry once applied changes can get no answer', () => {
     render(
       <AskAiAnswer

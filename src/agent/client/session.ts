@@ -57,7 +57,7 @@ import {
   unavailableCall,
 } from './exchange';
 import type { PassedRequest } from './exchange';
-import { noteLevel } from './level';
+import { noteCreditsBack, noteLevel } from './level';
 import { picturesField, takePictures } from './pictures';
 import type { HeldPictures } from './pictures';
 import { followReasoning } from './reasoning';
@@ -534,12 +534,15 @@ export function createSession(host: SessionHost): Session {
     if (!sending) return Promise.resolve(false);
     if (!sending.why) {
       target.feedback = value;
+      delete target.creditsBack;
       changed();
     }
     const { analytics } = host.settings();
     const { sessionId } = chat();
     const { traceId, why } = sending;
-    return arrived(post({ op: 'feedback', sessionId, traceId, value, analytics, ...why }));
+    const sent = post({ op: 'feedback', sessionId, traceId, value, analytics, ...why });
+    if (why || value === 1 || !target.paid) return arrived(sent);
+    return arrived(sent.then((response) => noteCreditsBack(target, response, changed)));
   }
 
   return {

@@ -85,7 +85,8 @@ export interface TurnRequest {
 export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undefined> {
   const { source, run, tools, head, dropped } = turn.chat;
   const sent: unknown[] = [...turn.earlier.messages];
-  const traceId = turn.earlier.trace?.id ?? randomUUID();
+  // The id of the hold, so a thumbs down on the answer finds the credits that paid for it.
+  const traceId = turn.earlier.trace?.id ?? turn.paid?.id ?? randomUUID();
   const started = performance.now();
   const abort = new AbortController();
   // The request ended when its body was read; only the response closes when the reader leaves.

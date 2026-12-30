@@ -20,7 +20,7 @@ export const levelFields = (asked: AskLevel | undefined): Record<string, unknown
         ...(asked.credits === undefined ? {} : { credits: asked.credits }),
       };
 
-/** Keeps the level that an event names, and tells the host when it changed. */
+/** Keeps the level that an event names and the credits of its answer, and tells the host when the level changed. */
 export function noteLevel(
   target: Exchange,
   event: string,
@@ -28,6 +28,7 @@ export function noteLevel(
   leveled: SessionHost['leveled']
 ): void {
   if (event !== 'start' && event !== 'pending' && event !== 'done') return;
+  if (event === 'done' && typeof payload.paid === 'number') target.paid = payload.paid;
   const from = event === 'pending' ? (payload.pending as { level?: unknown } | undefined) : payload;
   const level = levelOf(from?.level);
   if (level === null) return;
@@ -35,4 +36,17 @@ export function noteLevel(
   target.level = level;
   if (before?.on === level.on && before.stepUp === level.stepUp) return;
   if (target.asked) leveled?.(target.asked, level);
+}
+
+/** Keeps what the server says of the credits of an answer that got a thumbs down. */
+export async function noteCreditsBack(
+  target: Exchange,
+  response: Response,
+  changed: () => void
+): Promise<Response> {
+  if (response.status !== 200) return response;
+  const { credits } = (await response.json().catch(() => ({}))) as { credits?: unknown };
+  if (typeof credits === 'number') target.creditsBack = credits;
+  changed();
+  return response;
 }
