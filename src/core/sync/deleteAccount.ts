@@ -81,9 +81,8 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
       if (notedUserId === null) return;
       try {
         await discardOfAccount(notedUserId);
-      } catch (error: unknown) {
+      } catch {
         if (readLastSignedInUserId() === null) persistLastSignedInUserId(notedUserId);
-        throw error;
       }
     }).catch(() => {
       // The account is gone all the same. With its user still noted, the next account
