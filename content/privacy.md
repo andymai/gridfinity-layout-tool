@@ -10,7 +10,7 @@ lastmod: 2026-12-30
 
 **Last updated:** December 2026
 
-Gridfinity Layout Tool is a free, open-source web application maintained by Andy Aragon. This policy explains what data we collect and how we use it.
+Gridfinity Layout Tool is a free, open-source web application. Andy Aragon maintains it, and Collective Context, LLC, a California limited liability company, operates it. In this policy, "we", "us" and "our" mean Collective Context, LLC. This policy explains what data we collect and how we use it.
 
 ## Summary
 
@@ -107,6 +107,8 @@ When someone supports the project on [Ko-fi](https://ko-fi.com), our server send
 ### Support Email (Optional)
 
 When you write to support@gridfinitylayouttool.com, Cloudflare forwards your email to PostHog, where we read and answer it. PostHog stores your email address, your name, your message and its attachments. The analytics setting doesn't affect this, because you send the email yourself. When you ask Link about a payment for credits, Link can send your question to the same address.
+
+When you write to legal@gridfinitylayouttool.com, Cloudflare forwards your email to our Google inbox, where we read and answer it. It doesn't go to PostHog.
 
 ### Layout Data
 
@@ -215,7 +217,7 @@ Signed-in users can report a published design, whether or not they have publishe
 - Precise location (a photo file that an AI assistant sends can hold it, but we don't use or keep it)
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
-- Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, turn on product emails, or write to support**
+- Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, turn on product emails, or write to us**
 
 ## Third-Party Services
 
@@ -226,9 +228,9 @@ Signed-in users can report a published design, whether or not they have publishe
 | Stripe     | Payments for Ask AI credits (only if you buy them)                      | [stripe.com/privacy](https://stripe.com/privacy)                                                                                                                       |
 | Modal      | Tracing tool photos (only if you allow it or an AI assistant sends one) | [modal.com/legal/privacy-policy](https://modal.com/legal/privacy-policy)                                                                                               |
 | Vercel     | Hosting & storage                                                       | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
-| Cloudflare | Forwarding of support email                                             | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/)                                                                                              |
+| Cloudflare | Forwarding of email to us                                               | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/)                                                                                              |
 | Liveblocks | Real-time collaboration                                                 | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
-| Google     | Sign-in for sync and publishing (only if you sign in)                   | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
+| Google     | Sign-in (only if you sign in) & our legal inbox                         | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
 | GitHub     | Sign-in for sync and publishing (only if you sign in)                   | [docs.github.com/site-policy/privacy-policies/github-general-privacy-statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) |
 
 ## Your Rights
@@ -259,6 +261,7 @@ You can:
 - **Tool photos:** We keep no copy. Outlines sent between devices are deleted 10 minutes after the scan opens, or 30 minutes for an AI assistant's scan
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Support emails:** Kept in PostHog until we delete them. To have yours deleted, write to support@gridfinitylayouttool.com
+- **Emails to our legal address:** Kept in our Google inbox until we delete them. To have yours deleted, write to legal@gridfinitylayouttool.com
 - **Account session cookies:** 30 days from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted
 - **Synced layouts and designs:** Retained until you delete them, or until you delete your account
@@ -275,7 +278,7 @@ We may update this policy occasionally. Significant changes will be noted in our
 
 ## Contact
 
-Questions or concerns? Open an issue on our [GitHub repository](https://github.com/andymai/gridfinity-layout-tool/issues).
+Questions about your data or this policy? Write to legal@gridfinitylayouttool.com. For anything else, open an issue on our [GitHub repository](https://github.com/andymai/gridfinity-layout-tool/issues).
 
 ---
 

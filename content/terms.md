@@ -12,6 +12,8 @@ lastmod: 2026-12-30
 
 By using Gridfinity Layout Tool, you agree to these terms.
 
+Collective Context, LLC, a California limited liability company, operates Gridfinity Layout Tool. In these terms, "we", "us" and "our" mean Collective Context, LLC.
+
 ## What This App Is
 
 Gridfinity Layout Tool is a free, open-source web application for planning storage layouts for 3D-printed Gridfinity drawer organizers. The source code is available under the [AGPL-3.0 license](https://github.com/andymai/gridfinity-layout-tool/blob/main/LICENSE).
@@ -92,8 +94,6 @@ This app is licensed under the [GNU Affero General Public License v3.0](https://
 - You can view, modify, and distribute the source code
 - If you run a modified version as a web service, you must make your source code available
 
-**Commercial use:** If you want to use this code in a proprietary product without open-sourcing your changes, contact us about a commercial license.
-
 ## No Warranty
 
 This app is provided **"as is"** without warranty of any kind. We don't guarantee:
@@ -133,11 +133,11 @@ We may update these terms occasionally. Continued use of the app after changes c
 
 ## Governing Law
 
-These terms are governed by the laws of the United States.
+These terms are governed by the laws of the State of California.
 
 ## Contact
 
-Questions? Open an issue on our [GitHub repository](https://github.com/andymai/gridfinity-layout-tool/issues).
+Questions about these terms? Write to legal@gridfinitylayouttool.com. For help with the app, open an issue on our [GitHub repository](https://github.com/andymai/gridfinity-layout-tool/issues).
 
 ---
 
