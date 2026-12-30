@@ -73,7 +73,12 @@ function CommunityIcon() {
 
 const EXPORT_HINT_ID = 'export-disabled-hint';
 
-function ExportHint({ reason, children }: { reason: string | undefined; children: ReactNode }) {
+interface ExportHintProps {
+  reason: string | undefined;
+  children: ReactNode;
+}
+
+function ExportHint({ reason, children }: ExportHintProps) {
   return (
     <span className="inline-flex" title={reason}>
       {children}

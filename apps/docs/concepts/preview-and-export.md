@@ -255,7 +255,9 @@ You can also click <Ui k="binDesigner.revertToWorking" /> to undo your last chan
 
 ### The export of a bin is gray
 
-Point at the <Ui k="common.export" /> button in the bin designer with the mouse. A tooltip gives the reason. In the export window, the reason is below the download button. If the 3D engine stopped or failed to load, click <Ui k="pwaUpdate.reload" /> there.
+Is the <Ui k="common.export" /> button at the top of the bin designer gray? Point at it with the mouse. A tooltip gives the reason. If the 3D engine stopped or failed to load, reload the page.
+
+Is only the download button in the export window gray? The window gives the reason. If the 3D engine stopped or failed to load, click <Ui k="pwaUpdate.reload" /> below the reason.
 
 ### The export stops with an error
 

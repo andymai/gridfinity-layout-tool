@@ -134,6 +134,19 @@ describe('DesignerHeader', () => {
       expect(button).toHaveAccessibleDescription(reason);
     });
 
+    it('is that of the engine when it failed before the first model', () => {
+      header.engineReady = false;
+      useDesignerStore.setState({ wasmStatus: 'error' });
+      expect(renderHeader()).toHaveAccessibleDescription('Failed to load 3D engine');
+    });
+
+    it('is that of the engine when it stopped before the first model', () => {
+      header.engineReady = false;
+      expect(renderHeader()).toHaveAccessibleDescription(
+        'The 3D engine stopped. Reload the page to start it again.'
+      );
+    });
+
     it('is not there while only the engine is not ready', () => {
       header.engineReady = false;
       useDesignerStore.setState({
