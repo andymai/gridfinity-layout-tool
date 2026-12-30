@@ -25,7 +25,7 @@ export interface ShareUpload {
   /** Records a save of this layout, whichever request sent it. */
   readonly record: (saved: SavedUpload) => void;
   readonly content: () => string;
-  readonly refusalStands: () => boolean;
+  readonly refusalStands: () => boolean | Promise<boolean>;
   readonly refused: (error: UploadError) => void;
   /**
    * False once a newer layout replaces this one, by any path (a local edit, a
@@ -74,12 +74,25 @@ function scheduleRetry(shareId: string, upload: ShareUpload, attempt: number): v
   );
 }
 
-function tellRefusal(shareId: string, upload: ShareUpload, error: UploadError): void {
-  if (!upload.refusalStands()) return;
+async function tellRefusal(
+  shareId: string,
+  upload: ShareUpload,
+  error: UploadError
+): Promise<void> {
+  const epoch = epochs.get(shareId);
+  if (!(await upload.refusalStands()) || epochs.get(shareId) !== epoch) return;
   const content = upload.content();
   if (toldRefusals.get(shareId) === content) return;
   toldRefusals.set(shareId, content);
   upload.refused(error);
+}
+
+export function forgetReplacedRefusal(
+  shareId: string,
+  { content }: Pick<ShareUpload, 'content'>
+): void {
+  const told = toldRefusals.get(shareId);
+  if (told !== undefined && told !== content()) toldRefusals.delete(shareId);
 }
 
 function start(shareId: string, upload: ShareUpload, attempt = 0): void {
@@ -106,7 +119,7 @@ function start(shareId: string, upload: ShareUpload, attempt = 0): void {
         return;
       }
       if (!answer || isOk(answer)) return;
-      if (!isRetryable(answer.error.code)) tellRefusal(shareId, upload, answer.error);
+      if (!isRetryable(answer.error.code)) void tellRefusal(shareId, upload, answer.error);
       else if (attempt < UPLOAD_RETRY_DELAYS_MS.length) scheduleRetry(shareId, upload, attempt);
     });
 }

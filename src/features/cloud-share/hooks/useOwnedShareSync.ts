@@ -23,6 +23,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { loadLayoutAsync } from '@/core/storage';
 import {
   dropWaitingUpload,
+  forgetReplacedRefusal,
   keepShareLayout,
   queueShareUpload,
   recordOwnCopyRevision,
@@ -161,7 +162,10 @@ export function useOwnedShareSync(): void {
     if (lastEditSource !== 'local') return;
     if (activeLayoutId === SHARED_PREVIEW_ID) return;
     // A newer local layout replaces what waits, unless a room saves the share.
-    if (!roomSavesShare(cloudShare.id)) dropWaitingUpload(cloudShare.id);
+    if (!roomSavesShare(cloudShare.id)) {
+      dropWaitingUpload(cloudShare.id);
+      forgetReplacedRefusal(cloudShare.id, refusalOf(layout, cloudShare));
+    }
 
     // Clear existing timer
     if (debounceTimerRef.current) {

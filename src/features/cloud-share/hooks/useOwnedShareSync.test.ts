@@ -721,6 +721,29 @@ describe('useOwnedShareSync', () => {
         expect(messages()).toEqual([message]);
       });
 
+      it('names the cause again after the owner removed the bin and put it back', async () => {
+        vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiValidationError()));
+        const layout = createDefaultLayout();
+        const refused: Layout = {
+          ...layout,
+          bins: [createTestBin({ layerId: STAGING_ID, width: gridUnits(60) })],
+        };
+        renderHook(() => useOwnedShareSync());
+        await editAndSync(refused);
+        const told = messages();
+        expect(told).toHaveLength(1);
+
+        act(() => {
+          useLayoutStore.setState({ layout, lastEditSource: 'local' });
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+        await editAndSync({ ...refused });
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(2);
+        expect(messages()).toEqual(told);
+      });
+
       it('names a stash bin that is too large for a link', async () => {
         vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiValidationError()));
         renderHook(() => useOwnedShareSync());
