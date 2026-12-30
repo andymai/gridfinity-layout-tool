@@ -134,7 +134,8 @@ export function wallGap(
 function offsetKey(a: MeasuredCopy, b: MeasuredCopy): string {
   const grain = (mm: number): number => Math.round(mm * 1e6);
   const [p, q] = [a.cutout, b.cutout];
-  return [a.owner, b.owner, grain(p.x - q.x), grain(p.y - q.y), p.rotation, q.rotation].join('|');
+  const offset = [grain(p.x - q.x), grain(p.y - q.y), p.rotation, q.rotation];
+  return JSON.stringify([a.owner, b.owner, ...offset]);
 }
 
 export interface MeasuredCopy extends PlacedCopy {

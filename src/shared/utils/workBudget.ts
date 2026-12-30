@@ -8,6 +8,9 @@ export interface WorkBudget {
 
 let open: WorkBudget | null = null;
 
+/** Whether a budget is open, so a caller can skip a count that nothing reads. */
+export const isWorkCounted = (): boolean => open !== null;
+
 /**
  * Counts work against the open budget. With none, as in the app, it does nothing.
  * The throw only unwinds the geometry code: {@link withinWork} makes it a Result.

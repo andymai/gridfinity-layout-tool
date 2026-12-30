@@ -3,17 +3,18 @@ import type { VercelRequest } from '@vercel/node';
 import type { Redis } from 'ioredis';
 import {
   HOLD_MS,
+  giveBackAnswer,
   holdCredits,
   readCredits,
   settleCredits,
   waitCredits,
 } from '../credits/ledger.js';
 import type { FreeEnds } from '../credits/ledger.js';
-import { CREDIT_PRICES } from '../agent/index.js';
+import { CREDIT_PRICES, CREDITS_BACK_A_MONTH } from '../agent/index.js';
 import { creditsConfigured, onSale } from '../credits/stripe.js';
 import { countToday } from '../dailyCount.js';
 import { getRedis } from '../rateLimit.js';
-import { askAiPaidCondenseKey, askAiPaidDropsKey } from '../redisKeys.js';
+import { askAiCreditsBackKey, askAiPaidCondenseKey, askAiPaidDropsKey } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import type { AgentResult } from './agent.js';
 import { paidRests } from './budget.js';
@@ -43,7 +44,7 @@ export type PaidEnd = 'used' | 'waits' | 'failed' | 'dropped';
 
 /** What the envelope of a paid turn holds. */
 export interface PaidTurn {
-  /** The hold in the ledger. */
+  /** The hold in the ledger, and the trace of the question. */
   readonly id: string;
   readonly credits: number;
   readonly by: string;
@@ -147,6 +148,22 @@ export async function resumedPayment(req: VercelRequest, turn: PaidTurn): Promis
   return session !== null && redis !== null && payerTag(session.userId) === turn.by
     ? paymentOf(redis, session.userId, turn)
     : { ...turn, settle: () => Promise.resolve(turn.credits) };
+}
+
+/**
+ * Gives back the credits of an answer that its reader marked as bad. 0: the
+ * account had all of its month. Null: this account has none to get back for it.
+ */
+export async function creditsForBadAnswer(
+  req: VercelRequest,
+  traceId: string
+): Promise<number | null> {
+  const redis = getRedis();
+  const session = redis !== null && creditsConfigured() ? await readOptionalSession(req) : null;
+  const by = session && payerTag(session.userId);
+  if (redis === null || session === null || by === null) return null;
+  const key = askAiCreditsBackKey(by, new Date().toISOString().slice(0, 7));
+  return giveBackAnswer(redis, session.userId, traceId, { key, limit: CREDITS_BACK_A_MONTH });
 }
 
 /**

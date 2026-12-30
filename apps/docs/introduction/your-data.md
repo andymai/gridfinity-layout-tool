@@ -221,7 +221,7 @@ Before the line shows, this browser asks the Layout Tool's server whether you ar
 
 To limit cost, the server counts the questions that each maker asks in the app in one day. For the count, it keeps a code made from your network address for up to two days. When you are signed in, it also keeps a code made from your account. The server keeps these one-way codes, not the address or the account ID, and it keeps no question with a code.
 
-When you buy credits for Ask AI, you pay on Stripe's page, and the Layout Tool never gets your card number. The server sends Stripe your account ID, which is a code without your name or email address. It keeps your balance and a record of each payment. The [privacy policy](https://gridfinitylayouttool.com/privacy) has the details.
+When you buy credits for Ask AI, you pay on Stripe's page, and the Layout Tool never gets your card number. The server sends Stripe your account ID, which is a code without your name or email address. It keeps your balance and a record of each payment. For one day, it also keeps the random ID of each answer that used credits, so that a thumbs down can give them back. The [privacy policy](https://gridfinitylayouttool.com/privacy) has the details.
 
 If <Ui k="settings.helpImprove" /> is on, the server also sends each question and its answer to PostHog, to check the quality of the answers. With them go the docs page or the tool, your language and a random chat ID. A second random ID marks the page load, and a new one comes with each reload. It says whether a question had a photo, whether you asked it again with Retry, and which tools Ask AI used. It also says how the question started: typed, or from a suggestion, a quick reply, or a link or button in the app. For a suggestion, it says which one. It also counts the earlier answers on screen, and how many of them the chat kept.
 
@@ -231,7 +231,7 @@ The server also sends what Ask AI gave each tool, such as a page to read or the 
 
 When you click <Ui k="askAi.report.send" /> on a report card, the text on the card goes to PostHog with the ID of the answer that wrote it and the random chat ID. It goes only when you click. With <Ui k="settings.helpImprove" /> off, Ask AI can't send a report.
 
-The thumbs under an answer go to PostHog too. After a thumbs down, the app asks what was wrong. The reason that you choose and the note that you write go to PostHog with that answer. With the switch off, Ask AI sends no questions, answers, tool inputs or thumbs to PostHog, and the app shows no thumbs. A Global Privacy Control or Do Not Track signal starts the switch off.
+The thumbs under an answer go to PostHog too. After a thumbs down, the app asks what was wrong. The reason that you choose and the note that you write go to PostHog with that answer. With the switch off, Ask AI sends no questions, answers, tool inputs or thumbs to PostHog, and the app shows no thumbs. The one exception is the thumbs down on an answer that used credits. It goes only to the Layout Tool's server, to give the credits back. A Global Privacy Control or Do Not Track signal starts the switch off.
 
 When an answer fails, the server still writes an error log, as [Server error logs](#server-error-logs) explains. The log holds the error message, not your question or the answer.
 

@@ -189,6 +189,15 @@ export function trackAskAiChange(change: {
   trackEvent('ask_ai_change', { ...change });
 }
 
+/** The reader saw the pack of credits and its price. */
+export function trackAskAiCreditsOffer(shown: {
+  readonly tool: 'layout' | 'designer' | 'baseplate';
+  readonly from: 'menu' | 'rest';
+  readonly signed_in: boolean;
+}): void {
+  trackEvent('ask_ai_credits_offer', { ...shown });
+}
+
 /** The reader pressed Buy, or a sign-in button in its place. The server counts each payment that ends. */
 export function trackAskAiBuyCredits(press: {
   readonly tool: 'layout' | 'designer' | 'baseplate';

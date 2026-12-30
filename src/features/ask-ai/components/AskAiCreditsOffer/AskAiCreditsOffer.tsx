@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { JSX } from 'react';
-import { CREDIT_PRICES } from '@/agent/contract/credits';
+import { CREDIT_PRICES, CREDITS_BACK_A_MONTH } from '@/agent/contract/credits';
 import type { AuthProvider } from '@/core/sync/session/sessionApi';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { Button } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
-import { trackAskAiBuyCredits } from '@/shared/analytics/posthog/events';
+import { trackAskAiBuyCredits, trackAskAiCreditsOffer } from '@/shared/analytics/posthog/events';
 import { useCredits } from '../../hooks/useCredits';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { openPayment, PACK, signInToBuy } from '../../utils/buyCredits';
@@ -19,6 +19,9 @@ export interface AskAiCreditsOfferProps {
   readonly deep?: boolean;
 }
 
+// One time for the page and each place, because the menu mounts the offer each time it opens.
+const counted = new Set<AskAiCreditsOfferProps['from']>();
+
 /** One pack of credits, and the way to pay for it. A reader without an account signs in first. */
 export function AskAiCreditsOffer({
   tool,
@@ -27,10 +30,16 @@ export function AskAiCreditsOffer({
 }: AskAiCreditsOfferProps): JSX.Element {
   const t = useTranslation();
   const locale = useCurrentLocale();
-  const signedOut = useSessionStore((s) => s.status === 'anonymous');
+  const session = useSessionStore((s) => s.status);
+  const signedOut = session === 'anonymous';
   const had = useCredits()?.left ?? 0;
   const [leaving, setLeaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (session === 'unknown' || counted.has(from)) return;
+    counted.add(from);
+    trackAskAiCreditsOffer({ tool, from, signed_in: session === 'authenticated' });
+  }, [tool, from, session]);
   // The browser can keep this page as it was, and show it again on Back.
   useEffect(() => {
     const back = (): void => setLeaving(false);
@@ -62,6 +71,9 @@ export function AskAiCreditsOffer({
           {t('askAi.credits.pack', { count: PACK.credits, price })}
         </p>
         <p className="text-xs text-content-secondary">{t('askAi.credits.uses', CREDIT_PRICES)}</p>
+        <p className="pt-1 text-xs text-content-secondary">
+          {t('askAi.credits.backRule', { limit: CREDITS_BACK_A_MONTH })}
+        </p>
       </div>
       {signedOut ? (
         <>
