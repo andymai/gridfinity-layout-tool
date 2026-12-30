@@ -7,6 +7,7 @@ import { pathCutoutCut, pathHoleCuts } from './pathCutoutOutline';
 import { trapezoidOutline } from './cutoutTrapezoid';
 import { counterClockwise, runsPair, sweptOutline } from './sweptOutline';
 import type { OutlinePoint } from './sweptOutline';
+import { spendWork } from './workBudget';
 
 /** Far enough past any bin to stand in for an unbounded half-plane (mm). */
 const FAR_MM = 1e5;
@@ -88,6 +89,8 @@ export function cutterSections(cutout: Cutout, depth: number, yScale = 1): Cutte
   return wall && rim ? { wall, rim, islands: [], chamfer } : null;
 }
 
+const OPENING_POINT_WORK = 1500;
+
 const band = (y0: number, y1: number): Polygon => [
   [
     [-FAR_MM, y0],
@@ -124,6 +127,9 @@ export function surfaceOpening(cutout: Cutout, depth: number): MultiPolygon | nu
   if (!s) return null;
 
   const lean = (resolveCutoutLeanDeg(cutout) * Math.PI) / 180;
+  if (lean !== 0 || s.islands.length > 0) {
+    spendWork([s.rim, ...s.islands].flat().length * OPENING_POINT_WORK);
+  }
   if (lean !== 0 && s.islands.length === 0) return surfaceEdgeOpening(cutout, depth, lean);
   let region: MultiPolygon;
   if (lean === 0) {

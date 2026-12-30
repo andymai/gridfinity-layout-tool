@@ -21,6 +21,8 @@ import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import type { BinParams } from './types';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { withinWork } from '@/shared/utils/workBudget';
+import type { WorkBudget } from '@/shared/utils/workBudget';
 import { binDrawingSvg } from './utils/binDrawing';
 import type { BinDrawing } from './utils/binDrawing';
 import { cutoutRules } from './utils/cutoutRules';
@@ -233,7 +235,8 @@ export interface PocketsRefusal {
 export function changePockets(
   settings: Settings,
   set: readonly { readonly path: string; readonly value: unknown }[],
-  tracedOutline?: (trace: string) => TracedOutline | null
+  tracedOutline?: (trace: string) => TracedOutline | null,
+  work?: WorkBudget
 ): Result<PocketsOnDesign, PocketsRefusal> {
   const design = settings as unknown as BinParams;
   if (!design.base.solid) {
@@ -272,7 +275,15 @@ export function changePockets(
     raisedLock: () => 'This tool changes pockets only.',
   });
   const rules = tracedOutline === undefined ? editor : { ...editor, tracedOutline };
-  const prepared = prepareCutoutChanges(settings, { summary: 'Pockets', set: [...set] }, rules);
+  const prepared = withinWork(work, () =>
+    prepareCutoutChanges(settings, { summary: 'Pockets', set: [...set] }, rules)
+  );
+  if (prepared === null) {
+    return err({
+      path: null,
+      reason: `The pocket changes of this call (${set.length}) are too much work for these pockets. Give fewer fit, arrange or applyFix changes in one call, or pockets with fewer outline points.`,
+    });
+  }
   if (prepared.kind === 'refused') {
     const { data } = prepared;
     return data.outcome === 'refused'
@@ -343,8 +354,14 @@ export function binDesignSizeMm(settings: Settings): {
 
 export type { BinDrawing } from './utils/binDrawing';
 
-export function binDesignDrawing(settings: Settings): BinDrawing {
-  return binDrawingSvg(settings as unknown as BinParams);
+// The answer of the tool holds the drawing, and an answer stays under 1 MB.
+const DRAWING_CHARS = 600_000;
+
+/** Null for a design with more pocket copies, or more outline points, than a call draws. */
+export function binDesignDrawing(settings: Settings, work?: WorkBudget): BinDrawing | null {
+  if (pocketsOverLimit(settings)) return null;
+  const drawing = withinWork(work, () => binDrawingSvg(settings as unknown as BinParams));
+  return drawing === null || drawing.svg.length > DRAWING_CHARS ? null : drawing;
 }
 
 /**
@@ -355,11 +372,11 @@ export function binDesignDrawing(settings: Settings): BinDrawing {
 export function checkBinDesign(
   settings: Settings,
   bedWidthMm: number,
-  bedDepthMm: number
+  bedDepthMm: number,
+  work?: WorkBudget
 ): CheckFinding[] {
-  return checkBinDesignMembers(settings as unknown as BinParams, bedWidthMm, bedDepthMm).map(
-    (one) => one.finding
-  );
+  const params = settings as unknown as BinParams;
+  return checkBinDesignMembers(params, bedWidthMm, bedDepthMm, work).map((one) => one.finding);
 }
 
 /**

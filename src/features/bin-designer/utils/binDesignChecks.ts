@@ -1,6 +1,8 @@
 import { CHECK_LIMITS } from '@/agent/contract';
 import type { MemberedFinding } from '@/agent/contract';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
+import { withinWork } from '@/shared/utils/workBudget';
+import type { WorkBudget } from '@/shared/utils/workBudget';
 import type { BinParams } from '../types';
 import { checkDesignOnBedMembers } from './designChecks';
 import { pocketFindingMembers } from './pocketFindings';
@@ -8,23 +10,22 @@ import { pocketFindingMembers } from './pocketFindings';
 /**
  * The designer's checks of a design on a print bed, then the cutout editor's
  * checks of the pockets on a solid floor, with the members of each finding.
- * /check in the app and the MCP server both run this.
+ * /check in the app and the MCP server both run this, the server on a budget.
  */
 export function checkBinDesignMembers(
   params: BinParams,
   bedWidthMm: number,
-  bedDepthMm: number
+  bedDepthMm: number,
+  work?: WorkBudget
 ): MemberedFinding[] {
+  const tooMany = { code: 'pocketsTooMany', severity: 'warning' } as const;
   return [
     ...checkDesignOnBedMembers(params, bedWidthMm, bedDepthMm),
     ...(pocketCopies(params) > CHECK_LIMITS.POCKET_COPIES
-      ? [
-          {
-            finding: { code: 'pocketsTooMany' as const, severity: 'warning' as const },
-            members: [],
-          },
-        ]
-      : pocketFindingMembers(params)),
+      ? [{ finding: tooMany, members: [] }]
+      : (withinWork(work, () => pocketFindingMembers(params)) ?? [
+          { finding: { ...tooMany, key: 'outline' }, members: [] },
+        ])),
   ];
 }
 

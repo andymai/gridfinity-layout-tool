@@ -17,6 +17,7 @@ import polygonClipping, { type MultiPolygon, type Polygon, type Ring } from 'pol
 import type { Cutout, GroupOp } from '@/features/bin-designer/types';
 import { DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
 import { cutoutHoleRings, cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
+import { isWorkCounted, spendWork } from '@/shared/utils/workBudget';
 
 /**
  * Convert a cutout to a polygon-clipping `Polygon`: its outer ring, then a
@@ -50,6 +51,29 @@ const isMultiPolygon = (shape: Polygon | MultiPolygon): shape is MultiPolygon =>
 
 function snapShape(shape: Polygon | MultiPolygon): Polygon | MultiPolygon {
   return isMultiPolygon(shape) ? shape.map(snapPolygon) : snapPolygon(shape);
+}
+
+const CROSSING_WORK = 500;
+
+/** Counts a boolean operation by the edges whose boxes meet, a ring's own ones included. */
+function spendCrossings(shapes: readonly (Polygon | MultiPolygon)[]): void {
+  if (!isWorkCounted()) return;
+  const edges = shapes
+    .flatMap((shape) => (isMultiPolygon(shape) ? shape.flat() : shape))
+    .flatMap((ring) =>
+      ring.map(([x, y], i) => {
+        const [u, v] = ring[(i + 1) % ring.length];
+        return [Math.min(x, u), Math.max(x, u), Math.min(y, v), Math.max(y, v)] as const;
+      })
+    );
+  edges.forEach(([minX, maxX, minY, maxY], i) => {
+    let near = 0;
+    for (let j = i + 1; j < edges.length; j++) {
+      const e = edges[j];
+      if (e[0] <= maxX && e[1] >= minX && e[2] <= maxY && e[3] >= minY) near += 1;
+    }
+    spendWork(edges.length - i + near * CROSSING_WORK);
+  });
 }
 
 /**
@@ -95,6 +119,7 @@ export function combineGroupPolygons(
 
   const entries = polygons.map((e) => ({ cutout: e.cutout, polygon: snapShape(e.polygon) }));
   const allPolys = entries.map((e) => e.polygon);
+  spendCrossings(allPolys);
   const [first, ...rest] = allPolys;
 
   switch (op) {
