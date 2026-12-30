@@ -49,6 +49,7 @@ import {
 } from '@/features/bin-designer/store/designPreview';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { designId } from '@/core/types';
+import type { DesignId } from '@/core/types';
 import { isOk } from '@/core/result';
 import { getSTLFileSize, estimate3MFFileSize } from '@/shared/generation/export';
 import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
@@ -159,17 +160,18 @@ export function ExportDialog() {
   const { navigateToPlanner } = useDesignerRouting();
   const [exportSuccess, setExportSuccess] = useState<{
     readonly placeBin: boolean;
-    readonly layoutBins: number;
+    readonly layoutExport: boolean;
     readonly format: ExportFileFormat;
     readonly support: boolean;
   } | null>(null);
+  const layoutBinCount = useLayoutStore((s) => s.layout.bins.length);
   const [severalSizes, setSeveralSizes] = useState(false);
   const [exportList, setExportList] = useState(true);
   const [chosenParts, setChosenParts] = useState<BinExportParts>('all');
   // With plates, the dialog finishes only once both files are taken, so the
   // first download never takes away the button for the other.
   const taken = useRef({ bin: false, plates: false });
-  const tookMoreThanLid = useRef(false);
+  const downloadedDesign = useRef<DesignId | null>(null);
   // Bumped on every open and close: a download that settles after its dialog
   // closed must not steer the next one.
   const session = useRef(0);
@@ -190,7 +192,7 @@ export function ExportDialog() {
   const closeDialog = useCallback(() => {
     session.current++;
     taken.current = { bin: false, plates: false };
-    tookMoreThanLid.current = false;
+    downloadedDesign.current = null;
     setExportSuccess(null);
     setSeveralSizes(false);
     setChosenParts('all');
@@ -281,7 +283,7 @@ export function ExportDialog() {
     if (!justOpened) return;
     session.current++;
     taken.current = { bin: false, plates: false };
-    tookMoreThanLid.current = false;
+    downloadedDesign.current = null;
     setExportSuccess(null);
     const format = exportFileNameConfig.format;
     if (isMultiColor && (format === 'stl' || format === 'step')) {
@@ -376,16 +378,13 @@ export function ExportDialog() {
       if (placeBin) {
         trackEvent('designer_planner_bridge', { action: 'shown', surface: 'success_view' });
       }
-      const { currentDesignId } = useDesignerStore.getState();
-      const openDesignId = currentDesignId === null ? null : designId(currentDesignId);
-      const layoutBins = tookMoreThanLid.current
-        ? claimLayoutExportOffer(openDesignId, !isMobile)
-        : 0;
-      if (layoutBins > 0) {
+      const layoutBins = claimLayoutExportOffer(downloadedDesign.current, !isMobile);
+      const layoutExport = layoutBins > 0;
+      if (layoutExport) {
         trackEvent('layout_export_offer', { action: 'shown', bins: layoutBins });
       }
-      if (placeBin || layoutBins > 0 || support) {
-        setExportSuccess({ placeBin, layoutBins, format: activeFormat, support });
+      if (placeBin || layoutExport || support) {
+        setExportSuccess({ placeBin, layoutExport, format: activeFormat, support });
         return;
       }
       if (toastComplete) {
@@ -445,6 +444,7 @@ export function ExportDialog() {
     // resolution alone does not imply success since the hook returns false
     // on caught failures and on engine-warmup queueing.
     const started = session.current;
+    const startedDesignId = useDesignerStore.getState().currentDesignId;
     const succeeded = listExport
       ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
           labelList: true,
@@ -476,7 +476,10 @@ export function ExportDialog() {
     }
 
     taken.current.bin = true;
-    if (parts !== 'lid') tookMoreThanLid.current = true;
+    const finishedDesignId = startedDesignId ?? useDesignerStore.getState().currentDesignId;
+    if (parts !== 'lid' && finishedDesignId !== null) {
+      downloadedDesign.current = designId(finishedDesignId);
+    }
     if (!listExport && plates.length > 0 && !taken.current.plates) {
       if (!useSplitExport) {
         addToast({ message: t('export.complete'), type: 'success', duration: 3000 });
@@ -717,10 +720,10 @@ export function ExportDialog() {
           nextStep={
             exportSuccess?.placeBin ? (
               <BinExportBridge onPlaceBin={placeBinInLayout} />
-            ) : exportSuccess && exportSuccess.layoutBins > 0 && !isMobile ? (
+            ) : exportSuccess?.layoutExport && layoutBinCount > 0 && !isMobile ? (
               <LayoutExportOffer
-                count={exportSuccess.layoutBins}
-                onOpen={() => openLayoutExport(exportSuccess.layoutBins, exportSuccess.format)}
+                count={layoutBinCount}
+                onOpen={() => openLayoutExport(layoutBinCount, exportSuccess.format)}
               />
             ) : null
           }

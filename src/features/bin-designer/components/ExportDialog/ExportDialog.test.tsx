@@ -1603,6 +1603,32 @@ describe('ExportDialog', () => {
         expect(mockAddToast.mock.calls).toEqual(saved ? [] : [['Save failed', 'error']]);
       });
 
+      it('counts no design that opened while another one downloaded', async () => {
+        await downloadFirst();
+        let settle = (_done: boolean): void => undefined;
+        mockDownloadBin.mockReturnValueOnce(new Promise<boolean>((resolve) => (settle = resolve)));
+        await download('a', '3mf');
+        act(() => {
+          const origin = { layoutId: layoutId('drawer'), binId: binId('bin'), designId: 'b' };
+          setDesignOrigin(origin);
+          useDesignerStore.setState({ currentDesignId: 'b' });
+        });
+        await act(async () => settle(true));
+        expect(isOpen()).toBe(false);
+
+        await download('b');
+        expect(card()).toBeInTheDocument();
+      });
+
+      it('follows the bin count of the layout while the card is open', async () => {
+        await downloadFirst();
+        await download('b');
+        act(() => setBins('a', 'b', 'c', 'd'));
+        await click('Download all 4 bins of this layout');
+        const clicked = { action: 'clicked', bins: 4 };
+        expect(mockTrackEvent).toHaveBeenLastCalledWith('layout_export_offer', clicked);
+      });
+
       it('leaves when the window becomes as narrow as a phone', async () => {
         await downloadFirst();
         await download('b');
