@@ -42,6 +42,37 @@ describe('answerSegments', () => {
     expect(out).toContain('&lt;script&gt;');
   });
 
+  it.each([
+    ['in a key', 'Press <kbd><b/x></kbd>.', '<p>Press <kbd>&lt;b/x&gt;</kbd>.</p>\n'],
+    ['after a word', 'Press <kbd>a <c/d></kbd>.', '<p>Press <kbd>a &lt;c/d&gt;</kbd>.</p>\n'],
+    ['in a key with no end', 'Press <kbd>a <b/x>', '<p>Press <kbd>a &lt;b/x&gt;</p>\n'],
+    ['in a list', '- <kbd><b/x>', '<ul>\n<li><kbd>&lt;b/x&gt;</li>\n</ul>\n'],
+    ['in bold text', '**<kbd><b/x>**', '<p><strong><kbd>&lt;b/x&gt;</strong></p>\n'],
+    [
+      'in a link label',
+      '[<kbd><b/x>](/docs/a)',
+      '<p><a href="/docs/a" data-docs-link><kbd>&lt;b/x&gt;</a></p>\n',
+    ],
+    ['after a code tag', 'Use <code><b/x>', '<p>Use &lt;code&gt;&lt;b/x&gt;</p>\n'],
+    ['after a pre tag', 'Use <pre><b/x>', '<p>Use &lt;pre&gt;&lt;b/x&gt;</p>\n'],
+  ])('shows special characters as text %s', (_place, text, expected) => {
+    expect(html(text)).toBe(expected);
+    expect(html(text, true)).toBe(expected);
+  });
+
+  it('shows special characters as text in a table', () => {
+    const out = html('| <kbd><b/x> |\n|---|\n| <kbd><c/d> |');
+    expect(out).toContain('<th><kbd>&lt;b/x&gt;</th>');
+    expect(out).toContain('<td><kbd>&lt;c/d&gt;</td>');
+  });
+
+  it('keeps an entity as it is, in a key and out of one', () => {
+    expect(html('Use &lt;b&gt; &amp; <kbd>&lt; &amp; &#62;</kbd>')).toBe(
+      '<p>Use &lt;b&gt; &amp; <kbd>&lt; &amp; &#62;</kbd></p>\n'
+    );
+    expect(html('Press <kbd>a & b</kbd>')).toBe('<p>Press <kbd>a &amp; b</kbd></p>\n');
+  });
+
   it('opens docs links in the site and other links in a new tab, and drops other schemes', () => {
     const out = html(
       '[Split](https://gridfinitylayouttool.com/docs/baseplates/splitting#lock) [Forum](https://github.com/x) [Bad](javascript:alert(1)) ![pic](https://x/y.png)'
