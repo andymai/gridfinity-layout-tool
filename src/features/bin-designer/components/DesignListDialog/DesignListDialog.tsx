@@ -538,7 +538,9 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     if (deletedIds.length > 0) {
       const removed = new Set(deletedIds);
       setDesigns((prev) => prev.filter((d) => !removed.has(d.id)));
-      if (removed.size === designs.length) setLoadAttempt((n) => n + 1);
+      const { currentDesignId: openId } = useDesignerStore.getState();
+      const isOpenListed = openId === null || designs.some((d) => d.id === openId);
+      if (removed.size === designs.length || !isOpenListed) setLoadAttempt((n) => n + 1);
       offerRestore(t('binDesigner.bulk.toastDeleted', { count: deletedIds.length }), restores);
     }
     setShowBulkDeleteConfirm(false);

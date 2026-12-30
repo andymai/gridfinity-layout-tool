@@ -207,6 +207,61 @@ describe('deleteDesignWithUndo', () => {
       expect((await stored(vice.id)).name).toBe('Vice');
     });
 
+    it('stays on the design that opened, once the person edited it and came back to it', async () => {
+      const restore = expectOk(await deleteDesignWithUndo(vice.id));
+      const cups = await design('Cups');
+      act(() => setWidth(7));
+      expect(await settleDesignSaves()).toBe(true);
+      act(() => editor().loadDesign(cups));
+      const edited = await stored(bits.id);
+      act(() => editor().loadDesign(edited));
+      expectOk(await restore());
+      expect(editor()).toMatchObject({ currentDesignId: bits.id, params: { width: 7 } });
+    });
+
+    it.each([
+      ['stored', false],
+      ['refused', true],
+    ])(
+      'keeps the content of each design when the person switches and storage %s the last edit',
+      async (_, isRefused) => {
+        const other = { ...bits, params: { ...DEFAULT_BIN_PARAMS, width: 7 } };
+        act(() => setWidth(5));
+        const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+        if (isRefused) {
+          put.mockImplementation(() => {
+            throw new DOMException('No room', 'QuotaExceededError');
+          });
+        }
+        const deleting = deleteDesignWithUndo(vice.id);
+        act(() => editor().loadDesign(other));
+        const restore = expectOk(await deleting);
+        put.mockRestore();
+        expectOk(await restore());
+        expect(await stored(vice.id)).toMatchObject({ name: 'Vice', params: { width: 5 } });
+        expect(editor().currentDesignId).toBe(bits.id);
+      }
+    );
+
+    it('leaves no new bin behind when the person starts a draft during the delete', async () => {
+      expectOk(await deleteDesignWithUndo(bits.id));
+      const real = IDBObjectStore.prototype.put;
+      const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (
+        this: IDBObjectStore,
+        ...args
+      ) {
+        act(() => editor().newDesign('bin'));
+        return real.apply(this, args);
+      });
+      const restore = expectOk(await deleteDesignWithUndo(vice.id));
+      put.mockRestore();
+      expect(await names()).toEqual([]);
+      expect(listed()).toEqual([]);
+      expectOk(await restore());
+      expect(await names()).toEqual(['Vice']);
+      expect(editor().currentDesignId).toBeNull();
+    });
+
     it('brings back an edit that storage refused before the delete', async () => {
       act(() => setWidth(5));
       const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {

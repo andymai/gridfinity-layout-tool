@@ -702,6 +702,22 @@ describe('DesignListDialog', () => {
       expect(savedRows()).toHaveLength(2);
     });
 
+    it('lists the new bin that opened when a bulk delete could not remove every design', async () => {
+      const { listDesigns } = await import('@/features/bin-designer/storage/DesignerStorage');
+      const newBin = { ...mockDesigns[1], id: designId('design-9'), name: 'Untitled Bin' };
+      vi.mocked(deleteDesignWithUndo).mockImplementation(async (id) => {
+        if (id === 'design-1') return err(storageUnavailable('indexedDB'));
+        useDesignerStore.setState({ currentDesignId: newBin.id });
+        return ok(async () => ok(mockDesigns[1]));
+      });
+      await selectBoth();
+      vi.mocked(listDesigns).mockResolvedValueOnce(ok([newBin, mockDesigns[0]]));
+      deleteSelected();
+      expect(await screen.findByText('Untitled Bin')).toBeInTheDocument();
+      expect(screen.getByText('Tool Holder')).toBeInTheDocument();
+      expect(savedRows()).toHaveLength(2);
+    });
+
     it('says that the tags of one design were not saved', async () => {
       const { updateDesignTags } = await import('@/features/bin-designer/storage/DesignerStorage');
       vi.mocked(updateDesignTags).mockResolvedValue(err(storageUnavailable('indexedDB')));
