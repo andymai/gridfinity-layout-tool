@@ -44,6 +44,9 @@
       "maxDuration": 60,
       "includeFiles": "dist/index.html"
     },
+    "api/photo-trace.ts": {
+      "maxDuration": 150
+    },
     "api/sync/export.ts": {
       "maxDuration": 300
     },

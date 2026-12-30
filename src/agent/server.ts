@@ -51,6 +51,13 @@ export type { FindBuildCauseData } from './contract/buildCause';
 export { ASK_AI_QUESTION_MAX } from '@/shared/askAi/questionMax';
 export { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE_PX } from '@/shared/photo/downscalePhoto';
 export { jpegSize } from '@/shared/photo/jpegMetadata';
+export {
+  TRACE_GRID,
+  TRACE_MAX_HOLES,
+  TRACE_MAX_TOOLS,
+  readModelTrace,
+} from '@/shared/photo/modelTrace';
+export type { ModelTrace } from '@/shared/photo/modelTrace';
 export { runBinSizeFor, runPrintEstimate, runPrinterBed, runSplitPlan } from './tools/calculators';
 export { savedLayoutData } from './contract/results';
 export { savedDesignData } from './contract/designBin';

@@ -1,0 +1,186 @@
+import { randomUUID } from 'crypto';
+import Anthropic from '@anthropic-ai/sdk';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { z } from 'zod';
+import { bodyBytes } from './_lib/bodyBytes.js';
+import { staffAccount } from './_lib/docsAsk/access.js';
+import { roundBudget } from './_lib/docsAsk/budget.js';
+import { admit, openLevels, questionsADay, rests } from './_lib/docsAsk/dayLimits.js';
+import type { Admitted } from './_lib/docsAsk/dayLimits.js';
+import { originAllowed } from './_lib/docsAsk/origin.js';
+import { payerOf } from './_lib/docsAsk/paid.js';
+import { photoSchema, readPhoto } from './_lib/docsAsk/photo.js';
+import { noCredits } from './_lib/docsAsk/replies.js';
+import { spareFor } from './_lib/docsAsk/spare.js';
+import type { Account } from './_lib/docsAsk/spare.js';
+import { logger } from './_lib/logger.js';
+import { photoTraceAccess } from './_lib/photoTrace/access.js';
+import { traceCeilingUsd, tracePhoto } from './_lib/photoTrace/trace.js';
+import type { TraceCall, Traced } from './_lib/photoTrace/trace.js';
+import { checkRateLimit, getClientIP } from './_lib/rateLimit.js';
+import { captureServerEvent } from './_lib/serverEvents.js';
+import {
+  ErrorCode,
+  methodNotAllowed,
+  rateLimited,
+  sendError,
+  serverError,
+  serviceUnavailable,
+} from './_lib/shared.js';
+
+// The photo is at most 1.5 MB, and base64 makes it a third longer.
+const MAX_BODY_BYTES = 2.2 * 1024 * 1024;
+
+const requestSchema = z
+  .object({
+    photo: photoSchema,
+    /** The credits that the maker agreed to spend, as the panel showed the price. */
+    credits: z.number().int().min(0).max(100).optional(),
+    analytics: z.boolean().optional(),
+  })
+  .strict();
+
+async function accountsFor(admitted: Admitted, paced: boolean): Promise<Account[]> {
+  if (admitted.paid !== undefined) {
+    return [{ client: new Anthropic(), budget: roundBudget('paid', paced, traceCeilingUsd) }];
+  }
+  // Not freeAccounts: with Standard at rest it would pay from the budget of Quick.
+  const spare = await spareFor(paced, traceCeilingUsd);
+  const own = { client: new Anthropic(), budget: roundBudget('app', paced, traceCeilingUsd) };
+  return spare === null ? [own] : [spare, own];
+}
+
+type End = 'used' | 'empty' | 'failed';
+
+const endOf = (traced: Traced): End => {
+  if (!traced.ok) return 'failed';
+  return traced.trace.tools.length === 0 ? 'empty' : 'used';
+};
+
+/** Ends the payment, and gives the credits that the trace used. */
+async function settle(req: VercelRequest, admitted: Admitted, end: End): Promise<number> {
+  if (admitted.paid !== undefined) {
+    // A trace with no tool ends like a question that the reader dropped: free a few times a day.
+    return admitted.paid.settle(end === 'used' ? 'used' : end === 'empty' ? 'dropped' : 'failed');
+  }
+  if (end === 'used') return 0;
+  // A photo with no tool still cost a call, so only a few a day give the question back.
+  const back =
+    end === 'failed' || (await checkRateLimit(getClientIP(req), 'app.photoTraceEmpty')).allowed;
+  if (back) await admitted.giveBack?.();
+  return 0;
+}
+
+function sendTrace(
+  traceId: string,
+  call: TraceCall,
+  seen: {
+    readonly end: End;
+    readonly tools: number;
+    readonly scale: boolean;
+    readonly staff: boolean;
+    readonly credits: number;
+  }
+): void {
+  const shared = { $ai_trace_id: traceId, docs_ask_staff: seen.staff };
+  captureServerEvent('$ai_generation', traceId, {
+    ...shared,
+    $ai_span_id: call.spanId,
+    $ai_parent_id: traceId,
+    $ai_provider: 'anthropic',
+    $ai_model: call.model,
+    $ai_stream: false,
+    $ai_input_tokens: call.inputTokens,
+    $ai_output_tokens: call.outputTokens,
+    $ai_total_cost_usd: call.costUsd,
+    $ai_cost_passthrough: true,
+    $ai_latency: call.latencySeconds,
+    ...(call.spare ? { docs_ask_spare: true } : {}),
+  });
+  captureServerEvent('$ai_trace', traceId, {
+    ...shared,
+    $ai_span_name: 'photo-trace',
+    $ai_latency: call.latencySeconds,
+    $ai_is_error: seen.end === 'failed',
+    photo_trace_end: seen.end,
+    photo_trace_tools: seen.tools,
+    photo_trace_scale: seen.scale,
+    photo_trace_credits: seen.credits,
+    photo_trace_stop: call.stopReason,
+    docs_ask_cost_usd: call.costUsd,
+  });
+}
+
+async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+  if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
+  if (bodyBytes(req) > MAX_BODY_BYTES) {
+    return sendError(res, 413, ErrorCode.VALIDATION_ERROR, 'The photo is too large');
+  }
+  if (!(req.headers['content-type'] ?? '').startsWith('application/json')) {
+    return sendError(res, 415, ErrorCode.VALIDATION_ERROR, 'Send JSON');
+  }
+  const limit = await checkRateLimit(getClientIP(req), 'app.photoTrace');
+  if (!limit.allowed) return rateLimited(res, limit.retryAfterSeconds);
+  const body = requestSchema.safeParse(req.body);
+  const photo = body.success ? readPhoto(body.data.photo) : null;
+  if (!body.success || photo === null) {
+    return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo trace request');
+  }
+  const staff = await staffAccount(req);
+  const paced = !staff;
+  const levels = await openLevels('app', null, paced);
+  const payer = await payerOf(req, 'app', { credits: body.data.credits }, paced);
+  const paying = payer === 'resting' ? null : payer;
+  if (levels.length === 0 && paying === null) return rests(res);
+  // The last gate, so a trace that another gate refuses does not use the maker's day.
+  const admitted = await admit(req, null, levels, paying);
+  if (admitted === null) {
+    if (paying !== null) return noCredits(res);
+    return levels.length === 0 ? rests(res) : rests(res, 'DAILY_LIMIT', questionsADay(null));
+  }
+  let traced: Traced;
+  try {
+    traced = await tracePhoto(await accountsFor(admitted, paced), photo);
+  } catch (caught) {
+    await settle(req, admitted, 'failed');
+    throw caught;
+  }
+  const end = endOf(traced);
+  const credits = await settle(req, admitted, end);
+  const traceId = admitted.paid?.id ?? randomUUID();
+  if (body.data.analytics === true && traced.call !== undefined) {
+    sendTrace(traceId, traced.call, {
+      end,
+      tools: traced.ok ? traced.trace.tools.length : 0,
+      scale: traced.ok && traced.trace.scale !== null,
+      staff,
+      credits,
+    });
+  }
+  if (!traced.ok) {
+    if (traced.reason === 'resting') return rests(res);
+    return sendError(res, 502, ErrorCode.SERVER_ERROR, 'The AI trace failed.');
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({ traceId, ...traced.trace, credits });
+}
+
+export default async function handler(
+  req: VercelRequest,
+  res: VercelResponse
+): Promise<VercelResponse> {
+  if (req.method !== 'GET' && req.method !== 'POST') return methodNotAllowed(res, 'GET, POST');
+  try {
+    const access = await photoTraceAccess(req);
+    if (req.method === 'GET') {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({ enabled: access !== 'closed' });
+    }
+    // A caller that staff mode turns away gets the same answer as a switch that is off.
+    if (access === 'closed') return serviceUnavailable(res, 'The AI trace is not available.');
+    return await trace(req, res);
+  } catch (caught) {
+    logger.error('Photo trace endpoint failed', { error: String(caught) });
+    return serverError(res);
+  }
+}

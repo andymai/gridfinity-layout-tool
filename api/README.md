@@ -52,6 +52,8 @@ graph TB
 | `/api/docs-ask`                 | POST           | 60/hour    | `{ op: 'report' }` sends a report that the reader approved       |
 | `/api/docs-ask`                 | POST           | 30/hour    | `{ op: 'title' }` names a chat from its first signed turn        |
 | `/api/docs-ask`                 | POST           | none       | `{ op: 'resume' }` goes on with a turn after a browser tool      |
+| `/api/photo-trace`              | GET            | none       | AI trace status: `{ enabled }`                                   |
+| `/api/photo-trace`              | POST           | 30/hour    | Outlines the tools in one photo with a model                     |
 | `/api/mcp`                      | POST           | 600/hour   | Public MCP server: compute tools for outside agents              |
 | `/api/mcp/account`              | POST           | 300/hour   | The MCP server for a call with an account token                  |
 | `/api/oauth/metadata`           | GET            | none       | OAuth discovery documents for assistants                         |
@@ -151,6 +153,12 @@ With `MCP_PHOTO_TRACE_ENABLED=true`, `/api/mcp` and `/api/mcp/account` list `sta
 With the trace service on too (`_lib/traceServer.ts`), both list `start_photo_upload`: a curl command with a 10-minute token whose `scan` claim names one open scan. The service relays the outlines with `X-Trace-Relay`, which `relaySigned` checks, and a signed relay skips `scan.upload`. A scan gives 16 tokens, each held to `trace.token` and to half of `TRACE_DAILY_CAP`.
 
 On `/api/mcp/account`, `save_design` reads the same traces, and `save_cutouts` (`library:write`) saves pockets of a design link as one item of the cutout library (`AccountStore.addCutoutItem`, `clib_<uuid>`). It is listed only while both `MCP_PHOTO_TRACE_ENABLED` and `CUTOUT_LIBRARY_SYNC_ENABLED` are `true`. The item passes the validation of a client `PUT` to `/api/sync/cutoutItems`, so it syncs to the app as any other item.
+
+## AI photo trace (`photo-trace.ts`, `_lib/photoTrace/`)
+
+`POST /api/photo-trace` takes `{ photo, credits?, analytics? }`, with the photo as Ask AI takes it (`_lib/docsAsk/photo.ts`), and asks Sonnet one time for the outline of each tool and for two marks of a tape or ruler. It answers `{ traceId, tools, scale, credits }` on a grid of 0 to 1000 along each side of the photo, bounded by `readModelTrace` (`src/shared/photo/modelTrace.ts`). Off unless `PHOTO_TRACE_ENABLED` is `true`, or `staff` for the accounts in `APP_ASSISTANT_STAFF`, with `ANTHROPIC_API_KEY`.
+
+A trace is paid as a Standard question of Ask AI: it takes one of the asker's free questions and is charged to the spare account, then to the app budget. With none left, a signed-in maker who sent `credits: 1` pays one credit from the paid budget. A failed trace gives the question or the credit back. A trace that finds no tool gives the question back 3 times a day per address (`app.photoTraceEmpty`), and the credit as a dropped question does. The refusals are those of Ask AI: 429 `RESTING` or `DAILY_LIMIT`, and 402 `NO_CREDITS`. With `analytics`, one `$ai_generation` and one `$ai_trace` (`photo-trace`) go to PostHog with counts and cost, and never the photo or the names.
 
 ## GPU trace token (`trace-token.ts`, `_lib/traceToken.ts`)
 

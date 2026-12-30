@@ -45,6 +45,8 @@ export type RateLimitAction =
   | 'app.compact'
   | 'docs.title'
   | 'app.title'
+  | 'app.photoTrace'
+  | 'app.photoTraceEmpty'
   | 'mcp.call'
   | 'mcp.account'
   | 'oauth.token'
@@ -165,6 +167,10 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   'app.compact': { limit: 20, windowSeconds: 60 * 60 }, // 20/hour per IP
   'docs.title': { limit: 30, windowSeconds: 60 * 60 },
   'app.title': { limit: 30, windowSeconds: 60 * 60 },
+  // The asker's day and the spend cap are the real limits of a trace.
+  'app.photoTrace': { limit: 30, windowSeconds: 60 * 60 },
+  // The traces that found no tool and still gave the maker's question back.
+  'app.photoTraceEmpty': { limit: 3, windowSeconds: 24 * 60 * 60 },
   'docs.feedback': { limit: 60, windowSeconds: 60 * 60 }, // 60/hour per IP
   // Hosted MCP clients share egress IPs across their users, so the per-IP
   // limit is loose; the daily cap in api/mcp.ts bounds the total.
