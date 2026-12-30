@@ -52,6 +52,23 @@ export async function whilePageStays(step: () => Promise<boolean>): Promise<bool
   }
 }
 
+/** Tells when the person stays after the browser asked about edits that are not stored. */
+export function watchLeaveCancel(): {
+  readonly cancelled: Promise<void>;
+  readonly stop: () => void;
+} {
+  const watch = new AbortController();
+  const cancelled = new Promise<void>((resolve) => {
+    const onPrompt = (event: Event): void => {
+      setTimeout(() => {
+        if (event.defaultPrevented) resolve();
+      }, 0);
+    };
+    window.addEventListener('beforeunload', onPrompt, { signal: watch.signal });
+  });
+  return { cancelled, stop: () => watch.abort() };
+}
+
 export function __resetPageLeaveForTests(): void {
   clearTimeout(leaveTimer);
   leaving = null;

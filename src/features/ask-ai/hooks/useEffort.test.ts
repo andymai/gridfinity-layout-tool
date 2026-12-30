@@ -11,6 +11,7 @@ import { useEffort } from './useEffort';
 const chat = { earlier: [], exchanges: [] };
 const everyQuick = { share: 100, open: true, standardADay: 15 };
 const open = { quick: false, standard: false, deep: true };
+const credits = { onSale: true, left: 3, open: true };
 const free = { price: 0, usedUp: open, standardFree: true, standardADay: 15, credits: null };
 
 /** A tool whose place can change, as the designer's sections do. */
@@ -38,7 +39,7 @@ describe('useEffort', () => {
     resetAllStores();
     useAskAiPrefs.setState({ picked: null, effort: null });
     useAskAiPhoto.setState({ photo: null });
-    useAskAiStore.setState({ quick: everyQuick, credits: null });
+    useAskAiStore.setState({ quick: everyQuick, credits: null, creditsReturn: null });
   });
 
   it('is nothing while the server has no levels', () => {
@@ -77,7 +78,6 @@ describe('useEffort', () => {
   });
 
   it('gives the price that credits pay, and the next question agrees to it', () => {
-    const credits = { onSale: true, left: 3, open: true };
     useAskAiStore.setState({ credits });
     useAskAiPrefs.getState().pickEffort('standard');
     const { result } = renderHook(() => useEffort(chat, null, true));
@@ -100,6 +100,18 @@ describe('useEffort', () => {
     useAskAiPrefs.getState().pickEffort('deep');
     const { result } = renderHook(() => useEffort(chat, null, false));
     expect(result.current).toMatchObject({ on: 'standard', wanted: 'standard', price: 0 });
+  });
+
+  it('sells nothing for Deep while the credits of a payment are on their way', () => {
+    useAskAiStore.setState({
+      credits: { ...credits, left: 0 },
+      creditsReturn: { from: 'bought', had: 0, deep: false },
+    });
+    useAskAiPrefs.getState().pickEffort('deep');
+    const { result } = renderHook(() => useEffort(chat, null, false));
+    expect(result.current).toMatchObject({ on: 'standard', wanted: 'standard', price: 0 });
+    act(() => useAskAiStore.setState({ credits: { ...credits, left: 25 } }));
+    expect(result.current).toMatchObject({ on: 'deep', wanted: 'deep', price: 2 });
   });
 
   it('is Standard for a photo and in the cutout editor, and Quick again after them', () => {

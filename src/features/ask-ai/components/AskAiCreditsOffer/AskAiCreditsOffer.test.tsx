@@ -28,8 +28,8 @@ const press = (name: string) =>
 beforeEach(() => {
   resetAllStores();
   vi.clearAllMocks();
-  vi.mocked(openPayment).mockResolvedValue(true);
-  vi.mocked(signInToBuy).mockResolvedValue(true);
+  vi.mocked(openPayment).mockResolvedValue('left');
+  vi.mocked(signInToBuy).mockResolvedValue('left');
   useAskAiStore.setState({ credits: { onSale: true, left: 1, open: true } });
   useSessionStore.setState({ status: 'authenticated' });
 });
@@ -58,7 +58,7 @@ describe('AskAiCreditsOffer', () => {
   });
 
   it('says that the payment page did not open, and lets the reader try again', async () => {
-    vi.mocked(openPayment).mockResolvedValue(false);
+    vi.mocked(openPayment).mockResolvedValue('failed');
     render(<AskAiCreditsOffer tool="layout" from="rest" />);
     await press('Buy 25 credits');
     expect(screen.getByRole('alert')).toHaveTextContent(
@@ -67,12 +67,20 @@ describe('AskAiCreditsOffer', () => {
     expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeEnabled();
   });
 
+  it('can be pressed again, with no word of a failure, when the reader stays', async () => {
+    vi.mocked(openPayment).mockResolvedValue('here');
+    render(<AskAiCreditsOffer tool="layout" from="rest" />);
+    await press('Buy 25 credits');
+    expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('asks a reader without an account to sign in first', async () => {
     useSessionStore.setState({ status: 'anonymous' });
+    useAskAiStore.setState({ credits: { onSale: true, left: 0, open: true } });
     render(<AskAiCreditsOffer tool="layout" from="rest" />);
     expect(screen.queryByRole('button', { name: 'Buy 25 credits' })).not.toBeInTheDocument();
     await press('Sign in with GitHub');
-    // The balance on screen can be of the account that signed out here.
     expect(signInToBuy).toHaveBeenCalledExactlyOnceWith('github', { had: 0, deep: false });
     expect(trackAskAiBuyCredits).toHaveBeenCalledWith(
       expect.objectContaining({ signed_in: false })

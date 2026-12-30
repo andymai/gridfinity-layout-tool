@@ -3,6 +3,7 @@ import type { AskCommand, OnScreen } from '@/agent/contract';
 import type { Conversation } from '@/agent/client/history';
 import { createSession, isWorking } from './session';
 import type {
+  AskLevel,
   BrowserCall,
   Exchange,
   PreparedCall,
@@ -1416,6 +1417,22 @@ describe('the chat size', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?']);
     expect(state.exchanges.at(-1)).toMatchObject({ question: 'C?', status: 'done' });
+  });
+
+  it('condenses a chat of a few long turns sooner for Deep than for Standard', async () => {
+    const deep = { level: 'deep', credits: 2 } as const;
+    const levelFor = vi.fn((): AskLevel => ({ level: 'standard' }));
+    session = start({ levelFor });
+    await chat(['A?', 'B?']);
+    await chat(['C?'], 140_000);
+    await chat(['D?'], 140_000);
+    expect(bodyOf(3).op).toBe('ask');
+    levelFor.mockReturnValue(deep);
+    fetchMock.mockResolvedValueOnce(condensedChat(['D?'], 20_000));
+    fetchMock.mockResolvedValueOnce(sized(30_000, 'E?'));
+    await session.ask('E?', '/');
+    expect(bodyOf(4).op).toBe('compact');
+    expect(bodyOf(5)).toMatchObject({ op: 'ask', question: 'E?', ...deep });
   });
 
   it('ends with the too-long notice, not a loop, when the server still finds the chat too long', async () => {

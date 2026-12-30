@@ -3,6 +3,7 @@ import { restOf } from '@/agent/client/rest';
 import type { AskOrigin } from '@/agent/contract/askFacts';
 import type { Rest } from '@/agent/client/sessionTypes';
 import { useSettingsStore } from '@/core/store/settings';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { AskAiWay, AskedPart } from '@/shared/askAi/askAiEntry';
 import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
@@ -194,6 +195,9 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
 let checked: Promise<void> | null = null;
 let stopFollowing: (() => void) | null = null;
 
+const RETURN_TRIES = 10;
+const RETURN_WAIT_MS = 3000;
+
 function follow(): void {
   const { door, available } = useAskAiStore.getState();
   const shown = door && useSettingsStore.getState().settings.showAskAi;
@@ -202,14 +206,22 @@ function follow(): void {
   useAskAiStore.setState(shown ? { available: true } : { available: false, scan: null });
 }
 
+let reads = 0;
+let newestRead = 0;
+
 /** Reads what the server takes now, and gives whether the door is open. Null: no answer. */
 async function readStatus(): Promise<boolean | null> {
+  const read = ++reads;
   try {
     const response = await fetch(`${ASK_AI_ENDPOINT}?door=app`, {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) return null;
     const status = (await response.json()) as { enabled?: unknown };
+    const door = status.enabled === true;
+    // An older answer can arrive last, and it can tell of another account.
+    if (read < newestRead) return door;
+    newestRead = read;
     const rest = restOf(status);
     const quick = quickOf(status);
     useAskAiStore.setState({
@@ -219,7 +231,7 @@ async function readStatus(): Promise<boolean | null> {
       // The menu of the levels is the only place that shows a price.
       credits: quick === null ? null : creditsOf(status),
     });
-    return status.enabled === true;
+    return door;
   } catch {
     // Offline, or a server without the endpoint.
     return null;
@@ -231,13 +243,34 @@ export async function refreshAskAiStatus(): Promise<void> {
   await readStatus();
 }
 
+type Session = ReturnType<typeof useSessionStore.getState>;
+
+/** The free questions and the credits belong to an account, and another tab can change it. */
+function followAccount({ user, status }: Session, before: Session): void {
+  // The first answer about the session names the account that the status told of.
+  if (before.status === 'unknown' || user?.userId === before.user?.userId) return;
+  const { credits, quick } = useAskAiStore.getState();
+  if (credits !== null) useAskAiStore.setState({ credits: { ...credits, left: 0 } });
+  if (quick !== null && status !== 'unknown') void refreshAskAiStatus();
+}
+
+function followAll(): () => void {
+  const stops = [useSettingsStore.subscribe(follow), useSessionStore.subscribe(followAccount)];
+  return () => stops.forEach((stop) => stop());
+}
+
 /** Asks the server once for each page load whether Ask AI in the app is on. */
 export function checkAskAiAvailability(): Promise<void> {
   checked ??= (async () => {
-    stopFollowing ??= useSettingsStore.subscribe(follow);
+    stopFollowing ??= followAll();
     // A self-hosted copy has no server functions.
     if ((import.meta.env.VITE_SELF_HOSTED as string | undefined) === '1') return;
-    const door = await readStatus();
+    let door = await readStatus();
+    // A buyer waits for their credits, so for them the first failure is not the last word.
+    for (let again = 0; door === null && returned !== null && again < RETURN_TRIES; again++) {
+      await new Promise((resolve) => setTimeout(resolve, RETURN_WAIT_MS));
+      door = await readStatus();
+    }
     // The button stays hidden with no answer.
     if (door === null) return;
     useAskAiStore.setState({ door });

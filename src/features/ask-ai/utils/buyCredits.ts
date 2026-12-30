@@ -1,6 +1,8 @@
 import { apiFetch } from '@/core/sync/apiFetch';
 import { signInUrl } from '@/core/sync/session/sessionApi';
 import type { AuthProvider } from '@/core/sync/session/sessionApi';
+import { useSessionStore } from '@/core/sync/session/useSession';
+import { watchLeaveCancel } from '@/shared/pwa/pageLeave';
 import { saveEdits, saveEditsOrAsk } from '@/shared/pwa/saveBeforeReload';
 import { saveToolReturnPath } from '@/shared/utils/communityReturnPath';
 import { markCreditsLeave } from '../store/creditsReturn';
@@ -17,8 +19,27 @@ function openDesign(tool: AskAiMode): string | undefined {
   return id !== null && /^[\w-]{1,64}$/.test(id) ? id : undefined;
 }
 
-/** Goes to the payment page. False: it did not open, and the reader is still here. */
-export async function openPayment(tool: AskAiMode, wanted: Wanted): Promise<boolean> {
+/** `here`: the reader is still on this page, and nothing failed. */
+export type LeaveEnd = 'left' | 'here' | 'failed';
+
+// The browser asks at the start of a departure, before it loads the other page.
+const PROMPT_WAIT_MS = 1000;
+
+async function leaveFor(url: string, leave: CreditsLeave): Promise<LeaveEnd> {
+  await saveEditsOrAsk();
+  markCreditsLeave(leave);
+  const watch = watchLeaveCancel();
+  window.location.assign(url);
+  const end = await Promise.race([
+    watch.cancelled.then(() => 'here' as const),
+    new Promise<'left'>((resolve) => setTimeout(() => resolve('left'), PROMPT_WAIT_MS)),
+  ]);
+  watch.stop();
+  if (end === 'here') markCreditsLeave(null);
+  return end;
+}
+
+export async function openPayment(tool: AskAiMode, wanted: Wanted): Promise<LeaveEnd> {
   // First, because a new design gets its address with its first save.
   await saveEdits();
   try {
@@ -27,21 +48,19 @@ export async function openPayment(tool: AskAiMode, wanted: Wanted): Promise<bool
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tool, design: openDesign(tool) }),
     });
+    // The offer asks for a sign-in then, because the 401 signed the reader out here too.
+    if (response.status === 401 && useSessionStore.getState().status === 'anonymous') return 'here';
     const { url } = (await response.json()) as { url?: unknown };
-    if (!response.ok || typeof url !== 'string') return false;
-    markCreditsLeave({ to: 'payment', ...wanted });
-    await saveEditsOrAsk();
-    window.location.assign(url);
-    return true;
+    if (!response.ok || typeof url !== 'string') return 'failed';
+    return await leaveFor(url, { to: 'payment', ...wanted });
   } catch {
-    return false;
+    return 'failed';
   }
 }
 
-export async function signInToBuy(provider: AuthProvider, wanted: Wanted): Promise<true> {
-  await saveEditsOrAsk();
+export async function signInToBuy(provider: AuthProvider, wanted: Wanted): Promise<LeaveEnd> {
+  // First, because a new design gets its address with its first save.
+  await saveEdits();
   saveToolReturnPath(window.location.pathname + window.location.search);
-  markCreditsLeave({ to: 'signIn', ...wanted });
-  window.location.assign(signInUrl(provider));
-  return true;
+  return leaveFor(signInUrl(provider), { to: 'signIn', ...wanted });
 }

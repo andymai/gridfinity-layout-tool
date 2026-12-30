@@ -9,6 +9,7 @@ import { trackAskAiBuyCredits } from '@/shared/analytics/posthog/events';
 import { useCredits } from '../../hooks/useCredits';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { openPayment, PACK, signInToBuy } from '../../utils/buyCredits';
+import type { LeaveEnd } from '../../utils/buyCredits';
 
 export interface AskAiCreditsOfferProps {
   /** The tool on screen, which the reader comes back to. */
@@ -37,14 +38,13 @@ export function AskAiCreditsOffer({
     return () => window.removeEventListener('pageshow', back);
   }, []);
 
-  function leave(go: () => Promise<boolean>): void {
+  function leave(go: () => Promise<LeaveEnd>): void {
     setLeaving(true);
     setFailed(false);
     trackAskAiBuyCredits({ tool, from, signed_in: !signedOut });
-    void go().then((left) => {
-      if (left) return;
-      setLeaving(false);
-      setFailed(true);
+    void go().then((end) => {
+      setLeaving(end === 'left');
+      setFailed(end === 'failed');
     });
   }
   const signIn = (provider: AuthProvider): void =>

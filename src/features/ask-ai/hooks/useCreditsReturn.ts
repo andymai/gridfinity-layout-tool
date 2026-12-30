@@ -4,6 +4,7 @@ import { useTranslation } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
+import { canPay } from '../utils/effort';
 
 // Stripe tells the server of a payment before it sends the buyer back, but a late message can take longer.
 const LOOK_MS = 3000;
@@ -17,9 +18,20 @@ export function useCreditsReturn(showOffer: (deep: boolean) => void): void {
   useEffect(() => {
     if (back === null) return undefined;
     const done = (): void => useAskAiStore.setState({ creditsReturn: null });
+    const { pickEffort } = useAskAiPrefs.getState();
     if (back.from !== 'bought') {
-      if (back.from === 'signIn') latest.current.showOffer(back.deep);
+      if (back.from === 'signIn') {
+        // The account can have the credits already.
+        if (back.deep && canPay(useAskAiStore.getState().credits, 'deep')) pickEffort('deep');
+        latest.current.showOffer(back.deep);
+      }
       done();
+      return undefined;
+    }
+    if (back.deep) {
+      // One time and before the wait, so that a later choice or a new chat wins.
+      pickEffort('deep');
+      useAskAiStore.setState({ creditsReturn: { ...back, deep: false } });
       return undefined;
     }
     const say = (type: 'success' | 'info', message: string): void => {
@@ -31,7 +43,6 @@ export function useCreditsReturn(showOffer: (deep: boolean) => void): void {
     const look = (): void => {
       const left = useAskAiStore.getState().credits?.left ?? 0;
       if (left > back.had) {
-        if (back.deep) useAskAiPrefs.getState().pickEffort('deep');
         say('success', latest.current.t('askAi.credits.ready', { count: left }));
         done();
         return;

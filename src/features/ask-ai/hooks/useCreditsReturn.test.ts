@@ -52,6 +52,28 @@ describe('useCreditsReturn', () => {
     expect(useAskAiStore.getState().creditsReturn).toBeNull();
   });
 
+  it('picks Deep one time, so a later choice wins when late credits arrive', async () => {
+    const { unmount } = back({ from: 'bought', had: 0, deep: true }, 0);
+    expect(useAskAiPrefs.getState().effort).toMatchObject({ on: 'deep' });
+    useAskAiPrefs.getState().pickEffort('quick');
+    // The panel can close and open while the credits are on their way.
+    unmount();
+    renderHook(() => useCreditsReturn(showOffer));
+    useAskAiStore.setState({ credits: left(25) });
+    await wait(3000);
+    expect(toasts()).toEqual(['Your credits are ready. You have 25 credits.']);
+    expect(useAskAiPrefs.getState().effort).toMatchObject({ on: 'quick' });
+  });
+
+  it('picks Deep after the sign-in page when the account has the credits for it', () => {
+    back({ from: 'signIn', had: 0, deep: true }, 2);
+    expect(useAskAiPrefs.getState().effort).toMatchObject({ on: 'deep' });
+    useAskAiPrefs.setState({ effort: null });
+    back({ from: 'signIn', had: 0, deep: false }, 2);
+    back({ from: 'signIn', had: 0, deep: true }, 1);
+    expect(useAskAiPrefs.getState().effort).toBeNull();
+  });
+
   it('looks again until late credits are here, and one message takes the place of the other', async () => {
     back({ from: 'bought', had: 0, deep: false }, 0);
     expect(toasts()).toEqual(['Thanks! Your credits are on their way.']);
