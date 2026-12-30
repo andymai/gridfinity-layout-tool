@@ -782,7 +782,7 @@ describe('docs-ask streaming', () => {
       messages: options?.messages,
     });
     expect(createHash('sha256').update(request).digest('hex')).toBe(
-      '7b4397975d15d7d8a3ff7aaafb5e7e17550ee16fb1aea76795158f3a287359d8'
+      'cbbbb74486b20c7ce93c7032fe75d013355c61f962132ca60e5d73e11767c92e'
     );
   });
 

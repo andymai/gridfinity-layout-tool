@@ -62,8 +62,8 @@ interface UseLayoutExportReturn {
 // Nothing else in the app says that a ZIP is not complete, so this message stays.
 const LEFT_OUT_TOAST_KEY = 'layout-export-left-out';
 
-/** The manifest lists every one, so the message need not cover the screen. */
-const MAX_CRASHED_NAMES = 5;
+/** The files in the ZIP list every one, so the message need not cover the screen. */
+const MAX_NAMES = 5;
 
 /** Each name, with its size when another design of the layout has the same name. */
 function designNames(designs: readonly FailedDesign[], loaded: readonly LoadedDesign[]): string[] {
@@ -202,6 +202,12 @@ export function useLayoutExport(): UseLayoutExportReturn {
           addToast(t('layoutExport.nothingCrashed'), 'error');
           return 'failed';
         }
+        const shortList = (names: readonly string[]): string => {
+          const more = names.length - MAX_NAMES;
+          const shown = names.slice(0, MAX_NAMES);
+          if (more > 0) shown.push(t('layoutExport.moreDesigns', { count: more }));
+          return shown.join(', ');
+        };
         const leftOut: string[] = [];
         if (result.failedItems > 0) {
           leftOut.push(t('layoutExport.itemsFailed', { count: result.failedItems }));
@@ -214,17 +220,19 @@ export function useLayoutExport(): UseLayoutExportReturn {
         if (result.labelsFailed) leftOut.push(t('layoutExport.labelsFailed'));
         const binsLeftOut = result.crashedDesigns.length > 0;
         if (binsLeftOut) {
-          const names = designNames(result.crashedDesigns, loaded);
-          const more = names.length - MAX_CRASHED_NAMES;
-          const shown = names.slice(0, MAX_CRASHED_NAMES);
-          if (more > 0) shown.push(t('layoutExport.moreDesigns', { count: more }));
-          leftOut.push(t('layoutExport.binsCrashed', { names: shown.join(', ') }));
+          const names = shortList(designNames(result.crashedDesigns, loaded));
+          leftOut.push(t('layoutExport.binsCrashed', { names }));
+        }
+        const type = leftOut.length > 0 ? 'error' : 'info';
+        if (result.floorTextOmitted.length > 0) {
+          const names = shortList(result.floorTextOmitted);
+          leftOut.push(t('layoutExport.floorTextOmitted', { names }));
         }
         // One message: beside two that wait on the user, a second would push the first out.
         if (leftOut.length > 0) {
           addToast({
             message: leftOut.join(' '),
-            type: 'error',
+            type,
             duration: 0,
             key: LEFT_OUT_TOAST_KEY,
           });

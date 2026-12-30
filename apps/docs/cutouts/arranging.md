@@ -66,7 +66,7 @@ The Layout Tool sets the rows and columns that fit at that pitch. It adds copies
 
 ## Give each copy its own label
 
-In a set of drill bits, each bit has its own size. Give each copy its own label to match.
+In a set of drill bits, each bit has its own size. Give each copy its own label to match. For a boxed set, a [drill bit set](../recipes/wrench-set#a-battery-or-drill-bit-set) makes the holes and the labels for you.
 
 1. Select the repeat and open <Ui k="binDesigner.cutouts.section.label" />.
 2. Click <Ui k="binDesigner.cutouts.repeat.labels.enable" />.

@@ -139,20 +139,28 @@ For LEDs, resistors, beads, tape and pens in one drawer. The numbers come from [
 
 ## Batteries
 
-For AA, AAA, C and 9V batteries that stand upright, each in its own hole.
+For AAA, AA, C, D and 9V batteries that stand upright, each in its own hole.
 
-**Height**: 5u. One bin height holds AA, AAA, C and 9V batteries. A solid 5u bin has room for a pocket of 29.65 mm.
+**Height**: 5u. One bin height holds AAA, AA, C, D and 9V batteries. A solid 5u bin has room for a pocket of 29.65 mm.
 
 **Stacking lip**: off, because the batteries stand above the rim.
 
-**Footprint**: take it from the number of batteries, with one hole for each. Draw one hole, then repeat it in a grid. [Arrange cutouts](../cutouts/arranging#repeat-a-cutout) shows how.
+**Footprint**: take it from the number of batteries, with one hole for each. A battery set makes the holes, and the bin grows to hold them:
 
 1. In the <Ui k="binDesigner.group.interior" /> group, pick <Ui k="binDesigner.interior.solid.title" />, then click <Ui k="binDesigner.editCutouts" />.
-2. Draw a <Ui k="binDesigner.cutouts.addCircle" /> at the diameter of the battery: 14.5 mm for AA, 10.5 mm for AAA and 26.2 mm for C. A new circle starts with 0.4 mm of clearance, so the battery drops in.
+2. In the toolbar on the left of the board, click <Ui k="binDesigner.toolSets.addTitle" />, then click <Ui k="binDesigner.toolSets.family.roundCell" />.
+3. Type how many batteries of each size you have, and click <Ui k="binDesigner.toolSets.add" />.
+
+[A battery or drill bit set](../recipes/wrench-set#a-battery-or-drill-bit-set) explains the choices.
+
+To draw the holes yourself, for a 9V or for a layout of your own, draw one hole and repeat it in a grid. [Arrange cutouts](../cutouts/arranging#repeat-a-cutout) shows how.
+
+1. In the <Ui k="binDesigner.group.interior" /> group, pick <Ui k="binDesigner.interior.solid.title" />, then click <Ui k="binDesigner.editCutouts" />.
+2. Draw a <Ui k="binDesigner.cutouts.addCircle" /> at the diameter of the battery: 10.5 mm for AAA, 14.5 mm for AA, 26.2 mm for C and 34.2 mm for D. A new circle starts with 0.4 mm of clearance, so the battery drops in.
 3. For a 9V, measure the battery and draw a <Ui k="binDesigner.cutouts.addRectangle" />. A rectangle has no clearance setting, so add the room to the size that you type.
 4. In <Ui k="binDesigner.cutouts.section.repeat" />, click <Ui k="binDesigner.cutouts.repeat.create" />, pick <Ui k="binDesigner.cutouts.repeat.mode.grid" /> and set the pitch. Then type the columns and rows, or click <Ui k="binDesigner.cutouts.repeat.fillBin" />.
 
-**Lifting things out**: set <Ui k="binDesigner.cutouts.cutDepth" /> to about 25 mm. The hole then ends 10 mm above the bottom of the 35 mm bin, and an AA stands about 25 mm above the rim, so it is easy to grip. The top of an AA is about 60 mm above the bottom of the bin, so leave that much space under the drawer above. [Set the depth](../cutouts/basics#set-the-depth) explains each depth mode.
+**Lifting things out**: a battery set cuts holes 25 mm deep. For holes that you draw, set <Ui k="binDesigner.cutouts.cutDepth" /> to about 25 mm. The hole then ends 10 mm above the bottom of the 35 mm bin, and an AA stands about 25 mm above the rim, so it is easy to grip. The top of an AA is about 60 mm above the bottom of the bin, so leave that much space under the drawer above. [Set the depth](../cutouts/basics#set-the-depth) explains each depth mode.
 
 **Why**: each battery has its own place, and one height fits the common sizes.
 

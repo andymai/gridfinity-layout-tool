@@ -23,6 +23,7 @@ import { generateLabelPlates } from '../generators/labelPlateGenerator';
 import { ensureDesignFonts } from '../wasmInstantiator';
 import { planTypeStem } from '../generators/typeStemGuard';
 import { planLabelTextOverflow } from '../generators/labelTextFit';
+import { floorTextReport } from '../generators/floorTextReport';
 import type { BinParams } from '@/shared/types/bin';
 import { isAbortError } from '../generators/utils/abort';
 import { prepareMeshImprints } from '../generators/meshImprint';
@@ -188,13 +189,16 @@ function buildBinPreview(message: GenerateMessage): void {
           console.warn('[BinGen] Stack-plate generation failed; skipping baseplate:', e);
         }
       }
-      return withTypeStem(
-        withLabelTextOverflow(
-          wantPlates ? withLabelPlates(result, params, signal) : result,
+      return {
+        ...withTypeStem(
+          withLabelTextOverflow(
+            wantPlates ? withLabelPlates(result, params, signal) : result,
+            params
+          ),
           params
         ),
-        params
-      );
+        ...floorTextReport(params),
+      };
     },
     requestId,
     'BinGen',

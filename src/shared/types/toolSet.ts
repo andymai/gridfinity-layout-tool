@@ -1,8 +1,13 @@
-export type ToolFamilyId = 'combinationWrench' | 'hexKey';
+export type ToolFamilyId = 'combinationWrench' | 'hexKey' | 'roundCell' | 'drillBit';
 export type ToolUnits = 'metric' | 'sae';
 export type ToolSetStyle = 'flat';
 
-export const TOOL_FAMILY_IDS: readonly ToolFamilyId[] = ['combinationWrench', 'hexKey'];
+export const TOOL_FAMILY_IDS: readonly ToolFamilyId[] = [
+  'combinationWrench',
+  'hexKey',
+  'roundCell',
+  'drillBit',
+];
 export const TOOL_UNITS: readonly ToolUnits[] = ['metric', 'sae'];
 export const TOOL_SET_STYLES: readonly ToolSetStyle[] = ['flat'];
 
@@ -13,7 +18,7 @@ export const TOOL_SET_STYLES: readonly ToolSetStyle[] = ['flat'];
 export interface ToolSetSpec {
   readonly family: ToolFamilyId;
   readonly units: ToolUnits;
-  /** Size keys from the family's table, e.g. `13` or `1/2`. */
+  /** Size keys from the family's table, e.g. `13` or `1/2`. A cell size is there once for each cell. */
   readonly sizes: string[];
   readonly style: ToolSetStyle;
   readonly clearanceMm: number;
@@ -23,7 +28,7 @@ export interface ToolSetSpec {
 }
 
 export const TOOL_SET_LIMITS = {
-  maxSizes: 30,
+  maxSizes: 100,
   maxSizeKeyLength: 12,
   clearanceMm: { min: 0, max: 2 },
   labelSizeMm: { min: 0, max: 12 },
@@ -33,9 +38,10 @@ export const TOOL_SET_LIMITS = {
 
 /**
  * Which part of its set a generated cutout is: `pocket:<size>`, `label:<size>`
- * or `channel`. A rebuild replaces only cutouts with a part, so a shape the
- * user dragged into the set survives it, and reuses each part's id, so
- * per-cutout state keyed by id (variant overrides, the selection) carries over.
+ * or `channel`. The short last row of a size of cells is `pocket:<size>+`. A
+ * rebuild replaces only cutouts with a part, so a shape the user dragged into
+ * the set survives it, and reuses each part's id, so per-cutout state keyed by
+ * id (variant overrides, the selection) carries over.
  */
 export type ToolSetPart = `pocket:${string}` | `label:${string}` | 'channel';
 

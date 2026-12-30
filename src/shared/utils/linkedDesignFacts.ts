@@ -40,6 +40,10 @@ export function registerLinkedSlantResolver(resolver: LinkedSlantResolver | null
   linkedSlantResolver = resolver;
 }
 
+export function hasLinkedDesignFacts(): boolean {
+  return linkedSlantResolver !== null;
+}
+
 /** A design's facts from the registry, or undefined where the registry does not know it. */
 export function linkedDesignFacts(designId: DesignId): LinkedSlantFacts | undefined {
   return linkedSlantResolver?.(designId);

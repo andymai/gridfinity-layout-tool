@@ -52,6 +52,24 @@ describe('buildPrintList', () => {
     expect(text).toContain('3x  each piece in bins/Big x3/ (4 pieces)');
   });
 
+  it('says at its line that a bin prints without its floor text', () => {
+    const bins = [
+      entry({ path: 'bins/Box (Nuts).stl', quantity: 2, floorTextOmitted: true }),
+      entry({ path: 'bins/Box (M3).stl' }),
+    ];
+    const list = (projectFileName: string | null): string[] =>
+      buildPrintList({
+        layoutName: 'Desk',
+        bins,
+        labelSheetPaths: [],
+        baseplateParts: null,
+        projectFileName,
+      }).split('\n');
+    expect(list(null)).toContain('  2x  bins/Box (Nuts).stl (no room for the floor text)');
+    expect(list(null)).toContain('  1x  bins/Box (M3).stl');
+    expect(list('desk.3mf')).toContain('  2x  Box (Nuts) (no room for the floor text)');
+  });
+
   it('prints label sheets and baseplate pieces once each', () => {
     const text = buildPrintList({
       layoutName: 'Desk',

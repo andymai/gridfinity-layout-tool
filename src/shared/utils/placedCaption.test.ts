@@ -1,13 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import type { BinParams, CompartmentConfig, LabelTabConfig } from '@/shared/types/bin';
+import type {
+  BinParams,
+  CompartmentConfig,
+  LabelTabConfig,
+  SurfaceTextConfig,
+} from '@/shared/types/bin';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import {
   blankCaptionSlot,
   engravedCaptions,
   placementCaption,
-  takesPlacedTabCaption,
+  takesPlacedLabel,
   withPlacedCaption,
-  withPlacedTabCaption,
+  withPlacedLabel,
 } from './placedCaption';
 
 function design(
@@ -96,22 +101,79 @@ describe('withPlacedCaption', () => {
   });
 });
 
-describe('withPlacedTabCaption', () => {
+describe('withPlacedLabel on a tab', () => {
   it('captions the tab of a text-mode design', () => {
-    expect(withPlacedTabCaption(design(), 'Screws').compartments.compartmentTexts).toEqual([
-      'Screws',
-    ]);
+    expect(withPlacedLabel(design(), 'Screws').compartments.compartmentTexts).toEqual(['Screws']);
   });
 
   it('leaves a socket design alone, whose caption prints on the plate', () => {
     const params = design({}, SOCKET);
-    expect(withPlacedTabCaption(params, 'Screws')).toBe(params);
+    expect(withPlacedLabel(params, 'Screws')).toBe(params);
   });
 
-  it('is announced by takesPlacedTabCaption before any label is known', () => {
-    expect(takesPlacedTabCaption(design())).toBe(true);
-    expect(takesPlacedTabCaption(design({ compartmentTexts: ['NUTS'] }))).toBe(false);
-    expect(takesPlacedTabCaption(design({}, SOCKET))).toBe(false);
+  it('is announced by takesPlacedLabel before any label is known', () => {
+    expect(takesPlacedLabel(design())).toBe(true);
+    expect(takesPlacedLabel(design({ compartmentTexts: ['NUTS'] }))).toBe(false);
+    expect(takesPlacedLabel(design({}, SOCKET))).toBe(false);
+  });
+});
+
+describe('withPlacedLabel on the floor', () => {
+  const floor = (surfaceText: SurfaceTextConfig, extra: Partial<BinParams> = {}): BinParams => ({
+    ...DEFAULT_BIN_PARAMS,
+    surfaceText,
+    ...extra,
+  });
+
+  it('prints the label of the bin in place of the own floor text', () => {
+    const params = floor({ floorText: 'Screws', floorTextFromBin: true, floorTextRotation: 90 });
+    expect(withPlacedLabel(params, '  M3 ').surfaceText).toEqual({
+      floorText: 'M3',
+      floorTextFromBin: true,
+      floorTextRotation: 90,
+    });
+    expect(params.surfaceText?.floorText).toBe('Screws');
+  });
+
+  it('prints it where the design has no floor text of its own', () => {
+    expect(withPlacedLabel(floor({ floorTextFromBin: true }), 'M3').surfaceText?.floorText).toBe(
+      'M3'
+    );
+  });
+
+  it('keeps the own floor text for a bin with no label', () => {
+    const params = floor({ floorText: 'Screws', floorTextFromBin: true });
+    expect(withPlacedLabel(params, '  ')).toBe(params);
+  });
+
+  it('is the same build when the label says what the design says', () => {
+    const params = floor({ floorText: 'M3', floorTextFromBin: true });
+    expect(withPlacedLabel(params, 'M3')).toBe(params);
+  });
+
+  it('leaves a design alone that does not ask for it', () => {
+    const params = floor({ floorText: 'Screws' });
+    expect(withPlacedLabel(params, 'M3')).toBe(params);
+    expect(takesPlacedLabel(params)).toBe(false);
+  });
+
+  it('leaves a bin alone that has no floor for text', () => {
+    const params = floor({ floorTextFromBin: true }, { style: 'slotted' });
+    expect(withPlacedLabel(params, 'M3')).toBe(params);
+    expect(takesPlacedLabel(params)).toBe(false);
+  });
+
+  it('fills a blank tab and the floor from one label', () => {
+    const params = design({}, {}, { surfaceText: { floorTextFromBin: true } });
+    const placed = withPlacedLabel(params, 'M3');
+    expect(placed.compartments.compartmentTexts).toEqual(['M3']);
+    expect(placed.surfaceText?.floorText).toBe('M3');
+  });
+
+  it('follows on a socket design, whose floor is part of the bin', () => {
+    const params = design({}, SOCKET, { surfaceText: { floorTextFromBin: true } });
+    expect(takesPlacedLabel(params)).toBe(true);
+    expect(withPlacedLabel(params, 'M3').surfaceText?.floorText).toBe('M3');
   });
 });
 

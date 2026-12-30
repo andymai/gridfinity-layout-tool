@@ -1276,12 +1276,22 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                 "maxItems": 5,
                 "type": "array",
               },
+              "nearestStep": {
+                "maximum": 100000,
+                "minimum": 0,
+                "type": "number",
+              },
               "severity": {
                 "enum": [
                   "problem",
                   "warning",
                 ],
                 "type": "string",
+              },
+              "value": {
+                "maximum": 100000,
+                "minimum": 0,
+                "type": "number",
               },
             },
             "required": [
@@ -1394,6 +1404,33 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
             "width",
             "depth",
           ],
+          "type": "object",
+        },
+        "paddingMm": {
+          "additionalProperties": false,
+          "description": "The padding of the plate past the grid, in mm on each side. A side left out has none.",
+          "properties": {
+            "back": {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number",
+            },
+            "front": {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number",
+            },
+            "left": {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number",
+            },
+            "right": {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number",
+            },
+          },
           "type": "object",
         },
       },
@@ -2461,6 +2498,11 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                 "maxItems": 5,
                 "type": "array",
               },
+              "nearestStep": {
+                "maximum": 100000,
+                "minimum": 0,
+                "type": "number",
+              },
               "severity": {
                 "enum": [
                   "problem",
@@ -2471,6 +2513,11 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
               "text": {
                 "description": "The finding in a sentence.",
                 "type": "string",
+              },
+              "value": {
+                "maximum": 100000,
+                "minimum": 0,
+                "type": "number",
               },
             },
             "required": [
@@ -3431,6 +3478,11 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                               "maxItems": 5,
                               "type": "array",
                             },
+                            "nearestStep": {
+                              "maximum": 100000,
+                              "minimum": 0,
+                              "type": "number",
+                            },
                             "severity": {
                               "enum": [
                                 "problem",
@@ -3441,6 +3493,11 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                             "text": {
                               "description": "The finding in a sentence.",
                               "type": "string",
+                            },
+                            "value": {
+                              "maximum": 100000,
+                              "minimum": 0,
+                              "type": "number",
                             },
                           },
                           "required": [

@@ -59,6 +59,8 @@ export interface MeshData {
   readonly labelTextOverflow?: LabelTextOverflow[];
   /** Set when the design renders any caption. */
   readonly typeStem?: TypeStem;
+  /** Set when the floor has no room for the floor text, so the bin is built without it. */
+  readonly floorTextOmitted?: true;
 }
 
 /**

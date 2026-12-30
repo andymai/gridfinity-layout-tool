@@ -1,4 +1,5 @@
 import { DEFAULT_BASEPLATE_PARAMS, migrateBaseplateParams } from '@/core/baseplateDefaults';
+import { mm } from '@/core/types';
 import type { Layout } from '@/core/types';
 import { buildFullParams } from './utils/buildFullParams';
 import { layoutGenerationInput } from './utils/layoutGenerationInput';
@@ -16,10 +17,22 @@ export { lowProfileConnectorsFit } from './utils/lowProfileFit';
 export function splitDefaultBaseplate(
   grid: { readonly width: number; readonly depth: number },
   bedMm: { readonly width: number; readonly depth: number },
-  gridUnitMm = 42
+  gridUnitMm = 42,
+  paddingMm: {
+    readonly left?: number;
+    readonly right?: number;
+    readonly front?: number;
+    readonly back?: number;
+  } = {}
 ): BaseplateTiling {
   const full = buildFullParams(
-    DEFAULT_BASEPLATE_PARAMS,
+    {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      paddingLeft: mm(paddingMm.left ?? 0),
+      paddingRight: mm(paddingMm.right ?? 0),
+      paddingFront: mm(paddingMm.front ?? 0),
+      paddingBack: mm(paddingMm.back ?? 0),
+    },
     grid.width,
     grid.depth,
     gridUnitMm,
