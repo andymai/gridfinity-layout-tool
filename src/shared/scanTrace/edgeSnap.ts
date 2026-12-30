@@ -89,17 +89,25 @@ function median(values: number[]): number {
   return sorted[sorted.length >> 1];
 }
 
-/**
- * `ring` moved onto the tool's edge in `image`, as points about a pixel
- * apart. A point with no clear edge within reach stays where it was, so a
- * tool the colour of its surface keeps the outline its mask gave it.
- */
-export function snapToEdges(
+/** Where the tool's edge lies beside a ring, point by point. */
+export interface EdgeSteps {
+  /** The ring as points about a pixel apart. */
+  readonly traced: readonly Point[];
+  /** The same points averaged along the ring: the places the edge was looked for from. */
+  readonly points: readonly Point[];
+  /** From the tool to the surface, one for each point. */
+  readonly normals: readonly Point[];
+  /** How far along its normal each point's edge is, in pixels. NaN: no clear edge in reach. */
+  readonly offsets: Float64Array;
+}
+
+/** The edge of the tool beside each point of `ring`. Null: the ring is too small to look from. */
+export function findEdgeSteps(
   image: ImageDataLike,
   ring: readonly Point[],
   options: EdgeSnapOptions = {}
-): Point[] {
-  if (ring.length < 3) return ring.slice();
+): EdgeSteps | null {
+  if (ring.length < 3) return null;
   const reach = options.reach ?? DEFAULT_REACH;
   const traced = resample(ring, SPACING);
   const n = traced.length;
@@ -134,7 +142,7 @@ export function snapToEdges(
   const y1 = Math.min(image.height - 1, Math.ceil(Math.max(...ys)) + margin);
   const width = x1 - x0 + 1;
   const height = y1 - y0 + 1;
-  if (width < 2 || height < 2) return traced;
+  if (width < 2 || height < 2) return null;
   const crop = new Uint8ClampedArray(width * height * 4);
   for (let y = 0; y < height; y++) {
     const from = ((y + y0) * image.width + x0) * 4;
@@ -297,6 +305,24 @@ export function snapToEdges(
     const near = around(agreed, i, 2);
     return near.length >= 3 ? median(near) : Number.NaN;
   });
+  return { traced, points, normals, offsets: settled };
+}
+
+/**
+ * `ring` moved onto the tool's edge in `image`, as points about a pixel
+ * apart. A point with no clear edge within reach stays where it was, so a
+ * tool the colour of its surface keeps the outline its mask gave it.
+ */
+export function snapToEdges(
+  image: ImageDataLike,
+  ring: readonly Point[],
+  options: EdgeSnapOptions = {}
+): Point[] {
+  if (ring.length < 3) return ring.slice();
+  const steps = findEdgeSteps(image, ring, options);
+  if (steps === null) return resample(ring, SPACING);
+  const { traced, points, normals, offsets: settled } = steps;
+  const n = points.length;
   const moved = (share: number): Point[] =>
     points.map((p, i) => {
       const [before, here, after] = [settled[(i - 1 + n) % n], settled[i], settled[(i + 1) % n]];
@@ -315,5 +341,5 @@ export function snapToEdges(
     const snapped = moved(share);
     if (!polylineCrosses(snapped)) return snapped;
   }
-  return traced;
+  return traced.slice();
 }

@@ -1,0 +1,200 @@
+import { TRACE_GRID } from '@/shared/photo/modelTrace';
+import type { ModelTrace, TracePoint } from '@/shared/photo/modelTrace';
+import { polylineCrosses } from '@/shared/utils/outlineSegments';
+import { signedArea } from '@/shared/utils/polygon';
+import { fitSmoothPolygon } from './curveFit';
+import { findEdgeSteps } from './edgeSnap';
+import type { FinishedOutline } from './traceOutlines';
+import type { ImageDataLike, Point } from './types';
+
+/** The long edge of the photo that a model outlines, where its hand is a few pixels off. */
+const SKETCH_EDGE_PX = 1568;
+/** In pixels of that photo. The snap looks this far either side of the sketch. */
+const REACH = 8;
+/** In pixels of that photo. Movement counts when the outline this far either way agrees with it. */
+const AGREE_SPAN = 30;
+/** In pixels of that photo. The sketch is averaged this far either way. */
+const SOFTEN = 4;
+const FINAL_FIT = 2;
+/** A finished outline whose area left this band lost the tool, so the sketch stands. */
+const AREA_BAND = [0.8, 1.25] as const;
+
+export interface ModelOutlineOptions {
+  /** The ring is a hole: the tool is outside it and the surface inside. */
+  readonly hole?: boolean;
+}
+
+/**
+ * Each value as the median of the values found near it, `half` either way
+ * around the ring. Where less than a third of them found an edge, zero.
+ */
+function agreedMedian(values: Float64Array, half: number): number[] {
+  const n = values.length;
+  const span = Math.min(half, (n - 1) >> 1);
+  const near: number[] = [];
+  return Array.from(values, (_, i) => {
+    near.length = 0;
+    for (let k = -span; k <= span; k++) {
+      const value = values[(i + k + n) % n];
+      if (!Number.isNaN(value)) near.push(value);
+    }
+    if (near.length * 3 < 2 * span + 1) return 0;
+    near.sort((p, q) => p - q);
+    return near[near.length >> 1];
+  });
+}
+
+function ringMean(values: readonly number[], half: number): number[] {
+  const n = values.length;
+  const span = Math.min(half, (n - 1) >> 1);
+  let sum = 0;
+  for (let k = -span; k <= span; k++) sum += values[(k + n) % n];
+  return values.map((_, i) => {
+    const mean = sum / (2 * span + 1);
+    sum += values[(i + span + 1) % n] - values[(i - span + n) % n];
+    return mean;
+  });
+}
+
+function resample(ring: readonly Point[], spacing: number): Point[] {
+  const out: Point[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const count = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / spacing));
+    for (let k = 0; k < count; k++) {
+      out.push({ x: a.x + ((b.x - a.x) * k) / count, y: a.y + ((b.y - a.y) * k) / count });
+    }
+  }
+  return out;
+}
+
+/**
+ * The sketch as points a pixel apart, each the average of the stretch around
+ * it: half the way to the next point of the sketch, either side. A curve
+ * fitted to the sketch itself can overshoot into a fold where the hand
+ * wavered, and an average cannot.
+ */
+function softened(sketch: readonly Point[], scale: number): Point[] {
+  const dense = resample(sketch, 1);
+  const n = dense.length;
+  const span = Math.min(Math.max(2, Math.round(SOFTEN * scale)), (n - 1) >> 1);
+  const xs = ringMean(
+    dense.map((p) => p.x),
+    span
+  );
+  const ys = ringMean(
+    dense.map((p) => p.y),
+    span
+  );
+  return dense.map((_, i) => ({ x: xs[i], y: ys[i] }));
+}
+
+const thinned = (ring: readonly Point[], stride: number): Point[] =>
+  ring.filter((_, i) => i % stride === 0);
+
+/**
+ * A model's by-eye outline as a smooth ring, for a caller with no photo to
+ * check it against. `scale` is the photo's long edge over SKETCH_EDGE_PX.
+ */
+export function smoothModelOutline(sketch: readonly Point[], scale = 1): Point[] {
+  if (sketch.length < 3) return sketch.slice();
+  const stride = Math.max(2, Math.round(4 * scale));
+  return fitSmoothPolygon(thinned(softened(sketch, scale), stride), FINAL_FIT * scale * scale);
+}
+
+/**
+ * `ring` with each stretch moved onto the tool's edge as far as the outline
+ * `span` either way agrees, as one point every few pixels. Null: the move
+ * folds the ring, also at half its length.
+ */
+function movedToEdge(
+  image: ImageDataLike,
+  ring: readonly Point[],
+  scale: number,
+  span: number,
+  hole: boolean | undefined
+): Point[] | null {
+  const steps = findEdgeSteps(image, ring, { reach: REACH * scale, hole });
+  if (steps === null) return null;
+  const { points, normals } = steps;
+  // The median drops a spur onto glare, and the mean takes the steps out of what it leaves.
+  const agreed = ringMean(agreedMedian(steps.offsets, span), Math.round(span / 3));
+  const stride = Math.max(2, Math.round(4 * scale));
+  for (const share of [1, 0.5]) {
+    const moved: Point[] = [];
+    let kept = -1;
+    for (let i = 0; i < points.length; i += stride) {
+      const next = {
+        x: points[i].x + normals[i].x * agreed[i] * share,
+        y: points[i].y + normals[i].y * agreed[i] * share,
+      };
+      const last = moved.at(-1);
+      // A point that moved into a corner can land behind the one before it. It is left out.
+      const forward =
+        last === undefined ||
+        (next.x - last.x) * (points[i].x - points[kept].x) +
+          (next.y - last.y) * (points[i].y - points[kept].y) >
+          0;
+      if (!forward) continue;
+      moved.push(next);
+      kept = i;
+    }
+    if (moved.length >= 3 && !polylineCrosses(moved)) return moved;
+  }
+  return null;
+}
+
+/**
+ * A model's by-eye outline of a tool, moved onto the tool's edge in the photo
+ * and smoothed. The model finds the tool and its shape, but its hand is a few
+ * pixels off. The edge snap alone would also move points onto glare and
+ * reflections, so a point moves only as far as the stretch of outline around
+ * it agrees. Where the photo shows no clear edge, the smooth sketch stands.
+ */
+export function finishModelOutline(
+  image: ImageDataLike,
+  sketch: readonly Point[],
+  options: ModelOutlineOptions = {}
+): Point[] {
+  if (sketch.length < 3) return sketch.slice();
+  const scale = Math.max(image.width, image.height) / SKETCH_EDGE_PX;
+  const smooth = smoothModelOutline(sketch, scale);
+  const span = Math.round(AGREE_SPAN * scale);
+  const moved = movedToEdge(image, softened(sketch, scale), scale, span, options.hole);
+  if (moved === null) return smooth;
+  const finished = fitSmoothPolygon(moved, FINAL_FIT * scale * scale);
+  const ratio = Math.abs(signedArea(finished)) / (Math.abs(signedArea(smooth)) || 1);
+  const sound =
+    finished.length >= 3 &&
+    ratio >= AREA_BAND[0] &&
+    ratio <= AREA_BAND[1] &&
+    !polylineCrosses(finished);
+  return sound ? finished : smooth;
+}
+
+/** A tool of a model's trace, finished, in the pixels of the photo. */
+export interface ModelOutline extends FinishedOutline {
+  /** The model's name for the tool, or empty. */
+  readonly name: string;
+}
+
+/** Without `image`, as for a caller that never saw the photo, the outlines are only smoothed. */
+export function outlinesOfModelTrace(
+  trace: Pick<ModelTrace, 'tools'>,
+  size: { readonly width: number; readonly height: number },
+  image?: ImageDataLike
+): ModelOutline[] {
+  const scale = Math.max(size.width, size.height) / SKETCH_EDGE_PX;
+  const inPixels = (ring: readonly TracePoint[]): Point[] =>
+    ring.map(([x, y]) => ({ x: (x / TRACE_GRID) * size.width, y: (y / TRACE_GRID) * size.height }));
+  const finished = (ring: readonly TracePoint[], hole: boolean): Point[] =>
+    image
+      ? finishModelOutline(image, inPixels(ring), { hole })
+      : smoothModelOutline(inPixels(ring), scale);
+  return trace.tools.map((tool) => ({
+    name: tool.name,
+    contour: finished(tool.outline, false),
+    holes: tool.holes.map((hole) => finished(hole, true)),
+  }));
+}

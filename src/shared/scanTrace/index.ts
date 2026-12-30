@@ -73,3 +73,4 @@ export { decodeImageToCanvas, decodedPhoto, imageDataFromCanvas } from './decode
 export { hasHeicName } from './heic';
 export { segmentAt, preloadSegmenter } from './interactiveSegment';
 export type { ImageDataLike, Mask, Point, TraceOptions, TraceError, TraceResult } from './types';
+export { finishModelOutline, outlinesOfModelTrace, type ModelOutline } from './modelOutline';
