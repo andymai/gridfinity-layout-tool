@@ -46,6 +46,9 @@ let answeredLink: LinkInURL | null = null;
 const cameFromAnotherPage = ({ oldURL }: HashChangeEvent): boolean =>
   /^\w+:\/\/[^/]+\/(?!l\/|[?#]|$)/.test(oldURL);
 
+const hasNewerLinkInURL = ({ hash }: LinkInURL): boolean =>
+  window.location.hash !== (hash ?? '') && readLink().hash !== null;
+
 function leaveLink(): void {
   latestLink = null;
   const { leaveQuestion } = useSharedPreviewStore.getState();
@@ -210,7 +213,7 @@ export function SharedLayoutImporter() {
       const { shareResult, planLink, layoutLink } = link;
       if (!shareResult && planLink === null && layoutLink === null) return;
       latestLink = link;
-      const isLatest = (): boolean => latestLink === link;
+      const isLatest = (): boolean => latestLink === link && !hasNewerLinkInURL(link);
       useSharedPreviewStore.getState().leaveQuestion?.(false);
 
       const fail = (problem: LinkProblem, detail?: string): void => {
