@@ -16,6 +16,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   res.setHeader('Cache-Control', 'private, no-store');
   const session = await requireSession(req, res);
   if (!session) return;
+  const rate = await checkRateLimit(session.userId, 'credits.checkout');
+  if (!rate.allowed) {
+    rateLimited(res, rate.retryAfterSeconds);
+    return;
+  }
   if (!onSale(session.userId)) {
     serviceUnavailable(res, 'Credits are not on sale.');
     return;
@@ -23,11 +28,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const from = buyerPlace.safeParse(req.body);
   if (!from.success) {
     sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Unknown tool.');
-    return;
-  }
-  const rate = await checkRateLimit(session.userId, 'credits.checkout');
-  if (!rate.allowed) {
-    rateLimited(res, rate.retryAfterSeconds);
     return;
   }
   try {
