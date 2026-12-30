@@ -18,7 +18,7 @@ describe('useRest', () => {
 
   it('says nothing while Ask AI takes questions', () => {
     const { result } = renderHook(() => useRest(false, null));
-    expect(result.current).toMatchObject({ resting: false, rest: null });
+    expect(result.current).toEqual({ resting: false, rest: null, standardUsedUp: false });
   });
 
   it('takes the rest from the status of the page load, and a newer one from the chat', () => {
@@ -28,9 +28,9 @@ describe('useRest', () => {
       ({ resting, rest }: { resting: boolean; rest: Rest | null }) => useRest(resting, rest),
       { initialProps: { resting: false, rest: null as Rest | null } }
     );
-    expect(result.current).toMatchObject({ resting: true, rest: all(BACK) });
+    expect(result.current).toEqual({ resting: true, rest: all(BACK), standardUsedUp: false });
     rerender({ resting: true, rest: own });
-    expect(result.current).toMatchObject({ resting: true, rest: own });
+    expect(result.current).toEqual({ resting: true, rest: own, standardUsedUp: false });
   });
 
   it('ends at the time that the server gave, with no reload', () => {
@@ -43,7 +43,7 @@ describe('useRest', () => {
     act(() => {
       vi.advanceTimersByTime(3000);
     });
-    expect(result.current).toMatchObject({ resting: false, rest: null });
+    expect(result.current).toEqual({ resting: false, rest: null, standardUsedUp: false });
     // The rest is over, so nothing waits for it: a timer here would fire and render in a loop.
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -60,7 +60,7 @@ describe('useRest', () => {
     expect(result.current).toEqual({ resting: true, rest: all(BACK), standardUsedUp: false });
     rerender({ chat: false });
     act(() => useAskAiStore.setState({ quick: { ...quick, open: false } }));
-    expect(result.current).toMatchObject({ resting: true, standardUsedUp: false });
+    expect(result.current).toEqual({ resting: true, rest: all(BACK), standardUsedUp: false });
     act(() => {
       useAskAiStore.setState({ quick });
       vi.advanceTimersByTime(BACK - NOW + 2000);
@@ -75,9 +75,10 @@ describe('useRest', () => {
     });
     expect(result.current.resting).toBe(true);
     // An old chat can hold a flag with no detail.
-    expect(renderHook(() => useRest(true, null)).result.current).toMatchObject({
+    expect(renderHook(() => useRest(true, null)).result.current).toEqual({
       resting: true,
       rest: null,
+      standardUsedUp: false,
     });
   });
 });
