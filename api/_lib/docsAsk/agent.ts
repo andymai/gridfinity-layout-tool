@@ -5,7 +5,7 @@ import type { AskCorpus } from './corpus.js';
 import { levelRound } from './levels.js';
 import type { TakeStepUp, TurnLevel } from './levels.js';
 import { LAST_ROUND_NOTE, MAX_ROUNDS, feedsLastRound, stablePrompt } from './prompt.js';
-import { estimateTokens, requestTokens } from './size.js';
+import { LAST_ROUND_EXTRA_TOKENS, estimateTokens, requestTokens } from './size.js';
 import { backAt, costUsd, refusedBeforeStart, stoppedCostUsd, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
@@ -110,10 +110,6 @@ export interface AgentOptions {
   readonly firstRound?: number;
   /** Browser results that the turn already holds, for its read limit. */
   readonly clientResults?: number;
-  /**
-   * The input tokens that one round may send. One turn can add many reads
-   * after the check before its first round, so each round checks again.
-   */
   readonly sizeBudget?: number;
   /** The size that the handler counted for the request, which the first round cannot be under. */
   readonly sizeFloor?: number;
@@ -140,6 +136,7 @@ export interface AgentProgress {
   level?: TurnLevel;
   /** What the budget took for calls that ended early. An estimate, so no generation holds it. */
   unfinishedUsd?: number;
+  sizeLimit?: true;
 }
 
 export interface BrowserCall {
@@ -504,15 +501,24 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   // the estimate alone can count a chat lower than the API does.
   let floor = options.sizeFloor ?? 0;
   for (let round = options.firstRound ?? 0; round < MAX_ROUNDS; round++) {
-    const size = Math.max(
-      floor,
-      requestTokens(options.corpus, options.door, options.tools, messages)
-    );
-    if (options.sizeBudget !== undefined && size > options.sizeBudget) {
-      options.send({ type: 'notice', code: 'tooLong' });
-      break;
+    const measured = (): number =>
+      Math.max(floor, requestTokens(options.corpus, options.door, options.tools, messages));
+    let size = measured();
+    const overBudget = options.sizeBudget !== undefined && size > options.sizeBudget;
+    if (overBudget) {
+      options.progress.sizeLimit = true;
+      if (round > 0 && !feedsLastRound(round - 1)) {
+        const note: MessageParam = { role: 'system', content: LAST_ROUND_NOTE };
+        messages.push(note);
+        floor += estimateTokens(note);
+        size = measured();
+      }
+      if (round === 0 || size > options.sizeBudget + LAST_ROUND_EXTRA_TOKENS) {
+        options.send({ type: 'notice', code: 'tooLong' });
+        break;
+      }
     }
-    const lastRound = round === MAX_ROUNDS - 1;
+    const lastRound = overBudget || round === MAX_ROUNDS - 1;
     const ran = await leveledRound(options, level, messages, lastRound, size);
     const { result } = ran;
     level = ran.level;
@@ -547,6 +553,10 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
     // A tool input cut off at max_tokens can still parse; never run it.
     if (message.stop_reason === 'max_tokens') {
       options.send({ type: 'notice', code: 'truncated' });
+      break;
+    }
+    if (overBudget) {
+      if (answer.trim() === '') options.send({ type: 'notice', code: 'tooLong' });
       break;
     }
     if (message.stop_reason !== 'tool_use' || calls.length === 0) break;
@@ -628,7 +638,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       estimateTokens(answered);
   }
   // A round that ends on thinking alone writes no answer, and no other notice explains it.
-  if (stopReason === 'end_turn' && answer.trim() === '') {
+  if (stopReason === 'end_turn' && answer.trim() === '' && !options.progress.sizeLimit) {
     options.send({ type: 'notice', code: 'unfinished' });
   }
   return { answer, steps, links, generations, stopReason, pending: null, ...leveled() };

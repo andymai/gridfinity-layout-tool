@@ -233,7 +233,7 @@ You can also take a scan to Ask AI. In <Ui k="binDesigner.cutouts.scanImport.tit
 
 ## Long chats
 
-Ask AI reads the whole chat again with each question, so a chat has a size limit. From half of the limit, a meter below the question field shows how full the chat is.
+Ask AI reads the whole chat again with each question, so a chat has a size limit. From half of the limit, a meter below the question field shows how full the chat is. When the chat reaches the limit while Ask AI works on a question, Ask AI stops its steps and answers from what it has.
 
 Past 90%, Ask AI condenses the earlier messages into a summary. It keeps your last four questions and their answers word for word. To condense sooner, click <Ui k="askAi.meter.compact" /> or type `/compact`. Text after the command tells the summary what to keep, such as `/compact the sizes of my tools`. To see the earlier messages again, click <Ui k="askAi.earlier.show" /> on the <Ui k="askAi.earlier.label" /> line.
 

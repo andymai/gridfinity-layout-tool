@@ -17,6 +17,8 @@ type ToolUnion = Anthropic.Beta.BetaToolUnion;
  */
 export const SIZE_BUDGET_TOKENS = 150_000;
 
+export const LAST_ROUND_EXTRA_TOKENS = 50_000;
+
 /** The second limit: the request body, which holds every signed turn. */
 export const MAX_BODY_BYTES = 512 * 1024;
 

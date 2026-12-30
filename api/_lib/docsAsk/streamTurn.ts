@@ -282,6 +282,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     notice,
     generations: progress.generations,
     unfinishedUsd: progress.unfinishedUsd,
+    sizeLimit: progress.sizeLimit,
     chat: { ...turn.panel, dropped },
     photo: turn.photo !== undefined,
     photoScale: photoScaleOf(sent, turn.earlier.results),
