@@ -142,6 +142,9 @@ export const cutoutItemAdapter: CutoutItemAdapter = {
     });
     if (put === 'kept-local') {
       onKeptLocal?.();
+      void getItem(remote.id)
+        .then((stored) => stored && fetchMeshFiles(holderMeshHashes(stored.content), session))
+        .catch(() => undefined);
       return;
     }
     void fetchMeshFiles(holderMeshHashes(content), session);
