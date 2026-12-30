@@ -32,18 +32,20 @@ export function DownloadButton({
   return (
     <>
       <DownloadStatus waiting={waiting} ready={canExport ? label : ''} />
-      {/* Stays at the lower edge while the choices above it scroll. The fade says that there is more. */}
-      <div className="sticky bottom-0 z-[1] -mx-1 -mb-3 bg-surface-secondary px-1 pb-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gradient-to-t before:from-surface-secondary before:to-transparent">
-        <Button
-          ref={ref}
-          variant="primary"
-          fullWidth
-          onClick={onDownload}
-          disabled={!canExport}
-          loading={isExporting || waiting}
-        >
-          {waiting ? t('export.preparing') : label}
-        </Button>
+      <div className="pointer-events-none sticky bottom-0 z-[1] -mx-1 -mb-3">
+        <div className="h-3 bg-gradient-to-t from-surface-secondary to-transparent" />
+        <div className="pointer-events-auto bg-surface-secondary px-1 pb-3">
+          <Button
+            ref={ref}
+            variant="primary"
+            fullWidth
+            onClick={onDownload}
+            disabled={!canExport}
+            loading={isExporting || waiting}
+          >
+            {waiting ? t('export.preparing') : label}
+          </Button>
+        </div>
       </div>
     </>
   );

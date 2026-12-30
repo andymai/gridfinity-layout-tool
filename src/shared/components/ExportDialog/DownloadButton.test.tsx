@@ -16,7 +16,8 @@ describe('DownloadButton', () => {
     const button = screen.getByRole('button', { name: 'Download STL' });
     fireEvent.click(button);
     expect(props.onDownload).toHaveBeenCalledOnce();
-    expect(button.parentElement).toHaveClass('sticky', 'bottom-0', 'bg-surface-secondary');
+    expect(button.parentElement).toHaveClass('bg-surface-secondary');
+    expect(button.closest('.sticky')).toHaveClass('bottom-0');
   });
 
   it('waits for the model, then says that the download is there', () => {

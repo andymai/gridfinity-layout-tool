@@ -408,7 +408,7 @@ export function ExportDialog({
 
             {/* Print Estimates */}
             {estimates && estimates.length > 0 && (
-              <div className="mb-5 rounded-lg border border-stroke-subtle bg-surface p-3">
+              <div className="mb-2 rounded-lg border border-stroke-subtle bg-surface p-3">
                 {estimatesTitle && (
                   <SubHeader as="h3" className="mb-2">
                     {estimatesTitle}
@@ -438,7 +438,7 @@ export function ExportDialog({
               <Button
                 variant="secondary"
                 fullWidth
-                className="mt-2"
+                className="mt-4"
                 onClick={secondaryDownload.onClick}
                 disabled={isExporting}
                 loading={secondaryDownload.isExporting}
