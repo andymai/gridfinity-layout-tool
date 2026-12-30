@@ -49,20 +49,29 @@ export function runSplitPlan(input: SplitPlanInput): ToolOutput<SplitPlanData> {
       content: `A print bed must be at least ${BED_MIN_MM} mm on each side.`,
     };
   }
-  const tiling = splitDefaultBaseplate(input.grid, bed, GRID_UNIT_MM);
-  const plateMm = size(input.grid.width * GRID_UNIT_MM, input.grid.depth * GRID_UNIT_MM);
+  const { left = 0, right = 0, front = 0, back = 0 } = input.paddingMm ?? {};
+  const tiling = splitDefaultBaseplate(input.grid, bed, GRID_UNIT_MM, input.paddingMm);
+  const plateMm = {
+    width: round(input.grid.width * GRID_UNIT_MM + left + right, 2),
+    depth: round(input.grid.depth * GRID_UNIT_MM + front + back, 2),
+  };
+  const padded = Object.entries({ left, right, front, back })
+    .filter(([, value]) => value > 0)
+    .map(([side, value]) => `${side} ${value} mm`)
+    .join(', ');
+  const plate =
+    padded === ''
+      ? 'the default plate: no padding, magnets or connectors'
+      : `padding (${padded}) and no magnets or connectors`;
   const split = splitOutcome(tiling);
   return {
     isError: false,
     content: [
-      `A ${size(input.grid.width, input.grid.depth)} unit baseplate (${plateMm} mm) on a ${size(bed.width, bed.depth)} mm bed, with the default plate: no padding, magnets or connectors.`,
+      `A ${size(input.grid.width, input.grid.depth)} unit baseplate (${size(plateMm.width, plateMm.depth)} mm) on a ${size(bed.width, bed.depth)} mm bed, with ${plate}.`,
       ...split.lines,
     ].join('\n'),
     data: {
-      plateMm: {
-        width: input.grid.width * GRID_UNIT_MM,
-        depth: input.grid.depth * GRID_UNIT_MM,
-      },
+      plateMm,
       bedMm: bed,
       ...split.data,
     },
