@@ -184,5 +184,6 @@ Your chat itself goes to the company that runs your assistant, under its own ter
 ## Limits
 
 - Each network address can make a set number of calls each hour, and the server has a limit for each day. When the assistant reaches one, it gets a message to try again later.
+- One design call can do a set amount of work on pockets. Above it, the answer says which part to make smaller, or says that it has no pocket checks or no drawing.
 - A [self-hosted copy](./self-hosting) has no MCP server. Connect to the address above.
-- An assistant that runs commands on your computer can [run the server there](./local-mcp-server). The local server has no limits, and it writes print files to your disk.
+- An assistant that runs commands on your computer can [run the server there](./local-mcp-server). The local server has no limit on the number of calls, and it writes print files to your disk.
