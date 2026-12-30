@@ -48,7 +48,7 @@ const VARIANTS = {
     halfGridShortcut: undefined,
     halfGridTarget: undefined,
     halfGridHint: 'mobile.settings.allow05UnitPrecision',
-    edges: 'pt-3 space-y-2 text-sm',
+    edges: 'py-3 space-y-2 text-sm',
     edgesTitle: 'text-content-tertiary',
   },
 } as const;
