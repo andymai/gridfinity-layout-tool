@@ -12,7 +12,7 @@ import {
   readMyLayoutData,
 } from '../contract/reader';
 import type { FolderRef } from '../contract/folders';
-import type { MyLayoutData, MyLayoutsData, ReadMyLayoutData } from '../contract/reader';
+import type { MyLayoutData, MyLayoutsData, ReadMyLayoutData } from '@/agent/contract/reader';
 import type { ToolOutput } from '../contract/tool';
 import { day, summarizeLayout } from './layoutSummary';
 
