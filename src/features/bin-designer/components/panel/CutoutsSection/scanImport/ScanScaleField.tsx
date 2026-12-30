@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo } from 'react';
 import { Input } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { useTypedLength } from '@/shared/hooks/useTypedLength';
 import { scaleTargetMm, type ParsedScan } from './scanIngest';
 
 interface ScanScaleFieldProps {
@@ -28,6 +29,7 @@ export function ScanScaleField({ svg, parsed, targetText, onChange }: ScanScaleF
   useEffect(() => () => URL.revokeObjectURL(previewUrl), [previewUrl]);
 
   const targetMm = scaleTargetMm(targetText);
+  const { text, type } = useTypedLength(targetMm);
   const factor = targetMm === null ? 1 : targetMm / parsed.sized.longest;
 
   return (
@@ -44,17 +46,18 @@ export function ScanScaleField({ svg, parsed, targetText, onChange }: ScanScaleF
           {t(
             parsed.sizedByLongest
               ? 'binDesigner.cutouts.scanImport.scaleLabelLongest'
-              : 'binDesigner.cutouts.scanImport.scaleLabel'
+              : 'binDesigner.cutouts.scanImport.scaleLabel',
+            { unit: symbol }
           )}
         </label>
         <Input
           id={fieldId}
-          type="number"
-          min={0}
-          step={0.5}
-          value={targetText}
-          error={targetText !== '' && targetMm === null}
-          onChange={(e) => onChange(e.target.value)}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          value={text}
+          error={text !== '' && targetMm === null}
+          onChange={(e) => onChange(String(type(e.target.value)))}
         />
         <p className="text-xs text-content-tertiary">
           {t('binDesigner.cutouts.scanImport.scaleHelp')}

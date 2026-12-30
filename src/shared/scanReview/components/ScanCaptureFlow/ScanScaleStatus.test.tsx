@@ -1,5 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { speakEnglishInThisTest } from '@/test/mocks/i18nEcho';
+import { resetAllStores } from '@/test/testUtils';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
 import { ScanScaleStatus } from './ScanScaleStatus';
 
@@ -24,6 +27,8 @@ const scene = (over: Partial<SceneTrace>): SceneTrace => ({
 });
 
 describe('ScanScaleStatus', () => {
+  beforeEach(() => resetAllStores());
+
   it.each([
     [
       'a plain sheet',
@@ -110,6 +115,15 @@ describe('ScanScaleStatus', () => {
     } as const;
     render(<ScanScaleStatus scene={scene({ reference })} shown={[TOOL]} cardSteep={false} />);
     expect(screen.getByText('scan.toolLengthMeasured')).toBeInTheDocument();
+  });
+
+  it('names the length that sized the scan in the unit of the app', () => {
+    speakEnglishInThisTest();
+    setMeasureUnit('in');
+    const ruler = { a: points[0], b: points[1], lengthMm: 165.1, fromTool: true };
+    const reference = { kind: 'ruler', ruler } as const;
+    render(<ScanScaleStatus scene={scene({ reference })} shown={[TOOL]} cardSteep={false} />);
+    expect(screen.getByText(/ a tool’s length \(6\.5 in\)\.$/)).toBeInTheDocument();
   });
 
   it('leaves the length to the list when there are several tools', () => {

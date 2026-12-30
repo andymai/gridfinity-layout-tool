@@ -139,7 +139,7 @@ Every size in the photo comes from the sheet, so the wrong paper size makes ever
 
 ### A photo with no reference
 
-No reference in the photo? The scan still works with one length. A field below the photo asks how long the tool is, or how long tool 1 is when the photo has several. Type the length of its longest side in millimeters, and tap <Ui k="scan.review.lengthApply" />. Every size in the photo then comes from that length. <Ui k="scan.use" /> stays off until the scan has a size.
+No reference in the photo? The scan still works with one length. A field below the photo asks how long the tool is, or how long tool 1 is when the photo has several. Type the length of its longest side in the unit that the question names, and tap <Ui k="scan.review.lengthApply" />. Every size in the photo then comes from that length. <Ui k="scan.use" /> stays off until the scan has a size.
 
 ## Scan several tools in one photo
 

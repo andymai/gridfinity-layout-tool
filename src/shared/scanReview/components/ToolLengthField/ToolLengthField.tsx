@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Button, Input } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { parseTypedNumber } from '@/shared/utils/lengthUnit';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { useTypedLength } from '@/shared/hooks/useTypedLength';
 
 interface ToolLengthFieldProps {
   /** The tool's number in the list. */
@@ -34,15 +35,13 @@ export function ToolLengthField({
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const field = useRef<HTMLInputElement | null>(null);
-  const [text, setText] = useState(
-    currentMm === null ? '' : String(Math.round(currentMm * 10) / 10)
-  );
+  const { symbol } = useMeasureUnit();
+  const { text, mm, type } = useTypedLength(currentMm);
   useEffect(() => {
     if (!autoFocus) return;
     field.current?.focus();
     field.current?.select();
   }, [autoFocus]);
-  const mm = parseTypedNumber(text);
   const valid = Number.isFinite(mm) && mm > 0;
   const wrong = text !== '' && !valid;
   const set = () => {
@@ -52,7 +51,7 @@ export function ToolLengthField({
   return (
     <div className="flex w-full flex-col gap-1">
       <label htmlFor={id} className="text-xs font-medium text-content">
-        {label ?? t('scan.review.lengthLabel', { index })}
+        {label ?? t('scan.review.lengthLabel', { index, unit: symbol })}
       </label>
       <div className="flex items-center gap-2">
         <Input
@@ -67,7 +66,7 @@ export function ToolLengthField({
           value={text}
           error={wrong}
           aria-describedby={wrong ? `${errorId} ${hintId}` : hintId}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => type(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') set();
           }}

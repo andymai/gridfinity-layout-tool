@@ -3,6 +3,9 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { isOk } from '@/core/result';
 import { DEFAULT_CARD_SIZE, type PaperChoice } from '@/shared/scanReview';
 import { paperReference, PAPER_SIZES, type Point, type SceneTrace } from '@/shared/scanTrace';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { speakEnglishInThisTest } from '@/test/mocks/i18nEcho';
+import { resetAllStores } from '@/test/testUtils';
 import { ScalePanel } from './ScalePanel';
 import type { TraceMode } from './traceMode';
 
@@ -64,7 +67,33 @@ const ON_PAPER: SceneTrace = {
 };
 
 describe('ScalePanel', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetAllStores();
+  });
+
+  it('takes the length of the ruler in the unit of the app', () => {
+    speakEnglishInThisTest();
+    setMeasureUnit('in');
+    renderPanel({ mode: 'ruler', marks: SHEET.slice(0, 2) });
+    fireEvent.change(screen.getByLabelText('Length (in)'), { target: { value: '6.5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set scale' }));
+    const [reference] = handlers.onApply.mock.calls[0] as [{ ruler: { lengthMm: number } }];
+    expect(reference.ruler.lengthMm).toBeCloseTo(165.1, 9);
+  });
+
+  it.each([
+    [false, 'in', 'Measured to scale from your ruler (6.5 in).'],
+    [true, 'in', 'Measured to scale from a tool’s length (6.5 in).'],
+    [false, 'mm', 'Measured to scale from your ruler (165.1 mm).'],
+    [true, 'mm', 'Measured to scale from a tool’s length (165.1 mm).'],
+  ] as const)('repeats the length in the unit (from a tool: %s, %s)', (fromTool, unit, line) => {
+    speakEnglishInThisTest();
+    setMeasureUnit(unit);
+    const ruler = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, lengthMm: 165.1, fromTool };
+    renderPanel({ scene: { ...UNSIZED, units: 'mm', reference: { kind: 'ruler', ruler } } });
+    expect(screen.getByText(line)).toBeInTheDocument();
+  });
 
   it('lets a sheet the photo was sized from be corrected or ruled out', () => {
     renderPanel({ scene: ON_PAPER });

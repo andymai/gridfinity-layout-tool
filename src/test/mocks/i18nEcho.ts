@@ -7,6 +7,7 @@
  *   vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
  */
 
+import { onTestFinished } from 'vitest';
 import en from '@/i18n/locales/en';
 import { pluralCategory, pluralCount } from '@/i18n/plural';
 
@@ -17,10 +18,18 @@ function pluralForm(key: string, params?: Record<string, unknown>): string {
   return form in en ? form : `${key}_other`;
 }
 
+let english = false;
+
+export function speakEnglishInThisTest(): void {
+  english = true;
+  onTestFinished(() => void (english = false));
+}
+
 export function getStaticTranslation(key: string, params: Record<string, unknown> = {}): string {
+  const form = pluralForm(key, params);
   return Object.entries(params).reduce(
     (str, [k, v]) => str.replace(`{${k}}`, String(v)),
-    pluralForm(key, params)
+    english ? (en[form] ?? form) : form
   );
 }
 
