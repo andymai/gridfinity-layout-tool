@@ -116,8 +116,9 @@ export function useOwnedShareSync(): void {
       // entry and keep its stored layout.
       current: async () => {
         if (layoutId === null) return false;
+        const imported = roomLayoutFingerprint(asImported(sent));
         const matches = (stored: Layout | null): boolean =>
-          stored !== null && roomLayoutFingerprint(stored) === fingerprint;
+          stored !== null && roomLayoutFingerprint(asImported(stored)) === imported;
 
         if (!shared()) return false;
         const before = active();

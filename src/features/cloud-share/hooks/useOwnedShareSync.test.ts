@@ -777,6 +777,22 @@ describe('useOwnedShareSync', () => {
           ]);
         });
 
+        it('retries the edited layout when its stored baseplate settings have the old format', async () => {
+          vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiNetworkError('Failed')));
+          await editAndLeave({
+            ...refused,
+            bins: [],
+            baseplateParams: {
+              magnetHoles: true,
+              magnetDiameter: 6,
+              magnetDepth: 2,
+            } as NonNullable<Layout['baseplateParams']>,
+          });
+          expect(sent()).toHaveLength(3);
+          expect(sent()[2]).toBe(sent()[1]);
+          expect(messages()).toEqual([]);
+        });
+
         it('sends nothing more after the owner deleted the share', async () => {
           vi.mocked(shareApi.updateShare).mockImplementationOnce(() => {
             useLibraryStore.setState({ library: createTestLibrary() });
