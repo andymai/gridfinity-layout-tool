@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
-import { parseTypedNumber, toMm } from '@/shared/utils/lengthUnit';
+import { fromMm, parseTypedNumber, toMm } from '@/shared/utils/lengthUnit';
+import type { LengthUnit } from '@/shared/utils/lengthUnit';
+
+const ROUNDING_HIDES_BELOW = 0.1;
+
+function fieldText(mm: number, unit: LengthUnit, rounded: string): string {
+  const value = fromMm(mm, unit);
+  return Math.abs(value) < ROUNDING_HIDES_BELOW ? String(Number(value.toPrecision(3))) : rounded;
+}
 
 interface TypedLength {
   readonly text: string;
@@ -16,7 +24,10 @@ interface TypedLength {
 export function useTypedLength(startMm: number | null = null): TypedLength {
   const { unit, format, readoutValue } = useMeasureUnit();
   const [mm, setMm] = useState(startMm ?? Number.NaN);
-  const [typed, setTyped] = useState({ text: startMm === null ? '' : readoutValue(startMm), unit });
+  const [typed, setTyped] = useState({
+    text: startMm === null ? '' : fieldText(startMm, unit, readoutValue(startMm)),
+    unit,
+  });
   const asTyped = typed.unit === unit || !Number.isFinite(mm);
 
   const type = (text: string): number => {
@@ -25,5 +36,5 @@ export function useTypedLength(startMm: number | null = null): TypedLength {
     setTyped({ text, unit });
     return next;
   };
-  return { text: asTyped ? typed.text : format(mm), mm, type };
+  return { text: asTyped ? typed.text : fieldText(mm, unit, format(mm)), mm, type };
 }

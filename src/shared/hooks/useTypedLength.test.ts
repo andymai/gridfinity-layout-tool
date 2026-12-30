@@ -18,6 +18,21 @@ describe('useTypedLength', () => {
     expect(result.current.text).toBe('6,50');
   });
 
+  it('shows a very short length as typed, not as zero, when the unit changes', () => {
+    const { result } = renderHook(() => useTypedLength());
+    act(() => void result.current.type('0.01'));
+    act(() => setMeasureUnit('in'));
+    expect(result.current.text).toBe('0.000394');
+    expect(result.current.mm).toBe(0.01);
+  });
+
+  it('starts from a very short length without rounding it to zero', () => {
+    setMeasureUnit('in');
+    const { result } = renderHook(() => useTypedLength(0.01));
+    expect(result.current.text).toBe('0.000394');
+    expect(result.current.mm).toBe(0.01);
+  });
+
   it('leaves a text that is no number as it is', () => {
     const { result } = renderHook(() => useTypedLength());
     act(() => void result.current.type('abc'));
