@@ -21,7 +21,9 @@ import {
   meshVolume,
 } from './__kernel-tests__/meshAssertions';
 import type { BoundingBox } from './__kernel-tests__/meshAssertions';
+import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { withPlacedLabel } from '@/shared/utils/placedCaption';
 import type { BinParams, SurfaceTextConfig } from '@/shared/types/bin';
 import { FeatureTag } from './featureTags';
 import { deriveDimensions } from './pipeline/context';
@@ -155,6 +157,69 @@ describe('floor text scenarios', () => {
     const turned = spans(90);
     expect(flat.x).toBeGreaterThan(flat.y);
     expect(turned.y).toBeGreaterThan(turned.x);
+  });
+
+  describe('on two placed bins of one design', () => {
+    const LONG = 'Countersunk M3x10 A2 INOX';
+    const placed = (label: string, extra: Partial<BinParams> = {}): BinParams =>
+      withPlacedLabel(makeParams({ floorText: 'OWN', floorTextFromBin: true }, extra), label);
+
+    it('engraves the label of each bin, and the own text where there is none', () => {
+      const [m3, m4, none, own] = ['M3', 'M4', '']
+        .map((l) => generateBin(placed(l)))
+        .concat(generateBin(makeParams(floor('OWN'))));
+      for (const [mesh, name] of [
+        [m3, 'M3'],
+        [m4, 'M4'],
+      ] as const) {
+        assertStructurallyValid(mesh, name);
+        expect(meshVolume(mesh)).toBeGreaterThan(0);
+        expect(meshVolume(mesh)).toBeLessThan(meshVolume(plain));
+      }
+      const signature = (mesh: MeshData): string =>
+        textVertices(mesh)
+          .map((v) => v.map((n) => n.toFixed(2)).join())
+          .sort()
+          .join(';');
+      expect(signature(m3)).not.toBe('');
+      expect(signature(m3)).not.toBe(signature(m4));
+      expect(signature(none)).toBe(signature(own));
+      expect(signature(generateBin(makeParams(floor('M3'))))).toBe(signature(m3));
+    });
+
+    it('exports a closed solid for each label', () => {
+      for (const label of ['M3', 'M4']) {
+        const solid = generateBin(placed(label), undefined, true);
+        assertStructurallyValid(solid, label);
+        assertWatertight(solid, label);
+      }
+    });
+
+    it.each([
+      ['a 1 x 1 bin', { width: 1, depth: 1 }, 1],
+      ['three compartments', { width: 3, depth: 1 }, 3],
+    ] as const)('keeps the longest label inside the walls of %s', (_name, size, cols) => {
+      const compartments = {
+        ...DEFAULT_BIN_PARAMS.compartments,
+        cols,
+        rows: 1,
+        cells: Array.from({ length: cols }, (_, i) => i),
+      };
+      const label = LONG.slice(0, CONSTRAINTS.LABEL_MAX_LENGTH);
+      const params = placed(label, { ...size, compartments });
+      const mesh = generateBin(params);
+      assertStructurallyValid(mesh, label);
+      const { innerW, innerD } = deriveDimensions(params, false);
+      const pitch = (innerW + params.compartments.thickness) / cols;
+      const xs = textVertices(mesh).map(([x]) => x + innerW / 2);
+      const ys = textVertices(mesh).map(([, y]) => y + innerD / 2);
+      expect(xs.length).toBeGreaterThan(0);
+      const cell = Math.floor(Math.min(...xs) / pitch);
+      expect(Math.min(...xs)).toBeGreaterThan(cell * pitch);
+      expect(Math.max(...xs)).toBeLessThan((cell + 1) * pitch - params.compartments.thickness);
+      expect(Math.min(...ys)).toBeGreaterThan(0);
+      expect(Math.max(...ys)).toBeLessThan(innerD);
+    });
   });
 
   it('stays in one compartment when dividers cross the floor', () => {

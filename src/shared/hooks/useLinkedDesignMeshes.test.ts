@@ -993,6 +993,27 @@ describe('useLinkedDesignMeshes', () => {
       expect(result.current.get(B1)?.mesh).toBe(designMesh);
     });
 
+    it('builds each labeled bin with its label on the floor', async () => {
+      const generateImmediate = vi.fn(async () => ({ mesh: makeMesh() }));
+      useBridge(generateImmediate);
+      const surfaceText = { floorText: 'HARDWARE', floorTextFromBin: true } as const;
+      mockLoadDesign.mockResolvedValue(ok(makeBinDesign({ ...DEFAULT_BIN_PARAMS, surfaceText })));
+
+      const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+
+      await waitFor(() => {
+        const sigs = new Set([B1, B2, B3].map((id) => result.current.get(id)?.sig));
+        expect(sigs.size).toBe(3);
+        expect(sigs.has(undefined)).toBe(false);
+      });
+      const built = vi.mocked(generateImmediate).mock.calls as unknown as [BinParams][];
+      expect(built.map(([params]) => params.surfaceText?.floorText).sort()).toEqual([
+        'Bolts',
+        'HARDWARE',
+        'Screws',
+      ]);
+    });
+
     const flushMicrotasks = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
     it('skips a caption the label was typed past before its turn came', async () => {

@@ -153,6 +153,10 @@ For floor text, open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k=
 
 <Screenshot id="designer-labels-and-text-floor-text" alt="Floor text is turned on, and M4 x 10 is typed in its box. The bin then shows M4 X 10 on its floor, seen from the top." spec="Bin designer, bin 2 x 2 x 3. Close-up of the Text group: turn on Floor text, type M4 x 10. Cut to the bin in the Top view." />
 
+One design for many bins? Under the text box, turn on <Ui k="binDesigner.floor.text.fromBin" />. Each linked bin then prints its own <Ui k="inspector.binLabel" /> on its floor, so three bins of one design can say M3, M4 and M5. A bin with no label prints the text in the box. If the box is empty when you turn this on, the name of the design goes in it. A long label prints in smaller letters, so it stays clear of the walls and the dividers.
+
+The bin designer shows the text in the box, because only the layout knows the labels. To print them, export from the layout: the ZIP, or <Ui k="common.export" /> under <Ui k="designLinking.inspector.linkedDesign" /> in the inspector.
+
 For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group. Then open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k="binDesigner.lid.section.text" /> after the wall text, and type the text. Open its style row and pick a point in <Ui k="binDesigner.type.anchor" /> to move the text on the lid, for example to its top-left corner. A full stack grid covers the lid top, so lid text needs a flat top, a tray, or <Ui k="binDesigner.lid.stackLipOnly" />. See [Lids](./lids).
 
 ## Give a caption its own style
@@ -167,7 +171,7 @@ In the layout editor, each bin has a <Ui k="inspector.binLabel" /> box in the bi
 
 <Screenshot id="designer-labels-and-text-suggestions" alt="In the layout editor, a new bin in the Fasteners category is selected. A click in the Bin label box opens the suggestions, each with its reason. M is typed, and the top suggestion, M6, shows as gray text. Tab accepts it, and the bin on the grid shows M6." spec="Layout editor, the Workbench sample with a new unlabeled 1 x 1 bin in the Fasteners category, which holds M3, M4 and M5. Select it. Frame the bin and the Bin label box in the bin inspector: click in the box, type M, press Tab." />
 
-One design for many bins? If the design has only one caption, leave that caption blank. Each linked bin then prints its own <Ui k="inspector.binLabel" /> from the layout.
+One design for many bins? If the design has only one caption, leave that caption blank. Each linked bin then prints its own <Ui k="inspector.binLabel" /> from the layout. The [floor text](#add-floor-and-lid-text) can print it too.
 
 ## When it goes wrong
 

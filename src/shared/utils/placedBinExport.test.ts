@@ -42,6 +42,25 @@ describe('countBinExports', () => {
     expect(countBinExports(bins, paramsOf({ a: TEXT }), LAYOUT)).toBe(2);
   });
 
+  it('counts a file for each label that the floor text takes', () => {
+    const surfaceText = { floorText: 'X', floorTextFromBin: true } as const;
+    const floor = { ...DEFAULT_BIN_PARAMS, surfaceText };
+    const labels = ['M3', 'M4', 'M3', '', 'X'];
+    const bins = labels.map((label, x) => at(x, 'a', { label }));
+    const placed = bins.map((bin) => placedBinExport(bin, floor, LAYOUT));
+    expect(placed.map(({ params }) => params.surfaceText?.floorText)).toEqual([
+      'M3',
+      'M4',
+      'M3',
+      'X',
+      'X',
+    ]);
+    expect(placed.map(({ caption }) => caption)).toEqual(['M3', 'M4', 'M3', null, null]);
+    expect(countBinExports(bins, paramsOf({ a: floor }), LAYOUT)).toBe(3);
+    const own = { ...DEFAULT_BIN_PARAMS, surfaceText: { floorText: 'X' } };
+    expect(countBinExports(bins, paramsOf({ a: own }), LAYOUT)).toBe(1);
+  });
+
   it('leaves out unlinked bins, missing designs and the rest half of a pair', () => {
     const bins = [
       createTestBin({ x: gridUnits(0) }),

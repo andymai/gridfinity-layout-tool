@@ -6293,6 +6293,8 @@
   "binDesigner.floor.text.disabled": "Vyžaduje standardní bin s uzavřeným dnem.",
   "binDesigner.floor.text.anchor": "Pozice textu na dně",
   "binDesigner.floor.text.fieldAria": "Text na dno k tisku",
+  "binDesigner.floor.text.fromBin": "Propojené biny vytisknou svůj štítek z rozvržení",
+  "binDesigner.floor.text.fromBinHint": "Bin bez štítku vytiskne text uvedený výše.",
   "settings.tabs.exports": "Exporty",
   "settings.search.keywords.exportDestination": "složka, nahrávání, URL, NAS, knihovna, webhook, stahování, uložit",
   "settings.exportDestination": "Cíl exportu",

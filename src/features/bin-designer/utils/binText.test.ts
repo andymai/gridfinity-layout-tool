@@ -153,6 +153,12 @@ describe('engravedCutoutLabelCount', () => {
 describe('designHasText', () => {
   const tabbed = withParams({ label: { ...DEFAULT_BIN_PARAMS.label, enabled: true } });
 
+  it('counts floor text that takes the label of a linked bin', () => {
+    const follows = withParams({ surfaceText: { floorTextFromBin: true } });
+    expect(designHasText(follows, ['', 'M3'], undefined)).toBe(true);
+    expect(designHasText(follows, [''], undefined)).toBe(false);
+  });
+
   it('counts the caption a blank single tab takes from a linked bin', () => {
     expect(binHasText(tabbed)).toBe(false);
     expect(designHasText(tabbed, ['Bolts'], undefined)).toBe(true);

@@ -5921,6 +5921,8 @@
   "binDesigner.floor.text.disabled": "需要底面封闭的标准 bin。",
   "binDesigner.floor.text.anchor": "底面文字位置",
   "binDesigner.floor.text.fieldAria": "要打印的底面文字",
+  "binDesigner.floor.text.fromBin": "已关联的收纳盒会打印其布局标签",
+  "binDesigner.floor.text.fromBinHint": "没有标签的收纳盒会打印上方的文字。",
   "settings.tabs.exports": "导出",
   "settings.search.keywords.exportDestination": "文件夹, 上传, URL, NAS, 库, Webhook, 下载, 保存",
   "settings.exportDestination": "导出位置",

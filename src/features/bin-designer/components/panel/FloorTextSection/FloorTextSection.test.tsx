@@ -60,6 +60,34 @@ describe('FloorTextSection', () => {
     expect(useDesignerStore.getState().params.surfaceText).toEqual({ floorText: 'Screws' });
   });
 
+  const followsBin = () =>
+    screen.getByRole('switch', { name: 'Linked bins print their layout labels' });
+
+  it('lets the text follow the bin, and says what a bin with no label prints', () => {
+    render(<FloorTextSection />);
+    expect(followsBin()).not.toBeChecked();
+    expect(screen.queryByText('A bin with no label prints the text above.')).toBeNull();
+    fireEvent.click(followsBin());
+    expect(useDesignerStore.getState().params.surfaceText).toEqual({
+      floorText: 'Screws',
+      floorTextFromBin: true,
+    });
+    expect(screen.getByText('A bin with no label prints the text above.')).toBeVisible();
+  });
+
+  it('stays open with no text of its own, and one click turns both off', () => {
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, surfaceText: { floorTextFromBin: true } },
+    });
+    render(<FloorTextSection />);
+    expect(followsBin()).toBeChecked();
+    expect(screen.getByRole('textbox')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Finish and position' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Floor text' }));
+    expect(useDesignerStore.getState().params.surfaceText).toBeUndefined();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
   it('is disabled on a slotted bin', () => {
     useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, style: 'slotted' } });
     render(<FloorTextSection />);

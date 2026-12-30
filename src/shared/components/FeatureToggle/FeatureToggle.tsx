@@ -88,7 +88,7 @@ export function FeatureToggle({
           (PanelSection leading / a stacking `space-y`), not this row, so a
           toggle never adds padding on top of an already-padded section. */}
       <div
-        className={cn('relative flex items-center justify-between', isMobile && 'min-h-11')}
+        className={cn('relative flex items-center justify-between gap-2', isMobile && 'min-h-11')}
         {...showLabelProps(label, 'row')}
       >
         {/* On a phone the label's ::before stretches over the row, so a tap
@@ -133,7 +133,7 @@ export function FeatureToggle({
           data-help-focus={helpTarget ? '' : undefined}
           onClick={onChange}
           disabled={isDisabled}
-          className={`relative inline-flex h-7 w-12 items-center justify-start rounded-full px-0 py-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${switchTone}`}
+          className={`relative inline-flex h-7 w-12 shrink-0 items-center justify-start rounded-full px-0 py-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${switchTone}`}
         >
           <span
             className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${

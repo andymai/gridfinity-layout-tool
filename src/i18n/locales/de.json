@@ -6106,6 +6106,8 @@
   "binDesigner.floor.text.disabled": "Benötigt einen Standard-Bin mit geschlossenem Boden.",
   "binDesigner.floor.text.anchor": "Position des Bodentexts",
   "binDesigner.floor.text.fieldAria": "Bodentext zum Drucken",
+  "binDesigner.floor.text.fromBin": "Verknüpfte Bins drucken ihre Layout-Bezeichnung",
+  "binDesigner.floor.text.fromBinHint": "Ein Bin ohne Bezeichnung druckt den Text oben.",
   "settings.tabs.exports": "Exporte",
   "settings.search.keywords.exportDestination": "Ordner, Upload, URL, NAS, Bibliothek, Webhook, Herunterladen, Speichern",
   "settings.exportDestination": "Exportziel",

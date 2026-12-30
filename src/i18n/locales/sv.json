@@ -6106,6 +6106,8 @@
   "binDesigner.floor.text.disabled": "Kräver en standard-bin med sluten botten.",
   "binDesigner.floor.text.anchor": "Placering av bottentext",
   "binDesigner.floor.text.fieldAria": "Bottentext att skriva ut",
+  "binDesigner.floor.text.fromBin": "Länkade fack skriver ut sin layoutetikett",
+  "binDesigner.floor.text.fromBinHint": "Ett fack utan etikett skriver ut texten ovan.",
   "settings.tabs.exports": "Exporter",
   "settings.search.keywords.exportDestination": "mapp, uppladdning, URL, NAS, bibliotek, webhook, nedladdning, spara",
   "settings.exportDestination": "Exportmål",

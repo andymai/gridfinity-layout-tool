@@ -6106,6 +6106,8 @@
   "binDesigner.floor.text.disabled": "Requer um bin padrão com fundo fechado.",
   "binDesigner.floor.text.anchor": "Posição do texto no fundo",
   "binDesigner.floor.text.fieldAria": "Texto do fundo para imprimir",
+  "binDesigner.floor.text.fromBin": "Os bins vinculados imprimem o rótulo do layout",
+  "binDesigner.floor.text.fromBinHint": "Um bin sem rótulo imprime o texto acima.",
   "settings.tabs.exports": "Exportações",
   "settings.search.keywords.exportDestination": "pasta, envio, URL, NAS, biblioteca, webhook, baixar, salvar",
   "settings.exportDestination": "Destino da exportação",

@@ -183,6 +183,13 @@ describe('useQuickExport', () => {
     ]);
   });
 
+  it('prints the bin label on a floor that follows it, and names the file for it', async () => {
+    const surfaceText = { floorText: 'HARDWARE', floorTextFromBin: true } as const;
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ surfaceText })));
+    expect((await exportedParams({ label: 'M3' })).surfaceText?.floorText).toBe('M3');
+    expect(vi.mocked(triggerDownload).mock.calls[0][1]).toContain('(M3)');
+  });
+
   it('keeps the design caption when it has its own', async () => {
     vi.mocked(loadDesign).mockResolvedValue(
       ok(

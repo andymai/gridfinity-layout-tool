@@ -3,7 +3,7 @@
  * the server loads from files as it does in its function.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { unzipSync } from 'fflate';
+import { strFromU8, unzipSync } from 'fflate';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { TooManyColorsError } from '@/shared/generation/export';
 import type { BinParams } from '@/shared/types/bin';
@@ -482,6 +482,37 @@ describe('makeLayoutFile', () => {
       for (const name of names.filter((n) => n.endsWith('.stl'))) {
         expect(stlTriangles(entries[name]), name).toBeGreaterThan(0);
       }
+    },
+    TIMEOUT
+  );
+
+  it(
+    'gives each bin its own label on a floor that follows it, and one file for two alike',
+    async () => {
+      const surfaceText = { floorText: 'Own', floorTextFromBin: true } as const;
+      const labels = ['M3', 'M4', 'M3', ''];
+      const layout = createTestLayout({
+        name: 'Desk drawer',
+        drawer: { width: gridUnits(4), depth: gridUnits(1), height: heightUnits(6) },
+        bins: labels.map((label, i) =>
+          createTestBin({ x: gridUnits(i), y: gridUnits(0), linkedDesignId: designId('d1'), label })
+        ),
+      });
+      const linkedDesigns = [{ id: 'd1', name: 'Cup', params: { ...SMALL_BIN, surfaceText } }];
+      const read = layoutExportForFiles(JSON.stringify({ ...layout, linkedDesigns }));
+      if (!read.ok) throw new Error(read.error.reason);
+      const entries = unzipSync((await makeLayoutFile(read.value, 'stl')).data);
+      const bins = Object.keys(entries).filter((name) => name.startsWith('bins/'));
+      const named = (part: string): string => {
+        const [found, ...more] = bins.filter((name) => name.includes(part));
+        expect(more).toEqual([]);
+        return found;
+      };
+      expect(bins).toHaveLength(3);
+      const [m3, m4] = [named('(M3) x2'), named('(M4)')];
+      expect(Buffer.from(entries[m3]).equals(Buffer.from(entries[m4]))).toBe(false);
+      const list = strFromU8(entries['print-list.txt']);
+      for (const name of bins) expect(list).toContain(name);
     },
     TIMEOUT
   );

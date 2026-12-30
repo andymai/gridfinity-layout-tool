@@ -5,7 +5,8 @@
  * caption has nowhere to say which bin holds what. When that one caption is
  * blank, each placement prints its own layout label there instead. A design
  * with several captions has no sensible label-to-caption mapping, and one with
- * its own text keeps it, so neither changes.
+ * its own text keeps it, so neither changes. A blank floor text means no text,
+ * so the floor follows the label only where `floorTextFromBin` asks for it.
  *
  * An overlay on the params a placement is built from, like a placed overhang or
  * slant: nothing here is persisted onto the design or the bin.
@@ -14,6 +15,7 @@
 import type { BinParams } from '@/shared/types/bin';
 import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
 import { isPartialMask } from './cellMask';
+import { floorTextHostBlock } from './floorTextHost';
 import { captionRows } from '@/shared/utils/labelList';
 import { labelTabsSpanRows } from './labelSocketPlan';
 import { isSlottedBody } from './slotFreeWalls';
@@ -126,10 +128,31 @@ function tabCarriesCaption(params: BinParams): boolean {
   return (params.label.mode ?? 'text') !== 'socket';
 }
 
-export function withPlacedTabCaption(params: BinParams, binLabel: string): BinParams {
+function withPlacedTabCaption(params: BinParams, binLabel: string): BinParams {
   return tabCarriesCaption(params) ? withPlacedCaption(params, binLabel) : params;
 }
 
-export function takesPlacedTabCaption(params: BinParams): boolean {
-  return tabCarriesCaption(params) && blankCaptionSlot(params) !== null;
+function floorFollowsBin(params: BinParams): boolean {
+  return params.surfaceText?.floorTextFromBin === true && floorTextHostBlock(params) === null;
+}
+
+function withPlacedFloorText(params: BinParams, binLabel: string): BinParams {
+  const floorText = placementCaption(binLabel);
+  if (floorText === null || !floorFollowsBin(params)) return params;
+  if (params.surfaceText?.floorText === floorText) return params;
+  return { ...params, surfaceText: { ...params.surfaceText, floorText } };
+}
+
+/**
+ * `params` as a bin with this layout label builds them, or the same reference
+ * when the label does not reach the mesh.
+ */
+export function withPlacedLabel(params: BinParams, binLabel: string): BinParams {
+  return withPlacedFloorText(withPlacedTabCaption(params, binLabel), binLabel);
+}
+
+export function takesPlacedLabel(params: BinParams): boolean {
+  return (
+    (tabCarriesCaption(params) && blankCaptionSlot(params) !== null) || floorFollowsBin(params)
+  );
 }

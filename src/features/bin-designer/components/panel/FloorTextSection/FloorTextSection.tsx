@@ -8,7 +8,7 @@ import { FeatureTip } from '../../FeatureTip';
 import { FeatureToggle } from '../FeatureToggle';
 import { CompartmentTextInput } from '../LabelTabsSection/CompartmentTextInput';
 import { AnchorPicker } from '../../controls/AnchorPicker';
-import { CaptionStyleRow, TextFinishGrid, TextRotationControl } from '../shared';
+import { CaptionStyleRow, Hint, TextFinishGrid, TextRotationControl } from '../shared';
 import { useFloorTextSection } from './useFloorTextSection';
 
 /** A floor has a base under it, so it offers no through-cut. */
@@ -37,6 +37,12 @@ export function FloorTextSection() {
             ariaLabel={t('binDesigner.floor.text.fieldAria')}
             onCommit={handlers.commitText}
           />
+          <FeatureToggle
+            label={t('binDesigner.floor.text.fromBin')}
+            checked={state.fromBin}
+            onChange={handlers.toggleFromBin}
+          />
+          {state.fromBin && <Hint>{t('binDesigner.floor.text.fromBinHint')}</Hint>}
           {state.hasText && (
             <CaptionStyleRow
               layer={state.floorStyle}

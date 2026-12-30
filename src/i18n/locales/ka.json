@@ -6106,6 +6106,8 @@
   "binDesigner.floor.text.disabled": "საჭიროა სტანდარტული bin დახურული ძირით.",
   "binDesigner.floor.text.anchor": "ძირის ტექსტის პოზიცია",
   "binDesigner.floor.text.fieldAria": "დასაბეჭდი ძირის ტექსტი",
+  "binDesigner.floor.text.fromBin": "ბმული ყუთები განლაგების ეტიკეტს ბეჭდავენ",
+  "binDesigner.floor.text.fromBinHint": "უეტიკეტო ყუთი ზემოთ მოცემულ ტექსტს ბეჭდავს.",
   "settings.tabs.exports": "ექსპორტი",
   "settings.search.keywords.exportDestination": "საქაღალდე, ატვირთვა, URL, NAS, ბიბლიოთეკა, webhook, ჩამოტვირთვა, შენახვა",
   "settings.exportDestination": "ექსპორტის დანიშნულება",

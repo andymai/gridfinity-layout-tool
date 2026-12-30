@@ -6106,6 +6106,8 @@
   "binDesigner.floor.text.disabled": "Vereist een standaard bin met een gesloten bodem.",
   "binDesigner.floor.text.anchor": "Positie van de bodemtekst",
   "binDesigner.floor.text.fieldAria": "Bodemtekst om te printen",
+  "binDesigner.floor.text.fromBin": "Gekoppelde bins printen hun layoutlabel",
+  "binDesigner.floor.text.fromBinHint": "Een bin zonder label print de tekst hierboven.",
   "settings.tabs.exports": "Exporteren",
   "settings.search.keywords.exportDestination": "map, uploaden, URL, NAS, bibliotheek, webhook, downloaden, opslaan",
   "settings.exportDestination": "Exportbestemming",

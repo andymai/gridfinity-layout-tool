@@ -31,6 +31,7 @@ export const DESIGN_TEXT_PATHS = [
   'surfaceText.walls.right',
   'surfaceText.lidText',
   'surfaceText.floorText',
+  'surfaceText.floorTextFromBin',
 ] as const;
 
 const designSetting = settingChange.extend({
