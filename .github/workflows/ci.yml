@@ -345,7 +345,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Check the designer panel layout
-        run: pnpm exec playwright test e2e/bin-designer/panel-layout.spec.ts --project=chromium --workers=4
+        run: pnpm exec playwright test e2e/bin-designer/panel-layout.spec.ts --project=chromium
 
       - name: Upload traces on failure
         if: failure()
