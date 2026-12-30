@@ -804,6 +804,20 @@ describe('BaseplatePage one project for a split plate', () => {
     expect(screen.getByText('.zip')).toBeInTheDocument();
   });
 
+  it('names a ZIP for a plate in one piece that needs more than one stack', () => {
+    useBaseplatePageStore.setState({ tiling: { ...SPLIT_TILING, isSplit: false } });
+    mocks.connectors = { stackPrint: { enabled: true, gapMm: mm(0.2), copies: 1 } };
+    const single = render(<BaseplatePage />);
+    expect(screen.getByText('.stl')).toBeInTheDocument();
+    single.unmount();
+
+    mocks.connectors = { stackPrint: { enabled: true, gapMm: mm(0.2), copies: 200 } };
+    render(<BaseplatePage />);
+    expect(screen.getByText('.zip')).toBeInTheDocument();
+    pick('STEP');
+    expect(screen.getByText('.step')).toBeInTheDocument();
+  });
+
   it.each([
     ['a plate that fits the bed', 256, false],
     ['one stack', 256, true],

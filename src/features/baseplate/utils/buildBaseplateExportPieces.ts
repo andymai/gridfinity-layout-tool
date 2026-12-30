@@ -282,6 +282,7 @@ export async function buildBaseplateExportPieces(
     strips: railMargins,
     seamKeys: seamKeyCount,
     outerKeys: outerKeyCount,
+    fileCount: extraFileCount,
   } = extraParts(
     tiling,
     fullParams,
@@ -533,7 +534,7 @@ export async function buildBaseplateExportPieces(
     };
   }
 
-  const hasExtraParts = railMargins.length > 0 || keyNote !== undefined;
+  const hasExtraParts = extraFileCount > 0;
   const extraPartsGuide =
     keyNote && railMargins.length === 0
       ? generateKeyGuide(keyNote)
