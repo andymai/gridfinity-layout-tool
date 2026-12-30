@@ -187,13 +187,16 @@ export function SharedLayoutImporter() {
   );
 
   const openAfterSave = useCallback(
-    async (show: () => void): Promise<void> => {
-      const left = await withEditsDropped(() =>
-        queueLibraryWrite((library) =>
-          leaveAfterCatchUp(library, () => {
-            if (!previewEdited()) show();
-          })
-        )
+    async (show: () => void, isWanted: () => boolean): Promise<void> => {
+      const left = await withEditsDropped(
+        () =>
+          queueLibraryWrite((library) =>
+            leaveAfterCatchUp(library, () => {
+              if (isWanted() && !previewEdited()) show();
+            })
+          ),
+        undefined,
+        isWanted
       ).catch((error: unknown) => err(storageUnavailable('indexedDB', error)));
       if (isErr(left)) {
         addToast(t('toast.sharedLayoutFailed', { error: getUserMessage(left.error) }), 'error');
@@ -245,7 +248,6 @@ export function SharedLayoutImporter() {
           return null;
         }
         return () => {
-          if (!isLatest()) return;
           openedLink = link;
           answeredLink = linkAtStart();
           if (link.hash !== null) rememberPreviewHash(layout, link.hash);
@@ -282,7 +284,7 @@ export function SharedLayoutImporter() {
             return;
           }
         }
-        await openAfterSave(show);
+        await openAfterSave(show, isLatest);
       };
 
       if (shareResult) {
@@ -472,7 +474,6 @@ export function SharedLayoutImporter() {
       // Before the save, so that a failed save leaves a link to try again.
       nameShareInURL();
       await openAfterSave(() => {
-        if (!isWanted()) return;
         answeredLink = initialLink;
         // A layout switch ahead in the queue can change the address.
         nameShareInURL();
@@ -492,7 +493,7 @@ export function SharedLayoutImporter() {
           designIds
         );
         sayDesignsLeftOut(namesLeftOut(linkedDesigns, new Set(Object.keys(designIds ?? {}))), t);
-      });
+      }, isWanted);
     };
 
     void loadCloudShare().then(() => {

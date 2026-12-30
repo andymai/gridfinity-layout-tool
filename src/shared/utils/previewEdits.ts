@@ -12,9 +12,12 @@ import { RELOAD_GRACE_MS } from '@/shared/pwa/staleRecovery';
 /** One key for an offer to reload and for the question that follows it, so the question replaces the offer. */
 export const RELOAD_TOAST = 'app-reload';
 
-const drops = new Set<{ readonly layout: Layout }>();
+const always = (): boolean => true;
 
-const isDropped = (layout: Layout): boolean => [...drops].some((drop) => drop.layout === layout);
+const drops = new Set<{ readonly layout: Layout; readonly isWanted: () => boolean }>();
+
+const isDropped = (layout: Layout): boolean =>
+  [...drops].some((drop) => drop.layout === layout && drop.isWanted());
 
 /** Whether the open preview has edits that nothing stores, so leaving the page loses them. */
 export function previewEdited(): boolean {
@@ -57,8 +60,11 @@ export const PREVIEW_KEPT = layoutInvalidOperation(
  * The person agreed to lose the edits in `layout`, so the browser need not ask again.
  * A later edit counts.
  */
-export function dropPreviewEdits(layout: Layout = useLayoutStore.getState().layout): () => void {
-  const drop = { layout };
+export function dropPreviewEdits(
+  layout: Layout = useLayoutStore.getState().layout,
+  isWanted: () => boolean = always
+): () => void {
+  const drop = { layout, isWanted };
   drops.add(drop);
   return () => void drops.delete(drop);
 }
@@ -68,8 +74,12 @@ export function dropPreviewEdits(layout: Layout = useLayoutStore.getState().layo
  * only while it runs, so a later edit still asks, and so does the next way out after
  * a failure. Pass the layout that the person agreed about when work came in between.
  */
-export async function withEditsDropped<T>(leave: () => Promise<T>, layout?: Layout): Promise<T> {
-  const countAgain = dropPreviewEdits(layout);
+export async function withEditsDropped<T>(
+  leave: () => Promise<T>,
+  layout?: Layout,
+  isWanted?: () => boolean
+): Promise<T> {
+  const countAgain = dropPreviewEdits(layout, isWanted);
   try {
     return await leave();
   } finally {
