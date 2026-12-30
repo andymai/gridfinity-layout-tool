@@ -267,6 +267,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     latencySeconds: (performance.now() - started) / 1000,
     error: abort.signal.aborted ? 'aborted by the reader' : error,
     generations: progress.generations,
+    unfinishedUsd: progress.unfinishedUsd,
     chat: { ...turn.panel, dropped },
     photo: turn.photo !== undefined,
     photoScale: photoScaleOf(sent, turn.earlier.results),

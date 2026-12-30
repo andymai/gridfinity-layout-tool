@@ -192,8 +192,12 @@ describe('a reader who leaves', () => {
     expect(mocks.holds.size).toBe(0);
     expect(mocks.balance).toBe(23);
     expect(mocks.charges).toHaveLength(1);
-    expect(traced().map(({ properties }) => properties.$ai_error)).toEqual([
-      'aborted by the reader',
+    expect(traced().map(({ properties }) => properties)).toEqual([
+      expect.objectContaining({
+        $ai_error: 'aborted by the reader',
+        docs_ask_cost_usd: 0,
+        docs_ask_unfinished_usd: mocks.charges[0],
+      }),
     ]);
   });
 

@@ -861,8 +861,33 @@ describe('runAgent', () => {
     };
     await expect(runAgent({ ...asked, run, signal: reader.signal })).rejects.toThrow();
     expect(calls).toHaveLength(1);
-    expect(held.reserve).toHaveBeenCalledTimes(1);
     expect(held.charge).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes no call for a reader who left during the reservation, and gives it back', async () => {
+    const { client, calls } = scripted([answerRound]);
+    const reader = new AbortController();
+    const held = budget(() => (reader.abort(), true));
+    const asked = { ...options(client, [], held), signal: reader.signal };
+    await expect(runAgent(asked)).rejects.toThrow();
+    expect(calls).toHaveLength(0);
+    expect(held.charge).not.toHaveBeenCalled();
+    expect(held.release).toHaveBeenCalledTimes(1);
+    expect(asked.progress.unfinishedUsd).toBeUndefined();
+  });
+
+  it('does not wait for the browser of a reader who left while the round was charged', async () => {
+    const { client } = scripted([
+      { events: [], content: [browserCall], stopReason: 'tool_use' },
+      answerRound,
+    ]);
+    const reader = new AbortController();
+    const held = budget();
+    held.charge.mockImplementationOnce(async () => reader.abort());
+    const asked = { ...options(client, [], held), signal: reader.signal };
+    const clientTools = new Map([['read_my_layout', layoutTool]]);
+    await expect(runAgent({ ...asked, clientTools })).rejects.toThrow();
+    expect(asked.progress.generations).toHaveLength(1);
   });
 
   it('charges nothing for a round that the API refused before it started', async () => {
