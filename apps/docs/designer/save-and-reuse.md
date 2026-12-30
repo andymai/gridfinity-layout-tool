@@ -72,7 +72,7 @@ To go back to the start settings in the open bin, click <Ui k="binDesigner.reset
 
 A **version** is a named checkpoint of one design. Undo history ends when you reload the page, but a version stays until you delete it. Save one before you try a risky change.
 
-1. Click <Ui k="binDesigner.versions.open" /> in the header.
+1. Click <Ui k="binDesigner.versions.open" /> in the header. In a window narrower than 1100 px, on a tablet and on a phone, it is in the <Ui k="header.moreLinks" /> menu.
 2. Click <Ui k="binDesigner.versions.save" />.
 3. Type a name, for example the clearance that you test, and click <Ui k="binDesigner.versions.confirmSave" />.
 

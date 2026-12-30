@@ -49,7 +49,7 @@ From left to right, the layout editor header has these controls:
 | <Ui k="sidebar.settings" />         | Opens the settings window (the gear icon).                                                            |
 | <Ui k="header.supportOnKofi" />     | Opens the page to support the project.                                                                |
 
-In a narrow window, some buttons show only an icon. Hover over an icon to see its name. When the window is narrower still, the feedback, GitHub and Reddit links move into the <Ui k="header.moreLinks" /> menu.
+In a narrow window, some buttons show only an icon. Hover over an icon to see its name. When the window is narrower still, the feedback, GitHub and Reddit links move into the <Ui k="header.moreLinks" /> menu. Below 1024 px, <Ui k="header.print" /> moves there too.
 
 ## The left sidebar
 
@@ -120,6 +120,8 @@ The bin designer header starts with the tool switcher and the design name. Then 
 | <Ui k="community.publishButton" />         | Opens the form that publishes the design. Below a window width of 1920 px, it shows only a picture of people. |
 | Undo and redo                              | Undo or redo your last change.                                                                                |
 | <Ui k="binDesigner.versions.open" />       | Shows the saved versions of the design.                                                                       |
+
+In a window narrower than 1100 px, the buttons to copy settings, to publish and to see the versions move into the <Ui k="header.moreLinks" /> menu.
 
 The panel also starts with a <Ui k="binDesigner.settingsSync.action" /> button. The bin designer panel puts its settings in six groups. Click a group to open it or close it.
 
