@@ -45,11 +45,7 @@ import {
   labelPlateV1ChannelsFitText,
   labelPlateWidthMm,
 } from '@/shared/constants/labelPlates';
-import type {
-  LabelPlateIconId,
-  LabelPlateTextMode,
-  LabelPlateWidthU,
-} from '@/shared/constants/labelPlates';
+import type { LabelPlateIconId, LabelPlateTextMode } from '@/shared/constants/labelPlates';
 import { splitTextLines } from '@/shared/types/bin';
 import type { TextStyleDefaults } from '@/shared/types/bin';
 import type { ExportFormat, FaceGroupData } from '../../bridge/types';
@@ -67,9 +63,9 @@ import { buildBaseplateSTL } from './baseplateSTL';
 import { dropCollapsedTriangles } from '../../export/collapsedTriangles';
 import { PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 
-/** One plate to build: standard width + the text it carries (may be empty). */
+/** One plate to build: its width + the text it carries (may be empty). */
 export interface LabelPlateSpec {
-  readonly widthU: LabelPlateWidthU;
+  readonly widthU: number;
   readonly text: string;
   /** Hardware icon rendered beside the text. */
   readonly icon?: LabelPlateIconId;
@@ -146,10 +142,7 @@ const ICON_TEXT_GAP = 1.2;
  * {@link buildLabelPlate} hands `buildTextSolid`; callers that need to know
  * whether a caption fits must measure against this, not the plate width.
  */
-function plateTextHostWidthMm(
-  widthU: LabelPlateWidthU,
-  icon: LabelPlateIconId | undefined
-): number {
+function plateTextHostWidthMm(widthU: number, icon: LabelPlateIconId | undefined): number {
   const w = labelPlateWidthMm(widthU);
   const box = icon === undefined ? null : measureIconBox(icon, TEXT_BAND_MM, ICON_MAX_WIDTH_MM);
   const textLeft = box ? -w / 2 + TEXT_MARGIN + box.widthMm + ICON_TEXT_GAP : -w / 2 + TEXT_MARGIN;

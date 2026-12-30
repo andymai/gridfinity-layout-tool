@@ -77,6 +77,7 @@ import { lowFrontKey } from './lowFrontBuilder';
 import { lowFrontWallBox, resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import type { LowFrontPlan } from '@/shared/utils/lowFrontPlan';
 import { planForContext } from './wallLabelSlotBuilder';
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
 import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { computeWallTextLayouts } from './wallTextLayout';
 import type { WallTextLayout } from './wallTextLayout';
@@ -220,7 +221,10 @@ export function computeWallClipContext(
   // keep-out. Gating them on text alone left the rail clip silently unbuildable
   // on every bin without text, which is nearly all of them.
   const needsWallDefs =
-    wallTextLayouts.length > 0 || params.slide.enabled || resolveWallLabelSlots(params).enabled;
+    wallTextLayouts.length > 0 ||
+    params.slide.enabled ||
+    resolveWallLabelSlots(params).enabled ||
+    params.lowFront?.label !== undefined;
   const textWallDefs = needsWallDefs && !isPolygon ? buildHandleWallDefs(innerW, innerD) : [];
   const textWallDefForSide = new Map(textWallDefs.map((d) => [d.side, d]));
 
@@ -395,7 +399,20 @@ export function computeWallClips(
   // plate's backing and the frame around the window.
   let labelSlotClip: HandleClipParams | null = null;
   const slotWall = clipCtx.textWallDefForSide.get(wall.side);
-  if (wall.allowClip && slotWall && resolveWallLabelSlots(params).enabled) {
+  const frontLabel = planLowFrontLabel(params);
+  if (wall.allowClip && slotWall && frontLabel.joint?.slots[0].side === wall.side) {
+    const bleed = 2 * Math.max(CUTOUT_BORDER_WIDTH, shapeRadius);
+    const { wallTopZ, bossBottomZ } = frontLabel.joint;
+    const bottomZ = Math.min(bossBottomZ, frontLabel.block?.wallZ ?? bossBottomZ);
+    const alongX = wall.side === 'front' || wall.side === 'back';
+    labelSlotClip = {
+      segments: [{ offset: 0, width: (alongX ? dim.innerW : dim.innerD) + bleed }],
+      effectiveHeight: wallTopZ - bottomZ + bleed,
+      centerZ: (wallTopZ + bottomZ) / 2,
+      clipExtrudeDepth,
+      handleWall: slotWall,
+    };
+  } else if (wall.allowClip && slotWall && resolveWallLabelSlots(params).enabled) {
     const plan = planForContext(params, dim);
     const onWall = plan.slots.filter((s) => s.side === wall.side);
     if (onWall.length > 0) {

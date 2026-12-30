@@ -12,6 +12,7 @@
  */
 
 import type { BinParams } from '@/shared/types/bin';
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
 import type { LabelTextOverflow } from '../../bridge/types';
 import { planLabelPlateSeats } from './labelTabBuilder';
 import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
@@ -41,6 +42,19 @@ export function exportLabelTextOverflow(params: BinParams): LabelTextOverflow[] 
 }
 
 export function planLabelTextOverflow(params: BinParams): LabelTextOverflow[] {
+  return [...tabOverflow(params), ...lowFrontOverflow(params)];
+}
+
+function lowFrontOverflow(params: BinParams): LabelTextOverflow[] {
+  const opts = plateFitOptions(params);
+  return planLowFrontLabel(params).plates.flatMap(({ widthU, text, icon }, index) =>
+    plateTextFits({ widthU, text, ...(icon ? { icon } : {}) }, opts)
+      ? []
+      : [{ scope: 'lowFront' as const, index }]
+  );
+}
+
+function tabOverflow(params: BinParams): LabelTextOverflow[] {
   if (!params.label.enabled) return [];
 
   const dim = deriveDimensions(params, false);

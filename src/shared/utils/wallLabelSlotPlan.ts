@@ -18,6 +18,7 @@ import {
   LABEL_PLATE_THICKNESS_MM,
   LABEL_SOCKET_CLEARANCE_MM,
   labelPlateWidthMm,
+  WALL_LABEL_SLOT_SIDE_MM,
 } from '@/shared/constants/labelPlates';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { lowFrontWallBox, resolveLowFront } from '@/shared/utils/lowFrontPlan';
@@ -46,8 +47,6 @@ export const WALL_LABEL_SLOT_FLOOR_MM = 1;
 export const WALL_LABEL_SLOT_TOP_GAP_MM = 0.3;
 /** Material behind the plate. */
 export const WALL_LABEL_SLOT_BACK_MM = 1;
-/** Boss past each end of the slot. */
-export const WALL_LABEL_SLOT_SIDE_MM = 1;
 /** Slot thickness beyond the plate at a baseline nozzle. */
 export const WALL_LABEL_SLOT_PLAY_MM = 0.2;
 /** Pocket the slot must leave under it, so a short wall is refused rather than perforated. */
@@ -161,42 +160,52 @@ function cornerCellOffset(
   return (origin + index + 0.5 - cells / 2) * pitch;
 }
 
-export function planWallLabelSlots(
-  params: BinParams,
-  dims: WallLabelSlotDims,
+/** The slot, window and boss for a plate that stands in a wall and drops in at `wallTopZ`. */
+export function labelSlotJoint(
+  plateWidthMm: number,
+  wallTopZ: number,
+  wallThickness: number,
   clearanceMm: number
-): WallLabelSlotPlan {
-  const config = resolveWallLabelSlots(params);
-  const plateW = labelPlateWidthMm(1);
-  const socketWidthMm = plateW + clearanceMm;
-  const windowWidthMm = plateW - 2 * WALL_LABEL_SLOT_POST_OVERLAP_MM;
+): Omit<WallLabelSlotPlan, 'slots' | 'refusal'> {
+  const socketWidthMm = plateWidthMm + clearanceMm;
   // Play over the plate's thickness; a coarse nozzle's extra XY clearance is
   // extra play here too, for the same reason it is on a click-in socket.
   const slotThicknessMm =
     LABEL_PLATE_THICKNESS_MM +
     WALL_LABEL_SLOT_PLAY_MM +
     Math.max(0, clearanceMm - LABEL_SOCKET_CLEARANCE_MM);
-  const frameMm = Math.min(params.wallThickness, WALL_LABEL_SLOT_FRAME_MAX_MM);
+  const frameMm = Math.min(wallThickness, WALL_LABEL_SLOT_FRAME_MAX_MM);
   const jointDepth = wallLabelSlotJointDepthMm(frameMm, slotThicknessMm);
-  const bossDepthMm = Math.max(0, jointDepth - params.wallThickness);
-  const bossWidthMm = socketWidthMm + 2 * WALL_LABEL_SLOT_SIDE_MM;
-  const wallTopZ = dims.wallHeightMm;
   const plateTopZ = wallTopZ - WALL_LABEL_SLOT_TOP_GAP_MM;
   const floorZ = plateTopZ - LABEL_PLATE_HEIGHT_MM;
-  const bossBottomZ = floorZ - WALL_LABEL_SLOT_FLOOR_MM;
-  const base = {
+  return {
     socketWidthMm,
-    windowWidthMm,
+    windowWidthMm: plateWidthMm - 2 * WALL_LABEL_SLOT_POST_OVERLAP_MM,
     slotThicknessMm,
     frameMm,
-    bossDepthMm,
-    bossWidthMm,
+    bossDepthMm: Math.max(0, jointDepth - wallThickness),
+    bossWidthMm: socketWidthMm + 2 * WALL_LABEL_SLOT_SIDE_MM,
     wallTopZ,
     plateTopZ,
     floorZ,
-    bossBottomZ,
-    thinWall: params.wallThickness < WALL_LABEL_SLOT_FRAME_MIN_MM,
+    bossBottomZ: floorZ - WALL_LABEL_SLOT_FLOOR_MM,
+    thinWall: wallThickness < WALL_LABEL_SLOT_FRAME_MIN_MM,
   };
+}
+
+export function planWallLabelSlots(
+  params: BinParams,
+  dims: WallLabelSlotDims,
+  clearanceMm: number
+): WallLabelSlotPlan {
+  const config = resolveWallLabelSlots(params);
+  const base = labelSlotJoint(
+    labelPlateWidthMm(1),
+    dims.wallHeightMm,
+    params.wallThickness,
+    clearanceMm
+  );
+  const { bossWidthMm, bossBottomZ } = base;
   const refuse = (refusal: WallLabelSlotRefusal): WallLabelSlotPlan => ({
     ...base,
     slots: [],

@@ -22,13 +22,13 @@ import type { FeatureColorConfig, TextStyleDefaults } from '@/shared/types/bin';
 import { layoutLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
 import { labelPlateColorKey } from '@/features/bin-designer/utils/labelPlateColors';
 import { LABEL_PLATE_HEIGHT_MM, labelPlateWidthMm } from '@/shared/constants/labelPlates';
-import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import type { LabelPlateIconId } from '@/shared/constants/labelPlates';
 import type { PlacementLayout } from '@/shared/utils/placedBinExport';
 import type { LoadedDesign } from './planLayoutBinExport';
 
 /** A plate to pack: the plates of one design share a text size group. */
 interface SheetPlate {
-  readonly widthU: LabelPlateWidthU;
+  readonly widthU: number;
   readonly text: string;
   readonly icon?: LabelPlateIconId;
   readonly textSizeGroup: string;
@@ -46,7 +46,7 @@ export interface LabelPlatePlanOptions {
 }
 
 export interface LabelPlateManifestEntry {
-  readonly widthU: LabelPlateWidthU;
+  readonly widthU: number;
   readonly text: string;
   readonly icon?: LabelPlateIconId;
   readonly quantity: number;
@@ -79,6 +79,8 @@ export interface LabelPlateExportPlan {
 
 /** Border kept clear around each sheet and gap between plates (mm). */
 const SHEET_MARGIN = 10;
+/** Border beside a plate too long for the usual one. It lies alone in its row. */
+const LONG_PLATE_MARGIN = 5;
 const SHEET_GAP = 4;
 
 /**
@@ -197,8 +199,8 @@ export function planLabelPlateExport(
     // Bed-fit guard: a plate wider than the usable bed (e.g. a 3U plate on
     // a small printer) cannot ship on any sheet — skip it and surface the
     // count so the manifest can say so instead of packing out of bounds.
-    const usableW = bedWidthMm - 2 * SHEET_MARGIN;
-    const physical = expanded.filter((p) => labelPlateWidthMm(p.widthU) <= usableW);
+    const longestMm = bedWidthMm - 2 * LONG_PLATE_MARGIN;
+    const physical = expanded.filter((p) => labelPlateWidthMm(p.widthU) <= longestMm);
     const oversizedCount = expanded.length - physical.length;
     if (physical.length === 0 && oversizedCount === 0) continue;
 

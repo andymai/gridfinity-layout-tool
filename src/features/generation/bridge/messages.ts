@@ -233,9 +233,9 @@ export interface ExportConnectorSampleMessage {
   readonly payload: ExportBaseplatePayload;
 }
 
-/** One swappable label plate to build: standard width + its text. */
+/** One swappable label plate to build: its width in label units + its text. */
 export interface LabelPlateExportSpec {
-  readonly widthU: 1 | 2 | 3;
+  readonly widthU: number;
   readonly text: string;
   /** Hardware icon rendered beside the text. */
   readonly icon?: LabelPlateIconId;

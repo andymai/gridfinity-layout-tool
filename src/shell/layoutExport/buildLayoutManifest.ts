@@ -8,7 +8,8 @@
 
 import type { PlacedBuildProblem } from '@/features/bin-designer/utils/validation';
 import type { ExportFileFormat } from '@/shared/types/bin';
-import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import { labelPlateWidthLabel } from '@/shared/constants/labelPlates';
+import type { LabelPlateIconId } from '@/shared/constants/labelPlates';
 import type { PlaceFit } from '@/shared/utils/placedBinExport';
 
 interface GridPosition {
@@ -97,7 +98,7 @@ export interface ManifestLabelDesign {
   readonly designName: string;
   /** Unique plates with physical quantities (identical plates collapsed). */
   readonly plates: readonly {
-    readonly widthU: LabelPlateWidthU;
+    readonly widthU: number;
     readonly text: string;
     readonly icon?: LabelPlateIconId;
     readonly quantity: number;
@@ -321,7 +322,7 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
       for (const p of design.plates) {
         const label = p.text.length > 0 ? `"${p.text}"` : '(blank)';
         const icon = p.icon !== undefined ? ` [${p.icon}]` : '';
-        lines.push(`      ${p.quantity}× ${p.widthU}U${icon} ${label}`);
+        lines.push(`      ${p.quantity}× ${labelPlateWidthLabel(p.widthU)}${icon} ${label}`);
       }
       if (design.oversizedCount !== undefined && design.oversizedCount > 0) {
         lines.push(

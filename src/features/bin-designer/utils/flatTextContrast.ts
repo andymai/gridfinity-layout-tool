@@ -1,3 +1,4 @@
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { hexContrast } from '@/shared/utils/color';
 import type { BinParams, TextMode } from '../types';
@@ -49,6 +50,13 @@ export function flatTextSurfaces(p: BinParams): ReadonlySet<TextSurface> {
     } else if (words && isFlat(resolveTextStyle(p.textDefaults, p.label.textStyle).mode)) {
       out.add('labelTab');
     }
+  }
+
+  if (
+    plateFlat &&
+    planLowFrontLabel(p).plates.some(({ text, icon }) => text !== '' || icon !== undefined)
+  ) {
+    out.add('labelTab');
   }
 
   const walls = p.surfaceText?.walls;

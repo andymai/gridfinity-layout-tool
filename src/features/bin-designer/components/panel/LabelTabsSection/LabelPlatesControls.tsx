@@ -5,6 +5,7 @@
  * listed here is exactly what prints.
  */
 
+import { labelPlateWidthLabel } from '@/shared/constants/labelPlates';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
@@ -143,10 +144,10 @@ export function LabelPlatesControls() {
         {plates.map((plate, i) => {
           // Technical readout, deliberately untranslated (dimensionsReadout
           // convention).
-          const widthLabel = `${plate.widthU}U`;
+          const widthLabel = labelPlateWidthLabel(plate.widthU);
           return (
             <li key={i} className="flex items-center gap-2 text-xs text-content-tertiary">
-              <span className="w-8 shrink-0 tabular-nums">{widthLabel}</span>
+              <span className="min-w-8 shrink-0 whitespace-nowrap tabular-nums">{widthLabel}</span>
               <span className="truncate">
                 {plate.text.length > 0 ? plate.text : `(${t('binDesigner.plates.blank')})`}
               </span>

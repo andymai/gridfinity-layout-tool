@@ -60,7 +60,7 @@ export function planForContext(params: BinParams, dim: BinDimensions): WallLabel
 }
 
 /** A canonical solid onto its wall: rotate about Z, then move to the inner face. */
-function placeOnWall(
+export function placeOnWall(
   scope: DisposalScope,
   shape: Shape3D,
   side: WallLabelSlotSide,
@@ -117,7 +117,7 @@ function buildBosses(
   return bosses.length === 1 ? bosses[0] : scope.register(unwrap(fuseAll(bosses as ValidSolid[])));
 }
 
-function buildCuts(
+export function buildLabelSlotCuts(
   scope: DisposalScope,
   plan: WallLabelSlotPlan,
   params: BinParams,
@@ -223,7 +223,7 @@ export const wallLabelSlotCutsFeature: FeatureBuilder = {
   build: (ctx) => {
     const plan = planForContext(ctx.params, ctx.dimensions);
     const result = withScope((scope: DisposalScope) => {
-      const fused = buildCuts(scope, plan, ctx.params, ctx.dimensions);
+      const fused = buildLabelSlotCuts(scope, plan, ctx.params, ctx.dimensions);
       return fused ? unwrap(clone(fused)) : null;
     });
     return result ? [result] : null;
