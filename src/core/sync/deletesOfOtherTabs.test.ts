@@ -633,6 +633,96 @@ describe('a delete that a person makes in a tab that closes before it queues the
   });
 });
 
+function stubAccount(account: Map<string, { modifiedAt: number }>): string[] {
+  const deletes: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (init?.method !== 'DELETE') return Response.json({});
+    const id = url.split('/').pop() ?? '';
+    const deletedAt = Number(new Headers(init.headers).get('X-Sync-Deleted-At'));
+    deletes.push(id);
+    if (!Number.isFinite(deletedAt)) return Response.json({ error: 'time' }, { status: 400 });
+    const stored = account.get(id);
+    if (stored && stored.modifiedAt > deletedAt) return Response.json({ stored }, { status: 409 });
+    account.delete(id);
+    return new Response(null, { status: 204 });
+  });
+  return deletes;
+}
+
+const listed = async (tab: Tab): Promise<string[]> => {
+  const stored = await tab.storage.loadLibraryAsync();
+  return [...(stored?.entries ?? []), ...(stored?.folders ?? [])].map(({ id }) => id);
+};
+
+describe('a delete that a person makes in a tab that did not read the stored time', () => {
+  const HOUR = 3_600_000;
+
+  it('removes a layout from the account whose copy is ahead of the clock', async () => {
+    const a = await openTab({ listens: true });
+    const b = await openTab({ listens: true });
+    const ahead = { modifiedAt: Date.now() + HOUR, schemaVersion: LAYOUT_SCHEMA_VERSION };
+    await b.adapters.layouts.applyRemote({ ...ahead, id: desk, payload: named('Desk') });
+    const account = new Map([[desk, { ...ahead, layout: named('Desk') }]]);
+    stubAccount(account);
+    a.engine.start(a.adapters);
+
+    expectOk(
+      await a.store.writeLibrary((library) => a.storage.deleteLayoutWithEntry(desk, library))
+    );
+    await settle();
+    await vi.waitFor(async () => expect(await a.outbox.getAll()).toEqual([]));
+
+    expect([...account.keys()]).toEqual([]);
+    expect(await listed(a)).not.toContain(desk);
+  });
+
+  it('removes a folder from the account whose copy is ahead of the clock', async () => {
+    const a = await openTab({ listens: true });
+    const { useLayoutFolders } = await import('@/shared/hooks/useLayoutFolders');
+    const { renderHook } = await import('@testing-library/react');
+    const b = await openTab({ listens: true });
+    const ahead = { modifiedAt: Date.now() + HOUR, schemaVersion: FOLDER_SCHEMA_VERSION };
+    const payload = { name: FOLDER.name, parentId: null, createdAt: FOLDER.createdAt };
+    await b.adapters.folders.applyRemote({ ...ahead, id: FOLDER.id, payload });
+    const account = new Map([[FOLDER.id, { ...ahead, folder: payload }]]);
+    stubAccount(account);
+    a.engine.start(a.adapters);
+    const { result, unmount } = renderHook(() => useLayoutFolders());
+
+    await result.current.deleteFolder(FOLDER.id);
+    await settle();
+    await vi.waitFor(async () => expect(await a.outbox.getAll()).toEqual([]));
+    unmount();
+
+    expect([...account.keys()]).toEqual([]);
+    expect(await listed(a)).not.toContain(FOLDER.id);
+  });
+
+  it('sends one delete of a layout whose stored entry has no time', async () => {
+    const seeded = await openTab({ listens: false });
+    await seeded.indexedDb.updateLibraryIndex((stored) => {
+      if (!stored) throw new Error('nothing is stored');
+      const entries = stored.entries.map((entry) =>
+        entry.id === desk ? ({ ...entry, modifiedAt: undefined } as unknown as typeof entry) : entry
+      );
+      return { ...stored, entries };
+    });
+    const a = await openTab({ listens: true });
+    const account = new Map([[desk, { modifiedAt: Date.now() - 1 }]]);
+    const deletes = stubAccount(account);
+    a.engine.start(a.adapters);
+
+    expectOk(
+      await a.store.writeLibrary((library) => a.storage.deleteLayoutWithEntry(desk, library))
+    );
+    await settle();
+
+    expect(await a.outbox.getAll()).toEqual([]);
+    expect(deletes).toEqual([desk]);
+    expect([...account.keys()]).toEqual([]);
+  });
+});
+
 describe('a delete that a person makes of an item that came back with the time it had when it left', () => {
   it('is sent', async () => {
     const a = await openTab({ listens: true });

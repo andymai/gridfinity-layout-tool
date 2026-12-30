@@ -323,6 +323,12 @@ describe('markSuccess', () => {
     expect(await getAll()).toEqual([]);
   });
 
+  it('removes an entry that an older version stored with no valid time', async () => {
+    await enqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: Number.NaN, op: 'delete' });
+    await markSuccess(await drained(), Number.NaN);
+    expect(await getAll()).toEqual([]);
+  });
+
   it('preserves a newer enqueue that arrived during the push (race)', async () => {
     // Push starts for modifiedAt=1000 — we read this snapshot.
     await enqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 1000, op: 'put' });

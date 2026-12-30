@@ -24,6 +24,22 @@ describe('deleteChange', () => {
     expect(deleteChange('a', lastEditAt)).toEqual({ kind: 'delete', id: 'a', modifiedAt });
   });
 
+  it.each([undefined, Number.NaN, Infinity, -Infinity])(
+    'gives a finite time to a delete of an entry with the time %s',
+    (time) => {
+      const lastEditAt = time as number;
+      const seen: AdapterChange[] = [deleteChange('own', lastEditAt)];
+      const unsubscribe = useLibraryStore.subscribe(() => {
+        seen.push(deleteChange('other', lastEditAt));
+      });
+
+      setStoredLibrary({ ...useLibraryStore.getState().library });
+      unsubscribe();
+
+      expect(seen.map(({ modifiedAt }) => modifiedAt)).toEqual([NOW, 1]);
+    }
+  );
+
   it('gives only a delete of another tab the time just after the last edit', () => {
     const seen: AdapterChange[] = [];
     const unsubscribe = useLibraryStore.subscribe(() => {

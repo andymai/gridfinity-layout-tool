@@ -292,7 +292,7 @@ export async function isStillQueued(entry: OutboxEntry): Promise<boolean> {
 }
 
 function isSameEntry(a: OutboxEntry, b: OutboxEntry): boolean {
-  return a.enqueuedAt === b.enqueuedAt && a.modifiedAt === b.modifiedAt && a.op === b.op;
+  return a.enqueuedAt === b.enqueuedAt && Object.is(a.modifiedAt, b.modifiedAt) && a.op === b.op;
 }
 
 /**

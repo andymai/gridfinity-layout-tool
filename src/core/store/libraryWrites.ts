@@ -74,7 +74,50 @@ function changedSince(
 ): (id: string) => boolean {
   if (!before) return () => true;
   const [earlier, now] = [timesIn(before), timesIn(written)];
-  return (id) => earlier.get(id) !== now.get(id);
+  return (id) => earlier.has(id) !== now.has(id) || earlier.get(id) !== now.get(id);
+}
+
+interface Timed {
+  readonly id: string;
+  readonly modifiedAt: number;
+}
+
+function withStoredCopies<T extends Timed>(shown: readonly T[], copies: readonly T[]): T[] {
+  const ids = new Set(copies.map(({ id }) => id));
+  return [...shown.filter(({ id }) => !ids.has(id)), ...copies];
+}
+
+function showStoredCopiesOfDeleted(
+  known: LayoutLibrary,
+  before: LayoutLibrary,
+  written: LayoutLibrary
+): void {
+  const [knownTimes, kept] = [timesIn(known), timesIn(written)];
+  const isDeletedUnread = ({ id, modifiedAt }: Timed): boolean =>
+    knownTimes.has(id) && !kept.has(id) && modifiedAt > (knownTimes.get(id) ?? 0);
+  const entries = before.entries.filter(isDeletedUnread);
+  const folders = (before.folders ?? []).filter(isDeletedUnread);
+  if (entries.length + folders.length === 0) return;
+  const { library } = useLibraryStore.getState();
+  setStoredLibrary({
+    ...library,
+    entries: withStoredCopies(library.entries, entries),
+    folders: withStoredCopies(library.folders ?? [], folders),
+  });
+}
+
+interface LibraryWrite {
+  readonly known: LayoutLibrary;
+  readonly before: LayoutLibrary | null;
+  readonly written: LayoutLibrary;
+}
+
+export function showWrittenLibrary(
+  shown: LayoutLibrary,
+  { known, before, written }: LibraryWrite
+): void {
+  if (before) showStoredCopiesOfDeleted(known, before, written);
+  setStoredLibrary(shown, changedSince(before, written));
 }
 
 /**
@@ -86,10 +129,11 @@ export function writeLibrary<T extends { library: LayoutLibrary }, E>(
 ): Promise<Result<T, E>> {
   return queueLibraryWrite(async () => {
     const before = await loadLibraryAsync();
-    const result = await write(useLibraryStore.getState().library);
+    const known = useLibraryStore.getState().library;
+    const result = await write(known);
     if (isOk(result)) {
       const written = result.value.library;
-      setStoredLibrary(withOpenEntry(written), changedSince(before, written));
+      showWrittenLibrary(withOpenEntry(written), { known, before, written });
     }
     return result;
   });

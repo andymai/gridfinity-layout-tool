@@ -8,8 +8,8 @@
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
-import { setStoredLibrary, useLibraryStore } from '@/core/store/library';
-import { queueLibraryWrite } from '@/core/store/libraryWrites';
+import { useLibraryStore } from '@/core/store/library';
+import { queueLibraryWrite, showWrittenLibrary } from '@/core/store/libraryWrites';
 import { noteEntryTimeKept } from '@/core/store/openLayoutSaves';
 import { inFolderOf } from '@/core/storage/libraryFolders';
 import { useToastStore } from '@/core/store/toast';
@@ -49,11 +49,6 @@ function createKinded(
   const { folder } = created.value;
   const kinded = setFolderKindIn(created.value.library, folder.id, kind, folder.createdAt);
   return isErr(kinded) ? kinded : ok({ library: kinded.value, folder: { ...folder, kind } });
-}
-
-function timesIn(library: LayoutLibrary): ReadonlyMap<string, number> {
-  const items = [...library.entries, ...(library.folders ?? [])];
-  return new Map(items.map(({ id, modifiedAt }) => [id, modifiedAt]));
 }
 
 interface Applied<T> {
@@ -114,9 +109,8 @@ export function useLayoutFolders() {
           );
           return null;
         }
-        const [before, written] = [timesIn(applied.before), timesIn(saved.value)];
         const ownOpen = previous.entries.find((entry) => entry.id === activeLayoutId);
-        setStoredLibrary(
+        showWrittenLibrary(
           applied.openKept || !ownOpen
             ? saved.value
             : {
@@ -125,7 +119,7 @@ export function useLayoutFolders() {
                   entry.id === ownOpen.id ? inFolderOf(ownOpen, entry) : entry
                 ),
               },
-          (id) => before.get(id) !== written.get(id)
+          { known: previous, before: applied.before, written: saved.value }
         );
         noteKept();
         return applied.value;
