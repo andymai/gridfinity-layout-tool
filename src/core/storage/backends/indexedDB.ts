@@ -173,13 +173,18 @@ async function readIndex(library: WritableStore): Promise<IndexRead> {
   };
 }
 
+function isWaitingForList(id: string): boolean {
+  const made = loadFromLocalStorage<unknown>(MADE_WITHOUT_DATABASE_KEY);
+  return made.ok && made.value === id;
+}
+
 async function writeIndex(
   library: WritableStore,
   { stored, removed }: IndexRead,
   next: LayoutLibrary,
   unlisted: readonly UnlistedLayout[] = []
 ): Promise<void> {
-  const known = [...(stored?.entries ?? []), ...unlisted];
+  const known = [...(stored?.entries ?? []), ...unlisted.filter(({ id }) => !isWaitingForList(id))];
   const nowRemoved = new Set<string>([...removed, ...known.map(({ id }) => id)]);
   for (const { id } of next.entries) nowRemoved.delete(id);
   await Promise.all([
@@ -232,10 +237,8 @@ export async function noteUnlistedLayouts(): Promise<void> {
     ]);
     if (read.stored) {
       const localKeys = layoutKeysInLocalStorage();
-      const made = loadFromLocalStorage<unknown>(MADE_WITHOUT_DATABASE_KEY);
-      const waitsForList = made.ok ? made.value : null;
       const contents = idsOfContents(keys, localKeys).filter(
-        (id) => id !== waitsForList || read.removed.has(id)
+        (id) => read.removed.has(id) || !isWaitingForList(id)
       );
       const removed = new Set(localKeys ? contents : [...read.removed, ...contents]);
       await writeIndex(library, { stored: read.stored, removed }, read.stored);

@@ -463,6 +463,19 @@ describe('storage', () => {
       }
     );
 
+    it('is listed when it can be read again after a start that made the lost list', async () => {
+      const key = `gridfinity-layout-${await makeWithoutDatabase('Made')}`;
+      const content = localStorage.getItem(key) ?? '';
+      await loseList();
+      localStorage.setItem(key, '{');
+      const { library } = expectOk(await initializeLayoutLibrary());
+      expect(library.entries.map(({ name }) => name)).toEqual(['Kept']);
+      await reconcileLibraryAsync(library);
+
+      localStorage.setItem(key, content);
+      expect(await namesAtStart()).toEqual(['Kept', 'Made']);
+    });
+
     it('is listed at the next start when the first start could not write the list', async () => {
       await makeWithoutDatabase('Made');
       vi.spyOn(indexedDBBackend, 'updateLibraryIndex').mockRejectedValueOnce(new Error('closed'));
