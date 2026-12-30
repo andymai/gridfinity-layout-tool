@@ -4,6 +4,7 @@ import { formatProposeChanges, proposeChangesData } from './changes';
 import {
   CHECK_LIMITS,
   changeFinding,
+  checkRules,
   formatChangeFindings,
   formatCheckFinding,
   type ChangeFinding,
@@ -70,6 +71,60 @@ describe('formatChangeFindings', () => {
 
   it('adds nothing when the browser sent neither field', () => {
     expect(formatChangeFindings({})).toBe('');
+  });
+});
+
+describe('checkRules', () => {
+  const rules = checkRules('designer', [
+    { code: 'pocketUnderLip', severity: 'warning', count: 1, mm: 2, names: ['Pliers'] },
+  ]);
+
+  it('moves a pocket first, then makes the bin larger, then offers the lip', () => {
+    const places = [
+      'First, move the pocket',
+      'make the bin larger',
+      'offer to turn the stacking lip off',
+    ].map((fix) => rules.indexOf(fix));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  it('keeps the lip change out of a card until the reader picks it', () => {
+    expect(rules).toContain(
+      'Never put base.stackingLip in a card to clear a finding before the reader picks it'
+    );
+    expect(rules).toContain('[[reply:…]]');
+    expect(rules).toContain('other bins no longer stack on this one without a lip');
+    expect(rules).toContain('a lid that is not a sliding lid goes away too');
+  });
+
+  it('ends the lip offer with two tap answers, the fewest that the panel shows', () => {
+    expect(rules).toContain('end with two tap answers, the lip off and the lip kept');
+    expect(rules).not.toContain('One tap answer is enough');
+  });
+
+  it('makes the bin taller for a thin floor and leaves the pockets in place', () => {
+    expect(rules).toContain('move only the pockets that the larger size alone does not clear');
+    expect(rules).toContain(
+      'A move adds no floor under a pocket, so for a thin floor skip the move: make the bin taller and leave the pocket where it is'
+    );
+    expect(rules).toContain('A pocket held to the floor only gets deeper in a taller bin');
+  });
+
+  it('keeps the size and the depth of each pocket, also for the floor fix', () => {
+    expect(rules).toContain('Keep the size and the depth of each pocket');
+    expect(rules).toContain('say in the answer by how many mm it changes');
+    expect(rules).toContain('kind floor makes the pocket less deep');
+  });
+
+  it('leaves the pocket guidance out when no finding is about a pocket', () => {
+    const plain = checkRules('designer', [
+      { code: 'sizeOutOfRange', severity: 'problem', key: 'width' },
+    ]);
+    for (const text of [plain, checkRules('designer', [])]) {
+      expect(text).not.toContain('base.stackingLip');
+      expect(text).not.toContain('Keep the size and the depth');
+    }
   });
 });
 
