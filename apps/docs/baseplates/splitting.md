@@ -73,7 +73,7 @@ By default, <Ui k="baseplate.connectors.label" /> shows <Ui k="baseplate.connect
 | <Ui k="baseplate.connectorStyle.dovetailKey" /> | <Ui k="baseplate.connectorDesc.dovetailKey" /> |
 | <Ui k="baseplate.connectorStyle.snapClip" />    | <Ui k="baseplate.connectorDesc.snapClip" />    |
 
-A <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" /> is a separate small part. The export includes it: one 3MF file holds as many copies as you need, and with separate files the print guide tells you how many to print. You put one into each seam junction from the top, as the print guide shows. A plate in one piece with <Ui k="baseplate.connectorSlotsAllEdges" /> on downloads as a ZIP with the plate, its key or clip, and a print guide. The guide gives this plate's share, which is half of its slots, because one key or clip fills a slot on two plates. A plate that exports in pieces gets no keys or clips for its outer edges.
+A <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" /> is a separate small part. The export includes it: one 3MF file holds as many copies as you need, and with separate files the print guide tells you how many to print. You put one into each seam junction from the top, as the print guide shows. A plate in one piece with <Ui k="baseplate.connectorSlotsAllEdges" /> on downloads as a ZIP with the plate, its key or clip, and a print guide. The guide gives this plate's share, which is half of its slots, because one key or clip goes into two slots that face each other, one on each plate. A plate that exports in pieces gets no keys or clips for its outer edges.
 
 Pick a style, and more settings appear:
 

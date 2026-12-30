@@ -569,7 +569,8 @@ export async function buildBaseplateExportPieces(
     const multiTower = towers.length > 1;
 
     let guideText = '';
-    if (hasExtraParts)
+    if (keyNote && railMargins.length === 0 && copies === 1) guideText = extraPartsGuide;
+    else if (hasExtraParts)
       guideText = generateStackPrintNote(stack, marginGuideInfo, copies, stackedKeyNote);
     else if (multiTower) guideText = generateStackPrintNote(stack);
 

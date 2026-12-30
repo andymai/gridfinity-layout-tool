@@ -255,6 +255,13 @@ function buildEasierSeparation(gap: number): string[] {
   return lines;
 }
 
+function seatPlace(totalCount: number, outer: OuterSlotNote | undefined): string {
+  const seams = 'each seam junction';
+  if (outer === undefined) return seams;
+  const facing = 'each pair of facing slots where two plates meet,\n   ';
+  return outer.keysPerPlate * outer.plates === totalCount ? facing : `${seams} and ${facing}`;
+}
+
 function outerSlotLines(part: string, totalCount: number, outer: OuterSlotNote): string[] {
   const { keysPerPlate, plates, edges } = outer;
   const count = keysPerPlate * plates;
@@ -287,9 +294,10 @@ function generateConnectorKeySection(
   const baseClearance = isSnapClip ? SNAP_CLIP_CLEARANCE : DOVETAIL_KEY_CLEARANCE;
   const totalClearance = 2 * effectiveClearance(baseClearance, offset);
   const partName = isSnapClip ? 'snap_clip' : 'puzzle_key';
+  const seat = seatPlace(key.count, outer);
   const seatLine = isSnapClip
-    ? '    Press one into each seam junction from the top until it clicks; the bridge sits flush.'
-    : '    Hammer one into each seam junction from the top, flush with the surface.';
+    ? `    Press one into ${seat} from the top until it clicks; the bridge sits flush.`
+    : `    Hammer one into ${seat} from the top, flush with the surface.`;
   const fitNote =
     offset === 0
       ? `    Fit is a tight press fit (~${totalClearance.toFixed(2)}mm total clearance). For best results:`

@@ -599,6 +599,8 @@ describe('buildBaseplateExportPieces — outer slots', () => {
     expect(result.guideText).toContain('Each clip joins this plate to another plate.');
     expect(result.guideText).toContain("this plate's share");
     expect(result.guideText).toContain('Edges with slots: right, front, back.');
+    expect(result.guideText).toContain('each pair of facing slots where two plates meet');
+    expect(result.guideText).not.toContain('seam junction');
     expect(result.guideText).not.toContain('Detached margins');
   });
 
@@ -611,6 +613,14 @@ describe('buildBaseplateExportPieces — outer slots', () => {
     expect(result.guideText).toContain('Stack printing');
     expect(result.guideText).toContain('Print 21 copies');
     expect(result.guideText).toContain("7 is one plate's share");
+
+    const single = await build({ stackPrint: { enabled: true, gapMm: mm(0.2), copies: 1 } });
+    expect(parts(single)).toEqual([
+      ['body', 1],
+      ['key', 7],
+    ]);
+    expect(single.guideText).toContain('Print 7 copies');
+    expect(single.guideText).not.toContain('Stack printing');
   });
 
   it('adds the outer keys to the keys of detached margins', async () => {
@@ -626,6 +636,7 @@ describe('buildBaseplateExportPieces — outer slots', () => {
       ['margin-left-1', 1],
     ]);
     expect(whole.guideText).toContain('6 of them join this plate to another plate.');
+    expect(whole.guideText).toContain('each seam junction and each pair of facing slots');
 
     const declined = await build(margins, {
       printBedWidthMm: 130,
