@@ -1,9 +1,9 @@
 src/features/ask-ai/hooks/useChangePreview.test.ts
-  s_5d9e51522e6256::t_968806fce9d053 76-94
+  s_5d9e51522e6256::t_4edd5b1b8364ff 76-94
 src/features/ask-ai/hooks/useChangePreview.ts
-  s_16e4c3aefa66e5::t_8fccd20f97fc17 76-78
+  s_16e4c3aefa66e5::t_02309d5d906063 76-78
 src/shell/AskAi/adapters/designPockets.test.ts
-  s_37d1e98be2413d::t_5d88d00b581de4 369-383
+  s_37d1e98be2413d::t_80aef134147af7 369-383
 ---
 {
   "schema_version": "authorship/3.0.0",
