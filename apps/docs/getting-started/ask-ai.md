@@ -69,6 +69,32 @@ Ask AI answers from these docs. It can also do the math of a drawer. It finds ho
 
 Answers can be wrong. Check each change before you apply it, and check each size on the real object before you print.
 
+## Choose the effort
+
+The <Ui k="askAi.effort.label" /> button below the question field sets how much work goes into an answer. A new chat starts on <Ui k="askAi.effort.quick" /> or <Ui k="askAi.effort.standard" />, and the button shows which one.
+
+| Effort                           | Good for                           | Cost                                    |
+| -------------------------------- | ---------------------------------- | --------------------------------------- |
+| <Ui k="askAi.effort.quick" />    | Fast answers to simple questions   | Free up to a daily limit                |
+| <Ui k="askAi.effort.standard" /> | Changes and harder questions       | Free up to a daily limit, then 1 credit |
+| <Ui k="askAi.effort.deep" />     | Big changes, the hardest questions | 2 credits                               |
+
+When you pick <Ui k="askAi.effort.quick" /> or <Ui k="askAi.effort.standard" />, new chats in this browser start on it too. Until you pick one, a question with a photo or from the cutout editor uses <Ui k="askAi.effort.standard" />.
+
+If an answer on <Ui k="askAi.effort.quick" /> isn't good enough, click <Ui k="askAi.effort.more" /> under it. Ask AI then answers the question again on <Ui k="askAi.effort.standard" />. It also does this by itself when the app can't use a change from <Ui k="askAi.effort.quick" />. This uses no credits, and the chat stays on <Ui k="askAi.effort.standard" />.
+
+## Buy credits
+
+You can use Ask AI without credits. They pay for <Ui k="askAi.effort.deep" />, and for <Ui k="askAi.effort.standard" /> when you have no free questions left that day.
+
+1. Click <Ui k="askAi.effort.label" />, then <Ui k="askAi.credits.get" />. If you have credits, the button is <Ui k="askAi.credits.more" />.
+2. Sign in, if you didn't yet. The credits belong to your account, so they work on each device where you sign in.
+3. Click the button to buy the pack, and pay on Stripe's page. The app shows the price first, and tax can come on top.
+
+Before you send a question that uses credits, a line above the question field shows how many it uses and how many you have. If our server fails to answer, the question uses none. An answer can be wrong, and it still uses its credits.
+
+Credits don't expire. The paid questions of all makers share a daily limit. At that limit, your credits wait until the next day. For a refund of unused credits, ask [Link support](https://support.link.com/topics/sold-through-link) within 14 days of the payment. Link is the service of Stripe that sells the credits. The [terms](https://gridfinitylayouttool.com/terms) have the full rules.
+
 ## What Ask AI can change
 
 | Tool                | Ask AI can                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -211,7 +237,7 @@ Ask AI keeps your last chats on this device, and it gives each chat a short titl
 
 ## Limits
 
-Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of questions. At a limit, Ask AI tells you which one it is and at what time it takes questions again. Until then, the panel has a link to search these docs.
+Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of questions for each effort. When <Ui k="askAi.effort.standard" /> reaches a limit, <Ui k="askAi.effort.quick" /> still answers. When no free question is left, Ask AI tells you why, and at what time it takes questions again. Until then, the panel has a link to search these docs.
 
 ## Hide Ask AI
 
