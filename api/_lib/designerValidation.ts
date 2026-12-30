@@ -7,6 +7,7 @@
 
 import { withSanitizedOverhang } from './binFitValidation.js';
 import { withSanitizedSlant } from './slantValidation.js';
+import { withSanitizedLowFront } from './lowFrontValidation.js';
 import {
   isNumber,
   inRange,
@@ -159,6 +160,7 @@ export const ALLOWED_PARAM_KEYS: ReadonlySet<string> = new Set<string>([
   'style',
   'overhang',
   'slant',
+  'lowFront',
   // Sub-objects (deep-validated below)
   'base',
   'compartments',
@@ -209,7 +211,9 @@ function pickAllowedParams(
       out[key] = params[key];
     }
   }
-  return withSanitizedSplitSwitch(withSanitizedSlant(withSanitizedOverhang(out, maxOverhangMm)));
+  return withSanitizedSplitSwitch(
+    withSanitizedLowFront(withSanitizedSlant(withSanitizedOverhang(out, maxOverhangMm)))
+  );
 }
 
 /** Off is the only stored state, mirroring `migrateParams`; anything else reads as on. */

@@ -3168,6 +3168,7 @@ const en: Record<string, string> = {
   'binDesigner.lid.compat.shortBin':
     'Bin is 1U tall: the lid still seats but the grip is marginal.',
   'binDesigner.lid.compat.slanted': 'A slanted bin has no lid.',
+  'binDesigner.lid.compat.lowFront': 'A bin with a low front has no lid.',
   'binDesigner.lid.compat.tallLidShortBin': 'A tall lid on a 1U bin can be knocked off.',
   'binDesigner.lid.compat.tallLidShortBinDetail':
     'A tall lid on a 1U bin has a long lever arm on that marginal grip, so a knock may pop it off. Consider a taller bin or more snap-fit sides.',
@@ -3716,6 +3717,8 @@ const en: Record<string, string> = {
     'Fits your {width} × {depth} mm print bed laid diagonally. Turn it in your slicer.',
   'binDesigner.printFit.slantTooLarge':
     'This slanted bin is too big for your {width} \u00d7 {depth} mm print bed.',
+  'binDesigner.lowFront.title': 'Low front',
+  'binDesigner.lowFront.unavailable': 'Unavailable with {feature}.',
   'binDesigner.slant.title': 'Slant',
   'binDesigner.slant.hint':
     'Leans the bin toward one side so tall items fit a shallow drawer, while its base stays flat on the grid. Bins in a row lean on each other.',

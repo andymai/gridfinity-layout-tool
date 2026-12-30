@@ -384,6 +384,7 @@ export {
   rowHasFullWidthWall,
   spanRegionDepth,
   spanningTabEligible,
+  spanningTabXSpan,
 } from './compartmentTabFit';
 export type { CompartmentTabSpan, LabelTabFit, TabAnchorSide } from './compartmentTabFit';
 

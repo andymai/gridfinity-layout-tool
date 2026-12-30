@@ -1621,6 +1621,7 @@ describe('compartmentTabEligible', () => {
     inset: 0,
     cellD: 40,
     bothEdges: false,
+    tabRoom: undefined,
     ...over,
   });
 
@@ -1633,6 +1634,20 @@ describe('compartmentTabEligible', () => {
 
   it('rejects an id absent from the grid', () => {
     expect(compartmentTabEligible(grid(2, 1, [0, 1]), 7, 'back', fit())).toBe(false);
+  });
+
+  it('needs the wall and the whole shelf at full height behind a low front', () => {
+    const g = grid(1, 3, [0, 1, 2]);
+    // The interior runs from -60 to 60, so the dividers stand at -20 and 20.
+    const room = (minY: number): ReturnType<typeof fit> =>
+      fit({ tabRoom: { minX: -Infinity, maxX: Infinity, minY, maxY: Infinity } });
+
+    expect(compartmentTabEligible(g, 0, 'front', room(-30))).toBe(false);
+    expect(compartmentTabEligible(g, 0, 'back', room(-30))).toBe(false);
+    expect(compartmentTabEligible(g, 0, 'back', room(-34))).toBe(true);
+    expect(compartmentTabEligible(g, 1, 'front', room(-30))).toBe(true);
+    expect(spanningTabEligible(g, 0, 'back', room(-30))).toBe(false);
+    expect(spanningTabEligible(g, 1, 'back', room(-30))).toBe(true);
   });
 
   it('rejects only the wall carrying a tilted divider', () => {
@@ -1689,6 +1704,7 @@ describe('spanningTabEligible', () => {
     inset: 0,
     cellD: 40,
     bothEdges: false,
+    tabRoom: undefined,
     ...over,
   });
 

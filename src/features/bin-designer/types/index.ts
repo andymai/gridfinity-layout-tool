@@ -368,6 +368,7 @@ export * from './labelTabs';
 export * from './handles';
 export * from './pullTab';
 export * from './walls';
+export * from './lowFront';
 export * from './slide';
 export * from './floor';
 export * from './splitConnector';

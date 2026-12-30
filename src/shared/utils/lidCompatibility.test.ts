@@ -1440,6 +1440,7 @@ const ALL_ISSUES: Record<LidCompatibilityId, LidCompatibilitySeverity> = {
   hingeSnapTooTall: 'warning',
   hingeGripOnHinge: 'warning',
   slanted: 'blocker',
+  lowFront: 'blocker',
 };
 
 const enabledLid = (lid: Partial<BinParams['lid']> = {}): BinParams['lid'] => ({
@@ -1457,6 +1458,7 @@ const BLOCKED_DESIGNS: readonly (readonly [
   Partial<BinParams>,
 ])[] = [
   ['slanted', null, { slant: { angleDeg: 45, side: 'back' } }],
+  ['lowFront', null, { lowFront: { side: 'front', heightMm: 10, angleDeg: 45 } }],
   ['wallCutoutsAllSides', 'walls', { walls: allFourCutouts(100) }],
   [
     'tallDividerPieces',
@@ -1516,6 +1518,7 @@ const BLOCKED_DESIGNS: readonly (readonly [
 describe('facts about each lid issue', () => {
   it('keeps the list of one-line notes', () => {
     expect(ALL_IDS.filter((id) => LID_ISSUES_WITHOUT_DETAIL.has(id)).sort()).toEqual([
+      'lowFront',
       'shortBin',
       'slanted',
       'slideWallPattern',
@@ -1565,8 +1568,10 @@ describe('lid compatibility notes', () => {
 
   it('names a fix for every blocker the lid toggle can report on its own', () => {
     // A lone blocker reads `compat.fix.{id}` into the toggle's reason, and a
-    // missing key renders as the raw key. A slant states itself instead.
-    const blockers = ALL_IDS.filter((id) => ALL_ISSUES[id] === 'blocker' && id !== 'slanted');
+    // missing key renders as the raw key. A slant and a low front state themselves instead.
+    const blockers = ALL_IDS.filter(
+      (id) => ALL_ISSUES[id] === 'blocker' && id !== 'slanted' && id !== 'lowFront'
+    );
     expect(blockers.filter((id) => !(`binDesigner.lid.compat.fix.${id}` in en))).toEqual([]);
   });
 });

@@ -46,6 +46,8 @@ import type { FlatSlab } from './kumikoWrapBuilder';
 import { fuseAllOrNull } from './utils/shapeOps';
 import { planDividerPatterns } from './dividerPatterns';
 import type { DividerKeepOut, DividerPatternTarget, PatternPanelSpec } from './dividerPatterns';
+import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
+import { buildLowFrontTool, lowFrontKey } from './lowFrontBuilder';
 import { FeatureTag } from './featureTags';
 import { collectOrigins } from './pipeline/collectOrigins';
 
@@ -163,13 +165,7 @@ function applyKeepOutCuts(
     return panel;
   }
   try {
-    const carved = unwrap(cut(panel, tool));
-    panel.delete();
-    return carved;
-  } catch {
-    // A degenerate keep-out box must not poison the whole generation; the
-    // panel is still valid geometry, just less conservatively cleared.
-    return panel;
+    return carvePanel(panel, tool);
   } finally {
     // fuseAllOrNull hands back boxes[0] itself when there is only one, so the
     // tool dispose below already covers that case.
@@ -177,6 +173,21 @@ function applyKeepOutCuts(
       for (const b of boxes) disposeQuiet(b);
     }
     disposeQuiet(tool);
+  }
+}
+
+/**
+ * Takes ownership of `panel`, never of `tool`. A cut that fails must not poison
+ * the whole generation: the panel is still valid geometry, only less
+ * conservatively cleared.
+ */
+function carvePanel(panel: Shape3D, tool: Shape3D): Shape3D {
+  try {
+    const carved = unwrap(cut(panel, tool));
+    panel.delete();
+    return carved;
+  } catch {
+    return panel;
   }
 }
 
@@ -485,8 +496,10 @@ export function buildDividerPatterns(ctx: PipelineContext): DividerPatternResult
   const bandCenterZ = plan.bandZ0 + plan.bandHeight / 2;
 
   const start = perfCollector ? performance.now() : 0;
+  const lowFront = resolveLowFront(params);
+  const lowFrontTool = lowFront ? buildLowFrontTool(lowFront, factory.border) : null;
   const shapes: Shape3D[] = [];
-  const keyParts: string[] = [];
+  const keyParts: string[] = lowFront ? [lowFrontKey(lowFront)] : [];
   for (const target of plan.targets) {
     checkCancelled(signal);
     const panel = factory.build(target, plan.bandZ0, plan.bandHeight, cutDepth);
@@ -511,6 +524,7 @@ export function buildDividerPatterns(ctx: PipelineContext): DividerPatternResult
     );
 
     let placed = placePanel(panel, target, bandCenterZ);
+    if (lowFrontTool) placed = carvePanel(placed, lowFrontTool);
     if (dim.innerOffsetX !== 0 || dim.innerOffsetY !== 0) {
       const old = placed;
       placed = translate(old, [dim.innerOffsetX, dim.innerOffsetY, 0]);
@@ -519,6 +533,7 @@ export function buildDividerPatterns(ctx: PipelineContext): DividerPatternResult
     collectOrigins(placed, FeatureTag.WALL_PATTERN, originToTag);
     shapes.push(placed);
   }
+  lowFrontTool?.delete();
 
   if (perfCollector && shapes.length > 0) {
     perfCollector.recordWallPatternSubstep(

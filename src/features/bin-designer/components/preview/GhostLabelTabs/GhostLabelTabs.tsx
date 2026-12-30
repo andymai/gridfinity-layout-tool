@@ -30,6 +30,7 @@ import {
   compartmentTabEligible,
   compartmentTabXSpan,
   spanningTabEligible,
+  spanningTabXSpan,
 } from '@/features/bin-designer/utils/compartments';
 import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
@@ -107,7 +108,7 @@ export function GhostLabelTabs() {
   const geometry = useMemo(() => {
     if (!shouldShow) return null;
 
-    const { innerW, innerD } = interior;
+    const { innerD } = interior;
     const cellD = innerD / rows;
     // (The rare bin-spanning fallback — no compartment fits a plate — still
     // ghosts as per-compartment shelves; the overlay is a transient
@@ -123,7 +124,13 @@ export function GhostLabelTabs() {
     const includeBack = edges === 'back' || edges === 'both';
     const includeFront = edges === 'front' || edges === 'both';
 
-    const fit = { tabDepth, inset, cellD, bothEdges: edges === 'both' };
+    const fit = {
+      tabDepth,
+      inset,
+      cellD,
+      bothEdges: edges === 'both',
+      tabRoom: interior.tabRoom,
+    };
 
     const matrices: THREE.Matrix4[] = [];
 
@@ -157,8 +164,7 @@ export function GhostLabelTabs() {
       const depthSign = anchor === 'back' ? -1 : 1;
       if (!spanningTabEligible(compartments, row, anchor, fit)) return;
 
-      const availableLeft = -innerW / 2;
-      const availableRight = innerW / 2;
+      const { left: availableLeft, right: availableRight } = spanningTabXSpan(interior);
       const tabWidth = ((availableRight - availableLeft) * widthPercent) / 100;
       if (tabWidth <= 0) return;
 

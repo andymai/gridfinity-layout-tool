@@ -138,6 +138,16 @@ outermost pieces take their outer side's share, and a piece still frames its out
 its NOMINAL padded extent, never on the widened window, or the perimeter lands inside
 its own slab and the outer strip is truncated.
 
+### A low front is one cut and three followers
+
+`lowFrontPlan` is the one statement of the profile. `lowFrontFeature` cuts it in
+the cut pass, after every fuse, so walls, lip, dividers and scoops need no code of
+their own. Three things do, because they do not pass under that cut: pattern
+cutters (clipped with the same tool, grown by the border), split wall keys (built
+on finished pieces, so they read `lowFrontReaches`), and label tabs (a shelf whose
+wall is lowered would float, so tabs stay inside `DividedInterior.tabRoom`). A new
+feature that hangs from a wall, or is built after the cut, joins that list.
+
 ### Standing a 2D elevation upright
 
 `rotate(-90, {axis:[1,0,0]})` maps `(x, y, z)` to `(x, z, -y)`, so a drawing's vertical

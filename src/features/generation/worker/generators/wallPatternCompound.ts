@@ -18,12 +18,7 @@ import type { Shape3D, TransformOp } from 'brepjs';
 import type { WallPatternDescriptor } from './wallPatterns';
 import { isAbortError } from './utils/abort';
 import { getFeatureCache, setFeatureCache } from './shapeCache';
-import {
-  WALL_PATTERN_BASE_CACHE,
-  type CutoutClipParams,
-  type HandleClipParams,
-  type RampZoneClipParams,
-} from './wallPatternTypes';
+import { WALL_PATTERN_BASE_CACHE, type WallPatternClips } from './wallPatternTypes';
 import { applyWallPatternClips } from './wallPatternClips';
 
 /**
@@ -110,23 +105,9 @@ export function buildClippedWallPattern(
   wall: WallPatternDescriptor,
   halfDepth: number,
   baseKey: string,
-  clip: CutoutClipParams | null,
-  handleClip: HandleClipParams | null,
-  rampClip: RampZoneClipParams | null,
-  textClip: HandleClipParams | null = null,
-  slideClip: HandleClipParams | null = null,
-  labelSlotClip: HandleClipParams | null = null
+  clips: WallPatternClips
 ): Shape3D | null {
   const base = getCachedBaseCompound(shapeTemplate, wall, halfDepth, baseKey);
   if (!base) return null;
-  return applyWallPatternClips(
-    base,
-    wall,
-    clip,
-    handleClip,
-    rampClip,
-    textClip,
-    slideClip,
-    labelSlotClip
-  );
+  return applyWallPatternClips(base, wall, clips);
 }

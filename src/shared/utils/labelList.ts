@@ -5,6 +5,7 @@ import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { getCompartmentReadingOrder } from '@/shared/utils/compartmentGrid';
 import { labelTabsSpanRows } from '@/shared/utils/labelSocketPlan';
+import { lowFrontTabRoom } from '@/shared/utils/lowFrontPlan';
 
 export const LABEL_LIST_MAX_LINES = 100;
 
@@ -25,6 +26,7 @@ export function captionRows(params: BinParams): number[] {
     inset: label.inset ?? 0,
     cellD: cutoutInterior(params).innerD / compartments.rows,
     bothEdges: edges === 'both',
+    tabRoom: lowFrontTabRoom(params) ?? undefined,
   };
   const rows: number[] = [];
   for (let row = 0; row < compartments.rows; row++) {

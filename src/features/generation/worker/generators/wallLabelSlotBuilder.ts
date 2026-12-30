@@ -25,6 +25,8 @@ import {
   type WallLabelSlotPlan,
   type WallLabelSlotSide,
 } from '@/shared/utils/wallLabelSlotPlan';
+import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
+import { lowFrontKey } from './lowFrontBuilder';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import type { BinDimensions } from './pipeline/types';
 import { FeatureTag } from './featureTags';
@@ -172,6 +174,7 @@ function buildCuts(
 
 function slotsKey(ctx: { params: BinParams; dimensions: BinDimensions }, tag: string): string {
   const { params, dimensions: dim } = ctx;
+  const lowFront = resolveLowFront(params);
   return compactKey(
     buildCacheKey(
       tag,
@@ -186,7 +189,8 @@ function slotsKey(ctx: { params: BinParams; dimensions: BinDimensions }, tag: st
       params.width,
       params.depth,
       quantize(effectiveLabelSocketClearance(params.nozzleSizeMm, params.label.plateFitOffset)),
-      dim.hasLip
+      dim.hasLip,
+      ...(lowFront ? [lowFrontKey(lowFront)] : [])
     )
   );
 }
