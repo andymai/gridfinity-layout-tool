@@ -60,7 +60,7 @@ The library lives in your browser. Sign in to keep the same designs on every dev
 
 ### Start over
 
-To start a new bin, click the plus button in the header: <Ui k="binDesigner.newDesign" />. On a phone or a tablet, it is in the <Ui k="header.moreLinks" /> menu of the header. The open design stays in the library.
+To start a new bin, click the plus button in the header: <Ui k="binDesigner.newDesign" />. On a phone or a tablet, it is in the <Ui k="header.moreLinks" /> menu of the header. The open design stays in the library. A new bin that you have not changed stays open, so you get no second copy of it.
 
 To go back to the start settings in the open bin, click <Ui k="binDesigner.resetBin" /> in the menu of the open design. On a phone or a tablet, it is also in the <Ui k="header.moreLinks" /> menu. The size, the compartments, the cutouts and the texts go back to those of a new bin. The bin keeps its name and its place in your layouts. One undo brings your settings back. A variant has no <Ui k="binDesigner.resetBin" />, because its settings come from its parent.
 

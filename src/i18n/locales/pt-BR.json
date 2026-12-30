@@ -2078,6 +2078,8 @@
   "binDesigner.newDesign": "Novo Design",
   "binDesigner.newDesignConfirm": "Iniciar um novo design? Seu design atual está salvo e pode ser carregado mais tarde.",
   "binDesigner.newDesignCreated": "Novo design criado",
+  "binDesigner.newDesignLastSaved": "Novo design iniciado. O último está em Designs Salvos.",
+  "binDesigner.newDesignOpen": "Você já tem um novo design aberto.",
   "binDesigner.newWorkshop": "Nova montagem do Workshop (experimental)",
   "binDesigner.noDesignsMatch": "Nenhum design corresponde a \"{query}\"",
   "binDesigner.noSavedDesignsYet": "Nenhum design salvo ainda",

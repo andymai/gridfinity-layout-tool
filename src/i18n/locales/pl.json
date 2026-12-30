@@ -2164,6 +2164,8 @@
   "binDesigner.newDesign": "Nowy projekt",
   "binDesigner.newDesignConfirm": "Rozpocząć nowy projekt? Twój bieżący projekt jest zapisany i można go później wczytać.",
   "binDesigner.newDesignCreated": "Utworzono nowy projekt",
+  "binDesigner.newDesignLastSaved": "Rozpoczęto nowy projekt. Poprzedni jest w sekcji „Zapisane projekty”.",
+  "binDesigner.newDesignOpen": "Nowy projekt jest już otwarty.",
   "binDesigner.newWorkshop": "Nowa konstrukcja Workshop (eksperymentalna)",
   "binDesigner.noDesignsMatch": "Żaden projekt nie pasuje do \"{query}\"",
   "binDesigner.noSavedDesignsYet": "Brak zapisanych projektów",

@@ -9,6 +9,10 @@ import { useTranslation } from '@/i18n';
 // Animation duration must match CSS in index.css (.toast-exit-*)
 const EXIT_ANIMATION_MS = 150;
 
+// The negative margin keeps the toast as tall as with the bare text button.
+const ACTION =
+  'h-auto justify-start rounded-none px-0 py-0 text-sm font-medium text-current underline underline-offset-2 hover:bg-transparent hover:text-current hover:opacity-100 pointer-coarse:-my-3 pointer-coarse:min-h-[44px] pointer-coarse:min-w-[44px]';
+
 // Icons for each toast type
 function SuccessIcon() {
   return (
@@ -178,7 +182,7 @@ function ToastItem({ toast, position, onRemove }: ToastItemProps) {
                 void toast.action?.onClick();
                 handleDismiss();
               }}
-              className="h-auto rounded-none px-0 py-0 text-sm font-medium text-current underline underline-offset-2 opacity-90 hover:bg-transparent hover:text-current hover:opacity-100"
+              className={`${ACTION} opacity-90`}
             >
               {toast.action.label}
             </Button>
@@ -189,7 +193,7 @@ function ToastItem({ toast, position, onRemove }: ToastItemProps) {
                   void toast.secondaryAction?.onClick();
                   handleDismiss();
                 }}
-                className="h-auto rounded-none px-0 py-0 text-sm font-medium text-current underline underline-offset-2 opacity-75 hover:bg-transparent hover:text-current hover:opacity-100"
+                className={`${ACTION} opacity-75`}
               >
                 {toast.secondaryAction.label}
               </Button>

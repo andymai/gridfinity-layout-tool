@@ -37,6 +37,11 @@ function partOf(params: BinParams): Record<string, unknown> {
   };
 }
 
+/** True while a bin has only the settings it got at the start, which were `start`. */
+export function isUntouchedSince(start: BinParams, params: BinParams): boolean {
+  return paramsFingerprint(partOf(params)) === paramsFingerprint(partOf(start));
+}
+
 let defaultPart: string | null = null;
 
 /** True for the "Untitled Bin" a first designer visit saves, until someone edits it. */

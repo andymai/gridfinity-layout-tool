@@ -5304,6 +5304,8 @@ const en: Record<string, string> = {
   'binDesigner.newDesignConfirm':
     'Start a new design? Your current design is saved and can be loaded later.',
   'binDesigner.newDesignCreated': 'New design created',
+  'binDesigner.newDesignLastSaved': 'New design started. The last one is in Saved designs.',
+  'binDesigner.newDesignOpen': 'You already have a new design open.',
   'binDesigner.moreOptions': 'More options',
   'binDesigner.setAsDefault': 'Set as default for new bins',
   'binDesigner.savedAsDefault': 'Saved as the default for new bins',

@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { err, ok, storageUnavailable } from '@/core/result';
+import { err, ok, storageNotFound, storageUnavailable } from '@/core/result';
+import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
 import { designId } from '@/core/types';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
-import { resetAllStores } from '@/test/testUtils';
+import type { ItemKind } from '@/shared/types/item';
+import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import { saveDefaultParams } from '../storage/defaultParamsStorage';
 import * as DesignerStorage from '../storage/DesignerStorage';
+import { useDesignPreviewStore } from '../store/designPreview';
+import type { DesignPreviewSession } from '../store/designPreview';
 import { useDesignerStore } from '../store/designer';
 import type { SavedDesign } from '../types';
 import {
@@ -31,6 +36,8 @@ const design = (id: string, name = 'Untitled Bin'): SavedDesign => ({
 });
 
 const store = () => useDesignerStore.getState();
+/** What storage holds for the open design besides the defaults. */
+let record: Partial<SavedDesign> = {};
 const messages = (): string[] => useToastStore.getState().toasts.map((toast) => toast.message);
 
 describe('useNewDesign', () => {
@@ -41,6 +48,12 @@ describe('useNewDesign', () => {
     useDesignerStore.setState(useDesignerStore.getInitialState());
     window.history.replaceState(null, '', '/designer');
     vi.mocked(DesignerStorage.createNewDesign).mockResolvedValue(ok(design('fresh')));
+    vi.mocked(DesignerStorage.loadDesign).mockImplementation((id) =>
+      Promise.resolve(ok({ ...design(id), ...record }))
+    );
+    record = {};
+    localStorage.clear();
+    useDesignPreviewStore.setState({ session: null });
   });
 
   it('stores the last edit of the open design, then starts a new one without a question', async () => {
@@ -64,13 +77,13 @@ describe('useNewDesign', () => {
     expect(stored).toEqual([5]);
     expect(store()).toMatchObject({ currentDesignId: null, designName: 'Untitled Bin' });
     expect(store().params.width).toBe(DEFAULT_BIN_PARAMS.width);
-    expect(messages()).toEqual(['New design created']);
+    expect(messages()).toEqual(['New design started. The last one is in Saved designs.']);
     unregister();
   });
 
   it('gives the new design a record after a design was opened through its address', async () => {
     window.history.replaceState(null, '', '/designer?id=open');
-    store().loadDesign(design('open'));
+    store().loadDesign(design('open', 'Pens'));
     renderHook(() => useDesignerInit());
     const { result } = renderHook(() => useNewDesign());
 
@@ -84,7 +97,7 @@ describe('useNewDesign', () => {
 
   it('takes the old design out of the address for every reader of it', async () => {
     window.history.replaceState(null, '', '/designer?id=open');
-    store().loadDesign(design('open'));
+    store().loadDesign(design('open', 'Pens'));
     const other = renderHook(() => useDesignerRouting());
     const { result } = renderHook(() => useNewDesign());
     await act(async () => {
@@ -136,7 +149,7 @@ describe('useNewDesign', () => {
   });
 
   it('starts one design for two clicks made while the edits are stored', async () => {
-    store().loadDesign(design('open'));
+    store().loadDesign(design('open', 'Pens'));
     trackDesignWrite(new Promise((resolve) => setTimeout(() => resolve(true), 5)));
     const { result } = renderHook(() => useNewDesign());
 
@@ -147,6 +160,82 @@ describe('useNewDesign', () => {
 
     expect(started).toEqual([true, false]);
     await settleDesignSaves();
+  });
+
+  describe('while the open bin is new and untouched', () => {
+    const pressNew = async (kind?: ItemKind): Promise<boolean> => {
+      const { result } = renderHook(() => useNewDesign());
+      let started = false;
+      await act(async () => {
+        started = await result.current(kind);
+      });
+      return started;
+    };
+
+    it('keeps it and says so, also after three clicks', async () => {
+      store().loadDesign(design('open'));
+      const { designSession } = store();
+
+      for (let click = 0; click < 3; click += 1) expect(await pressNew()).toBe(true);
+
+      expect(store()).toMatchObject({ currentDesignId: 'open', designSession });
+      expect(messages()).toEqual(['You already have a new design open.']);
+    });
+
+    it("goes by the person's own start values", async () => {
+      saveDefaultParams({ ...DEFAULT_BIN_PARAMS, width: 4 });
+      store().loadDesign(design('open'));
+      await pressNew();
+      expect(store()).toMatchObject({ currentDesignId: null, params: { width: 4 } });
+
+      store().setCurrentDesignId('second');
+      await pressNew();
+      expect(store().currentDesignId).toBe('second');
+    });
+
+    it.each<[string, () => void]>([
+      ['has a name', () => store().setDesignName('Pens')],
+      ['is of another kind', () => useDesignerStore.setState({ itemKind: 'assembly' })],
+      ['has a tag', () => (record = { tags: ['desk'] })],
+      ['is a variant', () => (record = { variantOf: designId('parent') })],
+      [
+        'has its own file name',
+        () => store().setExportFileNameConfig({ style: 'custom', customName: 'pens' }),
+      ],
+      [
+        'belongs to a bin of the layout',
+        () =>
+          useLayoutStore.setState((s) => ({
+            layout: {
+              ...s.layout,
+              bins: [createTestBin({ linkedDesignId: designId('open') })],
+            },
+          })),
+      ],
+      [
+        'shows a preview',
+        () => useDesignPreviewStore.setState({ session: {} as DesignPreviewSession }),
+      ],
+    ])('starts a new one when it %s', async (_, change) => {
+      store().loadDesign(design('open'));
+      change();
+      await pressNew();
+      expect(store().currentDesignId).toBeNull();
+    });
+
+    it('starts a build of another kind', async () => {
+      store().loadDesign(design('open'));
+      expect(await pressNew('assembly')).toBe(true);
+      expect(store()).toMatchObject({ currentDesignId: null, itemKind: 'assembly' });
+    });
+
+    it('starts a new one when its record is gone, and points at no saved one', async () => {
+      store().loadDesign(design('open'));
+      vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(err(storageNotFound('open')));
+      await pressNew();
+      expect(store().currentDesignId).toBeNull();
+      expect(messages()).toEqual(['New design created']);
+    });
   });
 
   it('gives way when it is no longer asked for', async () => {

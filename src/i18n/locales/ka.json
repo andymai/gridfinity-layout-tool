@@ -4210,6 +4210,8 @@
   "binDesigner.newDesign": "ახალი დიზაინი",
   "binDesigner.newDesignConfirm": "დაიწყოს ახალი დიზაინი? მიმდინარე დიზაინი შენახულია და მოგვიანებით მის ჩატვირთვას შეძლებთ.",
   "binDesigner.newDesignCreated": "ახალი დიზაინი შეიქმნა",
+  "binDesigner.newDesignLastSaved": "ახალი დიზაინი დაიწყო. წინა არის განყოფილებაში „შენახული დიზაინები“.",
+  "binDesigner.newDesignOpen": "ახალი დიზაინი უკვე გახსნილია.",
   "binDesigner.moreOptions": "მეტი ვარიანტი",
   "binDesigner.sendToComputer.action": "კომპიუტერზე გაგზავნა",
   "binDesigner.sendToComputer.noLink": "ეს დიზაინი ბმულში არ ეტევა. დიზაინის ფაილი ექსპორტის ფანჯარაშია.",

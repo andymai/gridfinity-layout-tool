@@ -2078,6 +2078,8 @@
   "binDesigner.newDesign": "Ny design",
   "binDesigner.newDesignConfirm": "Starta en ny design? Din nuvarande design är sparad och kan laddas senare.",
   "binDesigner.newDesignCreated": "Ny design skapad",
+  "binDesigner.newDesignLastSaved": "Ny design startad. Den förra finns i Sparade designer.",
+  "binDesigner.newDesignOpen": "Du har redan en ny design öppen.",
   "binDesigner.newWorkshop": "Nytt Workshop-bygge (experimentellt)",
   "binDesigner.noDesignsMatch": "Inga designer matchar \"{query}\"",
   "binDesigner.noSavedDesignsYet": "Inga sparade designer ännu",
