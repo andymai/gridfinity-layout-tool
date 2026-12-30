@@ -100,8 +100,17 @@ function closeLink(shareIdOrHash: string): void {
   storeClosedLinks();
 }
 
+function linkOfPreview(preview: SharedPreviewData | null): string | null {
+  return preview?.cloudShareId ?? previewHash(preview?.layout);
+}
+
+export function isSamePreview(a: SharedPreviewData | null, b: SharedPreviewData | null): boolean {
+  const linkOfA = linkOfPreview(a);
+  return a === b || (linkOfA !== null && linkOfA === linkOfPreview(b));
+}
+
 export function closePreviewLink(preview: SharedPreviewData | null): void {
-  const shareIdOrHash = preview?.cloudShareId ?? previewHash(preview?.layout);
+  const shareIdOrHash = linkOfPreview(preview);
   if (shareIdOrHash !== null) closeLink(shareIdOrHash);
 }
 
