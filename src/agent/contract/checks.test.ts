@@ -44,6 +44,24 @@ it('names a size that is not on a step and the nearest step', () => {
   );
 });
 
+describe('a floor raise that is cut short', () => {
+  const short = { code: 'floorRaiseCutShort', severity: 'warning' } as const;
+
+  it('says how many floors rise less than set, by how much and why', () => {
+    const one = formatCheckFinding({ ...short, count: 1, mm: 4.7 });
+    expect(one).toContain('- Warning: 1 compartment floor rises 4.7 mm less than set');
+    expect(one).toContain('keeps 3 mm of depth above a raised floor');
+    expect(one).toContain('a custom shape, a divider that is tilted or moved off its grid line');
+    expect(formatCheckFinding({ ...short, count: 2, mm: 4.7 })).toContain(
+      '2 compartment floors rise up to 4.7 mm less than set'
+    );
+  });
+
+  it('is in what /check covers in the bin designer', () => {
+    expect(checkRules('designer', [])).toContain('compartment floors that rise less than set');
+  });
+});
+
 describe('formatChangeFindings', () => {
   it('lists each finding in the words of /check and marks the added ones', () => {
     const text = formatChangeFindings({ findings: [overlap, stash] });

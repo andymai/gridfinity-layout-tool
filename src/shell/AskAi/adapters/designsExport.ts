@@ -13,6 +13,7 @@ import { planBatchExport } from '@/features/bin-designer/batchExport/batchPlan';
 import { designEntry } from '@/features/bin-designer/batchExport/designEntries';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { batchOpeningFormat } from '@/features/bin-designer/batchExport/openingFormat';
+import { exportButtonPlace } from './exportButtonPlace';
 
 const CHANGED =
   'Nothing opened: the saved designs changed after the card showed, so the export window would differ from the card. Call open_export again.';
@@ -88,5 +89,5 @@ export async function applyDesignsExportCall(
     return { outcome: 'refused', reason: CHANGED };
   }
   useDesignerStore.getState().openBatchExport(planned.designIds, planned.format);
-  return openedExport(planned);
+  return openedExport(planned, exportButtonPlace());
 }

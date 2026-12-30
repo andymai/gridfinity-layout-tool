@@ -835,6 +835,61 @@ describe('the checks of a design change', () => {
     expect(made).toMatchObject({ created: true, findings: [split(true)] });
   });
 
+  const twoRaised = (height: number, floorRaises: (number | null)[]): void => {
+    const { params, setParams } = useDesignerStore.getState();
+    setParams({
+      width: 2,
+      height,
+      compartments: { ...params.compartments, cols: 2, rows: 1, cells: [0, 1], floorRaises },
+    });
+  };
+  const cutShort = (added: boolean) => ({
+    code: 'floorRaiseCutShort',
+    severity: 'warning',
+    count: 1,
+    mm: 4.7,
+    added,
+  });
+  const storedRaises = () => useDesignerStore.getState().params.compartments.floorRaises;
+
+  it('names a floor raise that the build lowers', async () => {
+    twoRaised(3, []);
+    const card = await prepared(call([{ path: 'compartments.floorRaises', value: [15, null] }]));
+    expect((card.data as DesignCallData).findings).toEqual([cutShort(true)]);
+    const applied = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(applied).toMatchObject({ outcome: 'applied', findings: [cutShort(true)] });
+    expect(storedRaises()).toEqual([15, null]);
+
+    const taller = await prepared(call([{ path: 'height', value: 6 }]));
+    expect((taller.data as DesignCallData).findings).toEqual([]);
+  });
+
+  it('names a raise that a lower bin cuts', async () => {
+    twoRaised(6, [15, null]);
+    const card = await prepared(call([{ path: 'height', value: 3 }]));
+    expect((card.data as DesignCallData).findings).toEqual([cutShort(true)]);
+    const applied = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(applied).toMatchObject({ outcome: 'applied', findings: [cutShort(true)] });
+    expect(storedRaises()).toEqual([15, null]);
+  });
+
+  it('does not mark a raise that was too high before the change', async () => {
+    twoRaised(3, [15, null]);
+    const card = await prepared(call([{ path: 'depth', value: 2 }]));
+    expect((card.data as DesignCallData).findings).toEqual([cutShort(false)]);
+  });
+
+  it('does not mark a raise from before when a merge renumbers its compartment', async () => {
+    const { params, setParams } = useDesignerStore.getState();
+    const grid = { cols: 3, rows: 1, cells: [0, 1, 2], floorRaises: [null, null, 15] };
+    setParams({ width: 2, compartments: { ...params.compartments, ...grid } });
+    const merge = { firstColumn: 1, lastColumn: 2, firstRow: 1, lastRow: 1 };
+    const card = await prepared(call([], { compartmentMerges: [merge] }));
+    expect((card.data as DesignCallData).findings).toEqual([cutShort(false)]);
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(storedRaises()).toEqual([null, 15]);
+  });
+
   it('gives checksFailed, never an empty list, when the checks throw', async () => {
     checks.fail = true;
     const card = await prepared(call([{ path: 'width', value: 2 }]));

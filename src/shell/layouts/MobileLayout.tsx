@@ -24,6 +24,7 @@ import {
   BinContextMenuWrapper,
   MobileAboutStrip,
 } from '@/shell/Mobile';
+import { LayoutExportMount } from '@/shell/layoutExport/LayoutExportMount';
 import type { SaveStatus } from '@/shared/hooks';
 import { useOnboarding } from '@/features/onboarding';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
@@ -85,6 +86,8 @@ export function MobileLayout({
           <MobilePanelContent panel={activeMobilePanel} />
         </BottomSheet>
       )}
+
+      <LayoutExportMount />
 
       {/* Floating drag preview */}
       <DragPreview />

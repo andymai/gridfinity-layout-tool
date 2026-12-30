@@ -244,6 +244,12 @@ describe('ExportDialog', () => {
     });
   });
 
+  it('keeps the download in view, with no gap below it for text to scroll through', () => {
+    render(<ExportDialog {...defaultProps} />);
+    expect(screen.getByRole('button', { name: 'Download STL' }).closest('.sticky')).not.toBeNull();
+    expect(document.querySelector('.overflow-y-auto')).toHaveClass('pb-0');
+  });
+
   it('calls onDownload when download button clicked', () => {
     const onDownload = vi.fn();
     render(<ExportDialog {...defaultProps} onDownload={onDownload} />);

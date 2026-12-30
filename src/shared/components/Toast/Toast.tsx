@@ -262,13 +262,14 @@ export function ToastContainer() {
 
   return (
     <div
-      className={containerClasses}
+      // The region is wider than its toasts, and a tap beside them belongs to the page.
+      className={`pointer-events-none ${containerClasses}`}
       role="region"
       aria-label={t('toast.notifications')}
       aria-live="polite"
     >
       {toasts.map((toast) => (
-        <div key={toast.id} className={toastWidth}>
+        <div key={toast.id} className={`pointer-events-auto ${toastWidth}`}>
           <ToastItem toast={toast} position={position} onRemove={removeToast} />
         </div>
       ))}

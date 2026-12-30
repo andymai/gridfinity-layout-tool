@@ -62,6 +62,23 @@ describe('DesignerMainContent', () => {
     expect(split).not.toContainElement(screen.getByTestId('dock'));
   });
 
+  it.each([
+    ['portrait', false],
+    ['landscape', true],
+  ])('keeps the settings footer below the settings on a phone (%s)', (_, isLandscape) => {
+    render(
+      <DesignerMainContent
+        {...base}
+        isDesktop={false}
+        isMobile
+        isLandscape={isLandscape}
+        settingsFooter={<div data-testid="footer" />}
+      />
+    );
+    const footer = screen.getByTestId('footer');
+    expect(footer.previousElementSibling).toContainElement(screen.getByTestId('parameter-panel'));
+  });
+
   it('floats the canvas overlay in the 3D preview, not over the parameter panel', () => {
     render(<DesignerMainContent {...base} canvasOverlay={<div data-testid="overlay" />} />);
     const previewArea = screen.getByTestId('preview-canvas').parentElement;

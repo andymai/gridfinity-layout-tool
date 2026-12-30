@@ -71,11 +71,11 @@ This is the same print bed size that the layout editor uses. If the plate is too
 
 Want the seams somewhere else? Click a line on the map to add or remove a split. To go back to the automatic split, click <Ui k="baseplate.splitResetAuto" />.
 
-When the plate splits, a <Ui k="baseplate.connectors.label" /> option shows in the <Ui k="baseplate.sectionBase" /> group. It starts at <Ui k="baseplate.connectors.none" />, and the pieces sit side by side. Pick a connector style if you want the pieces to lock together.
+When the plate splits, look at <Ui k="baseplate.connectors.label" /> in the <Ui k="baseplate.sectionBase" /> group. It starts at <Ui k="baseplate.connectors.none" />, and the pieces sit side by side. Pick a connector style if you want the pieces to lock together.
 
 ## Step 5: Export the plate
 
-1. Click <Ui k="common.export" /> in the header.
+1. Click <Ui k="common.export" /> in the header. On a phone, it is at the bottom of the screen.
 2. Under <Ui k="export.format" />, pick 3MF, STL or STEP.
 3. For a split plate, keep <Ui k="baseplate.export.enableSplit" /> on.
 4. Click the download button at the bottom of the window.

@@ -215,4 +215,56 @@ describe('baseplateGenerator — all-edge seam slots (issue #2866)', () => {
     },
     TEST_TIMEOUT_MS
   );
+
+  describe('a plate in one piece, which carries no edges', () => {
+    const slotted = { connectorSlotsAllEdges: true } as const;
+
+    it.each<[string, Partial<ResolvedBaseplateParams>]>([
+      ['puzzle key', {}],
+      ['snap clip', { connectorStyle: 'snapClip' }],
+      ['default corner radius', { cornerRadius: undefined }],
+      ['eco plate', { ecoPlate: true }],
+      ['margin on the left, with no slot there', { paddingLeft: 5 }],
+    ])(
+      'gets the slots of a fully outer piece: %s',
+      async (_name, overrides) => {
+        const bare = await statsFor(defaults(overrides));
+        const outerPiece = await statsFor(
+          defaults({ ...overrides, ...slotted, edges: ALL_EXTERIOR })
+        );
+        const whole = await statsFor(defaults({ ...overrides, ...slotted }));
+
+        expect(whole.hasNaN, 'no NaN vertices').toBe(false);
+        expect(whole.nonManifoldEdges, 'non-manifold edges').toBe(0);
+        expect(whole.boundaryEdges, 'boundary edges').toBe(0);
+        expect(whole.volume).toBeLessThan(bare.volume - 1);
+        expect(whole.volume).toBeCloseTo(outerPiece.volume, 1);
+        for (const side of ['minX', 'maxX', 'minY', 'maxY', 'minZ', 'maxZ'] as const) {
+          expect(whole.bounds[side], side).toBeCloseTo(bare.bounds[side], 3);
+        }
+      },
+      TEST_TIMEOUT_MS
+    );
+
+    it(
+      'gets no slots with a custom shape',
+      async () => {
+        const outline = {
+          vertices: [
+            { x: 0, y: 0 },
+            { x: WIDTH * 42, y: 0 },
+            { x: WIDTH * 42, y: 100 },
+            { x: 150, y: DEPTH * 42 },
+            { x: 0, y: DEPTH * 42 },
+          ],
+        };
+        const bare = await statsFor(defaults({ outline }));
+        const whole = await statsFor(defaults({ outline, ...slotted }));
+
+        expect(whole.boundaryEdges, 'boundary edges').toBe(0);
+        expect(whole.volume).toBeCloseTo(bare.volume, 3);
+      },
+      TEST_TIMEOUT_MS
+    );
+  });
 });

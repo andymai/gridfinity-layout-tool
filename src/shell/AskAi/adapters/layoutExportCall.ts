@@ -2,12 +2,13 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { OpenExportData } from '@/agent/contract/openExport';
 import { openedExport, prepareLayoutExport } from '@/agent/reader/openExport';
 import type { LayoutExportFacts } from '@/agent/reader/openExport';
-import { BREAKPOINTS, isRealLayoutId } from '@/core/constants';
+import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useViewStore } from '@/core/store/view';
 import { exportDataOf } from '@/features/ask-ai/utils/exportCalls';
 import type { ExportCallData } from '@/features/ask-ai/utils/exportCalls';
 import { getLinkedBins } from '@/features/design-linking';
+import { layoutExportButtonPlace } from './exportButtonPlace';
 
 const OTHER_LAYOUT =
   'Nothing opened: the reader opened another layout before pressing the button. Call open_export again for the layout that is open now.';
@@ -21,8 +22,6 @@ export function layoutExportFacts(): LayoutExportFacts | null {
   const bins = getLinkedBins(layout.bins).length;
   return {
     name: layout.name.slice(0, 100),
-    // The phone shell has no header, which holds the window (`useResponsive`).
-    windowShown: window.innerWidth >= BREAKPOINTS.MD,
     bins,
     skipped: layout.bins.length - bins,
   };
@@ -72,5 +71,5 @@ export function applyLayoutExportCall(call: PreparedCall, signal?: AbortSignal):
     return { outcome: 'refused', reason: CHANGED };
   }
   useViewStore.getState().setLayoutExportOpen(true, planned.format);
-  return openedExport(planned);
+  return openedExport(planned, layoutExportButtonPlace());
 }

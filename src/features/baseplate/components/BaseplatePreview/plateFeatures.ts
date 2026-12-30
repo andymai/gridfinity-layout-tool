@@ -6,6 +6,7 @@ import { PLATE_CONTROL, sizeControl } from '../BaseplatePanel/plateControls';
 
 export interface PlateFacts {
   readonly isSplit: boolean;
+  readonly outerSlots: boolean;
   /** The plates print in a stack, which takes no holes and no floor. */
   readonly stacking: boolean;
 }
@@ -35,7 +36,7 @@ const ENTRIES: readonly Entry[] = [
       connectorNubs === true && !(stacking && connectorStyle === 'snapClip'),
     // The default style, which fits any seam and a stack.
     add: () => ({ connectorNubs: true, connectorStyle: undefined }),
-    fits: ({ isSplit }) => isSplit,
+    fits: ({ isSplit, outerSlots }) => isSplit || outerSlots,
   },
   {
     name: 'baseplate.ecoPlate',

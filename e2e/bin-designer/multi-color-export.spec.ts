@@ -61,36 +61,10 @@ test.describe('Bin Designer — multi-color 3MF export', () => {
       .click();
     await setZoneColor(page, /^Bottom accent: /i, BOTTOM_ACCENT_HEX);
 
-    // Open the export dialog. The trigger is `disabled` whenever the preview
-    // mesh is mid-regeneration — and the preview regenerates continuously — so
-    // it flickers and a normal click never settles as "stable". dispatchEvent
-    // fires the React handler without Playwright's stability wait; poll until
-    // the dialog's 3MF radio appears. Phones keep Export in the header's menu,
-    // where the item is disabled for the same reason.
-    const isPhone = (page.viewportSize()?.width ?? 1280) < 768;
-    const exportTrigger = page.getByRole('button', { name: 'Export bin as STL' });
-    const menuTrigger = page.getByRole('button', { name: 'More links' });
-    const menuExport = page.getByRole('menuitem', { name: 'Export', exact: true });
+    // The header names the button by what it exports, the phone bar by its word.
+    await page.getByRole('button', { name: /^Export( bin as STL)?$/ }).click();
     const threeMfRadio = page.getByRole('radio', { name: '3MF' });
-    await expect
-      .poll(
-        async () => {
-          if (isPhone) {
-            if (!(await menuExport.isVisible().catch(() => false))) {
-              await menuTrigger.click().catch(() => {});
-            }
-            const disabled = await menuExport.getAttribute('aria-disabled').catch(() => 'true');
-            if (disabled !== 'true') {
-              await menuExport.dispatchEvent('click').catch(() => {});
-            }
-          } else if (await exportTrigger.isEnabled().catch(() => false)) {
-            await exportTrigger.dispatchEvent('click').catch(() => {});
-          }
-          return threeMfRadio.isVisible().catch(() => false);
-        },
-        { timeout: 60_000, intervals: [300, 600, 1000] }
-      )
-      .toBe(true);
+    await expect(threeMfRadio).toBeVisible();
 
     const dialog = page.getByRole('dialog');
 

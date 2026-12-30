@@ -99,6 +99,7 @@ describe('the export of saved designs from a chat', () => {
     expect(exportDataOf(card)?.export).toMatchObject({ designs: 2, skipped: 0, format: '3mf' });
     expect(await applyDesignsExportCall(card)).toEqual({
       outcome: 'opened',
+      button: 'header',
       kind: 'designs',
       name: '',
       format: '3mf',

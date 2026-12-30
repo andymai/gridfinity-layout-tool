@@ -1558,6 +1558,7 @@ describe('open_export in the panel', () => {
     ]);
     expect(run.applied).toEqual({
       outcome: 'opened',
+      button: 'header',
       kind: 'design',
       name: 'Screw bin',
       format: '3mf',
@@ -1754,6 +1755,7 @@ describe('open_export of a layout and a baseplate', () => {
     ]);
     expect(run.applied).toEqual({
       outcome: 'opened',
+      button: 'header',
       kind: 'layout',
       name: useLayoutStore.getState().layout.name,
       format: '3mf',

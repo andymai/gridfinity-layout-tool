@@ -1,6 +1,11 @@
 import type { z } from 'zod';
 import { openExportInput } from '../contract/openExport';
-import type { EXPORT_FORMATS, ExportKind, OpenExportData } from '../contract/openExport';
+import type {
+  EXPORT_FORMATS,
+  ExportButtonPlace,
+  ExportKind,
+  OpenExportData,
+} from '../contract/openExport';
 
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
@@ -59,8 +64,6 @@ export interface DesignsExportFacts {
 /** What the export window of the open layout's ZIP offers. */
 export interface LayoutExportFacts {
   readonly name: string;
-  /** Phones show no layout export window. */
-  readonly windowShown: boolean;
   /** The bins that link to a saved design, which the ZIP holds. */
   readonly bins: number;
   readonly skipped: number;
@@ -356,11 +359,6 @@ export function prepareLayoutExport(
   if (facts === null) {
     return refused(UNSAVED_LAYOUT);
   }
-  if (!facts.windowShown) {
-    return refused(
-      'The app has no layout export window on a phone. Tell the reader to export the layout on a computer or a tablet.'
-    );
-  }
   if (parsed.input.split !== undefined) {
     return refused(
       'The layout export takes its split from the Split setting in its window, which is an app setting. Leave split out.'
@@ -433,7 +431,7 @@ export function prepareBaseplateExport(
   };
 }
 
-export function openedExport(planned: PlannedExport): OpenExportData {
+export function openedExport(planned: PlannedExport, button: ExportButtonPlace): OpenExportData {
   const { kind, name, format, split, plates, bins, skipped, stacked, sizes, designs } = planned;
   return {
     outcome: 'opened',
@@ -447,5 +445,6 @@ export function openedExport(planned: PlannedExport): OpenExportData {
     ...(stacked === undefined ? {} : { stacked }),
     ...(sizes === undefined ? {} : { sizes }),
     ...(designs === undefined ? {} : { designs }),
+    button,
   };
 }
