@@ -2,20 +2,69 @@ import { randomUUID } from 'crypto';
 import type { VercelRequest } from '@vercel/node';
 import { holdCredits, readCredits, returnCredits, settleCredits } from '../credits/ledger.js';
 import { creditsConfigured, onSale } from '../credits/stripe.js';
+import { countToday } from '../dailyCount.js';
 import { getRedis } from '../rateLimit.js';
+import { askAiPaidDropsKey } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
+import type { AgentResult } from './agent.js';
 import { paidRests } from './budget.js';
+import { payerTag } from './keys.js';
 import type { Level } from './levels.js';
 import type { Door } from './tools.js';
 
 /** The credits that one question uses. Quick has no price, because it is always free. */
 const PRICES: Readonly<Partial<Record<Level, number>>> = { standard: 1, deep: 2 };
 
-/** A question that credits pay for. */
-export interface Paid {
+/**
+ * The questions of an account in a day that the reader can end before their
+ * answer for free. Each one costs the shared money of the day, so without a
+ * limit one account could use it up for all buyers.
+ */
+const FREE_DROPS_A_DAY = 3;
+
+/**
+ * How a paid request ended. `failed`: by the server, so its credits go back.
+ * `dropped`: without an answer, for a reason that the reader can cause.
+ */
+export type PaidEnd = 'used' | 'failed' | 'dropped';
+
+/** What the envelope of a paid turn holds. */
+export interface PaidTurn {
   readonly credits: number;
-  /** Ends the payment: `used` of its credits are gone, and the others go back. */
-  readonly settle: (used: number) => Promise<void>;
+  readonly by: string;
+}
+
+/** A question that credits pay for. */
+export interface Paid extends PaidTurn {
+  /** Ends the payment, and gives the credits that it used. */
+  readonly settle: (end: PaidEnd) => Promise<number>;
+}
+
+/** The reasons to stop that leave an answer. Others, such as a refusal, can leave text that is none. */
+const ANSWERED = new Set<string | null>(['end_turn', 'max_tokens']);
+
+/**
+ * How a request ended for its payment. A turn that goes on has shown what the
+ * credits paid for, such as a proposed change, so from then on only the server
+ * can make it free.
+ */
+export function paidEnd(
+  result: Pick<AgentResult, 'answer' | 'level' | 'pending' | 'stopReason'> | null,
+  seen: {
+    readonly resumed: boolean;
+    readonly stopped: boolean;
+    readonly wrote: boolean;
+    /** The daily cap ended it. */
+    readonly rested: boolean;
+  }
+): PaidEnd {
+  if (result === null && !seen.stopped) return 'failed';
+  if (seen.rested || result?.level?.on === 'quick') return 'failed';
+  const answered =
+    result === null
+      ? seen.wrote
+      : result.pending !== null || (ANSWERED.has(result.stopReason) && result.answer.trim() !== '');
+  return answered || seen.resumed ? 'used' : 'dropped';
 }
 
 export interface Payer {
@@ -39,11 +88,24 @@ export async function payerOf(
   if (session === null || redis === null) return null;
   if (await paidRests(redis)) return 'resting';
   const { userId } = session;
+  const by = payerTag(userId);
+  if (by === null) return null;
+  const dropFree = async (): Promise<boolean> =>
+    (await countToday((day) => askAiPaidDropsKey(by, day), 'Paid drops')) <= FREE_DROPS_A_DAY;
   return {
     async take() {
       const id = randomUUID();
       if (!(await holdCredits(redis, userId, { id, credits }))) return null;
-      return { credits, settle: (used) => settleCredits(redis, userId, id, used) };
+      return {
+        credits,
+        by,
+        async settle(end) {
+          const free = end === 'failed' || (end === 'dropped' && (await dropFree()));
+          const used = free ? 0 : credits;
+          await settleCredits(redis, userId, id, used);
+          return used;
+        },
+      };
     },
   };
 }
@@ -51,15 +113,21 @@ export async function payerOf(
 /**
  * The payment of a turn that waited for the reader's browser. Its credits were
  * used when it began to wait, or a reader could take the change that it
- * proposes and never come back. So a failure gives them back here.
+ * proposes and never come back. So a failure gives them back here, to the
+ * account that paid.
  */
-export async function resumedPayment(req: VercelRequest, credits: number): Promise<Paid> {
+export async function resumedPayment(req: VercelRequest, turn: PaidTurn): Promise<Paid> {
   const session = await readOptionalSession(req);
   const redis = getRedis();
   return {
-    credits,
-    async settle(used) {
-      if (session && redis) await returnCredits(redis, session.userId, credits - used);
+    ...turn,
+    async settle(end) {
+      if (end !== 'failed') return turn.credits;
+      if (session === null || redis === null || payerTag(session.userId) !== turn.by) {
+        return turn.credits;
+      }
+      await returnCredits(redis, session.userId, turn.credits);
+      return 0;
     },
   };
 }

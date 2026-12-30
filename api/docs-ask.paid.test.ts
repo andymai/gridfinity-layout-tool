@@ -237,7 +237,10 @@ describe('a Deep question', () => {
     ],
     [
       'the daily cap ends between two rounds',
-      () => Promise.resolve(result('I read your layout first.', { stopReason: 'tool_use' })),
+      (options: AgentOptions) => {
+        options.send({ type: 'notice', code: 'resting' });
+        return Promise.resolve(result('I read your layout first.', { stopReason: 'tool_use' }));
+      },
       25,
     ],
     ['is stopped before its first word', () => (leave(), Promise.reject(new Error('aborted'))), 25],
@@ -255,6 +258,24 @@ describe('a Deep question', () => {
     await askDeep();
     expect(mocks.balance).toBe(left);
     expect(mocks.holds.size).toBe(0);
+  });
+});
+
+describe('a Deep question that ends without an answer', () => {
+  const stopped = () => (leave(), Promise.reject(new Error('aborted')));
+
+  it('is free 3 times a day when the reader can cause it', async () => {
+    mocks.runAgent.mockImplementation(stopped);
+    for (let i = 0; i < 3; i++) await askDeep();
+    expect(mocks.balance).toBe(25);
+    await askDeep();
+    expect(mocks.balance).toBe(23);
+  });
+
+  it('is free each time when the server fails', async () => {
+    mocks.runAgent.mockRejectedValue(new Error('down'));
+    for (let i = 0; i < 5; i++) await askDeep();
+    expect(mocks.balance).toBe(25);
   });
 });
 
@@ -321,7 +342,8 @@ describe('a paid turn that waits for the browser', () => {
 
   it('uses its credits once, over all of its requests', async () => {
     const pending = await waiting();
-    expect(pending).toMatchObject({ paid: 2, level: { on: 'deep' } });
+    expect(pending).toMatchObject({ paid: { credits: 2 }, level: { on: 'deep' } });
+    expect(JSON.stringify(pending)).not.toContain('u1');
     expect(mocks.balance).toBe(23);
     const { last } = await resume(pending);
     expect(last).toMatchObject({ event: 'done', data: { paid: 2, level: { on: 'deep' } } });
@@ -336,16 +358,31 @@ describe('a paid turn that waits for the browser', () => {
     expect(mocks.balance).toBe(25);
   });
 
-  it('keeps them when the reader takes the proposed change and leaves', async () => {
+  it('gives them back to the account that paid, and to no other', async () => {
     const pending = await waiting();
-    mocks.runAgent.mockImplementationOnce(() => (leave(), Promise.reject(new Error('aborted'))));
+    mocks.session = { userId: 'u2' };
+    mocks.runAgent.mockRejectedValueOnce(new Error('down'));
+    await resume(pending);
+    expect(mocks.balance).toBe(23);
+  });
+
+  // The reader has the proposed change by then, and can cause each of these ends.
+  it.each([
+    ['the reader leaves', () => (leave(), Promise.reject(new Error('aborted')))],
+    ['the results are too large', () => Promise.resolve(result('', { stopReason: null }))],
+    ['the model declines', () => Promise.resolve(result('', { stopReason: 'refusal' }))],
+  ])('keeps them when %s', async (_name, agent) => {
+    const pending = await waiting();
+    mocks.runAgent.mockImplementationOnce(agent);
     await resume(pending);
     expect(mocks.balance).toBe(23);
   });
 
   it('refuses an envelope whose price the browser changed', async () => {
     const pending = await waiting();
-    expect((await resume({ ...pending, paid: 9 })).status).toBe(400);
+    const paid = pending.paid as { credits: number; by: string };
+    expect((await resume({ ...pending, paid: { ...paid, credits: 9 } })).status).toBe(400);
+    expect((await resume({ ...pending, paid: { ...paid, by: 'a'.repeat(64) } })).status).toBe(400);
     const { paid: _paid, ...free } = pending;
     expect((await resume(free)).status).toBe(400);
   });
