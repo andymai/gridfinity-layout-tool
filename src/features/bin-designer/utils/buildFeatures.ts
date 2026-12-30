@@ -2,6 +2,7 @@ import { FEATURE_MANIFESTS } from '@/shared/constraints';
 import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import { resolveOverhang, hasOverhang } from '@/shared/utils/overhang';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
+import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { isDefaultWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { BinParams } from '../types';
@@ -32,6 +33,11 @@ const FEATURES = {
     on: (p) => resolveSlant(p) !== null,
     off: () => ({ slant: undefined }),
     labelKey: 'binDesigner.slant.title',
+  },
+  lowFront: {
+    on: (p) => resolveLowFront(p) !== null,
+    off: () => ({ lowFront: undefined }),
+    labelKey: 'binDesigner.lowFront.title',
   },
   overhang: {
     on: (p) => hasOverhang(resolveOverhang(p.overhang)),

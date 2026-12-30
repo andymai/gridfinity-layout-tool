@@ -139,6 +139,7 @@ export interface ChangeOwner {
   build(): ChangeBuild | null;
   buildError(): string | null;
   canUndo(callId: string): boolean;
+  undone?(callId: string): boolean | null;
   /** Resolves true once the change is back as it was. */
   undo(callId: string): boolean | Promise<boolean>;
 }

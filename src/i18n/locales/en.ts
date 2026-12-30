@@ -1558,6 +1558,11 @@ const en: Record<string, string> = {
     'Expand the bin body outward on any side by a few millimeters so it fills a drawer snugly. Advanced — leave at zero for standard Gridfinity fit.',
   'help.target.binDesigner.overhang.keywords':
     'overhang|drawer fit|expand|outward|oversize|snug|fill drawer|clearance|tolerance',
+  'help.target.binDesigner.lowFront.title': 'Low front',
+  'help.target.binDesigner.lowFront.description':
+    'Lower one wall to a short front so your hand reaches the parts, as in a parts bin on a workshop shelf.',
+  'help.target.binDesigner.lowFront.keywords':
+    'low front|open front|angled front|parts bin|picking bin|hopper|sloped sides|easy access|small parts',
   'help.target.binDesigner.slant.title': 'Slant',
   'help.target.binDesigner.slant.description':
     'Lean the bin toward one side so tall items such as pens fit a drawer too shallow to stand them upright.',
@@ -1967,7 +1972,7 @@ const en: Record<string, string> = {
   'scan.cardMeasured': 'Measured to scale from your card.',
   'scan.gridMeasured': 'Measured to scale from the calibration sheet.',
   'scan.paperMeasured': 'Measured to scale from the sheet of paper.',
-  'scan.toolLengthMeasured': 'Measured to scale from a tool’s length ({length} mm).',
+  'scan.toolLengthMeasured': 'Measured to scale from a tool’s length ({length} {unit}).',
   'scan.notCard': 'That’s not a card',
   'scan.reference.card': 'Card',
   'scan.reference.sheet': 'Paper',
@@ -2021,13 +2026,13 @@ const en: Record<string, string> = {
   'scan.review.removeTool': 'Remove tool {index}',
   'scan.review.setLength': 'Set length',
   'scan.review.setLengthTool': 'Set the length of tool {index}',
-  'scan.review.lengthLabel': 'Length of tool {index} (mm)',
+  'scan.review.lengthLabel': 'Length of tool {index} ({unit})',
   'scan.review.lengthApply': 'Set',
   'scan.review.lengthHint': 'Measure its longest side. Every size in the photo comes from it.',
   'scan.review.lengthInvalid': 'Type a length above 0.',
   'scan.review.details': 'More details',
-  'scan.review.lengthAskOne': 'How long is your tool, in mm?',
-  'scan.review.lengthAsk': 'How long is tool {index}, in mm?',
+  'scan.review.lengthAskOne': 'How long is your tool ({unit})?',
+  'scan.review.lengthAsk': 'How long is tool {index} ({unit})?',
   'scan.review.undo': 'Undo',
   'scan.review.keepHoles': 'Keep holes',
   'scan.review.keepHolesHint':
@@ -2467,6 +2472,7 @@ const en: Record<string, string> = {
   'binDesigner.pullTab.noOverhang': 'Turn off overhang to use a straight pull-tab wall.',
   'binDesigner.pullTab.noRoom':
     'The tabs leave no room inside a bin this small. Pick fewer walls or a thinner tab.',
+  'binDesigner.pullTab.lowFront': 'A bin with a low front has no pull tab.',
   'binDesigner.pullTab.needsPlainWall':
     'Needs an unbroken wall: no cutouts, handles, patterns or label slots.',
   'binDesigner.base.rimFillet': 'Round top rim',
@@ -2942,6 +2948,8 @@ const en: Record<string, string> = {
     'A grip raised above the wall, to pull the bin out of a snug drawer.',
   'binDesigner.featureTip.overhang':
     'Grow the walls past the grid to fill the gap at the edge of a drawer.',
+  'binDesigner.featureTip.lowFront':
+    'Lower one wall so your hand reaches the parts, like a parts bin on a workshop shelf.',
   'binDesigner.featureTip.slant': 'Lean the bin so tall things like pens fit a shallow drawer.',
   'binDesigner.featureTip.wallPattern':
     'Cut a pattern through the walls to save filament and see what is inside.',
@@ -3719,6 +3727,15 @@ const en: Record<string, string> = {
   'binDesigner.printFit.slantTooLarge':
     'This slanted bin is too big for your {width} \u00d7 {depth} mm print bed.',
   'binDesigner.lowFront.title': 'Low front',
+  'binDesigner.lowFront.aboutDetail':
+    'The walls beside it and the dividers slope up from the low wall. Label tabs stay only on walls that keep their full height.',
+  'binDesigner.lowFront.side': 'Faces',
+  'binDesigner.lowFront.height': 'Front height',
+  'binDesigner.lowFront.angle': 'Wall slope',
+  'binDesigner.lowFront.steepened': 'This bin is shallow, so the walls slope at {angle}°.',
+  'binDesigner.lowFront.stacking': 'A bin on top has no support at the low front.',
+  'binDesigner.lowFront.stackingDetail':
+    'The stacking lip stays on the other three sides, so a bin of the same size still fits on top. A shallower bin set to the back keeps the front open.',
   'binDesigner.lowFront.unavailable': 'Unavailable with {feature}.',
   'binDesigner.slant.title': 'Slant',
   'binDesigner.slant.hint':
@@ -4475,8 +4492,9 @@ const en: Record<string, string> = {
   'scan.review.underStrip': 'Edge under the strip filled in. Check it.',
   'scan.review.offSheet':
     'Outline stops at the edge of the sheet. Tap the tool to redraw it, or move it onto the sheet.',
-  'binDesigner.cutouts.scanImport.scaleLabel': 'Real-world size (longest side, mm)',
-  'binDesigner.cutouts.scanImport.scaleLabelLongest': 'Real-world length of the longest tool (mm)',
+  'binDesigner.cutouts.scanImport.scaleLabel': 'Real-world size (longest side, {unit})',
+  'binDesigner.cutouts.scanImport.scaleLabelLongest':
+    'Real-world length of the longest tool ({unit})',
   'binDesigner.cutouts.scanImport.scaleHelp':
     'Enter the measured length so the cutout prints to scale.',
   'binDesigner.cutouts.scanImport.resultSize': '≈ {width} × {depth} {unit}',
@@ -4536,12 +4554,13 @@ const en: Record<string, string> = {
     'Set the scale first, so the tools get their real size.',
   'binDesigner.cutouts.traceView.addMany': 'Add {count} to bin',
   'binDesigner.cutouts.traceView.canvasLabel': 'Photo to trace',
-  'binDesigner.cutouts.traceView.rulerLength': '{length} mm',
+  'binDesigner.cutouts.traceView.rulerLength': '{length} {unit}',
   'binDesigner.cutouts.traceView.zoomIn': 'Zoom in',
   'binDesigner.cutouts.traceView.zoomOut': 'Zoom out',
   'binDesigner.cutouts.traceView.fit': 'Fit photo',
   'binDesigner.cutouts.traceView.scale.heading': 'Scale',
-  'binDesigner.cutouts.traceView.scale.ruler': 'Measured to scale from your ruler ({length} mm).',
+  'binDesigner.cutouts.traceView.scale.ruler':
+    'Measured to scale from your ruler ({length} {unit}).',
   'binDesigner.cutouts.traceView.scale.paperA4': 'Measured to scale from the A4 sheet.',
   'binDesigner.cutouts.traceView.scale.paperLetter': 'Measured to scale from the US Letter sheet.',
   'binDesigner.cutouts.traceView.scale.none': 'No size reference found',
@@ -4553,7 +4572,7 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.traceView.scale.clear': 'Clear scale',
   'binDesigner.cutouts.traceView.ruler.hint':
     'Click both ends of something you know the length of. Drag an end to adjust it.',
-  'binDesigner.cutouts.traceView.ruler.length': 'Length (mm)',
+  'binDesigner.cutouts.traceView.ruler.length': 'Length ({unit})',
   'binDesigner.cutouts.traceView.apply': 'Set scale',
   'binDesigner.cutouts.traceView.paper.size': 'Paper size',
   'binDesigner.cutouts.traceView.paper.a4': 'A4',

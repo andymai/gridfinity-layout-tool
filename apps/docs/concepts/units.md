@@ -81,7 +81,7 @@ Grid sizes are always in grid units and height units. The sizes that you measure
 
 The unit applies to the drawer height and the measured drawer size in the layout editor, and to the plate size in the baseplate generator. The size lines, the warnings and the size labels in the 3D views use it too. Other millimeter fields, such as the padding, stay in millimeters.
 
-In the bin designer, the unit applies to the sizes that you read. These are the bin and inside sizes, the compartment sizes, the 3D size lines, <Ui k="binDesigner.measure.short" /> and scanned tools. The fields that you type in stay in millimeters, so a size in another unit shows the millimeters when you point at it.
+In the bin designer, the unit applies to the sizes that you read. These are the bin and inside sizes, the compartment sizes, the 3D size lines, <Ui k="binDesigner.measure.short" /> and scanned tools. The length that you type to set the scale of a [photo](../cutouts/photo-trace#set-the-scale), or of an uploaded outline with no real size, takes the unit too. The other fields that you type in stay in millimeters, so a size in another unit shows the millimeters when you point at it.
 
 In [Ask AI](../getting-started/ask-ai#send-a-photo), the length that you type for the longest tool in a photo takes the unit too.
 

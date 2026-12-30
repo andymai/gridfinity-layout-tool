@@ -90,12 +90,15 @@ export function AskAiDecisionRow({
     : exported
       ? t('askAi.decision.opened')
       : t('askAi.decision.applied');
-  const label = !applied ? notDone : decision.created === true ? t('askAi.decision.created') : done;
+  const undone = applied && decision.undone === true;
+  const inEffect = applied && !undone;
+  const status = undone ? t('toast.undone') : applied ? done : notDone;
+  const label = inEffect && decision.created === true ? t('askAi.decision.created') : status;
   const rows = applied && decision.rows?.groups.length ? decision.rows : undefined;
   const rowLinks = rows && rows.tool === toolMode && rowsOnScreen ? links : undefined;
   return (
     <section
-      aria-label={applied ? done : notDone}
+      aria-label={status}
       className={cn(
         'flex animate-fade-in-up gap-3 rounded-xl border border-stroke-subtle bg-surface/50 py-2.5 pr-2.5 pl-3',
         rows ? 'items-start' : 'items-center'
@@ -114,10 +117,10 @@ export function AskAiDecisionRow({
         <p
           className={cn(
             'flex items-center gap-1 text-micro font-semibold tracking-wide uppercase',
-            applied ? 'text-success' : 'text-content-tertiary'
+            inEffect ? 'text-success' : 'text-content-tertiary'
           )}
         >
-          {applied && (
+          {inEffect && (
             <svg
               viewBox="0 0 16 16"
               className="h-3 w-3"

@@ -38,6 +38,7 @@ export interface Decision {
   readonly rows?: DecisionRows;
   /** The items that a rename or a delete card did not get to, after a write failed or Stop. */
   readonly unsaved?: readonly string[];
+  readonly undone?: boolean;
 }
 
 // Kept per tab like the chat, so the rows stay after a reload. Each call id is unique.
@@ -68,6 +69,7 @@ interface DecisionsState {
   /** By the id of the propose_changes call. */
   readonly decisions: Readonly<Record<string, Decision>>;
   readonly record: (callId: string, decision: Decision, undoStep?: HistoryEntry) => void;
+  readonly setUndone: (callId: string, undone: boolean) => void;
 }
 
 // In this page only: a reload clears Undo. Undo, Redo and a late effect of an
@@ -81,6 +83,13 @@ export const useAskAiDecisions = create<DecisionsState>()((set, get) => ({
     const entries = Object.entries({ ...get().decisions, [callId]: decision });
     const decisions = Object.fromEntries(entries.slice(-MAX_DECISIONS));
     for (const id of undoSteps.keys()) if (!(id in decisions)) undoSteps.delete(id);
+    keepDecisions(decisions);
+    set({ decisions });
+  },
+  setUndone: (callId, undone) => {
+    const decision = get().decisions[callId] as Decision | undefined;
+    if (decision === undefined || (decision.undone ?? false) === undone) return;
+    const decisions = { ...get().decisions, [callId]: { ...decision, undone } };
     keepDecisions(decisions);
     set({ decisions });
   },

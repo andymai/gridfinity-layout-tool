@@ -1,6 +1,6 @@
 ---
 title: Walls
-description: 'Set the wall thickness, add wall patterns, cut openings and handles, add label slots, and put drainage holes in the floor.'
+description: 'Set the wall thickness, add wall patterns, cut openings and handles, lower the front, add label slots, and put drainage holes in the floor.'
 questions:
   - 'Can my dividers get a honeycomb but my front wall stay plain for text?'
   - 'I added extra wall height, but the pattern stops short. Why?'
@@ -8,6 +8,8 @@ questions:
 sources:
   - src/features/bin-designer/components/panel/WallsSection/
   - src/features/bin-designer/components/panel/WallCutoutsSection/
+  - src/features/bin-designer/components/panel/LowFrontSection/
+  - src/shared/utils/lowFrontPlan.ts
   - src/features/bin-designer/components/panel/HandleSection/
   - src/features/bin-designer/components/panel/BaseSection/FloorPatternSection.tsx
   - src/features/bin-designer/types/walls.ts
@@ -114,6 +116,28 @@ For a bin that is open on one side, click <Ui k="binDesigner.wallCutouts.openSid
 
 When two neighboring sides are open, the corner between them is open too. The same happens when two smaller <Ui k="binDesigner.wallCutouts.shape.uShape" /> cutouts are both moved all the way to the corner between them. The corner opens down to the higher of the two cutout floors. A bin on top then has no support at that corner. A corner post stays when it carries a magnet for the lid. On a bin with a custom shape, all corner posts stay.
 
+## Lower the front wall
+
+<Ui k="binDesigner.lowFront.title" /> turns a bin into a parts bin, like the ones on a workshop shelf. One wall becomes a short front, and the two walls beside it slope up from there. Your hand then reaches the parts from that side, also with another bin on top. The feature is <Ui k="settings.experimental" />, so print one bin before you print a set.
+
+1. In the <Ui k="binDesigner.group.shape" /> group, turn on <Ui k="binDesigner.lowFront.title" />.
+2. Pick the wall in <Ui k="binDesigner.lowFront.side" />.
+3. Set <Ui k="binDesigner.lowFront.height" /> and <Ui k="binDesigner.lowFront.angle" />.
+
+| Control                                | What it sets                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| <Ui k="binDesigner.lowFront.side" />   | The wall that gets lower                                                                          |
+| <Ui k="binDesigner.lowFront.height" /> | How far the short wall stands above the floor, from 3 to 100 mm. A low bin stops at a lower value |
+| <Ui k="binDesigner.lowFront.angle" />  | How steep the walls beside it rise, from 30 to 80 degrees                                         |
+
+Dividers and scoops follow the slope, and a wall pattern keeps a solid border along it. A label tab stays only where its wall keeps the full height. The low wall takes no handle.
+
+A bin with little depth gets a steeper slope than you set, so that the far wall keeps its rim. The panel shows the angle that it builds.
+
+The stacking lip stays on the other three sides, so a bin of the same size still fits on top. That bin has no support at the low front. To keep the front open, stack a bin that is one unit less deep, and set it to the back.
+
+A bin with a low front takes no lid and no pull tab. A <Ui k="binDesigner.interior.solid.title" /> bin, a <Ui k="binDesigner.tile" /> bin, a <Ui k="binDesigner.spacer" />, a bin with a custom shape, a bin with removable dividers and a bin with a sliding tray cannot have a low front.
+
 ## Add handles
 
 <Ui k="binDesigner.handles" /> cut a hole through a wall, so you can lift the bin out of a deep drawer.
@@ -187,6 +211,10 @@ While label tabs are on, the back wall can't have a handle. A wall with divider 
 Read the note under the switch. Make the bin taller if the walls are too short, turn off the overhang, or reset a custom shape to a rectangle.
 
 Label slots need a rectangular bin with walls tall enough for an 11 mm plate. Is one wall greyed out in <Ui k="binDesigner.walls.labelSlots.sides" />? Its cells are too narrow for a 1U plate.
+
+### The low front won't turn on
+
+Read the note under the switch. It names the feature that is in the way, or it says that the bin is too short. Turn that feature off, or make the bin taller.
 
 ## Next steps
 

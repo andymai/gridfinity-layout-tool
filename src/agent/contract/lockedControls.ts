@@ -41,6 +41,7 @@ export const LOCKED_CONTROLS = [
   'overhang.feet',
   'overhang.taper',
   'slant',
+  'lowFront',
   'lid.enabled',
   'lid.cutouts',
   'lid.relieveInterior',

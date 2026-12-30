@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Button, Input, SegmentedControl } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { useTypedLength } from '@/shared/hooks/useTypedLength';
 import { isOk } from '@/core/result';
 import {
   CardSizeEditor,
@@ -48,15 +50,9 @@ interface ScalePanelProps {
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
-/**
- * A typed length in millimetres, or NaN while it is not one. A text field, not
- * a number one, so a decimal comma reaches here instead of being dropped.
- */
-const parseMm = (text: string): number =>
-  text.trim() === '' ? Number.NaN : Number(text.trim().replace(',', '.'));
-
 function Measured({ scene }: { readonly scene: SceneTrace }) {
   const t = useTranslation();
+  const { format, readoutValue, symbol } = useMeasureUnit();
   const reference = scene.reference;
   const lines: { readonly text: string; readonly tone: string }[] = [];
   switch (reference?.kind) {
@@ -87,8 +83,14 @@ function Measured({ scene }: { readonly scene: SceneTrace }) {
     case 'ruler':
       lines.push({
         text: reference.ruler.fromTool
-          ? t('scan.toolLengthMeasured', { length: Math.round(reference.ruler.lengthMm * 10) / 10 })
-          : t('binDesigner.cutouts.traceView.scale.ruler', { length: reference.ruler.lengthMm }),
+          ? t('scan.toolLengthMeasured', {
+              length: readoutValue(reference.ruler.lengthMm),
+              unit: symbol,
+            })
+          : t('binDesigner.cutouts.traceView.scale.ruler', {
+              length: format(reference.ruler.lengthMm),
+              unit: symbol,
+            }),
         tone: 'text-success',
       });
       break;
@@ -141,7 +143,8 @@ export function ScalePanel({
 }: ScalePanelProps) {
   const t = useTranslation();
   const fieldId = useId();
-  const [lengthText, setLengthText] = useState('');
+  const { symbol } = useMeasureUnit();
+  const { text: lengthText, mm: lengthMm, type: typeLength } = useTypedLength();
   const lengthField = useRef<HTMLInputElement | null>(null);
   // The second click finishes the ruler; the length is what is asked next.
   const rulerDrawn = mode === 'ruler' && marks.length === 2;
@@ -151,13 +154,13 @@ export function ScalePanel({
   const sized = scene.units === 'mm';
   const autoPaper = manual ? null : shownPaperChoice(scene.reference, paperChoice);
 
-  const ruler = marks.length === 2 ? rulerReference(marks[0], marks[1], parseMm(lengthText)) : null;
+  const ruler = marks.length === 2 ? rulerReference(marks[0], marks[1], lengthMm) : null;
   const sheet = marks.length === 4 ? paperReference(marks, paperSize, frame) : null;
   const paper = sheet && isOk(sheet) ? sheet.value : null;
   const paperProblem = sheet && !isOk(sheet) ? sheet.error : null;
 
   const start = (next: 'ruler' | 'paper') => {
-    setLengthText('');
+    typeLength('');
     onStart(next);
   };
 
@@ -175,7 +178,7 @@ export function ScalePanel({
           {marks.length === 2 && (
             <div className="flex flex-col gap-1">
               <label htmlFor={fieldId} className="text-xs font-medium text-content">
-                {t('binDesigner.cutouts.traceView.ruler.length')}
+                {t('binDesigner.cutouts.traceView.ruler.length', { unit: symbol })}
               </label>
               <Input
                 id={fieldId}
@@ -186,7 +189,7 @@ export function ScalePanel({
                 ref={lengthField}
                 value={lengthText}
                 error={lengthText !== '' && ruler === null}
-                onChange={(e) => setLengthText(e.target.value)}
+                onChange={(e) => typeLength(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && ruler) onApply(ruler);
                 }}

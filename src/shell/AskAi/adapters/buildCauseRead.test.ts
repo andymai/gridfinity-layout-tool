@@ -44,6 +44,7 @@ const ON: Readonly<Record<BuildFeatureId, (p: BinParams) => BinParams>> = {
   lid: (p) => ({ ...p, lid: { ...p.lid, enabled: true } }),
   slide: (p) => ({ ...p, slide: { ...p.slide, enabled: true } }),
   slant: (p) => ({ ...p, slant: { angleDeg: 15, side: 'front' } }),
+  lowFront: (p) => ({ ...p, lowFront: { side: 'front', heightMm: 5, angleDeg: 45 } }),
   overhang: (p) => ({ ...p, overhang: { left: 4, right: 0, front: 0, back: 0, feet: false } }),
   interiorFillet: panel('interiorFillet'),
   wallPattern: panel('wallPattern'),

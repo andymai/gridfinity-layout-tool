@@ -5,6 +5,7 @@ import { ShapeSection } from '@/features/bin-designer/components/panel/ShapeSect
 import { SlantSection } from '@/features/bin-designer/components/panel/SlantSection';
 import { WallThicknessSection } from '@/features/bin-designer/components/panel/WallsSection';
 import { WallCutoutsSection } from '@/features/bin-designer/components/panel/WallCutoutsSection';
+import { LowFrontSection } from '@/features/bin-designer/components/panel/LowFrontSection';
 import { HandleSection } from '@/features/bin-designer/components/panel/HandleSection';
 import { PullTabSection } from '@/features/bin-designer/components/panel/PullTabSection';
 import { PrintFitSection } from '@/features/bin-designer/components/panel/PrintFitSection';
@@ -32,6 +33,9 @@ export function ShapeGroup() {
         </div>
         <div data-help-target="bd-wall-cutouts">
           <WallCutoutsSection />
+        </div>
+        <div data-help-target="bd-low-front">
+          <LowFrontSection />
         </div>
       </PanelSection>
       <PanelSection helpTarget="bd-handles">

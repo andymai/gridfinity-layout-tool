@@ -9,6 +9,7 @@ import { useId, type ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
 import { Button, Kbd, showLabelProps } from '@/design-system';
 import { cn } from '@/design-system/cn';
+import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge';
 import { LabelInfo } from '@/shared/components/InfoDot';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 
@@ -33,8 +34,10 @@ interface FeatureToggleProps {
   disabled?: boolean;
   /** Override the "Customize" button label. Defaults to t('common.customize'). */
   customizeLabel?: string;
-  /** Optional badge rendered next to the label (e.g., an "Experimental" pill). */
+  /** Optional badge rendered next to the label. */
   badge?: ReactNode;
+  /** An "Experimental" pill, which drops under the label when the row is narrow. */
+  experimental?: boolean;
   /** Evergreen explanation behind an info dot beside the label. */
   info?: ReactNode;
   shortcut?: string;
@@ -56,6 +59,7 @@ export function FeatureToggle({
   disabledReason,
   customizeLabel,
   badge,
+  experimental = false,
   info,
   disabled = false,
   shortcut,
@@ -96,33 +100,40 @@ export function FeatureToggle({
             anywhere along it toggles. It resolves against the row because the
             label and this cluster stay unpositioned. Badges and key caps let
             taps through to it; the info dot and trailing menu sit on top. */}
-        <div
-          className={cn(
-            'flex items-center gap-2',
-            isMobile &&
-              '[&>:not(label,button,a)]:pointer-events-none [&_a]:pointer-events-auto [&_a]:relative [&_button]:pointer-events-auto [&_button]:relative'
-          )}
-        >
-          <label
-            htmlFor={switchId}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div
             className={cn(
-              isMobile ? 'text-sm' : 'text-xs',
-              'text-content-secondary',
-              !isDisabled && 'cursor-pointer',
-              isMobile && !isDisabled && "before:absolute before:inset-0 before:content-['']"
+              'flex items-center gap-2',
+              isMobile &&
+                '[&>:not(label,button,a)]:pointer-events-none [&_a]:pointer-events-auto [&_a]:relative [&_button]:pointer-events-auto [&_button]:relative'
             )}
           >
-            {label}
-          </label>
-          {info !== undefined && <LabelInfo label={label}>{info}</LabelInfo>}
-          {shortcut && <Kbd>{shortcut}</Kbd>}
-          {trailing}
-          {!disabledReason && comingSoon && (
-            <span className="rounded-full bg-surface-elevated px-1.5 py-0.5 text-micro font-medium text-content-secondary">
-              {t('common.soon')}
+            <label
+              htmlFor={switchId}
+              className={cn(
+                isMobile ? 'text-sm' : 'text-xs',
+                'text-content-secondary',
+                !isDisabled && 'cursor-pointer',
+                isMobile && !isDisabled && "before:absolute before:inset-0 before:content-['']"
+              )}
+            >
+              {label}
+            </label>
+            {info !== undefined && <LabelInfo label={label}>{info}</LabelInfo>}
+            {shortcut && <Kbd>{shortcut}</Kbd>}
+            {trailing}
+            {!disabledReason && comingSoon && (
+              <span className="rounded-full bg-surface-elevated px-1.5 py-0.5 text-micro font-medium text-content-secondary">
+                {t('common.soon')}
+              </span>
+            )}
+            {badge}
+          </div>
+          {experimental && (
+            <span className={cn('mr-2 flex', isMobile && 'pointer-events-none')}>
+              <ExperimentalBadge />
             </span>
           )}
-          {badge}
         </div>
         <Button
           id={switchId}
