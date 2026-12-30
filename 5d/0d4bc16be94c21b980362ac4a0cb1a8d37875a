@@ -1,0 +1,55 @@
+scripts/factory/riskGate.ts
+  s_72e1049aaf914e::t_07da37d32d9a8e 33,39,51,64,68,73,84,105-106,115,126,166-170,176-177,179-180,188,198-208,214-222
+scripts/factory/review.ts
+  s_72e1049aaf914e::t_07da37d32d9a8e 137-141,145,151
+.claude/skills/software-factory/SKILL.md
+  s_72e1049aaf914e::t_5c612bdb0388bd 45,54,56-59,62-63,65
+scripts/factory/gate.core.test.ts
+  s_72e1049aaf914e::t_d5b2137b621f52 33,289-295
+  s_72e1049aaf914e::t_587c4412ea8eae 296-298
+scripts/factory/review.test.ts
+  s_72e1049aaf914e::t_d5b2137b621f52 198-202
+scripts/factory/riskGate.core.test.ts
+  s_72e1049aaf914e::t_d5b2137b621f52 4,15,182-183,211-229,250-258
+scripts/factory/riskGate.core.ts
+  s_72e1049aaf914e::t_b5926d7c31ae2b 44-46,100
+  s_72e1049aaf914e::t_07da37d32d9a8e 6,24-26,34,38-43,47-54,89-90,93-96,127,143,209-210,317-322
+scripts/factory/report.ts
+  s_72e1049aaf914e::t_17a6c3eee42262 128
+scripts/factory/checkRun.ts
+  s_72e1049aaf914e::t_07da37d32d9a8e 2,14,31
+scripts/factory/github.ts
+  s_72e1049aaf914e::t_07da37d32d9a8e 208-228
+.github/workflows/factory-gate.yml
+  s_72e1049aaf914e::t_5c612bdb0388bd 4-7
+scripts/factory/riskState.ts
+  s_72e1049aaf914e::t_07da37d32d9a8e 14,158
+scripts/factory/gate.test.ts
+  s_72e1049aaf914e::t_d5b2137b621f52 1-94
+scripts/factory/riskGate.test.ts
+  s_72e1049aaf914e::t_a0500b1d2dc351 62-67,141
+  s_72e1049aaf914e::t_d5b2137b621f52 4,16,32,35-36,47,77,85,97-98,100-140,142-143
+scripts/factory/gate.ts
+  s_72e1049aaf914e::t_5c612bdb0388bd 3-4,59
+  s_72e1049aaf914e::t_07da37d32d9a8e 29,38,41,58,60-61,79-80,82-83,218-226,229,235,297-298
+.github/workflows/factory-risk.yml
+  s_72e1049aaf914e::t_5c612bdb0388bd 5-6
+scripts/factory/gate.core.ts
+  s_72e1049aaf914e::t_07da37d32d9a8e 279-300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d0d4bc16be94c21b980362ac4a0cb1a8d37875a",
+  "prompts": {},
+  "sessions": {
+    "s_72e1049aaf914e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "09df4ef3-e11b-4f2a-bc1d-23411aeb4f80",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
