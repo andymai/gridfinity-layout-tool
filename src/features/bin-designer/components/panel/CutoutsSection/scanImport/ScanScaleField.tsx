@@ -57,10 +57,7 @@ export function ScanScaleField({ svg, parsed, targetText, onChange }: ScanScaleF
           autoComplete="off"
           value={text}
           error={text !== '' && targetMm === null}
-          onChange={(e) => {
-            const mm = type(e.target.value);
-            onChange(Number.isFinite(mm) ? String(mm) : '');
-          }}
+          onChange={(e) => onChange(String(type(e.target.value)))}
         />
         <p className="text-xs text-content-tertiary">
           {t('binDesigner.cutouts.scanImport.scaleHelp')}

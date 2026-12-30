@@ -75,7 +75,7 @@ export function TraceCanvas({
   pointed = null,
 }: TraceCanvasProps) {
   const t = useTranslation();
-  const { format, symbol } = useMeasureUnit();
+  const { format, readoutValue, symbol } = useMeasureUnit();
   const box = useRef<HTMLDivElement | null>(null);
   const { width, height } = photo.image;
   const { view, box: measured, zoomBy, panBy, fit } = useViewport(photo.image, box);
@@ -183,6 +183,7 @@ export function TraceCanvas({
         ? applied.paper.corners
         : [];
   const rulerMm = mode !== 'ruler' && applied?.kind === 'ruler' ? applied.ruler.lengthMm : null;
+  const shownLength = applied?.kind === 'ruler' && applied.ruler.fromTool ? readoutValue : format;
 
   // A press that has not moved is a mark about to land, and on a touch screen
   // there was no hover before it; a press that moved is a pan.
@@ -302,7 +303,7 @@ export function TraceCanvas({
               paintOrder="stroke"
             >
               {t('binDesigner.cutouts.traceView.rulerLength', {
-                length: format(rulerMm),
+                length: shownLength(rulerMm),
                 unit: symbol,
               })}
             </text>

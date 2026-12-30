@@ -184,12 +184,15 @@ describe('TraceCanvas', () => {
     expect(loupe()).toBeNull();
   });
 
-  it('gives the length of the ruler in the unit of the app', () => {
+  it.each([
+    [false, '5.906 in'],
+    [true, '5.91 in'],
+  ])('gives the length as the scale line does (from a tool: %s)', (fromTool, label) => {
     speakEnglishInThisTest();
     setMeasureUnit('in');
-    const ruler = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, lengthMm: 165.1 };
+    const ruler = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, lengthMm: 150, fromTool };
     renderCanvas({ scene: { ...SCENE, units: 'mm', reference: { kind: 'ruler', ruler } } });
-    expect(screen.getByText('6.5 in')).toBeInTheDocument();
+    expect(screen.getByText(label)).toBeInTheDocument();
   });
 
   it('labels a ruler the user set with its length', () => {
