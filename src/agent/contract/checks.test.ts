@@ -86,6 +86,7 @@ describe('checkRules', () => {
     );
     expect(rules).toContain('[[reply:…]]');
     expect(rules).toContain('other bins no longer stack on this one without a lip');
+    expect(rules).toContain('a lid that is not a sliding lid goes away too');
   });
 
   it('keeps the size and the depth of each pocket, also for the floor fix', () => {

@@ -740,6 +740,11 @@ describe('contextMessage on the app door', () => {
     );
     expect(app).toContain('other bins no longer stack on this one without a lip');
     expect(app).toContain('when the reader asks for the lip to be off, propose that change');
+    expect(app).toContain('only for a pocket under the lip');
+    expect(app).toContain('a lid that is not a sliding lid goes away too');
+    expect(app).toContain(
+      'when only the stacking lip off clears a pocket under it, where one tap answer is enough'
+    );
   });
 
   it('words a bin larger than the print bed, for one that prints in pieces and for one that prints whole', () => {
