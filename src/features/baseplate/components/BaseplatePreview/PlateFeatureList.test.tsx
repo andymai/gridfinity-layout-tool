@@ -189,6 +189,31 @@ it('has connectors only on a plate in pieces', () => {
   expect(jumpedTo()).toBe('bp-connectors');
 });
 
+describe('connectors on a plate in one piece', () => {
+  const slotted: Partial<StoredBaseplateParams> = {
+    connectorNubs: true,
+    connectorStyle: 'dovetailKey',
+    connectorSlotsAllEdges: true,
+  };
+
+  it('are on while its outer edges take slots', () => {
+    setParams(slotted);
+    show();
+    expect(names('On')).toEqual(['Grid', 'Connectors']);
+  });
+
+  it.each<[string, Partial<StoredBaseplateParams>]>([
+    ['the outer slots are off', { connectorSlotsAllEdges: undefined }],
+    ['the style cuts no outer slots', { connectorStyle: 'puzzle' }],
+    ['a large corner radius shapes the plate', { cornerRadius: mm(60) }],
+    ['a stack drops the clip', { connectorStyle: 'snapClip', stackPrint: DEFAULT_STACK_PRINT }],
+  ])('are not listed while %s', (_, patch) => {
+    setParams({ ...slotted, ...patch });
+    show();
+    expect(screen.queryByRole('button', { name: /Connectors/ })).toBeNull();
+  });
+});
+
 it('leaves out what a stack takes no notice of', () => {
   split({
     stackPrint: DEFAULT_STACK_PRINT,

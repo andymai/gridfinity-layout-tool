@@ -41,7 +41,8 @@ export function PlateFeatureList({
   const setHovered = useBaseplatePageStore((s) => s.setHoveredPart);
   const parts = usePlateParts(params);
   const stacking = stackPrintActive(stored, format);
-  const { on, off } = plateFeatures(stored, parts, t, { isSplit, stacking });
+  const shaped = params.outline !== undefined;
+  const { on, off } = plateFeatures(stored, parts, t, { isSplit, shaped, stacking });
 
   useEffect(() => trackViewToolUsed('baseplate', 'features'), []);
 

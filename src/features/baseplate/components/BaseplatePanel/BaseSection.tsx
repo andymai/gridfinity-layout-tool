@@ -106,6 +106,13 @@ import {
   useBaseplatePanelDerived,
 } from './panelState';
 
+const SIDE_LABEL = {
+  paddingLeft: 'baseplate.paddingLeft',
+  paddingRight: 'baseplate.paddingRight',
+  paddingFront: 'baseplate.paddingFront',
+  paddingBack: 'baseplate.paddingBack',
+};
+
 /** Snap a connector fit offset to its step and clamp to the allowed range,
  * absorbing IEEE-754 drift from repeated ±0.05 button clicks. */
 function snapConnectorFitOffset(value: number): number {
@@ -398,7 +405,7 @@ export function BaseSection() {
               ? t('baseplate.connectors.shapeNoSlots')
               : t('baseplate.connectors.marginNoSlots', {
                   sides: new Intl.ListFormat(locale, { type: 'conjunction' }).format(
-                    slotGaps.map((side) => t(`baseplate.${side}`))
+                    slotGaps.map((side) => t(SIDE_LABEL[side]))
                   ),
                 })}
           </p>

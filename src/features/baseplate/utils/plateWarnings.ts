@@ -113,18 +113,22 @@ export function snapClipStackStripped(
   return takesSnapClips(stored, tiling, shaped) && stackActive;
 }
 
+export function wantsOuterSlots(stored: StoredBaseplateParams, stackActive: boolean): boolean {
+  return (
+    stored.connectorSlotsAllEdges === true &&
+    stored.connectorNubs === true &&
+    isSeatedConnectorStyle(stored.connectorStyle) &&
+    !(stackActive && stored.connectorStyle === 'snapClip')
+  );
+}
+
 export function outerSlotGaps(
   stored: StoredBaseplateParams,
   tiling: BaseplateTiling | null,
   shaped: boolean,
   stackActive: boolean
 ): 'shape' | readonly ('paddingLeft' | 'paddingRight' | 'paddingFront' | 'paddingBack')[] {
-  const cutsOuterSlots =
-    stored.connectorSlotsAllEdges === true &&
-    stored.connectorNubs === true &&
-    isSeatedConnectorStyle(stored.connectorStyle) &&
-    !(stackActive && stored.connectorStyle === 'snapClip');
-  if (tiling === null || !cutsOuterSlots) return [];
+  if (tiling === null || !wantsOuterSlots(stored, stackActive)) return [];
   if (shaped && !tiling.isSplit) return 'shape';
   return (['paddingLeft', 'paddingRight', 'paddingFront', 'paddingBack'] as const).filter((side) =>
     tiling.pieces.some((piece) => piece[side] > 0)
