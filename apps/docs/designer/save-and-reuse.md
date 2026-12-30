@@ -40,7 +40,7 @@ You never need to press save. The bin designer keeps the open design in your lib
 
 You can open one bin in two browser tabs. When one tab saves a change to the settings of the bin, the other tab shows it and starts its undo history again. A new name shows there when you open the bin again. If both tabs have changes, the last save stays in the design. The other copy goes to the [versions](#keep-named-versions) as <Ui k="layoutConflict.snapshotLabel" />, and a message tells you. The same happens when [sync](../sharing/accounts-and-sync) brings a change from another device while the bin here has a change that is not saved yet.
 
-To open the library, click the button next to the design name. Its tooltip reads <Ui k="binDesigner.openDesignList" />, and on a wide screen the button reads <Ui k="binDesigner.designs" />. On a phone, tap the design name. The <Ui k="binDesigner.savedDesigns" /> list opens. Click a design to open it, or click <Ui k="binDesigner.newDesign" /> to start a new bin. The current design stays in the library.
+To open the library, click the button next to the design name. Its tooltip reads <Ui k="binDesigner.openDesignList" />, and on a wide screen the button reads <Ui k="binDesigner.designs" />. On a tablet or a phone, tap the design name. The <Ui k="binDesigner.savedDesigns" /> list opens. Click a design to open it, or click <Ui k="binDesigner.newDesign" /> to start a new bin. The current design stays in the library.
 
 Each design has a menu. To open it, click the ⋮ button of the design. On a wide screen, the button shows only when you point to the design or focus it with the keyboard. On a narrow screen, such as a phone, it always shows. The menu has these actions:
 

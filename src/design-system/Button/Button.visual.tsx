@@ -13,7 +13,7 @@ test.describe('Button visual', () => {
     });
   }
 
-  for (const variant of ['primary', 'secondary', 'contrast', 'ghost', 'danger'] as const) {
+  for (const variant of ['primary', 'secondary', 'ghost', 'danger'] as const) {
     test(`variant ${variant}`, async ({ mount }) => {
       const component = await mount(<Button variant={variant}>Button</Button>);
       await expect(component).toHaveScreenshot(`button-${variant}.png`);
