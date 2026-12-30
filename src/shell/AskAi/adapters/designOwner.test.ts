@@ -9,7 +9,7 @@ import type {
 } from '@/features/bin-designer/store/designPreview';
 import type { GenerationStatus } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
-import { stepFrom, undos } from './designCallShared';
+import { stepFrom, undos } from '@/shell/AskAi/adapters/designCallShared';
 import { designOwner } from './designOwner';
 
 const preview = (

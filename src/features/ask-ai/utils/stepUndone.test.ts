@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stepUndone } from './stepUndone';
+import { stepUndone } from '@/features/ask-ai/utils/stepUndone';
 
 describe('stepUndone', () => {
   const history = { past: [{ step: 1 }, {}], future: [{ step: 2 }] };

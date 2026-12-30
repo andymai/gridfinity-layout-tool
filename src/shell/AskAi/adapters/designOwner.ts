@@ -5,7 +5,7 @@ import { useDesignerStore } from '@/features/bin-designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { stepUndone } from '@/features/ask-ai/utils/stepUndone';
 import { undos } from './designCallShared';
-import type { DesignUndo } from './designCallShared';
+import type { DesignUndo } from '@/shell/AskAi/adapters/designCallShared';
 
 const layoutOnTop = ({ layoutStep }: DesignUndo): boolean =>
   layoutStep !== null && useHistoryStore.getState().past.at(-1)?.step === layoutStep;
