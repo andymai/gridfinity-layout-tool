@@ -74,7 +74,6 @@ graph TB
 | `/api/meshes/[hash]`            | HEAD           | 240/min    | Whether this account holds a mesh file, with its Blob URL        |
 | `/api/kofi-webhook`             | POST           | 60/min     | Ko-fi payment ingest → supporters                                |
 | `/api/supporters`               | GET            | 120/min    | Public supporter list for /supporters                            |
-| `/api/credits`                  | GET            | 120/min    | Whether Ask AI credits are on sale, and the caller's balance     |
 | `/api/credits`                  | POST           | 20/hour    | Start a Stripe payment for one pack of credits                   |
 | `/api/stripe-webhook`           | POST           | none       | Signed Stripe events → Ask AI credits                            |
 | `/api/missing-asset`            | GET, HEAD      | none       | A 404 with `no-store` for a hashed file that is not there        |
