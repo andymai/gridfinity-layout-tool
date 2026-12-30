@@ -791,6 +791,21 @@ describe('usePWAUpdate', () => {
         expect(previewEdited()).toBe(true);
       });
 
+      it('counts the edits of a shared layout again when there is no worker to reload for', async () => {
+        editSharedLayout();
+        mockNeedRefresh = true;
+        renderHook(() => usePWAUpdate());
+        act(() => mockOnRegisteredSW?.('/sw.js', mockRegistration));
+        await advancePastSilentWindow();
+        act(() => usePWAUpdateStore.getState().applyUpdate?.());
+        const question = useToastStore.getState().toasts[0];
+        act(() => void question?.action?.onClick());
+        expect(mockUpdateServiceWorker).toHaveBeenCalledTimes(1);
+        await settle();
+        expect(reload).not.toHaveBeenCalled();
+        expect(previewEdited()).toBe(true);
+      });
+
       it('reloads for a later release after the person declined the reload for an earlier one', async () => {
         const container = { controller: {} };
         Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: container });

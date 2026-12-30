@@ -668,7 +668,7 @@ export function usePWAUpdate(): void {
     let reloaded = false;
     let isAsked = false;
     let isApplied = false;
-    let outcome = Promise.resolve(true);
+    let outcome = Promise.resolve(false);
 
     // Apply the update now: persist UI state, then SKIP_WAITING + reload. Shared
     // by the silent path, the long-idle/hidden safety net, and the explicit
