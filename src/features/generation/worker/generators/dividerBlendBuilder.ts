@@ -6,14 +6,8 @@
  *
  * Case 1 — Divider end within cutout span: trim to match cutout profile
  * Case 2 — Divider end adjacent to cutout: straight-slope ramp (~45°)
- * Case 3 — Parallel divider visible through cutout: flat horizontal trim
  *
  * Standard (fused wall) bin style only — slotted bins are skipped.
- *
- * Sub-modules:
- *   - `dividerBlendTypes`     — interfaces, predicates, ramp-zone descriptor
- *   - `dividerBlendResolvers` — pure resolveOuterCutouts / collectDividers
- *   - `dividerBlendCuts`      — buildEndTrimCut / buildRampCut / buildParallelTrimCut
  */
 
 import type { Shape3D } from 'brepjs';
@@ -31,7 +25,11 @@ import {
   type DividerInfo,
   type OuterWallCutoutInfo,
 } from './dividerBlendTypes';
-import { collectDividers, resolveOuterCutouts } from './dividerBlendResolvers';
+import {
+  collectDividers,
+  collectShiftedDividers,
+  resolveOuterCutouts,
+} from '@/features/generation/worker/generators/dividerBlendResolvers';
 import {
   cutoutFrame,
   planEveryPathCut,
@@ -40,7 +38,10 @@ import {
   type DividerPathCut,
   type OuterSide,
 } from './wallCutoutPaths';
-import { buildEndTrimCut, buildParallelTrimCut, buildRampCut } from './dividerBlendCuts';
+import {
+  buildEndTrimCut,
+  buildRampCut,
+} from '@/features/generation/worker/generators/dividerBlendCuts';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import { FeatureTag } from './featureTags';
 import { buildCacheKey, quantize, stableSerialize, compactKey } from './cacheKeyUtils';
@@ -136,19 +137,6 @@ export function buildDividerBlends(params: BinParams, frame: CutoutFrame): Shape
             }
           }
         }
-      } else if (!perp) {
-        // Case 3: Parallel divider — flat horizontal trim.
-        // Only trim dividers close enough to the wall to be visually exposed
-        // through the cutout opening. Use cutout height as proximity threshold.
-        const depthFromWall = Math.abs(divider.posAlongPerp - cutout.wallFaceCoord);
-        if (depthFromWall < cutout.userCutHeight) {
-          try {
-            const cut = buildParallelTrimCut(divider, cutout);
-            if (cut) cuts.push(cut);
-          } catch {
-            /* graceful degradation */
-          }
-        }
       }
     }
   }
@@ -236,6 +224,7 @@ function rampsBesidePath(
  */
 export interface WallPatternInputs {
   readonly dividers: readonly DividerInfo[];
+  readonly shiftedDividers: readonly DividerInfo[];
   readonly cutouts: readonly OuterWallCutoutInfo[];
   /** Dividers a path lowers to their wall, which take no ramp. */
   readonly pathLowered: readonly PathLoweredEnd[];
@@ -245,6 +234,7 @@ export function computeWallPatternInputs(params: BinParams, frame: CutoutFrame):
   const { innerW, innerD, wallHeight } = frame;
   return {
     dividers: collectDividers(params, innerW, innerD),
+    shiftedDividers: collectShiftedDividers(params, innerW, innerD),
     cutouts: resolveOuterCutouts(params, innerW, innerD, wallHeight),
     pathLowered: wallCutoutPathsActive(params, frame)
       ? pathLoweredEnds(planEveryPathCut(params, frame))
@@ -340,7 +330,10 @@ export function computeDividerJunctionZones(
   // 'solid' intentionally included — junction blocking applies to any fused-wall style
   if (params.style === 'slotted') return [];
 
-  const dividers = inputs?.dividers ?? collectDividers(params, innerW, innerD);
+  const dividers = [
+    ...(inputs?.dividers ?? collectDividers(params, innerW, innerD)),
+    ...(inputs?.shiftedDividers ?? collectShiftedDividers(params, innerW, innerD)),
+  ];
   if (dividers.length === 0) return [];
 
   const wall = getWallFaceInfo(wallSide, innerW, innerD);

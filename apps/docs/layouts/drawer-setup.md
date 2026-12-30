@@ -70,6 +70,24 @@ Does the line show free space instead? Then you set the margins of the baseplate
 
 Happy with your own grid? Close the card with its X button. It stays closed until you enter a different measurement. To remove the measurement, click <Ui k="drawerDims.clear" />, the small X next to the size. The padding that filled the gap goes with it.
 
+## Inside sizes of common drawers
+
+Is your drawer in this table? Click its name to open a new layout at that size.
+
+| Drawer                                                                                                                                     | Inside width × depth (mm) | Grid    |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------- |
+| [Milwaukee PACKOUT 3-Drawer Tool Box](https://gridfinitylayouttool.com/?drawer=414x317.5x76&name=Milwaukee%20Packout%20drawer), 48-22-8443 | 414 × 317.5, 76 high      | 9 × 7   |
+| [IKEA Helmer](https://gridfinitylayouttool.com/?drawer=231x388&name=IKEA%20Helmer%20drawer), 28 × 69 cm                                    | 231 × 388                 | 5 × 9   |
+| [IKEA Helmer](https://gridfinitylayouttool.com/?drawer=220x370&name=IKEA%20Helmer%2028x65%20drawer), 28 × 65 cm                            | 220 × 370                 | 5 × 8   |
+| [IKEA Kallax](https://gridfinitylayouttool.com/?drawer=273x304&name=IKEA%20Kallax%20drawer), insert with drawers                           | 273 × 304                 | 6 × 7   |
+| [IKEA Malm](https://gridfinitylayouttool.com/?drawer=720x430&name=IKEA%20Malm%20drawer), chest of 4 drawers, 80 × 100 cm                   | 720 × 430                 | 17 × 10 |
+| [IKEA Alex](https://gridfinitylayouttool.com/?drawer=295x522&name=IKEA%20Alex%20drawer), 5 drawers, 36 × 70 cm                             | 295 × 522                 | 7 × 12  |
+| [IKEA Alex](https://gridfinitylayouttool.com/?drawer=295x422&name=IKEA%20Alex%209-drawer), 9 drawers, 36 × 116 cm                          | 295 × 422                 | 7 × 10  |
+
+Each size is the full inside of the drawer, from wall to wall. You don't have to subtract anything. The new layout has the largest grid of whole units that fits, and its baseplate fills the gap around the grid. When half a unit more fits, a card offers it.
+
+Use these sizes to plan, and measure your own drawer before you print. The same model can differ by a few millimeters from one production run to the next. Most of these sizes have no height, so measure that too.
+
 ## Open a layout from a drawer link
 
 A drawer link opens the layout editor with a new layout at the size of a drawer. To make one, type the size of your drawer here, then click **Plan this drawer**:

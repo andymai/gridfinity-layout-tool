@@ -13,6 +13,8 @@ import {
   isRectangularCompartment,
   getCompartmentIds,
 } from './compartmentGrid';
+import { buildOverrideLookup, overrideKey } from './dividerOverrides';
+import { isSameValue } from './isSameValue';
 
 /**
  * How a field names compartments: `slots` has one entry for each, by id, and
@@ -394,13 +396,18 @@ export function carrySlotFields(
 export function renumberCompartments(
   config: CompartmentConfig,
   newCells: number[],
-  backgroundIds: readonly number[] | undefined = config.backgroundIds
+  backgroundIds: readonly number[] | undefined = config.backgroundIds,
+  edit: 'merge' | 'other' = 'other'
 ): { config: CompartmentConfig; remap: Map<number, number> } {
   const { cells, remap } = normalizeIdsWithRemap(newCells);
   const grid = { ...withoutCompartmentData(config), cells };
+  const walls =
+    edit === 'merge'
+      ? mergedDividerOverrides(config, cells)
+      : remapDividerOverrides(config.dividerOverrides, remap);
   const tilts =
     config.dividerOverrides &&
-    remapDividerOverrides(config.dividerOverrides, remap).filter(
+    walls.filter(
       ({ compartmentA: a, compartmentB: b }) =>
         compartmentsAreAdjacent(grid, a, b) &&
         // An L can meet its neighbour on two walls, and the tilt would go to both.
@@ -419,4 +426,35 @@ export function renumberCompartments(
     if (value !== undefined) next[field] = value;
   }
   return { remap, config: next as unknown as CompartmentConfig };
+}
+
+function mergedDividerOverrides(
+  { cols, cells: oldCells, dividerOverrides }: CompartmentConfig,
+  cells: readonly number[]
+): DividerOverride[] {
+  if (!dividerOverrides?.length) return [];
+  const oldWalls = buildOverrideLookup(dividerOverrides);
+  const walls = new Map<string, DividerOverride | null>();
+  const addPiece = (cell: number, next: number): void => {
+    if (cells[cell] === cells[next]) return;
+    const old = oldWalls.get(overrideKey(oldCells[cell], oldCells[next]));
+    const piece: DividerOverride = {
+      compartmentA: Math.min(cells[cell], cells[next]),
+      compartmentB: Math.max(cells[cell], cells[next]),
+      offsetStart: old?.offsetStart ?? 0,
+      offsetEnd: old?.offsetEnd ?? 0,
+      ...(old?.rakeDeg ? { rakeDeg: old.rakeDeg } : {}),
+    };
+    const key = overrideKey(cells[cell], cells[next]);
+    const known = walls.get(key);
+    walls.set(key, known === undefined || isSameValue(known, piece) ? piece : null);
+  };
+  cells.forEach((_, i) => {
+    if ((i + 1) % cols !== 0) addPiece(i, i + 1);
+    if (i + cols < cells.length) addPiece(i, i + cols);
+  });
+  return [...walls.values()].filter(
+    (wall): wall is DividerOverride =>
+      wall !== null && Boolean(wall.offsetStart || wall.offsetEnd || wall.rakeDeg)
+  );
 }

@@ -144,7 +144,7 @@ export function FloorGrid({
   return (
     <group>
       {/* Floor plane - no rotation needed since Z is up */}
-      <mesh position={[width / 2, depth / 2, 0]}>
+      <mesh position={[width / 2, depth / 2, -0.01]}>
         <planeGeometry args={[width, depth]} />
         <meshBasicMaterial color={colors.floorPlane} side={THREE.DoubleSide} />
       </mesh>

@@ -610,8 +610,6 @@ describe('runDesignBin', () => {
 
   it.each([
     ['a value over its limit', { path: 'slide.clearanceMm', value: 2.5 }, 'slide'],
-    ['a name that the setting does not have', { path: 'label.edges', value: 'left' }, 'label'],
-    ['a text for a number', { path: 'handles.right.cornerRadius', value: 'x' }, 'handles'],
     [
       'an incomplete taper with a side over its limit',
       { path: 'overhang.taper', value: { profile: 'chamfer', bandHeight: 10, left: 43 } },
@@ -622,6 +620,15 @@ describe('runDesignBin', () => {
     const output = await runDesignBin({ name: 'Bad', set: [width, change] }, context);
     expect(output.isError).toBe(true);
     expect(output.content).toContain(`${named}: The designer does not take this value.`);
+  });
+
+  it.each([
+    ['label.edges', 'left', 'one of back, front, both'],
+    ['handles.right.cornerRadius', 'x', 'a number'],
+  ])('refuses %s as %j, and names what it takes', async (path, value, takes) => {
+    const output = await runDesignBin({ name: 'Bad', set: [{ path, value }] }, context);
+    expect(output.isError).toBe(true);
+    expect(output.content).toContain(`${path} takes ${takes}.`);
   });
 
   it.each([

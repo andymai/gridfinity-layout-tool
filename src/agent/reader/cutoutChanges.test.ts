@@ -40,6 +40,8 @@ const rules: CutoutRules = {
     write: (params, patch) => ({ ...params, ...patch }),
     limits: () => null,
     shape: () => null,
+    kindProblem: () => null,
+    suggest: () => ({ nearest: [], keys: [] }),
   },
   // A santoku slot cuts 48 mm deep and a chef's knife slot 500 mm; every other slot 10 mm.
   add: (params, pocket, id) => ({
@@ -1525,6 +1527,25 @@ describe('finger access', () => {
     const done = runFinger([{ path: 'fingerAccess.1', value: { id: 'p1' } }]);
     if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
     expect(done.rows.map((r) => [r.kind, r.after?.shape])).toEqual([['add', 'slot']]);
+  });
+
+  it('takes the pocket id alone as it takes the object', () => {
+    const plain = runFinger([{ path: 'fingerAccess.1', value: 'p1' }]);
+    expect(plain.kind).toBe('preview');
+    expect(plain).toEqual(runFinger([{ path: 'fingerAccess.1', value: { id: 'p1' } }]));
+  });
+
+  it.each([
+    ['an unknown id', 'zz', 'The floor has no pocket with the id "zz".'],
+    ['a text that is no id', 'p1; drop', /^id: /],
+    ['an empty text', '', /^id: /],
+    ['a list of ids', ['p1'], /object/],
+    ['a number', 1, /object/],
+  ])('refuses %s in place of the pocket id', (_, value, reason) => {
+    expect(runFinger([{ path: 'fingerAccess.1', value }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'fingerAccess.1', reason: expect.stringMatching(reason) },
+    });
   });
 
   it('refuses a pocket with no cut, an unknown id, a field of the op and a second op of one number', () => {

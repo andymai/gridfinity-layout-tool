@@ -4,6 +4,7 @@ import { proposeDesignChangesInput } from '@/agent/contract';
 import type { CompartmentSizesInput, ProposeDesignChangesData, RoomChange } from '@/agent/contract';
 import { issueRefusal, pathFits, valueAt, withValueAt } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
+import { withUnusedFields } from '@/agent/changes/designSummary';
 import { loneClearance } from '@/agent/changes/magnetClearance';
 import { withWallTaper } from '@/agent/changes/wallTaper';
 import { isErr } from '@/core/result';
@@ -23,6 +24,12 @@ export type SettingShape =
     }
   | { readonly kind: 'list' }
   | { readonly kind: 'value' };
+
+export interface SettingHint {
+  readonly nearest: readonly string[];
+  /** The keys of the object that the unknown setting is in, when none of the nearest is in it. */
+  readonly keys: readonly string[];
+}
 
 /** What the bin designer itself decides about a design, given to the preparer. */
 export interface DesignRules {
@@ -75,6 +82,10 @@ export interface DesignRules {
     | { readonly ok: false; readonly path: string; readonly reason: string };
   /** What the setting at `path` holds, or null where any value may go, as in a map of colors. */
   shape(path: string): SettingShape | null;
+  /** Why the setting at `path` does not take the kind of `value`, with the kinds or words that it takes, or null. */
+  kindProblem(path: string, value: unknown): string | null;
+  /** What to name in the refusal of an unknown setting: the settings nearest to it, and the keys of its object. */
+  suggest(path: string): SettingHint;
   /** The model also has propose_changes and propose_baseplate_changes, so a refusal can name them. */
   readonly layoutTools?: boolean;
 }
@@ -142,9 +153,11 @@ export interface MoreDesign {
   readonly changes: readonly SettingDiff[];
 }
 
+const REASON_MAX = 400;
+
 const refused = (path: string | null, reason: string): PreparedDesign => ({
   kind: 'refused',
-  data: { outcome: 'refused', path, reason: reason.slice(0, 400) },
+  data: { outcome: 'refused', path, reason: reason.slice(0, REASON_MAX) },
 });
 
 const under = (path: string, root: string): boolean => path === root || path.startsWith(`${root}.`);
@@ -179,29 +192,17 @@ function lockedReason(locked: string, rules: DesignRules): string {
 const isTextList = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-const kindOf = (value: unknown): string =>
-  value === null ? 'null' : Array.isArray(value) ? 'list' : typeof value;
-
-/**
- * Whether `value` has the shape of `expected`: the same kind of value, and in
- * an object or a list, the same kind for each entry that both hold. Nothing
- * to compare with passes. Null at the changed path removes an optional
- * setting; inside a value, it passes only where the setting holds null now.
- */
-function sameShape(expected: unknown, value: unknown, top = true): boolean {
-  if (value === null) return top || expected === null;
-  if (expected === undefined || expected === null) return true;
-  if (kindOf(expected) !== kindOf(value)) return false;
-  if (Array.isArray(expected) && Array.isArray(value)) {
-    const sample: unknown = expected[0];
-    return value.every((item) => sameShape(sample, item, false));
-  }
-  if (typeof expected === 'object' && typeof value === 'object') {
-    return Object.entries(value as Settings).every(([key, item]) =>
-      sameShape((expected as Settings)[key], item, false)
-    );
-  }
-  return true;
+/** The refusal of a setting that no design has, with real ones to use instead. */
+function unknownSetting(path: string, rules: DesignRules): string {
+  const { nearest, keys } = rules.suggest(path);
+  const near = nearest.length === 0 ? '' : ` Nearest: ${nearest.join(', ')}.`;
+  const reason = `${path} is not a bin design setting.${near}`;
+  if (keys.length === 0) return reason;
+  const start = `${reason} ${path.slice(0, path.lastIndexOf('.'))} takes `;
+  const whole = `${start}${keys.join(', ')}.`;
+  if (whole.length <= REASON_MAX) return whole;
+  const cut = whole.lastIndexOf(', ', REASON_MAX - 3);
+  return cut > start.length ? `${whole.slice(0, cut)}, …` : reason;
 }
 
 /** The first part of `path` that holds a plain value, which nothing can go inside. */
@@ -276,7 +277,7 @@ function shapeProblem(
       return `${at} holds a list. Set it whole, or name an item that it holds by its index.`;
     }
     if (shape?.kind === 'object' && !shape.keys.includes(next)) {
-      return `${at}.${next} is not a bin design setting.`;
+      return unknownSetting(`${at}.${next}`, rules);
     }
   }
   const walk = (at: string, item: unknown): string | null => {
@@ -292,7 +293,7 @@ function shapeProblem(
     if (plain) return null;
     for (const [key, inner] of Object.entries(item)) {
       if (shape?.kind === 'object' && !shape.keys.includes(key)) {
-        return `${at}.${key} is not a bin design setting.`;
+        return unknownSetting(`${at}.${key}`, rules);
       }
       if (shape?.kind === 'object' && inner === null && !shape.nullable.includes(key)) {
         return `${at}.${key} takes no null.`;
@@ -338,7 +339,7 @@ function overwrittenReason(
 /**
  * Runs proposed design changes on the open design's settings, or on a new
  * design's defaults: each path must name a setting that a change may set, with
- * a value of the kind the setting holds, the designer's migration must keep
+ * a value of a kind that the setting takes, the designer's migration must keep
  * each value as given, and the designer's own checks must pass. The result is
  * the design as the designer would store it, with every setting that moves.
  * `sizes` are the app's own, written after the input's settings and not counted in its limit.
@@ -442,7 +443,7 @@ function prepare(
   let params = base;
   for (const change of set) {
     const key = change.path.split('.')[0];
-    if (!KEYS.has(key)) return refused(change.path, `${key} is not a bin design setting.`);
+    if (!KEYS.has(key)) return refused(change.path, unknownSetting(key, rules));
     const locked = lockedBy(change.path);
     if (locked !== undefined) return refused(change.path, lockedReason(locked, rules));
     const panel = panelReason(change.path);
@@ -462,14 +463,10 @@ function prepare(
     if (!pathFits(params, change.path, MAX_LIST_ITEMS)) {
       return refused(change.path, 'The index is past the end of its list.');
     }
-    const expected = valueAt(params, change.path) ?? valueAt(defaults, change.path);
-    if (!sameShape(expected, change.value)) {
-      return refused(
-        change.path,
-        `The setting takes a ${kindOf(expected)}, or values of the kinds that it holds now.`
-      );
-    }
-    params = withValueAt(params, change.path, change.value);
+    const kind = rules.kindProblem(change.path, change.value);
+    if (kind !== null) return refused(change.path, kind);
+    const value = withUnusedFields(change.path, change.value, valueAt(params, change.path));
+    params = withValueAt(params, change.path, value);
   }
   const lone = loneClearance(set, base);
   if (lone !== null) return refused(lone.path, lone.reason);

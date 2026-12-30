@@ -2,7 +2,7 @@ import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import type { TFunction } from '@/i18n';
-import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
+import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/questionMax';
 import { parseTypedNumber } from '@/shared/utils/lengthUnit';
 
 const MIN_MM = 1;
@@ -31,10 +31,11 @@ export function withPhotoLength(
   t: TFunction
 ): Result<string, string | null> {
   const mm = photo === null ? undefined : photoLengthMm(length);
-  if (mm === undefined) return ok(question);
-  if (mm === null) return err(null);
-  const line = `\n\n${t('askAi.photo.lengthLine', { length: String(mm) })}`;
+  const line =
+    typeof mm === 'number' ? `\n\n${t('askAi.photo.lengthLine', { length: String(mm) })}` : '';
   const asked = question.trim();
   const max = ASK_AI_QUESTION_MAX - line.length;
-  return asked.length > max ? err(t('askAi.questionTooLong', { max })) : ok(asked + line);
+  if (asked.length > max) return err(t('askAi.questionTooLong', { max }));
+  if (mm === undefined) return ok(question);
+  return mm === null ? err(null) : ok(asked + line);
 }

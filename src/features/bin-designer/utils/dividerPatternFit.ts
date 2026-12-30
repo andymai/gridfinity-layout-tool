@@ -29,6 +29,7 @@ import {
   resolveCrossDividerMode,
   slottedHasDividers,
   tabEngagement,
+  wallTabEngagement,
 } from '@/shared/utils/slotMath';
 import {
   BOTTOM_SOLID_SKIRT,
@@ -182,7 +183,7 @@ function resolveSlottedBand(
     dividerPieces.clearance
   );
   const clearance = dividerPieces.clearance;
-  const tab = tabEngagement(slotDepth, clearance);
+  const tab = wallTabEngagement(slotDepth, clearance);
   const height = calculateDividerPieceHeight(
     dividerPieces,
     wallHeight,
@@ -212,7 +213,7 @@ function resolveSlottedBand(
   if (slotConfig.y.enabled) {
     spans.push(usable(calculateDividerLength(innerD, slotDepth, clearance), tab));
   }
-  spans.push(...insertModeShortSpans(params, innerW, innerD, slotDepth, tab, usable));
+  spans.push(...insertModeShortSpans(params, innerW, innerD, slotDepth, usable));
 
   return { bandHeight, spans };
 }
@@ -230,7 +231,6 @@ function insertModeShortSpans(
   innerW: number,
   innerD: number,
   slotDepth: number,
-  wallTab: number,
   usable: (length: number, endTab: number) => number
 ): number[] {
   const { slotConfig, dividerPieces } = params;
@@ -263,6 +263,7 @@ function insertModeShortSpans(
     out.push(usable(lengths.interior, receptacleTab));
   }
   if (lengths.edge !== null && lengths.edge > 0) {
+    const wallTab = tabEngagement(slotDepth, clearance);
     out.push(usable(lengths.edge, Math.min(wallTab, receptacleTab)));
   }
   return out;
