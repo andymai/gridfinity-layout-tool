@@ -2381,6 +2381,7 @@
   "binDesigner.sizeSet.exported_other": "Se exportaron {count} bins",
   "binDesigner.sizeSet.failed_one": "No se pudo crear {count} tamaño: {sizes}",
   "binDesigner.sizeSet.failed_other": "No se pudieron crear {count} tamaños: {sizes}",
+  "binDesigner.sizeSet.designChanged": "El diseño ha cambiado, así que no se ha descargado nada. Expórtalo de nuevo.",
   "binDesigner.selectDesign": "Seleccionar {name}",
   "binDesigner.sendToComputer.action": "Enviar a mi ordenador",
   "binDesigner.sendToComputer.noLink": "Este diseño no cabe en un enlace. El archivo de diseño está en la ventana Exportar.",

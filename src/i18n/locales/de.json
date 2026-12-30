@@ -2381,6 +2381,7 @@
   "binDesigner.sizeSet.exported_other": "{count} Bins exportiert",
   "binDesigner.sizeSet.failed_one": "{count} Größe konnte nicht erstellt werden: {sizes}",
   "binDesigner.sizeSet.failed_other": "{count} Größen konnten nicht erstellt werden: {sizes}",
+  "binDesigner.sizeSet.designChanged": "Das Design hat sich geändert, daher wurde nichts heruntergeladen. Exportiere es erneut.",
   "binDesigner.selectDesign": "{name} auswählen",
   "binDesigner.sendToComputer.action": "An meinen Computer senden",
   "binDesigner.sendToComputer.noLink": "Dieses Design passt nicht in einen Link. Die Design-Datei findest du im Fenster „Exportieren“.",
