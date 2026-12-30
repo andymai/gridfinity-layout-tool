@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ComponentType } from 'react';
-import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useToastStore } from '@/core/store/toast';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
@@ -113,6 +121,13 @@ const select = (...shapeIds: string[]) =>
 const press = (key: string, modifiers: KeyboardEventInit = {}) =>
   act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key, ...modifiers })));
 
+const pressBoardAt = (timeStamp: number) => {
+  const canvas = screen.getByTestId('cutout-canvas');
+  const event = createEvent.pointerDown(canvas, { button: 0, clientX: 100, clientY: 100 });
+  Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+  fireEvent(canvas, event);
+};
+
 // By its exact name: the icon buttons of the inspector have the same word in a longer one.
 const headerButton = (name: string) => screen.getByRole('button', { name });
 
@@ -149,6 +164,53 @@ beforeEach(() => {
 });
 
 describe('CutoutWorkspace', () => {
+  it('opens a group on a double-click whose first press moves the board', () => {
+    openWith([cutout('a', { groupId: 'g' }), cutout('b', { groupId: 'g', x: 20 })]);
+    act(() => boardProps().onBackgroundPointerDown(50, 50, new PointerEvent('pointerdown')));
+    act(() => boardProps().onPointerUp());
+
+    pressBoardAt(1000);
+    act(() => boardProps().onSelectCutout('a', false));
+    expect(screen.getByRole('toolbar', { name: 'Selection actions' })).toBeVisible();
+    pressBoardAt(1200);
+    act(() => boardProps().onBackgroundPointerDown(5, 50, new PointerEvent('pointerdown')));
+
+    expect(useCutoutSelection.getState().groupContext).toEqual(['g']);
+    expect([...boardProps().selection]).toEqual(['a']);
+  });
+
+  it('opens the shape under the first press when the second press hits a neighbor', () => {
+    openWith([cutout('a', { groupId: 'g' }), cutout('b', { groupId: 'g', x: 20 })]);
+    act(() => boardProps().onBackgroundPointerDown(50, 50, new PointerEvent('pointerdown')));
+    act(() => boardProps().onPointerUp());
+
+    pressBoardAt(1000);
+    act(() => boardProps().onSelectCutout('a', false));
+    pressBoardAt(1200);
+    act(() => boardProps().onSelectCutout('b', false));
+    act(() => boardProps().onDoubleClickCutout('b'));
+
+    expect(useCutoutSelection.getState().groupContext).toEqual(['g']);
+    expect([...boardProps().selection]).toEqual(['a']);
+  });
+
+  it.each([
+    ['Space is held', { key: ' ', code: 'Space' }],
+    ['a drawing tool is on', { key: 'c' }],
+  ])('opens nothing on a second press on the board while %s', (_name, key) => {
+    openWith([cutout('a', { groupId: 'g' }), cutout('b', { groupId: 'g', x: 20 })]);
+    act(() => boardProps().onBackgroundPointerDown(50, 50, new PointerEvent('pointerdown')));
+    act(() => boardProps().onPointerUp());
+
+    pressBoardAt(1000);
+    act(() => boardProps().onSelectCutout('a', false));
+    fireEvent.keyDown(document.body, key);
+    pressBoardAt(1200);
+    act(() => boardProps().onBackgroundPointerDown(5, 50, new PointerEvent('pointerdown')));
+
+    expect(useCutoutSelection.getState().groupContext).toEqual([]);
+  });
+
   describe('without WebGL', () => {
     beforeEach(() => {
       realBoard.on = true;
