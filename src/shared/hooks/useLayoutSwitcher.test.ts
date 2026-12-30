@@ -1124,6 +1124,22 @@ describe('useLayoutSwitcher', () => {
 
       expect([...toastMessages()].sort()).toEqual(['Deleted "Desk"', 'Deleted "Kitchen drawer"']);
     });
+
+    it.each(['', '  '])('uses the default name for a layout with the name "%s"', async (name) => {
+      useLibraryStore.setState({
+        library: createTestLibrary([
+          createTestEntry(TEST_LAYOUT_ID, 'Test Layout'),
+          createTestEntry(SECOND_LAYOUT_ID, name),
+        ]),
+      });
+      const { result } = renderHook(() => useLayoutSwitcher());
+
+      await act(async () => {
+        expectOk(await result.current.deleteLayout(SECOND_LAYOUT_ID));
+      });
+
+      expect(toastMessages()).toEqual(['Deleted "Untitled layout"']);
+    });
   });
 
   describe('duplicateLayout', () => {

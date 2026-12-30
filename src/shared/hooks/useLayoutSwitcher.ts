@@ -379,7 +379,8 @@ export function useLayoutSwitcher() {
           return result;
         }
 
-        const { copy, name } = result.value;
+        const { copy } = result.value;
+        const name = result.value.name.trim() || DEFAULT_LAYOUT_NAME;
         if (copy === null) {
           addToast(t('toast.layoutDeleted', { name }), 'success');
         } else {
