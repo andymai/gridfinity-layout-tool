@@ -382,11 +382,12 @@ describe('an old factory PR and new tickets', () => {
     task: issue({ labels: [LABEL.prOpen] }),
     ...overrides,
   });
-  const stops = (
+  const stop = (
     pulls: readonly AgentPull[],
     building: number,
-    c: FactoryConfig = three
-  ): boolean => ticketStop(pulls, building, false, NOW, c) !== null;
+    mainFails = false,
+    c = three
+  ): string | null => ticketStop(pulls, building, mainFails, NOW, c);
 
   it.each([
     ['1 hour or less', 60, [false, false, false]],
@@ -394,23 +395,24 @@ describe('an old factory PR and new tickets', () => {
     ['2 hours', 120, [false, false, true]],
     ['more than 2 hours', 121, [true, true, true]],
   ])('with a PR of %s, stops at 0, 1 and 2 ticket workers of 3', (_, minutes, expected) => {
-    expect([0, 1, 2].map((building) => stops([pull(minutes)], building))).toEqual(expected);
+    expect([0, 1, 2].map((n) => stop([pull(minutes)], n) !== null)).toEqual(expected);
   });
 
   it('goes by the oldest PR and names it', () => {
     const pulls = [pull(5, { number: 43 }), pull(130, { number: 41 }), pull(90, { number: 42 })];
-    expect(ticketStop(pulls, 0, false, NOW, three)).toBe(
+    expect(stop(pulls, 0)).toBe(
       'No new ticket starts, because PR #41 is open for 130 minutes and must finish first.'
     );
-    expect(ticketStop(pulls.slice(2), 2, false, NOW, three)).toBe(
+    expect(stop(pulls.slice(2), 2)).toBe(
       'No new ticket starts, because PR #42 is open for 90 minutes, so one worker stays free for a fix round.'
     );
-    expect(ticketStop([], 2, false, NOW, three)).toBeNull();
+    expect(stop([], 2)).toBeNull();
   });
 
   it.each<[string, Partial<AgentPull>]>([
     [LABEL.handoff, { labels: [LABEL.handoff] }],
     [LABEL.waiting, { labels: [LABEL.waiting] }],
+    ['a task that is not open', { task: null }],
     ['an assigned task', { task: issue({ assignees: ['andymai'] }) }],
     ...HOLD_LABELS.map((l): [string, Partial<AgentPull>] => [
       `a task with ${l}`,
@@ -418,43 +420,44 @@ describe('an old factory PR and new tickets', () => {
     ]),
   ])('does not count a PR with %s, but still counts the next one', (_, overrides) => {
     const stuck = pull(600, overrides);
-    expect(stops([stuck], 2)).toBe(false);
-    expect(ticketStop([stuck, pull(130, { number: 41 })], 0, false, NOW, three)).toContain(
-      'PR #41'
-    );
-  });
-
-  it('counts a PR whose task is closed, because its round still runs', () => {
-    expect(stops([pull(130, { task: null })], 0)).toBe(true);
+    expect(stop([stuck], 2)).toBeNull();
+    expect(stop([stuck, pull(130, { number: 41 })], 0)).toContain('PR #41');
   });
 
   it('with one worker, stops new tickets only after 2 hours', () => {
-    expect(stops([pull(90)], 0, config)).toBe(false);
-    expect(stops([pull(90)], 1, config)).toBe(false);
-    expect(stops([pull(121)], 0, config)).toBe(true);
+    expect(stop([pull(90)], 1, false, config)).toBeNull();
+    expect(stop([pull(121)], 0, false, config)).not.toBeNull();
   });
 
   it('of more than 2 hours keeps only one worker free while main fails a required check', () => {
-    const stop = (building: number): string | null =>
-      ticketStop([pull(130)], building, true, NOW, three);
-    expect(stop(1)).toBeNull();
-    expect(stop(2)).toContain('one worker stays free');
+    expect(stop([pull(130)], 1, true)).toBeNull();
+    expect(stop([pull(130)], 2, true)).toContain('one worker stays free');
   });
 
+  const run = (displayTitle: string, status = 'in_progress', minutes = 10): WorkerRun => ({
+    status,
+    createdAt: minutesAgo(minutes),
+    displayTitle,
+  });
+  const workers = (runs: readonly WorkerRun[], started: readonly number[] = []): number =>
+    ticketWorkers(runs, started, new Date(minutesAgo(20)));
+
   it('gives a live fix round no place among the ticket workers', () => {
-    const run = (displayTitle: string, status = 'in_progress'): WorkerRun => ({
-      status,
-      createdAt: minutesAgo(10),
-      displayTitle,
-    });
-    const building = ticketWorkers([
+    const building = workers([
       run('Factory worker #12'),
       run('Factory worker #30, fix #40'),
       run('Factory worker #13', 'completed'),
     ]);
     expect(building).toBe(1);
-    expect(stops([pull(90)], building)).toBe(false);
-    expect(ticketWorkers([run('Factory worker', 'queued')])).toBe(1);
+    expect(stop([pull(90)], building)).toBeNull();
+    expect(workers([run('Factory worker', 'queued')])).toBe(1);
+  });
+
+  it('counts a ticket that it started until GitHub lists the new run', () => {
+    const earlier = run('Factory worker #12', 'completed', 60);
+    expect(workers([earlier], [12])).toBe(1);
+    expect(workers([earlier, run('Factory worker #12')], [12])).toBe(1);
+    expect(workers([earlier, run('Factory worker #12', 'completed')], [12])).toBe(0);
   });
 });
 

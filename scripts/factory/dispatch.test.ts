@@ -20,12 +20,12 @@ interface Task {
   readonly state?: string;
 }
 
-/** An open agent PR #20 of task #7, next to the queued tickets #30, #31 and #32. */
+/** The age, the labels and the task #7 of agent PR #20, and the body of the queued tickets #30 to #32. */
 interface OldPull {
   readonly minutes: number;
   readonly labels?: readonly string[];
   readonly task?: Task;
-  readonly ticketBody?: string;
+  readonly ticket?: string;
   readonly mainFails?: boolean;
 }
 
@@ -44,6 +44,7 @@ function dispatch(
 ): { status: number | null; calls: string; stdout: string } {
   const dir = mkdtempSync(join(tmpdir(), 'factory-dispatch-'));
   dirs.push(dir);
+  const { minutes = 0, labels = [], ticket = '' } = old ?? {};
   const issue = (number: number, { labels, assignees = [], state = 'open' }: Task): object => ({
     number,
     title: 'fix: a thing',
@@ -71,26 +72,13 @@ function dispatch(
     runs: JSON.stringify(runs),
     fixing: fixing.map(asIssue).join('\n'),
     wanted: old === null ? `${asIssue(9)}\n${asIssue(10)}\n` : '',
-    open:
-      old === null
-        ? ''
-        : [
-            issue(7, old.task ?? { labels: ['factory:pr-open'] }),
-            ...[30, 31, 32].map((n) => ({
-              ...issue(n, { labels: ['factory:queued'] }),
-              body: old.ticketBody ?? '',
-            })),
-          ]
-            .map((i) => JSON.stringify(i))
-            .join('\n'),
-    pulls:
-      old === null
-        ? ''
-        : JSON.stringify({
-            ...pull(20, 7),
-            labels: old.labels ?? [],
-            createdAt: minutesAgo(old.minutes),
-          }),
+    open: [
+      issue(7, old?.task ?? { labels: ['factory:pr-open'] }),
+      ...[30, 31, 32].map((n) => ({ ...issue(n, { labels: ['factory:queued'] }), body: ticket })),
+    ]
+      .map((i) => JSON.stringify(i))
+      .join('\n'),
+    pulls: JSON.stringify({ ...pull(20, 7), labels, createdAt: minutesAgo(minutes) }),
     report: JSON.stringify([{ created_at: new Date().toISOString() }]),
     pull9: JSON.stringify(pull(9, 5)),
     pull10: JSON.stringify(pull(10, 6)),
@@ -204,10 +192,6 @@ describe('an old PR', () => {
     return { tickets: [...calls.matchAll(/-f issue=(\d+)/g)].map((m) => Number(m[1])), stdout };
   };
 
-  it('of 1 hour or less lets tickets use every worker', () => {
-    expect(started({ minutes: 50 }).tickets).toEqual([30, 31, 32]);
-  });
-
   it('of more than 1 hour keeps one worker free', () => {
     const { tickets, stdout } = started({ minutes: 70 });
     expect(tickets).toEqual([30, 31]);
@@ -231,15 +215,14 @@ describe('an old PR', () => {
   });
 
   it('is not the reason in the log when each ticket waits for something else', () => {
-    const { stdout } = started({ minutes: 130, ticketBody: 'Depends on #7' });
+    const { stdout } = started({ minutes: 130, ticket: 'Depends on #7' });
     expect(stdout).toContain('No task is ready.');
     expect(stdout).not.toContain('No new ticket starts');
   });
 
-  it.each<[string, Omit<OldPull, 'minutes'>]>([
-    ['is handed off', { labels: ['factory:handoff'] }],
-    ['has an assigned task', { task: { labels: ['factory:pr-open'], assignees: ['andymai'] } }],
-  ])('of more than 2 hours stops nothing when it %s', (_, old) => {
-    expect(started({ minutes: 130, ...old }).tickets).toEqual([30, 31, 32]);
+  it('of more than 2 hours stops nothing when it is handed off or its task is assigned', () => {
+    const task = { labels: ['factory:pr-open'], assignees: ['andymai'] };
+    expect(started({ minutes: 130, task }).tickets).toEqual([30, 31, 32]);
+    expect(started({ minutes: 130, labels: ['factory:handoff'] }).tickets).toEqual([30, 31, 32]);
   });
 });

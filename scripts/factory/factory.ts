@@ -487,6 +487,7 @@ function dispatchWake(config: FactoryConfig): number | null {
   );
   const today = startOfUtcDay(now);
   const runs = workerRuns(config);
+  const hasTicket = issues.some((i) => !i.isPullRequest && i.labels.includes(LABEL.queued));
   return dispatchWakeAt(
     {
       now,
@@ -496,6 +497,7 @@ function dispatchWake(config: FactoryConfig): number | null {
         .filter((issue) => issue.labels.includes(LABEL.waiting))
         .map((issue) => labeledTimes(issue.number, LABEL.waiting).at(-1) ?? issue.createdAt),
       unnamedRunReleases: unnamedRunReleases(runs, now, config),
+      oldPullStops: hasTicket && oldPullStop(ticketWorkers(runs, [], now), config) !== null,
       workerCapReached: runsSince(runs, today) >= config.dailyCap,
       intakeCapReached:
         runsSince(runsOf(INTAKE_WORKFLOW, config.intakeDailyCap), today) >= config.intakeDailyCap,
@@ -590,8 +592,8 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
   }
 
   let waited = false;
-  let started = 0;
-  let building = ticketWorkers(runs);
+  const started: number[] = [];
+  let latest = runs;
   while (slots > 0) {
     const pick = pickNext(
       // After the wait the label list is current, and an old copy could undo a pause.
@@ -599,7 +601,10 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
       new Date(),
       config
     );
-    const stop = pick.next === null && pick.waitMs === null ? null : oldPullStop(building, config);
+    const stop =
+      pick.next === null && pick.waitMs === null
+        ? null
+        : oldPullStop(ticketWorkers(latest, started, now), config);
     if (stop !== null) {
       note(stop);
       return;
@@ -611,11 +616,11 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
       const fresh = workerRuns(config);
       if (heldTargets(fresh, new Date(), config) === 'all') return;
       slots = Math.min(slots, freeWorkerSlots(fresh, new Date(), config));
-      building = ticketWorkers(fresh);
+      latest = fresh;
       continue;
     }
     if (pick.next === null) {
-      if (started === 0) note('No task is ready.');
+      if (started.length === 0) note('No task is ready.');
       return;
     }
 
@@ -630,8 +635,7 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
     note(`Started the worker on #${issue}.`);
     taken.add(issue);
     slots--;
-    started++;
-    building++;
+    started.push(issue);
     await awaitWorkerListed(issue, config);
   }
 }

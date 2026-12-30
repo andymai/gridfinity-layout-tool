@@ -394,27 +394,41 @@ export function freeWorkerSlots(
   );
 }
 
-/** An open factory PR that is older than this keeps one worker free for a fix round. */
 export const KEEP_WORKER_AFTER_MS = 60 * 60_000;
-/** An open factory PR that is older than this stops new tickets. */
 export const STOP_TICKETS_AFTER_MS = 2 * 60 * 60_000;
 
 export interface AgentPull {
   readonly number: number;
   readonly createdAt: string;
   readonly labels: readonly string[];
-  /** Null when the task is not open: a closed task does not hold its PR. */
+  /** Null when no open issue has its number. */
   readonly task: IssueSummary | null;
 }
 
-/** Live runs that build a new ticket. An unnamed run can be one, so it counts. */
-export const ticketWorkers = (runs: readonly WorkerRun[]): number =>
-  runs.filter((run) => isLive(run) && !/, fix #\d+$/.test(run.displayTitle)).length;
+/**
+ * Live runs that build a new ticket. An unnamed run can be one, so it counts.
+ * GitHub can list a run late, so a ticket that this dispatch started counts
+ * until a run of it from after `since` shows.
+ */
+export function ticketWorkers(
+  runs: readonly WorkerRun[],
+  started: readonly number[],
+  since: Date
+): number {
+  const recent = runs.filter((run) => Date.parse(run.createdAt) >= since.getTime());
+  const late = started.filter((n) => !recent.some((run) => run.displayTitle.endsWith(` #${n}`)));
+  const live = runs.filter((run) => isLive(run) && !/, fix #\d+$/.test(run.displayTitle));
+  return live.length + late.length;
+}
 
-/** The factory cannot move these now, so if they counted, one of them would stop the queue. */
+/**
+ * The factory cannot move these now, so if they counted, one of them would stop
+ * the queue. A fix round does not push when its task is not open.
+ */
 const isStuck = ({ labels, task }: AgentPull): boolean =>
   [LABEL.handoff, LABEL.waiting].some((l) => labels.includes(l)) ||
-  (task !== null && isHeldBack(task));
+  task === null ||
+  isHeldBack(task);
 
 /**
  * Why no new ticket may start now, or null when one may. `building` is the count

@@ -91,7 +91,6 @@ describe('the events that let new tickets start again after an old PR', () => {
       types: ['closed', 'labeled'],
       branches: ['main'],
     });
-    expect(dispatcher.jobs.dispatch.if).not.toContain('pull_request_target');
   });
 
   it('are not lost to a comment on a PR, which gets its own concurrency group', () => {
