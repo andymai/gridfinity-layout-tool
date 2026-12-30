@@ -18,7 +18,10 @@ import { useTranslation } from '@/i18n';
 import { trackEvent, trackToolConverted } from '@/shared/analytics/posthog';
 import { getErrorMessage } from '@/shared/utils/errors';
 import { bridgeManager, workerPoolManager } from '@/shared/generation/bridge';
-import { captureExportFailure } from '@/shared/generation/captureExportFailure';
+import {
+  captureExportFailure,
+  captureExportFailures,
+} from '@/shared/generation/captureExportFailure';
 import { resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
@@ -182,13 +185,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
         }
         // The person can split the baseplate again, and the message names its pieces.
         const errors = result.errors.filter((e) => !(e instanceof BaseplateBedOverageError));
-        if (errors.length > 0) {
-          captureExportFailure(errors[0], {
-            source: 'layout_export',
-            export_format: format,
-            failed_count: errors.length,
-          });
-        }
+        captureExportFailures(errors, { source: 'layout_export', export_format: format });
         if (result.kind === 'nothing' && result.engineCrashed) {
           addToast(t('layoutExport.nothingCrashed'), 'error');
           return 'failed';
