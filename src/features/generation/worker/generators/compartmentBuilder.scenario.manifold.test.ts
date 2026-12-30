@@ -180,6 +180,7 @@ describe('compartmentBuilder — partition export manifold-ness (issue #1753)', 
   it(
     'a spanning label shelf drops the divider and keeps the stacking lip above it',
     async () => {
+      const WALL_TOP_MM = 16;
       const exportTwoColumns = async (span: boolean): Promise<ArrayBuffer> => {
         clearAllCaches();
         const params = withCompartments(2, 1, [0, 1], {
@@ -189,7 +190,8 @@ describe('compartmentBuilder — partition export manifold-ness (issue #1753)', 
           label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, span },
           base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
         });
-        return (await exportBin(params, 'stl')).data;
+        const compartments = { ...params.compartments, dividerHeight: WALL_TOP_MM };
+        return (await exportBin({ ...params, compartments }, 'stl')).data;
       };
       const perCompartment = await exportTwoColumns(false);
       const perRow = await exportTwoColumns(true);

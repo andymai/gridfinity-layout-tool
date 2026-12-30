@@ -720,7 +720,7 @@
               "const": "auto"
             }
           ],
-          "description": "Divider wall height in mm. Shorter than the cavity leaves an open top between compartments. \"auto\" or omitted means full height."
+          "description": "Divider wall height in mm. Shorter than the cavity leaves an open top between compartments. \"auto\" or omitted ends at the wall top, or 0.7 mm below it with a stacking lip."
         },
         "mergeBackground": {
           "type": "boolean",

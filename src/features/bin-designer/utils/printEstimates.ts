@@ -64,10 +64,7 @@ import {
 } from '@/shared/utils/scoopCalculations';
 import { RIDGE_RELIEF_MM } from '@/shared/generation/generatorConstants';
 import { maskToPolygon, isPartialMask } from '@/shared/utils/cellMask';
-import {
-  compartmentsBakeIntoShell,
-  type CompartmentInterior,
-} from '@/shared/utils/compartmentCavities';
+import type { CompartmentInterior } from '@/shared/utils/compartmentCavities';
 import { cutoutDisplacementMm3, cutoutWallAreaMm2 } from '@/shared/utils/fitTestPlan';
 import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
@@ -294,14 +291,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
   const dividerShare = wallCoreShare(params.compartments.thickness, sideMm);
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
-    const dividers = computeDividerVolume(
-      params,
-      walls,
-      interior,
-      floorThickness,
-      wallTop,
-      lowFront
-    );
+    const dividers = computeDividerVolume(params, walls, interior, floorThickness, lowFront);
     const raised = raisedFloors(params, outerW, outerD, wallThickness);
     const room = interior.interiorHeight - floorThickness;
     volume += dividers + raised.volumeMm3 + raisedShapesVolume(params, room);
@@ -504,25 +494,17 @@ function raisedFloors(
   return { volumeMm3, areaMm2 };
 }
 
-/**
- * The dividers above the floor, cut off where a tapered wall comes in. The
- * dividers that the body is cut around reach the wall's top, past the interior
- * ceiling that `effectiveDividerHeight` stops at.
- */
 function computeDividerVolume(
   params: BinParams,
   walls: TaperedWalls,
   interior: CompartmentInterior,
   floorThickness: number,
-  wallTop: number,
   lowFront: LowFrontPlan | null
 ): number {
   const section = dividerSection(params, interior);
   if (!section) return 0;
   const { innerW, innerD } = interior;
-  const top = compartmentsBakeIntoShell(params, interior)
-    ? wallTop
-    : effectiveDividerHeight(params);
+  const top = effectiveDividerHeight(params);
   const sectionAt = (z: number): number => {
     const { left, right, front, back } = walls.insetsAt(z);
     const within = {

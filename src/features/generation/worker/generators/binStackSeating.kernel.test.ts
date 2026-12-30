@@ -29,6 +29,12 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { STACK_JUNCTION_MM, stackPitchMm, stackedTotalMm } from '@/shared/utils/heightUnits';
 import { initTestKernel } from '@/test/initTestKernel';
 import { stackSeat } from './__kernel-tests__/binStacking';
+import {
+  assertWatertight,
+  columnCrossings,
+} from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
+import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { compartmentInterior, dividerConstruction } from '@/shared/utils/compartmentCavities';
 import { drawerCeilingFit } from '@/shared/utils/drawerCeiling';
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin, Layer } from '@/core/types';
@@ -62,6 +68,8 @@ interface Spec {
   heightUnitMm?: number;
   stackingLip?: boolean;
   lipTip?: LipTipStyle;
+  compartments?: Partial<BinParams['compartments']>;
+  wallThickness?: number;
 }
 
 const cache = new Map<string, MeshData>();
@@ -74,8 +82,11 @@ function bin(spec: Spec = {}): MeshData {
     heightUnitMm = 7,
     stackingLip = true,
     lipTip = 'sharp',
+    compartments = {},
+    wallThickness = DEFAULT_BIN_PARAMS.wallThickness,
   } = spec;
-  const key = `${width}x${depth}x${height}/${heightUnitMm}/${stackingLip}/${lipTip}`;
+  const variant = JSON.stringify([compartments, wallThickness]);
+  const key = `${width}x${depth}x${height}/${heightUnitMm}/${stackingLip}/${lipTip}/${variant}`;
   let mesh = cache.get(key);
   if (!mesh) {
     // Export fidelity, not preview: the preview path meshes the base socket
@@ -90,6 +101,8 @@ function bin(spec: Spec = {}): MeshData {
         height,
         heightUnitMm,
         base: { ...DEFAULT_BIN_PARAMS.base, stackingLip, lipTip },
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, ...compartments },
+        wallThickness,
       },
       undefined,
       true
@@ -185,6 +198,72 @@ describe('bin-on-bin stacking (#2374)', () => {
   it('does not make that joint without a lip to nest into', () => {
     // Control: the probe reads the joint rather than returning a constant.
     expect(junctionOf({ stackingLip: false })).toBeLessThan(JUNCTION_MM - 0.5);
+  }, 180000);
+});
+
+describe('a bin on a bin with dividers', () => {
+  const HEIGHT = 4;
+  const WALL_TOP = HEIGHT * 7;
+  const TYPED_FULL = WALL_TOP - GRIDFINITY_SPEC.SOCKET_HEIGHT;
+  const cut = { cols: 2, rows: 1, cells: [0, 1] };
+  const walls = { cols: 2, rows: 2, cells: [0, 0, 0, 1] };
+
+  const dividerTop = (mesh: MeshData): number =>
+    columnCrossings(mesh, 0.3, 15.3).at(-1) ?? Number.NaN;
+
+  it.each([
+    ['3x1', { cols: 3, rows: 1, cells: [0, 1, 2] }],
+    ['3x3', { cols: 3, rows: 3, cells: [0, 1, 2, 3, 4, 5, 6, 7, 8] }],
+  ])(
+    'rests on the lip over %s compartments',
+    (_name, compartments) => {
+      const lower = bin({ height: HEIGHT, compartments });
+      assertWatertight(lower);
+      const plain = bin({ height: HEIGHT });
+      expect(stackSeat(plain, lower).junctionMm).toBeCloseTo(JUNCTION_MM, 1);
+    },
+    180000
+  );
+
+  it.each([
+    ['cut', cut],
+    ['walls', walls],
+  ] as const)(
+    'ends Auto dividers under the feet and typed ones at the wall top, made as %s',
+    (construction, grid) => {
+      const compartments = { ...grid, cells: [...grid.cells] };
+      const params = {
+        ...DEFAULT_BIN_PARAMS,
+        width: 2,
+        depth: 2,
+        height: HEIGHT,
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, ...compartments },
+      };
+      expect(dividerConstruction(params, compartmentInterior(params))).toBe(construction);
+
+      const auto = bin({ height: HEIGHT, compartments });
+      const typed = bin({
+        height: HEIGHT,
+        compartments: { ...compartments, dividerHeight: TYPED_FULL },
+      });
+      expect(dividerTop(auto)).toBeCloseTo(WALL_TOP - GRIDFINITY_SPEC.LIP_SMALL_TAPER, 3);
+      expect(dividerTop(typed)).toBeCloseTo(WALL_TOP, 3);
+      assertWatertight(auto);
+      assertWatertight(typed);
+    },
+    180000
+  );
+
+  it('ends dividers at the rim without a lip', () => {
+    const lipless = bin({ height: HEIGHT, stackingLip: false, compartments: cut });
+    expect(dividerTop(lipless)).toBeCloseTo(WALL_TOP, 3);
+    assertWatertight(lipless);
+  }, 180000);
+
+  it('lowers the dividers of a thick-walled bin', () => {
+    const thick = bin({ height: HEIGHT, compartments: cut, wallThickness: 4 });
+    expect(dividerTop(thick)).toBeCloseTo(WALL_TOP - GRIDFINITY_SPEC.LIP_SMALL_TAPER, 3);
+    assertWatertight(thick);
   }, 180000);
 });
 

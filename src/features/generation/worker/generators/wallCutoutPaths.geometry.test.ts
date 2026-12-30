@@ -176,7 +176,7 @@ describe('wall cutout carried through the dividers', () => {
 
 describe('divider parallel to the wall of a cutout in a tall bin', () => {
   const HEIGHT = 21;
-  const WALL_TOP = HEIGHT * GRIDFINITY.HEIGHT_UNIT;
+  const DIVIDER_TOP = HEIGHT * GRIDFINITY.HEIGHT_UNIT - GRIDFINITY.LIP_SMALL_TAPER;
   const OPENING_FLOOR = 76.5;
 
   const tall = (
@@ -214,7 +214,7 @@ describe('divider parallel to the wall of a cutout in a tall bin', () => {
       const mesh = tall(false, forExport);
       assertStructurallyValid(mesh, 'tall bin');
       expect(rightWallTop(mesh)).toBeCloseTo(OPENING_FLOOR, 1);
-      for (const y of [-60, 0, 60]) expect(topAt(mesh, N, y + N)).toBeCloseTo(WALL_TOP, 1);
+      for (const y of [-60, 0, 60]) expect(topAt(mesh, N, y + N)).toBeCloseTo(DIVIDER_TOP, 1);
     }, 120_000);
 
     it('drops to the opening while the interior toggle is on', () => {
@@ -235,7 +235,8 @@ describe('divider parallel to the wall of a cutout in a tall bin', () => {
       height: 10,
       compartments: { ...buildParams({}).compartments, cols: 2, rows: 1, cells: [0, 1] },
     });
-    expect(topAt(mesh, N, N)).toBeCloseTo(10 * GRIDFINITY.HEIGHT_UNIT, 1);
+    const dividerTop = 10 * GRIDFINITY.HEIGHT_UNIT - GRIDFINITY.LIP_SMALL_TAPER;
+    expect(topAt(mesh, N, N)).toBeCloseTo(dividerTop, 1);
   }, 120_000);
 });
 
@@ -439,7 +440,13 @@ describe('wall cutout path on a bin shorter than its lip support', () => {
       depth: 3,
       height: 2,
       heightUnitMm: 4,
-      compartments: { ...buildParams({}).compartments, cols: 3, rows: 1, cells: [0, 1, 2] },
+      compartments: {
+        ...buildParams({}).compartments,
+        cols: 3,
+        rows: 1,
+        cells: [0, 1, 2],
+        dividerHeight: 3,
+      },
     });
 
   beforeAll(async () => {

@@ -228,7 +228,7 @@ describe('dividers and compartments', () => {
     expect((max[0] + min[0]) / 2).toBeCloseTo(-innerW / 6, 2);
     // From the front wall to the far side of the divider that it meets.
     expect(max[1] - min[1]).toBeCloseTo((innerD + t) / 2, 1);
-    expect(max[2]).toBeCloseTo(totalH, 1);
+    expect(max[2]).toBeCloseTo(totalH - 0.7, 1);
     expect(min[2]).toBeCloseTo(extent(surfaceOf(bin, 'compartment:0')).min[2], 1);
   });
 

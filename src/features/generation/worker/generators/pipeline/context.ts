@@ -301,18 +301,15 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
           rimZ: wallHeight + collarHeight,
           floorZ: floorThickness,
         });
+  const dividerHeight = resolveCompartmentDividerHeight(
+    params.compartments.dividerHeight,
+    interiorHeight,
+    dividersRiseIntoLip(params, { innerW, innerD })
+  );
   const footings = [
     ...(construction === 'none' ? [] : [`footings-${construction}`]),
     ...(construction === 'walls' && hasDividerLean(params.compartments)
-      ? [
-          quantize(
-            resolveCompartmentDividerHeight(
-              params.compartments.dividerHeight,
-              interiorHeight,
-              dividersRiseIntoLip(params, { innerW, innerD })
-            )
-          ),
-        ]
+      ? [quantize(dividerHeight)]
       : []),
     ...(tabFoot ? [stableSerialize(tabFoot)] : []),
   ];
@@ -412,6 +409,9 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
       lightweight,
       maskKeySegment,
       compartmentsKey,
+      ...(compartmentsBakedIntoShell && dividerHeight < wallHeight
+        ? [`divtop${quantize(dividerHeight)}`]
+        : []),
       overhangKey(overhang),
       // Collar segment — appended only when present so collarless bins keep
       // byte-identical v7 keys (no cache churn), mirroring the non-square pitch

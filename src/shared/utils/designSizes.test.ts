@@ -112,16 +112,13 @@ describe('designSizes matches the generator pipeline', () => {
     expect(sizes.outer.depth).toBeCloseTo(dim.innerD + 2 * params.wallThickness, 6);
 
     if (sizes.tops.dividers !== null) {
-      // A cut cavity leaves its dividers as tall as the wall.
       expect(sizes.tops.dividers).toBeCloseTo(
-        dim.compartmentsBakedIntoShell
-          ? dim.wallTopZ
-          : dim.baseOffsetZ +
-              resolveCompartmentDividerHeight(
-                params.compartments.dividerHeight,
-                dim.interiorHeight,
-                params.base.stackingLip
-              ),
+        dim.baseOffsetZ +
+          resolveCompartmentDividerHeight(
+            params.compartments.dividerHeight,
+            dim.interiorHeight,
+            params.base.stackingLip
+          ),
         6
       );
     }
@@ -161,10 +158,15 @@ describe('designSizes', () => {
     expect(designSizes(withBase({ solid: true })).cavity).toBeNull();
   });
 
-  it('puts full-height dividers at the wall top, and default tabs under the lip taper', () => {
+  it('puts Auto dividers and default tabs under the lip taper, and typed dividers at the wall top', () => {
     const { tops } = designSizes(labelled);
-    expect(tops.dividers).toBe(tops.wall);
+    expect(tops.dividers).toBeCloseTo(tops.wall - 0.7, 6);
     expect(tops.tabs).toBeCloseTo(tops.wall - 0.7, 6);
+
+    const typed = { ...divided, compartments: { ...twoCells, dividerHeight: 999 } };
+    expect(designSizes(typed).tops.dividers).toBeCloseTo(tops.wall, 6);
+    const lipless = designSizes(withBase({ stackingLip: false }, { compartments: twoCells }));
+    expect(lipless.tops.dividers).toBeCloseTo(lipless.tops.wall, 6);
   });
 
   it('gives the box corner radius, less the wall inside', () => {
@@ -193,7 +195,7 @@ describe('designSizes', () => {
 
   it('gives a Nesting base with the slotted style its fixed dividers, as the generator builds', () => {
     const { tops } = designSizes({ ...nesting, style: 'slotted', compartments: twoCells });
-    expect(tops.dividers).toBeCloseTo(tops.wall, 6);
+    expect(tops.dividers).toBeCloseTo(tops.wall - 0.7, 6);
   });
 
   it('gives no tab for a solid body, which builds none', () => {

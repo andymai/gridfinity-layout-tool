@@ -53,8 +53,6 @@ import { buildTaperedInnerEnvelope } from './taperedOuter';
 import type { ResolvedTaper } from './overhang';
 import { buildWallCutoutCuts, interiorDividerTopZ } from './wallCutoutBuilder';
 import { openCutoutCorners } from '@/shared/utils/wallCutoutCorners';
-import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
-import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import type { BinDimensions } from './pipeline/types';
 import { labelTabKeepoutsKey, planLabelTabKeepouts } from './labelSocketKeepouts';
 import type { LabelSocketKeepout } from './labelSocketKeepouts';
@@ -108,13 +106,7 @@ export function planBinInteriorFillets(build: InteriorFilletBuild): CompartmentF
     innerD: dim.innerD,
     floorZ: dim.floorThickness,
     interiorHeight: dim.interiorHeight,
-    dividerHeight: dim.compartmentsBakedIntoShell
-      ? dim.wallHeight
-      : resolveCompartmentDividerHeight(
-          params.compartments.dividerHeight,
-          dim.interiorHeight,
-          dividersRiseIntoLip(params, dim)
-        ),
+    dividerHeight: interiorDividerTopZ(params, dim),
     bakedCavities: dim.compartmentsBakedIntoShell,
     floorRaise: (id) => raises.get(id) ?? 0,
     radius: input.radius,

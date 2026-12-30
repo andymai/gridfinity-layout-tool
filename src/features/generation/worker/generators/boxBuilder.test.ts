@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Brepjs from 'brepjs';
 import type { Shape3D } from 'brepjs';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { LipTipStyle } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { initTestKernel } from '@/test/initTestKernel';
@@ -104,6 +105,53 @@ describe('buildBinBox', () => {
     const result = meshShape(shape);
     expect(result.vertices.length).toBeGreaterThan(0);
   });
+});
+
+describe('dividers lowered in a bin whose walls lean up to the rim', () => {
+  it('takes material from the divider and none from the walls', async () => {
+    const { measureVolume, unwrap } = await import('brepjs');
+    const { buildCompartmentCavityDrawings } =
+      await import('@/features/generation/worker/generators/compartmentCavities');
+    const wallHeight = 23;
+    const drop = 0.7;
+    const thickness = 1.2;
+    const innerAtRim = 101.1;
+    const sides = { left: 10, right: 10, front: 10, back: 10 };
+    const drawings = buildCompartmentCavityDrawings(
+      {
+        ...DEFAULT_BIN_PARAMS,
+        wallThickness: 1.2,
+        compartments: { cols: 2, rows: 1, cells: [0, 1], thickness },
+      },
+      innerAtRim,
+      innerAtRim
+    );
+    const volume = (dividerDropMm: number): number => {
+      const shape = buildCustomShape(
+        2,
+        2,
+        wallHeight,
+        1.2,
+        false,
+        0,
+        42,
+        undefined,
+        drawings,
+        'halves',
+        {
+          ...sides,
+          feet: false,
+          taper: { profile: 'chamfer', bandHeight: wallHeight, ...sides },
+        },
+        undefined,
+        undefined,
+        dividerDropMm
+      );
+      return unwrap(measureVolume(shape));
+    };
+    const lean = (sides.left / wallHeight) * drop;
+    expect(volume(0) - volume(drop)).toBeCloseTo(drop * thickness * (innerAtRim - lean), 1);
+  }, 60000);
 });
 
 describe('a custom shape that cannot be hollowed', () => {

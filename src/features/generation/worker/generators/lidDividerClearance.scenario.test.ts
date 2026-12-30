@@ -363,7 +363,7 @@ describe('lid click rails clear compartment dividers', () => {
       width: 3,
       depth: 2,
       coverage: 100,
-      compartments: grid(3, 2),
+      compartments: { ...grid(3, 2), dividerHeight: 37 },
     });
     const bin = getGenerateBin()(params, undefined, false);
     const blindLid = generateLid({ ...params, compartments: ONE });
