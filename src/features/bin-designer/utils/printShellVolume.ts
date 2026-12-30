@@ -16,10 +16,12 @@ import {
   LIP_SUPPORT_DROP,
   LIP_TAPER_WIDTH,
   LIP_VERTICAL_PART,
+  lipSeatDropMm,
   lipSupportDepthMm,
   supportFootInset,
   type TaperProfile,
 } from '@/shared/generation/generatorConstants';
+import { MAX_PLATE_THICKNESS_MM } from '@/shared/types/bin';
 import { trayJoint } from '@/shared/utils/binDimensions';
 import { sweptVolume, type ShellFootprint } from './printFootprint';
 
@@ -32,19 +34,26 @@ const TRAY_RAIL_SECTION_MM2 = 7.345;
 /**
  * A bin's opening as [depth below the lip's peak, inset from the outline]: the
  * lip's inner face, then its angled support where the wall is tall enough to
- * carry one, then the wall.
+ * carry one, then the wall. A wall thicker than the lip steps back inside it.
  */
-function lippedOpening(height: number, wall: number): TaperProfile {
+function lippedOpening(height: number, wall: number, seatRoomMm: number): TaperProfile {
+  const face: TaperProfile = [
+    [0, 0],
+    [LIP_BIG_TAPER, LIP_BIG_TAPER],
+    [LIP_BIG_TAPER + LIP_VERTICAL_PART, LIP_BIG_TAPER],
+    [LIP_HEIGHT, LIP_TAPER_WIDTH],
+  ];
+  if (wall > MAX_PLATE_THICKNESS_MM) {
+    const seat = LIP_HEIGHT + lipSeatDropMm(wall, seatRoomMm);
+    return [...face, [seat, LIP_TAPER_WIDTH], [seat, wall], [LIP_HEIGHT + height, wall]];
+  }
   const supported = height >= LIP_TAPER_WIDTH;
   const throat = supported ? Math.max(wall, LIP_TAPER_WIDTH) : wall;
   const foot = supported ? Math.max(wall, supportFootInset(lipSupportDepthMm(wall, height))) : wall;
   const throatEnd = LIP_HEIGHT + (supported ? LIP_SUPPORT_DROP : 0);
   const footEnd = throatEnd + throat - foot;
   return [
-    [0, 0],
-    [LIP_BIG_TAPER, LIP_BIG_TAPER],
-    [LIP_BIG_TAPER + LIP_VERTICAL_PART, LIP_BIG_TAPER],
-    [LIP_HEIGHT, LIP_TAPER_WIDTH],
+    ...face,
     [LIP_HEIGHT, throat],
     [throatEnd, throat],
     [footEnd, foot],
@@ -55,7 +64,7 @@ function lippedOpening(height: number, wall: number): TaperProfile {
 
 /** How far the opening of a bin with a lip stands in from its outline, `below` mm under the lip's peak. */
 export function shellInsetAt(below: number, height: number, wall: number): number {
-  const profile = lippedOpening(height, wall);
+  const profile = lippedOpening(height, wall, height);
   const next = profile.findIndex(([depth]) => depth > below);
   if (next < 1) return wall;
   const [from, insetFrom] = profile[next - 1];
@@ -66,21 +75,23 @@ export function shellInsetAt(below: number, height: number, wall: number): numbe
 /**
  * The body (mm³): a flat bin's whole shell, and what stands on the feet or the
  * skirt of any other bin. It is the outline less the opening above the floor, so
- * a wall shorter than the floor leaves the floor standing above it.
+ * a wall shorter than the floor leaves the floor standing above it. `seatRoomMm`
+ * is the open wall under the lip, which a solid fill takes up.
  */
 export function bodyShellVolume(
   footprint: ShellFootprint,
   height: number,
   wall: number,
   floor: number,
-  stackingLip: boolean
+  stackingLip: boolean,
+  seatRoomMm = height - floor
 ): number {
   const box = GRIDFINITY.BOX_CORNER_RADIUS;
   const section = (inset: number): number => footprint.section(inset, Math.max(box - inset, 0));
   if (!stackingLip) return section(0) * height - section(wall) * (height - floor);
   return (
     section(0) * (height + LIP_HEIGHT) -
-    sweptVolume(section, lippedOpening(height, wall), LIP_HEIGHT + height - floor)
+    sweptVolume(section, lippedOpening(height, wall, seatRoomMm), LIP_HEIGHT + height - floor)
   );
 }
 

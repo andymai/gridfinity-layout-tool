@@ -38,6 +38,24 @@ describe('MobileHelpModal', () => {
     expect(screen.getByText('Mobile Help')).toBeInTheDocument();
   });
 
+  it('takes the focus when it opens, and keeps Tab inside', () => {
+    render(
+      <>
+        <button type="button">Behind</button>
+        <MobileHelpModal isOpen={true} onClose={vi.fn()} />
+      </>
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Mobile Help' });
+    expect(dialog).toHaveFocus();
+
+    const first = screen.getByRole('link', { name: 'help.readDocs' });
+    const last = screen.getByPlaceholderText('Search shortcuts and features...');
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    expect(last).toHaveFocus();
+    fireEvent.keyDown(last, { key: 'Tab' });
+    expect(first).toHaveFocus();
+  });
+
   it('links to the docs beside the close button', () => {
     render(<MobileHelpModal isOpen={true} onClose={vi.fn()} />);
     const docs = screen.getByRole('link', { name: 'help.readDocs' });

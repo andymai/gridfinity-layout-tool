@@ -13,7 +13,7 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { WALL_THICKNESS_OPTIONS } from '@/features/bin-designer/constants';
+import { DIVIDER_THICKNESS_OPTIONS } from '@/features/bin-designer/constants';
 import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
 import { SnappingSlider } from '../controls/SnappingSlider';
@@ -46,7 +46,7 @@ export function BentoBinWideSection() {
 
   const thicknessOptions: SnappingSliderOption[] = useMemo(
     () =>
-      WALL_THICKNESS_OPTIONS.map((value) => ({
+      DIVIDER_THICKNESS_OPTIONS.map((value) => ({
         value,
         description: t(`binDesigner.wallThickness.${value}`),
       })),

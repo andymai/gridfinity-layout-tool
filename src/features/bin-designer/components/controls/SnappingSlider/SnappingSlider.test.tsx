@@ -160,6 +160,22 @@ describe('SnappingSlider', () => {
     expect(onChange).toHaveBeenCalledWith(0.8); // Snapped to nearest
   });
 
+  it('puts stops at equal distances when their steps grow', () => {
+    const onChange = vi.fn();
+    const growing = [0.4, 0.8, 1.2, 2, 8].map((value) => ({ value, description: '' }));
+    const { container } = render(
+      <SnappingSlider {...defaultProps} options={growing} onChange={onChange} evenStops />
+    );
+    const slider = container.querySelector('[data-testid="snapping-slider-track"]') as HTMLElement;
+    vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 424, 32));
+    const stopAt = (clientX: number): unknown => {
+      fireEvent.pointerDown(slider, { clientX, pointerId: 1 });
+      fireEvent.pointerUp(slider, { clientX, pointerId: 1 });
+      return onChange.mock.lastCall?.[0];
+    };
+    expect([12, 112, 212, 312, 412].map(stopAt)).toEqual([0.4, 0.8, 1.2, 2, 8]);
+  });
+
   it('applies disabled styling', () => {
     const { container } = render(<SnappingSlider {...defaultProps} disabled />);
     expect(container.querySelector('.opacity-50')).not.toBeNull();

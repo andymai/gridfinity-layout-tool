@@ -267,7 +267,14 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
   const walls = taperedWalls(overhang.taper, wallTop, wallThickness);
   let volume =
     base +
-    bodyShellVolume(footprint, wallTop, wallThickness, floorThickness, params.base.stackingLip) -
+    bodyShellVolume(
+      footprint,
+      wallTop,
+      wallThickness,
+      floorThickness,
+      params.base.stackingLip,
+      params.base.solid ? params.cutoutConfig.topOffset + collarMm : wallTop - floorThickness
+    ) -
     relief(wallTop) +
     walls.relief(innerW, innerD, floorThickness, wallTop);
 

@@ -489,6 +489,18 @@ describe('useWallsSection label slots', () => {
     );
   });
 
+  it('tells a kumiko pattern it stays solid on a wall over 2.6 mm', () => {
+    const wallPattern = { enabled: true, pattern: 'asanoha' } as const;
+    const reasonAt = (wallThickness: number): string | undefined => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, wallPattern, wallThickness } });
+      return renderHook(() => useWallsSection()).result.current.state.patternInertReason;
+    };
+    expect(reasonAt(2.6)).toBeUndefined();
+    expect(reasonAt(3.2)).toBe(
+      'Kumiko patterns need walls of 2.6 mm or less, so these walls stay solid'
+    );
+  });
+
   it('explains the boss, the lip notch and a thin wall', () => {
     const { result } = renderHook(() => useWallsSection());
     act(() => {

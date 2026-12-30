@@ -1441,6 +1441,7 @@ const ALL_ISSUES: Record<LidCompatibilityId, LidCompatibilitySeverity> = {
   hingeGripOnHinge: 'warning',
   slanted: 'blocker',
   lowFront: 'blocker',
+  thickWalls: 'blocker',
 };
 
 const enabledLid = (lid: Partial<BinParams['lid']> = {}): BinParams['lid'] => ({
@@ -1459,6 +1460,7 @@ const BLOCKED_DESIGNS: readonly (readonly [
 ])[] = [
   ['slanted', null, { slant: { angleDeg: 45, side: 'back' } }],
   ['lowFront', null, { lowFront: { side: 'front', heightMm: 10, angleDeg: 45 } }],
+  ['thickWalls', null, { wallThickness: 3.2 }],
   ['wallCutoutsAllSides', 'walls', { walls: allFourCutouts(100) }],
   [
     'tallDividerPieces',
@@ -1522,6 +1524,7 @@ describe('facts about each lid issue', () => {
       'shortBin',
       'slanted',
       'slideWallPattern',
+      'thickWalls',
       'topDownCutoutsAtLip',
       'wallPattern',
     ]);

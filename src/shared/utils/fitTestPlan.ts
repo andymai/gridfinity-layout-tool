@@ -20,6 +20,7 @@ import {
   CLEARANCE_SHAPES,
   DEFAULT_POLYGON_SIDES,
   resolveCutoutLeanDeg,
+  plateThicknessMm,
 } from '@/shared/types/bin';
 import { regularPolygonPoints } from '@/shared/utils/cutoutPolygon';
 import { trapezoidBox, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
@@ -108,7 +109,10 @@ export function fitTestThicknessRangeMm(params: BinParams): { min: number; max: 
   const usable = usableCutDepthMm(params);
   const max = Math.max(
     FIT_TEST_MIN_THICKNESS_MM,
-    Math.min(usable, Math.min(deepestCutoutDepthMm(params), usable) + params.wallThickness)
+    Math.min(
+      usable,
+      Math.min(deepestCutoutDepthMm(params), usable) + plateThicknessMm(params.wallThickness)
+    )
   );
   // The band is taken down from the opening, so a card no deeper than an entry
   // chamfer is bevel all the way through and every hole reads loose. One layer

@@ -39,6 +39,13 @@ describe('interiorReliefActive', () => {
     expect(interiorReliefActive(relieved())).toBe(true);
   });
 
+  it('is off on a bin that builds no lid', () => {
+    const lowFront = { side: 'front', heightMm: 10, angleDeg: 45 } as const;
+    expect(interiorReliefActive(relieved({ height: 5, lowFront }))).toBe(false);
+    expect(interiorReliefActive(relieved({ wallThickness: 2.6 }))).toBe(true);
+    expect(interiorReliefActive(relieved({ wallThickness: 3.2 }))).toBe(false);
+  });
+
   it('requires a lip for a capping lid but not for a sliding one', () => {
     const lipless = { ...DEFAULT_BIN_PARAMS.base, stackingLip: false };
     expect(interiorReliefActive(relieved({ base: lipless }))).toBe(false);

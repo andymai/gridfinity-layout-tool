@@ -24,7 +24,7 @@ import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { DESIGNER_CONSTRAINTS, WALL_THICKNESS_OPTIONS } from '@/features/bin-designer/constants';
+import { DESIGNER_CONSTRAINTS, DIVIDER_THICKNESS_OPTIONS } from '@/features/bin-designer/constants';
 import { COMPARTMENTS_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import { Button, Stepper, InfoIcon } from '@/design-system';
 import { DeferredNumberInput } from '@/shared/components/DeferredNumberInput';
@@ -177,7 +177,7 @@ export function CompartmentEditor() {
   // Build wall thickness options for SnappingSlider
   const thicknessOptions: SnappingSliderOption[] = useMemo(
     () =>
-      WALL_THICKNESS_OPTIONS.map((value) => ({
+      DIVIDER_THICKNESS_OPTIONS.map((value) => ({
         value,
         description: t(`binDesigner.wallThickness.${value}`),
       })),

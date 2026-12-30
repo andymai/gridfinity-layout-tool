@@ -97,6 +97,7 @@ import {
   HOLE_PAD_MARGIN_MM,
   UNDERSIDE_RELIEF_BORDER_MM,
   UNDERSIDE_SUPPORT_RIB_MM,
+  plateThicknessMm,
 } from '@/shared/types/bin';
 
 /**
@@ -333,6 +334,7 @@ export function buildLightweightBase(
   // baseplate-mating taper. A straight prism would have to clear
   // SOCKET_TAPER_WIDTH before it left any wall at all.
   const shellOffset = openDir === 'underside' ? UNDERSIDE_RELIEF_BORDER_MM : wallThickness;
+  const plateMm = plateThicknessMm(wallThickness);
   // Vertical shift applied to the inner-foot cut tool. Positive opens the top
   // (cavity side); negative opens the bottom (underside); zero opens both, since
   // the inner foot is a uniform lateral offset at every depth.
@@ -344,11 +346,7 @@ export function buildLightweightBase(
   // that is already solid, costing `wallThickness` of slab across the footprint
   // for nothing (it does not even shorten the bridge above it).
   const zShift =
-    openDir === 'through' || openDir === 'underside'
-      ? 0
-      : openDir === 'up'
-        ? wallThickness
-        : -wallThickness;
+    openDir === 'through' || openDir === 'underside' ? 0 : openDir === 'up' ? plateMm : -plateMm;
   // Both open-top directions punch the body floor over the cup mouth.
   const opensUpward = openDir === 'up' || openDir === 'through';
 
@@ -362,7 +360,7 @@ export function buildLightweightBase(
         scope,
         footings,
         -socketHeight - 1,
-        socketHeight + (floorThickness ?? wallThickness) + 2
+        socketHeight + (floorThickness ?? plateMm) + 2
       );
     const withFootings = (tool: Shape3D): Shape3D => {
       if (!keepFootings) return tool;
@@ -506,7 +504,7 @@ export function buildLightweightBase(
           openingTools.push(translate(innerFoot, [cell.centerX, cell.centerY, zShift]));
           // What the void does not reach: a prism of the cup mouth carrying the
           // opening the rest of the way up through the floor.
-          const remaining = (floorThickness ?? wallThickness) - zShift;
+          const remaining = (floorThickness ?? plateMm) - zShift;
           if (remaining > 0) {
             openingTools.push(
               translate(scope.register(buildSocketTopPrism(innerW, innerD, remaining)), [

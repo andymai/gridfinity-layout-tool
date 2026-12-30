@@ -90,6 +90,26 @@ describe('resolveLowFront', () => {
 });
 
 describe('lowFrontCorners', () => {
+  it('never leans back toward the front, however little room thick walls leave', () => {
+    const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true };
+    for (const depth of [0.5, 1, 2]) {
+      for (const wallThickness of [1.2, 4, 8]) {
+        const plan = planned({ width: 1, depth, wallThickness, label });
+        const { ledge, knee, rim } = lowFrontCorners(plan);
+        expect(knee[0]).toBeGreaterThanOrEqual(ledge[0]);
+        expect(rim[0]).toBeGreaterThanOrEqual(knee[0]);
+        expect(rim[0]).toBeLessThan(plan.spanMm);
+      }
+    }
+  });
+
+  it('keeps the ledge past a thick wall, so the front does not end in the step', () => {
+    for (const wallThickness of [1.2, 4, 8]) {
+      const { ledge } = lowFrontCorners(planned({ wallThickness }));
+      expect(ledge[0]).toBeGreaterThanOrEqual(wallThickness + 2);
+    }
+  });
+
   it('moves each face of the profile by the border, square to it', () => {
     const plan = planned();
     const { ledge, knee, rim } = lowFrontCorners(plan);

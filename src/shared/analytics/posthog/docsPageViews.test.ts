@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const posthog = vi.hoisted(() => ({
   init: vi.fn(),
   capture: vi.fn(),
+  reset: vi.fn(),
+  has_opted_out_capturing: () => false,
+  get_distinct_id: () => 'reader',
 }));
 
 vi.mock('posthog-js', () => ({ default: posthog }));
