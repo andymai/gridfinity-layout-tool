@@ -65,6 +65,16 @@ describe('useCreditsReturn', () => {
     expect(useAskAiPrefs.getState().effort).toMatchObject({ on: 'quick' });
   });
 
+  it('picks Deep after the sign-in page when its first question is free', () => {
+    useAskAiStore.setState({
+      creditsReturn: { from: 'signIn', had: 0, deep: true },
+      credits: { ...left(0), trial: 'now' },
+    });
+    renderHook(() => useCreditsReturn(showOffer));
+    expect(useAskAiPrefs.getState().effort).toMatchObject({ on: 'deep' });
+    expect(showOffer).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
   it('picks Deep after the sign-in page when the account has the credits for it', () => {
     back({ from: 'signIn', had: 0, deep: true }, 2);
     expect(useAskAiPrefs.getState().effort).toMatchObject({ on: 'deep' });

@@ -25,11 +25,16 @@ const mocks = vi.hoisted(() => ({
   balance: 0,
   holds: new Map<string, number>(),
   answers: new Map<string, number>(),
+  /** The question that took the free one on Deep. */
+  trial: null as string | null,
+  /** What happens at the same moment as the account takes its free question. */
+  meanwhile: null as (() => void) | null,
   waitCredits: vi.fn(),
   redis: new Map<string, number>(),
   /** The free pools with no money left. */
   rests: new Set<string>(),
   settleFails: false,
+  address: '203.0.113.1',
 }));
 
 vi.mock('./_lib/rateLimit.js', () => {
@@ -39,7 +44,7 @@ vi.mock('./_lib/rateLimit.js', () => {
   };
   return {
     checkRateLimit: () => Promise.resolve({ allowed: true }),
-    getClientIP: () => '203.0.113.1',
+    getClientIP: () => mocks.address,
     getRedis: () => ({
       set: () => Promise.resolve('OK'),
       get: (key: string) => Promise.resolve(mocks.redis.get(key) ?? null),
@@ -90,6 +95,21 @@ vi.mock('./_lib/credits/ledger.js', () => ({
     return Promise.resolve(used);
   },
   waitCredits: mocks.waitCredits,
+  hasTrial: () => Promise.resolve(mocks.trial === null),
+  beginTrial: (...[, , id]: Parameters<typeof Ledger.beginTrial>) => {
+    if (mocks.trial !== null) return Promise.resolve(false);
+    mocks.trial = id;
+    mocks.meanwhile?.();
+    return Promise.resolve(true);
+  },
+  endTrial: (...[, , id, used, free]: Parameters<typeof Ledger.endTrial>) => {
+    const ends = free ? (mocks.redis.get(free.key) ?? 0) + 1 : 0;
+    if (free) mocks.redis.set(free.key, ends);
+    const back = free ? ends <= free.limit : !used;
+    const ended = back && mocks.trial === id;
+    if (ended) mocks.trial = null;
+    return Promise.resolve(ended);
+  },
   giveBackAnswer: (...[, , id, times]: Parameters<typeof Ledger.giveBackAnswer>) => {
     const held = mocks.answers.get(id);
     if (held === undefined) return Promise.resolve(null);
@@ -200,6 +220,9 @@ beforeEach(() => {
   mocks.rests.clear();
   mocks.holds.clear();
   mocks.answers.clear();
+  mocks.trial = null;
+  mocks.meanwhile = null;
+  mocks.address = '203.0.113.1';
   mocks.session = { userId: 'u1' };
   mocks.balance = 25;
   mocks.settleFails = false;
@@ -486,6 +509,181 @@ describe('a paid turn that waits for the browser', () => {
     expect((await resume({ ...pending, paid: { ...paid, id: randomUUID() } })).status).toBe(400);
     const { paid: _paid, ...free } = pending;
     expect((await resume(free)).status).toBe(400);
+  });
+});
+
+describe('the free question on Deep', () => {
+  const free = () => ask({ level: 'deep' });
+  const pending = { calls: [{ id: 'toolu_c', name: 'read_my_layout', input: {} }], rounds: 1 };
+  const waits = (options: AgentOptions) => {
+    const [call] = pending.calls;
+    options.send({ type: 'message', content: [{ type: 'tool_use', ...call }] } as never);
+    return Promise.resolve(result('', { pending }));
+  };
+  const resume = (first: { last: Events[number] | undefined }) =>
+    send('POST', {
+      op: 'resume',
+      door: 'app',
+      sessionId: question.sessionId,
+      turns: [],
+      pending: first.last?.data.pending,
+      results: [{ callId: 'toolu_c', status: 'declined' }],
+    });
+  const spent = (): string[] => [...mocks.redis.keys()].filter((key) => /spend|paid/i.test(key));
+
+  beforeEach(() => {
+    mocks.balance = 0;
+    vi.stubEnv('ASK_AI_CREDITS_ENABLED', 'true');
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test');
+    vi.stubEnv('STRIPE_CREDITS_PRICE_ID', 'price_test');
+  });
+
+  it('runs on the larger model one time, and the next one needs credits', async () => {
+    const { last } = await free();
+    expect(last).toMatchObject({ event: 'done', data: { level: { on: 'deep' } } });
+    expect(last?.data).not.toHaveProperty('paid');
+    expect(lastOptions()).toMatchObject({ model: DEEP_MODEL });
+    expect((await free()).body).toMatchObject({ code: 'NO_CREDITS' });
+    mocks.balance = 25;
+    expect((await askDeep()).last?.data).toMatchObject({ paid: 2 });
+    expect(mocks.balance).toBe(23);
+  });
+
+  it('goes before the credits of a reader who agreed to pay', async () => {
+    mocks.balance = 25;
+    await askDeep();
+    expect(mocks.balance).toBe(25);
+    await askDeep();
+    expect(mocks.balance).toBe(23);
+  });
+
+  it('uses the money of the free questions', async () => {
+    mocks.balance = 25;
+    mocks.runAgent.mockImplementation(async (options: AgentOptions) => {
+      await options.budget.charge(0.25);
+      return result('Done.');
+    });
+    await askDeep();
+    const first = spent();
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.filter((key) => key.includes('paid'))).toEqual([]);
+    await askDeep();
+    expect(spent().filter((key) => key.includes('paid'))).not.toEqual([]);
+  });
+
+  it.each([
+    ['fails', () => Promise.reject(new Error('down')), true],
+    ['ends without an answer', () => Promise.resolve(result('')), true],
+    [
+      'is stopped after its first word',
+      (options: AgentOptions) => {
+        options.send({ type: 'text', text: 'Here' });
+        leave();
+        return Promise.reject(new Error('aborted'));
+      },
+      false,
+    ],
+  ])('stays for later when it %s: %#', async (_name, agent, stays) => {
+    mocks.runAgent.mockImplementationOnce(agent);
+    await free();
+    expect(mocks.trial === null).toBe(stays);
+  });
+
+  it('is used while it waits for the browser, and a failure of the server gives it back', async () => {
+    mocks.runAgent.mockImplementationOnce(waits);
+    const first = await free();
+    expect(first.last?.data.pending).toMatchObject({ paid: { credits: 0 }, level: { on: 'deep' } });
+    expect((await free()).status).toBe(402);
+    mocks.runAgent.mockRejectedValueOnce(new Error('down'));
+    expect((await resume(first)).last?.event).toBe('error');
+    expect(mocks.trial).toBeNull();
+    mocks.runAgent.mockImplementationOnce(waits);
+    expect((await resume(await free())).last).toMatchObject({ event: 'done' });
+    expect(lastOptions()).toMatchObject({ model: DEEP_MODEL });
+    expect(mocks.trial).not.toBeNull();
+  });
+
+  it('is open for 10 questions a day, all accounts together', async () => {
+    for (let i = 0; i < 10; i++) {
+      mocks.address = `203.0.113.${i}`;
+      expect((await free()).last?.event).toBe('done');
+      mocks.trial = null;
+    }
+    mocks.address = '203.0.113.99';
+    expect((await free()).body).toMatchObject({ code: 'NO_CREDITS' });
+    expect(mocks.trial).toBeNull();
+  });
+
+  it('is open for 3 questions a day from one address, also for new accounts', async () => {
+    const places = (): number[] =>
+      [...mocks.redis].filter(([key]) => /^askAi:deepTrials:[\d-]+$/.test(key)).map(([, n]) => n);
+    for (let i = 0; i < 3; i++) {
+      mocks.session = { userId: `new${i}` };
+      expect((await free()).last?.event).toBe('done');
+      mocks.trial = null;
+    }
+    expect((await free()).body).toMatchObject({ code: 'NO_CREDITS' });
+    expect((await send('GET')).body).not.toHaveProperty('credits.trial');
+    expect(places()).toEqual([3]);
+    mocks.address = '203.0.113.2';
+    expect((await free()).last?.event).toBe('done');
+    expect(places()).toEqual([4]);
+  });
+
+  it('uses no place of the day when the server fails', async () => {
+    const counts = (): number[] =>
+      [...mocks.redis].filter(([key]) => key.startsWith('askAi:deepTrials:')).map(([, n]) => n);
+    mocks.runAgent.mockRejectedValueOnce(new Error('down'));
+    await free();
+    expect(counts()).toEqual([0, 0]);
+    mocks.runAgent.mockImplementationOnce(waits);
+    const first = await free();
+    expect(counts()).toEqual([1, 1]);
+    mocks.runAgent.mockRejectedValueOnce(new Error('down'));
+    await resume(first);
+    expect(counts()).toEqual([0, 0]);
+    // The same end again finds nothing to give back.
+    mocks.runAgent.mockRejectedValueOnce(new Error('down'));
+    await resume(first);
+    expect(counts()).toEqual([0, 0]);
+    mocks.runAgent.mockImplementationOnce(() => Promise.resolve(result('')));
+    await free();
+    expect(counts()).toEqual([1, 1]);
+  });
+
+  it('uses one place of the day for parallel questions of one account', async () => {
+    const all = await Promise.all(Array.from({ length: 5 }, free));
+    expect(all.filter(({ last }) => last?.event === 'done')).toHaveLength(1);
+    const day = [...mocks.redis].filter(([key]) => key.startsWith('askAi:deepTrials:'));
+    expect(day.map(([, count]) => count)).toEqual([1, 1]);
+  });
+
+  it('stays for later when another account takes the last place of the day first', async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    mocks.meanwhile = () => mocks.redis.set(`askAi:deepTrials:${day}`, 10);
+    expect((await free()).body).toMatchObject({ code: 'NO_CREDITS' });
+    expect(mocks.trial).toBeNull();
+  });
+
+  it('tells the panel when it is open, and to whom', async () => {
+    const trial = async () => {
+      const { body } = await send('GET');
+      return (body as { credits?: { trial?: string } }).credits?.trial;
+    };
+    expect(await trial()).toBe('now');
+    mocks.session = null;
+    expect(await trial()).toBe('signIn');
+    mocks.session = { userId: 'u1' };
+    mocks.rests.add('app');
+    expect(await trial()).toBeUndefined();
+    mocks.rests.clear();
+    await free();
+    expect(await trial()).toBeUndefined();
+    mocks.trial = null;
+    vi.stubEnv('ASK_AI_CREDITS_ENABLED', 'false');
+    mocks.balance = 1;
+    expect(await trial()).toBeUndefined();
+    expect((await free()).status).toBe(402);
   });
 });
 

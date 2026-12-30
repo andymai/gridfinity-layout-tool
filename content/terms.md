@@ -70,6 +70,8 @@ Ask AI answers a number of questions for free each day. Where credits are on sal
 
 **What you buy.** Credits come in a pack. The app shows the price and the number of credits before you pay, and Ask AI shows what a question uses before you send it. You need to sign in, because the credits belong to your account.
 
+**One free question on Deep.** The first question of your account on Deep uses no credits. All makers share a daily number of these questions. When it is used up, you can ask yours on another day.
+
 **Who sells it.** You pay on Stripe's checkout page. The seller is Link, a service of Stripe. It adds sales tax or VAT where that applies, and it sends you the receipt.
 
 **No end date.** Credits don't expire. You can't move them to another account, and you can't sell them.

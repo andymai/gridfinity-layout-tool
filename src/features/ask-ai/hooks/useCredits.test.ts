@@ -34,6 +34,11 @@ describe('the balance', () => {
     expect(refreshAskAiStatus).toHaveBeenCalledTimes(1);
   });
 
+  it('is read again after the free question on Deep, which the account has one time', () => {
+    show(exchange({ asked: { level: 'deep' } }));
+    expect(refreshAskAiStatus).toHaveBeenCalledTimes(1);
+  });
+
   it('is read again after a refusal that credits can solve, and not after a free answer', () => {
     const { rerender } = show(exchange({}));
     expect(refreshAskAiStatus).not.toHaveBeenCalled();

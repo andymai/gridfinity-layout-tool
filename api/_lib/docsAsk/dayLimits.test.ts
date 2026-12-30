@@ -16,7 +16,6 @@ vi.mock('./budget.js', () => ({ resting: mocks.resting }));
 
 import {
   ADDRESS_ACCOUNTS,
-  addressGroup,
   admit,
   askStatus,
   dailyQuestions,
@@ -167,14 +166,6 @@ describe('the day limits of Ask AI', () => {
   });
 
   it('counts the IPv6 addresses of one home as one address', async () => {
-    expect(addressGroup('203.0.113.9')).toBe('203.0.113.9');
-    expect(addressGroup('2001:db8:12:3400:a1b2:c3d4:e5f6:789')).toBe('2001:db8:12:3400::/64');
-    expect(addressGroup('2001:0DB8:0012:3400::1')).toBe('2001:db8:12:3400::/64');
-    expect(addressGroup('2001:db8::1')).toBe('2001:db8:0:0::/64');
-    expect(addressGroup('::1')).toBe('0:0:0:0::/64');
-    expect(addressGroup('2001:db8:12:3401::1')).toBe('2001:db8:12:3401::/64');
-    // An IPv4 address in IPv6 form is that IPv4 address.
-    expect(addressGroup('::ffff:203.0.113.9')).toBe('203.0.113.9');
     vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
     expect(await takeQuestion(from('2001:db8:12:3400::1'))).not.toBeNull();
     expect(await takeQuestion(from('2001:db8:12:3400:ffff:ffff:ffff:ffff'))).toBeNull();

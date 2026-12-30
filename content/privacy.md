@@ -56,13 +56,15 @@ If analytics is enabled, the question and the answer also go to PostHog, so we c
 
 With analytics disabled, Ask AI sends no questions, answers, tool inputs, feedback or reports to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
 
+To limit how many free questions one person can ask in a day, our server counts them. It keeps the counts for two days, under one-way codes: one made from your network address and, if you signed in, one made from your account ID.
+
 ### Ask AI Credits (Optional)
 
 Where credits are on sale, you can buy them to ask Ask AI more questions. You pay on the checkout page of [Stripe](https://stripe.com), and the seller is Link, a service of Stripe. Stripe collects your payment details and your contact details under its own privacy policy. We never get your card number. In our Stripe account, we can see the payment and the contact details that you gave.
 
 When you start a payment, our server sends Stripe your account ID and the address of the app page to return to. The account ID is a code without your name or email address. Stripe sends it back with the payment, so that the credits reach your account.
 
-Our server keeps the balance of your account. It also keeps a record of each payment: Stripe's payment ID, your account ID, the number of credits and the part that was refunded. The record holds no name and no email address. When you delete your account, we take the account ID out of these records. Stripe keeps its own records of the payment.
+Our server keeps the balance of your account, and a note when your account used its free question on Deep. It also keeps a record of each payment: Stripe's payment ID, your account ID, the number of credits and the part that was refunded. The record holds no name and no email address. When you delete your account, we take the account ID out of these records. Stripe keeps its own records of the payment.
 
 A thumbs down on an answer that used credits can give them back. For this, our server keeps the random ID of the answer and its number of credits with your balance for one day. It deletes them the next time you use Ask AI after that. It also counts how many times a month you got credits back, under a one-way code made from your account ID. It deletes that count 32 days after the last time. This works with analytics disabled too, and then the thumbs down goes only to our server.
 

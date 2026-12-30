@@ -8023,6 +8023,10 @@ const en: Record<string, string> = {
   'askAi.credits.deepClosed': 'Deep is used up for today.',
   'askAi.credits.pack_one': '{count} credit for {price}',
   'askAi.credits.pack_other': '{count} credits for {price}',
+  'askAi.credits.deepFirst':
+    'Your first question on Deep is free. After that, each one uses {price} credits.',
+  'askAi.credits.deepFree': 'This question on Deep is free.',
+  'askAi.credits.signInFree': 'Sign in to ask your free question, or to buy credits.',
   'askAi.credits.uses':
     'A question uses {standard} on Standard and {deep} on Deep. Credits never expire.',
   'askAi.credits.backRule':

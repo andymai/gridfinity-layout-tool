@@ -49,7 +49,7 @@ async function handleAsk(
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
   const leveled = levelAsk(door, body.data);
   const levels = await openLevels(door, leveled, who.paced);
-  const payer = await payerOf(req, door, body.data);
+  const payer = await payerOf(req, door, body.data, who.paced);
   if (levels.length === 0 && (payer === null || payer === 'resting')) {
     return leveled?.wanted === 'deep' && payer === null ? noCredits(res) : rests(res);
   }

@@ -55,6 +55,10 @@ export interface Open {
 export const canPay = (credits: CreditStatus | null, on: keyof typeof CREDIT_PRICES): boolean =>
   credits !== null && credits.open && credits.left >= CREDIT_PRICES[on];
 
+/** Whether Deep takes a question now: the free one of the account, or one for credits. */
+export const takesDeep = (credits: CreditStatus | null): boolean =>
+  credits?.trial === 'now' || canPay(credits, 'deep');
+
 /** Whether more credits help now. */
 export const sells = (credits: CreditStatus | null): boolean =>
   credits !== null && credits.onSale && credits.open;
@@ -67,8 +71,8 @@ export interface Priced {
 
 /** The level that answers a reader who wants `wanted`: that one if it can, and else the nearest one. */
 export function answering(wanted: Effort, open: Open): Priced {
-  if (wanted === 'deep' && canPay(open.credits, 'deep')) {
-    return { on: 'deep', price: CREDIT_PRICES.deep };
+  if (wanted === 'deep' && takesDeep(open.credits)) {
+    return { on: 'deep', price: open.credits?.trial === 'now' ? 0 : CREDIT_PRICES.deep };
   }
   if (wanted === 'quick' && open.quick) return { on: 'quick', price: 0 };
   if (open.standard) return { on: 'standard', price: 0 };
