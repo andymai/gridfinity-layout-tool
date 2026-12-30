@@ -1,7 +1,7 @@
 ---
 title: Générateur Gridfinity — Bins et plaques de base en ligne gratuit
 description: Générateur Gridfinity gratuit. Créez bins et plaques de base dans votre navigateur, prévisualisez en 3D et exportez en STL, STEP ou 3MF. Sans compte.
-lastmod: 2026-12-22
+lastmod: 2026-12-30
 keywords: gridfinity générateur, gridfinity bin generator, générateur plaque gridfinity, gridfinity STL, gridfinity en ligne, gridfinity gratuit
 schema: HowTo
 breadcrumbs:
@@ -68,7 +68,7 @@ softwareApplication:
     - Aucun compte, aucune installation, aucune publicité
 faqs:
   - q: Le générateur Gridfinity est-il gratuit ?
-    a: Oui. Le générateur Gridfinity est entièrement gratuit, sans publicité, sans compte requis, et fonctionne hors ligne une fois chargé. Pas de version payante, pas de limite d’utilisation.
+    a: Oui. Le générateur Gridfinity est entièrement gratuit, sans publicité, sans compte requis, et fonctionne hors ligne une fois chargé. Vous pouvez créer et exporter autant de bins que vous le souhaitez.
   - q: Que produit le générateur Gridfinity ?
     a: Deux choses — des bins de rangement et les plaques dans lesquelles ils s’encastrent. Les deux sont produits comme fichiers prêts à imprimer en STL, STEP ou 3MF. Vous pouvez aussi planifier un agencement de tiroir complet, y placer des bins et exporter une liste d’impression.
   - q: Faut-il installer un logiciel pour utiliser le générateur Gridfinity ?

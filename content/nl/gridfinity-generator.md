@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-generator: gratis bins en bodemplaten online'
 description: Gratis Gridfinity-generator. Maak eigen bins en bodemplaten in je browser, bekijk in 3D en exporteer als STL, STEP of 3MF. Zonder account.
-lastmod: 2026-12-22
+lastmod: 2026-12-30
 keywords: gridfinity generator, gridfinity bin generator, gridfinity bodemplaat generator, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:
@@ -68,7 +68,7 @@ softwareApplication:
     - Geen account, geen installatie, geen advertenties
 faqs:
   - q: Is de Gridfinity-generator gratis?
-    a: Ja. De Gridfinity-generator is volledig gratis, zonder advertenties, zonder account en werkt offline na het eerste laden. Geen betaald niveau, geen gebruikslimiet.
+    a: Ja. De Gridfinity-generator is volledig gratis, zonder advertenties, zonder account en werkt offline na het eerste laden. Je kunt zoveel bins maken en exporteren als je wilt.
   - q: Wat maakt de Gridfinity-generator?
     a: Twee dingen — opbergbins en de bodemplaten waar ze in klikken. Beide worden geleverd als printklaar STL-, STEP- of 3MF-bestand. Je kunt ook een hele lade-indeling plannen, bins erop plaatsen en een printlijst exporteren.
   - q: Moet ik software installeren om de Gridfinity-generator te gebruiken?

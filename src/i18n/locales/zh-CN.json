@@ -6269,7 +6269,7 @@
   "askAi.rest.ownCount_other": "每人每天可以提 {count} 个问题。",
   "askAi.rest.ownBack": "{time} 后可以再次提问。",
   "askAi.rest.docs": "搜索文档",
-  "askAi.rest.supporters": "Ask AI 的费用由支持者承担。",
+  "askAi.rest.supporters": "免费提问的费用由支持者承担。",
   "askAi.effort.label": "思考强度",
   "askAi.effort.current": "思考强度：{effort}",
   "askAi.effort.quick": "快速",

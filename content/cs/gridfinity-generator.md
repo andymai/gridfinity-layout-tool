@@ -1,7 +1,7 @@
 ---
 title: Generátor Gridfinity — Biny a základní desky
 description: Bezplatný generátor Gridfinity. Vytvářej vlastní Biny a základní desky v prohlížeči, prohlížej ve 3D a exportuj STL, STEP nebo 3MF. Bez instalace a účtu.
-lastmod: 2026-12-22
+lastmod: 2026-12-30
 keywords: gridfinity generátor, gridfinity bin generator, generátor základních desek gridfinity, gridfinity STL generátor, online generátor gridfinity, bezplatný generátor gridfinity, vlastní gridfinity, gridfinity 3MF, gridfinity STEP
 schema: HowTo
 breadcrumbs:
@@ -68,7 +68,7 @@ softwareApplication:
     - Bez účtu, bez instalace, bez reklam
 faqs:
   - q: Je generátor Gridfinity zdarma?
-    a: Ano. Generátor Gridfinity je zcela zdarma, nemá reklamy, nevyžaduje účet a po prvním načtení funguje offline. Není zde žádná placená úroveň ani limit používání.
+    a: Ano. Generátor Gridfinity je zcela zdarma, nemá reklamy, nevyžaduje účet a po prvním načtení funguje offline. Můžeš vytvořit a exportovat libovolný počet Binů.
   - q: Co generátor Gridfinity vytváří?
     a: Vytváří dvě věci — úložné Biny a základní desky, do kterých zapadají. Obojí vzniká jako soubory připravené k tisku ve formátu STL, STEP nebo 3MF. Můžeš také naplánovat celé rozvržení zásuvky, rozmístit na něm Biny a vyexportovat seznam pro tisk.
   - q: Musím kvůli generátoru Gridfinity instalovat software?
