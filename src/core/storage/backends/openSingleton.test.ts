@@ -680,4 +680,123 @@ describe('createDbAccessor on a lost connection', () => {
     await expectReportedOnce('InvalidStateError', 'none');
     accessor.close();
   });
+
+  describe('transaction()', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      _resetAppDataCleared();
+    });
+
+    it('starts on a new connection when the cached one is closed', async () => {
+      const { accessor, db } = await seeded();
+      closeConnectionSilently(db, 'things');
+
+      const tx = await accessor.transaction('things', 'readwrite');
+      await tx.store.put('second', 'key');
+      await tx.done;
+
+      const fresh = await accessor.get();
+      expect(fresh).not.toBe(db);
+      expect(await fresh.get('things', 'key')).toBe('second');
+      await expectReportedOnce('InvalidStateError', 'recovered');
+      accessor.close();
+    });
+
+    it('shares one new connection between calls that fail at the same time', async () => {
+      const { accessor, db } = await seeded();
+      closeConnectionSilently(db, 'things');
+      const open = vi.spyOn(indexedDB, 'open');
+
+      const values = await Promise.all(
+        [1, 2, 3].map(async () => {
+          const tx = await accessor.transaction('things', 'readonly');
+          return (await tx.store.get('key')) as unknown;
+        })
+      );
+
+      expect(values).toEqual(['value', 'value', 'value']);
+      expect(open).toHaveBeenCalledTimes(1);
+      accessor.close();
+    });
+
+    it('gives a second failure to the caller and does not try a third time', async () => {
+      const { accessor } = await seeded();
+      const open = vi.spyOn(indexedDB, 'open');
+      const errors = [1, 2].map((n) => new DOMException(`closing ${n}`, 'InvalidStateError'));
+      const start = vi
+        .spyOn(IDBDatabase.prototype, 'transaction')
+        .mockImplementationOnce(() => {
+          throw errors[0];
+        })
+        .mockImplementationOnce(() => {
+          throw errors[1];
+        });
+
+      await expect(accessor.transaction('things', 'readwrite')).rejects.toBe(errors[1]);
+
+      expect(start).toHaveBeenCalledTimes(2);
+      expect(open).toHaveBeenCalledTimes(1);
+      await expectReportedOnce('InvalidStateError', 'failed');
+      const tx = await accessor.transaction('things', 'readonly');
+      expect(await tx.store.get('key')).toBe('value');
+      accessor.close();
+    });
+
+    it('gives the caller the error of a new connection that cannot open', async () => {
+      const { name, accessor, db } = await seeded();
+      closeConnectionSilently(db, 'things');
+      await blockVersion(name, 2);
+      const open = vi.spyOn(indexedDB, 'open');
+
+      await expect(accessor.transaction('things', 'readwrite')).rejects.toMatchObject({
+        name: 'VersionError',
+      });
+
+      expect(open).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['NotFoundError', 'UnknownError'])('does not try again after %s', async (name) => {
+      const { accessor } = await seeded();
+      const open = vi.spyOn(indexedDB, 'open');
+      const error = new DOMException('refused', name);
+      const start = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(() => {
+        throw error;
+      });
+
+      await expect(accessor.transaction('things', 'readwrite')).rejects.toBe(error);
+
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(open).not.toHaveBeenCalled();
+      accessor.close();
+    });
+
+    it('does not start again when a clear begins while the new connection opens', async () => {
+      const { accessor, db } = await seeded();
+      closeConnectionSilently(db, 'things');
+      const open = indexedDB.open.bind(indexedDB);
+      vi.spyOn(indexedDB, 'open').mockImplementationOnce((...args) => {
+        beginDataClear(false);
+        return open(...args);
+      });
+
+      await expect(accessor.transaction('things', 'readwrite')).rejects.toMatchObject({
+        name: 'InvalidStateError',
+      });
+
+      endDataClear(false);
+      accessor.close();
+    });
+
+    it('never settles on a page whose data was cleared', async () => {
+      const { accessor } = await seeded();
+      const settled = vi.fn();
+      endDataClear(true);
+
+      void accessor.transaction('things', 'readwrite').then(settled, settled);
+      await settle();
+
+      expect(settled).not.toHaveBeenCalled();
+      accessor.close();
+    });
+  });
 });
