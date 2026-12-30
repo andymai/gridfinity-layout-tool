@@ -6,6 +6,7 @@ import {
   isNetworkFailure,
   markAnswered,
   markBroken,
+  noteEvent,
   restoredExchanges,
   thanksLineDue,
 } from '@/agent/client/exchange';
@@ -243,5 +244,17 @@ describe('thanksLineDue', () => {
     const [restored] = restoredExchanges({ sessionId: 's1', turns: [turn] }, () => ++id).exchanges;
     expect(restored?.applied).toBe(true);
     expect(restored !== undefined && thanksLineDue(restored)).toBe(false);
+  });
+});
+
+describe('a round that another level does again', () => {
+  it('takes back its text and its own steps, and keeps the steps before it', () => {
+    const target = exchange();
+    noteEvent(target, 'step', { id: 'a', text: 'Reading Layouts', state: 'done' });
+    noteEvent(target, 'step', { id: 'b', text: 'Reading your design', state: 'running' });
+    noteEvent(target, 'text', { text: 'I will move the pocket.' });
+    noteEvent(target, 'redo', { steps: ['b', 'c'] });
+    expect(target.text).toBe('');
+    expect(target.steps.map((step) => step.id)).toEqual(['a']);
   });
 });

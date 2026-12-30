@@ -15,6 +15,7 @@ import type { AskCommand, OnScreen } from '../agent/index.js';
 import type { ClientResult, ClientTools, StoredResult } from './clientTools.js';
 import { compactRun } from './compact.js';
 import type { AskCorpus } from './corpus.js';
+import { levelField, turnLevelSchema } from './levels.js';
 import { TRACE_ITEM_MAX, TRACE_LIST_MAX } from './pending.js';
 import { photoNoteSchema, photoSchema, questionContent, signedPhoto } from './photo.js';
 import { picturesField } from './picture.js';
@@ -115,6 +116,8 @@ const pendingSchema = z.object({
   photo: photoNoteSchema.optional(),
   onScreen: onScreenField,
   trace: pendingTraceSchema.optional(),
+  /** The level that the turn goes on with, for a question from a panel with levels. */
+  level: turnLevelSchema.optional(),
   issuedAt: z.number().int().nonnegative(),
   nonce: z.uuid(),
   signature: z.string().regex(/^[0-9a-f]{64}$/),
@@ -143,6 +146,10 @@ export const askRequestSchema = z.object({
   /** The reader's analytics switch, as the app keeps it. Absent means no trace. */
   analytics: z.boolean().default(false),
   client: clientField,
+  /** The level that the reader asks on, from the app panel. Absent: Standard alone answers. */
+  level: levelField.optional(),
+  /** The reader wants Standard to answer the question that Quick answered. */
+  stepUp: z.literal(true).optional(),
 });
 
 export const resumeRequestSchema = z.object({

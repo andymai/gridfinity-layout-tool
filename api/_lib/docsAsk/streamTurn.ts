@@ -5,13 +5,14 @@ import type { AskCommand, OnScreen } from '../agent/index.js';
 import { logger } from '../logger.js';
 import { doorEffort, runAgent } from './agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './agent.js';
-import { roundBudget } from './budget.js';
+import { quickReserveUsd, roundBudget } from './budget.js';
 import { clientToolsFor, photoScaleOf, type ClientResult } from './clientTools.js';
 import { signedCopy } from './copies.js';
 import { failureCode, failureDetail } from './failure.js';
 import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
+import type { TakeStepUp, TurnLevel } from './levels.js';
 import { nextTrace, pendingSignature } from './pending.js';
 import { noteOf } from './photo.js';
 import type { SentPhoto } from './photo.js';
@@ -25,7 +26,7 @@ import { sendAskTrace } from './traces.js';
 
 export type Messages = Parameters<typeof runAgent>[0]['messages'];
 export type Chat = Extract<PreparedChat, { ok: true }>;
-export type Asker = Pick<TurnRequest, 'staff' | 'paced'>;
+export type Asker = Pick<TurnRequest, 'staff' | 'paced' | 'takeStepUp'>;
 
 export interface TurnRequest {
   readonly door: Door;
@@ -35,6 +36,7 @@ export interface TurnRequest {
   readonly staff: boolean;
   /** The day's share of the monthly budget applies; a staff account is not paced. */
   readonly paced: boolean;
+  readonly takeStepUp: TakeStepUp;
   readonly question: string;
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
@@ -52,6 +54,8 @@ export interface TurnRequest {
   readonly floor: number;
   /** Gives the question back to the asker's day, for a question that no model call answered. */
   readonly giveBack?: () => Promise<void>;
+  /** The level of the first round, for a question that Quick can answer too. */
+  readonly level?: TurnLevel;
   /** The turn of a request that the reader passed with this question, signed before it. */
   readonly closed?: StoredTurn;
   /** What the turn holds from before a resume. */
@@ -87,6 +91,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     traceId,
     corpus: source.corpus.version,
     ...(dropped > 0 ? { dropped } : {}),
+    ...(turn.level === undefined ? {} : { level: turn.level }),
   });
   if (turn.closed !== undefined) {
     // The panel holds the messages already, as it does for a done turn.
@@ -111,6 +116,15 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         writeEvent(res, event.type, event);
       },
       budget: roundBudget(turn.door, turn.paced),
+      ...(turn.level === undefined
+        ? {}
+        : {
+            quick: {
+              budget: roundBudget('quick', turn.paced, quickReserveUsd),
+              start: turn.level,
+              takeStepUp: turn.takeStepUp,
+            },
+          }),
       progress,
       signal: abort.signal,
       clientTools: clientToolsFor(turn.door),
@@ -132,6 +146,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     const tokens = roundTokens(result.generations.at(-1));
     const key = turnKey(turn.door);
     const envelopeKey = pendingKey(turn.door);
+    const leveled = result.level === undefined ? {} : { level: result.level };
     if (result.pending !== null) {
       if (envelopeKey === null) throw new Error('No key to sign a pending turn');
       const seconds = (performance.now() - started) / 1000;
@@ -144,6 +159,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         issuedAt: Date.now(),
         nonce: randomUUID(),
         trace: nextTrace(turn.earlier.trace, traceId, seconds, progress),
+        ...leveled,
       };
       writeEvent(res, 'pending', {
         traceId,
@@ -169,6 +185,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       writeEvent(res, 'done', {
         traceId,
         stopReason: result.stopReason,
+        ...leveled,
         // A compact copy differs from what streamed, so the panel keeps these messages.
         turn: { ...rest, ...(stored.compact ? { messages: storedMessages } : {}), signature },
         size: sizeAfter(
@@ -215,6 +232,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     photo: turn.photo !== undefined,
     photoScale: photoScaleOf(sent, turn.earlier.results),
     onScreen: turn.onScreen,
+    level: turn.level && (progress.level ?? turn.level),
     staff: turn.staff,
     earlier: turn.earlier.trace,
     waitsFor: error === null ? result?.pending?.calls.map((call) => call.name) : undefined,

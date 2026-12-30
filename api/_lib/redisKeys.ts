@@ -23,6 +23,7 @@
  *   trace:cold                      → a container start that has not answered yet, 2-minute TTL
  *   docsAsk:spend:{YYYY-MM-DD}      → USD that Ask AI spent on one UTC day, 2-day TTL
  *   appAsk:spend:{YYYY-MM-DD}       → the same for Ask AI in the app, which has its own cap
+ *   appAsk:quickSpend:{YYYY-MM-DD}  → the same for the Quick level of Ask AI in the app
  *   docsAsk:title:{signature}       → a chat's first turn got its title call, 30-day TTL
  *   identity:{saltedHash}           → OAuth identity → user id (see userIdentityKey)
  *   users:{uid}:sessions            → SET of session tokens owned by a user
@@ -216,7 +217,12 @@ export function appAskSpendKey(day: string): string {
   return `appAsk:spend:${day}`;
 }
 
-/** Both Ask AI doors' spend in a UTC month (`YYYY-MM`), which the day's share reads. */
+/** The app door's Quick level has a budget of its own, so Standard cannot spend it. */
+export function appAskQuickSpendKey(day: string): string {
+  return `appAsk:quickSpend:${day}`;
+}
+
+/** All of Ask AI's spend in a UTC month (`YYYY-MM`), which the day's share reads. */
 export function askAiMonthSpendKey(month: string): string {
   return `askAi:spend:${month}`;
 }

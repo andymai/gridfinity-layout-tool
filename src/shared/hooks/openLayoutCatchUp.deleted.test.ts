@@ -22,7 +22,8 @@ import * as indexedDb from '@/core/storage/backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
-import { queueCatchUp } from '@/shared/hooks/openLayoutCatchUp';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { queueCatchUp, resolveLayoutConflict } from '@/shared/hooks/openLayoutCatchUp';
 import { useAutoSave } from '@/shared/hooks/useAutoSave';
 import { useCrossTabSync } from '@/shared/hooks/useCrossTabSync';
 import { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
@@ -36,6 +37,7 @@ vi.mock('@/shared/analytics/useMLTracking', () => ({
     trackQuality: vi.fn(),
     trackSession: vi.fn(),
     recordAction: vi.fn(),
+    trackUndoOp: vi.fn(),
   },
 }));
 
@@ -140,6 +142,85 @@ describe('the open layout after another tab deletes it', () => {
     expect(messages()).toEqual([KEPT]);
     expect((await loadLayoutAsync(beta))?.name).toBe('Beta edited');
     expect(await storedNames()).toEqual(['Alpha', 'Beta edited', 'Gamma']);
+  });
+
+  async function deleteAfterUndoThenRedo(): Promise<void> {
+    layoutCommands.setName('Beta edited');
+    await saveEdits();
+    expect((await loadLayoutAsync(beta))?.name).toBe('Beta edited');
+    useHistoryStore.getState().undo();
+    await otherTabDeletes();
+    await queueCatchUp();
+    expect(messages()).toContain(KEPT.replace('Beta edited', 'Beta'));
+    useHistoryStore.getState().redo();
+    expect(useLayoutStore.getState().layout.name).toBe('Beta edited');
+  }
+
+  it('is stored again by the autosave after a redo to the copy that the other tab deleted', async () => {
+    renderHook(() => useAutoSave());
+    await act(async () => {
+      await deleteAfterUndoThenRedo();
+      await saveEdits();
+    });
+
+    expect(await storedNames()).toEqual(['Alpha', 'Beta edited', 'Gamma']);
+    expect((await loadLayoutAsync(beta))?.name).toBe('Beta edited');
+  });
+
+  it('asks before the tab closes after such a redo, until storage has the layout again', async () => {
+    const unloadIsBlocked = (): boolean => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    renderHook(() => useAutoSave());
+    await act(deleteAfterUndoThenRedo);
+    expect(unloadIsBlocked()).toBe(true);
+
+    const write = vi.spyOn(indexedDb, 'saveLayoutAndIndex').mockRejectedValue(new Error('full'));
+    await act(async () => {
+      expect(await saveEdits()).toBe(false);
+    });
+    expect(unloadIsBlocked()).toBe(true);
+
+    write.mockRestore();
+    await act(async () => {
+      expect(await saveEdits()).toBe(true);
+    });
+    expect(unloadIsBlocked()).toBe(false);
+    expect((await loadLayoutAsync(beta))?.name).toBe('Beta edited');
+  });
+
+  it('opens again with the redone name after a switch to another layout', async () => {
+    renderHook(() => useAutoSave());
+    const { result } = renderHook(() => useLayoutSwitcher());
+    await act(async () => {
+      await deleteAfterUndoThenRedo();
+      expectOk(await result.current.switchLayout(alpha));
+    });
+    expect(useLayoutStore.getState().activeLayoutId).toBe(alpha);
+    expect(listedNames()).toEqual(['Alpha', 'Beta edited', 'Gamma']);
+
+    await act(async () => {
+      expectOk(await result.current.switchLayout(beta));
+    });
+    expect(useLayoutStore.getState().activeLayoutId).toBe(beta);
+    expect(useLayoutStore.getState().layout.name).toBe('Beta edited');
+  });
+
+  it('is stored again after a redo when the other tab deleted it during a conflict', async () => {
+    layoutCommands.setName('Beta edited');
+    expectOk(await saveOpenLayout());
+    useHistoryStore.getState().undo();
+    expectOk(await saveLayoutWithMetadata(beta, named('Theirs'), await storedLibrary()));
+    expect(await queueCatchUp()).toBe('conflict');
+    expectOk(await deleteLayoutWithEntry(beta, await storedLibrary()));
+    expectOk(await resolveLayoutConflict('mine', 'Other copy'));
+    useHistoryStore.getState().redo();
+    expectOk(await saveOpenLayout());
+
+    expect(await storedNames()).toEqual(['Alpha', 'Beta edited', 'Gamma']);
+    expect((await loadLayoutAsync(beta))?.name).toBe('Beta edited');
   });
 
   it.each([
