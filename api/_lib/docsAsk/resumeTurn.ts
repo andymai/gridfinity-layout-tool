@@ -2,7 +2,6 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isPrepareFailure } from '../agent/index.js';
 import { getRedis } from '../rateLimit.js';
 import { ErrorCode, sendError, serviceUnavailable } from '../shared.js';
-import { openPool } from './budget.js';
 import { clientToolsFor } from './clientTools.js';
 import type { ClientResult } from './clientTools.js';
 import { rests } from './dayLimits.js';
@@ -25,6 +24,7 @@ import { picturesById } from './picture.js';
 import { panelSent, prepareFor } from './prepare.js';
 import { repeated, tooLong } from './replies.js';
 import { messageTokens } from './size.js';
+import { answerPool } from './spare.js';
 import { streamTurn } from './streamTurn.js';
 import type { Asker } from './streamTurn.js';
 import { sendAskRefusal } from './traces.js';
@@ -94,7 +94,7 @@ export async function handleResume(
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
   const leveled = pending.level?.on === 'deep' || quickShare() !== null;
   const waited = leveled ? pending.level : undefined;
-  const pool = pending.paid === undefined ? await openPool(door, who.paced) : 'paid';
+  const pool = pending.paid === undefined ? await answerPool(door, who.paced) : 'paid';
   if (pool === null || (pool === 'quick' && waited === undefined)) {
     if (analytics) sendAskRefusal({ code: 'resting', door, staff: who.staff, resumed: true });
     return rests(res);

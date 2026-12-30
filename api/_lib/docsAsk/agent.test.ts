@@ -770,6 +770,114 @@ describe('runAgent', () => {
     });
   });
 
+  describe('with a spare account', () => {
+    const noCredit = new Anthropic.APIError(
+      400,
+      { error: { type: 'invalid_request_error', message: 'Your credit balance is too low' } },
+      'Your credit balance is too low',
+      new Headers()
+    );
+    const cutoutRound: Round = {
+      events: [],
+      content: [{ type: 'tool_use', id: 'toolu_cut', name: 'propose_cutout_changes', input: {} }],
+      stopReason: 'tool_use',
+    };
+    const takeStepUp = () => Promise.resolve(() => Promise.resolve());
+
+    function withSpare(
+      script: { own?: Parameters<typeof scripted>[0]; spare?: Parameters<typeof scripted>[0] },
+      { ownOpen = true, start }: { ownOpen?: boolean; start?: 'quick' | 'standard' } = {}
+    ) {
+      const own = scripted(script.own ?? []);
+      const other = scripted(script.spare ?? []);
+      const events: AgentEvent[] = [];
+      const budgets = { own: budget(() => ownOpen), spare: budget(), quick: budget() };
+      const refused = vi.fn(async (_error: unknown) => {});
+      const run = runAgent({
+        ...options(own.client, events, budgets.own),
+        spare: { client: other.client, budget: budgets.spare, refused },
+        ...(start === undefined
+          ? {}
+          : { quick: { budget: budgets.quick, start: { on: start }, takeStepUp } }),
+      });
+      return { run, own: own.calls, spare: other.calls, events, budgets, refused };
+    }
+
+    it('leaves it alone while the own account has money', async () => {
+      const { run, spare, budgets } = withSpare({ own: [answerRound] });
+      expect((await run).generations[0]).not.toHaveProperty('spare');
+      expect(spare).toHaveLength(0);
+      expect(budgets.spare.reserve).not.toHaveBeenCalled();
+    });
+
+    it('answers on Standard from it once the own money is used up, and before Quick', async () => {
+      const { run, own, spare, budgets } = withSpare(
+        { spare: [toolRound, answerRound] },
+        { ownOpen: false, start: 'standard' }
+      );
+      const result = await run;
+      expect(own).toHaveLength(0);
+      expect(spare.map((call) => call.model)).toEqual([MODEL, MODEL]);
+      expect(result.level).toEqual({ on: 'standard' });
+      expect(result.answer).toBe('Layers stack bins.');
+      expect(result.generations.map((generation) => generation.spare)).toEqual([true, true]);
+      expect(budgets.spare.charge).toHaveBeenCalledTimes(2);
+      expect(budgets.own.charge).not.toHaveBeenCalled();
+      expect(budgets.quick.reserve).not.toHaveBeenCalled();
+    });
+
+    it('answers from it when the own account has no credit left', async () => {
+      const { run, budgets, refused } = withSpare({ own: [noCredit], spare: [answerRound] });
+      expect((await run).answer).toBe('Layers stack bins.');
+      expect(budgets.own.charge).not.toHaveBeenCalled();
+      expect(refused).not.toHaveBeenCalled();
+    });
+
+    it('lets Quick answer when it has no credit either', async () => {
+      const { run, own, events, budgets, refused } = withSpare(
+        { own: [answerRound], spare: [noCredit] },
+        { ownOpen: false, start: 'standard' }
+      );
+      expect((await run).level).toEqual({ on: 'quick' });
+      expect(own.map((call) => call.model)).toEqual([QUICK_MODEL]);
+      expect(refused).toHaveBeenCalledExactlyOnceWith(noCredit);
+      expect(budgets.spare.charge).not.toHaveBeenCalled();
+      expect(events.some((event) => event.type === 'notice')).toBe(false);
+    });
+
+    it('keeps what Quick showed when it refuses the step up', async () => {
+      const { run, events } = withSpare(
+        { own: [cutoutRound, answerRound], spare: [noCredit] },
+        { ownOpen: false, start: 'quick' }
+      );
+      expect((await run).level).toEqual({ on: 'quick' });
+      expect(events.some((event) => event.type === 'redo')).toBe(false);
+    });
+
+    it('takes back the round of Quick once, before its own first event', async () => {
+      const { run, events } = withSpare(
+        { own: [cutoutRound], spare: [answerRound] },
+        { ownOpen: false, start: 'quick' }
+      );
+      expect((await run).level).toEqual({ on: 'standard', stepUp: 'cutouts' });
+      expect(events.filter((event) => event.type === 'redo')).toHaveLength(1);
+      expect(events.findIndex((event) => event.type === 'redo')).toBeLessThan(
+        events.findIndex((event) => event.type === 'thinking')
+      );
+    });
+
+    it('fails as before when a stream of it breaks after the reader saw some of it', async () => {
+      const dropped = {
+        events: answerRound.events,
+        dropped: new Anthropic.APIConnectionError({ message: 'reset' }),
+      };
+      const { run, budgets, refused } = withSpare({ spare: [dropped] }, { ownOpen: false });
+      await expect(run).rejects.toThrow('reset');
+      expect(budgets.spare.charge).toHaveBeenCalledTimes(1);
+      expect(refused).not.toHaveBeenCalled();
+    });
+  });
+
   it('stops on a refusal and runs no tool from that round', async () => {
     const { client, calls } = scripted([{ ...toolRound, stopReason: 'refusal' }]);
     const events: AgentEvent[] = [];

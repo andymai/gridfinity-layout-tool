@@ -1,9 +1,11 @@
+import Anthropic from '@anthropic-ai/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Redis } from 'ioredis';
 import {
   DEFAULT_APP_DAILY_CAP_USD,
   DEFAULT_DAILY_CAP_USD,
   ROUND_RESERVE_USD,
+  accountRefused,
   costUsd,
   dailyCapUsd,
   readSpend,
@@ -199,5 +201,30 @@ describe('reserveSpend', () => {
     const day = counter(5);
     expect(await reserveSpend(day.redis, 0.15, 5, '2026-11-21')).toBe(false);
     expect(day.total()).toBeCloseTo(5);
+  });
+});
+
+describe('an account that refuses each call', () => {
+  const refusal = (status: number, message: string) =>
+    new Anthropic.APIError(status, { error: { type: 'error', message } }, message, new Headers());
+
+  it.each([
+    [400, 'Your credit balance is too low to access the Anthropic API.', true],
+    [400, 'You have reached your specified workspace API usage limits.', true],
+    [400, 'messages: at least one message is required', false],
+    [401, 'invalid x-api-key', true],
+    [402, 'Check your payment details', true],
+    [403, 'Your API key does not have permission', true],
+    [429, 'Number of request tokens has exceeded your rate limit', false],
+    [529, 'Overloaded', false],
+  ])('%i %s: %s', (status, message, refused) => {
+    expect(accountRefused(refusal(status, message))).toBe(refused);
+  });
+
+  it('is no error of the connection or of the code', () => {
+    expect(accountRefused(new Anthropic.APIConnectionError({ message: 'credit balance' }))).toBe(
+      false
+    );
+    expect(accountRefused(new Error('credit balance'))).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import type { Redis } from 'ioredis';
 import {
   appAskSpendKey,
   askAiPaidSpendKey,
+  askAiSpareSpendKey,
   communityDescribeSpendKey,
   docsAskSpendKey,
 } from '../redisKeys.js';
@@ -65,11 +66,12 @@ export const DEFAULT_DAILY_CAP_USD = 5;
 /** The app door's own share, counted apart, so neither door can spend the other's money. */
 export const DEFAULT_APP_DAILY_CAP_USD = 20;
 export const DEFAULT_QUICK_DAILY_CAP_USD = 5;
+export const DEFAULT_SPARE_DAILY_CAP_USD = 10;
 
 /** What pays for a model call: a door's own money, or the app door's money for its Quick level. */
 export type AskPool = Door | 'quick';
-/** The same, with the money for the questions that credits pay for. */
-export type MoneyPool = AskPool | 'paid';
+/** The same, with the money for the questions that credits pay for, and that of the spare account. */
+export type MoneyPool = AskPool | 'paid' | 'spare';
 /**
  * Set aside before each round. It covers a round's full MAX_TOKENS of output
  * even at the unlisted price of a fallback model, so rounds that start
@@ -163,11 +165,24 @@ export function refusedBeforeStart(error: unknown, started: boolean): boolean {
   return !started && error instanceof Anthropic.APIError && error.status !== undefined;
 }
 
+/**
+ * The account cannot pay or let the key in, so the next question would fail
+ * too. The API has no code for an empty balance or a workspace's spend limit,
+ * only a 400 with a message.
+ */
+export function accountRefused(error: unknown): boolean {
+  if (!(error instanceof Anthropic.APIError)) return false;
+  if (error instanceof Anthropic.EnforcedSpendLimitReachedError) return true;
+  if (error.status === 400) return /credit balance|(spend|usage) limit/i.test(error.message);
+  return error.status === 401 || error.status === 402 || error.status === 403;
+}
+
 const DEFAULT_CAPS: Readonly<Record<MoneyPool, number>> = {
   docs: DEFAULT_DAILY_CAP_USD,
   app: DEFAULT_APP_DAILY_CAP_USD,
   quick: DEFAULT_QUICK_DAILY_CAP_USD,
   paid: 20,
+  spare: DEFAULT_SPARE_DAILY_CAP_USD,
 };
 
 export function dailyCapUsd(pool: MoneyPool = 'docs'): number {
@@ -176,18 +191,20 @@ export function dailyCapUsd(pool: MoneyPool = 'docs'): number {
     app: process.env.APP_ASSISTANT_DAILY_CAP_USD,
     quick: process.env.APP_ASSISTANT_QUICK_DAILY_CAP_USD,
     paid: process.env.ASK_AI_PAID_DAILY_CAP_USD,
+    spare: process.env.ASK_AI_SPARE_DAILY_CAP_USD,
   };
   const value = Number(set[pool]);
   return Number.isFinite(value) && value >= 0 ? value : DEFAULT_CAPS[pool];
 }
 
-export type SpendPool = Door | 'communityDescribe' | 'paid';
+export type SpendPool = Door | 'communityDescribe' | 'paid' | 'spare';
 
 const SPEND_KEYS: Readonly<Record<SpendPool, (day: string) => string>> = {
   docs: docsAskSpendKey,
   app: appAskSpendKey,
   communityDescribe: communityDescribeSpendKey,
   paid: askAiPaidSpendKey,
+  spare: askAiSpareSpendKey,
 };
 
 const spendKey = (day: string, door: SpendPool): string => SPEND_KEYS[door](day);

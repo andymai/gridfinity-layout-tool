@@ -6,12 +6,20 @@ import { levelRound } from './levels.js';
 import type { TakeStepUp, TurnLevel } from './levels.js';
 import { LAST_ROUND_NOTE, MAX_ROUNDS, feedsLastRound, stablePrompt } from './prompt.js';
 import { LAST_ROUND_EXTRA_TOKENS, estimateTokens, requestTokens } from './size.js';
-import { backAt, costUsd, refusedBeforeStart, stoppedCostUsd, unfinishedCostUsd } from './spend.js';
+import {
+  accountRefused,
+  backAt,
+  costUsd,
+  refusedBeforeStart,
+  stoppedCostUsd,
+  unfinishedCostUsd,
+} from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation, NoticeCode, ToolCall } from './traces.js';
 import { PROPOSE_CUTOUT_CHANGES, PROPOSE_DESIGN_CHANGES } from '../agent/index.js';
 import type { PlanView } from '../agent/index.js';
+import { logger } from '../logger.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
 type ToolUnion = Anthropic.Beta.BetaToolUnion;
@@ -91,6 +99,12 @@ export interface AgentOptions {
   readonly run: ToolRunner;
   readonly send: (event: AgentEvent) => void;
   readonly budget: RoundBudget;
+  /** Another account for a round on Standard that the door's own cannot pay for. */
+  readonly spare?: {
+    readonly client: Anthropic;
+    readonly budget: RoundBudget;
+    readonly refused: (error: unknown) => Promise<void>;
+  };
   /**
    * Quick can answer this question too, from its own budget. `start` is the
    * level of the first round. Absent: MODEL alone answers.
@@ -165,6 +179,8 @@ interface RoundResult {
   readonly costUsd: number;
   readonly firstTokenSeconds: number | null;
   readonly latencySeconds: number;
+  /** The spare account paid for it. */
+  readonly spare?: true;
 }
 
 function kindOf(name: string): StepKind {
@@ -406,6 +422,67 @@ async function roundWithRetries(
   }
 }
 
+/**
+ * A round on the door's own account, or on the spare one when that has no
+ * money or no credit. The API drops the thinking that the other account wrote,
+ * without an error. Null: neither can pay, so Quick can answer.
+ */
+async function standardRound(
+  options: AgentOptions,
+  messages: MessageParam[],
+  lastRound: boolean,
+  inputTokens: number,
+  started: () => void
+): Promise<RoundResult | null> {
+  const { spare } = options;
+  if (spare === undefined) {
+    return roundWithRetries(options, messages, lastRound, inputTokens, started);
+  }
+  let begun = false;
+  // Not before the first event: a refused call must leave what Quick showed.
+  const begin = (): void => {
+    if (!begun) started();
+    begun = true;
+  };
+  const send = (event: AgentEvent): void => {
+    begin();
+    options.send(event);
+  };
+  const run = async (on: AgentOptions): Promise<RoundResult | null> => {
+    const result = await roundWithRetries(
+      { ...on, send },
+      messages,
+      lastRound,
+      inputTokens,
+      () => undefined
+    );
+    if (result !== null) begin();
+    return result;
+  };
+  try {
+    const own = await run(options);
+    if (own !== null) return own;
+  } catch (error) {
+    if (!accountRefused(error)) {
+      begin();
+      throw error;
+    }
+    logger.error('Ask AI key refused a call', { error: String(error) });
+  }
+  try {
+    const result = await run({ ...options, client: spare.client, budget: spare.budget });
+    return result && { ...result, spare: true };
+  } catch (error) {
+    // A status from 400 up comes before the stream, so the reader saw nothing of the round.
+    if (!(error instanceof Anthropic.APIError) || (error.status ?? 0) < 400) {
+      begin();
+      throw error;
+    }
+    await spare.refused(error);
+    return null;
+  }
+}
+
 // After a mid-output fallback, the API takes back no thinking or tool call
 // from before the last fallback block, so neither goes back, and a call that
 // does not go back gets no result.
@@ -450,7 +527,7 @@ function leveledRound(
         started?.();
       };
       if (next.on === 'standard') {
-        return roundWithRetries(options, messages, lastRound, size, begin);
+        return standardRound(options, messages, lastRound, size, begin);
       }
       if (quick === undefined) return Promise.resolve(null);
       const onQuick = { ...options, model: QUICK_MODEL, budget: quick.budget };
