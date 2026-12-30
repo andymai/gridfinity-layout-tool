@@ -10,8 +10,8 @@ import {
   cutoutInterior,
   expandInteriorForOverhang,
 } from '@/shared/utils/binDimensions';
+import { dividerRuns } from '@/shared/utils/dividerRuns';
 import { spendWork } from '@/shared/utils/workBudget';
-import { buildOverrideLookup, findPairAwareRuns, overrideKey } from './compartments';
 
 export interface BinDrawing {
   readonly svg: string;
@@ -105,53 +105,26 @@ export function binDrawingSvg(params: BinParams): BinDrawing {
       }
     }
   } else {
-    const { cols, rows, cells, thickness } = params.compartments;
-    const cellW = interior.innerW / cols;
-    const cellD = interior.innerD / rows;
-    const moved = buildOverrideLookup(params.compartments.dividerOverrides);
-    const pair = (a: number, b: number): string | null => (a === b ? null : overrideKey(a, b));
+    const { compartments } = params;
+    const [halfW, halfD] = [interior.innerW / 2, interior.innerD / 2];
     parts.push(
       `<rect x="${n(cavityX)}" y="${n(cavityBottom - interior.innerD)}" width="${n(interior.innerW)}" height="${n(interior.innerD)}" rx="${n(Math.max(0, radius - params.wallThickness))}" fill="${CAVITY}" stroke="${LINE}" stroke-width="0.5"/>`
     );
     const walls: string[] = [];
     const wall = (x1: number, y1: number, x2: number, y2: number): void => {
       walls.push(
-        `<line x1="${n(cavityX + x1)}" x2="${n(cavityX + x2)}" y1="${n(cavityBottom - y1)}" y2="${n(cavityBottom - y2)}"/>`
+        `<line x1="${n(cavityX + halfW + x1)}" x2="${n(cavityX + halfW + x2)}" y1="${n(cavityBottom - halfD - y1)}" y2="${n(cavityBottom - halfD - y2)}"/>`
       );
     };
-    // Row 0 of the cells is the front row of the bin, at the bottom of the plan view.
-    for (let c = 0; c + 1 < cols; c++) {
-      const x = (c + 1) * cellW;
-      const runs = findPairAwareRuns(rows, (r) =>
-        pair(cells[r * cols + c], cells[r * cols + c + 1])
-      );
-      for (const run of runs) {
-        const shift = moved.get(run.pairKey);
-        wall(
-          x + (shift?.offsetStart ?? 0),
-          run.start * cellD,
-          x + (shift?.offsetEnd ?? 0),
-          run.end * cellD
-        );
-      }
-    }
-    for (let r = 0; r + 1 < rows; r++) {
-      const y = (r + 1) * cellD;
-      const runs = findPairAwareRuns(cols, (c) =>
-        pair(cells[r * cols + c], cells[(r + 1) * cols + c])
-      );
-      for (const run of runs) {
-        const shift = moved.get(run.pairKey);
-        wall(
-          run.start * cellW,
-          y + (shift?.offsetStart ?? 0),
-          run.end * cellW,
-          y + (shift?.offsetEnd ?? 0)
-        );
-      }
+    for (const run of dividerRuns(compartments, interior.innerW, interior.innerD)) {
+      const { axis, line, from, to, offsetStart, offsetEnd } = run;
+      if (axis === 'y') wall(line + offsetStart, from, line + offsetEnd, to);
+      else wall(from, line + offsetStart, to, line + offsetEnd);
     }
     if (walls.length > 0) {
-      parts.push(`<g stroke="${LINE}" stroke-width="${n(thickness)}">${walls.join('')}</g>`);
+      parts.push(
+        `<g stroke="${LINE}" stroke-width="${n(compartments.thickness)}">${walls.join('')}</g>`
+      );
     }
   }
 
