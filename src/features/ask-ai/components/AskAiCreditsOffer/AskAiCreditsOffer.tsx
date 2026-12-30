@@ -70,7 +70,7 @@ export function AskAiCreditsOffer({
   }).format(PACK.usd);
   const [beforeLink, afterLink] = t('askAi.credits.agree', { terms: LINK }).split(LINK);
   const agreement = (
-    <p className="text-xs text-content-secondary">
+    <p className="text-xs text-balance text-content-secondary">
       {beforeLink}
       {/* Padding on an inline link gives a finger 44 px and keeps the height of the line. */}
       <a
