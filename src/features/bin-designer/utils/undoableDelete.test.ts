@@ -158,7 +158,7 @@ describe('deleteDesignWithUndo', () => {
 
     it('opens no design that the same delete removes', async () => {
       const cups = await design('Cups');
-      const ids = new Set<string>([vice.id, cups.id]);
+      const ids = new Set([vice.id, cups.id]);
       const restores = [
         expectOk(await deleteDesignWithUndo(vice.id, ids)),
         expectOk(await deleteDesignWithUndo(cups.id, ids)),
@@ -219,6 +219,13 @@ describe('deleteDesignWithUndo', () => {
       expectOk(await restore());
       expect((await stored(vice.id)).params?.width).toBe(5);
       expect(editor()).toMatchObject({ currentDesignId: vice.id, params: { width: 5 } });
+    });
+
+    it('brings back a name that storage refused before the delete', async () => {
+      act(() => editor().setDesignName('Clamp'));
+      const restore = expectOk(await deleteDesignWithUndo(vice.id));
+      expect(expectOk(await restore()).name).toBe('Clamp');
+      expect((await stored(vice.id)).name).toBe('Clamp');
     });
 
     it('brings back the edits made while the delete ran', async () => {

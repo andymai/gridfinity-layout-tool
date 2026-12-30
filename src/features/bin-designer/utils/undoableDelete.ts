@@ -1,6 +1,5 @@
-import { err, getUserMessage, isErr, isOk, map, ok, storageNotFound } from '@/core/result';
+import { err, isErr, isOk, map, ok, storageNotFound } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
-import { useToastStore } from '@/core/store/toast';
 import { designId } from '@/core/types';
 import type { DesignId } from '@/core/types';
 import {
@@ -15,6 +14,7 @@ import {
   dispatchSyntheticPopstate,
   isDesignerPath,
 } from '@/shared/hooks/useDesignerRouting';
+import { showErrorToast } from '@/shared/hooks/useResultToast';
 import { isSameValue } from '@/shared/utils/isSameValue';
 import { settleDesignSaves, takeUnsavedEditOf } from '@/features/bin-designer/hooks/designSaveGate';
 import { deleteDesignToRestore, restoreDesign } from '../storage/deletedDesign';
@@ -98,7 +98,7 @@ function showsWhatDeleteOpened(): boolean {
 }
 
 async function designToOpen(
-  deleting: ReadonlySet<string>
+  deleting: ReadonlySet<DesignId>
 ): Promise<Result<{ design: SavedDesign | null; isNew: boolean }, StorageError>> {
   const designs = await listDesigns();
   if (isErr(designs)) return designs;
@@ -116,7 +116,7 @@ async function designToOpen(
   return map(saved, (design) => ({ design, isNew: true }));
 }
 
-async function leaveDeleted(id: DesignId, deleting: ReadonlySet<string>): Promise<Editor | null> {
+async function leaveDeleted(id: DesignId, deleting: ReadonlySet<DesignId>): Promise<Editor | null> {
   const next = await designToOpen(deleting);
   if (!isOpen(id)) return null;
   const last = editor();
@@ -125,9 +125,7 @@ async function leaveDeleted(id: DesignId, deleting: ReadonlySet<string>): Promis
   if (design) open(design);
   else newDesign('bin');
   setActiveDesignId(design?.id ?? null);
-  if (isErr(next)) {
-    useToastStore.getState().addToast(getUserMessage(next.error), 'error', 4000);
-  }
+  if (isErr(next)) showErrorToast(next.error);
   if (!design && isDesignerPath()) {
     window.history.replaceState({ designId: null }, '', buildDesignerUrl());
     dispatchSyntheticPopstate();
@@ -143,24 +141,26 @@ async function leaveDeleted(id: DesignId, deleting: ReadonlySet<string>): Promis
 
 async function storeLastEdit(
   back: SavedDesign,
-  { params, exportFileNameConfig, itemKind, envelope, structure, designName }: Editor
+  { params, exportFileNameConfig, itemKind, envelope, structure, designName: name }: Editor,
+  isStored: boolean
 ): Promise<Result<SavedDesign, StorageError>> {
   const { id } = back;
-  if (designName !== back.name) {
-    const renamed = await updateDesignName(id, designName);
-    if (isErr(renamed)) return renamed;
+  if (isStored && name === back.name) return ok(back);
+  const renamed = await updateDesignName(id, name);
+  if (isErr(renamed)) return renamed;
+  if (!isStored) {
+    const saved =
+      itemKind === 'bin'
+        ? await updateDesignParams(id, params, undefined, exportFileNameConfig)
+        : await saveDesign({
+            ...back,
+            name,
+            kind: itemKind,
+            envelope: envelope ?? undefined,
+            structure: structure ?? undefined,
+          });
+    if (isErr(saved)) return saved;
   }
-  const saved =
-    itemKind === 'bin'
-      ? await updateDesignParams(id, params, undefined, exportFileNameConfig)
-      : await saveDesign({
-          ...back,
-          name: designName,
-          kind: itemKind,
-          envelope: envelope ?? undefined,
-          structure: structure ?? undefined,
-        });
-  if (isErr(saved)) return saved;
   const current = await loadDesign(id);
   if (isErr(current)) return current;
   registerDesign(current.value);
@@ -187,12 +187,13 @@ async function openAgain(design: SavedDesign): Promise<void> {
     window.history.pushState({ designId: design.id }, '', buildDesignerUrl(design.id));
     dispatchSyntheticPopstate();
   }
-  if (unused) await deleteWithRestore(unused.id, () => true);
+  const removed = unused && (await deleteWithRestore(unused.id, () => true));
+  if (removed && isErr(removed)) showErrorToast(removed.error);
 }
 
 export async function deleteDesignWithUndo(
   id: DesignId,
-  deleting: ReadonlySet<string> = new Set([id])
+  deleting: ReadonlySet<DesignId> = new Set([id])
 ): Promise<Result<RestoreDesign, StorageError>> {
   const wasOpen = isOpen(id);
   // A failure does not stop the delete, which can be how the person makes room.
@@ -206,11 +207,10 @@ export async function deleteDesignWithUndo(
   const isHeld = takeUnsavedEditOf(id) !== null;
   const last = (await leaveDeleted(id, deleting)) ?? stored;
   const isStored = isSettled && !isHeld && isSameValue(last, stored);
-  const lastEdit = isStored ? null : last;
   return ok(async () => {
     const back = await restore();
     if (isErr(back)) return back;
-    const current = lastEdit === null ? back : await storeLastEdit(back.value, lastEdit);
+    const current = await storeLastEdit(back.value, last, isStored);
     if (isErr(current)) return current;
     await openAgain(current.value);
     return current;
