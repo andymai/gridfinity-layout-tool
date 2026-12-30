@@ -103,8 +103,9 @@ The merge uses only the selected bins on the active layer. Before you merge, the
 - Shorter bins become as tall as the tallest one.
 - A bin that uses a saved design loses its custom shape.
 - A merged bin that is too large for your print bed prints in pieces.
+- A compartment gets no label tab when the divider behind it is off the compartment grid. Its label text stays in the design.
 
-A merged bin can have at most 12 compartments across and 12 from front to back. All columns of this grid have the same width, all rows have the same depth, and every edge of a selected bin must be on a grid line. So a bin that is 6 units deep behind one that is 7 units deep needs 13 rows, and the Layout Tool can't merge the two. Two bins that are each 6 units deep need only 2 rows.
+A merged bin can have at most 12 columns and 12 rows of compartments. The bins can have uneven sizes or sit on half units: each divider goes where the wall between the bins was. So a bin that is 6 units deep and one that is 7 units deep become two compartments with those shares of the depth.
 
 If a bin that you did not select sits inside the area of the merged bin, the merge stops. Click <Ui k="designLinking.bento.trappedInclude" /> or <Ui k="designLinking.bento.trappedStash" /> to continue. For an insert without Gridfinity feet, select <Ui k="designLinking.bento.flatBase" />.
 
@@ -140,10 +141,11 @@ Rotate and match height also skip a bin with a locked size. Click <Ui k="inspect
 Select a smaller group, and merge again. The dialog stops in these cases:
 
 - The selection has fewer than two bins on the active layer.
-- The bins need more than 12 compartments across or 12 down.
+- The bins need more than 12 columns or 12 rows of compartments.
+- Some walls are too close together for the size of the merged bin.
 - The merged bin would be more than 50 grid units (2100 mm) on a side, or more than 1024 square units in all, such as 32 × 32 or 50 × 20.
 
-Every bin edge becomes a compartment line. So bins of mixed sizes, or bins that sit on half units, need a fine grid of compartments. Line the bins up on whole grid units to keep the grid small.
+Every different bin edge needs its own compartment line. Line up the edges of the bins to need fewer columns and rows.
 
 ### The new bin opens, but the old bins stay in the layout
 

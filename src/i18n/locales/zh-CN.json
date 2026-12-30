@@ -3683,6 +3683,8 @@
   "designLinking.bento.warning.gaps_other": "该数量包含由 bin 之间空白处形成的 {count} 个隔间。",
   "designLinking.bento.warning.linkedDesigns_other": "{count} 个 bin 会失去其关联设计的自定义外形。",
   "designLinking.bento.warning.raisedHeight_other": "{count} 个 bin 会被加高到与最高的一致。",
+  "designLinking.bento.warning.noLabelTab_other": "{count} 个隔间没有标签片，因为其后方的隔板不在网格线上。",
+  "designLinking.bento.blocked.noGrid": "对于这个尺寸的 bin，有些隔板靠得太近：最多 {max} x {max} 的隔间网格都无法容纳。请合并更小的一组。",
   "designLinking.bento.warning.split": "超出你的打印床，因此会被拆分为可互相咬合的多个部件。",
   "designLinking.confirm.deleteMessage": "这会删除 3D 模型“{name}”并将它与此收纳盒取消关联。",
   "designLinking.confirm.deleteTitle": "删除收纳盒设计",

@@ -9,39 +9,17 @@
 
 import { useTranslation } from '@/i18n';
 import { compartmentRects } from './compartmentRects';
+import type { CompartmentRectsInput } from '@/features/design-linking/components/Dialogs/MakeBentoDialog/CompartmentPreview/compartmentRects';
 
-export interface CompartmentPreviewProps {
-  readonly cols: number;
-  readonly rows: number;
-  readonly cells: readonly number[];
-  readonly widthUnits: number;
-  readonly depthUnits: number;
-  readonly gapCompartmentIds: readonly number[];
-  readonly compartmentTexts?: readonly string[];
-}
+export type CompartmentPreviewProps = CompartmentRectsInput;
 
 /** Half the divider gap drawn between neighbours, in grid units. */
 const WALL_INSET = 0.035;
 
-export function CompartmentPreview({
-  cols,
-  rows,
-  cells,
-  widthUnits,
-  depthUnits,
-  gapCompartmentIds,
-  compartmentTexts,
-}: CompartmentPreviewProps) {
+export function CompartmentPreview(props: CompartmentPreviewProps) {
+  const { widthUnits, depthUnits } = props;
   const t = useTranslation();
-  const rects = compartmentRects({
-    cols,
-    rows,
-    cells,
-    widthUnits,
-    depthUnits,
-    gapCompartmentIds,
-    compartmentTexts,
-  });
+  const rects = compartmentRects(props);
 
   if (rects.length === 0) return null;
 

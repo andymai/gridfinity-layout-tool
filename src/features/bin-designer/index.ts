@@ -116,7 +116,12 @@ export { toBuildable } from './utils/storableParams';
 // Exposed for design-linking's layout→single-bin merge, which builds a
 // CompartmentConfig from a set of layout bins and must keep the parallel
 // `compartmentTexts` in lockstep with the renumbered cells.
-export { normalizeIdsWithRemap, remapCompartmentTexts } from './utils/compartments';
+export {
+  compartmentHasTiltedBackWall,
+  normalizeIdsWithRemap,
+  remapCompartmentTexts,
+} from './utils/compartments';
+export { gridsForWalls } from './utils/compartmentSizePlan';
 export {
   placedBuildProblem,
   validateBinParams,

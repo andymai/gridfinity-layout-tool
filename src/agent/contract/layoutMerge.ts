@@ -7,6 +7,7 @@ const TOO_LARGE = z.enum(['too-large', 'footprint-too-large']);
 const mergeRefusal = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('too-few-bins'), count }).strict(),
   z.object({ kind: z.literal('grid-overflow'), cols: count, rows: count, max: count }).strict(),
+  z.object({ kind: z.literal('no-grid'), max: count }).strict(),
   z.object({ kind: TOO_LARGE, width: units, depth: units, max: count }).strict(),
   z.object({ kind: z.literal('invalid-params') }).strict(),
   z.object({ kind: z.literal('unknown-bins'), count }).strict(),
@@ -40,7 +41,9 @@ function refusalText(reason: MergeRefusal): string {
     case 'too-few-bins':
       return `the list names ${reason.count} different ${reason.count === 1 ? 'bin' : 'bins'}, and a merge takes 2 bins or more.`;
     case 'grid-overflow':
-      return `they need a grid of ${reason.cols} x ${reason.rows} compartments, and a merged bin takes at most ${reason.max} columns and ${reason.max} rows. The grid lines are evenly spaced, and each bin edge must be on one. A merge of fewer bins can need a smaller grid.`;
+      return `they need a grid of ${reason.cols} x ${reason.rows} compartments, and a merged bin takes at most ${reason.max} columns and ${reason.max} rows. Each different bin edge needs its own grid line. A merge of fewer bins can need a smaller grid.`;
+    case 'no-grid':
+      return `some walls between them stand too close together for the size of the new bin, so no grid of at most ${reason.max} columns and ${reason.max} rows can hold them. A merge of fewer bins can work.`;
     case 'too-large':
       return `the new bin would be ${reason.width} x ${reason.depth} units, and a bin takes at most ${reason.max} units on a side.`;
     case 'footprint-too-large':
