@@ -64,7 +64,7 @@ The more actions menu of each layout has these items:
 | <Ui k="common.delete" />          | Deletes the layout after you click <Ui k="layouts.confirmDelete.confirm" /> |
 
 ::: warning
-Download a layout before you delete it if you think you need it later. You cannot undo a delete, and the snapshots of that layout go too.
+After you delete a layout, the message shows <Ui k="common.undo" /> for 10 seconds. Click it to bring the layout back with its snapshots. When the message is gone, or after you close or reload the page, you cannot get the layout back. Download it first if you think you need it later.
 :::
 
 You can keep up to 500 layouts. The library always keeps at least one.

@@ -11,11 +11,11 @@ import { immer } from 'zustand/middleware/immer';
 import type { BaseplateTiling, DedupStats } from '../types/tiling';
 import type { ExportFileNameConfig, MarginPiece } from '@/shared/types/bin';
 import type { StoredBaseplateParams } from '@/core/types';
+import type { WasmStatus } from '@/shared/generation/engineIssue';
 import type { PlatePartKey, PlateZoneKey } from '../utils/plateParts';
 import { pieceKey, pieceLabelOf, zoneOf } from '../utils/plateParts';
 
 type GenerationStatus = 'idle' | 'generating' | 'complete' | 'error';
-type WasmStatus = 'unloaded' | 'loading' | 'ready' | 'error' | 'unsupported';
 
 export type MeshSource = 'preview' | 'live';
 
@@ -128,6 +128,8 @@ interface BaseplatePageState {
   exportFileNameConfig: ExportFileNameConfig;
   /** Whether a plate larger than the bed exports as pieces. */
   splitExport: boolean;
+  /** Whether a split plate exports as one project file where the format allows it. */
+  projectExport: boolean;
   /** Progress for multi-piece export: null when not exporting */
   exportProgress: { current: number; total: number } | null;
   /**
@@ -179,6 +181,7 @@ interface BaseplatePageState {
   setExportDialogOpen: (open: boolean) => void;
   setExportFileNameConfig: (config: ExportFileNameConfig) => void;
   setSplitExport: (split: boolean) => void;
+  setProjectExport: (project: boolean) => void;
   setExportProgress: (progress: { current: number; total: number } | null) => void;
   setDedupStats: (stats: DedupStats | null) => void;
   setPreviewParams: (params: StoredBaseplateParams | null) => void;
@@ -256,6 +259,7 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     exportDialogOpen: false,
     exportFileNameConfig: { style: 'descriptive', customName: '', format: 'stl' },
     splitExport: true,
+    projectExport: true,
     exportProgress: null,
     previewParams: null,
     previewGridShift: null,
@@ -397,6 +401,12 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     setSplitExport: (split) => {
       set((state) => {
         state.splitExport = split;
+      });
+    },
+
+    setProjectExport: (project) => {
+      set((state) => {
+        state.projectExport = project;
       });
     },
 

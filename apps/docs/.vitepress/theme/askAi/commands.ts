@@ -1,3 +1,5 @@
+import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/questionMax';
+
 export interface DocsCommand {
   readonly name: 'new' | 'compact' | 'help';
   readonly args?: string;
@@ -31,6 +33,11 @@ export function typedCommand(text: string): TypedCommand | null {
   const command = DOCS_COMMANDS.find((known) => known.name === name);
   return command ? { command, args: match[2] } : { unknown: match[1].slice(0, MAX_NAME) };
 }
+
+export const questionError = (text: string): string | null =>
+  text.trim().length > ASK_AI_QUESTION_MAX
+    ? `A question can have up to ${ASK_AI_QUESTION_MAX} characters. Make it shorter.`
+    : null;
 
 export const nextOption = (at: number, step: 1 | -1, count: number): number =>
   count === 0 ? 0 : (at + step + count) % count;

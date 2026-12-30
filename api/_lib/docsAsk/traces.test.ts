@@ -112,6 +112,17 @@ describe('Ask AI traces', () => {
     expect(plain).not.toHaveProperty('docs_ask_on_screen');
   });
 
+  it('records the notice of a question that ended with one, and no field for one without', () => {
+    sendAskTrace({ ...trace, answer: '', notice: 'tooLong' });
+    sendAskTrace(trace);
+    const [noticed, plain] = bodies
+      .filter((body) => body.event === '$ai_trace')
+      .map((body) => body.properties);
+
+    expect(noticed?.docs_ask_notice).toBe('tooLong');
+    expect(plain).not.toHaveProperty('docs_ask_notice');
+  });
+
   it('puts a report on the trace, apart from the notes of a thumbs down', async () => {
     const report = { kind: 'request' as const, text: 'Mark a bin as printed.' };
     await expect(sendAskReport('chat-1', 'trace-1', report)).resolves.toBe(true);

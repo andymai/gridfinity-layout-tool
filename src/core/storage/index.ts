@@ -139,8 +139,10 @@ export {
   clearLayoutDatabases,
   clearPersonalEntries,
   clearStoredLayouts,
+  deleteChatHistory,
   finishClear,
   runDataClear,
+  throwIfFailed,
 } from './clearAppData';
 
 export { cleanupLocalStorageBackups } from './localStorageCleanup';

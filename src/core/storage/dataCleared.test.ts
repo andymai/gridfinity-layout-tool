@@ -222,6 +222,18 @@ describe('a clear in another tab', () => {
     expect(dropChat).toHaveBeenCalledOnce();
   });
 
+  it('drops the chat of a tab that opened before the clear removed the chats', async () => {
+    const other = tab;
+    other.beginDataClear(false);
+    await loadTab();
+    stop = tab.followClearsInOtherTabs();
+    other.clearChatsInAllTabs();
+    sessionStorage.setItem('gridfinity:ask-ai', '{}');
+    other.endDataClear(true);
+    sendStorageEvent();
+    expect(sessionStorage.getItem('gridfinity:ask-ai')).toBeNull();
+  });
+
   it('leaves a chat that started on /docs after it', async () => {
     tab.beginDataClear(true);
     tab.endDataClear(true);

@@ -27,6 +27,7 @@ import { repeated, tooLong } from './replies.js';
 import { messageTokens } from './size.js';
 import { streamTurn } from './streamTurn.js';
 import type { Asker } from './streamTurn.js';
+import { sendAskRefusal } from './traces.js';
 
 /** An error of the app is not a bad change of the model, so a stronger model would not help. */
 function refusedChange(result: ClientResult): boolean {
@@ -94,7 +95,10 @@ export async function handleResume(
   const leveled = pending.level?.on === 'deep' || quickShare() !== null;
   const waited = leveled ? pending.level : undefined;
   const pool = pending.paid === undefined ? await openPool(door, who.paced) : 'paid';
-  if (pool === null || (pool === 'quick' && waited === undefined)) return rests(res);
+  if (pool === null || (pool === 'quick' && waited === undefined)) {
+    if (analytics) sendAskRefusal({ code: 'resting', door, staff: who.staff, resumed: true });
+    return rests(res);
+  }
   const chat = await prepareFor(door, sessionId, summary, turns, pending.locale);
   if (!chat.ok) return repeated(res);
   const { source, run } = chat;

@@ -7,7 +7,7 @@ import { chatSession } from '@/features/ask-ai/utils/askAiChat';
 export function useOutgoingQuestion(
   isFree: boolean,
   send: (question: string, from: AskFrom) => void,
-  focusField: () => void
+  showHeld: () => void
 ): void {
   const waiting = useAskAiStore((s) => s.outgoing);
   useEffect(() => {
@@ -20,6 +20,6 @@ export function useOutgoingQuestion(
       return;
     }
     hold(outgoing);
-    focusField();
-  }, [waiting, isFree, send, focusField]);
+    showHeld();
+  }, [waiting, isFree, send, showHeld]);
 }

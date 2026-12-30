@@ -10,20 +10,21 @@
  * Reads layoutId from the URL query param to load the correct layout.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { useViewStore } from '@/core/store/view';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
+import type { TFunction } from '@/i18n';
 import { trackEvent, trackExportOpened } from '@/shared/analytics/posthog';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
-import { Button, IconButton, cn, isMacPlatform } from '@/design-system';
+import { Button, IconButton, Spinner, cn, isMacPlatform } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { useBaseplateFirstRun } from '../../hooks/useBaseplateFirstRun';
 import { BaseplateQuickstartCard } from './BaseplateQuickstartCard';
@@ -38,6 +39,10 @@ import { useBaseplateGeneration } from '../../hooks/useBaseplateGeneration';
 import { useBaseplateLibraryInit } from '../../hooks/useBaseplateLibraryInit';
 import { useBaseplateAutoSave } from '../../hooks/useBaseplateAutoSave';
 import { useBaseplateExport } from '../../hooks/useBaseplateExport';
+import type { BaseplateExportBlock } from '@/features/baseplate/hooks/useBaseplateExport';
+import type { PieceBedOverage } from '@/features/baseplate/types/tiling';
+import { bedOverageValues } from '@/features/baseplate/utils/bedOverageValues';
+import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { useBaseplateUndo } from '../../hooks/useBaseplateUndo';
 import { useEndPreviewOnRestore } from '../../hooks/useEndPreviewOnRestore';
 import { useLetGoOfPart } from '../../hooks/useLetGoOfPart';
@@ -53,8 +58,10 @@ import { BaseplatePanel } from '../BaseplatePanel/BaseplatePanel';
 import { BaseplatePanelFrame } from '../BaseplatePanelFrame/BaseplatePanelFrame';
 import { BaseplatePreview } from '../BaseplatePreview/BaseplatePreview';
 import { BaseplateExportBridge } from '../BaseplateExportBridge';
+import { ExportFilesChoice } from '@/features/baseplate/components/ExportFilesChoice';
 import { ExportPrinterQuestion } from '@/features/baseplate/components/ExportPrinterQuestion';
 import { shouldOfferPlacingBins } from '../../utils/placeBinsOffer';
+import { plateContents } from '../../utils/plateContents';
 import {
   ExportDialog,
   ExportSupportPrompt,
@@ -77,6 +84,31 @@ const FORMAT_EXTENSIONS: Record<ExportFileFormat, string> = {
   step: '.step',
   '3mf': '.3mf',
 };
+
+function exportBlockText(
+  block: BaseplateExportBlock,
+  overages: readonly PieceBedOverage[],
+  t: TFunction
+): string {
+  switch (block) {
+    case 'preview':
+      return t('baseplate.previewBlocksExport');
+    case 'unsupported':
+      return t('baseplate.wasmUnsupported');
+    case 'failed':
+      return t('baseplate.wasmLoadFailed');
+    case 'stopped':
+      return t('export.engineStopped');
+    case 'overBed':
+      return t('baseplate.splitOverBed', bedOverageValues(overages));
+    case 'buildFailed':
+      return t('baseplate.generationFailed');
+    case 'loading':
+      return t('layoutExport.engineNotReady');
+    case 'building':
+      return t('export.stillBuilding');
+  }
+}
 
 interface BaseplatePageProps extends AskAiSlots {
   shapeEditor?: ShapeEditorSlot;
@@ -113,8 +145,9 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const showBaseplateLibrary = useViewStore((s) => s.showBaseplateLibrary);
   const setShowBaseplateLibrary = useViewStore((s) => s.setShowBaseplateLibrary);
 
-  const { isExporting, canExport, previewShowing, exportProgress, downloadBaseplate } =
+  const { isExporting, canExport, blockedBy, exportProgress, downloadBaseplate } =
     useBaseplateExport();
+  const reasonId = useId();
   // A preview from Ask AI belongs to this page: leaving it, or another layout, ends it.
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   useEndPreviewOnRestore();
@@ -146,8 +179,13 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const setExportFileNameConfig = useBaseplatePageStore((s) => s.setExportFileNameConfig);
   const tiling = useBaseplatePageStore((s) => s.tiling);
 
+  const shownBlock = isExporting ? null : blockedBy;
+  const blockText = shownBlock && exportBlockText(shownBlock, tiling?.bedOverages ?? [], t);
+
   const splitExport = useBaseplatePageStore((s) => s.splitExport);
   const setSplitExport = useBaseplatePageStore((s) => s.setSplitExport);
+  const projectExport = useBaseplatePageStore((s) => s.projectExport);
+  const setProjectExport = useBaseplatePageStore((s) => s.setProjectExport);
   const [exportSuccess, setExportSuccess] = useState<{
     placeBins: boolean;
     support: boolean;
@@ -206,11 +244,18 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   // When stacking, a split drawer always takes the per-tower export path; the
   // user can't opt out, so there's no split checkbox to gate it.
   const useSplitExport = stackEnabled ? tiling?.isSplit === true : showSplitBanner && splitExport;
-  const isZipExport = stackEnabled ? stackFileCount > 1 : useSplitExport;
+  const oneProject = useSplitExport && activeFormat === '3mf' && projectExport;
+  const contents = useMemo(() => {
+    if (!useSplitExport || !tiling) return null;
+    const stacks = stackEnabled ? { count: stackFileCount, copies: stackCopies } : null;
+    return plateContents(tiling, fullParams, stacks);
+  }, [useSplitExport, tiling, stackEnabled, stackFileCount, stackCopies, fullParams]);
+  const isZipExport = !oneProject && (useSplitExport || stackFileCount > 1);
   const displayExtension = isZipExport ? '.zip' : FORMAT_EXTENSIONS[activeFormat];
 
   const handleDownload = useCallback(() => {
-    void downloadBaseplate(activeFormat, useSplitExport).then((succeeded) => {
+    const options = { splitEnabled: useSplitExport, oneProject };
+    void downloadBaseplate(activeFormat, options).then((succeeded) => {
       if (!succeeded) return;
       // Runs on every export: it also counts this one toward the next support ask,
       // which goes only to returning makers (2nd+ export), once per cooldown.
@@ -229,16 +274,25 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
       }
       setExportDialogOpen(false);
     });
-  }, [downloadBaseplate, activeFormat, useSplitExport, offerPlacingBins, setExportDialogOpen, t]);
+  }, [
+    downloadBaseplate,
+    activeFormat,
+    useSplitExport,
+    oneProject,
+    offerPlacingBins,
+    setExportDialogOpen,
+    t,
+  ]);
 
   const hasMarginStrips = fullParams.detachMargins === true && (tiling?.margins.length ?? 0) > 0;
   const handleDownloadMargins = useCallback(() => {
-    void downloadBaseplate(activeFormat, useSplitExport, true).then((succeeded) => {
+    const options = { splitEnabled: useSplitExport, oneProject, marginsOnly: true };
+    void downloadBaseplate(activeFormat, options).then((succeeded) => {
       if (!succeeded) return;
       useToastStore.getState().addToast(t('export.complete'), 'success', 3000);
       setExportDialogOpen(false);
     });
-  }, [downloadBaseplate, activeFormat, useSplitExport, setExportDialogOpen, t]);
+  }, [downloadBaseplate, activeFormat, useSplitExport, oneProject, setExportDialogOpen, t]);
 
   const closeExportDialog = useCallback(() => {
     setExportSuccess(null);
@@ -290,48 +344,37 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
 
           {!isMobile && <BaseplateSelector />}
 
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setExportDialogOpen(true)}
-            disabled={!canExport || isExporting}
-            className="flex h-8 items-center gap-1.5 px-2 text-sm font-normal text-content-secondary hover:text-content"
-            title={previewShowing ? t('baseplate.previewBlocksExport') : t('common.export')}
-            aria-label={t('common.export')}
-          >
-            {isExporting ? (
-              <svg
-                className="h-4 w-4 animate-spin motion-reduce:animate-none"
-                fill="none"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                />
-              </svg>
-            ) : (
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                />
-              </svg>
+          <span className="inline-flex" title={blockText ?? undefined}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setExportDialogOpen(true)}
+              disabled={!canExport || isExporting}
+              className="flex h-8 items-center gap-1.5 px-2 text-sm font-normal text-content-secondary hover:text-content"
+              title={blockText ? undefined : t('common.export')}
+              aria-label={t('common.export')}
+              aria-describedby={blockText ? reasonId : undefined}
+            >
+              {isExporting ? (
+                <Spinner size="sm" className="motion-reduce:animate-none" />
+              ) : (
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                  />
+                </svg>
+              )}
+              <span className="hidden lg:inline">{t('common.export')}</span>
+            </Button>
+            {blockText && (
+              <span id={reasonId} className="sr-only">
+                {blockText}
+              </span>
             )}
-            <span className="hidden lg:inline">{t('common.export')}</span>
-          </Button>
+          </span>
         </div>
 
         <div className={cn(HEADER_FIT_ROW, PHONE_ACTIONS)}>
@@ -457,17 +500,38 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
         warningBanner={
           stackEnabled && stackFileCount > 1
             ? {
-                message: t('baseplate.stackPrint.exportBanner', {
-                  stacks: stackFileCount,
-                  plates: stackPlateCount,
-                }),
+                message: [
+                  t('baseplate.stackPrint.exportBanner', {
+                    stacks: stackFileCount,
+                    plates: stackPlateCount,
+                  }),
+                  ...(useSplitExport ? [] : [t('baseplate.export.zipHint')]),
+                ].join(' '),
               }
             : null
         }
         extras={
-          <ExportPrinterQuestion splitsAutomatically={showSplitBanner && !tiling.isCustomSplit} />
+          <>
+            <ExportPrinterQuestion splitsAutomatically={showSplitBanner && !tiling.isCustomSplit} />
+            {contents && (
+              <ExportFilesChoice
+                format={activeFormat}
+                oneProject={projectExport}
+                contents={contents}
+                onChange={setProjectExport}
+              />
+            )}
+          </>
         }
-        noMeshWarning={t('export.noMeshWarning')}
+        noMeshWarning={blockText}
+        noMeshAction={
+          shownBlock === 'stopped' || shownBlock === 'failed'
+            ? {
+                label: t('pwaUpdate.reload'),
+                onClick: () => void reloadApp('baseplate_export', { dropWasmCache: true }),
+              }
+            : null
+        }
         sectionTitle={t('baseplate.export.threeDModel')}
         sectionDescription={t('baseplate.export.threeDModelDescription')}
         exported={exportSuccess !== null}

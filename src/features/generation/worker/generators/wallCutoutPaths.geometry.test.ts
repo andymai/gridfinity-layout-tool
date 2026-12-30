@@ -174,6 +174,135 @@ describe('wall cutout carried through the dividers', () => {
   }, 120_000);
 });
 
+describe('divider parallel to the wall of a cutout in a tall bin', () => {
+  const HEIGHT = 21;
+  const WALL_TOP = HEIGHT * GRIDFINITY.HEIGHT_UNIT;
+  const OPENING_FLOOR = 76.5;
+
+  const tall = (
+    interior: boolean,
+    forExport: boolean,
+    over: Partial<BinParams['compartments']> = {}
+  ): MeshData =>
+    gen(
+      { right: cut(true, { width: 100 }) },
+      interior,
+      {
+        depth: 5.5,
+        height: HEIGHT,
+        compartments: {
+          ...buildParams({}).compartments,
+          cols: 2,
+          rows: 1,
+          cells: [0, 1],
+          ...over,
+        },
+      },
+      forExport
+    );
+  const rightWallTop = (mesh: MeshData): number => topAt(mesh, OUTER_W / 2 - WALL / 2, N);
+
+  beforeAll(async () => {
+    await initBrepjs();
+  }, 180_000);
+
+  describe.each([
+    ['draft', false],
+    ['export', true],
+  ])('%s', (_name, forExport) => {
+    it('keeps its full height while the interior toggle is off', () => {
+      const mesh = tall(false, forExport);
+      assertStructurallyValid(mesh, 'tall bin');
+      expect(rightWallTop(mesh)).toBeCloseTo(OPENING_FLOOR, 1);
+      for (const y of [-60, 0, 60]) expect(topAt(mesh, N, y + N)).toBeCloseTo(WALL_TOP, 1);
+    }, 120_000);
+
+    it('drops to the opening while the interior toggle is on', () => {
+      const mesh = tall(true, forExport);
+      expect(topAt(mesh, N, N)).toBeCloseTo(OPENING_FLOOR, 1);
+    }, 120_000);
+
+    it('takes a lower divider height that is set', () => {
+      const mesh = tall(false, forExport, { dividerHeight: 100 });
+      expect(topAt(mesh, N, N)).toBeCloseTo(GRIDFINITY.SOCKET_HEIGHT + 100, 1);
+    }, 120_000);
+  });
+
+  it('keeps its full height close to the wall in a narrow bin', () => {
+    const mesh = gen({ right: cut(true, { width: 100 }) }, false, {
+      width: 1,
+      depth: 1,
+      height: 10,
+      compartments: { ...buildParams({}).compartments, cols: 2, rows: 1, cells: [0, 1] },
+    });
+    expect(topAt(mesh, N, N)).toBeCloseTo(10 * GRIDFINITY.HEIGHT_UNIT, 1);
+  }, 120_000);
+});
+
+describe('divider 5 mm from the wall of a cutout while the interior toggle is off', () => {
+  it.each([
+    ['alone', 1, [0, 1]],
+    ['with a divider that crosses to the wall', 2, [0, 1, 0, 2]],
+  ])(
+    'keeps its full height across its whole thickness, %s',
+    async (_name, rows, cells) => {
+      await initBrepjs();
+      const thickness = 2.6;
+      const pocket = 5;
+      const dividerX = INNER_W / 2 - pocket - thickness / 2;
+      const mesh = gen({ right: cut(true, { width: 100 }) }, false, {
+        compartments: {
+          ...buildParams({}).compartments,
+          cols: 2,
+          rows,
+          cells,
+          thickness,
+          dividerOverrides: [
+            { compartmentA: 0, compartmentB: 1, offsetStart: dividerX, offsetEnd: dividerX },
+            { compartmentA: 0, compartmentB: 2, offsetStart: dividerX, offsetEnd: dividerX },
+          ].slice(0, rows),
+        },
+      });
+      assertWatertight(mesh, 'divider close to the wall');
+      for (const y of [-40, 20]) {
+        for (const across of [-1.2, 0, 0.9, 1.2]) {
+          expect(topAt(mesh, dividerX + across, y + N)).toBeCloseTo(41.3, 1);
+        }
+        expect(topAt(mesh, OUTER_W / 2 - WALL / 2, y + N)).toBeLessThan(25);
+      }
+    },
+    180_000
+  );
+});
+
+describe('divider ending at the wall of a cutout while the interior toggle is off', () => {
+  const FRONT_FACE_Y = -INNER_D / 2;
+  const columns = (widthMm: number): MeshData =>
+    gen({ front: cut(true, { widthMm }) }, false, {
+      compartments: { ...buildParams({}).compartments, cols: 3, rows: 1, cells: [0, 1, 2] },
+    });
+
+  beforeAll(async () => {
+    await initBrepjs();
+  }, 180_000);
+
+  it('is trimmed to the opening at the wall only', () => {
+    const mesh = columns(60);
+    const openingFloor = topAt(mesh, N, FRONT_WALL_Y);
+    expect(topAt(mesh, X2 + N, FRONT_FACE_Y + 1)).toBeCloseTo(openingFloor, 1);
+    expect(topAt(mesh, X2 + N, N) - openingFloor).toBeGreaterThan(10);
+  }, 120_000);
+
+  it('gets a ramp just beside the opening', () => {
+    const mesh = columns(39);
+    const openingFloor = topAt(mesh, N, FRONT_WALL_Y);
+    for (const fromWall of [6, 10]) {
+      const top = topAt(mesh, X2 + N, FRONT_FACE_Y + fromWall);
+      expect(top - openingFloor).toBeCloseTo(fromWall, 1);
+    }
+  }, 120_000);
+});
+
 describe('wall cutout path under a rounded shoulder', () => {
   const outerD = 3 * GRID_SIZE - TOLERANCE;
   let mesh: MeshData;
