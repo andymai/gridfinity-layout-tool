@@ -72,8 +72,9 @@ export function AskAiCreditsOffer({
   const agreement = (
     <p className="text-xs text-content-secondary">
       {beforeLink}
+      {/* Padding on an inline link gives a finger 44 px and keeps the height of the line. */}
       <a
-        className="text-accent underline underline-offset-2"
+        className="text-accent underline underline-offset-2 pointer-coarse:py-4"
         href="/terms"
         target="_blank"
         rel="noopener noreferrer"
