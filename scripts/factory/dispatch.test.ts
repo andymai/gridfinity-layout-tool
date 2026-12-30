@@ -25,6 +25,8 @@ interface OldPull {
   readonly minutes: number;
   readonly labels?: readonly string[];
   readonly task?: Task;
+  readonly ticketBody?: string;
+  readonly mainFails?: boolean;
 }
 
 const minutesAgo = (minutes: number): string =>
@@ -74,7 +76,10 @@ function dispatch(
         ? ''
         : [
             issue(7, old.task ?? { labels: ['factory:pr-open'] }),
-            ...[30, 31, 32].map((n) => issue(n, { labels: ['factory:queued'] })),
+            ...[30, 31, 32].map((n) => ({
+              ...issue(n, { labels: ['factory:queued'] }),
+              body: old.ticketBody ?? '',
+            })),
           ]
             .map((i) => JSON.stringify(i))
             .join('\n'),
@@ -101,6 +106,8 @@ case "$*" in
   *"labels=factory%3Afixing "*) cat fixing ;;
   *"issues?state=open&per_page=100 "*) cat open ;;
   *"pulls?state=open"*) cat pulls ;;
+  *ci.yml/runs*) echo ${old?.mainFails === true ? 5 : 'null'} ;;
+  *runs/5/jobs*) echo '{"name":"Build","conclusion":"failure"}' ;;
   *issues\\?*|*comments*|*/events*|*/runs\\?*) ;;
   *pulls/9*) cat pull9 ;;
   *pulls/10*) cat pull10 ;;
@@ -120,6 +127,7 @@ esac
         PATH: `${dir}:${process.env.PATH}`,
         GITHUB_REPOSITORY: 'o/r',
         GITHUB_REPOSITORY_OWNER: 'andymai',
+        FACTORY_BASE_REF: 'main',
         FACTORY_MAX_WORKERS: String(old === null ? 1 + runs.length : 3),
       },
       encoding: 'utf8',
@@ -216,6 +224,16 @@ describe('an old PR', () => {
     const { tickets, stdout } = started({ minutes: 130 });
     expect(tickets).toEqual([]);
     expect(stdout).toContain('PR #20 is open for 130 minutes');
+  });
+
+  it('of more than 2 hours lets a ticket repair main', () => {
+    expect(started({ minutes: 130, mainFails: true }).tickets).toEqual([30, 31]);
+  });
+
+  it('is not the reason in the log when each ticket waits for something else', () => {
+    const { stdout } = started({ minutes: 130, ticketBody: 'Depends on #7' });
+    expect(stdout).toContain('No task is ready.');
+    expect(stdout).not.toContain('No new ticket starts');
   });
 
   it.each<[string, Omit<OldPull, 'minutes'>]>([

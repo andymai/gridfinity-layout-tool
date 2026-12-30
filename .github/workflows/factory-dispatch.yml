@@ -71,3 +71,4 @@ jobs:
           FACTORY_DAILY_CAP: ${{ vars.FACTORY_DAILY_CAP }}
           FACTORY_MAX_WORKERS: ${{ vars.FACTORY_MAX_WORKERS }}
           FACTORY_INTAKE_DAILY_CAP: ${{ vars.FACTORY_INTAKE_DAILY_CAP }}
+          FACTORY_BASE_REF: ${{ github.event.repository.default_branch }}

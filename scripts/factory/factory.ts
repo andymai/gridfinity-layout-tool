@@ -526,7 +526,18 @@ function oldPullStop(building: number, config: FactoryConfig): string | null {
     ...pr,
     task: open.find((i) => i.number === parseFactoryBranch(pr.headRef)) ?? null,
   }));
-  return ticketStop(pulls, building, new Date(), config);
+  const stop = (mainFails: boolean): string | null =>
+    ticketStop(pulls, building, mainFails, new Date(), config);
+  return stop(false) === null ? null : stop(mainIsRed());
+}
+
+function mainIsRed(): boolean {
+  try {
+    return mainFailingChecks(REQUIRED_CHECKS).length > 0;
+  } catch (error) {
+    note(`Could not read main's CI: ${error instanceof Error ? error.message : String(error)}`);
+    return false;
+  }
 }
 
 async function dispatchWork(config: FactoryConfig): Promise<void> {
@@ -582,17 +593,17 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
   let started = 0;
   let building = ticketWorkers(runs);
   while (slots > 0) {
-    const stop = oldPullStop(building, config);
-    if (stop !== null) {
-      note(stop);
-      return;
-    }
     const pick = pickNext(
       // After the wait the label list is current, and an old copy could undo a pause.
       queuedTasks(config, waited ? [] : justQueued).filter((task) => !taken.has(task.number)),
       new Date(),
       config
     );
+    const stop = pick.next === null && pick.waitMs === null ? null : oldPullStop(building, config);
+    if (stop !== null) {
+      note(stop);
+      return;
+    }
     if (pick.next === null && pick.waitMs !== null && !waited) {
       note(`The next task leaves its grace period in ${Math.ceil(pick.waitMs / 1000)} s. Waiting.`);
       await sleep(pick.waitMs + 5_000);
@@ -600,7 +611,7 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
       const fresh = workerRuns(config);
       if (heldTargets(fresh, new Date(), config) === 'all') return;
       slots = Math.min(slots, freeWorkerSlots(fresh, new Date(), config));
-      building = Math.max(building, ticketWorkers(fresh));
+      building = ticketWorkers(fresh);
       continue;
     }
     if (pick.next === null) {

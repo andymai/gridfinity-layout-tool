@@ -386,7 +386,7 @@ describe('an old factory PR and new tickets', () => {
     pulls: readonly AgentPull[],
     building: number,
     c: FactoryConfig = three
-  ): boolean => ticketStop(pulls, building, NOW, c) !== null;
+  ): boolean => ticketStop(pulls, building, false, NOW, c) !== null;
 
   it.each([
     ['1 hour or less', 60, [false, false, false]],
@@ -399,13 +399,13 @@ describe('an old factory PR and new tickets', () => {
 
   it('goes by the oldest PR and names it', () => {
     const pulls = [pull(5, { number: 43 }), pull(130, { number: 41 }), pull(90, { number: 42 })];
-    expect(ticketStop(pulls, 0, NOW, three)).toBe(
+    expect(ticketStop(pulls, 0, false, NOW, three)).toBe(
       'No new ticket starts, because PR #41 is open for 130 minutes and must finish first.'
     );
-    expect(ticketStop(pulls.slice(2), 2, NOW, three)).toBe(
+    expect(ticketStop(pulls.slice(2), 2, false, NOW, three)).toBe(
       'No new ticket starts, because PR #42 is open for 90 minutes, so one worker stays free for a fix round.'
     );
-    expect(ticketStop([], 2, NOW, three)).toBeNull();
+    expect(ticketStop([], 2, false, NOW, three)).toBeNull();
   });
 
   it.each<[string, Partial<AgentPull>]>([
@@ -419,7 +419,9 @@ describe('an old factory PR and new tickets', () => {
   ])('does not count a PR with %s, but still counts the next one', (_, overrides) => {
     const stuck = pull(600, overrides);
     expect(stops([stuck], 2)).toBe(false);
-    expect(ticketStop([stuck, pull(130, { number: 41 })], 0, NOW, three)).toContain('PR #41');
+    expect(ticketStop([stuck, pull(130, { number: 41 })], 0, false, NOW, three)).toContain(
+      'PR #41'
+    );
   });
 
   it('counts a PR whose task is closed, because its round still runs', () => {
@@ -430,6 +432,13 @@ describe('an old factory PR and new tickets', () => {
     expect(stops([pull(90)], 0, config)).toBe(false);
     expect(stops([pull(90)], 1, config)).toBe(false);
     expect(stops([pull(121)], 0, config)).toBe(true);
+  });
+
+  it('of more than 2 hours keeps only one worker free while main fails a required check', () => {
+    const stop = (building: number): string | null =>
+      ticketStop([pull(130)], building, true, NOW, three);
+    expect(stop(1)).toBeNull();
+    expect(stop(2)).toContain('one worker stays free');
   });
 
   it('gives a live fix round no place among the ticket workers', () => {

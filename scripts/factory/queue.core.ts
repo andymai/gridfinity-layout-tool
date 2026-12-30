@@ -416,10 +416,15 @@ const isStuck = ({ labels, task }: AgentPull): boolean =>
   [LABEL.handoff, LABEL.waiting].some((l) => labels.includes(l)) ||
   (task !== null && isHeldBack(task));
 
-/** Why no new ticket may start now, or null when one may. `building` is the count of `ticketWorkers`. */
+/**
+ * Why no new ticket may start now, or null when one may. `building` is the count
+ * of `ticketWorkers`. While main fails a required check, no PR can merge, so an
+ * old one must not stop the ticket that repairs main.
+ */
 export function ticketStop(
   pulls: readonly AgentPull[],
   building: number,
+  mainFails: boolean,
   now: Date,
   config: FactoryConfig
 ): string | null {
@@ -430,7 +435,7 @@ export function ticketStop(
   if (oldest === undefined) return null;
   const age = now.getTime() - Date.parse(oldest.createdAt);
   const why = `No new ticket starts, because PR #${oldest.number} is open for ${Math.floor(age / 60_000)} minutes`;
-  if (age > STOP_TICKETS_AFTER_MS) return `${why} and must finish first.`;
+  if (age > STOP_TICKETS_AFTER_MS && !mainFails) return `${why} and must finish first.`;
   const keepsWorker = age > KEEP_WORKER_AFTER_MS && config.maxWorkers > 1;
   return keepsWorker && building >= config.maxWorkers - 1
     ? `${why}, so one worker stays free for a fix round.`

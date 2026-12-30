@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 /** Runs the gate on the agent PR #9, whose head commit has no review for `minutes`. */
-function gate(minutes: number): string {
+function gate(minutes: number, commentFails = false): string {
   const dir = mkdtempSync(join(tmpdir(), 'factory-gate-'));
   dirs.push(dir);
   const files = {
@@ -35,6 +35,7 @@ function gate(minutes: number): string {
     gh: `#!/bin/bash
 cd '${dir}'
 case "$*" in
+  *"-X POST"*/comments*) echo "$*" >> log; exit ${commentFails ? 1 : 0} ;;
   *"-X "*|"workflow run"*) echo "$*" >> log ;;
   *"pulls?state=open"*) cat pulls ;;
   *check-runs\\?check_name=*) cat gate ;;
@@ -46,7 +47,7 @@ esac
   };
   for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
   chmodSync(join(dir, 'gh'), 0o755);
-  const { status, stderr } = spawnSync(process.execPath, ['scripts/factory/gate.ts'], {
+  const { status } = spawnSync(process.execPath, ['scripts/factory/gate.ts'], {
     cwd: ROOT,
     env: {
       PATH: `${dir}:${process.env.PATH}`,
@@ -57,14 +58,13 @@ esac
     },
     encoding: 'utf8',
   });
-  expect(stderr).toBe('');
-  expect(status).toBe(0);
+  expect(status).toBe(commentFails ? 1 : 0);
   return readFileSync(join(dir, 'log'), 'utf8');
 }
 
 describe('a hand-off by the gate', () => {
-  it('starts the dispatcher, because its label starts no workflow', () => {
-    const calls = gate(61);
+  it.each([false, true])('starts the dispatcher, also when its comment fails: %s', (fails) => {
+    const calls = gate(61, fails);
     expect(calls).toContain('issues/9/labels -f labels[]=factory:handoff');
     expect(calls).toContain('workflow run factory-dispatch.yml');
   });
