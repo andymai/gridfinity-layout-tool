@@ -11,6 +11,7 @@ import { isOk } from '@/core/result';
 import type { LabelSheetMode } from '@/core/store';
 import type { DesignId, Layout } from '@/core/types';
 import { expandPairIds } from '@/shared/utils/binPairs';
+import { floorTextBinName } from '@/shared/utils/placedCaption';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import type { ExportFormat, GenerationBridge, WorkerPool } from '@/shared/generation/bridge';
 import { hasMeshFault } from '@/shared/generation/meshFault';
@@ -114,6 +115,8 @@ export type LayoutExportResult =
       /** Bin, mesh and assembly parts in the archive. */
       readonly shippedParts: number;
       readonly labelsFailed: boolean;
+      /** The bins that print without their floor text, because the floor has no room for it. */
+      readonly floorTextOmitted: readonly string[];
       readonly baseplate: boolean;
       /** Why the baseplate is missing, when it failed. */
       readonly baseplateError: unknown;
@@ -227,6 +230,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     }
   };
 
+  const noFloorText = new Set<LayoutExportable>();
   const faultyFiles = new Set<LayoutExportable>();
   const stopsAt = ({ data }: { readonly data: ZipBinaryFile['data'] }): boolean =>
     request.stopAtFault === true && workerFormat === 'stl' && hasMeshFault(data);
@@ -253,6 +257,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
         const body = await exportUnlessCrashed(e, () => worker.exportBin(params, workerFormat));
         if (body) {
           bodies.set(e, body);
+          if (body.floorTextOmitted) noFloorText.add(e);
           testMesh(e, [body]);
         }
       } catch (error) {
@@ -289,6 +294,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     );
     binProgress(done);
     if (!result) continue;
+    if (result.floorTextOmitted) noFloorText.add(e);
     testMesh(e, result.pieces);
     if (projectMode) {
       // Each companion is its own print, so they enter the packer as
@@ -321,6 +327,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     binProgress(done);
     if (!result) continue;
     const { files, parts } = result;
+    if (parts.floorTextOmitted) noFloorText.add(e);
     testMesh(e, files);
     if (projectMode) {
       projectParts.addObjects(
@@ -577,7 +584,14 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     }
   }
 
-  const shippedBins = plan.manifestBins.filter((b) => !failedPaths.has(b.path));
+  const withoutFloorText = plan.exportable.filter((e) => noFloorText.has(e));
+  const shippedBins = plan.manifestBins
+    .filter((b) => !failedPaths.has(b.path))
+    .map((b) =>
+      withoutFloorText.some((e) => e.path === b.path)
+        ? { ...b, floorTextOmitted: true as const }
+        : b
+    );
   const manifest = buildLayoutManifest({
     layoutName: layout.name,
     format,
@@ -627,6 +641,11 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     shippedParts,
     ...leftOut,
     labelsFailed,
+    floorTextOmitted: [
+      ...new Set(
+        withoutFloorText.map((e) => floorTextBinName(e.params, e.bins[0].label, e.designName))
+      ),
+    ],
     baseplate: bp !== null,
     baseplateError,
   };

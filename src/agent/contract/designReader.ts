@@ -457,7 +457,7 @@ function formatPlateSplit(split: PlateSplit): string {
   const loads = split.stack
     ? formatPlateStack(split.stack)
     : ` They fit in ${split.bedLoads} bed loads.`;
-  return `${who} splits the plate into ${pieceCount(split.pieces)}, ${split.columns} across and ${split.rows} deep (${sizes}). These are the pieces of one plate, with the paddings and connectors of these settings.${loads}${rails} split_plan plans a plate with the default settings, so give this split for the reader's own plate.`;
+  return `${who} splits the plate into ${pieceCount(split.pieces)}, ${split.columns} across and ${split.rows} deep (${sizes}). These are the pieces of one plate, with the paddings and connectors of these settings.${loads}${rails} split_plan plans a plate with the default settings and only the padding of its input, so give this split for the reader's own plate.`;
 }
 
 const SLOT_GAP_MM: Readonly<Record<string, number>> = {

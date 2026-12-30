@@ -186,7 +186,8 @@ const ENTRIES: readonly Entry[] = [
   {
     name: 'help.target.binDesigner.floorText.title',
     controlId: 'bd-floor-text',
-    isOn: ({ surfaceText }) => isWritten(surfaceText?.floorText),
+    isOn: ({ surfaceText }) =>
+      isWritten(surfaceText?.floorText) || surfaceText?.floorTextFromBin === true,
   },
   { name: 'binDesigner.colors.base', controlId: 'bd-base', kinds: ['base'], isOn: always },
   {

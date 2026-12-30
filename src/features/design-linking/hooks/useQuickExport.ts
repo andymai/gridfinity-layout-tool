@@ -18,6 +18,7 @@ import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { binBedFit, binNeedsSplit, wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { pairPartner } from '@/shared/utils/binPairs';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
+import { floorTextBinName } from '@/shared/utils/placedCaption';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { useLayoutStore } from '@/core/store/layout';
 import {
@@ -104,6 +105,7 @@ export function useQuickExport(): UseQuickExportReturn {
           let pieces: readonly { data: ArrayBuffer; label: string }[];
           let fileName: string;
           let zipSuffix = '';
+          let floorTextOmitted = false;
           if (placed) {
             // Combined, so the lid, dividers and detachable feet ship with the
             // body as they do from the designer.
@@ -115,10 +117,13 @@ export function useQuickExport(): UseQuickExportReturn {
               const split = { ...cuts, printBed: { widthMm, depthMm } };
               const parts = await exportSplitParts(bridge, params, split, nozzleSizeMm, 'stl');
               pieces = [...parts.binPieces, ...parts.companionPieces];
+              floorTextOmitted = parts.floorTextOmitted === true;
               zipSuffix = '_split';
             } else {
               const bedFit = wholeBinPartsBedFit(params, nozzleSizeMm, widthMm, depthMm);
-              pieces = (await bridge.exportCombined(params, 'stl', { bedFit })).pieces;
+              const combined = await bridge.exportCombined(params, 'stl', { bedFit });
+              pieces = combined.pieces;
+              floorTextOmitted = combined.floorTextOmitted === true;
             }
             fileName = placedFileName(
               generateFileName(
@@ -145,12 +150,14 @@ export function useQuickExport(): UseQuickExportReturn {
           const key = `quick-export-${bin.id}`;
           const deliver = (): void => {
             void deliverExport(file, single ? fileName : `${baseName}${zipSuffix}.zip`);
-            addToast({
-              message: t('designLinking.toast.exported', { name: designName }),
-              type: 'success',
-              duration: 3000,
-              key,
-            });
+            const exported = t('designLinking.toast.exported', { name: designName });
+            if (placed && floorTextOmitted) {
+              const names = floorTextBinName(placed.params, bin.label, designName);
+              const message = `${t('layoutExport.floorTextOmitted', { names })} ${exported}`;
+              addToast({ message, type: 'info', duration: 0, key });
+              return;
+            }
+            addToast({ message: exported, type: 'success', duration: 3000, key });
           };
 
           if (placed && pieces.some(({ data }) => hasMeshFault(data))) {

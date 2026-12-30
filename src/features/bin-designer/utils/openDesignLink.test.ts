@@ -124,7 +124,8 @@ describe('openDesignLink', () => {
         setId: 'S',
         partId: () => `S-${(part += 1)}`,
         names: { pocket: (size) => `${size} mm hex key`, channel: 'Finger channel' },
-        maxWidthMm: 246,
+        printBedSize: 256,
+        printBedDepth: undefined,
         halfGridMode: false,
       }
     );

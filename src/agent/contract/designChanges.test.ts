@@ -92,6 +92,44 @@ describe('formatProposeDesignChanges', () => {
     expect(applied({})).toContain('The reader applied the design changes ("A scissors box")');
   });
 
+  it('names the settings that moved beside the asked ones, and how many more', () => {
+    const plain = applied({});
+    const alsoChanged = [
+      { path: 'compartments.cols', from: 3, to: 1 },
+      { path: 'label.text', from: 'Say "hi"', to: null },
+      { path: 'label.enabled', from: true, to: false },
+      { path: 'walls.front' },
+    ];
+    const list =
+      '"compartments.cols" from 3 to 1, "label.text" from "Say \\"hi\\"" to null, "label.enabled" from true to false, "walls.front"';
+    const sentence = ' These settings, which the call did not name, changed with it: ';
+    expect(applied({ alsoChanged })).toBe(`${plain}${sentence}${list}.`);
+    expect(applied({ alsoChanged, moreChanged: 3 })).toBe(
+      `${plain}${sentence}${list}, and 3 more settings.`
+    );
+    expect(applied({ alsoChanged, moreChanged: 1 })).toContain(', and 1 more setting.');
+    expect(plain).not.toContain('did not name');
+    expect(applied({ alsoChanged: [] })).toBe(plain);
+  });
+
+  it('takes at most 12 moved settings, with short plain values only', () => {
+    const takes = (alsoChanged: unknown): boolean =>
+      proposeDesignChangesData.safeParse({
+        outcome: 'applied',
+        created: false,
+        resized: 0,
+        unlinked: 0,
+        alsoChanged,
+      }).success;
+    const entries = (length: number) => Array.from({ length }, () => ({ path: 'height' }));
+    expect(takes(undefined)).toBe(true);
+    expect(takes(entries(12))).toBe(true);
+    expect(takes(entries(13))).toBe(false);
+    expect(takes([{ path: 'a', from: 'x'.repeat(40), to: null }])).toBe(true);
+    expect(takes([{ path: 'a', from: 'x'.repeat(41), to: null }])).toBe(false);
+    expect(takes([{ path: 'a', from: [1], to: { b: 1 } }])).toBe(false);
+  });
+
   it('takes replaced only as true', () => {
     const data = { outcome: 'applied', created: false, resized: 0, unlinked: 0 };
     expect(proposeDesignChangesData.safeParse({ ...data, replaced: false }).success).toBe(false);

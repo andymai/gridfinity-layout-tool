@@ -140,7 +140,9 @@ export {
   DESIGN_CHANGES_UNAVAILABLE,
   PROPOSE_DESIGN_CHANGES,
   DESIGN_TEXT_PATHS,
+  MOVED_SETTING_LIMITS,
   formatProposeDesignChanges,
+  movedValue,
   proposeDesignChangesData,
   proposeDesignChangesInput,
 } from './designChanges';

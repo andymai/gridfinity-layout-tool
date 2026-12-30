@@ -23,10 +23,9 @@
  * so a bin whose placement resolves one gets a variant of the design built with
  * it. Every other bin shares the design's single mesh.
  *
- * A labeled bin whose design takes its layout label as the tab caption
- * (`withPlacedTabCaption`) gets its own variant as well. Whether a design takes
- * one is only known once its params load, so such a bin shows the design's
- * mesh until its captioned one is built.
+ * A labeled bin whose design prints its layout label (`withPlacedLabel`) gets
+ * its own variant as well. Whether a design does is only known once its params
+ * load, so such a bin shows the design's mesh until its captioned one is built.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -67,11 +66,7 @@ import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
 import { pairPartner } from '@/shared/utils/binPairs';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import { overhangInDesign, placedSideInDesign } from '@/shared/utils/placementTurn';
-import {
-  placementCaption,
-  takesPlacedTabCaption,
-  withPlacedTabCaption,
-} from '@/shared/utils/placedCaption';
+import { placementCaption, takesPlacedLabel, withPlacedLabel } from '@/shared/utils/placedCaption';
 import { normalizeSlant } from '@/shared/utils/slantPlan';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import { useSettingsStore } from '@/core/store';
@@ -141,10 +136,10 @@ let stopHearingArrivals: (() => void) | null = null;
 // can land before its entry starts waiting, and would otherwise go unheard.
 const arrivedWhileResolving = new Set<Set<string>>();
 
-// Request keys whose design takes a labeled placement's layout label as its tab
-// caption, per design and only for its current save. Kept apart from the mesh
-// cache because a captioned variant still needs the answer once the plain mesh
-// it was learned from has been evicted.
+// Request keys whose design prints a labeled placement's layout label, per
+// design and only for its current save. Kept apart from the mesh cache because
+// a captioned variant still needs the answer once the plain mesh it was learned
+// from has been evicted.
 const tabCaptionKeys = new Map<DesignId, { readonly updatedAt: string; keys: Set<string> }>();
 const tabCaptionListeners = new Set<() => void>();
 
@@ -325,9 +320,7 @@ function previewParams(params: BinParams, request: MeshRequest, nozzleSizeMm: nu
   // Nozzle-merged (transient) so a socket bin's pocket matches the live print
   // setting and shares the same cache key the designer preview persists under.
   const genParams = withSocketNozzle(withSyncedWallDraft(slanted), nozzleSizeMm);
-  return request.caption === undefined
-    ? genParams
-    : withPlacedTabCaption(genParams, request.caption);
+  return request.caption === undefined ? genParams : withPlacedLabel(genParams, request.caption);
 }
 
 /**
@@ -467,7 +460,7 @@ function enqueueResolve(
       takesCaption =
         request.caption === undefined &&
         params !== undefined &&
-        takesPlacedTabCaption(previewParams(params, request, nozzleSizeMm));
+        takesPlacedLabel(previewParams(params, request, nozzleSizeMm));
     } catch {
       // Worker init/generation failure — cache the miss so we don't retry
       // every render; a design re-save (new updatedAt) retries naturally.

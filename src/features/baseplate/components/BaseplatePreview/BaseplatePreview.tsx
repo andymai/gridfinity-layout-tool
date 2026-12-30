@@ -72,6 +72,8 @@ import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
 import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
+import { ProposalBar } from '@/shared/components/preview/bars/ProposalBar';
+import { usePreviewAnswer } from '@/shared/askAi/previewAnswer';
 import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
 import type { PickHintHandle } from '@/shared/components/preview/parts/PickHint';
@@ -418,6 +420,7 @@ function BaseplatePreviewView({
   const partBarRef = useRef<PartBarHandle>(null);
   const placePartBar = useCallback((at: ScreenRect) => partBarRef.current?.moveTo(at), []);
   const previewing = useBaseplatePageStore(isPreviewShowing);
+  const answers = usePreviewAnswer((state) => state.answer !== null) && previewing;
   const clicksFree = hasAnyMesh && !measuring && !previewing;
   const pickingParts = clicksFree && !stackEnabled;
   const parts = usePlateParts(plateParams);
@@ -711,16 +714,21 @@ function BaseplatePreviewView({
                       <>
                         <MissingDetailNotice />
                         {pickingParts && !barPart && !cutPanelShown && <PartHint />}
+                        {answers && bottomTaken && <ProposalBar />}
                       </>
                     }
                     tools={
-                      !(onePanel && cutPanelShown) && (
-                        <PlateToolBar
-                          measure={measure}
-                          onMeasure={toggleMeasure}
-                          canPick={hasAnyMesh && !stackEnabled}
-                          partSelected={barPart !== undefined}
-                        />
+                      answers ? (
+                        <ProposalBar />
+                      ) : (
+                        !(onePanel && cutPanelShown) && (
+                          <PlateToolBar
+                            measure={measure}
+                            onMeasure={toggleMeasure}
+                            canPick={hasAnyMesh && !stackEnabled}
+                            partSelected={barPart !== undefined}
+                          />
+                        )
                       )
                     }
                     corner={

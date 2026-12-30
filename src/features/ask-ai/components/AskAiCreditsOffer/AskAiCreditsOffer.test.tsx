@@ -63,6 +63,23 @@ describe('AskAiCreditsOffer', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['authenticated', 'Buy 25 credits'],
+    ['anonymous', 'Sign in with Google'],
+  ] as const)('links to the terms above the first button of a reader who is %s', (status, name) => {
+    useSessionStore.setState({ status });
+    render(<AskAiCreditsOffer tool="layout" from="rest" />);
+    const link = screen.getByRole('link', { name: 'Terms of Service' });
+    expect(link).toHaveAttribute('href', '/terms');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.parentElement).toHaveTextContent(
+      /^By buying credits, you agree to the Terms of Service\.$/
+    );
+    expect(link.compareDocumentPosition(screen.getByRole('button', { name }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
   it('goes to the payment page one time, and works again when the browser shows this page again', async () => {
     render(<AskAiCreditsOffer tool="designer" from="menu" deep />);
     await press('Buy 25 credits');

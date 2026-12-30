@@ -566,6 +566,13 @@ describe('contextMessage on the app door', () => {
     );
   });
 
+  it('names what the reader lost when an applied change moved other settings', () => {
+    const rule =
+      'When it lists settings that changed beside the asked ones, name in one line what the reader lost, in the words of the app and with no setting path, or what else changed when nothing was lost, such as a taller bin.';
+    expect(promptText(corpus, 'app/designer', 'en', 'app')).toContain(rule);
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain(rule);
+  });
+
   it('offers to change a setting only when a change tool names it', () => {
     const rule =
       'Offer to change a setting only when a change tool can set it: its description names that setting, or the setting is under a path that the tool takes and does not refuse. Otherwise, give the reader the steps in the app.';

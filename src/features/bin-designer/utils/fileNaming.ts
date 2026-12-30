@@ -15,6 +15,9 @@ export const DEFAULT_EXPORT_FILE_NAME_CONFIG: ExportFileNameConfig = {
   format: 'stl',
 };
 
+/** The names a design gets before anyone names it. */
+export const DEFAULT_DESIGN_NAMES: ReadonlySet<string> = new Set(['Untitled Bin', 'Untitled']);
+
 /** Characters not allowed in filenames (replaced with underscore) */
 // oxlint-disable-next-line no-control-regex -- Intentionally matching control chars for filename sanitization
 const UNSAFE_CHARS = /[<>:"/\\|?*\x00-\x1f]/g;

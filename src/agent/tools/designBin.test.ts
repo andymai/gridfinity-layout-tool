@@ -209,7 +209,8 @@ describe('runDesignBin', () => {
         setId: 'S',
         partId: () => `S-${(part += 1)}`,
         names: { pocket: (size) => `${size} mm wrench`, channel: 'Finger channel' },
-        maxWidthMm: 246,
+        printBedSize: 256,
+        printBedDepth: undefined,
         halfGridMode: false,
       }
     );

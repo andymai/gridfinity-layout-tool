@@ -228,17 +228,22 @@ Read the outlines that the page of a photo scan sent, as the person kept them in
 
 ## `split_plan`: Split a baseplate
 
-Split a baseplate for a print bed with the baseplate generator's own planner. Give the grid in units and the bed size. Returns whether the default plate prints in one piece, or its pieces, columns, rows and bed loads.
+Split a baseplate for a print bed with the baseplate generator's own planner. Give the grid in units and the bed size, and the padding in paddingMm when the plate has any, because padding can change the split. Returns whether the plate, with no magnets or connectors, prints in one piece, or its pieces, columns, rows and bed loads.
 
-| Input        | Type   | Required | Notes                                                |
-| ------------ | ------ | -------- | ---------------------------------------------------- |
-| `grid`       | object | yes      | The baseplate grid in units of 42 mm, whole or half. |
-| `grid.width` | number | yes      | 0.5 to 50.                                           |
-| `grid.depth` | number | yes      | 0.5 to 50.                                           |
-| `bed`        | object | yes      | The print bed. Without a depth, the bed is square.   |
-| `bed.width`  | number | yes      | Over 0.                                              |
-| `bed.depth`  | number | no       | Over 0.                                              |
-| `bed.unit`   | string | yes      | One of `mm`, `cm`, `in`.                             |
+| Input             | Type   | Required | Notes                                                                                 |
+| ----------------- | ------ | -------- | ------------------------------------------------------------------------------------- |
+| `grid`            | object | yes      | The baseplate grid in units of 42 mm, whole or half.                                  |
+| `grid.width`      | number | yes      | 0.5 to 50.                                                                            |
+| `grid.depth`      | number | yes      | 0.5 to 50.                                                                            |
+| `bed`             | object | yes      | The print bed. Without a depth, the bed is square.                                    |
+| `bed.width`       | number | yes      | Over 0.                                                                               |
+| `bed.depth`       | number | no       | Over 0.                                                                               |
+| `bed.unit`        | string | yes      | One of `mm`, `cm`, `in`.                                                              |
+| `paddingMm`       | object | no       | The padding of the plate past the grid, in mm on each side. A side left out has none. |
+| `paddingMm.left`  | number | no       | 0 to 100.                                                                             |
+| `paddingMm.right` | number | no       | 0 to 100.                                                                             |
+| `paddingMm.front` | number | no       | 0 to 100.                                                                             |
+| `paddingMm.back`  | number | no       | 0 to 100.                                                                             |
 
 ## `start_photo_scan`: Start a photo scan
 
