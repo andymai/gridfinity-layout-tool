@@ -169,6 +169,7 @@ export function ExportDialog() {
   // With plates, the dialog finishes only once both files are taken, so the
   // first download never takes away the button for the other.
   const taken = useRef({ bin: false, plates: false });
+  const tookMoreThanLid = useRef(false);
   // Bumped on every open and close: a download that settles after its dialog
   // closed must not steer the next one.
   const session = useRef(0);
@@ -189,6 +190,7 @@ export function ExportDialog() {
   const closeDialog = useCallback(() => {
     session.current++;
     taken.current = { bin: false, plates: false };
+    tookMoreThanLid.current = false;
     setExportSuccess(null);
     setSeveralSizes(false);
     setChosenParts('all');
@@ -279,6 +281,7 @@ export function ExportDialog() {
     if (!justOpened) return;
     session.current++;
     taken.current = { bin: false, plates: false };
+    tookMoreThanLid.current = false;
     setExportSuccess(null);
     const format = exportFileNameConfig.format;
     if (isMultiColor && (format === 'stl' || format === 'step')) {
@@ -374,7 +377,9 @@ export function ExportDialog() {
         trackEvent('designer_planner_bridge', { action: 'shown', surface: 'success_view' });
       }
       const { currentDesignId } = useDesignerStore.getState();
-      const layoutBins = claimLayoutExportOffer(currentDesignId, !isMobile);
+      const layoutBins = tookMoreThanLid.current
+        ? claimLayoutExportOffer(currentDesignId, !isMobile)
+        : 0;
       if (layoutBins > 0) {
         trackEvent('layout_export_offer', { action: 'shown', bins: layoutBins });
       }
@@ -470,6 +475,7 @@ export function ExportDialog() {
     }
 
     taken.current.bin = true;
+    if (parts !== 'lid') tookMoreThanLid.current = true;
     if (!listExport && plates.length > 0 && !taken.current.plates) {
       if (!useSplitExport) {
         addToast({ message: t('export.complete'), type: 'success', duration: 3000 });

@@ -1543,6 +1543,38 @@ describe('ExportDialog', () => {
         expect(isOpen()).toBe(false);
       });
 
+      describe('of a design with a lid', () => {
+        const chooseLid = (): void =>
+          void fireEvent.click(screen.getByRole('radio', { name: 'Lid only' }));
+
+        beforeEach(() => {
+          const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+          useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, lid } });
+        });
+
+        it('does not count a lid without its bin', async () => {
+          render(<ExportDialog />);
+          chooseLid();
+          await download('a');
+          expect(isOpen()).toBe(false);
+          await download('b');
+          expect(isOpen()).toBe(false);
+          await download('a');
+          expect(card()).toBeInTheDocument();
+        });
+
+        it('counts a bin when its lid and its plates come later', async () => {
+          await downloadFirst();
+          mockPlates = [{ widthU: 1, text: 'M3' }];
+          await download('b');
+          chooseLid();
+          await click(/download stl/i);
+          expect(card()).toBeNull();
+          await click('Download label plates (STL)');
+          expect(card()).toBeInTheDocument();
+        });
+      });
+
       it('stays away on a phone', async () => {
         vi.stubGlobal('innerWidth', 400);
         await downloadFirst();

@@ -78,7 +78,7 @@ To print labels for the bins on a label maker, click <Ui k="print.makeLabels" />
 
 The download icon in the header of the <Ui k="rightPanel.binList" /> opens the same dialog.
 
-The bin designer offers the ZIP too. Open bins from a layout and download them. After the second bin with a different design, its export window stays open with a button to download all bins of the layout. If that design has label plates, download both the bin and the plates first. The button opens this dialog with the format of your last download. It shows once until you reload the page, and only while a bin of the layout is not downloaded yet. It doesn't show on phones.
+The bin designer offers the ZIP too. Open bins from a layout and download them. After the second bin with a different design, its export window stays open with a button to download all bins of the layout. If that design has label plates, download both the bin and the plates first. A lid downloaded without its bin doesn't count. The button opens this dialog with the format of your last download. It shows once until you reload the page, and only while a bin of the layout is not downloaded yet. It doesn't show on phones.
 
 ::: warning
 Only a bin that is linked to a saved design has a 3D shape. The export skips all other bins, and the dialog tells you how many it skips. Create their designs first, or select a bin and choose a design for it. See [Saved designs and linked bins](../concepts/saved-designs).

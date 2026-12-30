@@ -17,7 +17,6 @@ function parseDesignIds(raw: string | null, layoutId: LayoutId): readonly Design
     const ids: readonly unknown[] = record.designIds;
     return ids.every((id) => typeof id === 'string') ? ids.map((id) => designId(id)) : [];
   } catch {
-    // A record that is not JSON counts as no record.
     return [];
   }
 }
