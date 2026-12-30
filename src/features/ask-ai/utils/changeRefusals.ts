@@ -134,6 +134,13 @@ const SEVERAL_COPIES: OpenCopySettingsData = {
 
 export const PREPARE_FAILED =
   'The app had an error while it prepared this change, so it shows no card and nothing changed. The bin designer is on screen, so do not ask the reader to open a design. Tell the reader that the app could not prepare the change, and give the steps to make it in the panel.';
+/** As `PREPARE_FAILED`, for the tools that can throw with any part of the app on screen. */
+export const PREPARE_FAILED_GENERAL =
+  'The app had an error while it prepared this card, so it shows no card and nothing changed. The error is in the app, so do not ask the reader to open another layout or design, and do not propose it again in this answer. Tell the reader that the app could not prepare it, and give the steps to do it by hand in the app.';
+
+/** Both texts tell the model what to say, so the reader never sees one. */
+export const isPrepareFailure = (reason: unknown): boolean =>
+  reason === PREPARE_FAILED || reason === PREPARE_FAILED_GENERAL;
 
 /** The tools whose calls are changes. One card applies one set of one of them, in one tool. */
 export const CHANGE_TOOLS = [
@@ -149,11 +156,13 @@ export const CHANGE_TOOLS = [
   OPEN_EXPORT,
   OPEN_COPY_SETTINGS,
 ] as const;
+export type ChangeTool = (typeof CHANGE_TOOLS)[number];
+
+export const isChangeTool = (name: string): name is ChangeTool =>
+  (CHANGE_TOOLS as readonly string[]).includes(name);
 
 /** For each change tool: its refusal beside a change of another tool, and its refusal of a second set. */
-export const CHANGE_REFUSALS: Readonly<
-  Record<(typeof CHANGE_TOOLS)[number], readonly [unknown, unknown]>
-> = {
+export const CHANGE_REFUSALS: Readonly<Record<ChangeTool, readonly [object, object]>> = {
   [PROPOSE_CHANGES]: [MIXED_LAYOUT_SETS, SEVERAL_SETS],
   [PROPOSE_APPEARANCE_CHANGES]: [MIXED_APPEARANCE_SETS, SEVERAL_APPEARANCE_SETS],
   [PROPOSE_BASEPLATE_CHANGES]: [MIXED_BASEPLATE_SETS, SEVERAL_BASEPLATE_SETS],
@@ -166,3 +175,14 @@ export const CHANGE_REFUSALS: Readonly<
   [OPEN_EXPORT]: [MIXED_EXPORTS, SEVERAL_EXPORTS],
   [OPEN_COPY_SETTINGS]: [MIXED_COPIES, SEVERAL_COPIES],
 };
+
+/**
+ * The refusal of a change whose preparation threw. Only the designer's adapter
+ * prepares design and pocket changes, so the bin designer is on screen for those.
+ */
+export function prepareFailure(tool: ChangeTool): { readonly reason: string } {
+  const inDesigner = tool === PROPOSE_DESIGN_CHANGES || tool === PROPOSE_CUTOUT_CHANGES;
+  // The other refusals have the shape of the tool's schema, which can need a null `path` or `change`.
+  const [refusal] = CHANGE_REFUSALS[tool];
+  return { ...refusal, reason: inDesigner ? PREPARE_FAILED : PREPARE_FAILED_GENERAL };
+}
