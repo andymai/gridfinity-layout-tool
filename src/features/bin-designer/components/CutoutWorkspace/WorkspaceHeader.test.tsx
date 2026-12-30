@@ -249,6 +249,8 @@ describe('WorkspaceHeader', () => {
     );
     expect(screen.getByTitle('binDesigner.cutouts.alignLeft')).toBeInTheDocument();
     expect(screen.getByTitle('binDesigner.cutouts.alignRight')).toBeInTheDocument();
+    expect(screen.getByTitle('binDesigner.cutouts.spaceCentersH')).toBeInTheDocument();
+    expect(screen.getByTitle('binDesigner.cutouts.spaceCentersV')).toBeInTheDocument();
     // Centering is an icon group now, and all three axes are offered.
     expect(screen.getByTitle('binDesigner.cutouts.centerInBin')).toBeInTheDocument();
     expect(screen.getByTitle('binDesigner.cutouts.centerH')).toBeInTheDocument();

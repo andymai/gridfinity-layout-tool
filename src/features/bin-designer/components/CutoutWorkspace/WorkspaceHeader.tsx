@@ -14,7 +14,17 @@ import { CursorReadout, type CursorReadoutProps } from './CursorReadout';
 import { GroupBreadcrumb } from './GroupBreadcrumb';
 import { groupDisplayNames } from '../panel/CutoutsSection/toolSets/toolSetName';
 import { Button, Checkbox, IconButton, Input } from '@/design-system';
-import { ScanToolIcon } from '@/design-system/Icon';
+import {
+  AlignCenterHorizontalIcon,
+  AlignCenterVerticalIcon,
+  AlignEndHorizontalIcon,
+  AlignEndVerticalIcon,
+  AlignHorizontalDistributeCenterIcon,
+  AlignStartHorizontalIcon,
+  AlignStartVerticalIcon,
+  AlignVerticalDistributeCenterIcon,
+  ScanToolIcon,
+} from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog/ConfirmDialog';
 import {
@@ -24,88 +34,23 @@ import {
   type CenterAxis,
 } from '../panel/CutoutsSection/geometry';
 import { expandSelectionToGroups } from '../panel/CutoutsSection/cutoutGroups';
-import { alignSelection, type AlignMode } from '../panel/CutoutsSection/geometryAlign';
+import {
+  alignSelection,
+  distributeSelection,
+  type AlignMode,
+  type DistributeAxis,
+} from '../panel/CutoutsSection/geometryAlign';
 import { autoArrangeCutouts } from '../panel/CutoutsSection/autoArrange';
 import { PathfinderControls } from '../panel/CutoutsSection/PathfinderControls';
 import { canGroupSelection } from '../panel/CutoutsSection/pathfinderHelpers';
 import { TransformControls } from '../panel/CutoutsSection/TransformControls';
 import { ArrangeControls } from '../panel/CutoutsSection/ArrangeControls';
-type AlignType = 'left' | 'right' | 'top' | 'bottom' | 'center-h' | 'center-v';
 
-const ALIGN_MODES: Readonly<Record<AlignType, AlignMode>> = {
-  left: 'left',
-  'center-h': 'centerX',
-  right: 'right',
-  top: 'top',
-  'center-v': 'middleY',
-  bottom: 'bottom',
-};
-
-function AlignIcon({ type }: { readonly type: AlignType }) {
-  const props = {
-    className: 'h-3.5 w-3.5',
-    viewBox: '0 0 14 14',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.5,
-  } as const;
-
-  switch (type) {
-    case 'left':
-      return (
-        <svg {...props}>
-          <line x1="2" y1="1" x2="2" y2="13" />
-          <line x1="2" y1="4" x2="10" y2="4" />
-          <line x1="2" y1="10" x2="7" y2="10" />
-        </svg>
-      );
-    case 'center-h':
-      return (
-        <svg {...props}>
-          <line x1="7" y1="1" x2="7" y2="13" strokeDasharray="2 1" />
-          <line x1="3" y1="4" x2="11" y2="4" />
-          <line x1="4" y1="10" x2="10" y2="10" />
-        </svg>
-      );
-    case 'right':
-      return (
-        <svg {...props}>
-          <line x1="12" y1="1" x2="12" y2="13" />
-          <line x1="4" y1="4" x2="12" y2="4" />
-          <line x1="7" y1="10" x2="12" y2="10" />
-        </svg>
-      );
-    case 'top':
-      return (
-        <svg {...props}>
-          <line x1="1" y1="2" x2="13" y2="2" />
-          <line x1="4" y1="2" x2="4" y2="10" />
-          <line x1="10" y1="2" x2="10" y2="7" />
-        </svg>
-      );
-    case 'center-v':
-      return (
-        <svg {...props}>
-          <line x1="1" y1="7" x2="13" y2="7" strokeDasharray="2 1" />
-          <line x1="4" y1="3" x2="4" y2="11" />
-          <line x1="10" y1="4" x2="10" y2="10" />
-        </svg>
-      );
-    case 'bottom':
-      return (
-        <svg {...props}>
-          <line x1="1" y1="12" x2="13" y2="12" />
-          <line x1="4" y1="4" x2="4" y2="12" />
-          <line x1="10" y1="7" x2="10" y2="12" />
-        </svg>
-      );
-  }
-}
 /**
  * Centering is against the BIN, not against the rest of the selection, so
- * these draw the bin outline where {@link AlignIcon} draws bare edges — the two
- * groups sit side by side in the toolbar. The shape sits off-centre on the axis
- * the action leaves alone, which is the whole distinction between the three.
+ * these draw the bin outline, which the align icons in the same toolbar lack.
+ * The shape sits off-centre on the axis the action leaves alone, which is the
+ * whole distinction between the three.
  */
 function CenterInBinIcon({ axis }: { readonly axis: CenterAxis }) {
   const marks = {
@@ -348,8 +293,8 @@ export function WorkspaceHeader({
   );
 
   const handleAlign = useCallback(
-    (type: AlignType) => {
-      const updates = alignSelection(arrangeTargets, ALIGN_MODES[type], groupContext);
+    (mode: AlignMode) => {
+      const updates = alignSelection(arrangeTargets, mode, groupContext);
       if (updates.size > 0) onUpdateBatch(updates);
     },
     [arrangeTargets, groupContext, onUpdateBatch]
@@ -362,6 +307,14 @@ export function WorkspaceHeader({
   const handleDistributeV = useCallback(() => {
     applyPositions(distributeVertically(arrangeTargets, binDepth, groupContext));
   }, [arrangeTargets, binDepth, groupContext, applyPositions]);
+
+  const handleSpaceCenters = useCallback(
+    (axis: DistributeAxis) => {
+      const updates = distributeSelection(arrangeTargets, axis, groupContext);
+      if (updates.size > 0) onUpdateBatch(updates);
+    },
+    [arrangeTargets, groupContext, onUpdateBatch]
+  );
 
   const handleCenterInBin = useCallback(
     (axis: CenterAxis) => {
@@ -452,6 +405,8 @@ export function WorkspaceHeader({
 
   const renderMultiSelectToolbar = () => {
     if (selection.size < 2) return null;
+    // Spacing moves the shapes between the outer two, so it needs a third.
+    const tooFewToSpace = selection.size < 3;
     return (
       <div
         role="toolbar"
@@ -461,45 +416,57 @@ export function WorkspaceHeader({
         {iconBtn(
           () => handleAlign('left'),
           t('binDesigner.cutouts.alignLeft'),
-          <AlignIcon type="left" />
+          <AlignStartVerticalIcon size="xs" />
         )}
         {iconBtn(
-          () => handleAlign('center-h'),
+          () => handleAlign('centerX'),
           t('binDesigner.cutouts.alignCenterH'),
-          <AlignIcon type="center-h" />
+          <AlignCenterVerticalIcon size="xs" />
         )}
         {iconBtn(
           () => handleAlign('right'),
           t('binDesigner.cutouts.alignRight'),
-          <AlignIcon type="right" />
+          <AlignEndVerticalIcon size="xs" />
         )}
         {iconBtn(
           () => handleAlign('top'),
           t('binDesigner.cutouts.alignTop'),
-          <AlignIcon type="top" />
+          <AlignStartHorizontalIcon size="xs" />
         )}
         {iconBtn(
-          () => handleAlign('center-v'),
+          () => handleAlign('middleY'),
           t('binDesigner.cutouts.alignCenterV'),
-          <AlignIcon type="center-v" />
+          <AlignCenterHorizontalIcon size="xs" />
         )}
         {iconBtn(
           () => handleAlign('bottom'),
           t('binDesigner.cutouts.alignBottom'),
-          <AlignIcon type="bottom" />
+          <AlignEndHorizontalIcon size="xs" />
         )}
         <Separator />
         {iconBtn(
           handleDistributeH,
           t('binDesigner.cutouts.distributeH'),
           <DistributeHIcon />,
-          selectedIds.length < 3
+          tooFewToSpace
         )}
         {iconBtn(
           handleDistributeV,
           t('binDesigner.cutouts.distributeV'),
           <DistributeVIcon />,
-          selectedIds.length < 3
+          tooFewToSpace
+        )}
+        {iconBtn(
+          () => handleSpaceCenters('horizontal'),
+          t('binDesigner.cutouts.spaceCentersH'),
+          <AlignHorizontalDistributeCenterIcon size="xs" />,
+          tooFewToSpace
+        )}
+        {iconBtn(
+          () => handleSpaceCenters('vertical'),
+          t('binDesigner.cutouts.spaceCentersV'),
+          <AlignVerticalDistributeCenterIcon size="xs" />,
+          tooFewToSpace
         )}
         <Separator />
         <TransformControls
@@ -523,24 +490,25 @@ export function WorkspaceHeader({
         <ArrangeControls selectedIds={selectedIds} onReorder={onReorder} disabled={disabled} />
         <div className="flex-1" />
         {/* Three icons, not a text button plus two: the row is already at its
-            width budget, and the icon group is narrower than the label it
-            replaces while matching the align/distribute groups beside it. */}
-        {iconBtn(
-          () => handleCenterInBin('both'),
-          t('binDesigner.cutouts.centerInBin'),
-          <CenterInBinIcon axis="both" />
-        )}
-        {iconBtn(
-          () => handleCenterInBin('x'),
-          t('binDesigner.cutouts.centerH'),
-          <CenterInBinIcon axis="x" />
-        )}
-        {iconBtn(
-          () => handleCenterInBin('y'),
-          t('binDesigner.cutouts.centerV'),
-          <CenterInBinIcon axis="y" />
-        )}
-        {/* One unit, so a narrow editor wraps the text actions together. */}
+            width budget. These and the text actions are one unit each, so a
+            narrow editor wraps neither of them in the middle. */}
+        <div className="flex items-center gap-0.5">
+          {iconBtn(
+            () => handleCenterInBin('both'),
+            t('binDesigner.cutouts.centerInBin'),
+            <CenterInBinIcon axis="both" />
+          )}
+          {iconBtn(
+            () => handleCenterInBin('x'),
+            t('binDesigner.cutouts.centerH'),
+            <CenterInBinIcon axis="x" />
+          )}
+          {iconBtn(
+            () => handleCenterInBin('y'),
+            t('binDesigner.cutouts.centerV'),
+            <CenterInBinIcon axis="y" />
+          )}
+        </div>
         <div className="flex items-center gap-0.5">
           <AutoArrangePopover onArrange={handleAutoArrange} />
           {textBtn(onDuplicate, t('common.duplicate'))}
