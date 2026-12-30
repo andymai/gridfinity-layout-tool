@@ -216,6 +216,60 @@ describe('planTypeBlock anchoring', () => {
   });
 });
 
+describe('planTypeBlock vertical centring', () => {
+  const CAP_HEIGHT = 0.668;
+  const capMiddle = (result: ReturnType<typeof plan>): number => {
+    const lines = result?.lines ?? [];
+    const first = lines[0];
+    const last = lines[lines.length - 1];
+    return (first.baselineY + CAP_HEIGHT * first.fontSize + last.baselineY) / 2;
+  };
+  const fixed = { sizeMode: 'fixed', fixedSize: 9.6 } as const;
+
+  it.each(['center', 'left', 'right'] as const)(
+    'puts the middle of the capitals on the middle of the host for %s',
+    (anchor) => {
+      expect(Math.abs(capMiddle(plan('M3', { ...fixed, anchor })))).toBeLessThan(0.01);
+    }
+  );
+
+  it('centres two lines from the first cap line to the last baseline', () => {
+    const result = plan('M3 HEX\nhappy', { sizeMode: 'fixed', fixedSize: 5, lineScale: 0.7 });
+    expect(result?.lines).toHaveLength(2);
+    expect(Math.abs(capMiddle(result))).toBeLessThan(0.01);
+  });
+
+  it('gives captions with other letters one baseline', () => {
+    const baselines = ['M3', '14', 'happy', 'Él'].map(
+      (text) => plan(text, { ...fixed, fixedSize: 8 })?.lines[0].baselineY ?? NaN
+    );
+    for (const baseline of baselines) expect(baseline).toBeCloseTo(baselines[0], 6);
+  });
+
+  it('moves hanging letters back inside a host that they fill, and no further', () => {
+    const host = { width: 60, depth: 10 };
+    const result = plan('jg', { margin: 0, sizeMode: 'auto', maxFontSize: 40 }, { host });
+    expect(result?.minY).toBeCloseTo(-host.depth / 2, 6);
+    expect(result?.maxY ?? Infinity).toBeLessThanOrEqual(host.depth / 2 + 1e-6);
+  });
+
+  it('keeps the room for hanging letters in the middle when the host asks for the fitted block', () => {
+    const host = { width: 60, depth: 10 };
+    const style = { margin: 0, sizeMode: 'auto', maxFontSize: 40 } as const;
+    const caps = plan('HEX', style, { host, centreOn: 'fitted-block' });
+    const hanging = plan('HEXg', style, { host, centreOn: 'fitted-block' });
+    expect(caps?.maxY).toBeCloseTo(host.depth / 2, 1);
+    expect(hanging?.lines[0].baselineY).toBeCloseTo(caps?.lines[0].baselineY ?? NaN, 6);
+  });
+
+  it('moves a tall accent back inside a host that it fills', () => {
+    const host = { width: 60, depth: 10 };
+    const result = plan('É', { margin: 0, sizeMode: 'auto', maxFontSize: 40 }, { host });
+    expect(result?.maxY ?? Infinity).toBeLessThanOrEqual(host.depth / 2 + 1e-6);
+    expect(result?.minY ?? -Infinity).toBeGreaterThanOrEqual(-host.depth / 2 - 1e-6);
+  });
+});
+
 describe('planTypeBlock type controls', () => {
   it('widens the advance by tracking on every gap but not after the last glyph', () => {
     const flat = plan('HEXNUT', { sizeMode: 'fixed', fixedSize: 6, tracking: 0 });

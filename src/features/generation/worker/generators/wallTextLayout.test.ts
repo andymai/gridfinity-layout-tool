@@ -88,12 +88,9 @@ describe('computeWallTextLayouts', () => {
     const l = layouts[0];
     expect(l.side).toBe('front');
     expect(l.centerU).toBeCloseTo(0, 5);
-    // The BLOCK is centred on the band, so the ink sits a little above its
-    // middle: the block reserves a descender this caption does not use, and
-    // that reserve is what keeps its baseline level with one that does.
     const bandMin = DEFAULT_BIN_PARAMS.wallThickness + BOTTOM_SOLID_SKIRT;
     const bandMax = DIMS.wallHeight - TOP_KEEP_OUT;
-    expect(l.centerZ).toBeGreaterThan((bandMin + bandMax) / 2);
+    expect(l.centerZ).toBeCloseTo((bandMin + bandMax) / 2, 2);
     expect(l.centerZ + l.textH / 2).toBeLessThanOrEqual(bandMax);
     expect(l.centerZ - l.textH / 2).toBeGreaterThanOrEqual(bandMin);
     expect(l.textW).toBeGreaterThan(0);

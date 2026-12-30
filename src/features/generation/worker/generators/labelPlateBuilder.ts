@@ -174,6 +174,7 @@ export function plateTextHost(spec: LabelPlateSpec, opts: LabelPlateBuildOptions
     style: plateTextStyle(opts),
     availW: plateTextHostWidthMm(spec.widthU, spec.icon),
     availD: TEXT_BAND_MM,
+    centreOn: 'fitted-block',
   };
 }
 
@@ -429,6 +430,7 @@ export function buildLabelPlate(
         style: plateTextStyle(opts),
         availW: textRight - textLeft,
         availD: TEXT_BAND_MM,
+        centreOn: 'fitted-block',
         centerX: (textLeft + textRight) / 2,
         centerY: 0,
         topZ: t,
