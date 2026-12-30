@@ -11,6 +11,7 @@ sources:
   - src/shared/utils/heightUnits.ts
   - src/shared/printSettings/baseplateHeight.ts
   - src/shell/Sidebar/Sidebar.tsx
+  - src/shared/components/DrawerSizeFields/
   - src/features/bin-designer/components/panel/DimensionsSection/UnitsFold.tsx
   - src/core/store/halfGridMode.ts
   - src/shared/generation/gridPitch.ts

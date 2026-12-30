@@ -12,8 +12,6 @@ import { SubHeader } from '@/shared/components/PanelText';
 import type { FitCue } from '../panel/CutoutsSection/cutoutSectionVisibility';
 import type { GrowTarget } from '../panel/CutoutsSection/growBinToFit';
 import type { PocketChecksView } from '../panel/CutoutsSection/PocketIssueList';
-import { alignSelection, distributeSelection } from '../panel/CutoutsSection/geometryAlign';
-import { expandSelectionToGroups } from '../panel/CutoutsSection/cutoutGroups';
 import { resizeAroundCenter } from '../panel/CutoutsSection/cutoutHelpers';
 import { clampToBoardAxis } from '../panel/CutoutsSection/geometry';
 import { CutoutArrayControls } from '../panel/CutoutsSection/CutoutArrayControls';
@@ -31,7 +29,6 @@ import {
 import type { RepeatBlockedReason } from '../panel/CutoutsSection/cutoutSectionVisibility';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
 import { Collapsible, NumberField } from '@/design-system';
-import type { AlignMode, DistributeAxis } from '../panel/CutoutsSection/geometryAlign';
 import { SingleCutoutInspector } from './SingleCutoutInspector';
 import { CutoutDepthControl } from '../panel/CutoutsSection/CutoutDepthControl';
 import { isThroughCut } from '@/shared/utils/cutoutDepth';
@@ -43,7 +40,6 @@ import { BinSizeIssues, BinSizeSection } from './BinSizeSection';
 import { BinFeaturesSection } from './BinFeaturesSection';
 import { FitTestButton } from './FitTestButton';
 import { ShadowBoardButton } from './ShadowBoardButton';
-import { AlignControls } from './AlignControls';
 import { ToolSetEditButton } from './ToolSetEditButton';
 import { RepeatSuggestion } from './RepeatSuggestion';
 import type { SplitTool } from './CutoutSplitControls';
@@ -206,13 +202,7 @@ export function InspectorContent({
     [cutouts, selection]
   );
 
-  // Align/distribute treat a group as one rigid body, so a partially-selected
-  // group is pulled in whole before the math runs.
   const groupContext = useCutoutSelection((state) => state.groupContext);
-  const arrangeTargets = useMemo(
-    () => expandSelectionToGroups(cutouts, selectedCutouts, groupContext),
-    [cutouts, selectedCutouts, groupContext]
-  );
 
   // Called above the empty-selection early return so hook order stays stable;
   // it returns null for selections that are not a pattern anyway.
@@ -366,12 +356,6 @@ export function InspectorContent({
     if (onUpdateBatch && updates.size > 0) onUpdateBatch(updates);
   };
 
-  const handleAlign = (mode: AlignMode) =>
-    applySelectionUpdates(alignSelection(arrangeTargets, mode, groupContext));
-
-  const handleDistribute = (axis: DistributeAxis) =>
-    applySelectionUpdates(distributeSelection(arrangeTargets, axis, groupContext));
-
   // Non-rectangle cutouts collapse W/D to a single value via max() in the
   // generator, so writing only one axis would silently no-op when the other is
   // larger. Write both axes for circles/paths to keep the slider meaningful.
@@ -416,17 +400,9 @@ export function InspectorContent({
           <SubHeader>
             {t('binDesigner.cutoutEditor.selectedCount', { count: selectedCutouts.length })}
           </SubHeader>
-          {/* Above the align controls: if the selection is already a pattern,
-              the offer to make it parametric beats aligning it by hand. */}
           {repeatSuggestion && (
             <RepeatSuggestion suggestion={repeatSuggestion} disabled={disabled} />
           )}
-          <AlignControls
-            selectedCount={selectedCutouts.length}
-            onAlign={handleAlign}
-            onDistribute={handleDistribute}
-            disabled={disabled}
-          />
           {/* Clicking any member selects the whole group, so this is where a
               user who wants to array a boolean result actually lands. The
               layout is measured against the group's own box, not one member's,

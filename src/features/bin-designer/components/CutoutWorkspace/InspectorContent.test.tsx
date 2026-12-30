@@ -430,8 +430,6 @@ describe('InspectorContent', () => {
   });
 });
 
-// The multi-select surface gained align/distribute plus the position, size and
-// chamfer fields the reporter asked for in.
 describe('InspectorContent multi-select editing', () => {
   const two = [
     createCutout({ id: 'a', x: 0, y: 0, width: 20, depth: 20 }),
@@ -449,61 +447,6 @@ describe('InspectorContent multi-select editing', () => {
     );
     return onUpdateBatch;
   }
-
-  it('shows align and distribute controls for a multi-selection', () => {
-    renderMulti(two);
-
-    expect(
-      screen.getByRole('button', { name: 'binDesigner.cutouts.align.left' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'binDesigner.cutouts.distribute.horizontal' })
-    ).toBeInTheDocument();
-  });
-
-  it('hides align controls for a single selection', () => {
-    render(
-      <InspectorContent
-        {...defaultProps}
-        cutouts={[createCutout()]}
-        selection={new Set(['cutout1'])}
-      />
-    );
-
-    expect(
-      screen.queryByRole('button', { name: 'binDesigner.cutouts.align.left' })
-    ).not.toBeInTheDocument();
-  });
-
-  it('aligns the selection when an align button is pressed', () => {
-    const onUpdateBatch = renderMulti(two);
-
-    fireEvent.click(screen.getByRole('button', { name: 'binDesigner.cutouts.align.left' }));
-
-    const updates = onUpdateBatch.mock.calls[0][0] as Map<string, Partial<Cutout>>;
-    expect(updates.get('b')?.x).toBe(0);
-  });
-
-  // y=0 is the front edge, drawn at the bottom of the canvas.
-  it('aligns top edges to the cutout drawn highest on the canvas', () => {
-    const onUpdateBatch = renderMulti(two);
-
-    fireEvent.click(screen.getByRole('button', { name: 'binDesigner.cutouts.align.top' }));
-
-    const updates = onUpdateBatch.mock.calls[0][0] as Map<string, Partial<Cutout>>;
-    expect(updates.get('a')?.y).toBe(40);
-    expect(updates.has('b')).toBe(false);
-  });
-
-  it('aligns bottom edges to the cutout drawn lowest on the canvas', () => {
-    const onUpdateBatch = renderMulti(two);
-
-    fireEvent.click(screen.getByRole('button', { name: 'binDesigner.cutouts.align.bottom' }));
-
-    const updates = onUpdateBatch.mock.calls[0][0] as Map<string, Partial<Cutout>>;
-    expect(updates.get('b')?.y).toBe(0);
-    expect(updates.has('a')).toBe(false);
-  });
 
   it('marks a mixed field indeterminate and a shared one concrete', () => {
     renderMulti(two);
