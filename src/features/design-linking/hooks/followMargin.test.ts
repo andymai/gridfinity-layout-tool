@@ -217,6 +217,15 @@ describe('a design that one bin uses', () => {
     expect(await overhangOf(made.id)).toMatchObject({ left: 0 });
   });
 
+  it('gets its overhang back from a margin wider than the designer can set', async () => {
+    const written = { enabled: true, left: 60, right: 0, front: 0, back: 0, feet: false };
+    const made = await design('Made', { overhang: written });
+    noteLentMargin(made.id, { written, previous: { left: 0, right: 0, front: 0, back: 0 } });
+    open(layoutOf([bin('a', 0, made.id, { extendToMargin: true })], 60));
+    await after(() => extend('a', false));
+    expect(await overhangOf(made.id)).toMatchObject({ left: 0 });
+  });
+
   it('keeps an overhang that was set by hand after the margin wrote its own', async () => {
     const tray = await design('Tray');
     open(layoutOf([bin('a', 0, tray.id)]));

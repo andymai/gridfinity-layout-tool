@@ -8,7 +8,7 @@ import { migrateParams } from '../constants/paramMigration';
 import { EXAMPLE_DESIGNS } from '../data/examples';
 import { designStoreAdapter } from '../storage/designStoreAdapter';
 import type { BinParams } from '../types';
-import { isStorable } from './storableParams';
+import { isStorable, toBuildable } from './storableParams';
 
 type Json = Record<string, unknown>;
 type Path = readonly (string | number)[];
@@ -156,6 +156,15 @@ describe('a design that the app made', () => {
   ])('comes through also when the schema is stricter: %s', async (_name, change) => {
     const params = { ...DEFAULT_BIN_PARAMS, ...change };
     expect(await stored(params)).toEqual(migrateParams(sent(params) as Partial<BinParams>));
+  });
+
+  it.each<[string, Json]>([
+    ['complete', {}],
+    ['without a part that it completes', { label: { ...LABEL, textStyle: { offset: { x: 2 } } } }],
+  ])('is built with the widest overhang of the padding: %s', (_name, change) => {
+    const overhang = { left: 100, right: 0, front: 0, back: 0 };
+    const design = { ...DEFAULT_BIN_PARAMS, ...change, overhang } as BinParams;
+    expect(toBuildable(design)?.overhang).toEqual(overhang);
   });
 
   it('keeps the units, the heights and the mesh files that only the app writes', () => {

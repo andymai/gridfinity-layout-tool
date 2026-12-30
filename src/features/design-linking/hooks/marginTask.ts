@@ -1,6 +1,6 @@
 import { useLayoutStore } from '@/core/store';
 import type { DesignId, LayoutId, OverhangConfig } from '@/core/types';
-import { migrateParams } from '@/features/bin-designer';
+import { migrateStoredParams } from '@/features/bin-designer';
 import type { BinParams, SavedDesign } from '@/features/bin-designer';
 import { sameJson } from '@/shared/utils/stableJson';
 import { marginWants, marginsKey, withoutStashed } from '../domain/marginWants';
@@ -45,7 +45,7 @@ export function stillWanted(
  * walls, so the width that the layout reads, or that an older height gave, never compares equal.
  */
 export const asHeld = ({ params }: BinDesign, overhang: OverhangConfig): OverhangConfig =>
-  migrateParams({ ...params, overhang }).overhang ?? overhang;
+  migrateStoredParams({ ...params, overhang }).overhang ?? overhang;
 
 export const heldBy = (design: BinDesign, wants: readonly MarginWant[]): readonly MarginWant[] =>
   wants.map((want) =>

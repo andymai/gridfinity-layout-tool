@@ -32,6 +32,7 @@ import { useDesignerStore } from '../store';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { registerDesign } from '../store/customBinRegistry';
 import { isBinDesign } from '../utils/designKind';
+import { STORED_DESIGN } from '@/features/bin-designer/constants/paramMigration';
 import { toStorable } from '../utils/storableParams';
 import { designerStartupEnded, designerStartupReset } from '../utils/designerStartup';
 import type { SavedDesign } from '../types';
@@ -43,7 +44,7 @@ import { opensDesignFromBin } from './useCreateFromBin';
  */
 function asRemembered(design: SavedDesign): SavedDesign | null {
   if (!isBinDesign(design)) return design;
-  const stored = toStorable(design.params);
+  const stored = toStorable(design.params, STORED_DESIGN);
   return stored && { ...design, params: stored.params };
 }
 

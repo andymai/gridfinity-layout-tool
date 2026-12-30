@@ -43,7 +43,7 @@ Rate limits are keyed by `userId`, not IP — each authenticated user gets their
 
 // users/{uid}/designs/{id}.json
 {
-  design: BinParams,        // sanitized via validateDesignerShare
+  design: BinParams,        // sanitized via validateDesignerShare, overhang up to SYNCED_OVERHANG_MM_MAX
   modifiedAt: number,
   schemaVersion: 2,
 }
