@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openDB } from 'idb';
+import type { IDBPDatabase } from 'idb';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { eventStore } from '@/core/cqrs/store/eventStore';
 import {
   clearAllAppData,
@@ -282,13 +284,6 @@ describe('runWipe', () => {
   });
 });
 
-async function makeDatabase(name: string): Promise<void> {
-  await new Promise<void>((resolve) => {
-    const request = indexedDB.open(name, 1);
-    request.onsuccess = () => resolve(request.result.close());
-  });
-}
-
 function takeDatabaseAway(): void {
   closeDatabase();
   eventDb.close();
@@ -330,7 +325,8 @@ describe('the Ask AI chats', () => {
   beforeEach(async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
     await startApp();
-    await makeDatabase(HISTORY);
+    const upgrade = (db: IDBPDatabase) => void db.createObjectStore('chats').add('a chat', 1);
+    (await openDB(HISTORY, 1, { upgrade })).close();
     sessionStorage.setItem(OPEN_CHAT, 'before');
     localStorage.setItem(DATA_CLEAR_KEY, 'earlier  done');
     _resetAppDataCleared();
@@ -356,6 +352,14 @@ describe('the Ask AI chats', () => {
       runWipe({ ...adapters, cutoutItems } as unknown as SyncAdapters)
     ).rejects.toThrow();
     expect(await chats()).toEqual(KEPT);
+  });
+
+  it('go also when a tab that does not answer has the database open', async () => {
+    const otherTab = await openDB(HISTORY);
+    onTestFinished(() => otherTab.close());
+    expect(await otherTab.count('chats')).toBe(1);
+    await runWipe(adapters);
+    expect(await otherTab.count('chats')).toBe(0);
   });
 
   it('go at the next start after a wipe that stopped in the middle', async () => {
@@ -542,6 +546,13 @@ describe('a wipe that has no database to empty', () => {
       const names = (await indexedDB.databases()).map(({ name }) => name);
       return DELETED.filter((name) => names.includes(name));
     };
+
+    async function makeDatabase(name: string): Promise<void> {
+      await new Promise<void>((resolve) => {
+        const request = indexedDB.open(name, 1);
+        request.onsuccess = () => resolve(request.result.close());
+      });
+    }
 
     it.each(['with the database', 'without it'])(
       'leaves the next start with the database the same data, %s',

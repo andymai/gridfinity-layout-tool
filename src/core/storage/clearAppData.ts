@@ -17,6 +17,7 @@
  *   without it, the next person to sign in gets them in their account
  */
 
+import { openDB } from 'idb';
 import { clearAllData as clearIndexedDB } from './backends/indexedDB';
 import { clearEmailContact, pruneAnalyticsData } from '@/shared/analytics/posthog';
 import { clearLabelSizesCache } from '@/shared/analytics/labelSizesCache';
@@ -183,8 +184,25 @@ async function clearDatabases(): Promise<void> {
   settleClear();
 }
 
-export function deleteChatHistory(): Promise<void> {
-  return deleteDatabase(ASK_AI_HISTORY_DB_NAME);
+/** A tab that the browser froze can hold back the deletion, so the chats go first. */
+export async function deleteChatHistory(): Promise<void> {
+  await emptyStores(ASK_AI_HISTORY_DB_NAME);
+  await deleteDatabase(ASK_AI_HISTORY_DB_NAME);
+}
+
+async function emptyStores(name: string): Promise<void> {
+  try {
+    const db = await openDB(name, undefined, { upgrade: (_db, _old, _new, tx) => tx.abort() });
+    try {
+      const stores = [...db.objectStoreNames];
+      const tx = db.transaction(stores, 'readwrite');
+      await Promise.all([...stores.map((store) => tx.objectStore(store).clear()), tx.done]);
+    } finally {
+      db.close();
+    }
+  } catch {
+    // There is no database, or it is damaged, which its deletion reports.
+  }
 }
 
 /** The part of `clearStoredLayouts` that is not in localStorage. */
