@@ -122,6 +122,13 @@ const layoutBin = z
       })
       .strict()
       .optional(),
+    outsideMm: z
+      .object({ width: mm, depth: mm, atTop: z.literal(true).optional() })
+      .strict()
+      .optional()
+      .describe(
+        'The outside size of a bin that reaches past its cells. atTop marks a leaning bin, measured at its top.'
+      ),
   })
   .strict();
 
@@ -264,6 +271,12 @@ function marginText(margin: MyLayoutData['bins'][number]['margin']): string {
   return parts.join('');
 }
 
+function outsideText(outside: MyLayoutData['bins'][number]['outsideMm']): string {
+  if (outside === undefined) return '';
+  const text = `outside size ${size(outside.width, outside.depth)} mm`;
+  return outside.atTop ? `, leans, ${text} at the top` : `, ${text}`;
+}
+
 function shapeText(
   parts: readonly { x: number; y: number; width: number; depth: number }[] | undefined,
   more: number | undefined
@@ -344,7 +357,7 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
             ? ` Holds ${bin.moreItems} items, not listed here.`
             : '';
       lines.push(
-        `- ${quote(bin.label)}${withId(bin.id)}: ${size(bin.width, bin.depth)} at ${bin.x},${bin.y}, ${bin.height}u${bin.locked ? ', size locked' : ''}, layer ${bin.layer}, category ${quote(bin.category)}${bin.design === undefined ? '' : `, linked to design ${quote(bin.design)}`}${marginText(bin.margin)}.${shapeText(bin.shape, bin.moreShape)}${items}`
+        `- ${quote(bin.label)}${withId(bin.id)}: ${size(bin.width, bin.depth)} at ${bin.x},${bin.y}, ${bin.height}u${bin.locked ? ', size locked' : ''}, layer ${bin.layer}, category ${quote(bin.category)}${bin.design === undefined ? '' : `, linked to design ${quote(bin.design)}`}${outsideText(bin.outsideMm)}${marginText(bin.margin)}.${shapeText(bin.shape, bin.moreShape)}${items}`
       );
     }
     if (data.moreBins > 0) lines.push(`- and ${data.moreBins} more bins.`);
