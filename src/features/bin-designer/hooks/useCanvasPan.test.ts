@@ -164,17 +164,33 @@ describe('useCanvasPan', () => {
     button.remove();
   });
 
-  it('pans with Space while a clicked button still has the focus', () => {
-    const h = mount(1);
-    const button = document.createElement('button');
-    // A browser does not mark a button that the pointer focused.
-    vi.spyOn(button, 'matches').mockReturnValue(false);
-    document.body.appendChild(button);
-    button.focus();
+  it.each(['button', 'radio'])(
+    'pans with Space while a clicked button (role %s) still has the focus',
+    (role) => {
+      const h = mount(1);
+      const button = document.createElement('button');
+      button.setAttribute('role', role);
+      // A browser does not mark a button that the pointer focused.
+      vi.spyOn(button, 'matches').mockReturnValue(false);
+      document.body.appendChild(button);
+      button.focus();
 
-    expect(fireEvent.keyDown(button, { code: 'Space' })).toBe(false);
-    expect(h.api.spaceHeld).toBe(true);
-    button.remove();
+      expect(fireEvent.keyDown(button, { code: 'Space' })).toBe(false);
+      expect(h.api.spaceHeld).toBe(true);
+      button.remove();
+    }
+  );
+
+  it('leaves Space to an option that the keyboard focused, so it can pick it', () => {
+    const h = mount(1);
+    const option = document.createElement('button');
+    option.setAttribute('role', 'radio');
+    document.body.appendChild(option);
+    option.focus();
+
+    expect(fireEvent.keyDown(option, { code: 'Space' })).toBe(true);
+    expect(h.api.spaceHeld).toBe(false);
+    option.remove();
   });
 
   it('window blur releases a held Space (missed keyup safety)', () => {
