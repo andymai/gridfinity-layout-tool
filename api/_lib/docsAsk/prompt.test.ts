@@ -676,6 +676,16 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('endSupport');
   });
 
+  it('checks a merge of bins with mergeBins before it says that they can merge, in the app only', () => {
+    const app = promptText(corpus, 'app/layout', 'en', 'app');
+    expect(app).toContain(
+      'Before you tell the reader that bins can merge into one bin, read the layout with read_my_layout and give mergeBins the ids of those bins'
+    );
+    expect(app).toContain('never say that the merge works');
+    expect(app).toContain('selects Replace the bins with this bento, or the old bins stay');
+    expect(promptText(corpus, 'docs/x', 'en', 'docs')).not.toContain('mergeBins');
+  });
+
   it('asks what a drawer holds before a plan, and plans the designs of the chat', () => {
     const app = promptText(corpus, 'app/layout', 'en', 'app');
     expect(app).toContain('Know what goes in a drawer before you plan it.');
