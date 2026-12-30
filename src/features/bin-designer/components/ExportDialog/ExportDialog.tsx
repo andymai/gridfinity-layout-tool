@@ -377,8 +377,9 @@ export function ExportDialog() {
         trackEvent('designer_planner_bridge', { action: 'shown', surface: 'success_view' });
       }
       const { currentDesignId } = useDesignerStore.getState();
+      const openDesignId = currentDesignId === null ? null : designId(currentDesignId);
       const layoutBins = tookMoreThanLid.current
-        ? claimLayoutExportOffer(currentDesignId, !isMobile)
+        ? claimLayoutExportOffer(openDesignId, !isMobile)
         : 0;
       if (layoutBins > 0) {
         trackEvent('layout_export_offer', { action: 'shown', bins: layoutBins });

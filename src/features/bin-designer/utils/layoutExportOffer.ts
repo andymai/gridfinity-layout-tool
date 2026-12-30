@@ -21,15 +21,15 @@ function parseDesignIds(raw: string | null, layoutId: LayoutId): readonly Design
   }
 }
 
-function recordDownload(openDesignId: string | null): readonly DesignId[] {
+function recordDownload(openDesignId: DesignId | null): readonly DesignId[] {
   const { origin } = useDesignOriginStore.getState();
   if (origin === null || openDesignId === null || origin.designId !== openDesignId) return [];
   const { layoutId } = origin;
   if (layoutId !== useLayoutStore.getState().activeLayoutId) return [];
   try {
     const before = parseDesignIds(localStorage.getItem(STORAGE_KEY), layoutId);
-    if (before.some((id) => id === openDesignId)) return [];
-    const designIds = [...before, designId(openDesignId)];
+    if (before.includes(openDesignId)) return [];
+    const designIds = [...before, openDesignId];
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ layoutId, designIds }));
     return designIds;
   } catch {
@@ -38,7 +38,7 @@ function recordDownload(openDesignId: string | null): readonly DesignId[] {
   }
 }
 
-export function claimLayoutExportOffer(openDesignId: string | null, canShow: boolean): number {
+export function claimLayoutExportOffer(openDesignId: DesignId | null, canShow: boolean): number {
   const downloaded = recordDownload(openDesignId);
   const { bins } = useLayoutStore.getState().layout;
   const hasBinLeft = bins.some((bin) => !downloaded.some((id) => id === bin.linkedDesignId));

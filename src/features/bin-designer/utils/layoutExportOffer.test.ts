@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearDesignOrigin, setDesignOrigin } from '@/core/store/designOrigin';
 import { useLayoutStore } from '@/core/store/layout';
-import { binId, layoutId } from '@/core/types';
+import { binId, designId, layoutId } from '@/core/types';
 import {
   claimLayoutExportOffer,
   resetLayoutExportOfferForTests,
@@ -18,7 +18,7 @@ function download(id: string, layout = 'drawer', canShow = true): number {
     activeLayoutId,
   });
   setDesignOrigin({ layoutId: activeLayoutId, binId: binId('bin'), designId: id });
-  return claimLayoutExportOffer(id, canShow);
+  return claimLayoutExportOffer(designId(id), canShow);
 }
 
 describe('claimLayoutExportOffer', () => {
@@ -46,7 +46,7 @@ describe('claimLayoutExportOffer', () => {
   it('counts nothing when the origin is in another layout', () => {
     download('a');
     setDesignOrigin({ layoutId: layoutId('shelf'), binId: binId('bin'), designId: 'b' });
-    expect(claimLayoutExportOffer('b', true)).toBe(0);
+    expect(claimLayoutExportOffer(designId('b'), true)).toBe(0);
     expect(localStorage.getItem(KEY)).toBe('{"layoutId":"drawer","designIds":["a"]}');
   });
 
