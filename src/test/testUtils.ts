@@ -43,6 +43,9 @@ import {
   INITIAL_BIN_EXAMPLE_GALLERY_STATE,
 } from '@/core/store/binExampleGallery';
 import { resetUnfinishedDeletion } from '@/shell/sync/unfinishedDeletion';
+import { createTestBin } from './createTestBin';
+
+export { createTestBin };
 
 /**
  * Reset individual stores for tests that only need partial isolation.
@@ -157,33 +160,6 @@ export function resetAllStores(): void {
 export function getBinId(result: Result<BinId, unknown>): BinId {
   if (!isOk(result)) throw new Error('addBin failed');
   return result.value;
-}
-
-/**
- * Factory to create test bins with variations.
- * Prevents inline factory duplication across test files.
- *
- * @param overrides - Partial bin to merge with defaults
- * @returns A new Bin object
- *
- * @example
- * const bin = createTestBin({ id: binId('bin-1'), x: gridUnits(3), y: gridUnits(5) });
- * const stagingBin = createTestBin({ layerId: STAGING_ID });
- */
-export function createTestBin(overrides: Partial<Bin> = {}): Bin {
-  return {
-    id: binId('test-bin'),
-    layerId: layerId('layer1'),
-    x: gridUnits(0),
-    y: gridUnits(0),
-    width: gridUnits(1),
-    depth: gridUnits(1),
-    height: heightUnits(3),
-    category: categoryId('cat1'),
-    label: '',
-    notes: '',
-    ...overrides,
-  };
 }
 
 /** A 1x3 knife block with its 1x1 handle rest a unit to the right. Both stand on `layer1`. */

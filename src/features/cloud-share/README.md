@@ -74,7 +74,8 @@ Delete token: random secret, hashed server-side, required for mutations.
 8. **Every link saves the open layout first** - the importer, a link's decoder and a
    share's fetch load on demand, and the person can edit meanwhile. `leaveAfterCatchUp`
    stores the autosave's last second. When a save fails, the layout stays open, and a link
-   that is still in the address opens after a reload. A save or delete in another tab does not stop the link.
+   that is still in the address opens after a reload. A save or delete in another tab does not stop the link
+   of another person.
 9. **Save and discard replace the share link in the address** - otherwise a reload opens it again.
    A return to the planner reads the address again (`returnToLink`), but not for a link that
    this tab closed (`closePreviewLink`, in sessionStorage).
@@ -87,6 +88,9 @@ Delete token: random secret, hashed server-side, required for mutations.
 11. **The library entry decides which link the share window shows** - another tab can change it,
     so `useCloudShare` drops a `success` whose link is not the entry's, and `copyUrl` copies only
     the entry's link. On success, `sharing` and `updating` last until the entry has the change.
+12. **`closeOwnLinkAtStart` runs before another tab can delete the layout** - and
+    `closeOpenLayoutLink` runs when the person leaves the planner, so that Back does not open
+    the address of a deleted own layout as a share.
 
 ## Limits
 

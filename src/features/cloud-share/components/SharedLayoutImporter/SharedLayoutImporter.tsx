@@ -378,6 +378,7 @@ export function SharedLayoutImporter() {
     }
 
     if (isLinkClosed(initialCloudShareId)) {
+      answeredLink = initialLink;
       nameOwnLayoutInURL();
       return;
     }

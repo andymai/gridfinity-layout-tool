@@ -10,7 +10,7 @@ import {
   useSelectionStore,
   useViewStore,
 } from '@/core/store';
-import { setLibraryWithoutLost } from '@/core/store/library';
+import { setLibraryWithoutLost, useLibraryStore } from '@/core/store/library';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { useCommunityPublishStore } from '@/core/store/communityPublish';
@@ -31,7 +31,11 @@ import {
 import { useKeyboard } from '@/shell/keyboard';
 import { useDrawerLinkImport, useLayoutRouting } from '@/features/layout-library';
 import { useOwnedShareSync } from '@/features/cloud-share/hooks/useOwnedShareSync';
-import { linkAtStart, returnToLink } from '@/features/cloud-share/utils/linkAtStart';
+import {
+  closeOpenLayoutLink,
+  closeOwnLinkAtStart,
+  returnToLink,
+} from '@/features/cloud-share/utils/linkAtStart';
 import { reconcileLibraryAsync, isShareURL } from '@/core/storage';
 import {
   LazySyncSessionMount,
@@ -173,13 +177,14 @@ export default function App() {
   const hasSharedLayoutPreview = useSharedPreviewStore((state) => state.sharedPreview !== null);
 
   const [hasShareUrl, setHasShareUrl] = useState(() => {
-    linkAtStart();
+    closeOwnLinkAtStart(useLibraryStore.getState().library.entries);
     return isShareURL();
   });
   const [wasNonLayoutRoute, setWasNonLayoutRoute] = useState(isNonLayoutRoute);
   if (wasNonLayoutRoute !== isNonLayoutRoute) {
     setWasNonLayoutRoute(isNonLayoutRoute);
-    if (!isNonLayoutRoute && returnToLink()) setHasShareUrl(true);
+    if (isNonLayoutRoute) closeOpenLayoutLink();
+    else if (returnToLink()) setHasShareUrl(true);
   }
   const hasDrawerLink = useDrawerLinkImport({
     disabled: hasShareUrl || isCollaborative || (isNonLayoutRoute && !isBaseplateRoute),

@@ -36,7 +36,6 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 - At the usage limit of `CLAUDE_CODE_OAUTH_TOKEN`, a run starts over with `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`: the worker in a second job, intake in a second step. When that fails at a limit too, or when `factory/runner` is old, the item gets `factory:waiting` and starts again after an hour. Until then, nothing new starts. A wait does not count as a fix round or a triage.
 - A run ends with `factory:pr-open`, `agent-blocked` and a question, or `factory:failed` and a reason. A maintainer's reply queues the task again. A run with no valid result starts again once per task (`factory:restarted`), unless it was cancelled or timed out. The lost round does not count.
 - To stop the factory, set the `FACTORY_ENABLED` variable to any value but `true`.
-- A run with the `review` input reviews a PR: the agent runs the change and tries to break it. It uses the same jobs, with `review-prompt.md` and a 30-minute limit. It pushes nothing. The `post-review` job posts the answer as a comment, by the rules in `review.core.ts`. The skills and each `CLAUDE.md` come from `main`, so a PR cannot set the rules of its own review.
 
 ## Gate
 
@@ -48,18 +47,6 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 - A check that also failed in main's latest finished CI run gets no rerun and no fix round, because the PR's checks run on its merge with main. The gate looks again every 20 minutes. A fix round merges main when the PR is behind it, because a rerun builds the old merge.
 - A PR that conflicts with main gets a merge round first: the work job merges main before the agent starts, and the agent resolves the conflicts. Merge rounds count apart from fix rounds, at most `FACTORY_CONFLICT_ROUNDS` (default 2). A round that brought main's newer commits in does not count, so a PR that conflicts only because main moved on gets another merge round. The publish check then compares the files with the merged main and leaves main's commits out of the log.
 - The PR gets `factory:handoff` and an @-mention after `FACTORY_FIX_ROUNDS` rounds (default 2), when a fix round stops, or when Greptile does not review within 60 minutes (the gate asks it at 15). The gate still decides the merge. With this label, a live round does not push.
-
-## Risk review
-
-`factory-risk.yml` sets the `Risk review` check on each PR into main that touches saved data, CI, or the factory, and starts the reviews (`riskGate.ts`, rules in `riskGate.core.ts`). While `REVIEW_MODE` is `watch`, the check is neutral and blocks nothing. Its title says what it waits for. Its external ID keeps the last result, so a sweep reads almost nothing for a PR that is done.
-
-- A review starts when the PR is not a draft and its required checks pass. An agent PR also needs Greptile's approval. At most 2 reviews run at one time. They take no worker slot, but each one counts toward `FACTORY_DAILY_CAP`.
-- In watch mode, a risky PR that merged in the last 6 hours without a review gets one too.
-- A result belongs to one commit. A push cancels the live review. The next one reads the new commits and decides each open finding again. To answer a finding, a maintainer starts a comment with its ID, for example `R1:`.
-- The brief lists each open review thread, also an outdated one. The reviewer runs each one as a case. A fault that it shows counts as a finding, and the comment names each thread that it did not test. Resolve a thread when you accept what it describes.
-- After 3 rounds with open findings, or 3 failed runs on one commit, a review starts only when a maintainer adds `risk-review:again`.
-- A usage limit belongs to the account. After one, no review starts for an hour, and then one review tries first.
-- `risk-review:allow` from a maintainer lets one PR through. A risky PR from a fork gets no review, and the label does not count there. A maintainer moves the change to a branch of this repository. Dependabot and release PRs are exempt.
 
 ## Intake
 

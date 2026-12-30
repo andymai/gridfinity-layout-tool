@@ -1,10 +1,24 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { encodeLayoutForURL } from '@/core/storage';
+import { createDefaultLibrary } from '@/core/store/library';
 import type { SharedPreviewData } from '@/core/store/sharedPreview';
+import { layoutId } from '@/core/types';
+import type { LayoutEntry } from '@/core/types';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 
+const OWN_ID = layoutId('layoutAAAAAA');
 const SHARE_ID = 'AbCdEf123456';
+const [own] = createDefaultLibrary(OWN_ID, 'Own').entries;
+const reShared: LayoutEntry = {
+  ...own,
+  cloudShare: {
+    id: SHARE_ID,
+    deleteToken: 'token',
+    permission: 'view',
+    sharedAt: 0,
+  },
+};
 const SHARE_PATH = `/l/${SHARE_ID}/workbench`;
 const layout = createTestLayout({ name: 'Workbench' });
 const SHARE_HASH = `#share=${encodeLayoutForURL(layout)}`;
@@ -140,3 +154,17 @@ describe('readRequestedLink', () => {
     expect(window.location.hash).toBe(SHARE_HASH);
   });
 });
+
+it.each([
+  ['the id of an own layout', OWN_ID, [own], true],
+  ['the share id of an own layout', SHARE_ID, [reShared], true],
+  ['the share id of another person', SHARE_ID, [own], false],
+])(
+  'closes the address at the start only for an own layout: %s',
+  async (_name, id, entries, isClosed) => {
+    visit(`/l/${id}/name`);
+    const { closeOwnLinkAtStart, isLinkClosed } = await loadPage();
+    closeOwnLinkAtStart(entries);
+    expect(isLinkClosed(id)).toBe(isClosed);
+  }
+);

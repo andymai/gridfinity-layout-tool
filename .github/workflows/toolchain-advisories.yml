@@ -2,9 +2,11 @@ name: Toolchain Advisories
 
 # osv-scan.yml reads only pnpm-lock.yaml. This covers the pins around it: the
 # pnpm in packageManager, the Dockerfile's corepack and base images, and the
-# SHA-pinned actions. Same split as osv-scan.yml: PRs report only, main and the
-# weekly schedule fail closed. The schedule is what catches a new advisory
-# against a pin nobody touched.
+# SHA-pinned actions. GitHub's global advisory list covers the actions, Node's
+# own index covers the Node in an image, and OSV covers all other pins. Same
+# split as osv-scan.yml: PRs report only, main and the weekly schedule fail
+# closed. The schedule is what catches a new advisory against a pin nobody
+# touched.
 
 on:
   pull_request:
@@ -43,5 +45,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Check toolchain pins against OSV and Node's advisories
+      - name: Check toolchain pins against OSV, GitHub and Node's advisories
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/check-toolchain-advisories.ts ${{ github.event_name == 'pull_request' && '--report-only' || '' }}

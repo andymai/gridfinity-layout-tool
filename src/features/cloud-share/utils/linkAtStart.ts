@@ -5,9 +5,11 @@ import {
   getSharedLayoutFromURL,
 } from '@/core/storage';
 import type { LayoutImport } from '@/core/storage';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import type { SharedPreviewData } from '@/core/store/sharedPreview';
-import type { Layout } from '@/core/types';
+import type { Layout, LayoutEntry } from '@/core/types';
 import { hashDesignContent } from '@/shared/utils/binParamsHash';
 import { isRecord } from '@/shared/utils/isRecord';
 import { isOwnedShare } from '@/features/cloud-share/utils/cloudShare';
@@ -93,11 +95,24 @@ export function returnToLink(): boolean {
   return true;
 }
 
-export function closePreviewLink(preview: SharedPreviewData | null): void {
-  const shareIdOrHash = preview?.cloudShareId ?? previewHash(preview?.layout);
-  if (shareIdOrHash === null) return;
+function closeLink(shareIdOrHash: string): void {
   closedLinks.add(hashDesignContent(shareIdOrHash));
   storeClosedLinks();
+}
+
+export function closePreviewLink(preview: SharedPreviewData | null): void {
+  const shareIdOrHash = preview?.cloudShareId ?? previewHash(preview?.layout);
+  if (shareIdOrHash !== null) closeLink(shareIdOrHash);
+}
+
+export function closeOwnLinkAtStart(entries: readonly LayoutEntry[]): void {
+  const { cloudShareId } = linkAtStart();
+  if (cloudShareId !== null && isOwnedShare(entries, cloudShareId)) closeLink(cloudShareId);
+}
+
+export function closeOpenLayoutLink(): void {
+  const { activeLayoutId } = useLayoutStore.getState();
+  if (activeLayoutId !== null && activeLayoutId !== SHARED_PREVIEW_ID) closeLink(activeLayoutId);
 }
 
 export function isLinkClosed(shareIdOrHash: string): boolean {

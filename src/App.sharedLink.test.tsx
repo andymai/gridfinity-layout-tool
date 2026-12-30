@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type * as LazyComponents from '@/App.lazyComponents';
-import { ok } from '@/core/result';
+import { apiNotFound, err, ok } from '@/core/result';
 import { encodeLayoutForURL } from '@/core/storage';
+import { layoutId } from '@/core/types';
+import type { LayoutId } from '@/core/types';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 
 const importerFile = vi.hoisted(() => ({ arrival: Promise.resolve(), load: vi.fn() }));
@@ -179,6 +181,107 @@ it('opens a share link once when the person left before the importer loaded', as
 }, 30_000);
 
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 300))));
+
+const SERVERS = [
+  ['answers 404', err(apiNotFound(SHARE_ID))],
+  ['has a share under that id', ok({ layout: shared, metadata: { permission: 'view' } })],
+] as const;
+
+async function storeTwoLayouts() {
+  await openApp('/');
+  cleanup();
+  const { createLayoutEntry } = await import('@/core/storage');
+  const { useLibraryStore } = await import('@/core/store/library');
+  const { library } = useLibraryStore.getState();
+  const own = createTestLayout({ name: 'Own' });
+  const created = expectOk(await createLayoutEntry(own, library));
+  return { ownId: layoutId(created.layoutId), otherId: library.activeLayoutId };
+}
+
+async function deleteStored(id: LayoutId) {
+  const { deleteLayoutWithEntry, loadLibraryAsync } = await import('@/core/storage');
+  const stored = await loadLibraryAsync();
+  if (!stored) throw new Error('no stored library');
+  await act(async () => void expectOk(await deleteLayoutWithEntry(id, stored)));
+}
+
+async function deleteInOtherTab(id: LayoutId) {
+  const { useLibraryStore } = await import('@/core/store/library');
+  await deleteStored(id);
+  const listed = () => useLibraryStore.getState().library.entries.map((entry) => entry.id);
+  await waitFor(() => expect(listed()).not.toContain(id), { timeout: 5000 });
+}
+
+it.each(SERVERS)(
+  'keeps the open layout when another tab deletes the own layout of the address, and the server %s',
+  async (_name, answer) => {
+    fetchShare.mockResolvedValue(answer);
+    const { ownId, otherId } = await storeTwoLayouts();
+    const file = Promise.withResolvers<undefined>();
+    importerFile.arrival = file.promise;
+    window.history.replaceState(null, '', `/l/${ownId}/own`);
+    const app = await loadApp();
+    await waitFor(() => expect(app.openId()).toBe(ownId), { timeout: 5000 });
+    await go('/designer');
+    await act(async () => {
+      const { useLayoutStore } = await import('@/core/store/layout');
+      const { layout, importLayout } = useLayoutStore.getState();
+      importLayout({ ...layout, name: 'Mine' }, otherId, 'init');
+    });
+    await app.edit('Mine, edited');
+    await deleteInOtherTab(ownId);
+    await act(async () => file.resolve(undefined));
+    await settle();
+    expect(window.location.pathname).toBe('/designer');
+    await go('/');
+    await settle();
+    expect(fetchShare).not.toHaveBeenCalled();
+    expect(app.toasts()).toEqual([]);
+    expect(app.preview()).toBeUndefined();
+    expect(app.openName()).toBe('Mine, edited');
+    expect(app.openId()).toBe(otherId);
+  },
+  30_000
+);
+
+it.each(SERVERS)(
+  'keeps the edited own layout of the address when another tab deletes it, and the server %s',
+  async (_name, answer) => {
+    fetchShare.mockResolvedValue(answer);
+    const { ownId } = await storeTwoLayouts();
+    const file = Promise.withResolvers<undefined>();
+    importerFile.arrival = file.promise;
+    window.history.replaceState(null, '', `/l/${ownId}/own`);
+    const app = await loadApp();
+    await waitFor(() => expect(app.openId()).toBe(ownId), { timeout: 5000 });
+    await go('/designer');
+    await app.renamePreview('Own, edited');
+    await deleteStored(ownId);
+    await waitFor(() => expect(app.toasts()).toHaveLength(1), { timeout: 5000 });
+    await act(async () => file.resolve(undefined));
+    await go('/');
+    await settle();
+    expect(fetchShare).not.toHaveBeenCalled();
+    expect(app.toasts()).toHaveLength(1);
+    expect(app.preview()).toBeUndefined();
+    expect(app.openName()).toBe('Own, edited');
+    expect(app.openId()).toBe(ownId);
+  },
+  30_000
+);
+
+it('does not open the own layout of the address as a share when another tab deletes it later', async () => {
+  const { ownId } = await storeTwoLayouts();
+  window.history.replaceState(null, '', `/l/${ownId}/own`);
+  const app = await loadApp();
+  await waitFor(() => expect(app.openId()).toBe(ownId), { timeout: 5000 });
+  await settle();
+  await deleteInOtherTab(ownId);
+  await settle();
+  expect(fetchShare).not.toHaveBeenCalled();
+  expect(app.preview()).toBeUndefined();
+  expect(app.openName()).toBe('Own');
+}, 30_000);
 
 async function press(names: readonly RegExp[]) {
   for (const name of names) {
@@ -525,6 +628,26 @@ it.each([
     expect(window.location.hash).toBe('');
     expect(visit.preview()).toBeUndefined();
     expect(visit.openId()).toBe(id);
+  },
+  30_000
+);
+
+it.each([false, true])(
+  'does not open an own layout as a share on Back when another tab deleted it (reload: %s)',
+  async (withReload) => {
+    const { otherId: id } = await storeTwoLayouts();
+    window.history.replaceState(null, '', '/');
+    const app = await loadApp();
+    await settle();
+    expect(window.location.pathname).toContain(`/l/${id}/`);
+    await go('/designer');
+    const visit = withReload ? await reload() : app;
+    await settle();
+    await deleteInOtherTab(id);
+    await goBack();
+    expect(window.location.pathname).not.toBe('/designer');
+    expect(fetchShare).not.toHaveBeenCalled();
+    expect(visit.preview()).toBeUndefined();
   },
   30_000
 );
