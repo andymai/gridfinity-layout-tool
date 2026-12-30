@@ -35,7 +35,7 @@ import {
   collectDividers,
   collectShiftedDividers,
   resolveOuterCutouts,
-} from './dividerBlendResolvers';
+} from '@/features/generation/worker/generators/dividerBlendResolvers';
 import {
   cutoutFrame,
   planEveryPathCut,

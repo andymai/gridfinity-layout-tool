@@ -1,9 +1,16 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
-import { initBrepjs, getGenerateBin, getKernelName } from './__kernel-tests__/wasmInit';
-import { assertStructurallyValid, columnCrossings } from './__kernel-tests__/meshAssertions';
-import { buildParams } from './__kernel-tests__/scenarioTypes';
-import { deriveDimensions } from './pipeline/context';
+import {
+  initBrepjs,
+  getGenerateBin,
+  getKernelName,
+} from '@/features/generation/worker/generators/__kernel-tests__/wasmInit';
+import {
+  assertStructurallyValid,
+  columnCrossings,
+} from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
+import { buildParams } from '@/features/generation/worker/generators/__kernel-tests__/scenarioTypes';
+import { deriveDimensions } from '@/features/generation/worker/generators/pipeline/context';
 import type { BinParams } from '@/shared/types/bin';
 
 const SHIFT = 5;
