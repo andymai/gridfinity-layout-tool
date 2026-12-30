@@ -1063,6 +1063,26 @@ describe('AskAiPanel', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(String(4000 - line.length - 2));
     });
 
+    it('takes its warning away with the photo, or with a newer photo', () => {
+      const attach = vi.spyOn(useAskAiPhoto.getState(), 'attach').mockResolvedValue();
+      const field = ready('152.4', 'x'.repeat(3990));
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.paste(field, {
+        clipboardData: {
+          files: [new File(['x'], 'tools.jpg', { type: 'image/jpeg' })],
+          getData: () => '',
+        },
+      });
+      expect(attach).toHaveBeenCalledOnce();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      attach.mockRestore();
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove the photo' }));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(field).toHaveValue('x'.repeat(3990));
+    });
+
     it('goes back to its field when the session does not take the question', async () => {
       const ask = vi.spyOn(chatSession(), 'ask').mockResolvedValue(false);
       const field = ready('152.4');

@@ -177,6 +177,7 @@ async function submit(question: string = draft.value): Promise<void> {
     return;
   }
   draft.value = '';
+  commandError.value = '';
   helpOpen.value = false;
   await ask(question, pageLink.value);
 }

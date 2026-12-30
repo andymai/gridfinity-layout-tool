@@ -649,8 +649,12 @@ export function AskAiPanel({
                     useAskAiPhoto.getState().setLength(length);
                   }
             }
-            onAttachPhoto={(file) => void useAskAiPhoto.getState().attach(file)}
+            onAttachPhoto={(file) => {
+              setCommandError(null);
+              void useAskAiPhoto.getState().attach(file);
+            }}
             onRemovePhoto={() => {
+              setCommandError(null);
               setHeld(null);
               useAskAiPhoto.getState().remove();
             }}
