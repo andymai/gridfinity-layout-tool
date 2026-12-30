@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => {
     runAgent: vi.fn(),
     reserveAskSpend: vi.fn(),
     sendAskTrace: vi.fn(),
+    sendAskRefusal: vi.fn(),
     held,
     sessions: new Map<string, string>(),
     counts: new Map<string, number>(),
@@ -103,6 +104,7 @@ vi.mock('./_lib/docsAsk/clientTools.js', async (importOriginal) => {
 vi.mock('./_lib/docsAsk/traces.js', () => ({
   sendAskFeedback: vi.fn(),
   sendAskTrace: mocks.sendAskTrace,
+  sendAskRefusal: mocks.sendAskRefusal,
 }));
 
 vi.mock('./_lib/docsAsk/agent.js', async (importOriginal) => ({
@@ -527,6 +529,34 @@ describe('docs-ask streaming', () => {
       );
       expect(events.map((e) => e.event)).toEqual(['start', 'notice', 'done']);
       expect((events.at(-1)?.data.turn as StoredTurn).signature).toBeNull();
+    });
+
+    it('puts the code of the notice in the trace', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'notice', code: 'tooLong' });
+        return Promise.resolve(result(''));
+      });
+      await ask(true);
+      expect(mocks.sendAskTrace).toHaveBeenCalledWith(
+        expect.objectContaining({ answer: '', notice: 'tooLong' })
+      );
+    });
+
+    it('counts a turn that comes back to no budget, only with analytics on', async () => {
+      mocks.rests.add('docs');
+      const body = { op: 'resume', sessionId: SESSION, results: [shared], turns: [] };
+      expect((await post({ ...body, pending: envelope() })).status).toBe(429);
+      expect(mocks.sendAskRefusal).not.toHaveBeenCalled();
+      const { status, body: refusal } = await post({
+        ...body,
+        pending: envelope(),
+        analytics: true,
+      });
+      expect(status).toBe(429);
+      expect(refusal).toMatchObject({ code: 'RESTING' });
+      expect(mocks.sendAskRefusal.mock.calls).toEqual([
+        [{ code: 'resting', door: 'docs', staff: false, resumed: true }],
+      ]);
     });
 
     it('runs one envelope once', async () => {
@@ -1392,6 +1422,15 @@ describe('docs-ask streaming', () => {
     it('leaves room for the reply under the 60-turn cap', async () => {
       expect((await askWith(chain(60))).status).toBe(413);
       expect((await askWith(chain(59))).status).toBe(200);
+    });
+
+    it('counts a chat with too many turns, and one past the budget, as too long', async () => {
+      const asked = { ...questionFor('docs'), op: 'ask', analytics: true };
+      const full = chain(2, { tokens: SIZE_BUDGET_TOKENS - 10 });
+      expect((await post({ ...asked, turns: chain(60) })).status).toBe(413);
+      expect((await post({ ...asked, turns: full })).status).toBe(413);
+      const refusal = { code: 'tooLong', door: 'docs', staff: false };
+      expect(mocks.sendAskRefusal.mock.calls).toEqual([[refusal], [refusal]]);
     });
 
     it('drops each turn of a reordered history that does not verify, and says how many', async () => {

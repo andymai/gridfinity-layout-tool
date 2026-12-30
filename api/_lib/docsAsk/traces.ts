@@ -8,7 +8,7 @@ import type {
 } from '../agent/index.js';
 import { SEND_REPORT } from '../agent/index.js';
 import { captureServerEvent, deliverServerEvent } from '../serverEvents.js';
-import type { TurnLevel } from './levels.js';
+import type { Level, TurnLevel } from './levels.js';
 
 export interface ToolCall {
   readonly name: string;
@@ -33,6 +33,8 @@ export interface Generation {
   readonly toolCalls: readonly ToolCall[];
 }
 
+export type NoticeCode = 'refusal' | 'truncated' | 'resting' | 'tooLong' | 'unfinished';
+
 export interface AskTrace {
   readonly traceId: string;
   /** The panel that asked: the docs site or the app. */
@@ -48,6 +50,7 @@ export interface AskTrace {
   readonly docGap: boolean;
   readonly latencySeconds: number;
   readonly error: string | null;
+  readonly notice?: NoticeCode | undefined;
   readonly generations: readonly Generation[];
   /** What the daily cap took for calls that ended early: an estimate that can be more than their cost. */
   readonly unfinishedUsd?: number | undefined;
@@ -229,6 +232,7 @@ export function sendAskTrace(trace: AskTrace): void {
     $ai_latency: (earlier?.seconds ?? 0) + trace.latencySeconds,
     $ai_is_error: trace.error !== null,
     ...(trace.error === null ? {} : { $ai_error: trace.error }),
+    ...(trace.notice === undefined ? {} : { docs_ask_notice: trace.notice }),
     docs_ask_corpus_version: trace.corpusVersion,
     docs_ask_steps: [...(earlier?.steps ?? []), ...trace.steps],
     docs_ask_pages: [...(earlier?.links ?? []), ...trace.links],
@@ -237,6 +241,24 @@ export function sendAskTrace(trace: AskTrace): void {
     ...(trace.photoScale === undefined ? {} : { docs_ask_photo_scale: trace.photoScale }),
     ...(trace.onScreen === undefined ? {} : { docs_ask_on_screen: trace.onScreen }),
     docs_ask_cost_usd: (earlier?.costUsd ?? 0) + costUsd,
+  });
+}
+
+export interface AskRefusal {
+  readonly code: 'resting' | 'dailyLimit' | 'noCredits' | 'tooLong';
+  readonly door: 'docs' | 'app';
+  readonly staff: boolean;
+  readonly resumed?: true;
+  readonly level?: Level | undefined;
+}
+
+export function sendAskRefusal({ code, door, staff, resumed, level }: AskRefusal): void {
+  captureServerEvent('ask_ai_refused', 'docs-ask', {
+    code,
+    door,
+    staff,
+    ...(resumed ? { resumed } : {}),
+    ...(level === undefined ? {} : { level }),
   });
 }
 

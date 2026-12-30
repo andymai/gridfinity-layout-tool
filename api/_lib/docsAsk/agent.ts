@@ -9,7 +9,7 @@ import { estimateTokens, requestTokens } from './size.js';
 import { backAt, costUsd, refusedBeforeStart, stoppedCostUsd, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
-import type { Generation, ToolCall } from './traces.js';
+import type { Generation, NoticeCode, ToolCall } from './traces.js';
 import { PROPOSE_CUTOUT_CHANGES, PROPOSE_DESIGN_CHANGES } from '../agent/index.js';
 import type { PlanView } from '../agent/index.js';
 
@@ -69,7 +69,7 @@ export type AgentEvent =
   | { type: 'message'; content: ContentBlock[] }
   | {
       type: 'notice';
-      code: 'refusal' | 'truncated' | 'resting' | 'tooLong' | 'unfinished';
+      code: NoticeCode;
       backAt?: string;
     }
   /** A plan for the panel to draw where the answer writes its handle. */

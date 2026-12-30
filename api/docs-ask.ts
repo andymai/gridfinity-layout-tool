@@ -26,6 +26,8 @@ import { SIZE_BUDGET_TOKENS, messageTokens, overBodyCap } from './_lib/docsAsk/s
 import { streamTurn } from './_lib/docsAsk/streamTurn.js';
 import type { Asker } from './_lib/docsAsk/streamTurn.js';
 import { handleTitle } from './_lib/docsAsk/title.js';
+import { sendAskRefusal } from './_lib/docsAsk/traces.js';
+import type { AskRefusal } from './_lib/docsAsk/traces.js';
 import { logger } from './_lib/logger.js';
 import { checkRateLimit, getClientIP } from './_lib/rateLimit.js';
 import {
@@ -47,14 +49,20 @@ async function handleAsk(
     return rateLimited(res, limit.retryAfterSeconds, 'Too many questions. Try again later.');
   const body = askRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
+  const { sessionId, question, page, summary, turns, analytics, command, passed, onScreen } =
+    body.data;
+  const refused = (code: AskRefusal['code'], reply: VercelResponse): VercelResponse => {
+    if (analytics) sendAskRefusal({ code, door, staff: who.staff, level: body.data.level });
+    return reply;
+  };
   const leveled = levelAsk(door, body.data);
   const levels = await openLevels(door, leveled, who.paced);
   const payer = await payerOf(req, door, body.data, who.paced);
   if (levels.length === 0 && (payer === null || payer === 'resting')) {
-    return leveled?.wanted === 'deep' && payer === null ? noCredits(res) : rests(res);
+    return leveled?.wanted === 'deep' && payer === null
+      ? refused('noCredits', noCredits(res))
+      : refused('resting', rests(res));
   }
-  const { sessionId, question, page, summary, turns, analytics, command, passed, onScreen } =
-    body.data;
   // Commands, photos and the screen come from the app panel; the docs door takes none.
   const fromPanel =
     command !== undefined || body.data.photo !== undefined || onScreen !== undefined;
@@ -64,7 +72,7 @@ async function handleAsk(
   const photo = body.data.photo && readPhoto(body.data.photo);
   if (photo === null) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo');
   // The reply adds a turn, which must still fit for the compact op.
-  if (turns.length >= MAX_CHAT_TURNS) return tooLong(res);
+  if (turns.length >= MAX_CHAT_TURNS) return refused('tooLong', tooLong(res));
   const closed =
     passed && closedTurn({ door, sessionId, summary, turns, pending: passed, now: Date.now() });
   const chat = await prepareFor(
@@ -88,14 +96,14 @@ async function handleAsk(
   );
   // The model never sees a chat past the budget; the panel condenses it first.
   const floor = chat.tokens + messageTokens(asked);
-  if (floor > SIZE_BUDGET_TOKENS) return tooLong(res);
+  if (floor > SIZE_BUDGET_TOKENS) return refused('tooLong', tooLong(res));
   // The last gate, so a question that another gate refuses does not use the asker's day.
   const paying = payer === 'resting' ? null : payer;
   const admitted = door === 'app' ? await admit(req, leveled, levels, paying) : {};
   if (admitted === null) {
-    if (leveled?.wanted === 'deep') return noCredits(res);
-    if (levels.length === 0) return rests(res);
-    return rests(res, 'DAILY_LIMIT', questionsADay(leveled));
+    if (leveled?.wanted === 'deep') return refused('noCredits', noCredits(res));
+    if (levels.length === 0) return refused('resting', rests(res));
+    return refused('dailyLimit', rests(res, 'DAILY_LIMIT', questionsADay(leveled)));
   }
   return streamTurn(res, {
     door,

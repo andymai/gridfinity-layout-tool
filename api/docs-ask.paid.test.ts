@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   runAgent: vi.fn(),
   condenseChat: vi.fn(),
   sendAskTrace: vi.fn(),
+  sendAskRefusal: vi.fn(),
   session: { userId: 'u1' } as { userId: string } | null,
   balance: 0,
   holds: new Map<string, number>(),
@@ -125,6 +126,7 @@ vi.mock('./_lib/credits/ledger.js', () => ({
 vi.mock('./_lib/docsAsk/traces.js', () => ({
   sendAskFeedback: vi.fn(),
   sendAskTrace: mocks.sendAskTrace,
+  sendAskRefusal: mocks.sendAskRefusal,
 }));
 
 vi.mock('./_lib/docsAsk/agent.js', async (importOriginal) => ({
@@ -411,6 +413,36 @@ describe('a Standard question', () => {
     vi.stubEnv('APP_ASSISTANT_QUICK_DAILY_QUESTIONS', '1');
     for (let i = 0; i < 3; i++) await ask({ level: 'quick', credits: 1 });
     expect(mocks.balance).toBe(25);
+  });
+});
+
+describe('the count of refused questions', () => {
+  const refusals = () => mocks.sendAskRefusal.mock.calls.map(([refusal]) => refusal as unknown);
+
+  it('tells a question without the credits, on the level that it wanted', async () => {
+    mocks.balance = 0;
+    expect((await ask({ level: 'deep', credits: 2, analytics: true })).status).toBe(402);
+    expect(refusals()).toEqual([{ code: 'noCredits', door: 'app', staff: false, level: 'deep' }]);
+  });
+
+  it('tells a full day from an empty budget', async () => {
+    const standard = { level: 'standard', analytics: true };
+    await ask(standard);
+    expect(refusals()).toEqual([]);
+    expect((await ask(standard)).body).toMatchObject({ code: 'DAILY_LIMIT' });
+    mocks.rests.add('app');
+    expect((await ask(standard)).body).toMatchObject({ code: 'RESTING' });
+    const facts = { door: 'app', staff: false, level: 'standard' };
+    expect(refusals()).toEqual([
+      { code: 'dailyLimit', ...facts },
+      { code: 'resting', ...facts },
+    ]);
+  });
+
+  it('names no level for a panel that sent none', async () => {
+    await ask({ analytics: true });
+    expect((await ask({ analytics: true })).status).toBe(429);
+    expect(refusals()).toEqual([{ code: 'dailyLimit', door: 'app', staff: false }]);
   });
 });
 

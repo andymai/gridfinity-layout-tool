@@ -25,6 +25,7 @@ import { writeEvent } from './replies.js';
 import { SIZE_BUDGET_TOKENS, roundTokens } from './size.js';
 import type { Door } from './tools.js';
 import { sendAskTrace } from './traces.js';
+import type { NoticeCode } from './traces.js';
 
 // The hold ends by itself then, and its credits go back.
 const logSettleError = (caught: unknown): undefined => {
@@ -116,13 +117,13 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   let error: string | null = null;
   let result: AgentResult | null = null;
   let wrote = false;
-  let rested = false;
+  let notice: NoticeCode | undefined;
   let refused = false;
   const seen = () => ({
     resumed: turn.earlier.rounds > 0,
     stopped: abort.signal.aborted,
     wrote,
-    rested,
+    rested: notice === 'resting',
     refused,
   });
   let settling: Promise<number | undefined> | undefined;
@@ -141,7 +142,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       send: (event: AgentEvent) => {
         if (event.type === 'message') sent.push(event.content);
         if (event.type === 'text') wrote = true;
-        if (event.type === 'notice' && event.code === 'resting') rested = true;
+        if (event.type === 'notice') notice = event.code;
         writeEvent(res, event.type, event);
       },
       budget: roundBudget(turn.paid?.credits ? 'paid' : turn.door, turn.paced),
@@ -267,6 +268,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     docGap: answer.includes(DISCUSSIONS_URL),
     latencySeconds: (performance.now() - started) / 1000,
     error: abort.signal.aborted ? 'aborted by the reader' : error,
+    notice,
     generations: progress.generations,
     unfinishedUsd: progress.unfinishedUsd,
     chat: { ...turn.panel, dropped },

@@ -227,6 +227,8 @@ If <Ui k="settings.helpImprove" /> is on, the server also sends each question an
 
 For a question in the app, the server also sends PostHog the effort and the number of credits that it used.
 
+With the switch on, a question that the server refuses, for example because the day's budget is used up, sends PostHog only the reason, whether you asked in the app or in these docs, and the effort. It says too when the refusal came in the middle of an answer, and it holds no text and no ID of you or the chat.
+
 The server also sends what Ask AI gave each tool, such as a page to read or the changes that it proposes. For a calculator, a plan or a search of these docs, it also sends the result, such as the grid that fits a drawer size or the bins of a plan. The server takes the ID of a layout or a design out of each tool input. It doesn't send the photo or a copy of what Ask AI read, but an answer or a tool input can quote it.
 
 When you click <Ui k="askAi.report.send" /> on a report card, the text on the card goes to PostHog with the ID of the answer that wrote it and the random chat ID. It goes only when you click. With <Ui k="settings.helpImprove" /> off, Ask AI can't send a report.
