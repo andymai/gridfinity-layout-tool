@@ -998,6 +998,28 @@ describe('DELETE with the time of the delete', () => {
       expect(blobStore.has(PATH)).toBe(true);
     });
 
+    it.each([CUT_OFF, '', 'null'])(
+      'answers 409 with no copy when the entry is later than the delete and the file is "%s"',
+      async (text) => {
+        await put('v2', 3000);
+        await serve(() => body(text));
+
+        const res = await del(2000);
+        expect(res._status).toBe(409);
+        expect(res._body).toMatchObject({ stored: null, indexEntry: { modifiedAt: 3000 } });
+        expect(entry()).toEqual({ modifiedAt: 3000, sizeBytes: 2 });
+        expect(blobStore.has(PATH)).toBe(true);
+      }
+    );
+
+    it('gives an error for a later entry when the store does not answer', async () => {
+      await put('v2', 3000);
+      await serve(() => Promise.reject(new TypeError('fetch failed')));
+
+      expect((await del(2000))._status).toBe(500);
+      expect(blobStore.has(PATH)).toBe(true);
+    });
+
     it('keeps the file that a new save puts in place of a damaged one', async () => {
       await serve(() => {
         blobStore.set(PATH, { value: 'v2', modifiedAt: 3000, schemaVersion: 1 });

@@ -403,7 +403,10 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
       const isLive = existing !== null && existing.deletedAt === undefined;
 
       if (isLive && existing.modifiedAt > deletedAt) {
-        const stored = await readForReply(res, userId, id);
+        const stored = await readForReply(res, userId, id).catch((error: unknown) => {
+          if (error instanceof DamagedJsonError) return null;
+          throw error;
+        });
         sendJson(res, 409, {
           error: 'A newer version already exists.',
           code: ErrorCode.VALIDATION_ERROR,
