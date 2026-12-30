@@ -863,6 +863,7 @@
   "share.failedToShare": "გაზიარება ვერ მოხერხდა",
   "share.sharedSuccessfully": "წარმატებით გაზიარდა!",
   "share.loadingShared": "გაზიარებული განლაგება იტვირთება...",
+  "share.problem.bin-too-tall": "განლაგებაში ერთ-ერთი ყუთი ზედმეტად მაღალია.",
   "share.problem.malformed": "ბმული დაზიანებულია.",
   "share.problem.newer-version": "ბმულს აპის უფრო ახალი ვერსია სჭირდება.",
   "share.problem.unsupported": "ეს ბრაუზერი ბმულს ვერ ხსნის. განაახლეთ ბრაუზერი და სცადეთ ხელახლა.",

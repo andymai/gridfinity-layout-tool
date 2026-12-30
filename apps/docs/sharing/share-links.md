@@ -63,7 +63,7 @@ The server turns away a layout that is too large or that holds blocked text:
 
 If the server refuses the text, the error message names where it found it.
 
-The limits also count the bins in the stash. The server also refuses a layout with a bin that has a side over 50 units. When it refuses a change to a layout that you already shared, the link keeps the older version, and a message tells you why.
+The limits also count the bins in the stash. The server also refuses a layout with a bin that has a side over 50 units or a height over 700 units. When it refuses a change to a layout that you already shared, the link keeps the older version, and a message tells you why.
 
 ## What the other person sees
 
@@ -128,13 +128,13 @@ Want to send just one bin? Send its design file. It holds the editable design, n
 
 Read the message, and do what it asks:
 
-| Message is about   | What to do                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| Blocked content    | Change the text that the message names, then share again.                                  |
-| A layout too large | Remove bins that you don't need, or [share without the server](#share-without-the-server). |
-| Too many bins      | Remove bins until the layout has 2,500 or fewer.                                           |
-| A side over 50     | Make that bin smaller, or delete it. Look in the stash too.                                |
-| Invalid data       | Look for a bin with a side over 50, also in the stash. Make it smaller, or delete it.      |
+| Message is about   | What to do                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Blocked content    | Change the text that the message names, then share again.                                                  |
+| A layout too large | Remove bins that you don't need, or [share without the server](#share-without-the-server).                 |
+| Too many bins      | Remove bins until the layout has 2,500 or fewer.                                                           |
+| A side over 50     | Make that bin smaller, or delete it. Look in the stash too.                                                |
+| Invalid data       | Look for a bin with a side over 50 or a height over 700, also in the stash. Make it smaller, or delete it. |
 
 <Screenshot id="sharing-share-links-blocked" alt="The share popover with a red message: a bin label has a link or other text that can't be shared. A Try again button is below it." spec="Layout editor, desktop, a layout with a web address in one bin label. Route the share request to a content-blocked answer that names the bin label field. Click Create share link, then open the popover again. Crop to the header right side and the popover." />
 

@@ -5314,6 +5314,7 @@
   "share.link.longUrlNote": "Obs: Mycket stora layouter kan skapa långa URL:er som inte fungerar i alla webbläsare.",
   "share.link.urlEncoded": "URL-kodad (kan vara lång)",
   "share.loadingShared": "Laddar delad layout...",
+  "share.problem.bin-too-tall": "Ett fack i layouten är för högt.",
   "share.problem.malformed": "Länken är skadad.",
   "share.problem.newer-version": "Länken kräver en nyare version av appen.",
   "share.problem.unsupported": "Den här webbläsaren kan inte öppna länken. Uppdatera webbläsaren och försök igen.",

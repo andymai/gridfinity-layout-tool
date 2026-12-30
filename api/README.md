@@ -302,6 +302,7 @@ Share creation uses `put({ allowOverwrite: false })` as an atomic CAS lock — c
 | Designer payload | 100KB                |
 | Bins per layout  | 2,500                |
 | Grid dimensions  | 1–50                 |
+| Bin height       | 1–700 units          |
 | Layers           | 1–10                 |
 | Categories       | 20                   |
 | Label length     | 24 chars             |

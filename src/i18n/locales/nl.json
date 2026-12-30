@@ -5314,6 +5314,7 @@
   "share.link.longUrlNote": "Let op: Zeer grote layouts kunnen lange URLs genereren die in sommige browsers niet werken.",
   "share.link.urlEncoded": "URL-gecodeerd (kan lang zijn)",
   "share.loadingShared": "Gedeelde layout laden...",
+  "share.problem.bin-too-tall": "Een bin in de layout is te hoog.",
   "share.problem.malformed": "De link is beschadigd.",
   "share.problem.newer-version": "De link heeft een nieuwere versie van de app nodig.",
   "share.problem.unsupported": "Deze browser kan de link niet openen. Werk de browser bij en probeer het opnieuw.",

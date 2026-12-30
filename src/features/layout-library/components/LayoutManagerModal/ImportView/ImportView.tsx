@@ -116,7 +116,8 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
           });
           setValidLayout(layout);
         } else {
-          setErrors(validation.errors);
+          const { errors: found, problem } = validation;
+          setErrors(problem ? [t(`share.problem.${problem}`)] : found);
         }
       } catch {
         setErrors([t('layouts.import.error.invalidJsonFormat')]);

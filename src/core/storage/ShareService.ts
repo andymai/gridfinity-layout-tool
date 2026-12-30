@@ -174,7 +174,12 @@ export async function exportLayoutJSONWithDesigns(
 }
 
 /** Why a link did not open, for the interface to say in the reader's language. */
-export type LinkProblem = 'malformed' | 'unsupported' | 'newer-version' | 'not-loaded';
+export type LinkProblem =
+  | 'malformed'
+  | 'unsupported'
+  | 'newer-version'
+  | 'not-loaded'
+  | 'bin-too-tall';
 
 export interface LayoutImport {
   readonly layout: Layout | null;
@@ -201,7 +206,7 @@ export function importLayoutJSON(json: string): LayoutImport {
     const validation = validateImport(parsed);
 
     if (!validation.valid) {
-      return { layout: null, errors: validation.errors };
+      return { layout: null, errors: validation.errors, problem: validation.problem };
     }
 
     // Regenerate all IDs
