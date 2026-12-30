@@ -158,6 +158,10 @@ Reload the page. Does the message say that the browser can't run the 3D engine? 
 
 The 3D engine builds the plate inside your browser. An old browser, or a security setting that turns off WebAssembly, stops the engine.
 
+### The Export button is gray
+
+Point at the button with the mouse. A tooltip gives the reason. On a touch screen, look for a warning under the split map: a piece that doesn't fit the print bed turns the export off. No warning, and the plate is on screen? Then reload the page, because the 3D engine can stop. Your plate stays.
+
 ### The bins are too tight in the plate
 
 See [A bin is too tight in the plate](../printing/troubleshooting#a-bin-is-too-tight-in-the-plate). The cause that you can fix is a bin with a different grid unit from the plate.

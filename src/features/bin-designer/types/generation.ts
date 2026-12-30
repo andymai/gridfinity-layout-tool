@@ -36,7 +36,7 @@ export type GenerationStatus = 'idle' | 'generating' | 'complete' | 'error';
  * 'unsupported' is terminal in a way 'error' is not: the browser cannot compile
  * the kernel at all, so neither a retry nor a reload changes the outcome.
  */
-export type WasmStatus = 'unloaded' | 'loading' | 'ready' | 'error' | 'unsupported';
+export type { WasmStatus } from '@/shared/generation/engineIssue';
 
 /** Result of mesh generation */
 export interface GenerationResult {
