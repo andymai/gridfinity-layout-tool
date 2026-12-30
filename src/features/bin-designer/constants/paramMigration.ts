@@ -67,6 +67,7 @@ import {
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { clampNumber, isObj, withCutoutSpacing } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
+import { migrateTexture } from './paramMigrationTexture';
 import {
   migrateWalls,
   migrateClickRails,
@@ -110,7 +111,6 @@ import {
 } from './paramMigrationCompartments';
 import { migrateSlant } from '@/shared/utils/slantPlan';
 import { migrateLowFront } from '@/shared/utils/lowFrontPlan';
-import { migrateTexture } from '@/shared/utils/floorTexturePlan';
 import { withClampedDraftAngles } from '@/shared/utils/wallDraft';
 import { isSplitMode } from '@/shared/utils/splitPositions';
 export { migrateWalls } from './paramMigrationWalls';

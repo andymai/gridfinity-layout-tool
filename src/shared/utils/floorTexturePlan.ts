@@ -6,7 +6,7 @@
  */
 
 import type { BinParams, TextureConfig } from '@/shared/types/bin';
-import { compartmentExtents, DEFAULT_TEXTURE_SCALE, TEXTURE_PATTERNS } from '@/shared/types/bin';
+import { compartmentExtents, DEFAULT_TEXTURE_SCALE } from '@/shared/types/bin';
 import { CLEARANCE } from '@/shared/generation/generatorConstants';
 import { MASK_CELLS_PER_UNIT, isPartialMask } from '@/shared/utils/cellMask';
 import { cavityOutline, fourSidedCavities } from '@/shared/utils/cavityCorners';
@@ -44,16 +44,6 @@ export function textureShape(config: TextureConfig): TextureShape {
   const sizeMm = LEAST_SIZE_MM + SIZE_RANGE_MM * scale;
   const layers = Math.round((RISE * sizeMm) / LAYER_MM);
   return { sizeMm, heightMm: TEXTURE_PAD_MM + layers * LAYER_MM };
-}
-
-/** A stored texture in the current shape, or undefined where none can be read. */
-export function migrateTexture(raw: unknown): TextureConfig | undefined {
-  if (typeof raw !== 'object' || raw === null) return undefined;
-  const { pattern, scale } = raw as { readonly pattern?: unknown; readonly scale?: unknown };
-  const known = TEXTURE_PATTERNS.find((p) => p === pattern);
-  if (!known) return undefined;
-  if (typeof scale !== 'number' || !Number.isFinite(scale)) return { pattern: known };
-  return { pattern: known, scale: Math.min(1, Math.max(0, scale)) };
 }
 
 /** The texture of the floor, or null where the bin has no closed floor to carry it. */

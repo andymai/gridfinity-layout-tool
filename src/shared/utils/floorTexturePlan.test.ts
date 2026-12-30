@@ -4,7 +4,6 @@ import type { BinParams } from '@/shared/types/bin';
 import { cutoutInterior } from './binDimensions';
 import {
   floorTextureRegions,
-  migrateTexture,
   resolveFloorTexture,
   TEXTURE_BORDER_MM,
   TEXTURE_PAD_MM,
@@ -16,27 +15,6 @@ const bin = (over: Partial<BinParams> = {}): BinParams => ({
   ...DEFAULT_BIN_PARAMS,
   floorTexture: { pattern: 'diamond' },
   ...over,
-});
-
-describe('migrateTexture', () => {
-  it.each([
-    [{ pattern: 'ribs' }, { pattern: 'ribs' }],
-    [
-      { pattern: 'ribs', scale: 0.3 },
-      { pattern: 'ribs', scale: 0.3 },
-    ],
-    [
-      { pattern: 'diamond', scale: 7 },
-      { pattern: 'diamond', scale: 1 },
-    ],
-    [{ pattern: 'diamond', scale: NaN }, { pattern: 'diamond' }],
-    [{ pattern: 'diamond', scale: 'big', extra: 1 }, { pattern: 'diamond' }],
-    [{ pattern: 'waves' }, undefined],
-    [null, undefined],
-    ['ribs', undefined],
-  ])('reads %j as %j', (raw, expected) => {
-    expect(migrateTexture(raw)).toEqual(expected);
-  });
 });
 
 describe('textureShape', () => {
