@@ -512,12 +512,12 @@ describe('Dialog', () => {
         ['the dialog when that control is gone', false],
       ])('gives the focus of a message that goes away to %s', async (_, hasLast) => {
         const { rerender } = render(<Page />);
-        await expectTabStops(['Last', 'Undo']);
+        await expectTabStops(['Dismiss'], true);
         rerender(<Page hasLast={hasLast} />);
-        expect(button('Undo')).toHaveFocus();
+        expect(button('Dismiss')).toHaveFocus();
         rerender(<Page hasLast={hasLast} hasMessage={false} />);
         await waitFor(() =>
-          expect(hasLast ? button('Last') : screen.getByRole('dialog')).toHaveFocus()
+          expect(hasLast ? button('First') : screen.getByRole('dialog')).toHaveFocus()
         );
       });
 

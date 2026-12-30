@@ -71,3 +71,4 @@ envelope as `folderId`, which the entry owns locally and exports never carry.
    do too, and keep the layout open when that save fails. They also leave a
    preview, but ask first about edits
 4. **useLayoutSwitcher** lives at `@/hooks/useLayoutSwitcher`
+5. **Focus after a delete** goes to the next layout through `useFocusAfterDelete`
