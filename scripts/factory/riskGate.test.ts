@@ -14,6 +14,7 @@ const github = vi.hoisted(() => ({
   reads: [] as string[],
   writes: [] as string[],
   summary: '',
+  jobs: 'Bad gateway',
   files: ['.github/workflows/ci.yml'],
   runs: [] as { id: number; title: string; status: string; updatedAt?: string }[],
 }));
@@ -32,7 +33,7 @@ vi.mock('node:child_process', () => ({
       const rest = { conclusion: null, createdAt: new Date().toISOString(), updatedAt: TIME };
       if (call.includes('/runs?'))
         return JSON.stringify(github.runs.map((r) => ({ ...rest, ...r })));
-      if (call.includes('/jobs?')) return '{"id":70,"name":"Work","conclusion":"failure"}';
+      if (call.includes('/jobs?')) return github.jobs;
       if (call.includes('/check-runs/70/')) return '"Process completed with exit code 1."\n"No."';
       if (!call.includes('.files[]')) return '';
       return JSON.stringify(github.files.map((path) => ({ path, patch: '' })));
@@ -122,8 +123,10 @@ describe('sweepRisk', () => {
     const failed = { title, status: 'completed', conclusion: 'failure' };
     github.runs = [1, 2, 3].map((id) => ({ id, ...failed }));
     expect((await sweep(pull())).writes).toEqual(['The review of aaaaaaa failed 3 times']);
-    expect(github.summary).toContain('"Work: No."');
-    expect(github.summary).toContain('/owner/repo/actions/runs/');
+    expect(github.summary).toContain('GitHub did not give the reason');
+    github.jobs = '{"id":70,"name":"Work","conclusion":"failure"}';
+    await sweep(pull());
+    expect(github.summary).toContain('"Work: No." (https://github.com/owner/repo/actions/runs/');
   });
 
   it('starts the gate only when it must decide again', async () => {

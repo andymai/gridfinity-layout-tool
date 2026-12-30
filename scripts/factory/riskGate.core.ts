@@ -41,9 +41,7 @@ export const isMark = (value: unknown): value is RiskMark =>
 
 /** Reads the check for the gate. Before the first sweep of a commit there is none, so its files decide. */
 export function riskVerdict(
-  shown:
-    | (Pick<GateCheck, 'title' | 'summary'> & { conclusion: string | null; mark: string })
-    | undefined,
+  shown: { title: string; summary: string; conclusion: string | null; mark: string } | undefined,
   isRisky: () => boolean
 ): RiskVerdict {
   if (shown === undefined || !isMark(shown.mark)) return isRisky() ? 'waits' : 'passed';

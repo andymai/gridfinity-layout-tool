@@ -95,6 +95,7 @@ import {
 } from './intake.core.ts';
 import { REPORT_WORKFLOW, reportDue } from './report.core.ts';
 import { postReview, writeAnswer, writeReviewBrief } from './review.ts';
+import { RISK_CHECK } from './riskGate.core.ts';
 import { riskSweep } from './riskGate.ts';
 import { DISPATCH_WORKFLOW, dispatchWakeAt } from './wake.core.ts';
 import {
@@ -628,7 +629,7 @@ function failedJobs(sha: string): FailedJob[] {
     `repos/${repo()}/commits/${sha}/check-runs?filter=latest&per_page=100`,
     `.check_runs[] | select(.app.id == ${ACTIONS_APP_ID} and (.conclusion == "failure" or .conclusion == "timed_out")) | {name, detailsUrl: .details_url}`
   )
-    .filter((c) => c.name !== GATE_CHECK)
+    .filter((c) => c.name !== GATE_CHECK && c.name !== RISK_CHECK)
     // A job that only collects other jobs' results says less than the job that failed.
     .sort((a, b) => Number(a.name.endsWith('Complete')) - Number(b.name.endsWith('Complete')))
     .slice(0, MAX_FAILED_JOBS);

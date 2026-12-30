@@ -1,8 +1,9 @@
 /**
  * The factory gate, run from .github/workflows/factory-gate.yml. It sets the
  * Factory gate check on the head commit of every open PR, holds each risky PR
- * until its risk review passed, and moves each agent PR toward a merge: it reruns a failed check once, asks Greptile for a review,
- * queues a fix round, or hands the PR to a maintainer.
+ * until its risk review passed, and moves each agent PR toward a merge: it
+ * reruns a failed check once, asks Greptile for a review, queues a fix round,
+ * or hands the PR to a maintainer.
  *
  * Every trigger runs it from the default branch. It reads PRs only through the
  * API and never checks out their code.
@@ -218,11 +219,12 @@ function evaluateCommit(
   const own = factoryChecks(sha);
   const latest = own.find((c) => c.name === GATE_CHECK);
   const risk = own.find((c) => c.name === RISK_CHECK);
+  const isRisky = (): boolean => areasOf(sha).size > 0;
   const publish = (check: GateCheck): void =>
     publishGate(
       sha,
       latest,
-      withRisk(check, sha, () => riskVerdict(risk, () => areasOf(sha).size > 0))
+      withRisk(check, sha, () => riskVerdict(risk, isRisky))
     );
   const agents = pulls.filter((pr) => isAgentPr(pr, repo()));
   if (agents.length === 0) {

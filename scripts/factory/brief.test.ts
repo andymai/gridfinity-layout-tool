@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -47,7 +47,9 @@ function fixBrief(taskLabels: readonly string[]): {
     join(bin, 'gh'),
     `#!/bin/bash
 case "$*" in
-  *comments*|*/events*|*check-runs*) ;;
+  *check-runs*) printf '{"name":"%s"}\\n' 'Risk review' Build ;;
+  *comments*|*/events*) ;;
+  *compare*|*actions/workflows*) echo null ;;
   *pulls/9*) cat '${bin}/pull' ;;
   *issues/5*) cat '${bin}/issue' ;;
 esac
@@ -66,6 +68,7 @@ esac
         GITHUB_REPOSITORY_OWNER: 'andymai',
         GITHUB_SERVER_URL: 'https://github.com',
         GITHUB_RUN_ID: '1',
+        FACTORY_BASE_REF: 'main',
         FACTORY_BRANCH: BRANCH,
         FACTORY_DIR: out,
         FACTORY_PR: '9',
@@ -77,6 +80,13 @@ esac
 }
 
 describe('the brief of a fix round', () => {
+  it('names a failed job, and not the risk review, which has no log', () => {
+    const { out } = fixBrief(['factory:pr-open']);
+    const brief = readFileSync(join(out, 'brief.md'), 'utf8');
+    expect(brief).toContain('### Build');
+    expect(brief).not.toContain('### Risk review');
+  });
+
   it.each(['needs-design', 'feature'])(
     'is not written when the task has the %s label, and names it',
     (label) => {

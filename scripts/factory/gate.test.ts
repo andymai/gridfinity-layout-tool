@@ -75,10 +75,8 @@ describe('the gate', () => {
     const waits = 'pending: Waiting for the risk review of aaaaaaa';
     expect(await gate(pull)).toBe(waits);
     expect(await gate({ ...pull, checks: [riskCheck('waits', null, 'x')] })).toBe(waits);
-    const failed = riskCheck('ended', 'failure', 'The review failed 3 times');
-    expect(await gate({ ...pull, checks: [failed] })).toBe(
-      'failure: Risk review: The review failed 3 times'
-    );
+    const failed = riskCheck('ended', 'failure', 'It failed');
+    expect(await gate({ ...pull, checks: [failed] })).toBe('failure: Risk review: It failed');
     const clean = riskCheck('clean', 'success', 'No open fault');
     expect(await gate({ ...pull, checks: [clean] })).toMatch(/^success/);
   });

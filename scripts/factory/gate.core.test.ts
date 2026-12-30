@@ -289,10 +289,7 @@ describe('groupByHead and commitGate', () => {
 describe('withRisk', () => {
   it('leaves a commit that Greptile holds as it is, and reads nothing for it', () => {
     const waits = commitGate(HEAD, ['none']);
-    const risk = (): never => {
-      throw new Error('This costs a request.');
-    };
-    expect(withRisk(waits, HEAD, risk)).toBe(waits);
+    expect(withRisk(waits, HEAD, () => expect.unreachable())).toBe(waits);
   });
 });
 
