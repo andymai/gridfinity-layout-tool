@@ -5,6 +5,8 @@ import {
   getSharedLayoutFromURL,
 } from '@/core/storage';
 import type { LayoutImport } from '@/core/storage';
+import type { LayoutEntry } from '@/core/types';
+import { isOwnedShare } from '@/features/cloud-share/utils/cloudShare';
 
 export interface LinkInURL {
   readonly shareResult: LayoutImport | null;
@@ -33,6 +35,11 @@ const closedShares = new Set<string>();
 
 export function closeShare(shareId: string): void {
   closedShares.add(shareId);
+}
+
+export function closeOwnLinkAtStart(entries: readonly LayoutEntry[]): void {
+  const { cloudShareId } = linkAtStart();
+  if (cloudShareId !== null && isOwnedShare(entries, cloudShareId)) closeShare(cloudShareId);
 }
 
 export function isShareClosed(shareId: string): boolean {
