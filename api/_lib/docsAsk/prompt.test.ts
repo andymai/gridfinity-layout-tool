@@ -339,7 +339,7 @@ describe('contextMessage on the app door', () => {
     for (const reply of ['Wrong size', 'Wrong place', 'Not what I meant', 'Just looking']) {
       expect(app).not.toContain(`[[reply:${reply}]]`);
     }
-    expect(app).toContain('or when the reader did not apply a change');
+    expect(app).toContain('or when the reader did not apply a change that has another version.');
   });
 
   it('says which side a size word was taken as, and still proposes at once', () => {
