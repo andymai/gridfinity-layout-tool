@@ -348,6 +348,25 @@ describe('a write while the browser closes the cached connection', () => {
     await Promise.all([enqueue(put), enqueue({ ...put, modifiedAt: 2000, op: 'delete' })]);
     expect(await getAll()).toMatchObject([{ id: 'new', op: 'delete' }, { id: 'waiting' }]);
   });
+
+  it('keeps an enqueue that starts after clearAll', async () => {
+    closeAtNextWrite();
+    await Promise.all([clearAll(), enqueue(put)]);
+    expect((await getAll()).map(({ id }) => id)).toEqual(['new']);
+  });
+
+  it('clears an enqueue that starts before clearAll', async () => {
+    closeAtNextWrite();
+    await Promise.all([enqueue(put), clearAll()]);
+    expect(await getAll()).toEqual([]);
+  });
+
+  it('does not count an earlier failure against a later change', async () => {
+    await enqueue(put);
+    closeAtNextWrite();
+    await Promise.all([markFailure('layouts', put.id), enqueue({ ...put, modifiedAt: 2000 })]);
+    expect(await getAll()).toMatchObject([{ modifiedAt: 2000, attempts: 0 }, { id: 'waiting' }]);
+  });
 });
 
 describe('getDue', () => {

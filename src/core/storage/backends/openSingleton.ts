@@ -137,6 +137,10 @@ async function lostConnectionCause(
   return null;
 }
 
+function closedConnectionCause(error: unknown): unknown {
+  return errorName(error) === 'InvalidStateError' ? error : null;
+}
+
 interface ErrorModule {
   captureException: (error: Error, context?: Record<string, unknown>) => void;
 }
@@ -372,7 +376,11 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
 
   async function attempt<T>(
     connection: IDBPDatabase,
-    operation: (db: IDBPDatabase) => Promise<T>
+    operation: (db: IDBPDatabase) => Promise<T>,
+    causeOf: (
+      error: unknown,
+      transactions: readonly AnyTransaction[]
+    ) => unknown = lostConnectionCause
   ): Promise<T> {
     const transactions: AnyTransaction[] = [];
     try {
@@ -382,14 +390,14 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     } catch (error: unknown) {
       // A caller can answer a failure by saving somewhere else.
       if (isPageLeaving()) return new Promise(() => undefined);
-      const cause = await lostConnectionCause(error, transactions);
+      const cause = await causeOf(error, transactions);
       throw cause === null ? error : new LostConnection(connection, cause);
     }
   }
 
   async function runOn<T>(
     connection: IDBPDatabase,
-    tryOn: (on: IDBPDatabase) => T | Promise<T>
+    tryOn: (on: IDBPDatabase) => Promise<T>
   ): Promise<T> {
     if (isPageLeaving()) return new Promise(() => undefined);
     const clearsBefore = clearsBegunHere();
@@ -443,7 +451,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     } catch (error: unknown) {
       const isClosed = errorName(error) === 'InvalidStateError';
       if (!isClosed && isLostConnectionError(error)) noteLost(connection, error, true);
-      throw isClosed ? new LostConnection(connection, error) : error;
+      throw error;
     }
     watch(connection, tx as unknown as AnyTransaction, true);
     return tx;
@@ -455,7 +463,16 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
   ): Promise<StoreTransaction<Mode> | null> {
     const db = await get();
     if (!db) return null;
-    return runOn(connections.get(db) ?? db, (on) => startOn(on, storeName, mode));
+    return runOn(connections.get(db) ?? db, (on) =>
+      attempt(
+        on,
+        () =>
+          new Promise<StoreTransaction<Mode>>((resolve) => {
+            resolve(startOn(on, storeName, mode));
+          }),
+        closedConnectionCause
+      )
+    );
   }
 
   function close(): void {

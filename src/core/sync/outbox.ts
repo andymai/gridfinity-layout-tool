@@ -120,12 +120,6 @@ export async function enqueue(input: EnqueueInput): Promise<void> {
   await enqueueMany([input]);
 }
 
-/**
- * One try, not `outboxDb.run()`: the entries are blind upserts, and a second
- * try could land after a later change from another page. Neither the clock
- * nor the store can tell which came first. A failure goes to the caller, and
- * the next call opens a new connection.
- */
 export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void> {
   if (inputs.length === 0) return;
   // Before the wait: another account can sign in on this page meanwhile.
@@ -350,14 +344,6 @@ export async function rescheduleWithoutAttempt(
   });
 }
 
-/**
- * Remove an entry without success/failure semantics. Used when the
- * engine determines an entry is no longer applicable (e.g. user
- * signed out before we drained it).
- *
- * One try, for the reason {@link enqueueMany} gives: `db.delete` would try
- * again, and could delete a later change from another page.
- */
 export async function discard(kind: SyncKind, id: string): Promise<void> {
   const tx = await outboxDb.transaction(STORE_NAME, 'readwrite');
   await Promise.all([tx.store.delete(entryKey(kind, id)), tx.done]);
