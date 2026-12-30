@@ -11,7 +11,11 @@ import type { Result } from '@/core/result';
 import type { BinParams, CompartmentConfig } from '../types';
 import { deriveInteriorCard, hasMovedWalls } from '../types/interior';
 import { SLOT_FIELDS } from '@/shared/utils/compartmentRemap';
-import { getCompartmentBounds, getCompartmentCount } from '@/shared/utils/compartmentGrid';
+import {
+  getCompartmentBounds,
+  getCompartmentCount,
+  getCompartmentIds,
+} from '@/shared/utils/compartmentGrid';
 import { sameJson } from '@/shared/utils/stableJson';
 import {
   compartmentGridBlocker,
@@ -131,32 +135,70 @@ function mergeGroups(
   return ok(merged);
 }
 
-/**
- * What each cell counts for in a merge. A divider that stands off the grid
- * leaves compartments of several cells that nobody merged, so there only the
- * cells where a column and a row of compartments start count.
- */
-function cellWeights(grid: CompartmentConfig, isByLines: boolean): number[] {
-  const bounds = [...new Set(grid.cells)].map((id) => getCompartmentBounds(grid, id));
-  const columns = new Set(bounds.map((at) => at?.minCol));
-  const rows = new Set(bounds.map((at) => at?.minRow));
-  return grid.cells.map((id, cell) => {
-    if (grid.backgroundIds?.includes(id)) return grid.cells.indexOf(id) === cell ? 1 : 0;
-    const starts = columns.has(cell % grid.cols) && rows.has(Math.floor(cell / grid.cols));
-    return !isByLines || starts ? 1 : 0;
-  });
+interface MergedParts {
+  /** What the row shows. */
+  readonly shown: { readonly parts: number; readonly into: number };
+  /** The columns and rows that each merged compartment takes. */
+  readonly places: readonly string[];
 }
 
-/** How many parts are merged, and into how many compartments, or null for none. */
+/**
+ * How many compartments of `parts` are one in `grid`, or null for none. Exact
+ * sizes leave compartments of several cells that nobody merged, so `isByLines`
+ * counts only the cells where a column and a row of compartments start.
+ */
 function mergedParts(
-  weights: readonly number[],
-  { cells }: CompartmentConfig
-): { readonly parts: number; readonly into: number } | null {
-  const made = new Map<number, number>();
-  cells.forEach((id, cell) => made.set(id, (made.get(id) ?? 0) + weights[cell]));
-  const merged = [...made.values()].filter((parts) => parts > 1);
+  parts: CompartmentConfig,
+  grid: CompartmentConfig,
+  isByLines: boolean
+): MergedParts | null {
+  const bounds = getCompartmentIds(parts).map((id) => getCompartmentBounds(parts, id));
+  const lines = (start: 'minCol' | 'minRow', count: number): number[] =>
+    Array.from({ length: count }, (_, line) => line).filter(
+      (line) => !isByLines || bounds.some((at) => at?.[start] === line)
+    );
+  const columns = lines('minCol', parts.cols);
+  const rows = lines('minRow', parts.rows);
+  const made = new Map<number, { count: number; at: string[] }>();
+  parts.cells.forEach((id, cell) => {
+    const column = columns.indexOf(cell % parts.cols);
+    const row = rows.indexOf(Math.floor(cell / parts.cols));
+    const isCounted = parts.backgroundIds?.includes(id)
+      ? parts.cells.indexOf(id) === cell
+      : column >= 0 && row >= 0;
+    if (!isCounted) return;
+    const one = made.get(grid.cells[cell]) ?? { count: 0, at: [] };
+    made.set(grid.cells[cell], { count: one.count + 1, at: [...one.at, `${column}.${row}`] });
+  });
+  const merged = [...made.values()].filter(({ count }) => count > 1);
   if (merged.length === 0) return null;
-  return { parts: merged.reduce((sum, parts) => sum + parts, 0), into: merged.length };
+  return {
+    shown: { parts: merged.reduce((sum, { count }) => sum + count, 0), into: merged.length },
+    places: merged.map(({ at }) => at.join(' ')),
+  };
+}
+
+function mergeRows(before: BinParams, sized: BinParams, next: BinParams, isSized: boolean) {
+  const old = before.compartments;
+  const grid = sized.compartments;
+  const isTable = (params: BinParams): boolean => compartmentSizeText(params) !== null;
+  const isNew = isSized || old.cols !== grid.cols || !sameJson(old.cells, grid.cells);
+  // Two of three columns merged make a full grid too. The size rows show one that sizes replace,
+  // but for a new number of columns or rows its merges count.
+  const from =
+    isSized && isTable(before)
+      ? null
+      : mergedParts(old, old, hasMovedWalls(old) || (!isNew && isTable(before)));
+  const to = mergedParts(grid, next.compartments, hasMovedWalls(grid) || isTable(sized));
+  const row = (path: string, a: MergedParts | null, b: MergedParts | null): SettingDiff => ({
+    path: pathOf(path),
+    from: a?.shown ?? null,
+    to: b?.shown ?? null,
+  });
+  const isKept = from?.places.every((place) => to?.places.includes(place)) ?? true;
+  return isNew && to && !isKept
+    ? [row('mergedBefore', from, null), row('merged', null, to)]
+    : [row('merged', from, to)];
 }
 
 function sizeRows(before: BinParams, sized: BinParams, next: BinParams): SettingDiff[] {
@@ -214,10 +256,9 @@ export function changeCompartments(
   const next: BinParams = { ...params, compartments: listed.value };
 
   const old = before.compartments;
-  // The size rows show a full grid that sizes replace, and it has no merges.
-  const isFullGrid = sizes !== undefined && compartmentSizeText(before) !== null;
+  const sized: BinParams = { ...params, compartments: grid };
   const changes: SettingDiff[] = [
-    ...(sizes ? sizeRows(before, { ...params, compartments: grid }, next) : []),
+    ...(sizes ? sizeRows(before, sized, next) : []),
     ...(merges
       ? [
           {
@@ -227,14 +268,7 @@ export function changeCompartments(
           },
         ]
       : []),
-    {
-      path: pathOf('merged'),
-      from: isFullGrid ? null : mergedParts(cellWeights(old, hasMovedWalls(old)), old),
-      to: mergedParts(
-        cellWeights(grid, sizes !== undefined || hasMovedWalls(grid)),
-        next.compartments
-      ),
-    },
+    ...mergeRows(before, sized, next, sizes !== undefined),
   ];
   const follows = SLOT_FIELDS.filter(
     (field) =>

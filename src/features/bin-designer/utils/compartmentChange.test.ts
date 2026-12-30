@@ -165,6 +165,34 @@ describe('merges of a design change', () => {
     expect(even.rows).not.toHaveProperty(['compartments.merged']);
   });
 
+  it('counts the compartments that the reader sees, also where one takes two cells', () => {
+    // Exact sizes leave this grid when each divider falls on a grid line.
+    const thirds = binWith({ cols: 3, rows: 1, cells: [0, 1, 1] });
+    expect(preview(thirds, { compartmentMerges: [group([1, 3], [1, 1])] }).rows).toEqual({
+      'compartments.count': [2, 1],
+      'compartments.merged': [null, { parts: 2, into: 1 }],
+    });
+  });
+
+  it('says that the old merges go also where as many new ones come', () => {
+    const merges = (compartmentMerges: object[], input: object = { set: grid(4, 2) }) => {
+      const prepared = prepare(joined, { ...input, compartmentMerges });
+      if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+      return prepared.changes
+        .filter(({ path }) => path.startsWith('compartments.merge'))
+        .map(({ from, to }) => [from, to]);
+    };
+    const one = { parts: 2, into: 1 };
+    expect(merges([group([3, 4], [2, 2])])).toEqual([
+      [one, null],
+      [null, one],
+    ]);
+    expect(merges([FRONT_LEFT])).toEqual([]);
+    const compartmentSizes = { columns: [20, 35, null], rows: [null, null] };
+    expect(merges([FRONT_LEFT], { compartmentSizes })).toEqual([]);
+    expect(merges([FRONT_LEFT, group([3, 4], [2, 2])])).toEqual([[one, { parts: 4, into: 2 }]]);
+  });
+
   it('makes leftover space of a Bento bin a compartment of its own', () => {
     const open = binWith({
       cols: 3,
@@ -254,6 +282,43 @@ describe('lists by compartment beside a new grid', () => {
     });
     expect(compartments).toMatchObject(lists);
     expect(rows).toMatchObject({ 'compartments.floorRaises': [undefined, [0, 12]] });
+  });
+
+  it('does not hold the new entries to the kinds of the old ones', () => {
+    const open = binWith({
+      ...plain.compartments,
+      floorRaises: [3, null],
+      labelTabsOff: [true, null],
+    });
+    const { compartments } = preview(open, {
+      set: [
+        { path: 'compartments.floorRaises', value: [null, 12, null] },
+        { path: 'compartments.labelTabsOff', value: [null, true] },
+      ],
+      compartmentMerges: [FRONT_LEFT],
+    });
+    expect(compartments).toMatchObject({
+      floorRaises: [null, 12, null],
+      labelTabsOff: [null, true],
+    });
+  });
+
+  it.each([
+    ['floorRaises', ['4']],
+    ['floorRaises', [true]],
+    ['floorRaises', 4],
+    ['labelTabsOff', [1]],
+    ['compartmentTexts', [1]],
+    ['compartmentTexts', { 0: 'A' }],
+  ])('refuses %s of another kind: %j', (field, value) => {
+    const open = binWith({
+      ...plain.compartments,
+      floorRaises: [3],
+      labelTabsOff: [true],
+      compartmentTexts: ['A'],
+    });
+    const set = [{ path: `compartments.${field}`, value }];
+    expect(refusal(open, { set, compartmentMerges: [FRONT_LEFT] }).path).toMatch(/^compartments/);
   });
 
   it('takes no more entries than there are compartments', () => {

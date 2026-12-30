@@ -392,15 +392,15 @@ describe('designRows', () => {
     const [group] = designRows(
       [
         { path: 'compartments.count', from: 6, to: 5 },
+        { path: 'compartments.mergedBefore', from: merged, to: null },
         { path: 'compartments.merged', from: null, to: merged },
-        { path: 'compartments.merged', from: merged, to: null },
       ],
       getStaticTranslation
     );
     expect(group.rows.map(({ label, from, to }) => [label, from, to])).toEqual([
       ['Compartments', '6', '5'],
-      ['Merged compartments', 'None', '2 into 1'],
       ['Merged compartments', '2 into 1', 'None'],
+      ['Merged compartments', 'None', '2 into 1'],
     ]);
   });
 

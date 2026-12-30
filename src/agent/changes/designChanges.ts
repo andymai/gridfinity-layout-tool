@@ -476,7 +476,8 @@ function prepare(
       return refused(change.path, 'The index is past the end of its list.');
     }
     const expected = valueAt(params, change.path) ?? valueAt(defaults, change.path);
-    if (!sameShape(expected, change.value)) {
+    // The entries of a held list go to other compartments than the old ones.
+    if (!isHeld(change.path) && !sameShape(expected, change.value)) {
       return refused(
         change.path,
         `The setting takes a ${kindOf(expected)}, or values of the kinds that it holds now.`

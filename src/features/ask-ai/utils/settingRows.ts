@@ -272,6 +272,7 @@ const COMPARTMENT_ROW_LABELS: ReadonlyMap<string, readonly string[]> = new Map([
   ['compartments.rowSizes', ['binDesigner.rows', 'binDesigner.bento.depthField']],
   ['compartments.interiorCard', ['binDesigner.group.interior']],
   ['compartments.count', ['binDesigner.bento.dockTitle']],
+  ['compartments.mergedBefore', ['askAi.setting.merged']],
   ['compartments.merged', ['askAi.setting.merged']],
 ]);
 
@@ -288,7 +289,7 @@ function mergedValue(value: unknown, t: TFunction): string {
 }
 
 function designValue(path: string, value: unknown, t: TFunction): string {
-  if (path === 'compartments.merged') return mergedValue(value, t);
+  if (path.startsWith('compartments.merged')) return mergedValue(value, t);
   const title = path === 'compartments.interiorCard' ? CARD_TITLES.get(value) : undefined;
   return title === undefined ? changedValue(path, value, t) : t(title);
 }
