@@ -1,0 +1,25 @@
+src/features/bin-designer/README.md
+  s_74d66318c72f75::t_e30441da041184 37-38
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_74d66318c72f75::t_ec84154e2fab62 277
+src/features/bin-designer/components/LayoutExportOffer/LayoutExportOffer.tsx
+  s_74d66318c72f75::t_e30441da041184 30
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_74d66318c72f75::t_ec84154e2fab62 1518-1520
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "170020b8aa2ca79df5539bbeada97cd1b30ea68d",
+  "prompts": {},
+  "sessions": {
+    "s_74d66318c72f75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bcebcc32-da87-4b55-bd6f-71dfc7c39f18",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
