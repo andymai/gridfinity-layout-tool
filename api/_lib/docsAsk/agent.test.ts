@@ -604,6 +604,22 @@ describe('runAgent', () => {
       expect(events.some((event) => event.type === 'redo')).toBe(false);
     });
 
+    it('stays on Quick when Standard drops and has no money to try again', async () => {
+      const { client } = scripted([cutoutRound, new Error('terminated'), answerRound]);
+      let standardCalls = 0;
+      const result = await runAgent({
+        ...options(
+          client,
+          [],
+          budget(() => ++standardCalls === 1)
+        ),
+        quick: { budget: budget(), start: { on: 'quick' }, takeStepUp },
+      });
+      expect(standardCalls).toBe(2);
+      expect(result.level).toEqual({ on: 'quick' });
+      expect(result.generations[0]?.toolCalls.map(({ name }) => name)).toContain(cutoutCall.name);
+    });
+
     it('rests only when neither budget takes the round', async () => {
       const handed = onQuick([answerRound], { quick: false, standard: true });
       expect((await handed.run).level).toEqual({ on: 'standard' });

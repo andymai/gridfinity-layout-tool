@@ -488,6 +488,8 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       options.send({ type: 'notice', code: 'resting', backAt: backAt() });
       break;
     }
+    // Standard can start, fail and have no money for its retry; the round of Quick then counts.
+    options.progress.level = level;
     const { message } = result;
     const content = echoContent(message.content);
     const calls = content.filter(
