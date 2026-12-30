@@ -59,7 +59,7 @@ Where credits are on sale, you can buy them to ask Ask AI more questions. You pa
 
 When you start a payment, our server sends Stripe your account ID and the address of the app page to return to. The account ID is a code without your name or email address. Stripe sends it back with the payment, so that the credits reach your account.
 
-Our server keeps the balance of your account. It also keeps a record of each payment: Stripe's payment ID, your account ID, the number of credits and the part that was refunded. The record holds no name and no email address. When you delete your account, we take the account ID out of these records.
+Our server keeps the balance of your account. It also keeps a record of each payment: Stripe's payment ID, your account ID, the number of credits and the part that was refunded. The record holds no name and no email address. When you delete your account, we take the account ID out of these records. Stripe keeps its own records of the payment.
 
 Our server sends PostHog the number of credits in each sale and each refund, without your account ID, name or email address. The analytics setting doesn't affect this, because the notice comes from Stripe, not from your browser. If analytics is enabled, the number of credits that a question used goes to PostHog with that question.
 

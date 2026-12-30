@@ -79,7 +79,7 @@ Ask AI answers a number of questions for free each day. Where credits are on sal
 
 **Account deletion.** Deleting your account also deletes its credits. If you want a refund, ask for it first.
 
-**If we stop.** If we end Ask AI, we refund the credits that you bought and didn't use.
+**If we stop.** If we end credits or Ask AI, we refund the credits that you bought and didn't use.
 
 ## Open Source License
 
