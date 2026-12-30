@@ -199,6 +199,7 @@ const UNOPENED = refused(
 const UNSHOWN = refused(
   'The app made the new layout, but the open layout stayed on screen, because it has changes that are not saved. Do not make it again. Tell the reader to open the new one in the layout list.'
 );
+export const isMadeUnshown = (result: unknown): boolean => result === UNSHOWN;
 const DRAFT = refused(
   'The bin on screen has edits and is not a saved design, so leaving it would lose it. Tell the reader to save it first with Add to layout, then propose this again.'
 );

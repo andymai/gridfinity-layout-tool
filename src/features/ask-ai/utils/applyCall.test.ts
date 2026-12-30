@@ -120,6 +120,102 @@ describe('the row of an applied change', () => {
   });
 });
 
+describe('the row of a change that the app refuses at Apply', () => {
+  const refused = { outcome: 'refused', path: null, reason: 'The grid changed.' };
+  const rowOf = (id: string) => useAskAiDecisions.getState().decisions[id];
+  const cardOf = (id: string, data: unknown): PreparedCall => ({
+    id,
+    kind: 'change',
+    title: 'Merge two compartments',
+    preview: null,
+    data,
+    unavailable: false,
+  });
+  const toolThatAnswers = (result: unknown): AskAiAdapter => ({
+    ...layoutTool,
+    applyChange: () => Promise.resolve(result),
+  });
+  const openOther = (): void => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('other') });
+  };
+
+  it('says that a design change is not applied, also after a reload', async () => {
+    const card = cardOf('toolu_design', { tool: 'design', input: {} });
+    const result = await applyCall(card, contextOf({ adapter: toolThatAnswers(refused) }));
+    expect(result).toBe(refused);
+    const row = { outcome: 'declined', summary: 'Merge two compartments' };
+    expect(rowOf('toolu_design')).toEqual(row);
+    const kept: unknown = JSON.parse(sessionStorage.getItem('gridfinity:ask-ai-decisions') ?? '{}');
+    expect(kept).toEqual({ toolu_design: row });
+    expect(useAskAiPrefs.getState().appliedOnce).toBe(false);
+  });
+
+  it('says that a layout change is not applied', async () => {
+    const ops = [{ op: 'setGridSize', width: 4, depth: 4 }];
+    const card = cardOf('toolu_layout', { input: { summary: 'Grid', ops }, layoutId: 'desk' });
+    openOther();
+    await expect(applyCall(card, contextOf())).resolves.toMatchObject({ outcome: 'refused' });
+    expect(rowOf('toolu_layout')).toEqual({ outcome: 'declined', summary: card.title });
+  });
+
+  it('says that a baseplate change is not applied', async () => {
+    const card = magnets();
+    openOther();
+    await expect(applyCall(card, contextOf())).resolves.toMatchObject({ outcome: 'refused' });
+    expect(rowOf('toolu_magnets')).toEqual({ outcome: 'declined', summary: 'Add magnets' });
+  });
+
+  it('says that an appearance change is not applied', async () => {
+    const input = { summary: 'Light', set: [{ path: 'noSuchSetting', value: 'light' }] };
+    const card = cardOf('toolu_look', { tool: 'appearance', input, changes: [] });
+    await expect(applyCall(card, contextOf())).resolves.toMatchObject({ outcome: 'refused' });
+    expect(rowOf('toolu_look')).toEqual({ outcome: 'declined', summary: card.title });
+  });
+
+  it('says that a rename is not applied', async () => {
+    const input = { kind: 'layout', id: 'desk', name: 'Garage' };
+    const card = await prepareRenameCall({ id: 'toolu_name', name: 'rename_item', input }, t);
+    createCqrsMutations(commandBus).setName('Shed');
+    await expect(applyCall(card, contextOf())).resolves.toMatchObject({ outcome: 'refused' });
+    expect(rowOf('toolu_name')).toEqual({ outcome: 'declined', summary: card.title });
+  });
+
+  it('says that an export is not opened', async () => {
+    const card = cardOf('toolu_export', { tool: 'export', input: {} });
+    await applyCall(card, contextOf({ adapter: toolThatAnswers(refused) }));
+    expect(rowOf('toolu_export')).toEqual({
+      outcome: 'declined',
+      summary: card.title,
+      tool: 'export',
+    });
+  });
+
+  it('leaves no row when some designs of the change were saved', async () => {
+    const partly = { ...refused, made: [{ name: 'Tray', designId: 'tray' }] };
+    const card = cardOf('toolu_partly', { tool: 'design', input: {} });
+    await applyCall(card, contextOf({ adapter: toolThatAnswers(partly) }));
+    expect(rowOf('toolu_partly')).toBeUndefined();
+  });
+
+  it('leaves no row when the new layout was made but not opened', async () => {
+    const createNewLayout = vi.fn((name?: string) => {
+      const { library } = useLibraryStore.getState();
+      const [entry] = library.entries;
+      const made = { ...entry, id: layoutId('shed'), name: name ?? '' };
+      useLibraryStore.setState({ library: { ...library, entries: [entry, made] } });
+      return Promise.resolve(err(storageUnavailable('localStorage')));
+    });
+    const input = { action: 'new', kind: 'layout', name: 'Shed' };
+    const card = await prepareManageCall({ id: 'toolu_shed', name: 'manage_item', input }, t);
+    const layouts = () => ({ ...switcher(), createNewLayout });
+    await expect(applyCall(card, contextOf({ layouts }))).resolves.toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('The app made the new layout') as string,
+    });
+    expect(rowOf('toolu_shed')).toBeUndefined();
+  });
+});
+
 describe('a change that waits for the code of its tool', () => {
   it.each(['design', 'export', 'copySettings', 'baseplate'])(
     'writes in the tick that checks for a stop: %s',

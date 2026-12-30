@@ -70,6 +70,7 @@ interface DecisionsState {
   readonly decisions: Readonly<Record<string, Decision>>;
   readonly record: (callId: string, decision: Decision, undoStep?: HistoryEntry) => void;
   readonly setUndone: (callId: string, undone: boolean) => void;
+  readonly forgetDeclined: (callId: string) => void;
 }
 
 // In this page only: a reload clears Undo. Undo, Redo and a late effect of an
@@ -90,6 +91,12 @@ export const useAskAiDecisions = create<DecisionsState>()((set, get) => ({
     const decision = get().decisions[callId] as Decision | undefined;
     if (decision === undefined || (decision.undone ?? false) === undone) return;
     const decisions = { ...get().decisions, [callId]: { ...decision, undone } };
+    keepDecisions(decisions);
+    set({ decisions });
+  },
+  forgetDeclined: (callId) => {
+    const { [callId]: decision, ...decisions } = get().decisions;
+    if ((decision as Decision | undefined)?.outcome !== 'declined') return;
     keepDecisions(decisions);
     set({ decisions });
   },

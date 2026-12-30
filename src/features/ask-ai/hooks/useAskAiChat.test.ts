@@ -331,6 +331,36 @@ describe('the chat bridge', () => {
     expect(useAskAiDecisions.getState().decisions.toolu_add).toMatchObject({ outcome: 'applied' });
   });
 
+  it('leaves no row for a change that the app refused before its card', async () => {
+    renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
+    const bridge = held.bridge as ChatBridge;
+    const input = { summary: 'Add a bin', ops: [{ op: 'addBin', layer: { id: 'gone' } }] };
+    const calls = [{ id: 'toolu_early', name: 'propose_changes', input }];
+    const [card] = await bridge.prepareCalls(calls, live);
+    expect(isDecided(card)).toBe(true);
+    await expect(resultOf(card, {}, bridge, live)).resolves.toMatchObject({
+      status: 'shared',
+      data: { outcome: 'refused' },
+    });
+    expect(useAskAiDecisions.getState().decisions).toEqual({});
+  });
+
+  it('forgets a refusal at Apply when the card comes back, so the tool shows the change again', async () => {
+    renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
+    const bridge = held.bridge as ChatBridge;
+    const { input } = addBin.data as { input: unknown };
+    const calls = [{ id: 'toolu_again', name: 'propose_changes', input }];
+    const [card] = await bridge.prepareCalls(calls, live);
+    useLayoutStore.setState({ activeLayoutId: layoutId('other') });
+    await expect(bridge.apply(card, live)).resolves.toMatchObject({ outcome: 'refused' });
+    const rows = () => useAskAiDecisions.getState().decisions;
+    expect(rows().toolu_again).toEqual({ outcome: 'declined', summary: 'Add a bin' });
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk') });
+    const [again] = await bridge.prepareCalls(calls, live);
+    expect(isDecided(again)).toBe(false);
+    expect(rows()).toEqual({});
+  });
+
   it('gives a change set that alters nothing no Undo, not the one of the edit before it', async () => {
     renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
     const bridge = held.bridge as ChatBridge;
