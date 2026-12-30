@@ -227,7 +227,7 @@ If <Ui k="settings.helpImprove" /> is on, the server also sends each question an
 
 For a question in the app, the server also sends PostHog the effort and the number of credits that it used.
 
-The server can also refuse a question because the budget, your questions for the day or your credits are used up, or because the chat is too long. Only with the switch on, each such refusal sends PostHog an event with the reason, whether you asked in the app or in these docs, the effort, and marks for a test that is open to staff only and for an answer that had already started. That event has no text and no ID.
+The server can also refuse a question because the budget, your questions for the day or your credits are used up, or because the chat is too long. Only with the switch on, such a refusal can send PostHog an event with the reason, whether you asked in the app or in these docs, the effort if the question had one, and marks for a test that is open to staff only and for an answer that had already started. That event has no text and no ID.
 
 The server also sends what Ask AI gave each tool, such as a page to read or the changes that it proposes. For a calculator, a plan or a search of these docs, it also sends the result, such as the grid that fits a drawer size or the bins of a plan. The server takes the ID of a layout or a design out of each tool input. It doesn't send the photo or a copy of what Ask AI read, but an answer or a tool input can quote it.
 
