@@ -75,6 +75,16 @@ An **accent band** recolors a strip at the top or the bottom of the bin body. Us
 
 The switch above the bands shows the height in <Ui k="binDesigner.colors.accent.unit.mm" /> or in <Ui k="binDesigner.colors.accent.unit.layers" /> at your layer height. A band covers every zone in its strip except the text. Bands color the bin body only, not the lid or separate feet.
 
+### Color the feet and the floor
+
+Give the feet and the floor one color, and the walls another. The print then needs only one filament change.
+
+1. Turn on <Ui k="binDesigner.colors.zone.bottomAccent" />.
+2. Click <Ui k="binDesigner.colors.accent.toFloor" />.
+3. Pick the band color.
+
+The band ends at the top of the floor, or of its [texture](./base#add-a-floor-texture). It follows the floor when you change the bin. To set a height of your own again, move <Ui k="binDesigner.colors.accent.height" />. A solid bin, a slanted bin and a lightweight base have no level floor, so they don't show this button.
+
 ## Set the Text color
 
 The <Ui k="binDesigner.textColor" /> covers all lettering: label tab text, plate text and icons, cutout labels, and wall, floor and lid text. Set it in the Text group here, or right under each finish picker in the text controls.

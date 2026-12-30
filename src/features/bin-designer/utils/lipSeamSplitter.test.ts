@@ -354,6 +354,28 @@ describe('top accent cut', () => {
     expect(triZones).toContain('body');
   });
 
+  it('gives a face on the plane to the bottom band, on either side of its float32 height', () => {
+    const cut = 6.55;
+    for (const z of [cut - 2e-6, cut, cut + 2e-6]) {
+      const mesh = [
+        // The floor, a wall that stands on it, and the wall below it.
+        [0, 0, z, 10, 0, z, 10, 10, z],
+        [0, 0, z, 10, 0, z, 10, 0, 20],
+        [0, 0, z, 10, 0, 0, 10, 0, z],
+      ];
+      const { triZones, positions } = computeLipColoredMesh({
+        triangleCount: mesh.length,
+        faceGroups: [{ start: 0, count: 9, tag: FeatureTag.BASE }],
+        getTriangle: (i) => mesh[i],
+        geom: null,
+        counts: { corners: 1, bands: 1 },
+        bottomAccentCutZ: cut,
+      });
+      expect(triZones).toEqual(['bottomAccent', 'body', 'bottomAccent']);
+      expect(positions).toEqual(new Float32Array(mesh.flat()));
+    }
+  });
+
   it('bottom accent wins over the socket zone it covers', () => {
     // A socket-tagged skirt is what `base` would otherwise paint; the band
     // overrides it, which is what makes the band "the bottom N mm of the part".

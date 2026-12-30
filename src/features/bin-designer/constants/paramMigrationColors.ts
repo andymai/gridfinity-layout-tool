@@ -41,7 +41,12 @@ export interface LegacyFeatureColorInput {
   lid?: string;
   lidLip?: string | LegacyLipCorners | GridLipInput;
   topAccent?: { enabled?: unknown; heightMm?: unknown; color?: unknown };
-  bottomAccent?: { enabled?: unknown; heightMm?: unknown; color?: unknown };
+  bottomAccent?: {
+    enabled?: unknown;
+    heightMm?: unknown;
+    color?: unknown;
+    heightMode?: unknown;
+  };
 }
 
 /** Coerce a persisted accent band (any era) into a full config, backfilling
@@ -161,7 +166,10 @@ export function migrateFeatureColors(
   const bottomAccent =
     raw.bottomAccent === undefined
       ? undefined
-      : migrateAccentBand(raw.bottomAccent, body, maxTopAccentMm);
+      : {
+          ...migrateAccentBand(raw.bottomAccent, body, maxTopAccentMm),
+          ...(raw.bottomAccent.heightMode === 'floor' ? { heightMode: 'floor' as const } : {}),
+        };
 
   // Pre-`enabled` design counts as multi-color if body or any zone diverges
   // from the default — zone editors only existed behind the old Labs flag, so

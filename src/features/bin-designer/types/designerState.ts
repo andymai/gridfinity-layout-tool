@@ -23,7 +23,13 @@ import type {
   PartTransform,
   PartLabel,
 } from '@/shared/types/assembly';
-import type { AccentBandConfig, ColorZone, HoverableZone, LipColorConfig } from './featureColors';
+import type {
+  AccentBandConfig,
+  BottomAccentConfig,
+  ColorZone,
+  HoverableZone,
+  LipColorConfig,
+} from './featureColors';
 import type { LidConfig } from './lid';
 import type {
   TextStyleDefaults,
@@ -170,7 +176,7 @@ export interface DesignerState {
     lid?: string;
     lidLip?: Partial<LipColorConfig>;
     topAccent?: Partial<AccentBandConfig>;
-    bottomAccent?: Partial<AccentBandConfig>;
+    bottomAccent?: Partial<BottomAccentConfig>;
   }) => void;
   updateLid: (partial: Partial<LidConfig>) => void;
 

@@ -555,6 +555,38 @@
         }
       }
     },
+    "BottomAccentConfig": {
+      "type": "object",
+      "description": "The accent band at the bottom of the bin. It can follow the floor.",
+      "required": ["enabled"],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable the accent band."
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Band colour."
+        },
+        "heightMm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1100,
+          "default": 2,
+          "x-constant": {
+            "minimum": "ACCENT_BAND_MIN_MM",
+            "default": "ACCENT_BAND_DEFAULT_MM",
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM"
+          },
+          "description": "Band height in mm. Derived when heightMode is set, so a hand-written value is replaced."
+        },
+        "heightMode": {
+          "const": "floor",
+          "description": "Holds the band at the top of the floor, or of the texture on it, when the bin changes. Absent: heightMm as written. Ignored while no level floor closes the bin."
+        }
+      }
+    },
     "CellMask": {
       "type": "object",
       "description": "Custom footprint mask for a non-rectangular bin. Stored at HALF-BIN resolution unconditionally: a width x depth bin has a (2*width) x (2*depth) mask. When omitted, or when every cell is filled, the bin uses the faster rectangle path. When present and partial, features that cannot yet operate on a non-rectangular footprint are skipped: compartments, cutouts, walls, handles, inserts, scoops and label tabs.",
@@ -1642,7 +1674,7 @@
           "$ref": "#/$defs/AccentBandConfig"
         },
         "bottomAccent": {
-          "$ref": "#/$defs/AccentBandConfig"
+          "$ref": "#/$defs/BottomAccentConfig"
         }
       }
     },

@@ -6,7 +6,7 @@ import type { TextureConfig, TexturePattern } from '@/features/bin-designer/type
 import { floorTextureUnavailable } from '@/features/bin-designer/utils/controlLocks';
 import { designTexturePlans } from '@/features/bin-designer/utils/printFloorTextureVolume';
 import { useTranslation } from '@/i18n';
-import { resolveFloorTexture, textureShape } from '@/shared/utils/floorTexturePlan';
+import { resolveFloorTexture, textureShape } from '@/shared/utils/textureShape';
 
 export function useFloorTextureSection() {
   const { params, setParams } = useDesignerStore(

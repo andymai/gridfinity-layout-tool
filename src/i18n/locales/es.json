@@ -628,6 +628,8 @@
   "binDesigner.clearSearch": "Borrar búsqueda",
   "binDesigner.clickToRename": "Clic para renombrar diseño",
   "binDesigner.colors.accent.height": "Altura de la banda",
+  "binDesigner.colors.accent.toFloor": "Hasta el suelo",
+  "binDesigner.colors.accent.toFloorDetail": "La banda termina en lo alto del suelo o de su textura, también después de cambiar el bin.",
   "binDesigner.colors.accent.hint": "Colorea la parte superior o inferior del contenedor, sin necesidad de borde apilable ni base.",
   "binDesigner.colors.accent.layersInfo": "≈ {layers} capas a {layerHeight} mm",
   "binDesigner.colors.accent.mmInfo": "{mm} mm con capas de {layerHeight} mm",

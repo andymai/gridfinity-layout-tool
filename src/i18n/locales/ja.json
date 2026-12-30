@@ -605,6 +605,8 @@
   "binDesigner.clearSearch": "検索をクリア",
   "binDesigner.clickToRename": "クリックしてデザイン名を編集",
   "binDesigner.colors.accent.height": "バンドの高さ",
+  "binDesigner.colors.accent.toFloor": "底面まで",
+  "binDesigner.colors.accent.toFloorDetail": "バンドは底面またはそのテクスチャの上端で終わり、ビンを変更しても追従します。",
   "binDesigner.colors.accent.hint": "スタッキングリップやソケットなしで、ビンの上部または下部を着色します。",
   "binDesigner.colors.accent.layersInfo": "{layerHeight} mm で約 {layers} 層",
   "binDesigner.colors.accent.mmInfo": "{layerHeight} mm の層で {mm} mm",

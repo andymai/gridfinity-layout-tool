@@ -68,6 +68,12 @@ describe('accentBandScale', () => {
   });
 });
 
+describe('a height that follows the floor', () => {
+  it('shows two decimals of a height with more', () => {
+    expect(accentBandScale(11.79289, 28, 'mm', 0.2).value).toBe(11.79);
+  });
+});
+
 describe('accentBandLayers', () => {
   it('reports the layer span to one decimal', () => {
     expect(accentBandLayers(2, 0.2)).toBe(10);

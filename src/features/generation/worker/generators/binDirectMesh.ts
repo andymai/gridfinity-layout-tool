@@ -40,7 +40,7 @@ import { creaseEdges } from './utils/creaseEdges';
 import { forEachSocketCell, resolveSocketCellPlan } from '@/shared/generation/socketCellPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
-import { resolveFloorTexture } from '@/shared/utils/floorTexturePlan';
+import { resolveFloorTexture } from '@/shared/utils/textureShape';
 import { resolveLipNotches } from '@/shared/utils/lipNotchPlan';
 import {
   SIZE,

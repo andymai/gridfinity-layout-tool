@@ -3805,6 +3805,9 @@ const en: Record<string, string> = {
   'binDesigner.colors.lid': 'Lid',
   'binDesigner.colors.accent.title': 'Accent bands',
   'binDesigner.colors.accent.height': 'Band height',
+  'binDesigner.colors.accent.toFloor': 'Up to the floor',
+  'binDesigner.colors.accent.toFloorDetail':
+    'Ends the band at the top of the floor or its texture, also after you change the bin.',
   'binDesigner.colors.accent.hint':
     'Recolor the top or bottom of the bin, no stacking lip or socket required.',
   'binDesigner.colors.accent.unitLabel': 'Band height unit',

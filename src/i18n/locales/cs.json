@@ -651,6 +651,8 @@
   "binDesigner.clearSearch": "Vymazat hledání",
   "binDesigner.clickToRename": "Klikni pro přejmenování návrhu",
   "binDesigner.colors.accent.height": "Výška pásu",
+  "binDesigner.colors.accent.toFloor": "Až ke dnu",
+  "binDesigner.colors.accent.toFloorDetail": "Pás končí na horní straně dna nebo jeho textury, i po změně binu.",
   "binDesigner.colors.accent.hint": "Obarví horní nebo dolní část binu — bez nutnosti stohovacího lemu či patky.",
   "binDesigner.colors.accent.layersInfo": "≈ {layers} vrstev při {layerHeight} mm",
   "binDesigner.colors.accent.mmInfo": "{mm} mm při vrstvách {layerHeight} mm",

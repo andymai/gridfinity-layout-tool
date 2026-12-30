@@ -107,6 +107,7 @@ export type {
   FeatureColorConfig,
   LipColorConfig,
   AccentBandConfig,
+  BottomAccentConfig,
   TextMode,
   TextFontFamily,
   TextAnchor,

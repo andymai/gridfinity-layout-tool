@@ -628,6 +628,8 @@
   "binDesigner.clearSearch": "Limpar busca",
   "binDesigner.clickToRename": "Clique para renomear design",
   "binDesigner.colors.accent.height": "Altura da faixa",
+  "binDesigner.colors.accent.toFloor": "Até o fundo",
+  "binDesigner.colors.accent.toFloorDetail": "A faixa termina no topo do fundo ou da textura, mesmo depois de mudar o bin.",
   "binDesigner.colors.accent.hint": "Colore o topo ou a base do compartimento — sem necessidade de borda de empilhamento ou soquete.",
   "binDesigner.colors.accent.layersInfo": "≈ {layers} camadas a {layerHeight} mm",
   "binDesigner.colors.accent.mmInfo": "{mm} mm com camadas de {layerHeight} mm",

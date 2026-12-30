@@ -13,7 +13,7 @@
 import type { ResolvedBaseplateParams, BinParams } from '@/shared/types/bin';
 import { isKumikoPattern, isNestingBase, isUndersideRelief } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { resolveFloorTexture } from '@/shared/utils/floorTexturePlan';
+import { resolveFloorTexture } from '@/shared/utils/textureShape';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import { resolveOverhang } from '@/shared/utils/overhang';

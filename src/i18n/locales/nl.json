@@ -628,6 +628,8 @@
   "binDesigner.clearSearch": "Zoekopdracht wissen",
   "binDesigner.clickToRename": "Klik om design te hernoemen",
   "binDesigner.colors.accent.height": "Bandhoogte",
+  "binDesigner.colors.accent.toFloor": "Tot de bodem",
+  "binDesigner.colors.accent.toFloorDetail": "De band eindigt bovenaan de bodem of de textuur, ook na een wijziging van de bin.",
   "binDesigner.colors.accent.hint": "Kleurt de boven- of onderkant van de bak – geen stapelrand of voet nodig.",
   "binDesigner.colors.accent.layersInfo": "≈ {layers} lagen bij {layerHeight} mm",
   "binDesigner.colors.accent.mmInfo": "{mm} mm bij lagen van {layerHeight} mm",

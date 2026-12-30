@@ -628,6 +628,8 @@
   "binDesigner.clearSearch": "Tøm søk",
   "binDesigner.clickToRename": "Klikk for å gi nytt navn til design",
   "binDesigner.colors.accent.height": "Båndhøyde",
+  "binDesigner.colors.accent.toFloor": "Opp til bunnen",
+  "binDesigner.colors.accent.toFloorDetail": "Båndet slutter øverst på bunnen eller teksturen, også når binnen endres.",
   "binDesigner.colors.accent.hint": "Farger toppen eller bunnen av beholderen – ingen stablekant eller sokkel nødvendig.",
   "binDesigner.colors.accent.layersInfo": "≈ {layers} lag ved {layerHeight} mm",
   "binDesigner.colors.accent.mmInfo": "{mm} mm med {layerHeight} mm lag",

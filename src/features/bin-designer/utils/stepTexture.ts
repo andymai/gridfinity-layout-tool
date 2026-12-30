@@ -1,7 +1,7 @@
 import type { BinParams } from '../types';
 import type { TexturePattern } from '../types/texture';
 import { compartmentInterior } from '@/shared/utils/compartmentCavities';
-import { resolveFloorTexture, textureShape, TEXTURE_PAD_MM } from '@/shared/utils/floorTexturePlan';
+import { resolveFloorTexture, textureShape, TEXTURE_PAD_MM } from '@/shared/utils/textureShape';
 import { isSocketlessBase } from '@/shared/types/bin';
 import { resolveOverhang } from '@/shared/utils/overhang';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';

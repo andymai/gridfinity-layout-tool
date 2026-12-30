@@ -255,7 +255,7 @@ export const OBJECT_DEFS: ReadonlyMap<string, DefName> = new Map<string, DefName
   ['featureColors.lip', 'LipColorConfig'],
   ['featureColors.lidLip', 'LipColorConfig'],
   ['featureColors.topAccent', 'AccentBandConfig'],
-  ['featureColors.bottomAccent', 'AccentBandConfig'],
+  ['featureColors.bottomAccent', 'BottomAccentConfig'],
   ['textDefaults', 'TextStyleDefaults'],
   ['textDefaults.offset', 'TextOffset'],
   ['surfaceText', 'SurfaceTextConfig'],

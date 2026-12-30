@@ -60,6 +60,19 @@ export interface LipSplitResult {
 
 const EPS = 1e-7;
 
+/**
+ * How near a vertex must be to a cut plane to lie on it (mm). A float32 mesh
+ * puts the vertices of one flat face a little to both sides of its height, and
+ * a cut between them leaves slivers and colors the face as if it were above.
+ */
+const ON_PLANE_MM = 1e-4;
+
+/** -1 below the plane, 1 above it, and 0 on it. */
+function sideOf(value: number, plane: number): -1 | 0 | 1 {
+  if (Math.abs(value - plane) <= ON_PLANE_MM) return 0;
+  return value < plane ? -1 : 1;
+}
+
 /** Flat per-triangle face normals (same normal repeated for the 3 verts). */
 export function faceNormals(positions: Float32Array): Float32Array {
   const out = new Float32Array(positions.length);
@@ -103,7 +116,11 @@ function lexLess(p: Vec3, q: Vec3): boolean {
   return p[2] < q[2];
 }
 
-/** Clip a convex polygon to one side of an axis-aligned plane (Sutherland-Hodgman). */
+/**
+ * Clip a convex polygon to one side of an axis-aligned plane (Sutherland-Hodgman).
+ * A vertex on the plane goes to both sides, and only an edge between the two
+ * sides gets a new one, so both triangles on an edge cut it alike.
+ */
 function clipHalfspace(
   poly: readonly Vec3[],
   axis: 0 | 1 | 2,
@@ -111,29 +128,20 @@ function clipHalfspace(
   keepBelow: boolean
 ): Vec3[] {
   const out: Vec3[] = [];
-  // Complementary at the boundary so the below/above halves partition the
-  // polygon rather than overlap: a point on the plane belongs to "below" only.
-  // An inclusive slab on both sides would emit an on-seam triangle in BOTH
-  // halves, duplicating geometry and inflating area.
-  const inside = (p: Vec3) => (keepBelow ? p[axis] <= c + EPS : p[axis] > c + EPS);
+  const dropped = keepBelow ? 1 : -1;
   for (let i = 0; i < poly.length; i++) {
     const cur = poly[i];
     const next = poly[(i + 1) % poly.length];
-    const curIn = inside(cur);
-    const nextIn = inside(next);
-    if (curIn) out.push(cur);
-    if (curIn !== nextIn) {
+    const curSide = sideOf(cur[axis], c);
+    if (curSide !== dropped) out.push(cur);
+    if (curSide * sideOf(next[axis], c) === -1) {
       // Interpolate from the lexicographically smaller endpoint. The triangle
       // across a shared edge walks it the other way, and interpolating from
       // `cur` there gives a point a few ulps off, which float32 storage and
       // the exporter's vertex weld can then keep as two vertices (open edge).
       const [a, b] = lexLess(cur, next) ? [cur, next] : [next, cur];
-      const denom = b[axis] - a[axis];
-      // Parallel-to-plane edge can't cross; skip (denom≈0 only when both ~on plane).
-      if (Math.abs(denom) > EPS) {
-        const t = (c - a[axis]) / denom;
-        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
-      }
+      const t = (c - a[axis]) / (b[axis] - a[axis]);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
     }
   }
   return out;
@@ -165,11 +173,8 @@ function fanTriangulate(poly: readonly Vec3[], out: number[][]): void {
 export function splitByPlane(tris: readonly number[][], axis: 0 | 1 | 2, c: number): number[][] {
   const out: number[][] = [];
   for (const t of tris) {
-    const a = t[axis];
-    const b = t[axis + 3];
-    const d = t[axis + 6];
-    const hi = c + EPS;
-    if ((a <= hi && b <= hi && d <= hi) || (a > hi && b > hi && d > hi)) {
+    const sides = [sideOf(t[axis], c), sideOf(t[axis + 3], c), sideOf(t[axis + 6], c)];
+    if (!sides.includes(-1) || !sides.includes(1)) {
       out.push(t);
       continue;
     }
@@ -302,8 +307,8 @@ function classifyPiece(
 ): ColorZone {
   // In the band's color a glyph disappears into the surface it sits on.
   if (ctx.tag === FeatureTag.TEXT) return 'text';
-  if (ctx.cutZ !== null && cz > ctx.cutZ) return 'topAccent';
-  if (ctx.bottomCutZ !== null && cz <= ctx.bottomCutZ) return 'bottomAccent';
+  if (ctx.cutZ !== null && sideOf(cz, ctx.cutZ) === 1) return 'topAccent';
+  if (ctx.bottomCutZ !== null && sideOf(cz, ctx.bottomCutZ) !== 1) return 'bottomAccent';
   if (ctx.isLip && ctx.geom !== null) {
     // Null = under the color floor, i.e. the support skirt that blends into the
     // wall. It falls through to the tag lookup, which sends LIP to `body`.

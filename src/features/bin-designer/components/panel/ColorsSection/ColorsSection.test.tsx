@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { ColorsSection } from './ColorsSection';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/core/store';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { makeUniformLipCells } from '@/features/bin-designer/types/featureColors';
 import en from '@/i18n/locales/en';
+import { floorTopMm } from '@/shared/utils/floorBand';
 import type {
   FeatureColorConfig,
   LipColorConfig,
@@ -270,6 +271,28 @@ describe('ColorsSection', () => {
       heightMm: 2,
       color: SINGLE,
     });
+  });
+
+  it('sets the bottom band to the floor, follows the texture, and stops at a new height', () => {
+    render(<ColorsSection />);
+    const band = () => useDesignerStore.getState().params.featureColors.bottomAccent;
+    fireEvent.click(screen.getByRole('switch', { name: 'Bottom accent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Up to the floor' }));
+    const floor = floorTopMm(useDesignerStore.getState().params);
+    expect(band()).toMatchObject({ heightMode: 'floor', heightMm: floor });
+
+    const setParams = useDesignerStore.getState().setParams;
+    act(() => setParams({ floorTexture: { pattern: 'diamond' } }));
+    expect(band()?.heightMm).toBeGreaterThan(floor ?? 0);
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Band height' }), {
+      target: { value: '3' },
+    });
+    expect(band()).toEqual({ enabled: true, heightMm: 3, color: SINGLE });
+    expect(screen.getByRole('button', { name: 'Up to the floor' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
   });
 
   it('clamps a stored band taller than the bin down to the wall top', () => {

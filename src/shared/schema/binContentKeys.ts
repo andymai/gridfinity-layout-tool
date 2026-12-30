@@ -11,6 +11,7 @@ import type { MeshAsset, MeshOutlinePoint } from '@/shared/generation/meshAsset'
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import type {
   AccentBandConfig,
+  BottomAccentConfig,
   Cutout,
   CutoutOpenSideSpec,
   CutoutScoopEdges,
@@ -68,6 +69,11 @@ export type _LipColorKeys = Assert<
 export const ACCENT_BAND_KEYS = ['enabled', 'color', 'heightMm'] as const;
 export type _AccentBandKeys = Assert<
   KeysMatch<keyof AccentBandConfig, (typeof ACCENT_BAND_KEYS)[number]>
+>;
+
+export const BOTTOM_ACCENT_KEYS = [...ACCENT_BAND_KEYS, 'heightMode'] as const;
+export type _BottomAccentKeys = Assert<
+  KeysMatch<keyof BottomAccentConfig, (typeof BOTTOM_ACCENT_KEYS)[number]>
 >;
 
 export const TEXT_STYLE_KEYS = [

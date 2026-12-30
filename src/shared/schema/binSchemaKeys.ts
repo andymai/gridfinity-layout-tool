@@ -30,6 +30,7 @@ import {
 } from './binDesignKeys';
 import {
   ACCENT_BAND_KEYS,
+  BOTTOM_ACCENT_KEYS,
   BEZIER_HANDLE_KEYS,
   CUTOUT_ARRAY_KEYS,
   CUTOUT_CONFIG_KEYS,
@@ -77,6 +78,7 @@ export const BIN_SCHEMA_KEYS = {
   BaseConfig: BASE_CONFIG_KEYS,
   BezierHandle: BEZIER_HANDLE_KEYS,
   BinParams: BIN_PARAMS_KEYS,
+  BottomAccentConfig: BOTTOM_ACCENT_KEYS,
   CellMask: CELL_MASK_KEYS,
   CompartmentConfig: COMPARTMENT_CONFIG_KEYS,
   CompartmentGrid: COMPARTMENT_GRID_KEYS,

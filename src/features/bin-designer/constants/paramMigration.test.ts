@@ -1096,6 +1096,19 @@ describe('migrateParams', () => {
     expect(resultUShape.walls.shape).toBe('u-shape');
   });
 
+  it('keeps a bottom band on the floor, and drops a mode that it does not know', () => {
+    const band = (bottomAccent: Record<string, unknown>) =>
+      migrateParams({
+        featureColors: { ...DEFAULT_BIN_PARAMS.featureColors, bottomAccent },
+      }).featureColors.bottomAccent;
+    const fixed = { enabled: true, heightMm: 2, color: '#222222' };
+    const following = band({ ...fixed, heightMode: 'floor' });
+    expect(following).toMatchObject({ heightMode: 'floor' });
+    expect(following?.heightMm).toBeGreaterThan(5);
+    expect(band({ ...fixed, heightMode: 'roof' })).toEqual(fixed);
+    expect(band(fixed)).toEqual(fixed);
+  });
+
   it('should provide default featureColors when absent', () => {
     const result = migrateParams({});
     expect(result.featureColors).toEqual({

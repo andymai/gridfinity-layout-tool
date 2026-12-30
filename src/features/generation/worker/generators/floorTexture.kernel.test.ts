@@ -8,7 +8,7 @@ import { unwrap as unwrapResult } from '@/core/result';
 import { buildSTLBuffer } from '@/shared/generation/export';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { floorTextureStepMb, withoutTexture } from '@/features/bin-designer/utils/stepTexture';
-import { textureShape } from '@/shared/utils/floorTexturePlan';
+import { textureShape } from '@/shared/utils/textureShape';
 import type { MeshData } from '../../bridge/types';
 import * as manifoldRuntime from '../manifoldRuntime';
 import { analyze } from './__kernel-tests__/exportIntegrityRunner';

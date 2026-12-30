@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { BinParams } from '@/features/bin-designer/types';
-import { textureShape } from '@/shared/utils/floorTexturePlan';
+import { textureShape } from '@/shared/utils/textureShape';
 import { estimatePrint } from './printEstimates';
 
 const BIN: BinParams = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 6 };

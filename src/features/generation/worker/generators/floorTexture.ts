@@ -34,11 +34,9 @@ import { hasDividerLean } from '@/shared/utils/dividerOverrides';
 import {
   floorTextureRegions,
   maskedFloorRects,
-  resolveFloorTexture,
   TEXTURE_BORDER_MM,
-  TEXTURE_PAD_MM,
-  textureShape,
 } from '@/shared/utils/floorTexturePlan';
+import { resolveFloorTexture, TEXTURE_PAD_MM, textureShape } from '@/shared/utils/textureShape';
 import { raisedBuildList } from '@/shared/utils/raisedBuildPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { planRelief, reliefSolid } from '@/shared/utils/textureRelief';

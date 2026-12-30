@@ -3032,6 +3032,8 @@
   "binDesigner.colors.lid": "თავსახური",
   "binDesigner.colors.accent.title": "აქცენტის ზოლები",
   "binDesigner.colors.accent.height": "ზოლის სიმაღლე",
+  "binDesigner.colors.accent.toFloor": "ძირამდე",
+  "binDesigner.colors.accent.toFloorDetail": "ზოლი მთავრდება ძირის ან მისი ტექსტურის თავზე, ყუთის შეცვლის შემდეგაც.",
   "binDesigner.colors.accent.hint": "შეღებეთ ყუთის ზედა ან ქვედა ნაწილი; დასაწყობი კიდე ან ბუდე საჭირო არ არის.",
   "binDesigner.colors.accent.unitLabel": "ზოლის სიმაღლის ერთეული",
   "binDesigner.colors.accent.unit.mm": "mm",
