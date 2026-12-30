@@ -34,7 +34,10 @@ import {
   type DividerPathCut,
   type OuterSide,
 } from './wallCutoutPaths';
-import { buildEndTrimCut, buildRampCut } from './dividerBlendCuts';
+import {
+  buildEndTrimCut,
+  buildRampCut,
+} from '@/features/generation/worker/generators/dividerBlendCuts';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import { FeatureTag } from './featureTags';
 import { buildCacheKey, quantize, stableSerialize, compactKey } from './cacheKeyUtils';
