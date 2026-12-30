@@ -1,0 +1,41 @@
+.claude/skills/software-factory/SKILL.md
+  s_19d1811836b77c::t_2c786b98b00f19 34
+scripts/factory/dispatch.test.ts
+  s_19d1811836b77c::t_99f08944c29caa 23-32,40-42,71-88,102-103,114,123,128,186-226
+  s_19d1811836b77c::t_8488dcf354d89d 227
+scripts/factory/gate.test.ts
+  s_19d1811836b77c::t_99f08944c29caa 1-77
+scripts/factory/queue.core.test.ts
+  s_19d1811836b77c::t_99f08944c29caa 40-41,46,376-449
+  s_19d1811836b77c::t_32c6c95d639289 450-451
+scripts/factory/workflows.test.ts
+  s_19d1811836b77c::t_99f08944c29caa 17,86-101
+  s_19d1811836b77c::t_b479869232a748 102-103
+scripts/factory/queue.core.ts
+  s_19d1811836b77c::t_99f08944c29caa 414
+  s_19d1811836b77c::t_c7d39037996e21 397-413,415-439
+.github/workflows/factory-dispatch.yml
+  s_19d1811836b77c::t_28877c3cb73088 10-15,23,37-38,40
+scripts/factory/factory.ts
+  s_19d1811836b77c::t_597e5f3c55698b 56-57,127,225-227,522-531,583,585-589,603,623
+scripts/factory/gate.ts
+  s_19d1811836b77c::t_44ef8f0270110e 265,278,288-290
+scripts/factory/github.ts
+  s_19d1811836b77c::t_dba3112e7a0df7 340,351
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "48a74f9718142b39494ef17a479a27e807b00208",
+  "prompts": {},
+  "sessions": {
+    "s_19d1811836b77c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e50fb7ad-682c-4837-9c42-5e468fb1d32a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
