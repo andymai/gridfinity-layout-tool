@@ -7,6 +7,7 @@ import {
   downloadArchive,
 } from '@/core/storage/BulkArchiveService';
 import type { LayoutArchive } from '@/core/storage/BulkArchiveService';
+import { CONSTRAINTS } from '@/core/constants';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import type { Layout, LayoutLibrary, LayoutEntry } from '@/core/types';
 import {
@@ -406,7 +407,7 @@ describe('importArchive', () => {
       }));
       mockCreateLayoutEntry.mockImplementation(
         async (layout: Layout, library: LayoutLibrary, options: { name?: string }) => {
-          const name = (options.name ?? layout.name).slice(0, 64);
+          const name = (options.name ?? layout.name).slice(0, CONSTRAINTS.NAME_MAX_LENGTH);
           const entry = makeEntry(`new-${library.entries.length}`, name);
           return ok({ library: makeLibrary([...library.entries, entry]), layoutId: entry.id });
         }
