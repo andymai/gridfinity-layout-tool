@@ -47,6 +47,7 @@ import {
 import { clearSharedWithMe } from './SharedWithMeService';
 import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
 import { clearEventLog } from './backends/eventDb';
+import { isClearPending, leaveDatabasesToClear, settleClear } from './pendingWipe';
 import { createLogger } from '@/core/logger';
 import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 
@@ -139,6 +140,7 @@ export async function runDataClear(
 /**
  * Clear all app data except settings.
  * Awaits IndexedDB clearing before returning so callers can safely reload.
+ * Without a database, the first start that has one empties it.
  */
 export async function clearAllAppData(): Promise<void> {
   await runDataClear(clearEverything, { everything: true });
@@ -160,7 +162,25 @@ async function clearEverything(): Promise<void> {
 
   clearChatSession();
 
-  // Together, so that one which fails keeps none of the others.
+  // Not before the keys go: a full storage takes no note.
+  if (isDatabaseMissing()) leaveDatabasesToClear();
+  else await clearDatabases();
+}
+
+/**
+ * Finishes a "Clear all data" that ran without the database, and keeps what
+ * localStorage holds since. Resolves with false when another tab did it.
+ */
+export function finishClear(): Promise<boolean> {
+  const clear = async (): Promise<void> => {
+    await clearDatabases();
+    settleClear();
+  };
+  return runDataClear(clear, { isWanted: isClearPending });
+}
+
+/** Together, so that one which fails keeps none of the others. */
+async function clearDatabases(): Promise<void> {
   await allRemoved([
     clearIndexedDB(),
     deleteGeometryCaches(),
