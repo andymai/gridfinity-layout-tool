@@ -1,5 +1,5 @@
 import { isAppDataCleared } from '@/core/storage/dataCleared';
-import { LAST_SIGNED_IN_USER_KEY } from '@/core/storage/storageKeys';
+import { DELETED_ACCOUNT_KEY, LAST_SIGNED_IN_USER_KEY } from '@/core/storage/storageKeys';
 
 /** The account that storage did not take. The older note that it kept names another one. */
 let refused: string | null = null;
@@ -12,10 +12,18 @@ export function accountOfPage(): string | null {
 }
 
 export function readLastSignedInUserId(): string | null {
-  if (refused !== null) return refused;
+  return refused ?? readNote(LAST_SIGNED_IN_USER_KEY);
+}
+
+/** The account that the data here was last linked to, also when that one is deleted. */
+export function accountOfLocalData(): string | null {
+  return readLastSignedInUserId() ?? readNote(DELETED_ACCOUNT_KEY);
+}
+
+function readNote(key: string): string | null {
   if (typeof localStorage === 'undefined') return null;
   try {
-    return localStorage.getItem(LAST_SIGNED_IN_USER_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -27,6 +35,7 @@ export function persistLastSignedInUserId(userId: string): void {
   if (typeof localStorage === 'undefined' || isAppDataCleared()) return;
   try {
     localStorage.setItem(LAST_SIGNED_IN_USER_KEY, userId);
+    localStorage.removeItem(DELETED_ACCOUNT_KEY);
     refused = null;
   } catch {
     // Private mode or quota. With no older note, the mismatch guard of the next
@@ -36,9 +45,21 @@ export function persistLastSignedInUserId(userId: string): void {
 }
 
 export function forgetDeletedUser(userId: string): void {
-  if (readLastSignedInUserId() === userId) clearLastSignedInUserId();
+  if (readLastSignedInUserId() === userId) {
+    clearLastSignedInUserId();
+    noteDeletedAccount(userId);
+  }
   ofThisPage = null;
   deletedHere = userId;
+}
+
+function noteDeletedAccount(userId: string): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(DELETED_ACCOUNT_KEY, userId);
+  } catch {
+    /* same caveat as persist */
+  }
 }
 
 export function isForgottenUser(userId: string): boolean {
@@ -53,6 +74,7 @@ export function clearLastSignedInUserId(): void {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
+    localStorage.removeItem(DELETED_ACCOUNT_KEY);
   } catch {
     /* same caveat as persist */
   }

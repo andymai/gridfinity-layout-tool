@@ -29,6 +29,13 @@ export const PENDING_CLEAR_KEY = 'gflt-pending-clear';
 /** Names the account that the synced items on this device belong to. */
 export const LAST_SIGNED_IN_USER_KEY = 'gflt-last-signed-in-user';
 
+/**
+ * Replaces that note after an account deletion. A page works for the account in
+ * the other key, so this one has its own. It is the shorter key, so a full
+ * storage has space for it.
+ */
+export const DELETED_ACCOUNT_KEY = 'gflt-deleted-account';
+
 export const MADE_WITHOUT_DATABASE_KEY = 'gridfinity-made-without-database';
 
 export const UNMADE_DELETES_KEY = 'gflt-unmade-deletes';

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import {
+  accountOfLocalData,
   accountOfPage,
   clearLastSignedInUserId,
   forgetDeletedUser,
@@ -57,6 +58,19 @@ describe('persistLastSignedInUserId', () => {
     expect(isForgottenUser('u1')).toBe(false);
     forgetDeletedUser('u1');
     expect(readLastSignedInUserId()).toBeNull();
+  });
+
+  it('keeps the data linked to a deleted account until storage names the next one', () => {
+    persistLastSignedInUserId('u1');
+    forgetDeletedUser('u1');
+    expect([accountOfLocalData(), accountOfPage()]).toEqual(['u1', null]);
+    expect(isForgottenUser('u1')).toBe(true);
+
+    persistInFullStorage('u2');
+    expect(accountOfLocalData()).toBe('u2');
+    expect(localStorage.getItem('gflt-deleted-account')).toBe('u1');
+    persistLastSignedInUserId('u2');
+    expect(localStorage.getItem('gflt-deleted-account')).toBeNull();
   });
 
   it('does not put the account back on a page whose data was cleared', () => {
