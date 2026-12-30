@@ -134,7 +134,6 @@
     "designLinking.inspector.deleteDesign",
     "designLinking.linkDialog.heightMismatch",
     "designLinking.linkDialog.rotated",
-    "designLinking.menu.createDesign",
     "designLinking.menu.unlinkDesign",
     "designLinking.menu.unlinkStale",
     "dock.openMenu",

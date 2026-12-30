@@ -48,6 +48,13 @@ function lentTo(design: BinDesign, before: readonly MarginWant[]): LentMargin | 
   return made && own !== undefined ? { written: own, previous: NO_OVERHANG } : null;
 }
 
+const holdsWideMargin = (design: BinDesign, wants: readonly MarginWant[]): boolean =>
+  wants.length > 0 &&
+  wants.every(
+    ({ wideOverhang }) =>
+      wideOverhang !== undefined && sameJson(design.params.overhang, asHeld(design, wideOverhang))
+  );
+
 const extendedOf = (wants: readonly MarginWant[]): OverhangConfig[] => [
   ...new Map(
     wants.flatMap(({ overhang }) =>
@@ -192,10 +199,16 @@ export async function followMargin(
       waiting.push(id);
       continue;
     }
-    const followed = await followDesign(task, heldBy(design, before.get(id) ?? []));
+    if (holdsWideMargin(design, wants)) continue;
+    const earlier = before.get(id) ?? [];
+    const followed = await followDesign(task, heldBy(design, earlier));
     if (followed.copied) copied.push(design.name);
     if (followed.waiting) waiting.push(id);
-    else tooWide ||= wants.some((want) => want.tooWide);
+    else {
+      const wasTold =
+        earlier.some((want) => want.tooWide === true) && !holdsWideMargin(design, earlier);
+      tooWide ||= !wasTold && wants.some((want) => want.tooWide);
+    }
   }
   return { copied, waiting, tooWide };
 }

@@ -16,6 +16,7 @@ export interface MarginWant {
   /** In the design's own frame. Null: this bin needs no margin from the design. */
   readonly overhang: OverhangConfig | null;
   readonly tooWide?: true;
+  readonly wideOverhang?: OverhangConfig;
   /** The bin extends again when it leaves the stash, so until then it asks for no change. */
   readonly stashed?: true;
 }
@@ -42,10 +43,11 @@ export function marginWants(layout: Layout): MarginWants {
         : resolveBinOverhang(bin, layout, facts.kind);
     const size = { width: facts.width ?? bin.width, depth: facts.depth ?? bin.depth };
     const tooWide = reach !== null && !fitsDesign(reach);
+    const overhang = reach === null ? null : overhangInDesign(reach, bin, size);
     const want: MarginWant = {
       binId: bin.id,
-      overhang: reach === null || tooWide ? null : overhangInDesign(reach, bin, size),
-      ...(tooWide ? { tooWide } : {}),
+      overhang: tooWide ? null : overhang,
+      ...(tooWide && overhang !== null ? { tooWide, wideOverhang: overhang } : {}),
       ...(stashed && bin.extendToMargin === true ? { stashed } : {}),
     };
     const listed = wants.get(id);
@@ -62,7 +64,9 @@ export const withoutStashed = (wants: readonly MarginWant[] = []): readonly Marg
 export const marginsKey = (wants: readonly MarginWant[] | undefined): string =>
   [
     ...new Set(
-      withoutStashed(wants).map((want) => (want.tooWide ? 'wide' : stableJson(want.overhang)))
+      withoutStashed(wants).map((want) =>
+        want.wideOverhang ? `wide ${stableJson(want.wideOverhang)}` : stableJson(want.overhang)
+      )
     ),
   ]
     .sort()

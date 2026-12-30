@@ -120,7 +120,7 @@ export async function collectLinkedDesigns(
       if (result.error.code === 'STORAGE_MESH_MISSING') return err(result.error);
       continue;
     }
-    const design = result.value;
+    const design = (await port.forRecipient?.(result.value)) ?? result.value;
     if (design.params) {
       linkedDesigns.push({ id: design.id, name: design.name, params: design.params as BinParams });
     } else if (design.kind === 'assembly' && design.envelope && design.structure) {

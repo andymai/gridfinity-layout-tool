@@ -312,6 +312,22 @@ describe('a margin wider than a design can hold', () => {
     expect((await after(() => pad(8))).tooWide).toBe(false);
     expect(await overhangOf(tray.id)).toMatchObject({ left: 8 });
   });
+
+  it('stays in a design that was made from the bin, until the padding changes', async () => {
+    const written = { enabled: true, left: 60, right: 0, front: 0, back: 0, feet: false };
+    const made = await design('Made', { overhang: written });
+    noteLentMargin(made.id, { written, previous: { left: 0, right: 0, front: 0, back: 0 } });
+    const edge = { linkedDesignId: undefined, extendToMargin: true };
+    open(layoutOf([bin('a', 0, made.id, edge)], 60));
+
+    const linked = await after(() => update('a', { linkedDesignId: made.id }));
+    expect(linked).toEqual({ copied: [], waiting: [], tooWide: false });
+    expect(await overhangOf(made.id)).toMatchObject({ left: 60 });
+
+    expect((await after(() => pad(50))).tooWide).toBe(true);
+    expect(await overhangOf(made.id)).toMatchObject({ left: 0 });
+    expect((await after(() => pad(55))).tooWide).toBe(false);
+  });
 });
 
 describe('a design that other bins use', () => {

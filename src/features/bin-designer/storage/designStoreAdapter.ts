@@ -93,6 +93,12 @@ export const designStoreAdapter: DesignStorePort = {
     return inlineHolderMeshes(loaded.value);
   },
 
+  async forRecipient(design: LoadedDesignData): Promise<LoadedDesignData> {
+    if (!design.params) return design;
+    const { migrateParams } = await import('@/features/bin-designer/constants/paramMigration');
+    return { ...design, params: migrateParams(design.params) };
+  },
+
   async saveDesign(input: SaveDesignInput): Promise<Result<SavedDesignData, StorageError>> {
     const saved = await storeDesign(input);
     if (isOk(saved)) await registerSaved(saved.value);
