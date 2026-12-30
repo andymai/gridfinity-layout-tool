@@ -18,6 +18,7 @@ import {
   labelTabsLock,
   lidLock,
   lightweightLock,
+  lowFrontUnavailable,
   magnetChamferLock,
   magnetLock,
   missingSlideTray,
@@ -132,6 +133,10 @@ export const SYNC_SETTING_LIST = [
   setting('slant', 'shape', 'binDesigner.slant.title', ['slant'], {
     on: (p) => p.slant !== undefined,
     lock: (p, { t }) => slantUnavailable(p, t),
+  }),
+  setting('lowFront', 'shape', 'binDesigner.lowFront.title', ['lowFront'], {
+    on: (p) => p.lowFront !== undefined,
+    lock: (p, { t }) => lowFrontUnavailable(p, t),
   }),
   setting('overhang', 'shape', 'binDesigner.overhang.title', ['overhang'], {
     perBin: true,

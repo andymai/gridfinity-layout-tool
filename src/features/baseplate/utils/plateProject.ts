@@ -1,9 +1,8 @@
 import { err, isErr, ok, validationImportFailed } from '@/core/result';
 import type { Result, ValidationError } from '@/core/result';
-import { buildLayoutProjectFile, footprintOf } from '@/shared/generation/buildProjectFile';
+import { buildLayoutProjectFile } from '@/shared/generation/buildProjectFile';
 import type { ProjectFileResult } from '@/shared/generation/buildProjectFile';
 import type { ThreeMFObject } from '@/shared/generation/export';
-import { DEFAULT_PLATE_MARGIN_MM } from '@/shared/generation/platePacking';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
 import type { SlicerSettings } from '@/shared/generation/stlTo3mf';
@@ -46,17 +45,11 @@ export async function buildPlateProject(
     if (isErr(copies)) return copies;
     objects.push(...copies.value);
   }
-  // The split fills the bed to its edges, so the usual margin would call a piece that fits too large.
-  const room = objects.map(({ vertices }) => {
-    const { widthMm, depthMm } = footprintOf(vertices);
-    return Math.min(bedWidthMm - widthMm, bedDepthMm - depthMm) / 2;
-  });
   const project = await buildLayoutProjectFile(objects, {
     name,
     bedWidthMm,
     bedDepthMm,
     printSettings: buildThreeMFPrintSettings(printSettings),
-    marginMm: Math.max(0, Math.min(DEFAULT_PLATE_MARGIN_MM, ...room)),
     quarterTurns: true,
   });
   return project === null

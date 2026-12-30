@@ -537,6 +537,9 @@
         "slant": {
           "$ref": "#/$defs/SlantConfig"
         },
+        "lowFront": {
+          "$ref": "#/$defs/LowFrontConfig"
+        },
         "interiorFilletMm": {
           "type": "number",
           "minimum": 0.5,
@@ -2681,6 +2684,40 @@
         "right": {
           "type": "boolean",
           "description": "+X side."
+        }
+      }
+    },
+    "LowFrontConfig": {
+      "type": "object",
+      "description": "Lowers one wall to a short front. The two walls beside it, the dividers and the stacking lip slope up from it to the rim. Omit for a bin with four full walls. Ignored on a custom shape, a solid bin, a base-only bin, a spacer, a bin with slide rails, a slotted bin, and a bin too short to lower a wall. A bin with a low front has no lid and no pull tab.",
+      "required": ["side", "heightMm", "angleDeg"],
+      "properties": {
+        "side": {
+          "enum": ["front", "back", "left", "right"],
+          "x-constant": {
+            "enum": "LOW_FRONT_SIDES"
+          },
+          "description": "The wall that is lowered."
+        },
+        "heightMm": {
+          "type": "number",
+          "minimum": 3,
+          "maximum": 100,
+          "x-constant": {
+            "minimum": "LOW_FRONT_MIN_HEIGHT_MM",
+            "maximum": "LOW_FRONT_MAX_HEIGHT_MM"
+          },
+          "description": "Top of the low wall above the cavity floor, in mm. Clamped so that the wall ends at least 4 mm below the wall top."
+        },
+        "angleDeg": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 80,
+          "x-constant": {
+            "minimum": "LOW_FRONT_MIN_ANGLE_DEG",
+            "maximum": "LOW_FRONT_MAX_ANGLE_DEG"
+          },
+          "description": "Rise of the sloping walls from horizontal, in degrees. A shallow bin gets a steeper slope, so that its far wall keeps the lip."
         }
       }
     },

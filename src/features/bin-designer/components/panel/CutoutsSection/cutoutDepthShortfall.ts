@@ -26,7 +26,7 @@ export interface DepthShortfall {
 }
 
 /** Ignore sub-tenth-mm float noise; a shortfall below this is not worth a warning. */
-const SHORTFALL_TOLERANCE_MM = 0.1;
+export const SHORTFALL_TOLERANCE_MM = 0.1;
 
 /** Slack for "the mouth itself is off the board" — the off-board cue owns that. */
 const BOARD_EDGE_TOLERANCE_MM = 0.01;

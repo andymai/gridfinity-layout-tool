@@ -143,9 +143,10 @@ async function respond(
     const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
     const access = await doorAccess(door, req);
     if (access === 'closed') return serviceUnavailable(res, 'Ask AI is not available.');
+    const staff = await staffAccount(req);
     const who = {
-      staff: access === 'staff',
-      paced: !(await staffAccount(req)),
+      staff,
+      paced: !staff,
       takeStepUp: () => takeStepUp(req),
     };
     if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');

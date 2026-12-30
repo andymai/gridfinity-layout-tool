@@ -20,6 +20,7 @@ import {
   labelPlateWidthMm,
 } from '@/shared/constants/labelPlates';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { lowFrontWallBox, resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { hasOverhang, resolveOverhang } from '@/shared/utils/overhang';
 import type { BinParams, WallLabelSlotsConfig } from '@/shared/types/bin';
 
@@ -207,6 +208,7 @@ export function planWallLabelSlots(
   if (hasOverhang(resolveOverhang(params.overhang))) return refuse('overhang');
   if (bossBottomZ < WALL_LABEL_SLOT_MIN_WALL_BELOW_MM) return refuse('tooShort');
 
+  const lowFront = resolveLowFront(params);
   const slots: WallLabelSlot[] = [];
   let narrow = false;
   for (const side of WALL_LABEL_SLOT_SIDES) {
@@ -219,7 +221,10 @@ export function planWallLabelSlots(
     }
     const cells = alongX ? params.width : params.depth;
     const edge = alongX ? params.fractionalEdgeX : params.fractionalEdgeY;
+    const opening = lowFront && lowFrontWallBox(lowFront, side);
     for (const offset of wallLabelSlotCellOffsets(cells, pitch, edge, config.everyCells)) {
+      const half = bossWidthMm / 2;
+      if (opening && offset + half > opening.minU && offset - half < opening.maxU) continue;
       slots.push({ side, offset });
     }
   }

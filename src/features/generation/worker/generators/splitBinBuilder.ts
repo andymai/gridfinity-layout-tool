@@ -26,6 +26,8 @@ import { exportPiece, assertStepExportable, tessellatePiece } from './splitPiece
 import type { SplitExportResult, SplitPreviewResult, SplitPieceInfo } from './splitPieceExport';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { interiorDividerTopZ, wallCutoutReaches } from './wallCutoutBuilder';
+import { lowFrontReaches } from './lowFrontBuilder';
+import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import type { WallCutoutReach } from './wallCutoutBuilder';
 import type { BinDimensions } from './pipeline/types';
 import {
@@ -98,14 +100,14 @@ export function shiftCutPlanesOffCellBoundaries(
 }
 
 /**
- * Each wall cutout's reach in the body's frame: the feature stage builds the
- * cutters around the cavity, then shifts them to it, and the body is lifted
- * onto its base after.
+ * The reach of each wall cutout, and of a low front, in the body's frame: the
+ * feature stage builds the cutters around the cavity, then shifts them to it,
+ * and the body is lifted onto its base after.
  */
 function wallOpenings(params: BinParams, dim: BinDimensions): WallCutoutReach[] {
   // A solid body runs only the solid feature builders, so its walls stay whole.
   if (dim.solid) return [];
-  return wallCutoutReaches(
+  const cutouts = wallCutoutReaches(
     params,
     dim.innerW,
     dim.innerD,
@@ -115,7 +117,9 @@ function wallOpenings(params: BinParams, dim: BinDimensions): WallCutoutReach[] 
     interiorDividerTopZ(params, dim),
     0,
     dim.compartmentsBakedIntoShell
-  ).map((r) => ({
+  );
+  const lowFront = resolveLowFront(params);
+  return [...cutouts, ...(lowFront ? lowFrontReaches(lowFront) : [])].map((r) => ({
     xMin: r.xMin + dim.innerOffsetX,
     xMax: r.xMax + dim.innerOffsetX,
     yMin: r.yMin + dim.innerOffsetY,
@@ -214,7 +218,10 @@ function splitSolidIntoPieces(
   const maxWallCutoutDropMm = params.walls.enabled
     ? Math.max(0, wallHeight - params.wallThickness) + splitDims.collarHeight
     : 0;
-  const lossFloorZ = Math.max(0, expectedBodyZ - maxWallCutoutDropMm);
+  // A piece can hold the low wall of a low front and none of its slope.
+  const lowFront = resolveLowFront(params);
+  const lowFrontDropMm = lowFront ? lowFront.wallTopZ - lowFront.sillZ : 0;
+  const lossFloorZ = Math.max(0, expectedBodyZ - Math.max(maxWallCutoutDropMm, lowFrontDropMm));
   const openings = wallOpenings(params, splitDims);
 
   // An overhang grows the outer body past the nominal grid footprint, and the

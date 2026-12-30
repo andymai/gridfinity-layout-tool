@@ -202,6 +202,7 @@ function planSocketPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
     inset: label.inset ?? 0,
     cellD,
     bothEdges: edges === 'both',
+    tabRoom: interior.tabRoom,
   });
 
   const cellD = innerDmm / compartments.rows;

@@ -28,7 +28,11 @@ import {
   DESIGNER_CONSTRAINTS,
   fitsFootprint,
 } from '@/shared/constants/bin';
+import type { DividerOverride } from '@/shared/types/bin';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import {
+  compartmentHasTiltedBackWall,
+  gridsForWalls,
   normalizeIdsWithRemap,
   remapCompartmentTexts,
   validateBinParams,
@@ -48,6 +52,7 @@ export type MergeBlockedReason =
       readonly rows: number;
       readonly max: number;
     }
+  | { readonly kind: 'no-grid'; readonly max: number }
   | {
       readonly kind: 'too-large' | 'footprint-too-large';
       readonly width: number;
@@ -57,6 +62,7 @@ export type MergeBlockedReason =
   | { readonly kind: 'invalid-params'; readonly code: string; readonly message: string };
 
 export interface MergeWarnings {
+  readonly withoutLabelTabCount: number;
   /** Bins whose height was raised to the tallest in the selection. */
   readonly raisedHeightBinIds: readonly BinId[];
   /** Bins linked to a design whose custom geometry the merge cannot carry. */
@@ -86,6 +92,8 @@ export interface MergePlan {
    * directly. Lets the preview draw them apart from the ones the user placed.
    */
   readonly gapCompartmentIds: readonly number[];
+  readonly columnLines: readonly number[];
+  readonly rowLines: readonly number[];
   readonly warnings: MergeWarnings;
 }
 
@@ -117,6 +125,10 @@ function toHalfUnits(v: number): number {
   return Math.round(v * HALF_UNITS_PER_GRID);
 }
 
+function distinctEdges(edges: readonly number[]): readonly number[] {
+  return [...new Set(edges.map(toHalfUnits))].sort((a, b) => a - b);
+}
+
 /**
  * Coarsest uniform cell size (in half-units) that puts every bin edge on a
  * cell boundary. Using the GCD rather than always-half-bin is what keeps a
@@ -130,6 +142,68 @@ function toHalfUnits(v: number): number {
  */
 function cellSizeHalfUnits(edges: readonly number[]): number {
   return edges.reduce((acc, v) => (v === 0 ? acc : gcd(acc, v)), 0) || 1;
+}
+
+interface AxisPlan {
+  readonly count: number;
+  readonly lineAt: (units: number) => number;
+  readonly shiftsMm: readonly number[];
+  readonly linePlaces: readonly number[];
+}
+
+function planAxis(edges: readonly number[], innerMm: number, thickness: number): AxisPlan | null {
+  const span = Math.max(...edges);
+  const cell = cellSizeHalfUnits(edges);
+  const evenCount = span / cell;
+  const build = (count: number, lines: readonly number[], offsets: readonly number[]): AxisPlan => {
+    const shiftsMm = new Array<number>(count + 1).fill(0);
+    const linePlaces = shiftsMm.map((_, line) => (line * span) / count / HALF_UNITS_PER_GRID);
+    lines.forEach((line, i) => {
+      shiftsMm[line] = offsets[i];
+      linePlaces[line] = edges[i] / HALF_UNITS_PER_GRID;
+    });
+    const lineAt = (units: number): number => lines[edges.indexOf(toHalfUnits(units))];
+    return { count, lineAt, shiftsMm, linePlaces };
+  };
+  if (evenCount <= DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID) {
+    return build(
+      evenCount,
+      edges.map((edge) => edge / cell),
+      edges.map(() => 0)
+    );
+  }
+
+  const walls = edges.slice(1, -1).map((edge) => (edge / span) * innerMm);
+  const ranked = gridsForWalls(walls, innerMm, thickness)
+    .map((grid) => ({
+      grid,
+      shifted: grid.offsets.filter((offset) => offset !== 0).length,
+      distance: grid.offsets.reduce((sum, offset) => sum + Math.abs(offset), 0),
+    }))
+    .sort((a, b) => a.shifted - b.shifted || a.distance - b.distance);
+  const best = ranked.at(0)?.grid;
+  return best ? build(best.count, best.lines, [0, ...best.offsets, 0]) : null;
+}
+
+function shiftedDividers(
+  cells: readonly number[],
+  columns: AxisPlan,
+  rows: AxisPlan
+): DividerOverride[] {
+  const byPair = new Map<string, DividerOverride>();
+  const shift = (a: number, b: number, offset: number): void => {
+    if (a === b || offset === 0) return;
+    const [compartmentA, compartmentB] = a < b ? [a, b] : [b, a];
+    const override = { compartmentA, compartmentB, offsetStart: offset, offsetEnd: offset };
+    byPair.set(`${compartmentA}|${compartmentB}`, override);
+  };
+  cells.forEach((id, i) => {
+    const col = i % columns.count;
+    const row = Math.floor(i / columns.count);
+    if (col + 1 < columns.count) shift(id, cells[i + 1], columns.shiftsMm[col + 1]);
+    if (row + 1 < rows.count) shift(id, cells[i + columns.count], rows.shiftsMm[row + 1]);
+  });
+  return [...byPair.values()];
 }
 
 /**
@@ -202,23 +276,14 @@ export function planMergedBin(
   const widthUnits = maxX - minX;
   const depthUnits = maxY - minY;
 
-  const spanX = toHalfUnits(widthUnits);
-  const spanY = toHalfUnits(depthUnits);
-  const cellX = cellSizeHalfUnits([
-    ...bins.flatMap((b) => [toHalfUnits(b.x - minX), toHalfUnits(b.x + b.width - minX)]),
-    spanX,
-  ]);
-  const cellY = cellSizeHalfUnits([
-    ...bins.flatMap((b) => [toHalfUnits(b.y - minY), toHalfUnits(b.y + b.depth - minY)]),
-    spanY,
-  ]);
-
-  const cols = spanX / cellX;
-  const rows = spanY / cellY;
+  const edgesX = distinctEdges(bins.flatMap((b) => [b.x - minX, b.x + b.width - minX]));
+  const edgesY = distinctEdges(bins.flatMap((b) => [b.y - minY, b.y + b.depth - minY]));
   const { MAX_COMPARTMENT_GRID, MAX_DIMENSION } = DESIGNER_CONSTRAINTS;
 
-  if (cols > MAX_COMPARTMENT_GRID || rows > MAX_COMPARTMENT_GRID) {
-    return err({ kind: 'grid-overflow', cols, rows, max: MAX_COMPARTMENT_GRID });
+  const partsX = edgesX.length - 1;
+  const partsY = edgesY.length - 1;
+  if (Math.max(partsX, partsY) > MAX_COMPARTMENT_GRID) {
+    return err({ kind: 'grid-overflow', cols: partsX, rows: partsY, max: MAX_COMPARTMENT_GRID });
   }
   if (widthUnits > MAX_DIMENSION || depthUnits > MAX_DIMENSION) {
     return err({
@@ -237,6 +302,17 @@ export function planMergedBin(
     });
   }
 
+  const gridUnitMm = layout.gridUnitMm;
+  const gridUnitMmY = effectiveGridUnitMmY(layout);
+  const thickness = options.dividerThickness ?? MERGED_DIVIDER_THICKNESS;
+  const footprint = { width: widthUnits, depth: depthUnits, gridUnitMm, gridUnitMmY };
+  const { innerW, innerD } = cutoutInterior({ ...DEFAULT_BIN_PARAMS, ...footprint });
+  const columns = planAxis(edgesX, innerW, thickness);
+  const lines = planAxis(edgesY, innerD, thickness);
+  if (!columns || !lines) return err({ kind: 'no-grid', max: MAX_COMPARTMENT_GRID });
+  const cols = columns.count;
+  const rows = lines.count;
+
   // Row-major with row 0 at the bottom — the CompartmentConfig storage order,
   // which already matches the layout grid's bottom-left origin.
   const owner: (number | null)[] = new Array<number | null>(cols * rows).fill(null);
@@ -244,10 +320,10 @@ export function planMergedBin(
 
   bins.forEach((bin, index) => {
     labelByBinIndex[index] = bin.label;
-    const colStart = toHalfUnits(bin.x - minX) / cellX;
-    const colEnd = toHalfUnits(bin.x + bin.width - minX) / cellX;
-    const rowStart = toHalfUnits(bin.y - minY) / cellY;
-    const rowEnd = toHalfUnits(bin.y + bin.depth - minY) / cellY;
+    const colStart = columns.lineAt(bin.x - minX);
+    const colEnd = columns.lineAt(bin.x + bin.width - minX);
+    const rowStart = lines.lineAt(bin.y - minY);
+    const rowEnd = lines.lineAt(bin.y + bin.depth - minY);
     for (let row = rowStart; row < rowEnd; row++) {
       for (let col = colStart; col < colEnd; col++) owner[row * cols + col] = index;
     }
@@ -269,6 +345,10 @@ export function planMergedBin(
     .sort((a, b) => a - b);
   const compartmentTexts = remapCompartmentTexts(labelByBinIndex, remap);
   const hasAnyLabel = compartmentTexts.some((t) => t.length > 0);
+
+  const dividerOverrides = shiftedDividers(cells, columns, lines);
+  const drawnUnitCells = cells.filter((id) => cells.indexOf(id) === cells.lastIndexOf(id));
+  const isShifted = dividerOverrides.length > 0;
 
   const tallest = Math.max(...bins.map((b) => b.height));
   const heightUnits = options.heightUnits ?? tallest;
@@ -292,8 +372,6 @@ export function planMergedBin(
     )
     .map((b) => b.id);
 
-  const gridUnitMm = layout.gridUnitMm;
-  const gridUnitMmY = effectiveGridUnitMmY(layout);
   const bedWidth = layout.printBedSize;
   const bedDepth = layout.printBedDepth ?? layout.printBedSize;
   const widthMm = widthUnits * gridUnitMm;
@@ -305,11 +383,8 @@ export function planMergedBin(
 
   const params: BinParams = {
     ...DEFAULT_BIN_PARAMS,
-    width: widthUnits,
-    depth: depthUnits,
+    ...footprint,
     height: heightUnits,
-    gridUnitMm,
-    gridUnitMmY,
     heightUnitMm: layout.heightUnitMm,
     fractionalEdgeX: layout.drawer.fractionalEdgeX ?? DEFAULT_BIN_PARAMS.fractionalEdgeX,
     fractionalEdgeY: layout.drawer.fractionalEdgeY ?? DEFAULT_BIN_PARAMS.fractionalEdgeY,
@@ -318,8 +393,10 @@ export function planMergedBin(
       cols,
       rows,
       cells,
-      thickness: options.dividerThickness ?? MERGED_DIVIDER_THICKNESS,
+      thickness,
       ...(hasAnyLabel ? { compartmentTexts } : {}),
+      ...(isShifted ? { dividerOverrides } : {}),
+      ...(isShifted && drawnUnitCells.length > 0 ? { drawnUnitCells } : {}),
     },
     // Tabs exist to carry the labels; without any text they would only add
     // material and shrink every compartment.
@@ -344,12 +421,19 @@ export function planMergedBin(
     });
   }
 
+  const withoutLabelTab = [...new Set(cells)].filter(
+    (id) => hasAnyLabel && compartmentHasTiltedBackWall(params.compartments, id)
+  );
+
   return ok({
     params: validated.value,
     isRectangular: gapCompartmentCount === 0,
     compartmentCount: bins.length + gapCompartmentCount,
     gapCompartmentIds,
+    columnLines: columns.linePlaces,
+    rowLines: lines.linePlaces,
     warnings: {
+      withoutLabelTabCount: withoutLabelTab.length,
       raisedHeightBinIds,
       linkedDesignBinIds,
       gapCompartmentCount,

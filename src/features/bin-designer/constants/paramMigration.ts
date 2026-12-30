@@ -109,6 +109,7 @@ import {
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
 import { migrateSlant } from '@/shared/utils/slantPlan';
+import { migrateLowFront } from '@/shared/utils/lowFrontPlan';
 import { withClampedDraftAngles } from '@/shared/utils/wallDraft';
 import { isSplitMode } from '@/shared/utils/splitPositions';
 export { migrateWalls } from './paramMigrationWalls';
@@ -448,6 +449,7 @@ export function migrateParams(
     splitToFitBed: rawSplitToFitBed,
     splitMode: rawSplitMode,
     labelList: rawLabelList,
+    lowFront: rawLowFront,
     ...rest
   } = params as Record<string, unknown>;
 
@@ -642,6 +644,7 @@ export function migrateParams(
     slant: migrateSlant((rest as Record<string, unknown>).slant),
     overhang: migrateOverhang(rest.overhang, maxOverhang),
     ...optionalLabelList(rawLabelList),
+    ...optionalLowFront(rawLowFront),
   });
   return withStoreSyncs(migrated);
 }
@@ -680,6 +683,11 @@ function migrateOverhang(raw: unknown, maxOverhang: number): OverhangConfig | un
     front: side('front'),
     back: side('back'),
   };
+}
+
+function optionalLowFront(raw: unknown): Pick<BinParams, 'lowFront'> {
+  const lowFront = migrateLowFront(raw);
+  return lowFront === undefined ? {} : { lowFront };
 }
 
 function optionalLabelList(raw: unknown): Pick<BinParams, 'labelList'> {

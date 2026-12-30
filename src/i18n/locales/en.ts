@@ -3168,6 +3168,7 @@ const en: Record<string, string> = {
   'binDesigner.lid.compat.shortBin':
     'Bin is 1U tall: the lid still seats but the grip is marginal.',
   'binDesigner.lid.compat.slanted': 'A slanted bin has no lid.',
+  'binDesigner.lid.compat.lowFront': 'A bin with a low front has no lid.',
   'binDesigner.lid.compat.tallLidShortBin': 'A tall lid on a 1U bin can be knocked off.',
   'binDesigner.lid.compat.tallLidShortBinDetail':
     'A tall lid on a 1U bin has a long lever arm on that marginal grip, so a knock may pop it off. Consider a taller bin or more snap-fit sides.',
@@ -3231,6 +3232,7 @@ const en: Record<string, string> = {
   'binDesigner.lid.compat.disabledOne': 'Resolve the conflict to enable lid: {detail}',
   'binDesigner.lid.compat.disabledMany_one': 'Resolve {count} conflicts to enable lid',
   'binDesigner.lid.compat.disabledMany_other': 'Resolve {count} conflicts to enable lid',
+  'binDesigner.lid.compat.fix.lowFront': 'turn off the low front',
   'binDesigner.lid.compat.fix.wallCutoutsAllSides': 'disable some wall cutouts',
   'binDesigner.lid.compat.fix.tallDividerPieces': 'reduce divider piece height',
   'binDesigner.lid.compat.fix.handlesAllSides': 'disable some handles',
@@ -3716,6 +3718,8 @@ const en: Record<string, string> = {
     'Fits your {width} × {depth} mm print bed laid diagonally. Turn it in your slicer.',
   'binDesigner.printFit.slantTooLarge':
     'This slanted bin is too big for your {width} \u00d7 {depth} mm print bed.',
+  'binDesigner.lowFront.title': 'Low front',
+  'binDesigner.lowFront.unavailable': 'Unavailable with {feature}.',
   'binDesigner.slant.title': 'Slant',
   'binDesigner.slant.hint':
     'Leans the bin toward one side so tall items fit a shallow drawer, while its base stays flat on the grid. Bins in a row lean on each other.',
@@ -7140,12 +7144,18 @@ const en: Record<string, string> = {
     '{count} bin loses the custom shape of its linked design.',
   'designLinking.bento.warning.linkedDesigns_other':
     '{count} bins lose the custom shape of their linked design.',
+  'designLinking.bento.warning.noLabelTab_one':
+    '{count} compartment gets no label tab, because the divider behind it is off the grid.',
+  'designLinking.bento.warning.noLabelTab_other':
+    '{count} compartments get no label tab, because the divider behind them is off the grid.',
   'designLinking.bento.warning.split':
     'Too big for your print bed, so it will be split into pieces that key together.',
   'designLinking.bento.blocked.tooFewBins':
     'Merging needs at least two bins on one layer, and this is {count}.',
   'designLinking.bento.blocked.gridOverflow':
     'These bins need a {cols} x {rows} compartment grid, and the limit is {max}. Merge a smaller group, or line the bins up on a coarser grid.',
+  'designLinking.bento.blocked.noGrid':
+    'The sizes of these bins are too uneven: no grid of up to {max} x {max} compartments can hold the walls between them. Merge a smaller group.',
   'designLinking.bento.blocked.tooLarge':
     'A merged bin can be at most {max} grid units on a side. Merge a smaller group.',
   'designLinking.bento.blocked.footprintTooLarge':
@@ -8456,6 +8466,7 @@ const en: Record<string, string> = {
   'askAi.finding.pocketThinIsland': 'Thin islands',
   'askAi.finding.pocketOffFloor': 'Pocket past the floor',
   'askAi.finding.pocketCutShort': 'Pocket cut short',
+  'askAi.finding.floorRaiseCutShort': 'Floor rises less than set',
   'askAi.finding.pocketSocketSkipped': 'Label socket skipped',
   'askAi.finding.pocketsUnchecked': 'Pockets not checked',
   'askAi.finding.pocketsTooMany': 'Too many pockets to check',

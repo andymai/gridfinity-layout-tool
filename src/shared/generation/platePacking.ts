@@ -104,6 +104,20 @@ interface Shelf {
   cursorX: number;
 }
 
+export function plateMarginFor(
+  items: readonly PlatePackingItem[],
+  bed: Pick<PlatePackingOptions, 'bedWidthMm' | 'bedDepthMm' | 'quarterTurns'>
+): number {
+  const edgeRoom = (widthMm: number, depthMm: number): number =>
+    Math.min(bed.bedWidthMm - widthMm, bed.bedDepthMm - depthMm) / 2;
+  const rooms = items.map(({ widthMm, depthMm }) =>
+    bed.quarterTurns === true
+      ? Math.max(edgeRoom(widthMm, depthMm), edgeRoom(depthMm, widthMm))
+      : edgeRoom(widthMm, depthMm)
+  );
+  return Math.min(DEFAULT_PLATE_MARGIN_MM, ...rooms.filter((room) => room >= 0));
+}
+
 export function packOntoPlates(
   items: readonly PlatePackingItem[],
   options: PlatePackingOptions

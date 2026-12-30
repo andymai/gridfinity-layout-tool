@@ -14,6 +14,12 @@ import type { TFunction } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
 import { currentLayoutName, renameLibraryLayout } from '@/shared/hooks/renameLayout';
 import { loadDesignRenamer, registerChangeOwner } from '../adapter';
+import {
+  reportChangeError,
+  reportUnread,
+  reportUnsaved,
+} from '@/features/ask-ai/utils/changeErrors';
+import type { ChangeErrorSource } from '@/features/ask-ai/utils/changeErrors';
 import { renameSummary } from './renameSummary';
 import type { RenameSummary } from './renameSummary';
 import type { DesignRenamer } from '../adapter';
@@ -40,10 +46,14 @@ const namesDesign = (input: unknown): boolean => {
   return [first, ...more].some((one) => (one as { kind?: unknown } | null)?.kind === 'design');
 };
 
-async function namedItems(input: unknown): Promise<NamedItems | null> {
+async function namedItems(input: unknown, source: ChangeErrorSource): Promise<NamedItems | null> {
   if (!namesDesign(input)) return { layouts: layoutNames(), designs: [] };
   const listed = await getDesignStorePort()?.listDesignSummaries({ thumbnails: false });
-  if (listed === undefined || !isOk(listed)) return null;
+  if (listed === undefined) return null;
+  if (!isOk(listed)) {
+    reportUnread(source, 'rename', listed.error);
+    return null;
+  }
   return {
     layouts: layoutNames(),
     designs: listed.value.map(({ id, name }) => ({ id, name })),
@@ -60,7 +70,10 @@ export async function prepareRenameCall(call: BrowserCall, t: TFunction): Promis
     data,
     unavailable: false,
   };
-  const items = await namedItems(call.input).catch(() => null);
+  const items = await namedItems(call.input, 'ask_ai_prepare_change').catch((error: unknown) => {
+    reportChangeError('ask_ai_prepare_change', 'rename', error);
+    return null;
+  });
   if (items === null) return { ...base, unavailable: true };
   const prepared = prepareRename(items, call.input);
   if (prepared.kind === 'refused') return { ...base, settled: prepared.data };
@@ -89,7 +102,8 @@ async function write(
   return renamer.rename(id, name, from);
 }
 
-const failedWrite = (): Result<boolean, StorageError> => err(storageUnavailable('indexedDB'));
+const failedWrite = (error: unknown): Result<boolean, StorageError> =>
+  err(storageUnavailable('indexedDB', error));
 
 function currentName(kind: RenameKind, id: string): string | null {
   if (kind === 'design') return renamer?.nameOf(id) ?? null;
@@ -148,7 +162,7 @@ export async function applyRenameCall(
   if (namesDesign(data?.input)) {
     renamer = (await loadDesignRenamer()) ?? renamer;
   }
-  const items = await namedItems(data?.input);
+  const items = await namedItems(data?.input, 'ask_ai_apply_change');
   if (data === null || items === null) {
     return { outcome: 'refused', reason: 'The app could not read the saved items on this device.' };
   }
@@ -169,6 +183,7 @@ export async function applyRenameCall(
       now !== null && now !== rename.from
         ? ok(false)
         : await write(rename, rename.from, rename.to, mutations).catch(failedWrite);
+    if (!isOk(written)) reportUnsaved('rename', written.error);
     if (!isOk(written) || !written.value) {
       stop = isOk(written) ? 'moved' : 'failed';
       break;
@@ -222,7 +237,9 @@ registerChangeOwner('rename', {
       const written = await write(rename, rename.to, rename.from, step.mutations).catch(
         failedWrite
       );
-      if (!isOk(written)) left.unshift(rename);
+      if (isOk(written)) continue;
+      reportUnsaved('rename', written.error);
+      left.unshift(rename);
     }
     undoing.delete(callId);
     if (left.length === 0) {

@@ -53,6 +53,25 @@ describe('compartmentRects', () => {
     expect(rects[1]).toMatchObject({ x: 2, width: 2, depth: 1 });
   });
 
+  it('draws the compartments between the lines where their walls stand', () => {
+    const rects = compartmentRects({
+      ...base,
+      widthUnits: 5,
+      depthUnits: 13,
+      cols: 2,
+      rows: 3,
+      cells: [0, 1, 0, 1, 2, 2],
+      columnLines: [0, 1.5, 5],
+      rowLines: [0, 4, 7, 13],
+    });
+
+    expect(rects.map(({ x, y, width, depth }) => [x, y, width, depth])).toEqual([
+      [0, 6, 1.5, 7],
+      [1.5, 6, 3.5, 7],
+      [0, 0, 5, 6],
+    ]);
+  });
+
   it('marks the compartments that came from empty space', () => {
     const rects = compartmentRects({
       ...base,

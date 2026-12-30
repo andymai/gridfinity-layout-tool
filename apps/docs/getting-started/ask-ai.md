@@ -215,7 +215,7 @@ Type `/` at the start of a question to see the commands of the tool on screen. Y
 | `/arrange`          | Bin designer  | Packs the pockets and gives the bin the smallest size that holds them. |
 | `/smooth`           | Bin designer  | Cleans up traced outlines. The cleanup never makes an outline tighter. |
 
-`/check` uses the app's own checks, so it finds the same problems as the warnings of the tool. In the layout editor, it also lists each bin larger than the print bed, and a grid larger than the measured drawer. It lists each bin with a warning in the right panel, also when you do not select it. <Ui k="askAi.retry" /> under a `/check` answer runs the checks again, so after a fix it reads the tool as it is now.
+`/check` uses the app's own checks, so it finds the same problems as the warnings of the tool. In the layout editor, it also lists each bin larger than the print bed, and a grid larger than the measured drawer. It lists each bin with a warning in the right panel, also when you do not select it. In the bin designer, it also lists compartment floors that rise less than you set. <Ui k="askAi.retry" /> under a `/check` answer runs the checks again, so after a fix it reads the tool as it is now.
 
 When the checks find something, Ask AI explains each finding in a short line, and a card below offers the fix. When they find nothing, the app says so itself and lists what it checked. That answer sends nothing to Ask AI, and it doesn't count toward your daily limit of questions. The question still goes to Ask AI when you add a photo to it, or when the tool shows a failed build or a warning that the checks don't cover.
 

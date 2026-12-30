@@ -23,6 +23,8 @@ import { pullTabUnavailableReason, resolvePullTab } from '@/shared/utils/pullTab
 import { rimFilletAvailable } from '@/shared/utils/rimFillet';
 import { resolveSlideGeometry, slideInputFromDims } from '@/shared/utils/slideGeometry';
 import type { SlideGeometry, SlideRejection } from '@/shared/utils/slideGeometry';
+import { lowFrontBlocker } from '@/shared/utils/lowFrontPlan';
+import type { LowFrontBlocker } from '@/shared/utils/lowFrontPlan';
 import { resolveSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import type { SlantBlocker } from '@/shared/utils/slantPlan';
 import { slottedHasDividers } from '@/shared/utils/slotMath';
@@ -512,6 +514,27 @@ export function slantUnavailable(params: BinParams, t: TFunction): Lock {
 /** A slant that is on stays live, so it can be turned off. */
 export const slantLock = (params: BinParams, t: TFunction): Lock =>
   params.slant === undefined ? slantUnavailable(params, t) : undefined;
+
+const LOW_FRONT_BLOCKER_LABEL: Record<Exclude<LowFrontBlocker, 'noWalls' | 'tooShort'>, string> = {
+  customShape: 'binDesigner.shape.customShape',
+  solidBin: 'binDesigner.solidInteriorSummary',
+  slide: 'binDesigner.slideTray.title',
+  removableDividers: 'binDesigner.slottedInteriorSummary',
+};
+
+/** Why the low front cannot build with these settings. */
+export function lowFrontUnavailable(params: BinParams, t: TFunction): Lock {
+  const blocker = lowFrontBlocker(params);
+  if (blocker === null) return undefined;
+  if (blocker === 'tooShort') return t('binDesigner.settingsSync.tooShort');
+  const label =
+    blocker === 'noWalls'
+      ? params.base.spacer
+        ? 'binDesigner.spacer'
+        : 'binDesigner.tile'
+      : LOW_FRONT_BLOCKER_LABEL[blocker];
+  return t('binDesigner.lowFront.unavailable', { feature: t(label) });
+}
 
 // ── Lid and split ────────────────────────────────────────────────────
 

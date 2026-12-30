@@ -31,6 +31,7 @@ const LABEL_KEYS: Readonly<Record<CheckCode, string>> = {
   snapClipTooThin: 'askAi.finding.snapClipTooThin',
   seamsWithoutConnector: 'askAi.finding.seamsWithoutConnector',
   mountMagnetsTooDeep: 'askAi.finding.mountMagnetsTooDeep',
+  floorRaiseCutShort: 'askAi.finding.floorRaiseCutShort',
   pocketsMeet: 'askAi.finding.pocketsMeet',
   pocketThinWall: 'askAi.finding.pocketThinWall',
   pocketInWall: 'askAi.finding.pocketInWall',

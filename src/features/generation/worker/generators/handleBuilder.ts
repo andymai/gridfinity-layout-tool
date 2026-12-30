@@ -28,6 +28,7 @@ import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
 import { resolvePolygonSideGeometry } from './maskPolygonEdges';
 import { pitchFromParams } from './gridPitch';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 
 /**
  * Build a single hole cut solid from a profile.
@@ -185,12 +186,14 @@ function buildHandleHolesInScope(
   // only the walls the slots leave alone can carry one.
   const isSlotted = isSlottedBody(params);
   const slotFreeWalls = getSlotFreeWalls(params);
+  const lowSide = resolveLowFront(params)?.side;
 
   for (const wall of walls) {
     const side = params.handles[wall.side];
     if (!side.enabled) continue;
     if (wall.side === 'back' && params.label.enabled) continue;
     if (isSlotted && !slotFreeWalls[wall.side]) continue;
+    if (wall.side === lowSide) continue;
 
     // Resolve per-side overrides
     const sideWidth = side.width ?? globalWidth;
@@ -306,6 +309,7 @@ export const handlesFeature: FeatureBuilder = {
   shouldBuild: (ctx) => ctx.params.handles.enabled,
   cacheKey: (ctx) => {
     const { dimensions: dim, params } = ctx;
+    const lowSide = resolveLowFront(params)?.side;
     const cutoutClipKey = params.walls.enabled
       ? (['front', 'back', 'left', 'right'] as const)
           .map((s) => {
@@ -334,7 +338,8 @@ export const handlesFeature: FeatureBuilder = {
         params.handles.interior ? stableSerialize(params.compartments.dividerOverrides ?? []) : '',
         // Which walls the slots claim decides which walls get a hole at all.
         // Appended so every non-slotted bin keeps a byte-identical v4 key.
-        ...(dim.isSlotted ? [stableSerialize(getSlotFreeWalls(params))] : [])
+        ...(dim.isSlotted ? [stableSerialize(getSlotFreeWalls(params))] : []),
+        ...(lowSide ? [lowSide] : [])
       )
     );
   },

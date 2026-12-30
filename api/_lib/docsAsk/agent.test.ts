@@ -5,15 +5,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  DEEP_MODEL,
-  EFFORT,
-  MODEL,
-  QUICK_MODEL,
-  doorEffort,
-  runAgent,
-  withDelta,
-} from './agent.js';
+import { DEEP_MODEL, EFFORT, MODEL, QUICK_MODEL, runAgent, withDelta } from './agent.js';
 import type {
   AgentEvent,
   AgentOptions,
@@ -566,17 +558,16 @@ describe('runAgent', () => {
     expect(texts).toEqual(halves);
   });
 
-  it('thinks harder at the app door, where changes get decided', () => {
-    expect(doorEffort('docs')).toBe(EFFORT);
-    expect(doorEffort('app')).toBe('high');
-  });
-
-  it('asks Sonnet 5.6 at medium effort when no caller sets them', async () => {
+  it.each([
+    { door: 'docs', set: {}, model: 'claude-sonnet-5-6', effort: 'medium' },
+    { door: 'app', set: {}, model: 'claude-sonnet-5-6', effort: 'medium' },
+    { door: 'app', set: { model: DEEP_MODEL }, model: 'claude-opus-5-6', effort: 'high' },
+  ] as const)('asks $model at $effort effort for the $door door', async (asked) => {
     const { client, calls } = scripted([answerRound]);
-    await runAgent(options(client, []));
+    await runAgent({ ...options(client, []), door: asked.door, ...asked.set });
     expect(calls[0]).toMatchObject({
-      model: 'claude-sonnet-5-6',
-      output_config: { effort: 'medium' },
+      model: asked.model,
+      output_config: { effort: asked.effort },
     });
   });
 
@@ -639,7 +630,7 @@ describe('runAgent', () => {
     it('asks the small model from its own budget, with no server-side fallback', async () => {
       const { run, calls, standard, quick } = onQuick([answerRound]);
       expect((await run).level).toEqual({ on: 'quick' });
-      expect(calls[0]?.model).toBe(QUICK_MODEL);
+      expect(calls[0]).toMatchObject({ model: QUICK_MODEL, output_config: { effort: 'high' } });
       expect(calls[0]).not.toHaveProperty('fallbacks');
       expect(calls[0]?.betas).toEqual(['thinking-binding-controls-2026-08-01']);
       expect(quick.charge).toHaveBeenCalledTimes(1);
@@ -653,7 +644,11 @@ describe('runAgent', () => {
         answerRound,
       ]);
       const result = await run;
-      expect(calls.map((call) => call.model)).toEqual([QUICK_MODEL, MODEL, MODEL]);
+      expect(calls.map((call) => [call.model, call.output_config?.effort])).toEqual([
+        [QUICK_MODEL, 'high'],
+        [MODEL, 'medium'],
+        [MODEL, 'medium'],
+      ]);
       expect(calls[1]?.messages).toEqual(calls[0]?.messages);
       expect(result.level).toEqual({ on: 'standard', stepUp: 'cutouts' });
       expect(result.pending).toBeNull();
@@ -680,6 +675,19 @@ describe('runAgent', () => {
       ]);
       expect((await run).level).toEqual({ on: 'standard', stepUp: 'cutouts' });
     });
+
+    it.each(['asked', 'refused'] as const)(
+      'asks Standard at its own effort when a question starts there: %s',
+      async (stepUp) => {
+        const { client, calls } = scripted([answerRound]);
+        const start = { on: 'standard', stepUp } as const;
+        await runAgent({
+          ...options(client, []),
+          quick: { budget: budget(), start, takeStepUp },
+        });
+        expect(calls[0]).toMatchObject({ model: MODEL, output_config: { effort: 'medium' } });
+      }
+    );
 
     it('keeps a design change without pockets on Quick', async () => {
       const change = {
