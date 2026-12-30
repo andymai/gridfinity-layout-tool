@@ -114,14 +114,14 @@ describe('a question about the part', () => {
     expect(field()).toHaveFocus();
   });
 
-  it('fits in the question field of Ask AI with any name, so that it can go along', () => {
-    const next = show('Scoop');
+  it('goes whole at any length, and leaves the limit to Ask AI', () => {
+    show('Scoop');
     press('Ask AI');
-    write('x'.repeat(Number(field()?.getAttribute('maxlength'))));
-    next('Divider', 'Divider '.repeat(30));
+    expect(field()).not.toHaveAttribute('maxlength');
+    const long = 'x'.repeat(5000);
+    write(long);
     key('Enter');
-    const [question] = onAsk.mock.calls[0] as [string];
-    expect(question.length).toBe(1000);
+    expect(onAsk.mock.calls).toEqual([[`Scoop: ${long}`]]);
   });
 });
 
