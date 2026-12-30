@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useRef } from 'react';
 import { render, screen } from '@testing-library/react';
-import { useClampedMenuPosition } from './useClampedMenuPosition';
+import { useClampedMenuPosition } from '@/shared/hooks/useClampedMenuPosition';
 
 const MARGIN = 8;
 
