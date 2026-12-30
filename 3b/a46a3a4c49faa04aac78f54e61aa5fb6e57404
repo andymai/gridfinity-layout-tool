@@ -1,8 +1,8 @@
 scripts/factory/intake.core.ts
   s_37d1e98be2413d::t_8ff7fbefcf4b5d 39-40,42,46-47
 scripts/factory/intake.core.test.ts
-  s_37d1e98be2413d::t_9cfad1ec6ffd65 126-132
   s_37d1e98be2413d::t_2eb92423bec5fd 114-125
+  s_37d1e98be2413d::t_9cfad1ec6ffd65 126-132
 ---
 {
   "schema_version": "authorship/3.0.0",
