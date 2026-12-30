@@ -217,6 +217,15 @@ describe('a design that one bin uses', () => {
     expect(await overhangOf(made.id)).toMatchObject({ left: 0 });
   });
 
+  it('gets its overhang back from a margin wider than the designer can set', async () => {
+    const written = { enabled: true, left: 60, right: 0, front: 0, back: 0, feet: false };
+    const made = await design('Made', { overhang: written });
+    noteLentMargin(made.id, { written, previous: { left: 0, right: 0, front: 0, back: 0 } });
+    open(layoutOf([bin('a', 0, made.id, { extendToMargin: true })], 60));
+    await after(() => extend('a', false));
+    expect(await overhangOf(made.id)).toMatchObject({ left: 0 });
+  });
+
   it('keeps an overhang that was set by hand after the margin wrote its own', async () => {
     const tray = await design('Tray');
     open(layoutOf([bin('a', 0, tray.id)]));
@@ -302,6 +311,92 @@ describe('a margin wider than a design can hold', () => {
     expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
     expect((await after(() => pad(8))).tooWide).toBe(false);
     expect(await overhangOf(tray.id)).toMatchObject({ left: 8 });
+  });
+
+  it('stays in a design that was made from the bin, until the padding changes', async () => {
+    const written = { enabled: true, left: 60, right: 0, front: 0, back: 0, feet: false };
+    const made = await design('Made', { overhang: written });
+    noteLentMargin(made.id, { written, previous: { left: 0, right: 0, front: 0, back: 0 } });
+    const edge = { linkedDesignId: undefined, extendToMargin: true };
+    open(layoutOf([bin('a', 0, made.id, edge)], 60));
+
+    const linked = await after(() => update('a', { linkedDesignId: made.id }));
+    expect(linked).toEqual({ copied: [], waiting: [], tooWide: false });
+    expect(await overhangOf(made.id)).toMatchObject({ left: 60 });
+
+    expect((await after(() => pad(50))).tooWide).toBe(true);
+    expect(await overhangOf(made.id)).toMatchObject({ left: 0 });
+    expect((await after(() => pad(55))).tooWide).toBe(false);
+  });
+
+  describe('that a design already has', () => {
+    const NONE = { left: 0, right: 0, front: 0, back: 0 };
+    const wideDesign = async (): Promise<SavedDesign> => {
+      const written = { ...NONE, enabled: true, left: 60, feet: false };
+      const made = await design('Made', { overhang: written });
+      noteLentMargin(made.id, { written, previous: NONE });
+      return made;
+    };
+    const edgeBin = (made: SavedDesign): Bin => bin('a', 0, made.id, { extendToMargin: true });
+
+    it('goes with its bin to a copy when a bin that needs none links to the design', async () => {
+      const made = await wideDesign();
+      open(layoutOf([edgeBin(made), bin('c', 3, made.id, { linkedDesignId: undefined })], 60));
+
+      const outcome = await after(() => update('c', { linkedDesignId: made.id }));
+
+      expect(outcome).toEqual({ copied: ['Made'], waiting: [], tooWide: false });
+      expect(linkOf('a')).not.toBe(made.id);
+      expect(await overhangOf(linkOf('a') as DesignId)).toMatchObject({ left: 60 });
+      expect(linkOf('c')).toBe(made.id);
+      expect(await overhangOf(made.id)).toMatchObject({ left: 0 });
+    });
+
+    it('uses the same copy when a second bin with that margin comes to need it', async () => {
+      const made = await wideDesign();
+      const plain = bin('c', 3, made.id, { linkedDesignId: undefined });
+      open(layoutOf([edgeBin(made), plain], 60));
+      await after(() => update('c', { linkedDesignId: made.id }));
+      const copy = linkOf('a') as DesignId;
+      const { params } = expectOk(await loadDesign(made.id));
+      const wide = expectOk(await loadDesign(copy)).params;
+      if (!params || !wide?.overhang) throw new Error('no overhang');
+      expectOk(await designerStorage.replaceDesignParams(made.id, params, wide));
+      noteLentMargin(made.id, { written: wide.overhang, previous: NONE });
+
+      const second = { ...edgeBin(made), id: binId('b'), y: gridUnits(2) };
+      open(layoutOf([{ ...edgeBin(made), linkedDesignId: copy }, second, plain], 60));
+      await after(() => update('c', { linkedDesignId: made.id }));
+
+      expect(linkOf('b')).toBe(copy);
+      expect(await overhangOf(made.id)).toMatchObject({ left: 0 });
+    });
+
+    it.each([
+      ['is unlinked', () => update('a', { linkedDesignId: null })],
+      [
+        'is deleted',
+        () => void commandBus.dispatch(createCommand('bin.delete', { id: binId('a') })),
+      ],
+    ])('leaves the design when its last bin %s', async (_name, leave) => {
+      const made = await wideDesign();
+      open(layoutOf([edgeBin(made)], 60));
+      await after(leave);
+      expect(await overhangOf(made.id)).toMatchObject({ left: 0 });
+    });
+
+    it('stays for another layout that prints from the design', async () => {
+      const made = await wideDesign();
+      open(layoutOf([edgeBin(made)], 60));
+      otherLayoutHas([]);
+      vi.mocked(storage.loadLayoutResult).mockResolvedValue(ok(layoutOf([edgeBin(made)], 60)));
+
+      await after(() => extend('a', false));
+
+      expect(await overhangOf(made.id)).toMatchObject({ left: 60 });
+      expect(linkOf('a')).not.toBe(made.id);
+      expect(await overhangOf(linkOf('a') as DesignId)).toMatchObject({ left: 0 });
+    });
   });
 });
 

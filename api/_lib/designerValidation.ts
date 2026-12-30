@@ -199,14 +199,17 @@ export const ALLOWED_PARAM_KEYS: ReadonlySet<string> = new Set<string>([
  * top-level keys. Drops unknown / future / attacker-controlled keys before
  * the payload reaches the public blob.
  */
-function pickAllowedParams(params: Record<string, unknown>): Record<string, unknown> {
+function pickAllowedParams(
+  params: Record<string, unknown>,
+  maxOverhangMm?: number
+): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(params)) {
     if (ALLOWED_PARAM_KEYS.has(key)) {
       out[key] = params[key];
     }
   }
-  return withSanitizedSplitSwitch(withSanitizedSlant(withSanitizedOverhang(out)));
+  return withSanitizedSplitSwitch(withSanitizedSlant(withSanitizedOverhang(out, maxOverhangMm)));
 }
 
 /** Off is the only stored state, mirroring `migrateParams`; anything else reads as on. */
@@ -394,7 +397,7 @@ function validateFootprint(params: Record<string, unknown>): string | null {
 export function validateDesignerShare(
   body: unknown,
   sizeBytes: number,
-  options: { readonly meshRefs?: boolean } = {}
+  options: { readonly meshRefs?: boolean; readonly maxOverhangMm?: number } = {}
 ): DesignerValidationResult {
   // Hard ceiling first; the tighter no-mesh cap is applied once params are
   // parsed and we know whether the design legitimately carries mesh assets.
@@ -654,7 +657,7 @@ export function validateDesignerShare(
     payload: {
       type: 'designer',
       version: 1,
-      params: pickAllowedParams(params),
+      params: pickAllowedParams(params, options.maxOverhangMm),
     },
   };
 }

@@ -97,6 +97,7 @@ A few more rules:
 - The server refuses a design that is the same as a published design or a built-in example.
 - A remix must be different from the design that it copies. The published remix gives credit to the original.
 - Each account can have 25 published designs at a time. Unpublish one to make space.
+- An overhang of more than 42 mm, from a wide drawer margin, becomes 42 mm in the published design. The preview images still show the full overhang.
 
 The server can switch publishing off. The dialog then shows <Ui k="community.publish.unavailable.title" />. Your design stays saved, so you can try again later.
 

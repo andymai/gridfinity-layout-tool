@@ -3,6 +3,8 @@ import { loadLayoutResult } from '@/core/storage';
 import { useLibraryStore } from '@/core/store';
 import type { DesignId, Layout, LayoutEntry, LayoutId } from '@/core/types';
 import { marginWants } from '../domain/marginWants';
+import { heldBy } from '@/features/design-linking/hooks/marginTask';
+import type { BinDesign } from '@/features/design-linking/hooks/marginTask';
 
 const storedLinks = new Map<
   LayoutId,
@@ -43,7 +45,7 @@ export const usedInAnotherLayout = (id: DesignId, layoutId: LayoutId): Promise<b
   inAnotherLayout(id, layoutId, () => true);
 
 /** A copy of a layout extends the same designs, so what is lent here can be lent there too. */
-export const extendedInAnotherLayout = (id: DesignId, layoutId: LayoutId): Promise<boolean> =>
-  inAnotherLayout(id, layoutId, (layout) =>
-    (marginWants(layout).get(id) ?? []).some((want) => want.overhang !== null)
+export const extendedInAnotherLayout = (design: BinDesign, layoutId: LayoutId): Promise<boolean> =>
+  inAnotherLayout(design.id, layoutId, (layout) =>
+    heldBy(design, marginWants(layout).get(design.id) ?? []).some((want) => want.overhang !== null)
   );

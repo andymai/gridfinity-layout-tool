@@ -116,7 +116,7 @@ The importer applies more rules than the schema. It rejects a file when:
 
 When a setting holds the wrong type of value, such as text in place of a number, the importer uses a default if it can. Check the design after you import it.
 
-An `overhang` side that is out of range doesn't stop the import. A side below 0 becomes 0, and a side over 84 mm becomes 42 mm. Any other side that is too large becomes 42 mm plus the flare of its wall taper. For a wall taper with the `draft` profile, the importer then works out the flare again from the angle and the wall height, and moves the side with it.
+An `overhang` side that is out of range doesn't stop the import. A side below 0 becomes 0, and a side over 84 mm becomes 42 mm. Any other side that is too large becomes 42 mm plus the flare of its wall taper. This also applies to a file that the app saved from a design with a wide drawer margin. For a wall taper with the `draft` profile, the importer then works out the flare again from the angle and the wall height, and moves the side with it.
 
 The importer lists each problem that it finds. Until you correct them, the import button stays off, so a file with problems never reaches your saved designs.
 
