@@ -482,7 +482,7 @@ describe('designRows for the compartments', () => {
       ['Reihen', '1', '2'],
       ['Beschriftungstext', 'Keine', 'Bits | Nuts | M3'],
       ['Bodenerhöhung', 'Keine', '15 | – | 4.5'],
-      ['Etikettenhalter', 'Standard', 'Keine Lasche | Lasche | Lasche'],
+      ['Etikettenhalter', 'Standard', 'Keine Lasche | …'],
     ]);
     expect(rows.flat().join('\n')).not.toMatch(
       /[[{]|\b(cols|rows|compartment ?texts|floor ?raises|label ?tabs ?off)\b/i
@@ -499,8 +499,14 @@ describe('designRows for the compartments', () => {
     expect(cells('compartmentTexts', texts, ['A'], t)).toEqual(['Label text', shown, 'A']);
   });
 
-  it('does not say that a bin has no tabs when no tab is off', () => {
-    expect(cells('labelTabsOff', [true], [], t)).toEqual(['Label tabs', 'No tab', 'Default']);
+  it.each([
+    [undefined, 'Default'],
+    [[], 'Default'],
+    [[null, false], 'Default'],
+    [[true], 'No tab | …'],
+    [[null, true, null], 'Tab | No tab | …'],
+  ])('says of the tabs %j that the other compartments keep theirs', (off, shown) => {
+    expect(cells('labelTabsOff', off, [true], t)).toEqual(['Label tabs', shown, 'No tab | …']);
   });
 
   it('shows one entry of a list in the same words', () => {
@@ -525,15 +531,46 @@ describe('designRows for the compartments', () => {
       cells('dividerHeight', undefined, 20),
       cells('mergeBackground', undefined, true),
       cells('dividerOverrides', [tilt, tilt], undefined),
-      cells('stash', undefined, [{ w: 1, h: 1 }]),
       cells('labelIcons', ['bolt', null], undefined),
+      cells('labelPlateWidths', [1, 2], [1]),
+      cells('compartmentColors', ['#ff0000', null, '#00ff00'], ['#ff0000']),
+      cells('compartmentColorScopes', ['floor', 'floorAndWalls'], ['floor']),
     ]).toEqual([
       ['Trennwandstärke', '1.2', '2'],
       ['Trennwandhöhe', 'Standard', '20'],
       ['Restfläche verschmelzen', 'Standard', 'an'],
       [german['binDesigner.angledDividers.title'], '2', 'Standard'],
-      ['Ablage', 'Standard', '1'],
-      ['Fächer', 'bolt', 'Standard'],
+      [
+        `${german['binDesigner.plates.title']} › ${german['binDesigner.cutoutSocket.icon']}`,
+        german['binDesigner.plateIcon.bolt'],
+        'Standard',
+      ],
+      [`${german['binDesigner.plates.title']} › ${german['common.width']}`, '1 | 2', '1'],
+      [`Fächer › ${german['common.color']}`, '#ff0000 | – | #00ff00', '#ff0000'],
+      [
+        `Fächer › ${german['common.color']}`,
+        `${german['binDesigner.cutouts.color.floor']} | ${german['binDesigner.cutouts.color.floorAndWalls']}`,
+        german['binDesigner.cutouts.color.floor'],
+      ],
+    ]);
+  });
+
+  it('shows what the stash holds, and names each field of an entry', () => {
+    const small = { w: 1, h: 1, label: 'Bits' };
+    expect([
+      cells('stash', [small], [small, { w: 2, h: 3 }], t),
+      cells('stash.0', small, { w: 2, h: 2, label: 'Nuts' }, t),
+      cells('stash.0.w', 1, 2, t),
+      cells('stash.0.h', 1, 3, t),
+      cells('stash.0.label', 'Bits', 'Nuts', t),
+      cells('stash.0.cells', [true, false], [false, true], t),
+    ]).toEqual([
+      ['Stash', '1×1 Bits', '1×1 Bits | 2×3'],
+      ['Stash › 0', '1×1 Bits', '2×2 Nuts'],
+      ['Stash › 0 › Width', '1', '2'],
+      ['Stash › 0 › Depth', '1', '3'],
+      ['Stash › 0 › Label', 'Bits', 'Nuts'],
+      ['Stash › 0 › Cells', 'On | Off', 'Off | On'],
     ]);
   });
 });

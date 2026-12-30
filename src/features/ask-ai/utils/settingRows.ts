@@ -286,6 +286,10 @@ const COMPARTMENT_ROW_LABELS: ReadonlyMap<string, readonly string[]> = new Map([
   ['compartments.mergeBackground', ['binDesigner.bento.mergeBackground']],
   ['compartments.dividerOverrides', ['binDesigner.angledDividers.title']],
   ['compartments.stash', ['binDesigner.bento.stashTitle']],
+  ['compartments.labelIcons', ['binDesigner.plates.title', 'binDesigner.cutoutSocket.icon']],
+  ['compartments.labelPlateWidths', ['binDesigner.plates.title', 'common.width']],
+  ['compartments.compartmentColors', ['binDesigner.bento.dockTitle', 'common.color']],
+  ['compartments.compartmentColorScopes', ['binDesigner.bento.dockTitle', 'common.color']],
   ['compartments.columnSizes', ['binDesigner.columns', 'binDesigner.bento.widthField']],
   ['compartments.rowSizes', ['binDesigner.rows', 'binDesigner.bento.depthField']],
   ['compartments.interiorCard', ['binDesigner.group.interior']],
@@ -293,6 +297,13 @@ const COMPARTMENT_ROW_LABELS: ReadonlyMap<string, readonly string[]> = new Map([
   ['compartments.mergedBefore', ['askAi.setting.merged']],
   ['compartments.merged', ['askAi.setting.merged']],
 ]);
+
+const STASH_PART_LABELS: Readonly<Partial<Record<string, string>>> = {
+  w: 'common.width',
+  h: 'common.depth',
+  label: 'binDesigner.bento.labelField',
+  cells: 'binDesigner.bento.cellsReadout',
+};
 
 const CARD_TITLES: ReadonlyMap<unknown, string> = new Map([
   ['standard', 'binDesigner.interior.standard.title'],
@@ -313,18 +324,34 @@ function mergedValue(value: unknown, t: TFunction): string {
 
 const NO_ENTRY = '–';
 const LISTS_WITH_NONE: ReadonlySet<string> = new Set(['compartmentTexts', 'floorRaises']);
+const LISTS_BY_ENTRY: ReadonlySet<string> = new Set([...LISTS_WITH_NONE, 'labelTabsOff', 'stash']);
+const ENTRY_KEYS: Readonly<Partial<Record<string, string>>> = {
+  labelIcons: 'binDesigner.plateIcon',
+  compartmentColorScopes: 'binDesigner.cutouts.color',
+};
 
 function entryValue(field: string, entry: unknown, t: TFunction): string {
   if (field === 'labelTabsOff') {
     return t(entry === true ? 'binDesigner.labelTabOffRow' : 'binDesigner.labelTabOnRow');
   }
+  if (typeof entry === 'boolean') return settingValue(entry, t);
+  if (isPlain(entry)) {
+    const label = typeof entry.label === 'string' ? entry.label.trim() : '';
+    return `${String(entry.w)}×${String(entry.h)} ${label}`.trim();
+  }
+  const keys = ENTRY_KEYS[field];
+  if (keys !== undefined && typeof entry === 'string') return t(`${keys}.${entry}`);
   const text = typeof entry === 'string' || typeof entry === 'number' ? String(entry).trim() : '';
   return text === '' ? NO_ENTRY : text;
 }
 
 function listValue(field: string, list: readonly unknown[], t: TFunction): string {
-  if (field === 'labelTabsOff' && list.length === 0) return t('askAi.setting.default');
-  if (list.some(isPlain)) return String(list.length);
+  if (field === 'dividerOverrides') return String(list.length);
+  if (field === 'labelTabsOff') {
+    const kept = list.slice(0, list.lastIndexOf(true) + 1);
+    if (kept.length === 0) return t('askAi.setting.default');
+    return shorten([...kept.map((entry) => entryValue(field, entry, t)), '…'].join(' | '));
+  }
   const entries = list.map((entry) => entryValue(field, entry, t));
   const end = entries.findLastIndex((entry) => entry !== NO_ENTRY) + 1;
   return end === 0 ? t('askAi.setting.mergedNone') : shorten(entries.slice(0, end).join(' | '));
@@ -340,11 +367,8 @@ function designValue(path: string, value: unknown, t: TFunction): string {
   if (key === 'compartments' && rest.length > 0) {
     const [field] = rest;
     if (Array.isArray(value)) return listValue(field, value, t);
-    const isOwnList = LISTS_WITH_NONE.has(field);
-    if (rest.length > 1 && (isOwnList || field === 'labelTabsOff')) {
-      return entryValue(field, value, t);
-    }
-    if (isOwnList) return listValue(field, [], t);
+    if (rest.length > 1 && LISTS_BY_ENTRY.has(field)) return entryValue(field, value, t);
+    if (LISTS_WITH_NONE.has(field)) return listValue(field, [], t);
   }
   return changedValue(path, value, t);
 }
@@ -355,7 +379,9 @@ function designLabel(path: string, t: TFunction): string {
     const labels = COMPARTMENT_ROW_LABELS.get(`${key}.${rest[0]}`) ?? [
       'binDesigner.bento.dockTitle',
     ];
-    return [...labels.map((label) => t(label)), ...rest.slice(1, 2)].join(' › ');
+    const part = STASH_PART_LABELS[rest.slice(2).join('.')];
+    const shown = [...labels.map((label) => t(label)), ...rest.slice(1, 2)];
+    return [...shown, ...(part === undefined ? [] : [t(part)])].join(' › ');
   }
   const own = DESIGN_LABELS[key];
   return pathLabel(own === undefined ? named(key) : t(own), rest);
