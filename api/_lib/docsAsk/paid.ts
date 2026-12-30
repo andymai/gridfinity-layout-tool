@@ -8,6 +8,7 @@ import {
   settleCredits,
   waitCredits,
 } from '../credits/ledger.js';
+import type { FreeEnds } from '../credits/ledger.js';
 import { creditsConfigured, onSale } from '../credits/stripe.js';
 import { countToday } from '../dailyCount.js';
 import { getRedis } from '../rateLimit.js';
@@ -80,11 +81,10 @@ export function paidEnd(
   return answered || seen.resumed ? 'used' : 'dropped';
 }
 
-async function dropFree(by: string): Promise<boolean> {
-  const drops = await countToday((day) => askAiPaidDropsKey(by, day), 'Paid drops');
-  // A count that failed is Infinity, and that is a failure of the server.
-  return drops <= FREE_DROPS_A_DAY || drops === Infinity;
-}
+const freeDrops = (by: string): FreeEnds => ({
+  key: askAiPaidDropsKey(by, new Date().toISOString().slice(0, 10)),
+  limit: FREE_DROPS_A_DAY,
+});
 
 const paymentOf = (redis: Redis, userId: string, turn: PaidTurn): Paid => ({
   ...turn,
@@ -94,10 +94,9 @@ const paymentOf = (redis: Redis, userId: string, turn: PaidTurn): Paid => ({
       await waitCredits(redis, userId, turn.id, Date.now() + PENDING_TTL_MS + HOLD_MS);
       return turn.credits;
     }
-    const free = end === 'failed' || (end === 'dropped' && (await dropFree(turn.by)));
-    const used = free ? 0 : turn.credits;
-    await settleCredits(redis, userId, turn.id, used);
-    return used;
+    const used = end === 'failed' ? 0 : turn.credits;
+    const free = end === 'dropped' ? freeDrops(turn.by) : undefined;
+    return settleCredits(redis, userId, turn.id, used, free);
   },
 });
 

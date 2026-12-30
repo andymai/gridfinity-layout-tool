@@ -86,10 +86,28 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     expect(await left()).toBe(expected);
   });
 
+  it('ends a hold for free only as often as its count allows', async () => {
+    const free = { key: `${USER}:free-ends`, limit: 2 };
+    await redis.del(free.key);
+    await buy();
+    const end = async (id: string): Promise<number> => {
+      await hold(id, 2);
+      return settleCredits(redis, USER, id, 2, free);
+    };
+    expect([await end('a'), await end('b'), await end('c')]).toEqual([0, 0, 2]);
+    expect(await left()).toBe(23);
+    expect(await redis.ttl(free.key)).toBeGreaterThan(24 * 60 * 60);
+    // The hold is gone, so its end counts nothing.
+    expect(await settleCredits(redis, USER, 'c', 2, free)).toBe(0);
+    expect(await redis.get(free.key)).toBe('3');
+    expect(await left()).toBe(23);
+    await redis.del(free.key);
+  });
+
   describe('of a question that waits', () => {
     const END = NOW + 2 * HOLD_MS;
     const wait = (id: string): Promise<void> => waitCredits(redis, USER, id, END);
-    const fail = (id: string): Promise<void> => settleCredits(redis, USER, id, 0);
+    const fail = (id: string): Promise<number> => settleCredits(redis, USER, id, 0);
 
     it('come back one time when it fails, also after the end of a hold', async () => {
       await buy();
