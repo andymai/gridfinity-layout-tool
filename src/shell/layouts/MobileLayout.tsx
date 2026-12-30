@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { useMobileStore, type MobilePanel } from '@/core/store/mobile';
 import { useViewStore } from '@/core/store/view';
+import { useTranslation } from '@/i18n';
 import { DialogMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { ShellGrid } from './ShellGrid';
@@ -49,6 +50,7 @@ export function MobileLayout({
   saveStatus,
   AskAiButton,
 }: MobileLayoutProps) {
+  const t = useTranslation();
   const activeMobilePanel = useMobileStore((state) => state.activeMobilePanel);
   const setActiveMobilePanel = useMobileStore((state) => state.setActiveMobilePanel);
   const contextMenu = useViewStore((state) => state.contextMenu);
@@ -79,7 +81,7 @@ export function MobileLayout({
 
       {/* Bottom Sheet for panels */}
       {activeMobilePanel && (
-        <BottomSheet title={getPanelTitle(activeMobilePanel)}>
+        <BottomSheet title={getPanelTitle(activeMobilePanel, t)}>
           <MobilePanelContent panel={activeMobilePanel} />
         </BottomSheet>
       )}
