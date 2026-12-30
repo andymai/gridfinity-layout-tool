@@ -93,7 +93,7 @@ export interface AgentOptions {
   readonly run: ToolRunner;
   readonly send: (event: AgentEvent) => void;
   readonly budget: RoundBudget;
-  /** Another account for a round on Standard that the door's own cannot pay for. */
+  /** Another account, which pays for a round on Standard before the door's own. */
   readonly spare?: {
     readonly client: Anthropic;
     readonly budget: RoundBudget;
@@ -417,9 +417,9 @@ async function roundWithRetries(
 }
 
 /**
- * A round on the door's own account, or on the spare one when that has no
- * money or no credit. The API drops the thinking that the other account wrote,
- * without an error. Null: neither can answer, so Quick can. An error that a
+ * A round on the spare account while it has money, and then on the door's own.
+ * The API drops the thinking that the other account wrote, without an error.
+ * Null: neither can answer, so Quick can. An error of the spare account that a
  * retry can clear goes to `missed`.
  */
 async function standardRound(
@@ -447,24 +447,14 @@ async function standardRound(
   };
   const run = async (on: AgentOptions): Promise<RoundResult | null> => {
     const later = (): void => undefined;
-    const own = { ...on, send };
-    const result = await roundWithRetries(own, messages, lastRound, inputTokens, later, shown);
+    const account = { ...on, send };
+    const result = await roundWithRetries(account, messages, lastRound, inputTokens, later, shown);
     if (result !== null) begin();
     return result;
   };
   try {
-    const own = await run(options);
-    if (own !== null) return own;
-  } catch (error) {
-    if (shown.visible || !accountRefused(error)) {
-      begin();
-      throw error;
-    }
-    logger.error('Ask AI key refused a call', { error: failureDetail(error) });
-  }
-  try {
     const result = await run({ ...options, client: spare.client, budget: spare.budget });
-    return result && { ...result, spare: true };
+    if (result !== null) return { ...result, spare: true };
   } catch (error) {
     if (shown.visible || options.signal.aborted) {
       begin();
@@ -472,6 +462,15 @@ async function standardRound(
     }
     await spare.failed(error);
     if (error instanceof Error && !accountRefused(error)) missed.error = error;
+  }
+  try {
+    return await run(options);
+  } catch (error) {
+    if (shown.visible || !accountRefused(error)) {
+      begin();
+      throw error;
+    }
+    logger.error('Ask AI key refused a call', { error: failureDetail(error) });
     return null;
   }
 }
