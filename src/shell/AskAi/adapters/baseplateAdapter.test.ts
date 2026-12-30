@@ -324,6 +324,47 @@ describe('the baseplate adapter', () => {
     expect(baseplateAdapter.onScreen?.()).toBeUndefined();
   });
 
+  describe('the part of the plate in the read', () => {
+    const selectedIn = (key?: string) =>
+      baseplateAdapter.baseplateScreen?.(key === undefined ? undefined : { session: 0, key })
+        ?.selected;
+    const setPlate = (params: Partial<StoredBaseplateParams>): void =>
+      useLayoutStore.getState().setBaseplateParams({ ...DEFAULT_BASEPLATE_PARAMS, ...params });
+    const { setSelectedPart } = useBaseplatePageStore.getState();
+
+    beforeEach(() => {
+      setSelectedPart(null);
+      setPlate({
+        paddingLeft: mm(5.5),
+        splitOverride: { cols: [gridUnits(1), gridUnits(3)], rows: [gridUnits(3)] },
+      });
+    });
+
+    it('is the one that the question was asked at, not the one selected since', () => {
+      setSelectedPart('piece:A1');
+      setSelectedPart('piece:B1');
+      expect(selectedIn('piece:A1')).toEqual({ kind: 'piece', label: 'A1', sizeMm: [47.5, 126] });
+      expect(selectedIn()).toEqual({ kind: 'piece', label: 'B1', sizeMm: [126, 126] });
+    });
+
+    it('is a padding with its side, or the grid of a plate in one piece', () => {
+      expect(selectedIn('padding:left')).toEqual({ kind: 'padding', side: 'left', sizeMm: [5.5] });
+      expect(selectedIn('grid')).toBeUndefined();
+      setPlate({});
+      expect(selectedIn('grid')).toEqual({ kind: 'grid', sizeMm: [168, 126] });
+    });
+
+    it('is none when the plate no longer has it, also with another one selected', () => {
+      expect(selectedIn()).toBeUndefined();
+      setSelectedPart('piece:B1');
+      for (const gone of ['piece:C1', 'padding:right', 'cutout:a']) {
+        expect(baseplateAdapter.baseplateScreen?.({ session: 0, key: gone })).not.toHaveProperty(
+          'selected'
+        );
+      }
+    });
+  });
+
   it('reads no screen and gives no hint when the checks throw', () => {
     const { settings } = useSettingsStore.getState();
     useSettingsStore.setState({

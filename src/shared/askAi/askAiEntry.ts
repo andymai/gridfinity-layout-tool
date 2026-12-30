@@ -19,9 +19,9 @@ export const ASK_AI_CHECK = '/check';
 /** As the server takes it. */
 export const ASK_AI_QUESTION_MAX = 1000;
 
-/** The part of the bin designer's model that a question was asked at. */
+/** The part of the bin or the baseplate that a question was asked at. */
 export interface AskedPart {
-  /** The `designSession` of its design. An unsaved design has no id. */
+  /** The `designSession` of its design, as an unsaved design has no id. A baseplate has none and sends 0. */
   readonly session: number;
   readonly key: string;
 }

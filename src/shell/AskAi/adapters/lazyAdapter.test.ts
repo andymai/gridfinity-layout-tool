@@ -87,15 +87,19 @@ describe('lazyAdapter', () => {
 
   it("reads no baseplate screen until its code loads, then the tool's own", async () => {
     const screen = { build: 'built' as const, proposal: false, failure: null, findings: [] };
+    const baseplateScreen = vi.fn(() => screen);
     const real = {
       place: () => 'app/baseplate',
       openDesign: () => null,
-      baseplateScreen: () => screen,
+      baseplateScreen,
     };
     const adapter = lazyAdapter(() => Promise.resolve(real), 'app/baseplate');
     expect(adapter.baseplateScreen?.()).toBeNull();
     await adapter.ready?.();
     expect(adapter.baseplateScreen?.()).toBe(screen);
+    const askedAt = { session: 0, key: 'piece:A2' };
+    adapter.baseplateScreen?.(askedAt);
+    expect(baseplateScreen).toHaveBeenLastCalledWith(askedAt);
   });
 
   it("says default until its code loads, then follows the tool's situation", async () => {

@@ -19,13 +19,21 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { lowProfileConnectorsFit } from '@/features/baseplate/utils/lowProfileFit';
 import { layoutGenerationInput } from '@/features/baseplate/utils/layoutGenerationInput';
 import {
+  selectedPart,
   setBaseplatePreview,
   useBaseplatePageStore,
 } from '@/features/baseplate/store/baseplatePageStore';
+import { plateParts } from '@/features/baseplate/utils/plateParts';
 import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
 import { plateWarnings, stackPrintActive } from '@/features/baseplate/utils/plateWarnings';
-import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
-import { baseplateOnScreen, baseplateScreenOf, plateWarningFinding } from './baseplateScreen';
+import type { BaseplateScreen, SelectedPlatePart } from '@/agent/contract/baseplateScreen';
+import type { AskedPart } from '@/shared/askAi/askAiEntry';
+import {
+  baseplateOnScreen,
+  baseplateScreenOf,
+  plateWarningFinding,
+  selectedPlatePartOf,
+} from './baseplateScreen';
 import { followStores, subjectOf } from './situationSource';
 
 // A plate within this much of the drawer fits; the panel rounds to tenths too.
@@ -105,14 +113,29 @@ export function checkBaseplateMembers(
   return findings;
 }
 
+function partOnPlate(key: string | null): SelectedPlatePart | undefined {
+  if (key === null) return undefined;
+  const { layout } = useLayoutStore.getState();
+  const { params, bedWidthMm, bedDepthMm } = layoutGenerationInput(
+    layout,
+    layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
+    useSettingsStore.getState().settings.printSettings.nozzleSizeMm
+  );
+  const { isSplit, pieces } = computeBaseplateTiling(params, bedWidthMm, bedDepthMm);
+  const part = plateParts(params, isSplit ? pieces : []).find((one) => one.key === key);
+  return part && selectedPlatePartOf(part);
+}
+
 // The hint runs as each question goes, so a check that throws gives no screen and never stops the question.
-function baseplateScreen(): BaseplateScreen | null {
+function baseplateScreen(askedAt?: AskedPart): BaseplateScreen | null {
   if (!isRealLayoutId(useLayoutStore.getState().activeLayoutId)) return null;
   try {
-    return baseplateScreenOf(
-      useBaseplatePageStore.getState(),
-      checkBaseplate().slice(0, CHECK_LIMITS.FINDINGS)
-    );
+    const page = useBaseplatePageStore.getState();
+    const selected = partOnPlate(askedAt ? askedAt.key : selectedPart(page));
+    return {
+      ...baseplateScreenOf(page, checkBaseplate().slice(0, CHECK_LIMITS.FINDINGS)),
+      ...(selected && { selected }),
+    };
   } catch {
     return null;
   }
