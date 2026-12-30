@@ -214,9 +214,9 @@ export function resolvePlacedParts(
 function highestTop(nodes: readonly AssemblyPartNode[], seat: number): number {
   return nodes.reduce((max, node) => {
     const top = seat + node.transform.seatZ + partSeatHeight(node);
-    const own = node.type === 'cutter' ? -Infinity : top;
+    const own = node.type === 'cutter' ? 0 : top;
     return Math.max(max, own, highestTop(node.children, top));
-  }, -Infinity);
+  }, 0);
 }
 
 /**
@@ -228,7 +228,7 @@ export function assemblyRiseMm(
   socketAndFloorMm: number,
   baseExtent?: { w: number; d: number }
 ): number {
-  const flat = Math.max(0, highestTop(structure.parts, 0)) + socketAndFloorMm;
+  const flat = highestTop(structure.parts, 0) + socketAndFloorMm;
   const wedge = structure.base.wedge;
   if (wedge === undefined || wedge.angleDeg <= 0 || baseExtent === undefined) return flat;
   // The wedge hinges at the low bottom edge: the high edge lifts by the

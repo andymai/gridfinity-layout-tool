@@ -6,7 +6,11 @@ import {
   DEFAULT_PART_TRANSFORM,
 } from '@/shared/items/assembly/descriptor';
 import type { AssemblyPartNode, AssemblyStructure } from '@/shared/types/assembly';
-import { listStoredDesigns, readStoredDesign, storedDesignHeight } from './storedDesigns';
+import {
+  listStoredDesigns,
+  readStoredDesign,
+  storedDesignHeight,
+} from '@/agent/changes/storedDesigns';
 
 const DAY = Date.UTC(2026, 10, 3, 12);
 const params = {
