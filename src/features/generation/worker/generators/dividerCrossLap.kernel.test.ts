@@ -23,6 +23,8 @@ import {
   getReceptacleDepth,
   getSnapScoreDepth,
   SNAP_SCORE_WIDTH,
+  tabEngagement,
+  wallTabEngagement,
 } from '@/shared/utils/slotMath';
 import { buildUniqueDividerPieces } from './dividerBuilder';
 import type { LabeledDividerPiece } from './dividerBuilder';
@@ -146,9 +148,12 @@ describe('removable divider joinery', () => {
       boxVolume(calculateDividerLength(INNER_D, slotDepth, CLEARANCE)) - neckRelief - grooves,
       3
     );
-    // Only the insert that reaches the wall seats past a throat.
+    const reliefMargin = 0.6;
+    const shortRelief =
+      (neckRelief * (tabEngagement(slotDepth, CLEARANCE) + reliefMargin)) /
+      (wallTabEngagement(slotDepth, CLEARANCE) + reliefMargin);
     expect(pieces[1].volume).toBeCloseTo(boxVolume(interior), 3);
-    expect(pieces[2].volume).toBeCloseTo(boxVolume(edge) - neckRelief, 3);
+    expect(pieces[2].volume).toBeCloseTo(boxVolume(edge) - shortRelief, 3);
   });
 
   it('notches each length of a set at the crossings that it spans', () => {

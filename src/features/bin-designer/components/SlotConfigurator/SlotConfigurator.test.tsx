@@ -210,8 +210,27 @@ describe('SlotConfigurator', () => {
 
     // 42mm bin has innerD ≈ 81.1, 30mm bin ≈ 57.1 → different length renders
     expect(standardText).not.toBe(halfPitchText);
-    // Sanity: half-pitch bin shouldn't contain the 42mm-length number
-    expect(halfPitchText).toMatch(/5[0-9]\.\d/);
+    expect(standardText).toContain('82 ×');
+    expect(halfPitchText).toContain('58 ×');
+  });
+
+  it('shows a piece length that holds in both slots of a 1.6 mm wall', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        width: 3,
+        depth: 3,
+        height: 6,
+        wallThickness: 1.6,
+        slotConfig: {
+          ...DEFAULT_BIN_PARAMS.slotConfig,
+          x: { enabled: true, pitch: 40 },
+          y: { enabled: false, pitch: 40 },
+        },
+      },
+    });
+    const { container } = render(<SlotConfigurator />);
+    expect(container.textContent).toContain('123.5');
   });
 
   it('shows auto height when divider height is auto', () => {

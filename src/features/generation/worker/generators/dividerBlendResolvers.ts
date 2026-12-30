@@ -11,6 +11,8 @@
  */
 
 import type { BinParams } from '@/shared/types/bin';
+import { dividersFit } from '@/shared/utils/compartmentGrid';
+import { dividerRuns } from '@/shared/utils/dividerRuns';
 import {
   computeCutoutCenter,
   resolveCutoutDrop,
@@ -100,9 +102,6 @@ export function collectDividers(params: BinParams, innerW: number, innerD: numbe
   const canBuildVertical = effectiveCellW >= thickness * 2;
   const canBuildHorizontal = effectiveCellD >= thickness * 2;
 
-  // Tilted dividers don't fit DividerInfo's axis-aligned `posAlongPerp` model,
-  // so blends/junction clips skip them (matching label tabs/scoops/inserts,
-  // which also degrade gracefully on tilt). Non-overridden bins are unaffected.
   const overrides = buildOverrideLookup(params.compartments.dividerOverrides);
 
   const dividers: DividerInfo[] = [];
@@ -148,4 +147,24 @@ export function collectDividers(params: BinParams, innerW: number, innerD: numbe
     }
 
   return dividers;
+}
+
+export function collectShiftedDividers(
+  { compartments }: BinParams,
+  innerW: number,
+  innerD: number
+): DividerInfo[] {
+  if (!dividersFit(compartments, innerW, innerD)) return [];
+  return dividerRuns(compartments, innerW, innerD)
+    .filter(
+      ({ offsetStart, offsetEnd, rakeDeg }) =>
+        offsetStart !== 0 && offsetStart === offsetEnd && rakeDeg === 0
+    )
+    .map(({ axis, line, offsetStart, from, to }) => ({
+      axis: axis === 'y' ? 'vertical' : 'horizontal',
+      posAlongPerp: line + offsetStart,
+      spanStart: from,
+      spanEnd: to,
+      thickness: compartments.thickness,
+    }));
 }

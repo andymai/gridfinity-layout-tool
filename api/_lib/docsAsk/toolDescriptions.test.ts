@@ -101,6 +101,13 @@ describe('the setting tool text that the model reads', () => {
     expect(design).toContain('one call can set the grid and its captions');
   });
 
+  it('names the floor raise of a compartment for a fill to a height, with its form', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(names(design, 'compartments.floorRaises')).toBe(true);
+    expect(design).toContain('To fill a compartment or raise its floor to a height');
+    expect(design).toContain('such as [20, 0]');
+  });
+
   it('sends exact compartment sizes to compartmentSizes', () => {
     const design = toolText(appTool('propose_design_changes'));
     expect(names(design, 'compartmentSizes')).toBe(true);
@@ -175,7 +182,7 @@ describe('the pocket tool text that the model reads', () => {
 
   it('names each head that a pocket change path takes', () => {
     expect(unnamed(cutout, POCKET_HEADS)).toEqual([]);
-    expect(cutout).toContain('"fingerAccess.<n>"');
+    expect(cutout).toContain('"fingerAccess.<n>" with {id}, or the pocket id alone,');
   });
 
   it('names each property of a new pocket and a new path pocket', () => {

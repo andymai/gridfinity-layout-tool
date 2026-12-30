@@ -31,7 +31,11 @@ import {
   type DividerInfo,
   type OuterWallCutoutInfo,
 } from './dividerBlendTypes';
-import { collectDividers, resolveOuterCutouts } from './dividerBlendResolvers';
+import {
+  collectDividers,
+  collectShiftedDividers,
+  resolveOuterCutouts,
+} from '@/features/generation/worker/generators/dividerBlendResolvers';
 import {
   cutoutFrame,
   planEveryPathCut,
@@ -236,6 +240,7 @@ function rampsBesidePath(
  */
 export interface WallPatternInputs {
   readonly dividers: readonly DividerInfo[];
+  readonly shiftedDividers: readonly DividerInfo[];
   readonly cutouts: readonly OuterWallCutoutInfo[];
   /** Dividers a path lowers to their wall, which take no ramp. */
   readonly pathLowered: readonly PathLoweredEnd[];
@@ -245,6 +250,7 @@ export function computeWallPatternInputs(params: BinParams, frame: CutoutFrame):
   const { innerW, innerD, wallHeight } = frame;
   return {
     dividers: collectDividers(params, innerW, innerD),
+    shiftedDividers: collectShiftedDividers(params, innerW, innerD),
     cutouts: resolveOuterCutouts(params, innerW, innerD, wallHeight),
     pathLowered: wallCutoutPathsActive(params, frame)
       ? pathLoweredEnds(planEveryPathCut(params, frame))
@@ -340,7 +346,10 @@ export function computeDividerJunctionZones(
   // 'solid' intentionally included — junction blocking applies to any fused-wall style
   if (params.style === 'slotted') return [];
 
-  const dividers = inputs?.dividers ?? collectDividers(params, innerW, innerD);
+  const dividers = [
+    ...(inputs?.dividers ?? collectDividers(params, innerW, innerD)),
+    ...(inputs?.shiftedDividers ?? collectShiftedDividers(params, innerW, innerD)),
+  ];
   if (dividers.length === 0) return [];
 
   const wall = getWallFaceInfo(wallSide, innerW, innerD);
