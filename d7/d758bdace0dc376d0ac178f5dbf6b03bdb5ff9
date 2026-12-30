@@ -1,0 +1,171 @@
+src/features/bin-designer/components/BentoWorkspace/BentoBinWideSection.tsx
+  s_37f74829e5f60b::t_3b5c965d949dd0 16,49
+src/features/bin-designer/components/CompartmentEditor/CompartmentEditor.tsx
+  s_37f74829e5f60b::t_3d9d710e753d07 27,180
+src/features/bin-designer/components/ParameterPanel/ParameterPanel.test.tsx
+  s_37f74829e5f60b::t_19a3fbd3c6750d 512-513,516-517,523,525
+src/features/bin-designer/components/PreviewCanvas/PartToolbar.test.tsx
+  s_37f74829e5f60b::t_bb6553fc5912d5 102,108,110
+src/features/bin-designer/components/controls/SnappingSlider/SnappingSlider.test.tsx
+  s_37f74829e5f60b::t_ff41abb1ec24f3 163-178
+src/features/bin-designer/components/controls/SnappingSlider/SnappingSlider.tsx
+  s_37f74829e5f60b::t_ea901652d40e3c 41-42,105,148-153,155,169-172,174
+src/features/bin-designer/components/panel/LidSection/useLidSection.helpers.test.ts
+  s_37f74829e5f60b::t_b6b099ee5d3481 500
+src/features/bin-designer/components/panel/LidSection/useLidSection.helpers.ts
+  s_37f74829e5f60b::t_e14c3d1c3bc62d 1,180
+src/features/bin-designer/components/panel/LidSection/useLidSection.ts
+  s_37f74829e5f60b::t_9031ec535458cb 55,549-551
+src/features/bin-designer/components/panel/PullTabSection/PullTabSection.test.tsx
+  s_37f74829e5f60b::t_a612e76d17c75b 95-112
+src/features/bin-designer/components/panel/PullTabSection/PullTabSection.tsx
+  s_37f74829e5f60b::t_8b6c0f36d57bb9 1,212-214,262-267
+src/features/bin-designer/components/panel/WallsSection/WallThicknessSection.tsx
+  s_37f74829e5f60b::t_827ebf8bf97ce7 21
+src/features/bin-designer/components/panel/WallsSection/useWallsSection.test.ts
+  s_37f74829e5f60b::t_90bab626c50568 492-503
+src/features/bin-designer/components/panel/WallsSection/useWallsSection.ts
+  s_37f74829e5f60b::t_4e4b586c73a4df 13,146-147
+src/features/bin-designer/constants/gridfinity.ts
+  s_37f74829e5f60b::t_41d5e83ce4479d 122,310-311,313-323
+src/features/bin-designer/constants/index.ts
+  s_37f74829e5f60b::t_061e6cc029403e 6
+src/features/bin-designer/storage/defaultParamsStorage.test.ts
+  s_37f74829e5f60b::t_d3c3b6e234641c 52-58
+src/features/bin-designer/storage/defaultParamsStorage.ts
+  s_37f74829e5f60b::t_cff3de7ed1fd07 30,58
+src/features/bin-designer/types/base.test.ts
+  s_37f74829e5f60b::t_c3a236ecb7e6a8 13-14,69-75
+src/features/bin-designer/types/base.ts
+  s_37f74829e5f60b::t_b4039b62e0e1be 10-21,34,399-401
+src/features/bin-designer/utils/dividerPatternFit.ts
+  s_37f74829e5f60b::t_7e108274a60e40 15,159
+src/features/bin-designer/utils/partRegions.ts
+  s_37f74829e5f60b::t_0367da50c1d76f 10,172,298
+src/features/bin-designer/utils/printBaseVolume.ts
+  s_37f74829e5f60b::t_6a1b4a82c24079 10,288-289
+src/features/bin-designer/utils/printEstimates.ts
+  s_37f74829e5f60b::t_25b2018cb7c729 270-277
+src/features/bin-designer/utils/printLabelTabVolume.ts
+  s_37f74829e5f60b::t_6ad639b7e126dd 3,21,55-56,60-61,95
+src/features/bin-designer/utils/printPatternSavings.ts
+  s_37f74829e5f60b::t_d4de515bffc49a 5-10,98-99,131-135,158-159,263-264
+src/features/bin-designer/utils/printShellVolume.ts
+  s_37f74829e5f60b::t_f395dc2bfe0290 19,24,37,39-49,56,67,78-79,86-87,94
+src/features/bin-designer/utils/validation.ts
+  s_37f74829e5f60b::t_8b1e52062ffc20 14,42-44,142,216,219
+src/features/generation/worker/generators/binDirectMesh.ts
+  s_37f74829e5f60b::t_e76f13c0e03109 30,386-387
+src/features/generation/worker/generators/boxBuilder.ts
+  s_37f74829e5f60b::t_112709d7b3f3c7 12,35,88,97,106-107,109,186,201,216,286,308,314,352-369,457,469-470,519,542,555,603,617,658,662,681-719
+src/features/generation/worker/generators/dividerBlendResolvers.ts
+  s_37f74829e5f60b::t_ca931a47193d8a 2,25
+src/features/generation/worker/generators/dividerPatterns.ts
+  s_37f74829e5f60b::t_f7de002628cb12 20,333-334,351
+src/features/generation/worker/generators/kumikoWrapBuilder.ts
+  s_37f74829e5f60b::t_49ad545a41b421 28-32,47,154-155,163-164,182
+src/features/generation/worker/generators/lightweightBaseBuilder.ts
+  s_37f74829e5f60b::t_5ec10dbe1855b0 100,337,349,363,507
+src/features/generation/worker/generators/pipeline/stages/shellStage.ts
+  s_37f74829e5f60b::t_35d1cd5811894b 30,32,61-65,186-187,290,307-327
+src/features/generation/worker/generators/printEstimates.wallThickness.scenario.test.ts
+  s_37f74829e5f60b::t_1aeffc84036c66 90-112
+src/features/generation/worker/generators/scenarios/wallThickness.ts
+  s_37f74829e5f60b::t_ff5b79ba3c4b29 24-48
+src/features/generation/worker/generators/splitBinBuilder.ts
+  s_37f74829e5f60b::t_e79e4e450e7fe7 11,200,220,403
+src/features/generation/worker/generators/splitWallKey.ts
+  s_37f74829e5f60b::t_a6051f6e8ce9eb 31-32
+src/features/generation/worker/generators/taperedOuter.ts
+  s_37f74829e5f60b::t_5f93d7ac696d2e 18,132,136,141-144
+src/features/generation/worker/generators/wallCutoutPaths.ts
+  s_37f74829e5f60b::t_1aa7bf05491f16 15,158,177,180
+src/features/generation/worker/generators/wallPatternBuilder.ts
+  s_37f74829e5f60b::t_92e9a8868f7902 83,91-98,257-260,565
+src/features/generation/worker/generators/wallPatterns.ts
+  s_37f74829e5f60b::t_504c71c2904329 16,112-113
+src/i18n/locales/cs.json
+  s_37f74829e5f60b::t_a49ca57c014255 1837,1871,2909-2915,2935
+src/i18n/locales/de.json
+  s_37f74829e5f60b::t_7f57f876d19023 1791,1825,2851-2857,2877
+src/i18n/locales/en.ts
+  s_37f74829e5f60b::t_7801ed895bb1f8 3180,3245,3566-3572,4806-4807
+src/i18n/locales/es.json
+  s_37f74829e5f60b::t_498c78d1ca8b47 1791,1825,2851-2857,2877
+src/i18n/locales/fr.json
+  s_37f74829e5f60b::t_e6d8309aa4245e 1791,1825,2851-2857,2877
+src/i18n/locales/it.json
+  s_37f74829e5f60b::t_1792de3a526b67 1791,1825,2851-2857,2877
+src/i18n/locales/ja.json
+  s_37f74829e5f60b::t_42d1b4fcfda9b3 1745,1779,2793-2799,2819
+src/i18n/locales/ka.json
+  s_37f74829e5f60b::t_8da9255baff536 2513,2555,2846-2852,3824
+src/i18n/locales/ko.json
+  s_37f74829e5f60b::t_8ba8e7628e4038 1745,1779,2793-2799,2819
+src/i18n/locales/nb.json
+  s_37f74829e5f60b::t_f8fd4748976879 1791,1825,2851-2857,2877
+src/i18n/locales/nl.json
+  s_37f74829e5f60b::t_bf77337a72b730 1791,1825,2851-2857,2877
+src/i18n/locales/pl.json
+  s_37f74829e5f60b::t_60671b2b40f492 1883,1917,2967-2973,2993
+src/i18n/locales/pt-BR.json
+  s_37f74829e5f60b::t_4293ca311f8bde 1791,1825,2851-2857,2877
+src/i18n/locales/sv.json
+  s_37f74829e5f60b::t_ad233df27dd114 1791,1825,2851-2857,2877
+src/i18n/locales/uk.json
+  s_37f74829e5f60b::t_b6b4d03a44b891 1883,1917,2967-2973,2993
+src/i18n/locales/zh-CN.json
+  s_37f74829e5f60b::t_7a2e998d6bbd97 1745,1779,2793-2799,2819
+src/shared/generation/generatorConstants.ts
+  s_37f74829e5f60b::t_e1a8484428e3aa 10,313-322
+src/shared/generation/meshCacheRevisions.ts
+  s_37f74829e5f60b::t_d78246e9679c39 15
+src/shared/types/bin.ts
+  s_37f74829e5f60b::t_6c09e36a8a5626 349-350
+src/shared/utils/fitTestPlan.ts
+  s_37f74829e5f60b::t_803e43427bb808 23,112-115
+src/shared/utils/insideWallObstacles.ts
+  s_37f74829e5f60b::t_b2e09ffbcd71bd 16,92,456-459
+src/shared/utils/labelTabPlan.ts
+  s_37f74829e5f60b::t_9547b2a5f2115f 19,220,225
+src/shared/utils/lidCompatibility.test.ts
+  s_37f74829e5f60b::t_4fcd6d02f4969f 1444,1463,1527
+src/shared/utils/lidCompatibility.ts
+  s_37f74829e5f60b::t_b2a78ea15c52e1 48,95-96,390-392
+src/shared/utils/lidInteriorRelief.test.ts
+  s_37f74829e5f60b::t_fa33a74d3a099b 42-48
+src/shared/utils/lidInteriorRelief.ts
+  s_37f74829e5f60b::t_a7485abe5048c8 15,29,35-37
+src/shared/utils/lidIssueFacts.ts
+  s_37f74829e5f60b::t_80568b410daf99 42
+src/shared/utils/lipGapPlan.ts
+  s_37f74829e5f60b::t_3e4b80a1a8166c 39,293
+src/shared/utils/lowFrontPlan.test.ts
+  s_37f74829e5f60b::t_8f0975280b2881 93-99
+src/shared/utils/lowFrontPlan.ts
+  s_37f74829e5f60b::t_0e3348106be439 26-27,119-122
+src/shared/utils/overhang.ts
+  s_37f74829e5f60b::t_ccac331e597ed7 16,188-190
+src/shared/utils/wallCutoutCorners.ts
+  s_37f74829e5f60b::t_f39c115392d1d4 2,34,40,43
+src/shared/utils/wallCutoutPosition.ts
+  s_37f74829e5f60b::t_67dd2a87dba3a5 12,98,383
+src/shared/utils/wallTextPlan.ts
+  s_37f74829e5f60b::t_6760fb68b918b3 31-36,161-164,409
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d7d758bdace0dc376d0ac178f5dbf6b03bdb5ff9",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
