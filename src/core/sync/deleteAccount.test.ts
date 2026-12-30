@@ -7,7 +7,7 @@ import {
   clearLastSignedInUserId,
   persistLastSignedInUserId,
   readLastSignedInUserId,
-} from './lastSignedInUser';
+} from '@/core/sync/lastSignedInUser';
 import { __resetForTests, getAll, noteProvisional } from '@/core/sync/outbox';
 import { queueProvisionalDeletes } from '@/core/sync/provisionalDeletes';
 import { breakDatabase, installIndexedDbFaults } from '@/test/indexedDbFaults';
