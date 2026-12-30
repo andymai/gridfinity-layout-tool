@@ -1,0 +1,133 @@
+apps/docs/concepts/bin-anatomy.md
+  s_37f74829e5f60b::t_286d90c339efdd 35
+apps/docs/designer/base.md
+  s_37f74829e5f60b::t_2b2dc5b00ddecc 3,10-11,32-33,143-159
+apps/docs/getting-started/workspace-tour.md
+  s_37f74829e5f60b::t_d9cb6836305c93 133
+apps/docs/media/designer-base-floor-texture.json
+  s_37f74829e5f60b::t_25a0da021defcc 1-5
+apps/docs/printing/file-formats.md
+  s_37f74829e5f60b::t_85c594a25d87b6 55-56
+apps/docs/reference/glossary.md
+  s_37f74829e5f60b::t_055db2854a37d0 83-84
+scripts/docs-capture/shots/designerDetails.ts
+  s_37f74829e5f60b::t_8e82388d73cbe9 237-270,2122
+scripts/feature-tips/stage.ts
+  s_37f74829e5f60b::t_6471bf2ee38a69 320
+scripts/feature-tips/tips3d.ts
+  s_37f74829e5f60b::t_88ae8671b02197 395-407,894
+src/agent/contract/buildCause.ts
+  s_37f74829e5f60b::t_afecc44535e1d5 24
+src/agent/contract/lockedControls.ts
+  s_37f74829e5f60b::t_8ddb9895a916ff 15
+src/features/ask-ai/utils/settingRows.ts
+  s_37f74829e5f60b::t_25eaa586a1d2bc 273
+src/features/bin-designer/README.md
+  s_37f74829e5f60b::t_1a08d478061764 116
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_37f74829e5f60b::t_78afe9a34f6153 2,11,570,583,588,593-662,1186
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_37f74829e5f60b::t_b7a245a43275ca 59-60,168,248-254,262-263,437-440,443-470,511,602,648,663-676
+src/features/bin-designer/components/ParameterPanel/groups/BaseGroup/BaseGroup.tsx
+  s_37f74829e5f60b::t_cb14fe7ee31862 6,15-17
+src/features/bin-designer/components/panel/FloorTextureSection/FloorTextureSection.test.tsx
+  s_37f74829e5f60b::t_5665e6957f525c 1-83
+src/features/bin-designer/components/panel/FloorTextureSection/FloorTextureSection.tsx
+  s_37f74829e5f60b::t_6aeaf6e58e087f 1-65
+src/features/bin-designer/components/panel/FloorTextureSection/index.ts
+  s_37f74829e5f60b::t_0ba97ffdf923f4 1
+src/features/bin-designer/components/panel/FloorTextureSection/useFloorTextureSection.test.ts
+  s_37f74829e5f60b::t_324e4fa839bfc0 1-33
+src/features/bin-designer/components/panel/FloorTextureSection/useFloorTextureSection.ts
+  s_37f74829e5f60b::t_22c62a37238337 1-63
+src/features/bin-designer/data/featureTips/index.ts
+  s_37f74829e5f60b::t_843d630e4c6261 44-47,183,341-347
+src/features/bin-designer/hooks/useExport.test.ts
+  s_37f74829e5f60b::t_95b93da309e663 861-888
+src/features/bin-designer/hooks/useExport.ts
+  s_37f74829e5f60b::t_4797e52780b052 68,137-138,156,164-165,275-276,323-324,328-330,482,493,533,594-595,631-632,642,648,654,660,742-743,779
+src/features/bin-designer/search/designerControlRegistry.ts
+  s_37f74829e5f60b::t_db6ae3c87bc18d 184-189
+src/features/bin-designer/search/offSettings.ts
+  s_37f74829e5f60b::t_a2b18be55b1422 18
+src/features/bin-designer/settingsManifest.ts
+  s_37f74829e5f60b::t_67191fd4214308 44
+src/features/bin-designer/utils/binFeatures.ts
+  s_37f74829e5f60b::t_1e1827e2c28b6b 186-190
+src/features/bin-designer/utils/buildFeatures.test.ts
+  s_37f74829e5f60b::t_a710d947ba45de 29
+src/features/bin-designer/utils/buildFeatures.ts
+  s_37f74829e5f60b::t_030a617387b92f 5,63-67
+src/features/bin-designer/utils/controlLocks.test.ts
+  s_37f74829e5f60b::t_e5f7b821a1e8e5 275-283
+src/features/bin-designer/utils/controlLocks.ts
+  s_37f74829e5f60b::t_0c17f5d64011ea 527-534,660
+src/features/bin-designer/utils/exportTrial.test.ts
+  s_37f74829e5f60b::t_0b311cfbe397e0 73-85
+src/features/bin-designer/utils/exportTrial.ts
+  s_37f74829e5f60b::t_a4059816be7429 9,19-20,41-42
+src/features/bin-designer/utils/printFloorTextureVolume.ts
+  s_37f74829e5f60b::t_0d6306869decaf 13-18,20-21,26,28,31,36,39-51
+src/features/bin-designer/utils/printPatternSavings.ts
+  s_37f74829e5f60b::t_b8ca6db2e50557 38,41,285-289,310,331-332,336,340-343,345,347-351,354
+src/features/bin-designer/utils/stepTexture.test.ts
+  s_37f74829e5f60b::t_3a8a47cc967712 1-39
+src/features/bin-designer/utils/stepTexture.ts
+  s_37f74829e5f60b::t_be947b7ffa2382 1-49
+src/features/generation/worker/generators/floorTexture.kernel.test.ts
+  s_37f74829e5f60b::t_83dfdccf697612 8,136-152
+src/i18n/locales/cs.json
+  s_37f74829e5f60b::t_246424b7d025a4 482-495
+src/i18n/locales/de.json
+  s_37f74829e5f60b::t_0f12850f708ea1 470-483
+src/i18n/locales/en.ts
+  s_37f74829e5f60b::t_da8837acade743 1617-1621,2541-2543,2965-2966,5278-5284
+src/i18n/locales/es.json
+  s_37f74829e5f60b::t_bd8ae2f5527972 470-483
+src/i18n/locales/fr.json
+  s_37f74829e5f60b::t_7bf5e69abd42cd 470-483
+src/i18n/locales/it.json
+  s_37f74829e5f60b::t_87282851c31009 470-483
+src/i18n/locales/ja.json
+  s_37f74829e5f60b::t_d3e29e2d9df8e5 458-471
+src/i18n/locales/ka.json
+  s_37f74829e5f60b::t_e09a9719223601 4184-4197
+src/i18n/locales/ko.json
+  s_37f74829e5f60b::t_513563db3a2891 458-471
+src/i18n/locales/nb.json
+  s_37f74829e5f60b::t_61ef0f9e705de0 470-483
+src/i18n/locales/nl.json
+  s_37f74829e5f60b::t_a1bfb12cad9a88 470-483
+src/i18n/locales/pl.json
+  s_37f74829e5f60b::t_55553af1e9bfae 494-507
+src/i18n/locales/pt-BR.json
+  s_37f74829e5f60b::t_4de9f009239fe6 470-483
+src/i18n/locales/sv.json
+  s_37f74829e5f60b::t_d28e0b3594feea 470-483
+src/i18n/locales/uk.json
+  s_37f74829e5f60b::t_52bec76668cb05 494-507
+src/i18n/locales/zh-CN.json
+  s_37f74829e5f60b::t_e836ed1cf3e66e 458-471
+src/shared/generation/wallPatternMetrics.test.ts
+  s_37f74829e5f60b::t_06c8ac039da11a 1-25
+src/shared/generation/wallPatternMetrics.ts
+  s_37f74829e5f60b::t_acc353a9241ea3 37-44,46,55,58,65-66,68,71,81-85,87-89
+src/shell/AskAi/adapters/buildCauseRead.test.ts
+  s_37f74829e5f60b::t_50bc2a7dd87385 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b8bb3a06643f95f2f0eec42652c30b924419f830",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
