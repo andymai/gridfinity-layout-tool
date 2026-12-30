@@ -40,14 +40,16 @@ async function writeOverBase(
   config: ExportFileNameConfig
 ): ReturnType<typeof updateDesignParams> {
   for (;;) {
-    const written = await updateDesignParams(id, params, thumbnail, config, storedBaseOf(id));
+    const base = storedBaseOf(id);
+    const written = await updateDesignParams(id, params, thumbnail, config, base);
     if (isErr(written)) return written;
     const { isOvertaken, ...stored } = written.value;
     if (isOvertaken && !sameJson(stored.params, migrateStoredParams(params))) {
       const kept = await keepAsVersion(stored);
       if (isErr(kept)) return kept;
     }
-    noteStoredBase(stored);
+    const shownConfig = isOvertaken ? base?.exportFileNameConfig : config;
+    noteStoredBase({ ...stored, exportFileNameConfig: shownConfig });
     if (!isOvertaken) return written;
   }
 }

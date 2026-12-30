@@ -18,9 +18,11 @@ async function loadTab() {
   const storage = await import('@/features/bin-designer/storage/DesignerStorage');
   const versions = await import('@/features/bin-designer/storage/DesignVersionService');
   const writeOver = await import('@/features/bin-designer/utils/writeOverDesign');
+  const preview = await import('@/features/bin-designer/store/designPreview');
   const design = () => useDesignerStore.getState();
   return {
     design,
+    preview: preview.useDesignPreviewStore,
     writeOver,
     storage,
     versions,
@@ -138,6 +140,27 @@ describe('useAutoSave with one design open in two tabs', () => {
     await a.save();
     expect(b.design().params.height).toBe(3);
     b.mount();
+    await waitFor(() => expect(b.design().params.height).toBe(6));
+  });
+
+  it('keeps the export settings that the other tab saved', async () => {
+    const config = { ...a.design().exportFileNameConfig, format: '3mf' as const };
+    act(() => a.design().setExportFileNameConfig(config));
+    await a.save();
+    for (const wallThickness of [1.6, 2]) {
+      b.edit({ wallThickness });
+      await b.save();
+    }
+    expect(expectOk(await b.storage.loadDesign(id)).exportFileNameConfig).toEqual(config);
+  });
+
+  it('waits for an open preview to go before it shows the save of the other tab', async () => {
+    const loads = vi.spyOn(b.storage, 'loadDesign');
+    act(() => b.preview.setState({ session: {} as never }));
+    a.edit({ height: 6 });
+    await a.save();
+    await expect(waitFor(() => expect(loads).toHaveBeenCalled())).rejects.toThrow();
+    act(() => b.preview.setState({ session: null }));
     await waitFor(() => expect(b.design().params.height).toBe(6));
   });
 

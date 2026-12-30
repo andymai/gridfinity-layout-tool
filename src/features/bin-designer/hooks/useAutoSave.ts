@@ -11,6 +11,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { isOk } from '@/core/result';
 import { loadDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
 import { isSameBase, storedBaseOf } from '@/features/bin-designer/storage/storedBase';
+import {
+  isDesignPreviewActive,
+  useDesignPreviewActive,
+} from '@/features/bin-designer/store/designPreview';
 import { onOtherTabDesign } from '@/features/bin-designer/sync/designTabs';
 import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { writeOpenDesign } from '@/features/bin-designer/hooks/writeOpenDesign';
@@ -143,13 +147,16 @@ export function useAutoSave(): void {
     );
   };
 
+  const previewActive = useDesignPreviewActive();
   const isBehind = useRef(false);
   const catchUp = useCallback(async (): Promise<void> => {
-    const { currentDesignId: id, params: shown, itemKind: kind } = useDesignerStore.getState();
+    const { currentDesignId, params: shown, itemKind: kind } = useDesignerStore.getState();
+    const id = currentDesignId === null ? null : toDesignId(currentDesignId);
     if (!id || kind !== 'bin' || !storedBaseOf(id)) return;
     const isUnedited = (): boolean => {
       const state = useDesignerStore.getState();
       return (
+        !isDesignPreviewActive() &&
         state.currentDesignId === id &&
         state.params === shown &&
         lastSavedParams.current === shown &&
@@ -159,7 +166,7 @@ export function useAutoSave(): void {
     };
     isBehind.current = !isUnedited();
     if (isBehind.current) return;
-    const stored = await loadDesign(toDesignId(id));
+    const stored = await loadDesign(id);
     if (!isOk(stored) || !isBinDesign(stored.value)) return;
     isBehind.current = !isUnedited();
     const base = storedBaseOf(id);
@@ -403,7 +410,7 @@ export function useAutoSave(): void {
     return onOtherTabDesign((id) => {
       if (id === useDesignerStore.getState().currentDesignId) void catchUp();
     });
-  }, [catchUp]);
+  }, [catchUp, previewActive]);
 
   useEffect(
     () =>

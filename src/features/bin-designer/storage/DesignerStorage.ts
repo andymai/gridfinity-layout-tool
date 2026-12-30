@@ -42,6 +42,7 @@ import { sameJson } from '@/shared/utils/stableJson';
 import { forgetUnsaved } from '@/shared/pwa/saveBeforeReload';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
+import type { StoredBase } from '@/features/bin-designer/storage/storedBase';
 import { announceSavedDesign, registeredCopy } from './announceDesign';
 import { getActiveDesignId, setActiveDesignId } from './activeDesign';
 import { getDb, runOnDb, DESIGNS_STORE, DESIGN_VERSIONS_STORE } from './designerDb';
@@ -686,7 +687,7 @@ export async function updateDesignParams(
   params: BinParams,
   thumbnail?: string | null,
   exportFileNameConfig?: ExportFileNameConfig,
-  expected?: Pick<SavedDesign, 'params' | 'overrides'>
+  expected?: StoredBase
 ): Promise<Result<SavedDesign & Renamed & Pick<WrittenParams, 'isOvertaken'>, StorageError>> {
   const written = await writeDesignParams(id, params, thumbnail, exportFileNameConfig, expected);
   if (isErr(written)) return written;
@@ -708,8 +709,10 @@ export async function writeDesignParams(
   params: BinParams,
   thumbnail?: string | null,
   exportFileNameConfig?: ExportFileNameConfig,
-  expected?: Pick<SavedDesign, 'params' | 'overrides'>
+  expected?: StoredBase
 ): Promise<Result<WrittenParams, StorageError>> {
+  const expectedConfig = expected?.exportFileNameConfig ?? DEFAULT_EXPORT_FILE_NAME_CONFIG;
+  const keepsConfig = expected !== undefined && sameJson(exportFileNameConfig, expectedConfig);
   const before = { name: '', isOvertaken: false };
   const variantsBefore = new Map<DesignId, BinParams>();
   const variantsFailed: DesignId[] = [];
@@ -729,7 +732,7 @@ export async function writeDesignParams(
       ...(thumbnail !== undefined
         ? { thumbnail, thumbnailState: 'fresh' as const }
         : { thumbnailState: 'outdated' as const }),
-      ...(exportFileNameConfig !== undefined ? { exportFileNameConfig } : {}),
+      ...(exportFileNameConfig !== undefined && !keepsConfig ? { exportFileNameConfig } : {}),
     };
   });
   if (isErr(saved)) return saved;
