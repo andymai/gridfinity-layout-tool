@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   addAskSpend: vi.fn(),
   releaseAskSpend: vi.fn(),
   askRests: vi.fn(),
+  sendAskRefusal: vi.fn(),
   claims: new Set<string>(),
   redis: true,
 }));
@@ -59,6 +60,7 @@ vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
 vi.mock('./_lib/docsAsk/traces.js', () => ({
   sendAskFeedback: vi.fn(),
   sendAskTrace: vi.fn(),
+  sendAskRefusal: mocks.sendAskRefusal,
   sendCompactionTrace: vi.fn(),
 }));
 
@@ -235,6 +237,12 @@ describe('the title of a chat', () => {
     expect(res.body).toMatchObject({ code: 'RESTING' });
     expect(mocks.create).not.toHaveBeenCalled();
     expect(mocks.claims.size).toBe(0);
+  });
+
+  it('counts no refused title as a refused question', async () => {
+    mocks.askRests.mockResolvedValue(true);
+    expect((await title({ turn: signed('Q?'), analytics: true })).statusCode).toBe(429);
+    expect(mocks.sendAskRefusal).not.toHaveBeenCalled();
   });
 
   it('rests when the cap refuses the hold, and keeps the turn free for a later call', async () => {

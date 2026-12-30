@@ -1,9 +1,16 @@
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { strFromU8, unzipSync } from 'fflate';
+import { gridUnits, mm } from '@/core/types';
+import { useLayoutStore } from '@/core/store/layout';
+import { useToastStore } from '@/core/store/toast';
+import { buildSTLBufferFromIndexed } from '@/shared/generation/export';
 import { resetAllStores } from '@/test/testUtils';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
+import { clearExportCache } from '../utils/exportCache';
 import { useBaseplateExport } from './useBaseplateExport';
+import type { UseBaseplateExportReturn } from './useBaseplateExport';
 import type { BaseplateTiling } from '../types/tiling';
 
 const h = vi.hoisted(() => ({
@@ -103,11 +110,86 @@ describe('useBaseplateExport', () => {
     const { result } = renderHook(() => useBaseplateExport());
 
     await act(async () => {
-      expect(await result.current.downloadBaseplate('stl', false)).toBe(true);
+      expect(await result.current.downloadBaseplate('stl', { splitEnabled: false })).toBe(true);
     });
 
     expect(h.exportBaseplate).toHaveBeenCalledTimes(2);
     expect(h.deliverExport).toHaveBeenCalledOnce();
+  });
+
+  describe('a split plate as 3MF', () => {
+    async function download(
+      options: Parameters<UseBaseplateExportReturn['downloadBaseplate']>[1],
+      sizeMm = 100
+    ): Promise<[Blob, string]> {
+      h.exportBaseplate.mockResolvedValue({
+        data: buildSTLBufferFromIndexed(
+          new Float32Array([0, 0, 0, sizeMm, 0, 0, 0, sizeMm, 0]),
+          new Float32Array(9),
+          new Uint32Array([0, 1, 2])
+        ),
+      });
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.setState({
+        layout: {
+          ...layout,
+          drawer: { ...layout.drawer, width: gridUnits(10), depth: gridUnits(4) },
+          printBedSize: mm(256),
+        },
+      });
+      const { result } = renderHook(() => useBaseplateExport());
+      await act(async () => {
+        expect(await result.current.downloadBaseplate('3mf', options)).toBe(true);
+      });
+      expect(h.deliverExport).toHaveBeenCalledOnce();
+      return h.deliverExport.mock.lastCall as [Blob, string];
+    }
+    const toasts = (): string[] => useToastStore.getState().toasts.map(({ message }) => message);
+
+    beforeEach(async () => {
+      await clearExportCache();
+      h.deliverExport.mockClear();
+      h.exportBaseplate.mockReset();
+    });
+
+    it('is one project file with every piece', async () => {
+      const [blob, fileName] = await download({ oneProject: true });
+      expect(fileName).toBe('gridfinity-baseplate-10x4.3mf');
+      const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+      const model = strFromU8(files['3D/3dmodel.model']);
+      expect([...model.matchAll(/<object [^>]*name="([^"]*)"/g)].map(([, name]) => name)).toEqual([
+        'A1',
+        'B1',
+      ]);
+      expect(toasts()).toEqual(['Baseplate exported (2 pieces)']);
+    });
+
+    it('is a ZIP with one file for each piece when the person picks that', async () => {
+      const [blob, fileName] = await download({});
+      expect(fileName).toBe('gridfinity-baseplate-10x4.zip');
+      const files = Object.keys(unzipSync(new Uint8Array(await blob.arrayBuffer())));
+      expect(files.filter((name) => name.endsWith('.3mf'))).toHaveLength(2);
+      expect(files).toContain('print-guide.txt');
+    });
+
+    it('gives no file when a piece has no geometry, and says that the export failed', async () => {
+      useBaseplatePageStore.getState().setTiling(tiling([]));
+      await download({ oneProject: true });
+      await clearExportCache();
+      h.deliverExport.mockClear();
+      h.exportBaseplate.mockResolvedValue({ data: new ArrayBuffer(84) });
+      const { result } = renderHook(() => useBaseplateExport());
+      await act(async () => {
+        expect(await result.current.downloadBaseplate('3mf', { oneProject: true })).toBe(false);
+      });
+      expect(h.deliverExport).not.toHaveBeenCalled();
+      expect(toasts()).toContain('Export failed. Try again');
+    });
+
+    it('names the parts that no bed holds', async () => {
+      await download({ oneProject: true }, 300);
+      expect(toasts()).toContain('Larger than your print bed: A1, B1');
+    });
   });
 });
 

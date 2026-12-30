@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { designId } from '@/core/types';
+import { reloadAfter, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { stampAfter } from '@/shared/utils/editStamp';
 import { expectErr, expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
@@ -105,6 +106,15 @@ describe('restoreDesign', () => {
     expectOk(await saveDesign({ ...base, name: 'From another tab' }));
     expect(expectOk(await restoreDesign(copy)).name).toBe('From another tab');
     expect(expectOk(await loadDesign(ID)).name).toBe('From another tab');
+  });
+
+  it('lets the page reload when an edit of the deleted design could not be saved', async () => {
+    const base = { params: DEFAULT_BIN_PARAMS, thumbnail: null, exportFileNameConfig: null };
+    expectOk(await saveDesign({ ...base, id: ID, name: 'Vice Grips' }));
+    reloadAfter(`design:${ID}`, Promise.resolve(false));
+    expect(await saveEdits()).toBe(false);
+    expectOk(await deleteDesignToRestore(ID, () => true));
+    expect(await saveEdits()).toBe(true);
   });
 
   it('gives an error for a design that is not there', async () => {

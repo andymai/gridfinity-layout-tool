@@ -80,9 +80,9 @@ When the plate splits, a <Ui k="baseplate.connectors.label" /> option shows in t
 3. For a split plate, keep <Ui k="baseplate.export.enableSplit" /> on.
 4. Click the download button at the bottom of the window.
 
-<Screenshot id="getting-started-first-baseplate-export" alt="The Export window of the baseplate generator for a plate that is too large for a 220 mm bed. A note says it exports as 6 pieces in a ZIP, and Split into pieces is checked." spec="Baseplate generator, desktop 1440 px, plate 9 x 7 grid units, print bed 220 x 220 mm. Click Export in the header. Crop to the window." />
+<Screenshot id="getting-started-first-baseplate-export" alt="The Export window of the baseplate generator for a plate that is too large for a 220 mm bed. A note says it exports as 6 pieces, Split into pieces is checked, and Files says that you get a ZIP." spec="Baseplate generator, desktop 1440 px, plate 9 x 7 grid units, print bed 220 x 220 mm. Click Export in the header. Crop to the window." />
 
-A split plate comes as one ZIP file. It holds one file for each piece, named with the piece label, and a print guide. Print each piece flat on the bed, with no supports.
+New to printing? Pick 3MF for a split plate. You get one file with all the pieces, each named with its label. Open it in your slicer and arrange the pieces on the plates. STL and STEP come as a ZIP with one file for each piece and a print guide. Print each piece flat on the bed, with no supports. More about the two kinds of download: [Export a split plate](../baseplates/splitting#export-a-split-plate).
 
 After the export, if your layout has no bins yet, the Export window shows <Ui k="baseplate.exportBridge.action" />. Click it to open the layout editor, which has the same drawer size, and place your bins there.
 

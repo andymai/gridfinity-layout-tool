@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type * as Traces from './_lib/docsAsk/traces.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
@@ -18,7 +19,8 @@ vi.mock('./_lib/rateLimit.js', () => ({
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('./_lib/docsAsk/traces.js', () => ({
+vi.mock('./_lib/docsAsk/traces.js', async (importOriginal) => ({
+  sendAskRefusal: (await importOriginal<typeof Traces>()).sendAskRefusal,
   sendAskFeedback: mocks.sendAskFeedback,
   sendAskReport: mocks.sendAskReport,
   sendAskTrace: vi.fn(),
@@ -106,6 +108,61 @@ describe('docs-ask', () => {
     const res = await handle('POST', question);
     expect(res._status).toBe(429);
     expect(res._body).toMatchObject({ code: 'RESTING', backAt: back });
+  });
+
+  describe('the event of a refused question', () => {
+    const sent: string[] = [];
+
+    beforeEach(() => {
+      sent.length = 0;
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((_url: string, init: RequestInit) => {
+          sent.push(init.body as string);
+          return Promise.resolve(new Response(null));
+        })
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('tells only the reason and the door, and goes out only with analytics on', async () => {
+      vi.stubEnv('DOCS_ASSISTANT_DAILY_CAP_USD', '5');
+      mocks.getRedis.mockReturnValue({ get: vi.fn().mockResolvedValue('5.01') });
+      expect((await handle('POST', question))._status).toBe(429);
+      expect((await handle('POST', { ...question, analytics: false }))._status).toBe(429);
+      expect(sent).toEqual([]);
+
+      const res = await handle('POST', { ...question, analytics: true });
+      expect(res._status).toBe(429);
+      expect(res._body).toMatchObject({ code: 'RESTING' });
+      expect(sent.map((body) => JSON.parse(body) as unknown)).toEqual([
+        {
+          api_key: 'phc_test',
+          event: 'ask_ai_refused',
+          properties: {
+            distinct_id: 'docs-ask',
+            $process_person_profile: false,
+            code: 'resting',
+            door: 'docs',
+            staff: false,
+          },
+        },
+      ]);
+      expect(sent[0]).not.toContain(question.question);
+      expect(sent[0]).not.toContain(question.sessionId);
+    });
+
+    it('does not go out for the hourly limit, a malformed request or a large body', async () => {
+      const asked = { ...question, analytics: true };
+      expect((await handle('POST', { ...asked, question: '' }))._status).toBe(400);
+      const padding = 'x'.repeat(600 * 1024);
+      expect((await handle('POST', { ...asked, padding }))._status).toBe(413);
+      mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
+      expect((await handle('POST', asked))._status).toBe(429);
+      expect(sent).toEqual([]);
+    });
   });
 
   it('refuses another site', async () => {

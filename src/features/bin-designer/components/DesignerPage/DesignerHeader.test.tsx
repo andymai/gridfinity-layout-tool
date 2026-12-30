@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store';
 import { clearDesignOrigin, setDesignOrigin } from '@/core/store/designOrigin';
-import { binId, layoutId } from '@/core/types';
+import { err, ok, storageUnavailable } from '@/core/result';
+import { binId, designId, layoutId } from '@/core/types';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import {
@@ -13,9 +14,12 @@ import {
   DEFAULT_GENERATION_STATE,
   DEFAULT_UI_STATE,
 } from '@/features/bin-designer/constants';
+import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { DesignerHeader } from './DesignerHeader';
 import type { DesignNameEditor } from './useDesignNameEditor';
 import { createRef } from 'react';
+
+vi.mock('@/features/bin-designer/storage/DesignerStorage');
 
 // Mock child components
 vi.mock('@/shared/components/ToolSwitcher', () => ({
@@ -361,6 +365,79 @@ describe('DesignerHeader', () => {
     });
   });
 
+  describe('starting over', () => {
+    const phone = <DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />;
+    const edit = () => {
+      useDesignerStore.setState({ currentDesignId: 'pens', designName: 'Pens' });
+      useDesignerStore.getState().setParam('width', 7);
+    };
+
+    beforeEach(() => vi.mocked(loadDesign).mockResolvedValue(err(storageUnavailable('indexedDB'))));
+
+    it('has New design right after the list of designs on a computer', async () => {
+      edit();
+      render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
+      const button = screen.getByRole('button', { name: 'New design' });
+      expect(screen.getByLabelText('Open design list').nextElementSibling).toBe(button);
+      fireEvent.click(button);
+      await waitFor(() => expect(useDesignerStore.getState().currentDesignId).toBeNull());
+      expect(useDesignerStore.getState().params.width).toBe(DEFAULT_BIN_PARAMS.width);
+    });
+
+    it.each([
+      ['tablet', false],
+      ['phone', true],
+    ])('has New design first in the menu of a %s', async (_width, isMobile) => {
+      edit();
+      render(
+        <DesignerHeader isDesktop={false} isMobile={isMobile} nameEditor={createMockNameEditor()} />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+      expect(await screen.findByRole('menuitem', { name: 'Reset this bin' })).toBeInTheDocument();
+      const [first] = screen.getAllByRole('menuitem');
+      expect(first).toHaveTextContent('New design');
+      fireEvent.click(first);
+      await waitFor(() => expect(useDesignerStore.getState().currentDesignId).toBeNull());
+    });
+
+    it('resets the open bin from the phone menu, and keeps its name', async () => {
+      edit();
+      render(phone);
+      await waitFor(() => expect(loadDesign).toHaveBeenCalledWith('pens'));
+      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Reset this bin' }));
+      expect(useDesignerStore.getState()).toMatchObject({
+        params: { width: DEFAULT_BIN_PARAMS.width },
+        currentDesignId: 'pens',
+        designName: 'Pens',
+      });
+    });
+
+    it('offers no reset for a variant, whose settings are its parent’s to change', async () => {
+      vi.mocked(loadDesign).mockImplementation((id) =>
+        Promise.resolve(
+          ok({
+            id,
+            name: 'Pens',
+            params: DEFAULT_BIN_PARAMS,
+            thumbnail: null,
+            exportFileNameConfig: null,
+            createdAt: '',
+            updatedAt: '',
+            ...(id === 'pens' ? { variantOf: designId('parent') } : {}),
+          })
+        )
+      );
+      edit();
+      render(phone);
+      await waitFor(() => expect(loadDesign).toHaveBeenCalledWith('parent'));
+      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('menuitem', { name: 'Reset this bin' })).toBeNull()
+      );
+    });
+  });
+
   describe('while a design preview shows', () => {
     const BLOCKED = 'Apply or discard the preview first';
 
@@ -411,6 +488,10 @@ describe('DesignerHeader', () => {
         'true'
       );
       expect(screen.getByRole('menuitem', { name: PUBLISH_TEXT })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
+      expect(screen.getByRole('menuitem', { name: 'Reset this bin' })).toHaveAttribute(
         'aria-disabled',
         'true'
       );

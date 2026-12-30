@@ -1134,7 +1134,7 @@ const en: Record<string, string> = {
   'layouts.copyName': '{name} (copy)',
   'layouts.importedName': '{name} (imported)',
   'layouts.confirmDelete.title': 'Delete layout',
-  'layouts.confirmDelete.message': 'Delete "{name}"? This cannot be undone.',
+  'layouts.confirmDelete.message': 'Delete "{name}"?',
   'layouts.confirmDelete.confirm': 'Delete layout',
   'layouts.import.layers_one': '{count} layer',
   'layouts.import.layers_other': '{count} layers',
@@ -2300,7 +2300,21 @@ const en: Record<string, string> = {
   // Baseplate-specific export keys
   'baseplate.export.splitSuccess': 'Baseplate exported ({count} pieces)',
   'baseplate.export.splitBanner':
-    'Baseplate exceeds {size}mm print bed — will export as {count} pieces in a ZIP with print guide.',
+    'Baseplate exceeds {size}mm print bed — will export as {count} pieces.',
+  'baseplate.export.outputFiles': 'One file per piece',
+  'baseplate.export.outputOne': 'One file with everything',
+  'baseplate.export.zipHint': 'You get a ZIP with a print guide.',
+  'baseplate.export.projectNeeds3mf': 'Pick 3MF for one file with everything.',
+  'baseplate.export.oneFileHint':
+    'In the file: {parts}. Arrange them in your slicer. The print guide comes only with one file per piece.',
+  'baseplate.export.keys_one': '{count} puzzle key',
+  'baseplate.export.keys_other': '{count} puzzle keys',
+  'baseplate.export.clips_one': '{count} snap clip',
+  'baseplate.export.clips_other': '{count} snap clips',
+  'baseplate.export.strips_one': '{count} margin strip',
+  'baseplate.export.strips_other': '{count} margin strips',
+  'baseplate.export.stacks_one': '{count} stack',
+  'baseplate.export.stacks_other': '{count} stacks',
   'baseplate.export.bedLoads_one': 'Prints in {count} build-plate load.',
   'baseplate.export.bedLoads_other': 'Prints in {count} build-plate loads.',
   'baseplate.export.enableSplit': 'Split into pieces',
@@ -5305,10 +5319,14 @@ const en: Record<string, string> = {
   'binDesigner.newDesignConfirm':
     'Start a new design? Your current design is saved and can be loaded later.',
   'binDesigner.newDesignCreated': 'New design created',
+  'binDesigner.newDesignLastSaved': 'New design started. The last one is in Saved designs.',
+  'binDesigner.newDesignOpen': 'You already have a new design open.',
   'binDesigner.moreOptions': 'More options',
   'binDesigner.setAsDefault': 'Set as default for new bins',
   'binDesigner.savedAsDefault': 'Saved as the default for new bins',
-  'binDesigner.resetFactoryDefaults': 'Reset to factory defaults',
+  'binDesigner.resetFactoryDefaults': 'Use factory defaults for new bins',
+  'binDesigner.resetBin': 'Reset this bin',
+  'binDesigner.resetBinDone': 'Bin reset',
   'binDesigner.factoryDefaultsRestored': 'Factory defaults restored',
   'binDesigner.alreadyFactoryDefaults': 'Already using factory defaults',
   'binDesigner.customDefaultActive': 'Custom default active',
@@ -5638,8 +5656,8 @@ const en: Record<string, string> = {
   'binDesigner.bulk.export': 'Export',
   'binDesigner.bulk.tag': 'Tag',
   'binDesigner.bulk.deleteTitle': 'Delete designs',
-  'binDesigner.bulk.deleteConfirm_one': 'Delete {count} selected design? This can’t be undone.',
-  'binDesigner.bulk.deleteConfirm_other': 'Delete {count} selected designs? This can’t be undone.',
+  'binDesigner.bulk.deleteConfirm_one': 'Delete {count} selected design?',
+  'binDesigner.bulk.deleteConfirm_other': 'Delete {count} selected designs?',
   'binDesigner.bulk.tagTitle_one': 'Add tags to {count} design',
   'binDesigner.bulk.tagTitle_other': 'Add tags to {count} designs',
   'binDesigner.bulk.tagApply': 'Add tags',
@@ -5873,8 +5891,7 @@ const en: Record<string, string> = {
   'baseplate.stackPrint.mixedSizes.label': 'Stack plates of different sizes',
   'baseplate.stackPrint.mixedSizes.info':
     'Lets plates of different sizes share a tower, so a split baseplate prints in fewer files. Eco Plate stays on. Each plate turns to line up its grid with the plate below. A plate with a shaped outline or a half-grid edge stacks only with plates like it. Check the file in your slicer and print a small test first.',
-  'baseplate.stackPrint.exportBanner':
-    'Stack printing: {stacks} stacks ({plates} plates) export as a ZIP with a print guide.',
+  'baseplate.stackPrint.exportBanner': 'Stack printing: {stacks} stacks ({plates} plates).',
   'baseplate.stackPrint.gap.label': 'Gap',
   'baseplate.stackPrint.gap.info':
     'Air gap between stacked plates, about 0.2mm (one layer). Keep your slicer’s layer height at or below this gap or the plates fuse. No supports needed. Test a small stack first to fine-tune it.',
@@ -6963,7 +6980,7 @@ const en: Record<string, string> = {
     'This will remove the link between this bin and the 3D model. The bin design will not be deleted.',
   'designLinking.confirm.deleteTitle': 'Delete bin design',
   'designLinking.confirm.deleteMessage':
-    'This will permanently delete the 3D model "{name}" and unlink it from this bin. This cannot be undone.',
+    'This will delete the 3D model "{name}" and unlink it from this bin.',
 
   // Link existing design dialog
   'designLinking.linkDialog.title': 'Link existing design',

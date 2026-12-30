@@ -34,6 +34,7 @@ function baseProps() {
     onToggleExpand: vi.fn(),
     onCreateVariant: vi.fn(),
     onCopySettings: vi.fn(),
+    onReset: vi.fn(),
     currentDesignId: 'design-1' as string | null,
     focusedIndex: 0,
     selectionActive: false,
