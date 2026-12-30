@@ -942,6 +942,92 @@ describe('RightPanel', () => {
     });
   });
 
+  describe('print list - what stays after the list is hidden', () => {
+    const splitRow: EnhancedPrintRow = {
+      size: '8×8',
+      height: heightUnits(3),
+      binCount: 1,
+      binIds: [binId('bin1')],
+      labels: [],
+      notes: '',
+      needsSplit: true,
+      pieces: [{ width: gridUnits(4), depth: gridUnits(4), count: 4 }],
+      totalPieces: 4,
+      filament: 3.2,
+      categoryIds: [categoryId('coral')],
+      area: 64,
+      costEstimate: 0.24,
+      spoolPercentage: 1,
+    };
+
+    const hideAndShow = {
+      'collapsed panel': () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Collapse right panel' }));
+        expect(screen.queryByRole('button', { name: /^bin list/i })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Expand right panel' }));
+      },
+      'History tab': () => {
+        fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+        expect(screen.queryByRole('button', { name: /^bin list/i })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('tab', { name: 'Inspector' }));
+      },
+    };
+    const waysToHide = Object.entries(hideAndShow);
+
+    const binListToggle = () => screen.getByRole('button', { name: /^bin list/i });
+    const copyIcon = () =>
+      screen.getByLabelText('Copy the list for a spreadsheet').querySelector('svg');
+
+    beforeEach(() => {
+      mockPrintListReturn = createMockPrintList({
+        rows: [splitRow],
+        totalBins: 1,
+        totalPieces: 4,
+        hasAnySplits: true,
+      });
+    });
+
+    it.each(waysToHide)('keeps a closed list closed after the %s', (_way, run) => {
+      render(<RightPanel />);
+      fireEvent.click(binListToggle());
+
+      run();
+
+      expect(binListToggle()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it.each(waysToHide)('keeps the split preview of a row open after the %s', (_way, run) => {
+      render(<RightPanel />);
+      fireEvent.click(screen.getByText('8×8'));
+
+      run();
+
+      expect(binListToggle()).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByTestId('split-preview')).toBeInTheDocument();
+    });
+
+    it.each(waysToHide)(
+      'shows the copy check for its two seconds after the %s',
+      async (_way, run) => {
+        vi.useFakeTimers();
+        try {
+          render(<RightPanel />);
+          await act(async () => {
+            fireEvent.click(screen.getByLabelText('Copy the list for a spreadsheet'));
+          });
+
+          run();
+
+          expect(copyIcon()).toHaveClass('text-success');
+          act(() => vi.advanceTimersByTime(2000));
+          expect(copyIcon()).not.toHaveClass('text-success');
+        } finally {
+          vi.useRealTimers();
+        }
+      }
+    );
+  });
+
   describe('print list - category indicators', () => {
     it('displays category color dot', () => {
       mockPrintListReturn = createMockPrintList({

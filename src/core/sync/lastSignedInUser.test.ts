@@ -3,6 +3,8 @@ import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/stora
 import {
   accountOfPage,
   clearLastSignedInUserId,
+  forgetDeletedUser,
+  isForgottenUser,
   persistLastSignedInUserId,
   readLastSignedInUserId,
 } from './lastSignedInUser';
@@ -41,6 +43,20 @@ describe('persistLastSignedInUserId', () => {
     clearLastSignedInUserId();
     expect(readLastSignedInUserId()).toBeNull();
     expect(accountOfPage()).toBeNull();
+  });
+
+  it('forgets a deleted account and keeps the note of a later one', () => {
+    persistLastSignedInUserId('u1');
+    localStorage.setItem('gflt-last-signed-in-user', 'u2');
+    expect(isForgottenUser('u1')).toBe(false);
+    forgetDeletedUser('u1');
+    expect(accountOfPage()).toBe('u2');
+    expect([isForgottenUser('u1'), isForgottenUser('u2')]).toEqual([true, false]);
+
+    persistLastSignedInUserId('u1');
+    expect(isForgottenUser('u1')).toBe(false);
+    forgetDeletedUser('u1');
+    expect(readLastSignedInUserId()).toBeNull();
   });
 
   it('does not put the account back on a page whose data was cleared', () => {

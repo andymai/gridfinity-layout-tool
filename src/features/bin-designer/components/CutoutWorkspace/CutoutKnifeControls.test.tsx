@@ -174,7 +174,9 @@ describe('CutoutKnifeControls', () => {
     const onUpdate = vi.fn<(patch: Partial<Cutout>) => void>();
     renderControls(knifeSlot(), onUpdate);
 
-    fireEvent.click(screen.getByText('binDesigner.cutouts.knifeOpenEnd.enclosed'));
+    fireEvent.click(
+      screen.getByRole('radio', { name: 'binDesigner.cutouts.knifeOpenEnd.enclosed' })
+    );
 
     expect(onUpdate).toHaveBeenCalledWith({
       knife: {
@@ -215,7 +217,7 @@ describe('CutoutKnifeControls', () => {
     const onUpdate = vi.fn<(patch: Partial<Cutout>) => void>();
     renderControls(knifeSlot(), onUpdate);
 
-    fireEvent.click(screen.getByText('binDesigner.cutouts.knifeOpenEnd.start'));
+    fireEvent.click(screen.getByRole('radio', { name: 'binDesigner.cutouts.knifeOpenEnd.start' }));
 
     expect(onUpdate).toHaveBeenCalledWith({ knife: { ...CUSTOM, openEnd: 'start' } });
   });

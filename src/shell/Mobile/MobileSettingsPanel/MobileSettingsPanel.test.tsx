@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, onTestFinished } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import { MobileSettingsPanel } from './MobileSettingsPanel';
 
 const mockUpdateSetting = vi.hoisted(() => vi.fn());
@@ -93,6 +94,18 @@ vi.mock('@/shared/analytics/posthog', () => ({
   optOutAnalytics: vi.fn(),
 }));
 
+/** The `detail` of each request for the settings dialog, in order. */
+function recordSettingsRequests(): unknown[] {
+  const details: unknown[] = [];
+  const record = (e: Event) => details.push((e as CustomEvent<unknown>).detail);
+  window.addEventListener('open-settings-modal', record);
+  onTestFinished(() => window.removeEventListener('open-settings-modal', record));
+  return details;
+}
+
+const appSettingsButton = () =>
+  screen.getByRole('button', { name: /mobile\.settings\.openAppSettings/ });
+
 describe('MobileSettingsPanel', () => {
   it('renders the GitHub link in legal section', () => {
     render(<MobileSettingsPanel />);
@@ -127,5 +140,29 @@ describe('MobileSettingsPanel', () => {
     ]);
     fireEvent.change(select, { target: { value: 'designer' } });
     expect(mockUpdateSetting).toHaveBeenCalledWith('startIn', 'designer');
+  });
+
+  it('asks for the settings dialog without a tab from the app settings button', () => {
+    const requests = recordSettingsRequests();
+    render(<MobileSettingsPanel />);
+    fireEvent.click(appSettingsButton());
+    expect(requests).toEqual([null]);
+  });
+
+  it('asks for the account tab of the settings dialog from the account dock', () => {
+    const session = useSessionStore.getState();
+    onTestFinished(() => useSessionStore.setState(session, true));
+    useSessionStore.setState({ status: 'anonymous', user: null });
+    const requests = recordSettingsRequests();
+    render(<MobileSettingsPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'dock.openMenu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'dock.settings' }));
+    expect(requests).toEqual([{ tab: 'account' }]);
+  });
+
+  it('mounts no settings dialog, or loading state for one, of its own', () => {
+    render(<MobileSettingsPanel />);
+    fireEvent.click(appSettingsButton());
+    expect([...screen.queryAllByRole('status'), ...screen.queryAllByRole('dialog')]).toEqual([]);
   });
 });

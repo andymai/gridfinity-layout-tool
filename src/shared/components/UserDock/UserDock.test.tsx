@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { useState } from 'react';
+import { Button, Dialog } from '@/design-system';
 import { UserDock } from './UserDock';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
@@ -47,6 +49,19 @@ const setLayoutCount = (count: number) => {
     },
   }));
 };
+
+function DockWithSettings() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Other opener</Button>
+      <UserDock onOpenSettings={() => setOpen(true)} />
+      <Dialog.Root open={open} onClose={() => setOpen(false)}>
+        <Dialog.Header title="App settings" closeAriaLabel="Close" />
+      </Dialog.Root>
+    </>
+  );
+}
 
 describe('UserDock', () => {
   beforeEach(() => {
@@ -214,6 +229,39 @@ describe('UserDock', () => {
     fireEvent.click(screen.getByRole('button', { name: /open account menu/i }));
     fireEvent.click(screen.getByRole('button', { name: /^settings$/i }));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['anonymous', 'authenticated'] as const)(
+    'gets the focus back when the settings dialog closes (%s)',
+    (status) => {
+      setSession(
+        status,
+        status === 'authenticated' ? { userId: 'u1', provider: 'google', email: 'a@x' } : null
+      );
+      render(<DockWithSettings />);
+      const trigger = screen.getByRole('button', { name: /open account menu/i });
+      fireEvent.click(trigger);
+      const settings = screen.getByRole('button', { name: /^settings$/i });
+      settings.focus();
+      fireEvent.click(settings);
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.contains(document.activeElement)).toBe(true);
+
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    }
+  );
+
+  it('leaves the focus to the button that opened a dialog from outside the menu', () => {
+    setSession('anonymous');
+    render(<DockWithSettings />);
+    const opener = screen.getByRole('button', { name: 'Other opener' });
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 
   it('triggers runSignOut when the sign-out item is clicked', () => {

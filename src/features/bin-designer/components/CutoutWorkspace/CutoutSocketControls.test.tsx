@@ -71,8 +71,8 @@ describe('CutoutSocketControls', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: 'binDesigner.cutoutSocket.widthU' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'binDesigner.cutoutSocket.widthU' })).toHaveLength(
+    expect(screen.getByRole('radio', { name: 'binDesigner.cutoutSocket.widthU' })).toBeTruthy();
+    expect(screen.getAllByRole('radio', { name: 'binDesigner.cutoutSocket.widthU' })).toHaveLength(
       1
     );
   });
@@ -86,8 +86,8 @@ describe('CutoutSocketControls', () => {
         onUpdate={vi.fn()}
       />
     );
-    const auto = screen.getByRole('button', { name: 'binDesigner.cutoutSocket.widthAuto' });
-    expect(auto.getAttribute('aria-pressed')).toBe('true');
+    const auto = screen.getByRole('radio', { name: 'binDesigner.cutoutSocket.widthAuto' });
+    expect(auto).toBeChecked();
 
     rerender(
       <CutoutSocketControls
@@ -98,10 +98,8 @@ describe('CutoutSocketControls', () => {
       />
     );
     expect(
-      screen
-        .getByRole('button', { name: 'binDesigner.cutoutSocket.widthAuto' })
-        .getAttribute('aria-pressed')
-    ).toBe('false');
+      screen.getByRole('radio', { name: 'binDesigner.cutoutSocket.widthAuto' })
+    ).not.toBeChecked();
   });
 
   // A width the pocket cannot take must never read as active, or the panel
@@ -116,11 +114,7 @@ describe('CutoutSocketControls', () => {
       />
     );
 
-    expect(
-      screen
-        .getByRole('button', { name: 'binDesigner.cutoutSocket.widthAuto' })
-        .getAttribute('aria-pressed')
-    ).toBe('true');
+    expect(screen.getByRole('radio', { name: 'binDesigner.cutoutSocket.widthAuto' })).toBeChecked();
   });
 
   it('clears the override when Auto is chosen', () => {
@@ -134,26 +128,21 @@ describe('CutoutSocketControls', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'binDesigner.cutoutSocket.widthAuto' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'binDesigner.cutoutSocket.widthAuto' }));
     expect(onUpdate).toHaveBeenCalledWith({ labelPlateWidthU: undefined });
   });
 
   it('writes the orientation as a label angle', () => {
     const onUpdate = vi.fn();
-    render(
-      <CutoutSocketControls
-        cutout={cutout()}
-        plan={planWith()}
-        disabled={false}
-        onUpdate={onUpdate}
-      />
-    );
+    const props = { plan: planWith(), disabled: false, onUpdate };
+    const { rerender } = render(<CutoutSocketControls {...props} cutout={cutout()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'binDesigner.cutoutSocket.vertical' }));
-    expect(onUpdate).toHaveBeenCalledWith({ textAngle: 90 });
+    fireEvent.click(screen.getByRole('radio', { name: 'binDesigner.cutoutSocket.vertical' }));
+    expect(onUpdate).toHaveBeenLastCalledWith({ textAngle: 90 });
 
-    fireEvent.click(screen.getByRole('button', { name: 'binDesigner.cutoutSocket.horizontal' }));
-    expect(onUpdate).toHaveBeenCalledWith({ textAngle: 0 });
+    rerender(<CutoutSocketControls {...props} cutout={cutout({ textAngle: 90 })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'binDesigner.cutoutSocket.horizontal' }));
+    expect(onUpdate).toHaveBeenLastCalledWith({ textAngle: 0 });
   });
 
   // Going inert without saying why is the failure mode: the user moved a
@@ -174,7 +163,7 @@ describe('CutoutSocketControls', () => {
     );
 
     expect(screen.getByRole('status').textContent).toBe(message);
-    expect(screen.queryByRole('button', { name: 'binDesigner.cutoutSocket.widthAuto' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'binDesigner.cutoutSocket.widthAuto' })).toBeNull();
   });
 
   // The no-room copy advises trying the other orientation, so the one control
@@ -190,7 +179,7 @@ describe('CutoutSocketControls', () => {
       />
     );
     expect(
-      screen.getByRole('group', { name: 'binDesigner.cutoutSocket.orientation' })
+      screen.getByRole('radiogroup', { name: 'binDesigner.cutoutSocket.orientation' })
     ).toBeInTheDocument();
   });
 
@@ -204,7 +193,7 @@ describe('CutoutSocketControls', () => {
       />
     );
     expect(
-      screen.queryByRole('group', { name: 'binDesigner.cutoutSocket.orientation' })
+      screen.queryByRole('radiogroup', { name: 'binDesigner.cutoutSocket.orientation' })
     ).toBeNull();
   });
 });

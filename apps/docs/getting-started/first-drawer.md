@@ -12,7 +12,7 @@ sources:
   - src/shared/hooks/useDrawerFitSuggestion.ts
   - src/shared/hooks/interactions/useDrawInteraction.ts
   - src/features/bin-inspector/components/Inspector/SingleBinInspector/
-  - src/shell/RightPanel/RightPanel.tsx
+  - src/shell/RightPanel/
   - src/features/design-linking/components/LinkedDesignSection/
 ---
 

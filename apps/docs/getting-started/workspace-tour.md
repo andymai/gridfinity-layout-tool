@@ -9,7 +9,7 @@ sources:
   - src/shared/constants/docsSections.ts
   - src/shell/Header/Header.tsx
   - src/shell/Sidebar/Sidebar.tsx
-  - src/shell/RightPanel/RightPanel.tsx
+  - src/shell/RightPanel/
   - src/shared/components/HeaderSupportLinks/HeaderSupportLinks.tsx
   - src/features/command-palette/hooks/useCommandPalette.ts
   - src/features/inspiration-gallery/components/InspirationGallery/InspirationGallery.tsx

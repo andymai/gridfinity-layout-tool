@@ -12,7 +12,7 @@
  */
 
 import { useShallow } from 'zustand/react/shallow';
-import { Button, SliderInput } from '@/design-system';
+import { SegmentedControl, SliderInput } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { CUTOUT_FILL_REFERENCES } from '@/features/bin-designer/types';
@@ -24,7 +24,6 @@ import {
   maxCutoutTopOffsetMm,
   topOffsetForFillHeight,
 } from '@/shared/utils/cutoutFill';
-import { getSegmentClass } from '@/shared/components/segmentedControlClasses';
 
 function fmt(mm: number): string {
   return `${Math.round(mm * 100) / 100}mm`;
@@ -52,26 +51,19 @@ export function CutoutFillControls() {
         <span className="block text-micro text-content-tertiary">
           {t('binDesigner.cutouts.fillMeasuredFrom')}
         </span>
-        <div
-          role="group"
+        <SegmentedControl
+          size="sm"
           aria-label={t('binDesigner.cutouts.fillMeasuredFrom')}
-          className="inline-flex gap-0.5 rounded-lg bg-surface p-0.5"
-        >
-          {CUTOUT_FILL_REFERENCES.map((reference) => (
-            <Button
-              key={reference}
-              type="button"
-              variant="ghost"
-              onClick={() => updateCutoutConfig({ fillReference: reference })}
-              aria-pressed={reference === fillReference}
-              className={`px-2 leading-none ${getSegmentClass(reference === fillReference)}`}
-            >
-              {reference === 'rim'
+          options={CUTOUT_FILL_REFERENCES.map((reference) => ({
+            value: reference,
+            label:
+              reference === 'rim'
                 ? t('binDesigner.cutouts.fillFromRim')
-                : t('binDesigner.cutouts.fillFromFloor')}
-            </Button>
-          ))}
-        </div>
+                : t('binDesigner.cutouts.fillFromFloor'),
+          }))}
+          value={fillReference}
+          onChange={(reference) => updateCutoutConfig({ fillReference: reference })}
+        />
       </div>
 
       {fromFloor ? (
