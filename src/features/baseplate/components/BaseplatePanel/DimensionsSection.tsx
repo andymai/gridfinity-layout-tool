@@ -47,6 +47,7 @@ import {
   useBaseplatePanelDerived,
 } from './panelState';
 import { newPlateParams } from '../../utils/newPlateParams';
+import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 
 /** How the drawer-fit padding margin is filled. */
 type MarginFillMode = 'solid' | 'tile' | 'halfGrid';
@@ -164,6 +165,8 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
   // stays friction-fit: its top-insert clip has no seated form at a body↔rail
   // seam. `undefined` is the stored default for dovetail, so it counts.
   const marginConnectorStyleOk = isMarginSeamStyle(baseplateParams.connectorStyle);
+  // A plate in one piece shows no style picker, so the switch swaps the style itself.
+  const onePiece = useBaseplatePageStore((s) => s.tiling?.isSplit === false);
 
   const hasFractionalWidth = effectiveWidth % 1 !== 0;
   const hasFractionalDepth = effectiveDepth % 1 !== 0;
@@ -597,11 +600,17 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
                       info={t('baseplate.detachMarginConnectorDetail')}
                       checked={marginConnectorStored && marginConnectorStyleOk}
                       disabledReason={
-                        marginConnectorStyleOk
+                        marginConnectorStyleOk || onePiece
                           ? undefined
                           : t('baseplate.detachMarginConnectorStyle')
                       }
-                      onChange={() => updateParam('detachMarginConnector', !marginConnectorStored)}
+                      onChange={() =>
+                        updateParams(
+                          marginConnectorStyleOk
+                            ? { detachMarginConnector: !marginConnectorStored }
+                            : { detachMarginConnector: true, connectorStyle: undefined }
+                        )
+                      }
                     />
                   )
                 }

@@ -100,7 +100,7 @@ Wide margins make big pieces. Turn on <Ui k="baseplate.detachMargins" /> in <Ui 
 
 <Screenshot id="baseplates-splitting-detach-margins" alt="A plate in pieces with wide margins. Detach margins as separate pieces is turned on, and each margin then becomes a strip of its own around the plate." spec="Baseplate generator, 5 by 4 plate on a 180 mm print bed, with 12 mm margins left and right and 10 mm margins front and back. Preview in iso view. The plate, then a close-up of Dimensions where Detach margins as separate pieces is turned on, then the plate again with its strips." />
 
-Turn on <Ui k="baseplate.detachMarginConnector" /> to join each strip to the plate with the seam connector. This needs a connector on the seams, of any style except <Ui k="baseplate.connectorStyle.snapClip" />. Without it, the strips stay in place by friction. With <Ui k="baseplate.dovetails.invert" /> on, the strips get the tongues and the plate gets the grooves. A plate with a custom drawer shape can't detach its margins.
+Turn on <Ui k="baseplate.detachMarginConnector" /> to join each strip to the plate with the seam connector. On a plate in pieces, this needs a connector on the seams, of any style except <Ui k="baseplate.connectorStyle.snapClip" />. Without it, the strips stay in place by friction. With <Ui k="baseplate.dovetails.invert" /> on, the strips get the tongues and the plate gets the grooves. A plate with a custom drawer shape can't detach its margins.
 
 Want only the strips, because you have the plate already? Click <Ui k="common.export" />, then <Ui k="baseplate.export.marginsOnly" />. The ZIP holds one file for each strip and a print guide. It also holds the connector key if your strips need one.
 

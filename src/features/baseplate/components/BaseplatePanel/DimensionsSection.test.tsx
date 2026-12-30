@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { trackSizeEdit } from '@/shared/analytics/posthog/editorEvents';
 import { DimensionsSection } from './DimensionsSection';
+import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import type { BaseplateTiling } from '../../types/tiling';
 import { useLayoutStore } from '@/core/store/layout';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { useToastStore } from '@/core/store/toast';
@@ -263,6 +265,48 @@ describe('DimensionsSection', () => {
       expect(screen.getByText('baseplate.detachMarginConnectorStyle')).toBeInTheDocument();
       fireEvent.click(connectorRow());
       expect(storedConnector()).toBeUndefined();
+    });
+
+    beforeEach(() => useBaseplatePageStore.getState().setTiling(null));
+
+    function tilingOf(isSplit: boolean): BaseplateTiling {
+      return {
+        isSplit,
+        cols: isSplit ? 2 : 1,
+        rows: 1,
+        pieces: [],
+        margins: [],
+        colSizes: isSplit ? [2, 2] : [4],
+        rowSizes: [4],
+        totalWidthUnits: 4,
+        totalDepthUnits: 4,
+        stackCount: 1,
+        stackSeparatorThickness: 0,
+        bedLoads: 1,
+        paddingReductionHint: null,
+        isCustomSplit: false,
+        bedOverages: [],
+      };
+    }
+
+    it('joins the margins of a plate in one piece, where a stored snap clip joins nothing', () => {
+      detachablePlate('snapClip');
+      useBaseplatePageStore.getState().setTiling(tilingOf(false));
+      render(<DimensionsSection />);
+      expect(connectorRow()).toBeEnabled();
+      fireEvent.click(connectorRow());
+      expect(connectorRow()).toBeChecked();
+      expect(storedConnector()).toBe(true);
+      expect(useLayoutStore.getState().layout.baseplateParams?.connectorStyle).toBeUndefined();
+      fireEvent.click(connectorRow());
+      expect(storedConnector()).toBe(false);
+    });
+
+    it('keeps the lock on a split plate, where the style can be picked', () => {
+      detachablePlate('snapClip');
+      useBaseplatePageStore.getState().setTiling(tilingOf(true));
+      render(<DimensionsSection />);
+      expect(connectorRow()).toBeDisabled();
     });
 
     it('leaves the integral styles working', () => {
