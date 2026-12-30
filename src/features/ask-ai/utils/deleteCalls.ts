@@ -102,17 +102,16 @@ async function readDesigns(
   if (isErr(designs)) return designs;
   if (isErr(uses)) return uses;
   const held = manager.heldDesign();
-  return ok(
-    designs.value.map((design) => ({
-      id: design.id,
-      name: design.name,
-      size: sizeOf(design),
-      modified: design.modified,
-      open: design.id === held,
-      usedIn: uses.value.get(design.id) ?? [],
-      variants: designs.value.flatMap((one) => (one.variantOf === design.id ? [one.name] : [])),
-    }))
-  );
+  const items = designs.value.map((design) => ({
+    id: design.id,
+    name: design.name,
+    size: sizeOf(design),
+    modified: design.modified,
+    open: design.id === held,
+    usedIn: uses.value.get(design.id) ?? [],
+    variants: designs.value.flatMap((one) => (one.variantOf === design.id ? [one.name] : [])),
+  }));
+  return ok(items);
 }
 
 const readItems = (input: unknown, source: ChangeErrorSource): Promise<Items | null> =>

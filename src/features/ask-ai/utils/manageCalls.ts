@@ -81,11 +81,13 @@ async function itemsFor(input: unknown, source: ChangeErrorSource): Promise<Mana
       .getState()
       .library.entries.map(({ id, name }) => ({ id, name: currentLayoutName(id) ?? name })),
     designs:
-      designs?.value.map(({ id, name, kind: of = 'bin' }) => ({
-        id,
-        name,
-        ...(of === 'bin' ? {} : { notBin: true as const }),
-      })) ?? [],
+      designs && isOk(designs)
+        ? designs.value.map(({ id, name, kind: of = 'bin' }) => ({
+            id,
+            name,
+            ...(of === 'bin' ? {} : { notBin: true as const }),
+          }))
+        : [],
     baseplates: manager?.baseplates() ?? [],
     layout: saved
       ? { id: activeLayoutId, name: layout.name, baseplateId: layout.activeBaseplateId ?? null }

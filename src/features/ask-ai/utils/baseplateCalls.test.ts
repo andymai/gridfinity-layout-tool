@@ -11,7 +11,6 @@ import { useSelectionStore } from '@/core/store/selection';
 import { binId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
 import { lowProfileConnectorsFit } from '@/features/baseplate/domain';
-import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 import type { Mutations } from '@/shared/contexts';
 import { placedSlant, slantConflicts } from '@/shared/utils/placedSlant';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -25,10 +24,7 @@ import {
 import type { BaseplateCallData, BaseplateCheck } from './baseplateCalls';
 
 const captured = vi.hoisted(() => vi.fn());
-vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
-  ...(await importOriginal<typeof EventsErrors>()),
-  captureException: captured,
-}));
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: captured }));
 
 const call = (set: { path: string; value: unknown }[]) => ({
   id: 'toolu_b',
@@ -99,19 +95,7 @@ describe('baseplate calls', () => {
     expect(applied.mock.calls[0]?.[0].params).toMatchObject({ magnetHoles: true });
   });
 
-  it('says the checks failed when they throw, at the card and at Apply', async () => {
-    const broken: BaseplateCheck = () => {
-      throw new Error('broken');
-    };
-    const prepared = prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), broken);
-    expect(prepared.data).toMatchObject({ checksFailed: true });
-    expect((prepared.data as BaseplateCallData).findings).toBeUndefined();
-    const result = await applyBaseplateCall(prepared, createCqrsMutations(commandBus), broken);
-    expect(result).toEqual({ outcome: 'applied', checksFailed: true });
-    expect(useLayoutStore.getState().layout.baseplateParams?.magnetHoles).toBe(true);
-  });
-
-  it('reports checks that throw, at the card and at Apply', async () => {
+  it('says the checks failed when they throw, at the card and at Apply, and reports each', async () => {
     const error = new Error('broken');
     const broken: BaseplateCheck = () => {
       throw error;
@@ -120,12 +104,12 @@ describe('baseplate calls', () => {
     captured.mockReset();
     const prepared = prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), broken);
     expect(prepared.data).toMatchObject({ checksFailed: true });
+    expect((prepared.data as BaseplateCallData).findings).toBeUndefined();
     expect(captured).toHaveBeenCalledExactlyOnceWith(error, report);
     captured.mockClear();
-    expect(await applyBaseplateCall(prepared, createCqrsMutations(commandBus), broken)).toEqual({
-      outcome: 'applied',
-      checksFailed: true,
-    });
+    const result = await applyBaseplateCall(prepared, createCqrsMutations(commandBus), broken);
+    expect(result).toEqual({ outcome: 'applied', checksFailed: true });
+    expect(useLayoutStore.getState().layout.baseplateParams?.magnetHoles).toBe(true);
     expect(captured).toHaveBeenCalledExactlyOnceWith(error, report);
   });
 

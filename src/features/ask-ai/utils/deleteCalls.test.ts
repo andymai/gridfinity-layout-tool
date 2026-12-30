@@ -8,14 +8,10 @@ import { layoutId } from '@/core/types';
 import { changeOwnerOf, registerItemManager } from '@/features/ask-ai/adapter';
 import type { ItemManager } from '@/features/ask-ai/adapter';
 import { applyDeleteCall, prepareDeleteCall } from '@/features/ask-ai/utils/deleteCalls';
-import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 import { resetAllStores } from '@/test/testUtils';
 
 const captured = vi.hoisted(() => vi.fn());
-vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
-  ...(await importOriginal<typeof EventsErrors>()),
-  captureException: captured,
-}));
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: captured }));
 
 const manager = {
   heldDesign: () => null,

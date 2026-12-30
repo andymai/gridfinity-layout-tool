@@ -8,7 +8,6 @@ import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import type { LayoutEntry } from '@/core/types';
-import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 import { resetAllStores } from '@/test/testUtils';
 import { changeOwnerOf, registerDesignRenamer } from '../adapter';
 import type { DesignRenamer } from '../adapter';
@@ -16,10 +15,7 @@ import { applyRenameCall, isRenameCall, prepareRenameCall, renameDecision } from
 import type { RenameCallData } from './renameCalls';
 
 const captured = vi.hoisted(() => vi.fn());
-vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
-  ...(await importOriginal<typeof EventsErrors>()),
-  captureException: captured,
-}));
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: captured }));
 
 const t = (key: string, vars?: Readonly<Record<string, string | number>>): string =>
   vars === undefined ? key : `${key} ${JSON.stringify(vars)}`;

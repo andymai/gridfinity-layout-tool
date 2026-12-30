@@ -9,7 +9,6 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { baseplateDesignId, layoutId } from '@/core/types';
-import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 import { PREVIEW_KEPT, previewEdited } from '@/shared/utils/previewEdits';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerItemManager } from '../adapter';
@@ -17,10 +16,7 @@ import type { ItemManager } from '../adapter';
 import { applyManageCall, manageData, manageUndoes, prepareManageCall } from './manageCalls';
 
 const captured = vi.hoisted(() => vi.fn());
-vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
-  ...(await importOriginal<typeof EventsErrors>()),
-  captureException: captured,
-}));
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: captured }));
 
 const t = (key: string, vars?: Readonly<Record<string, string | number>>): string =>
   vars === undefined ? key : `${key} ${JSON.stringify(vars)}`;
