@@ -1,0 +1,51 @@
+CLAUDE.md
+  s_56cdbfe7709b88::t_edb42a43c68598 104
+api/README.md
+  s_56cdbfe7709b88::t_bec9014fd4c99f 77-79,118-125
+api/_lib/credits/ledger.integration.test.ts
+  s_56cdbfe7709b88::t_b3b51c3564e9ec 1-148
+api/_lib/credits/ledger.ts
+  s_56cdbfe7709b88::t_e0c01dbe1c00cf 1-123
+api/_lib/credits/stripe.test.ts
+  s_56cdbfe7709b88::t_4d1137adcd0ebb 1-153
+api/_lib/credits/stripe.ts
+  s_56cdbfe7709b88::t_ad91429a1e67c2 1-143
+api/_lib/rateLimit.ts
+  s_56cdbfe7709b88::t_a886ab83362bd6 28-29,115-117
+api/_lib/redisKeys.ts
+  s_56cdbfe7709b88::t_4192513eb0d2c1 36-37,322-331
+api/credits.test.ts
+  s_56cdbfe7709b88::t_6bd5ca982e3264 1-118
+api/credits.ts
+  s_56cdbfe7709b88::t_b3569bc2549e42 1-68
+api/stripe-webhook.test.ts
+  s_56cdbfe7709b88::t_b8d513172ad704 1-99
+api/stripe-webhook.ts
+  s_56cdbfe7709b88::t_1ac30dd697197a 1-46
+api/sync/account.test.ts
+  s_56cdbfe7709b88::t_8f00774c918ab5 556-568
+api/sync/account.ts
+  s_56cdbfe7709b88::t_6cf0e98f587865 22,231
+api/sync/export.test.ts
+  s_56cdbfe7709b88::t_8da51dd370d51c 162-172
+api/sync/export.ts
+  s_56cdbfe7709b88::t_f46152e1d6ffe1 15,29,46,51,75
+scripts/doc-budget.json
+  s_56cdbfe7709b88::t_ac608822975fec 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a611c3fbdd3071337e85897e29c8520af700ca4f",
+  "prompts": {},
+  "sessions": {
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
