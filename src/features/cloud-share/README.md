@@ -67,10 +67,10 @@ Delete token: random secret, hashed server-side, required for mutations.
    `UPLOAD_RETRY_DELAYS_MS` when `isRetryable` allows the error. A newer upload or
    `keepShareLayout` cancels the retry, and it sends only while the upload's `current()`
    holds, so a layout that a local or remote change replaced never goes out late.
-   A permanent error shows one toast (`hooks/shareRefusal.ts`) until the layout
-   changes or the owner makes the link again. `content()` holds the delete token and a hash
-   of the fields that the link stores. Unlike `key`, it counts the stash, because the server
-   also checks it.
+   A permanent error shows one toast (`hooks/shareRefusal.ts`) until a save or a change to
+   `content()`: the delete token and the link's fields, with the stash, which the server checks.
+   If the layout already differs, no toast comes. The local uploader's `replacement()` then sends
+   a closed one.
 8. **Every link saves the open layout first** - the importer, a link's decoder and a
    share's fetch load on demand, and the person can edit meanwhile. `leaveAfterCatchUp`
    stores the autosave's last second. When a save fails, the layout stays open, and a link
@@ -83,8 +83,8 @@ Delete token: random secret, hashed server-side, required for mutations.
    opened first, a save stores nothing and says so. `SharedLayoutBannerFallback` replaces
    the link only as the page reloads.
 10. **A pasted link that changes only the hash does not load the page again** - so the importer
-    also opens `#share=`, `#plan=` and `#layout=` links on `hashchange`, but not on one
-    that comes from another page, which `returnToLink` handles. The latest link wins,
+    opens `#share=`, `#plan=` and `#layout=` links on `hashchange`, but not on one
+    from another page, which `returnToLink` handles. The latest link in the address wins,
     also over a late cloud share. An edited preview asks first, and Back drops a loading link
     and its answer.
     A paste opens a closed link again, but Back does not: `isEntryRead` tells them apart by a

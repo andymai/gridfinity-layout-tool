@@ -284,6 +284,23 @@ describe('shareUploads', () => {
       expect(from.refusals).toEqual([]);
     });
 
+    it('is not told when a newer upload starts while refusalStands() reads storage', async () => {
+      const from = uploads();
+      let answer: (stands: boolean) => void = () => undefined;
+      queueShareUpload(SHARE, {
+        ...from.make('a'),
+        refusalStands: () =>
+          new Promise<boolean>((resolve) => {
+            answer = resolve;
+          }),
+      });
+      await from.finishNext(false);
+      queueShareUpload(SHARE, from.make('b'));
+      answer(true);
+      await from.finishNext(true);
+      expect(from.refusals).toEqual([]);
+    });
+
     it('is not told for an error that a retry can correct', async () => {
       const from = uploads();
       queueShareUpload(SHARE, from.make('a'));

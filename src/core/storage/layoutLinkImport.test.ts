@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { encodeLayoutLink } from '@/shared/plan/layoutLink';
 import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { ok } from '@/core/result';
 import { designId } from '@/core/types';
 import {
   listNoDesignSummaries,
@@ -83,6 +84,44 @@ describe('importLayoutLink', () => {
     const linkedDesigns = [{ id: 'pens', name: 'Pen tray', params: DEFAULT_BIN_PARAMS }];
     const encoded = expectOk(encodeLayoutLink({ ...layout, linkedDesigns }));
     await importLayoutLink(encoded, () => false);
+    expect(saveDesign).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['one design of a link that is replaced while it is stored', true, ['One']],
+    ['all designs of a link that nobody replaced', false, ['One', 'Two', 'Three']],
+  ])('stores %s', async (_name, isReplaced, stored) => {
+    registerDesignStorePort(port);
+    let isWanted = true;
+    saveDesign.mockImplementation(async (design: { id: string; name: string }) => {
+      if (isReplaced) isWanted = false;
+      return ok({ ...design, updatedAt: '2024-01-01T00:00:00.000Z' });
+    });
+    const linkedDesigns = ['One', 'Two', 'Three'].map((name) => ({
+      id: name,
+      name,
+      params: DEFAULT_BIN_PARAMS,
+    }));
+    const encoded = expectOk(encodeLayoutLink({ ...layout, linkedDesigns }));
+    const imported = await importLayoutLink(encoded, () => isWanted);
+    expect(saveDesign.mock.calls.map(([design]) => (design as { name: string }).name)).toEqual(
+      stored
+    );
+    expect(imported.layout?.name).toBe(isReplaced ? undefined : 'Bit drawer');
+  });
+
+  it('stores no design of a link that is replaced while its first design is checked', async () => {
+    let isWanted = true;
+    registerDesignStorePort({
+      ...port,
+      prepareBinParams: async (params) => {
+        isWanted = false;
+        return prepareBinParamsAsIs(params);
+      },
+    });
+    const linkedDesigns = [{ id: 'pens', name: 'Pen tray', params: DEFAULT_BIN_PARAMS }];
+    const encoded = expectOk(encodeLayoutLink({ ...layout, linkedDesigns }));
+    await importLayoutLink(encoded, () => isWanted);
     expect(saveDesign).not.toHaveBeenCalled();
   });
 

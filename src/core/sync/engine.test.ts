@@ -533,6 +533,35 @@ describe('push: 409 conflict', () => {
     });
 
     it.each([
+      { when: 'after', deletedAt: 9500 },
+      { when: 'at the time of', deletedAt: 9000 },
+    ])(
+      'does not bring back a layout after a refused delete when another device deleted it $when the copy of the answer',
+      async ({ deletedAt }) => {
+        const layouts = { 'lay-1': { modifiedAt: deletedAt, deletedAt } };
+
+        expect(await conflict({ layouts }, 'delete')).toEqual([]);
+        expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+        expect(await layoutsAdapter.get('lay-1')).toBeNull();
+        expect(await outboxGetAll()).toEqual([]);
+      }
+    );
+
+    it.each([
+      { account: 'still has the layout', entry: { modifiedAt: 9000 } },
+      { account: 'has only an older delete', entry: { modifiedAt: 8500, deletedAt: 8500 } },
+    ])(
+      'brings back the later copy after a refused delete when the account $account',
+      async (given) => {
+        await conflict({ layouts: { 'lay-1': given.entry } }, 'delete');
+
+        expect(layoutsAdapter.applyRemote).toHaveBeenCalledOnce();
+        expect(await layoutsAdapter.get('lay-1')).toMatchObject({ modifiedAt: 9000 });
+        expect(await outboxGetAll()).toEqual([]);
+      }
+    );
+
+    it.each([
       { op: 'put', baseplate: 'is missing here', isHere: false, events: taken },
       { op: 'put', baseplate: 'is older here than in the account', isHere: true, events: taken },
       { op: 'delete', baseplate: 'is missing here', isHere: false, events: [] },

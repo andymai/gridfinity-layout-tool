@@ -415,7 +415,8 @@ export async function restoreSharedDesigns(
     envelope?: unknown;
     structure?: unknown;
   }>,
-  localIdOf: (sourceDesignId: string) => DesignId = (id) => sharedDesignLocalId(shareId, id)
+  localIdOf: (sourceDesignId: string) => DesignId = (id) => sharedDesignLocalId(shareId, id),
+  isWanted: () => boolean = () => true
 ): Promise<{ layout: Layout; designIds: Record<string, DesignId> }> {
   if (designs.length === 0) return { layout, designIds: {} };
 
@@ -463,6 +464,7 @@ export async function restoreSharedDesigns(
         exportFileNameConfig: null,
       };
     }
+    if (!isWanted()) break;
     const savedId = await saveRestoredDesign(port, input);
     if (savedId !== null) idMap.set(design.id, savedId);
   }
