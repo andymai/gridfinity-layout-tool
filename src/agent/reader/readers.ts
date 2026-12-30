@@ -104,20 +104,6 @@ type ReadExtras = Pick<AppReadMyLayoutData, 'screen' | 'merge'>;
 const bytesOf = (extras: ReadExtras): number =>
   Object.keys(extras).length === 0 ? 0 : encoder.encode(JSON.stringify(extras)).length;
 
-async function mergeOf(
-  source: ReaderSource,
-  layout: Layout,
-  ids: readonly string[] | undefined
-): Promise<Pick<ReadExtras, 'merge'>> {
-  if (ids === undefined) return {};
-  const merge = await readMerge(
-    layout,
-    ids,
-    async (bins, from) => (await source.mergeCheck?.(bins, from)) ?? null
-  );
-  return { merge };
-}
-
 /** Runs one browser read on the reader's data, for the panel to show and then send once allowed. */
 export async function runReaderTool(
   source: ReaderSource,
@@ -134,10 +120,12 @@ export async function runReaderTool(
   }
   if (name === 'read_my_layout') {
     const parsed = appReadMyLayoutInput.safeParse(input);
-    if (!parsed.success) {
-      return err(validationImportFailed(['Give a layoutId, mergeBins, both or nothing.']));
-    }
+    if (!parsed.success) return err(validationImportFailed(['Give a valid layoutId, mergeBins.']));
     const { mergeBins } = parsed.data;
+    const mergeOf = async (of: Layout): Promise<ReadExtras> =>
+      mergeBins === undefined
+        ? {}
+        : { merge: await readMerge(of, mergeBins, (bins) => source.mergeCheck?.(bins, of)) };
     const read = await source.library();
     if (!isOk(read)) return read;
     const library = read.value;
@@ -146,7 +134,7 @@ export async function runReaderTool(
     if (shown) {
       const selected = source.selected?.();
       const plan = source.plan?.() === true ? { plan: true as const } : {};
-      const merge = await mergeOf(source, shown, mergeBins);
+      const merge = await mergeOf(shown);
       const layout = summarizeLayout(shown, undefined, selected, bytesOf(merge));
       return ok({ layout, preview: true, ...plan, ...merge });
     }
@@ -162,7 +150,7 @@ export async function runReaderTool(
     if (layout.value === null) return ok({ layout: null });
     const extras: ReadExtras = {
       ...(screen === null ? {} : { screen }),
-      ...(await mergeOf(source, layout.value, mergeBins)),
+      ...(await mergeOf(layout.value)),
     };
     return ok({
       layout: summarizeLayout(layout.value, shownEditTime(entry), selected, bytesOf(extras)),

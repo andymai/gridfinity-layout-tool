@@ -23,7 +23,6 @@ import type {
 import {
   DESIGN_READER_TOOL_NAMES,
   READER_TOOL_NAMES,
-  appReadMyLayoutInput,
   listMyDesignsInput,
   listMyLayoutsInput,
   proposeCutoutChangesInput,
@@ -181,7 +180,7 @@ async function readerResult(
   // The panel runs a read only when its input fits the tool, as the browser does.
   const schema = {
     list_my_layouts: listMyLayoutsInput,
-    read_my_layout: door === 'app' ? appReadMyLayoutInput : readMyLayoutInput,
+    read_my_layout: readMyLayoutInput,
     read_my_settings: readMySettingsInput,
     list_my_designs: listMyDesignsInput,
     read_my_design: readMyDesignInput,
@@ -256,20 +255,17 @@ async function readerResult(
     const data = (await appCode()).readSettings(app.settings);
     return { callId: id, status: 'shared', data };
   }
-  const asksMerge = (call.input as { mergeBins?: unknown } | null)?.mergeBins !== undefined;
-  const merge = asksMerge ? { merge: { outcome: 'unavailable' } } : {};
   if (call.name === 'read_my_layout' && app !== null) {
     const asked = (call.input as { layoutId?: unknown } | null)?.layoutId;
     const layout = (await appCode()).summarizeLayout(app.layout);
     if (fixture.unsavedPlan === true) {
-      const plan = { layout, preview: true, plan: true, ...merge };
-      const data = asked === undefined ? plan : { layout: null };
+      const data = asked === undefined ? { layout, preview: true, plan: true } : { layout: null };
       return { callId: id, status: 'shared', data };
     }
     return {
       callId: id,
       status: 'shared',
-      data: { layout: asked === undefined || asked === OPEN_LAYOUT_ID ? layout : null, ...merge },
+      data: { layout: asked === undefined || asked === OPEN_LAYOUT_ID ? layout : null },
     };
   }
   if (call.name === 'read_my_layout') {
@@ -280,7 +276,7 @@ async function readerResult(
     return {
       callId: id,
       status: 'shared',
-      data: { layout: match ? (fixture.layout ?? null) : null, ...merge },
+      data: { layout: match ? (fixture.layout ?? null) : null },
     };
   }
   return { callId: id, status: 'unavailable' };

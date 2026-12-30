@@ -10,7 +10,7 @@ import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 import { loadDesignRenamer, loadMergeCheck } from '@/features/ask-ai/adapter';
 import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 import { designRenamer } from './designRename';
-import { mergeCheck } from './mergeCheck';
+import { mergeCheck } from '@/shell/AskAi/adapters/mergeCheck';
 import { useAskAiAdapter } from './index';
 
 const captured = vi.hoisted(() => vi.fn());

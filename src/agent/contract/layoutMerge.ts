@@ -2,13 +2,12 @@ import { z } from 'zod';
 
 const count = z.number().int().min(0).max(100_000);
 const units = z.number().min(0).max(1000);
-const tooLarge = { width: units, depth: units, max: count };
+const TOO_LARGE = z.enum(['too-large', 'footprint-too-large']);
 
 const mergeRefusal = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('too-few-bins'), count }).strict(),
   z.object({ kind: z.literal('grid-overflow'), cols: count, rows: count, max: count }).strict(),
-  z.object({ kind: z.literal('too-large'), ...tooLarge }).strict(),
-  z.object({ kind: z.literal('footprint-too-large'), ...tooLarge }).strict(),
+  z.object({ kind: TOO_LARGE, width: units, depth: units, max: count }).strict(),
   z.object({ kind: z.literal('invalid-params') }).strict(),
   z.object({ kind: z.literal('unknown-bins'), count }).strict(),
   z.object({ kind: z.literal('in-stash'), count }).strict(),
@@ -57,21 +56,19 @@ function refusalText(reason: MergeRefusal): string {
   }
 }
 
+const IN_THE_WAY =
+  'With other bins in the way, the app does not create it yet: the reader first adds them to the merge or moves them to the stash, with the buttons in the merge window. When they join the merge, check again with their ids.';
+
 export function formatLayoutMerge(merge: LayoutMerge): string {
   if (merge.outcome === 'unavailable') {
     return 'Merge check: the app could not check the merge of these bins. Say that you could not check it, and never that the merge works.';
   }
   if (merge.outcome === 'refused') {
-    return `Merge check: The app cannot merge these bins: ${refusalText(merge.reason)}`;
+    return `Merge check: the app cannot merge these bins: ${refusalText(merge.reason)}`;
   }
-  const lines = [
+  return [
     `Merge check: the bins can become one bin of ${merge.width} x ${merge.depth} units, ${merge.height}u high, with ${merge.compartments} compartments.`,
     `Compartments from empty space: ${merge.fromEmptySpace}. Bins that get taller: ${merge.taller}. Bins that lose the shape of their linked design: ${merge.loseShape}. Other bins in the way: ${merge.inTheWay}. ${merge.inPieces ? 'It prints in pieces, because it is larger than the print bed.' : 'It prints in one piece.'}`,
-  ];
-  if (merge.inTheWay > 0) {
-    lines.push(
-      'With other bins in the way, the app does not create it yet: the reader first adds them to the merge or moves them to the stash, with the buttons in the merge window. When they join the merge, check again with their ids.'
-    );
-  }
-  return lines.join('\n');
+    ...(merge.inTheWay > 0 ? [IN_THE_WAY] : []),
+  ].join('\n');
 }

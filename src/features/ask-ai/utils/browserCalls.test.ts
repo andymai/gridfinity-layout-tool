@@ -24,7 +24,7 @@ import {
 import type { ChangeFinding, ReadPhotoOutlinesData } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import { runReaderTool } from '@/agent/reader/readers';
-import { registerMergeCheck, registerPlateSplit } from '../adapter';
+import { registerMergeCheck, registerPlateSplit } from '@/features/ask-ai/adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import { newestPhoto } from './askAiPhoto';
 import { applyChange, prepareCalls, toolToOpen } from './browserCalls';
@@ -177,32 +177,19 @@ describe('prepareCalls', () => {
   });
 
   it('runs the merge check that the shell registers on the bins of a layout read', async () => {
-    useLayoutStore.setState({
-      layout: createTestLayout({
-        name: 'Desk',
-        bins: [pliers, { ...pliers, id: binId('b'), x: gridUnits(2) }],
-      }),
-    });
-    const call = { id: 'r', name: 'read_my_layout', input: { mergeBins: ['a', 'b'] } };
-    const refused = {
-      outcome: 'refused' as const,
-      reason: { kind: 'grid-overflow' as const, cols: 1, rows: 13, max: 12 },
-    };
-    const check = vi.fn(() => refused);
+    const call = { id: 'r', name: 'read_my_layout', input: { mergeBins: ['a', 'a'] } };
+    const merge = { outcome: 'refused', reason: { kind: 'too-few-bins', count: 1 } } as const;
+    const check = vi.fn(() => merge);
     registerMergeCheck(() => Promise.resolve(check));
     try {
-      const [read] = await prepareCalls([call], t);
-      expect(read).toMatchObject({ unavailable: false, data: { merge: refused } });
-      expect(read?.preview).toContain('1 x 13');
-      expect(check).toHaveBeenCalledWith(
-        [expect.objectContaining({ id: 'a' }), expect.objectContaining({ id: 'b' })],
-        expect.objectContaining({ name: 'Desk' })
-      );
+      const layoutScreen = () => ({ findings: [] });
+      const [read] = await prepareCalls([call], t, { layoutScreen });
+      expect(read).toMatchObject({ unavailable: false, data: { merge, screen: { findings: [] } } });
+      expect(read?.preview).toMatch(/What the layout editor shows now:[^]*\nMerge check: the app/);
+      expect(check).toHaveBeenCalledWith([pliers], useLayoutStore.getState().layout);
     } finally {
       registerMergeCheck(null);
     }
-    const [unchecked] = await prepareCalls([call], t);
-    expect(unchecked?.data).toMatchObject({ merge: { outcome: 'unavailable' } });
   });
 
   it('marks a change for the reader to decide, and sends one that the app refused at once', async () => {

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { WALL_TAPER_PROFILES } from '@/core/types';
 import { folderRef, formatFolderPath } from './folders';
 import { formatGridShift, gridShiftData } from './gridShift';
-import { formatLayoutMerge, layoutMerge } from './layoutMerge';
+import { formatLayoutMerge, layoutMerge } from '@/agent/contract/layoutMerge';
 import { formatLayoutScreen, layoutScreen } from './layoutScreen';
 import { formatLowProfileBase } from './lowProfileBase';
 

@@ -7,7 +7,7 @@ export type MergeCheckOf = (bins: readonly Bin[], layout: Layout) => LayoutMerge
 export async function readMerge(
   layout: Layout,
   ids: readonly string[],
-  check: (bins: readonly Bin[], layout: Layout) => Promise<LayoutMerge | null>
+  check: (bins: readonly Bin[]) => Promise<LayoutMerge | null> | undefined
 ): Promise<LayoutMerge> {
   const wanted = new Set(ids);
   const bins = layout.bins.filter((bin) => wanted.has(bin.id));
@@ -18,7 +18,7 @@ export async function readMerge(
   const layers = new Set(bins.map((bin) => bin.layerId)).size;
   if (layers > 1) return { outcome: 'refused', reason: { kind: 'other-layers', layers } };
   try {
-    return (await check(bins, layout)) ?? { outcome: 'unavailable' };
+    return (await check(bins)) ?? { outcome: 'unavailable' };
   } catch {
     // The read says that the check did not run, and the layout still goes with it.
     return { outcome: 'unavailable' };

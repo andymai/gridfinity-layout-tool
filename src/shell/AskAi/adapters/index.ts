@@ -63,7 +63,9 @@ registerBinDesignMaker(() =>
 );
 // The split loads with the first baseplate read, so the baseplate planner stays out of the startup chunk.
 registerPlateSplit(() => import('./plateSplit').then((module) => module.plateSplit));
-registerMergeCheck(() => import('./mergeCheck').then((module) => module.mergeCheck));
+registerMergeCheck(() =>
+  import('@/shell/AskAi/adapters/mergeCheck').then((module) => module.mergeCheck)
+);
 
 const layoutAdapter: AskAiAdapter = {
   place: () =>
