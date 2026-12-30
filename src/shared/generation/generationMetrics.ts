@@ -129,6 +129,7 @@ function captionCount(params: BinParams): number {
     params.lid.enabled ? text?.lidText : undefined,
     ...Object.values(text?.walls ?? {}),
     ...engravedCaptions(params),
+    params.lowFront?.label?.text,
   ];
   return captions.filter((caption) => (caption?.trim() ?? '') !== '').length;
 }
@@ -156,6 +157,7 @@ export function binComplexity(params: BinParams): number {
     interiorFilletRadiusMm(params) > 0,
     resolveSlant(params) !== null,
     resolveLowFront(params) !== null,
+    params.lowFront?.label !== undefined,
     new Set(params.compartments.cells).size > 1,
   ];
   return (

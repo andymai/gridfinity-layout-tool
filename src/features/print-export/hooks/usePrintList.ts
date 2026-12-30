@@ -44,7 +44,7 @@ import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { useLinkedDesignsKeptWhole } from '@/shared/hooks/useLinkedDesignsKeptWhole';
 import { useLinkedDesignSplitGrids } from '@/shared/hooks/useLinkedDesignSplitGrids';
 import { placedBinSplitGrid } from '@/shared/utils/splitFootCells';
-import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import { labelPlateWidthLabel } from '@/shared/constants/labelPlates';
 import { useTranslation } from '@/i18n';
 import { costPerKg } from '@/shared/printSettings/currency';
 
@@ -271,7 +271,7 @@ export function usePrintList(): UsePrintListReturn {
     const numPrintJobs = estimatePrintJobs(totalFootprintUnits, bedCapacityUnits);
 
     const totalLabelPlates = rows.reduce((sum, r) => sum + (r.labelPlateCount ?? 0), 0);
-    const plateWidthCounts = new Map<LabelPlateWidthU, number>();
+    const plateWidthCounts = new Map<number, number>();
     for (const id of rows.flatMap((r) => r.binIds)) {
       for (const u of labelInfos.get(id)?.plateSet?.widthsU ?? []) {
         plateWidthCounts.set(u, (plateWidthCounts.get(u) ?? 0) + 1);
@@ -279,7 +279,7 @@ export function usePrintList(): UsePrintListReturn {
     }
     const labelPlateWidthSummary = [...plateWidthCounts.entries()]
       .sort((a, b) => a[0] - b[0])
-      .map(([u, n]) => `${n}× ${u}U`)
+      .map(([u, n]) => `${n}× ${labelPlateWidthLabel(u)}`)
       .join(', ');
 
     return {

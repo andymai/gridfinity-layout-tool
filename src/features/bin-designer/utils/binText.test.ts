@@ -94,6 +94,16 @@ describe('binHasText', () => {
     ).toBe(true);
   });
 
+  it('sees the text on the wide plate of a low front', () => {
+    const front = (text: string): BinParams =>
+      withParams({
+        height: 6,
+        lowFront: { side: 'front', heightMm: 13, angleDeg: 45, label: { plates: 'wide', text } },
+      });
+    expect(binHasText(front('Screws'))).toBe(true);
+    expect(binHasText(front(''))).toBe(false);
+  });
+
   it('sees engraved labels on lid cutouts', () => {
     expect(
       binHasText(

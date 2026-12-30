@@ -1,13 +1,17 @@
 /**
  * Analytics identity management — user ID, first-seen, storage.
- * Provides stable anonymous user identity for PostHog analytics.
+ * The user ID comes from `visitorId.ts`. Imports nothing: the docs load it too.
  */
-
-import { generateUUID } from '@/shared/utils';
 
 // CONSOLIDATED ANALYTICS STORAGE
 
 export const ANALYTICS_STORAGE_KEY = 'gridfinity-analytics-v1';
+
+/**
+ * ID of a reader who has opened only the docs. Apart from the record, because a
+ * browser without a record counts as a first visit to the app.
+ */
+export const DOCS_VISITOR_STORAGE_KEY = 'gridfinity-docs-visitor';
 
 export interface AnalyticsData {
   userId: string;
@@ -112,35 +116,40 @@ export function pruneAnalyticsData(): void {
   waitingProperties.once = null;
   try {
     localStorage.removeItem(ANALYTICS_STORAGE_KEY);
+    localStorage.removeItem(DOCS_VISITOR_STORAGE_KEY);
   } catch {
     /* ignore */
   }
 }
 
-// STABLE USER IDENTITY
+// VISITOR ID
 
-/**
- * Get or create a stable user ID for anonymous users.
- * This persists across sessions within the same browser.
- * Falls back to a session-only UUID if localStorage is unavailable.
- */
-export function getStableUserId(): string {
+/** Empty for a new visitor, and after the analytics data was deleted. */
+export function readVisitorId(): string {
+  const { userId } = loadAnalyticsData();
+  if (userId) return userId;
   try {
-    const data = loadAnalyticsData();
-    if (!data.userId) {
-      data.userId = generateUUID();
-      if (!data.firstSeen) {
-        data.firstSeen = new Date().toISOString();
-      }
-      saveAnalyticsData(data);
-    }
-    return data.userId;
+    return localStorage.getItem(DOCS_VISITOR_STORAGE_KEY) ?? '';
   } catch {
-    // localStorage unavailable (private browsing, storage full, etc.)
-    // Fall back to a session-only ID
-    return generateUUID();
+    return '';
   }
 }
+
+export function saveAppVisitorId(userId: string): void {
+  const data = loadAnalyticsData();
+  if (data.userId !== userId) saveAnalyticsData({ ...data, userId });
+}
+
+export function saveDocsVisitorId(userId: string): void {
+  if (readVisitorId() === userId) return;
+  try {
+    localStorage.setItem(DOCS_VISITOR_STORAGE_KEY, userId);
+  } catch {
+    // The app then gives the reader a new ID.
+  }
+}
+
+// FIRST SEEN
 
 /**
  * Get the date this user was first seen.

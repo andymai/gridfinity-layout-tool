@@ -15,7 +15,8 @@ vi.mock('posthog-js', () => ({
   default: {
     init: mocks.init,
     capture: vi.fn(),
-    identify: vi.fn(),
+    get_distinct_id: () => 'visitor',
+    reset: vi.fn(),
     opt_out_capturing: mocks.optOut,
     has_opted_out_capturing: () => false,
     metrics: { count: mocks.count, histogram: mocks.histogram, reset: mocks.reset },

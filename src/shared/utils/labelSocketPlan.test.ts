@@ -556,6 +556,21 @@ describe('planLabelPlates wall slots', () => {
     expect(plan(slots(3, 2), 10)).toEqual([]);
   });
 
+  it('adds the plates of a low front, with their captions', () => {
+    const lowFront = { side: 'front', heightMm: 13, angleDeg: 45 } as const;
+    const base = { ...slots(2, 3), wallLabelSlots: undefined, height: 6 };
+    const wide = { ...lowFront, label: { plates: 'wide', text: 'Screws' } } as const;
+    expect(plan({ ...base, lowFront: wide })).toEqual([
+      { scope: 'lowFront', widthU: 2, text: 'Screws' },
+    ]);
+    const compartments = grid(2, 1, [0, 1], { compartmentTexts: ['M3', 'M4'] });
+    const cells = { ...lowFront, label: { plates: 'cells' } } as const;
+    expect(plan({ ...base, compartments, lowFront: cells }).map((e) => e.text)).toEqual([
+      'M3',
+      'M4',
+    ]);
+  });
+
   it('lifts the wall by the collar so a short bin with one still fits', () => {
     expect(plan({ ...slots(2, 2), extraWallHeightMm: 8 }, 8)).toHaveLength(2);
   });

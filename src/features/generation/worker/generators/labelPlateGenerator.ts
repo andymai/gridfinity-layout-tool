@@ -34,7 +34,12 @@ import {
   LABEL_SOCKET_CLICK_POCKET_DEPTH_MM,
 } from '@/shared/constants/labelPlates';
 import { cutoutSocketTopZ, planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
-import type { WallLabelSlotSide } from '@/shared/utils/wallLabelSlotPlan';
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
+import type {
+  WallLabelSlot,
+  WallLabelSlotPlan,
+  WallLabelSlotSide,
+} from '@/shared/utils/wallLabelSlotPlan';
 import { planForContext as planWallLabelSlots } from './wallLabelSlotBuilder';
 
 /**
@@ -42,7 +47,8 @@ import { planForContext as planWallLabelSlots } from './wallLabelSlotBuilder';
  * case (the plate leaves along `slideZ` instead of over a compartment), which
  * a wall-hung `LabelPlateSeat` never produces.
  */
-type PreviewPlateSeat = Omit<LabelPlateSeat, 'slideY'> & {
+type PreviewPlateSeat = Omit<LabelPlateSeat, 'slideY' | 'plateWidthU'> & {
+  readonly plateWidthU: number;
   readonly slideY: 1 | -1 | 0;
   readonly slideZ?: 1;
   readonly yawDeg?: number;
@@ -91,7 +97,10 @@ export function planPlateSeats(
   // Wall slots are independent of both socket mechanisms, so their seats are
   // appended after whichever one the design uses, in the order the plate
   // planner lists them.
-  const wallSeats = planWallSlotSeats(params, dim);
+  const wallSeats = [
+    ...planWallSlotSeats(params, dim),
+    ...planLowFrontSeats(params, dim).map(inBin),
+  ];
   if (cutoutSeats.length > 0) return [...cutoutSeats.map(inBin), ...wallSeats];
   if (params.label.enabled && (params.label.mode ?? 'text') === 'socket') {
     return [
@@ -125,30 +134,59 @@ function planWallSlotSeats(
   dim: ReturnType<typeof deriveDimensions>
 ): PreviewPlateSeat[] {
   const plan = planWallLabelSlots(params, dim);
-  return plan.slots.map((slot, index) => {
-    const alongX = slot.side === 'front' || slot.side === 'back';
-    // Distance from the interior centre to the plate's back face: the plate
-    // is pitched about its own back edge, so the seat is that face.
-    const inward =
-      (alongX ? dim.innerD : dim.innerW) / 2 +
-      params.wallThickness -
-      plan.frameMm -
-      LABEL_PLATE_THICKNESS_MM;
-    const outward = slot.side === 'back' || slot.side === 'right' ? inward : -inward;
+  return plan.slots.map((slot, index) => ({
+    ...standingPose(plan, slot, params, dim),
+    plateWidthU: 1,
+    text: '',
+    scope: 'compartment' as const,
+    index,
+  }));
+}
+
+/** The plates in the low front, which carry their text into the preview. */
+export function planLowFrontSeats(
+  params: BinParams,
+  dim: ReturnType<typeof deriveDimensions>
+): PreviewPlateSeat[] {
+  const { joint, plates } = planLowFrontLabel(params);
+  if (!joint) return [];
+  return joint.slots.map((slot, index) => {
+    const { widthU, text, icon } = plates[index];
     return {
-      x: alongX ? slot.offset : outward,
-      y: alongX ? outward : slot.offset,
-      z: plan.floorZ + LABEL_PLATE_HEIGHT_MM / 2,
-      slideY: 0 as const,
-      slideZ: 1 as const,
-      yawDeg: WALL_YAW_DEG[slot.side],
-      standing: true as const,
-      plateWidthU: 1 as const,
-      text: '',
-      scope: 'compartment' as const,
+      ...standingPose(joint, slot, params, dim),
+      plateWidthU: widthU,
+      text,
+      ...(icon === undefined ? {} : { icon }),
+      scope: 'lowFront' as const,
       index,
     };
   });
+}
+
+function standingPose(
+  plan: Pick<WallLabelSlotPlan, 'frameMm' | 'floorZ'>,
+  { side, offset }: WallLabelSlot,
+  params: BinParams,
+  dim: ReturnType<typeof deriveDimensions>
+): Pick<PreviewPlateSeat, 'x' | 'y' | 'z' | 'slideY' | 'slideZ' | 'yawDeg' | 'standing'> {
+  const alongX = side === 'front' || side === 'back';
+  // Distance from the interior centre to the plate's back face: the plate
+  // is pitched about its own back edge, so the seat is that face.
+  const inward =
+    (alongX ? dim.innerD : dim.innerW) / 2 +
+    params.wallThickness -
+    plan.frameMm -
+    LABEL_PLATE_THICKNESS_MM;
+  const outward = side === 'back' || side === 'right' ? inward : -inward;
+  return {
+    x: alongX ? offset : outward,
+    y: alongX ? outward : offset,
+    z: plan.floorZ + LABEL_PLATE_HEIGHT_MM / 2,
+    slideY: 0,
+    slideZ: 1,
+    yawDeg: WALL_YAW_DEG[side],
+    standing: true,
+  };
 }
 
 /**

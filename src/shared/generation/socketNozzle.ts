@@ -22,11 +22,12 @@ import { NOZZLE_BASELINE } from '@/shared/printSettings/connectorScaling';
 
 export function withSocketNozzle(params: BinParams, nozzleSizeMm: number): BinParams {
   // Nozzle only changes geometry where a plate has to fit: an enabled socket
-  // tab or wall label slots, above baseline. Keying it in otherwise is pure
+  // tab, wall label slots or a labelled low front, above baseline. Keying it in otherwise is pure
   // cache churn.
   const socketed =
     (params.label.enabled && params.label.mode === 'socket') ||
-    params.wallLabelSlots?.enabled === true;
+    params.wallLabelSlots?.enabled === true ||
+    params.lowFront?.label !== undefined;
   const wanted =
     socketed && Number.isFinite(nozzleSizeMm) && nozzleSizeMm > NOZZLE_BASELINE
       ? nozzleSizeMm

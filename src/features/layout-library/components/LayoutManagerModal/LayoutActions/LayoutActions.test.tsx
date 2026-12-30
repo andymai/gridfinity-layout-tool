@@ -186,6 +186,22 @@ describe('LayoutActions', () => {
       expect(screen.getByText('Delete layout')).toBeInTheDocument();
     });
 
+    it('uses the danger variant on a flat red, with both lines in full white', () => {
+      render(<LayoutActions {...defaultProps} />);
+
+      fireEvent.click(screen.getByLabelText('More actions for Test Layout'));
+      const item = screen.getByRole('menuitem', { name: /Delete/ });
+      expect(item).not.toHaveClass('to-danger');
+      fireEvent.click(item);
+
+      expect(item).toHaveClass('to-danger', 'text-white', 'bg-none', 'bg-danger');
+      expect(item).toHaveClass('hover:brightness-100');
+      expect(item).not.toHaveClass('hover:text-content');
+      expect(item).not.toHaveClass('bg-gradient-to-b');
+      expect(item).not.toHaveClass('hover:brightness-110');
+      expect(screen.getByText('5 bins will be deleted').className).not.toMatch(/opacity-|text-on-/);
+    });
+
     it.each([
       [1, '1 bin will be deleted'],
       [2, '2 bins will be deleted'],

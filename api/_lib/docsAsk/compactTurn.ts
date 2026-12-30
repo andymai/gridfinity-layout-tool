@@ -4,8 +4,9 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
 import { ErrorCode, rateLimited, sendError, serviceUnavailable } from '../shared.js';
 import { changesOn, doorOf } from './access.js';
-import { openPool, roundBudget } from './budget.js';
+import { roundBudget } from './budget.js';
 import { condenseChat, keptTurns } from './condense.js';
+import type { CondenseResult } from './condense.js';
 import { rests } from './dayLimits.js';
 import { MAX_CHAT_TURNS, checkChain, compactRequestSchema } from './history.js';
 import { turnKey } from './keys.js';
@@ -13,6 +14,8 @@ import { condensePayer } from './paid.js';
 import { toolRunner } from './prepare.js';
 import { repeated, tooLong } from './replies.js';
 import { chatSize } from './size.js';
+import { freeAccounts } from './spare.js';
+import type { Account } from './spare.js';
 import type { Asker } from './streamTurn.js';
 import { toolDefinitions } from './tools.js';
 import { sendCompactionTrace } from './traces.js';
@@ -50,9 +53,9 @@ export async function handleCompact(
   const originKey = turnKey(origin.door);
   if (key === null || originKey === null)
     return serviceUnavailable(res, 'Ask AI is not available.');
-  const pool = await openPool(door, who.paced);
-  const takePaid = pool === null ? await condensePayer(req, door) : null;
-  if (pool === null && takePaid === null) return rests(res);
+  const free = await freeAccounts(door, who.paced);
+  const takePaid = free.length === 0 ? await condensePayer(req, door) : null;
+  if (free.length === 0 && takePaid === null) return rests(res);
   const chain = checkChain(originKey, origin.sessionId, summary, turns);
   if (chain.repeated) return repeated(res);
   if (chain.dropped > 0 && chain.turns.length === 0 && chain.summary === undefined) {
@@ -74,24 +77,31 @@ export async function handleCompact(
       .status(409)
       .json({ error: 'The chat has nothing to condense yet.', code: 'NOTHING_TO_CONDENSE' });
   }
-  if (takePaid !== null && !(await takePaid())) return rests(res);
-  const result = await condenseChat({
-    client: new Anthropic(),
-    key,
-    door: origin.door,
-    to: door,
-    sessionId,
-    corpus: source.corpus,
-    run,
-    localeOf,
-    tools,
-    turns: verified,
-    keep,
-    previous: chain.summary,
-    focus: body.data.focus || undefined,
-    budget: roundBudget(pool ?? 'paid', who.paced),
-    signal: AbortSignal.timeout(SUMMARY_DEADLINE_MS),
-  });
+  const signal = AbortSignal.timeout(SUMMARY_DEADLINE_MS);
+  const condense = (accounts: readonly Account[]): Promise<CondenseResult> =>
+    condenseChat({
+      accounts,
+      key,
+      door: origin.door,
+      to: door,
+      sessionId,
+      corpus: source.corpus,
+      run,
+      localeOf,
+      tools,
+      turns: verified,
+      keep,
+      previous: chain.summary,
+      focus: body.data.focus || undefined,
+      signal,
+    });
+  let result = free.length === 0 ? null : await condense(free);
+  // Only a call tells that the spare account has no credit, so the reader's credits can still pay.
+  if (result === null || (!result.ok && result.reason === 'resting')) {
+    const take = takePaid ?? (await condensePayer(req, door));
+    if (take === null || !(await take())) return rests(res);
+    result = await condense([{ client: new Anthropic(), budget: roundBudget('paid', who.paced) }]);
+  }
   if (!result.ok) {
     if (result.reason === 'resting') return rests(res);
     return res.status(502).json({
