@@ -5,6 +5,7 @@ import {
   MAX_ASSEMBLY_PARTS,
   assemblyDescriptor,
   assemblySchema,
+  capAssemblyCopies,
   defaultPartParams,
 } from '@/shared/items/assembly/descriptor';
 import { ASSEMBLY_PART_TYPES } from '@/shared/types/assembly';
@@ -259,9 +260,12 @@ describe('assembly copy cap', () => {
     expect(chain.map((n) => n.array?.count)).toEqual([32, undefined, undefined, undefined]);
   });
 
-  it('migrates nested arrays within the cap as they are', () => {
+  it('leaves nested arrays within the cap as they are', () => {
     const raw = structureWith([nestedArrays(2, 64)]);
     expect(assemblyDescriptor.migrate(raw, envelope)).toEqual(raw);
+    for (const design of [{ structure: raw }, { params: {} }, { structure: { kind: 'bin' } }]) {
+      expect(capAssemblyCopies(design)).toBe(design);
+    }
   });
 });
 

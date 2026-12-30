@@ -482,6 +482,25 @@ function keepOutermostArrays(nodes: AssemblyPartNode[], inArray = false): Assemb
   }));
 }
 
+function capCopies(parts: AssemblyPartNode[]): AssemblyPartNode[] {
+  return countPlacedCopies(parts) <= MAX_ASSEMBLY_COPIES ? parts : keepOutermostArrays(parts);
+}
+
+const isAssembly = (structure: unknown): structure is AssemblyStructure =>
+  isRecord(structure) && structure.kind === 'assembly' && Array.isArray(structure.parts);
+
+/**
+ * A stored design as it leaves the device. The server refuses a build past
+ * `MAX_ASSEMBLY_COPIES`, which an older version could save, so that one goes
+ * out as it opens. Any other design is returned as is.
+ */
+export function capAssemblyCopies<T extends { readonly structure?: unknown }>(design: T): T {
+  const { structure } = design;
+  if (!isAssembly(structure)) return design;
+  const parts = capCopies(structure.parts);
+  return parts === structure.parts ? design : { ...design, structure: { ...structure, parts } };
+}
+
 /**
  * Trim an over-cap build instead of losing it: keep the first
  * `MAX_ASSEMBLY_PARTS` nodes in tree order, drop children below
@@ -502,8 +521,7 @@ function capParts(parts: AssemblyPartNode[]): AssemblyPartNode[] {
     }
     return kept;
   };
-  const kept = prune(parts, 1);
-  return countPlacedCopies(kept) <= MAX_ASSEMBLY_COPIES ? kept : keepOutermostArrays(kept);
+  return capCopies(prune(parts, 1));
 }
 
 function assemblyDefaults(): AssemblyStructure {

@@ -94,7 +94,10 @@ export const designStoreAdapter: DesignStorePort = {
   },
 
   async forRecipient(design: LoadedDesignData): Promise<LoadedDesignData> {
-    if (!design.params) return design;
+    if (!design.params) {
+      const { capAssemblyCopies } = await import('@/shared/items/assembly/descriptor');
+      return capAssemblyCopies(design);
+    }
     const { migrateParams } = await import('@/features/bin-designer/constants/paramMigration');
     return { ...design, params: migrateParams(design.params) };
   },
