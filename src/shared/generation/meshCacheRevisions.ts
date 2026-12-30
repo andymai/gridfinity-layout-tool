@@ -23,7 +23,7 @@ export const ITEM_MESH_REVISION = 'item4';
  * which are never saved.
  */
 export const KERNEL_MESH_REVISION: Record<KernelName, string> = {
-  'occt-wasm': 'r7',
-  brepkit: 'r6',
+  'occt-wasm': 'r8',
+  brepkit: 'r7',
   manifold: 'r1',
 };
