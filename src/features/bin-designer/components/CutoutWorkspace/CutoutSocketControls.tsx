@@ -61,6 +61,9 @@ export function CutoutSocketControls({
 
   const orientationGroup = (
     <SegmentedControl<PlateOrientation>
+      // A choice can move the row between the two returns below. The key keeps
+      // it mounted, so the focus stays and the next arrow key goes to the row.
+      key="orientation"
       size="compact"
       fullWidth
       aria-label={t('binDesigner.cutoutSocket.orientation')}

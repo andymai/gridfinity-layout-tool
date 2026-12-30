@@ -684,7 +684,10 @@ export function CutoutWorkspace() {
   );
 
   return (
-    <div className="relative flex h-full flex-col bg-surface-secondary select-none">
+    <div
+      data-cutout-editor=""
+      className="relative flex h-full flex-col bg-surface-secondary select-none"
+    >
       <WorkspaceHeader
         zoomPercent={zoomPercent}
         onZoomIn={zoomIn}
