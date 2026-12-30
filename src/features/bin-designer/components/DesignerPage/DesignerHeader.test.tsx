@@ -30,9 +30,12 @@ vi.mock('@/shared/components/LanguageSelector', () => ({
   LanguageSelector: () => <div data-testid="language-selector" />,
 }));
 
-const header = vi.hoisted(() => ({ compactLinks: false }));
+const header = vi.hoisted(() => ({ compactLinks: false, engineReady: true }));
 vi.mock('@/shared/hooks/useCompactHeaderLinks', () => ({
   useCompactHeaderLinks: () => header.compactLinks,
+}));
+vi.mock('@/shared/hooks/useEngineReady', () => ({
+  useEngineReady: () => header.engineReady,
 }));
 
 const qualifyingCutout = {
@@ -80,7 +83,9 @@ describe('DesignerHeader', () => {
     resetAllStores();
     vi.clearAllMocks();
     header.compactLinks = false;
+    header.engineReady = true;
     useDesignerStore.setState({
+      wasmStatus: 'ready',
       params: DEFAULT_BIN_PARAMS,
       designName: 'Test Design',
       currentDesignId: null,
@@ -103,6 +108,53 @@ describe('DesignerHeader', () => {
         previewCompartments: null,
         previewSelection: null,
       },
+    });
+  });
+
+  describe.each([true, false])('the reason of a gray Export button (desktop: %s)', (isDesktop) => {
+    const renderHeader = (): HTMLElement => {
+      render(
+        <DesignerHeader
+          isDesktop={isDesktop}
+          isMobile={false}
+          nameEditor={createMockNameEditor()}
+        />
+      );
+      return screen.getByLabelText('Export bin as STL');
+    };
+
+    it.each([
+      ['error', 'Generation failed'],
+      ['generating', 'The 3D model is still being built.'],
+    ] as const)('is that of a build with the status %s', (status, reason) => {
+      useDesignerStore.setState({ generation: { ...DEFAULT_GENERATION_STATE, status } });
+      const button = renderHeader();
+      expect(button).toBeDisabled();
+      expect(button.parentElement).toHaveAttribute('title', reason);
+      expect(button).toHaveAccessibleDescription(reason);
+    });
+
+    it('is that of the engine when it failed before the first model', () => {
+      header.engineReady = false;
+      useDesignerStore.setState({ wasmStatus: 'error' });
+      expect(renderHeader()).toHaveAccessibleDescription('Failed to load 3D engine');
+    });
+
+    it('is that of the engine when it stopped before the first model', () => {
+      header.engineReady = false;
+      expect(renderHeader()).toHaveAccessibleDescription(
+        'The 3D engine stopped. Reload the page to start it again.'
+      );
+    });
+
+    it('is not there while only the engine is not ready', () => {
+      header.engineReady = false;
+      useDesignerStore.setState({
+        generation: { ...DEFAULT_GENERATION_STATE, status: 'complete', mesh: readyMesh },
+      });
+      const button = renderHeader();
+      expect(button).toBeEnabled();
+      expect(button.parentElement).not.toHaveAttribute('title');
     });
   });
 
@@ -466,7 +518,7 @@ describe('DesignerHeader', () => {
 
       const exportButton = screen.getByLabelText('Export bin as STL');
       expect(exportButton).toBeDisabled();
-      expect(exportButton).toHaveAttribute('title', BLOCKED);
+      expect(exportButton.parentElement).toHaveAttribute('title', BLOCKED);
       expect(exportButton).toHaveAccessibleDescription(BLOCKED);
       const publish = screen.getByLabelText(PUBLISH_LABEL);
       expect(publish).toBeDisabled();

@@ -1441,7 +1441,7 @@ const en: Record<string, string> = {
 
   // Help
   'help.title': 'Keyboard shortcuts',
-  'help.searchPlaceholder': 'Search shortcuts and features...',
+  'help.searchPlaceholder': 'Search settings and shortcuts...',
   'help.commandPaletteTip': 'Quick tip: Use the command palette for fast access to all actions',
   'help.readDocs': 'Read the docs',
   'help.goTo': 'Go to',
@@ -1452,6 +1452,14 @@ const en: Record<string, string> = {
   'help.kind.tip': 'Tip',
   'help.noResultsFor': 'No matches for "{query}"',
   'help.searchResultsAriaLabel': 'Search results',
+  'help.off.turnOnFirst': 'Turn on {name} first',
+  'help.off.turnOffFirst': 'Turn off {name} first',
+  'help.off.setInterior': 'Set the interior to {name} first',
+  'help.off.addText': 'Put text on the bin first',
+  'help.off.onePiece': 'This bin prints in one piece',
+  'help.place.savedDesigns': 'Open, rename, copy or delete your bin designs.',
+  'help.place.binProperties': 'Click a bin on the grid to see its size, label, category and notes.',
+  'help.place.rename': 'Click the name of a layout in the header, or double-click a layer.',
   'help.target.printBedSize.title': 'Print bed size',
   'help.target.printBedSize.description':
     'Set the width and depth of your printer bed in millimeters. Bins larger than the bed are split for printing.',
@@ -5176,7 +5184,6 @@ const en: Record<string, string> = {
     'Export timed out: this design may be too complex. Try lowering the height or turning off the wall pattern, then export again.',
   'binDesigner.export.error.outOfMemory':
     'The geometry engine ran out of memory: this design is too large to export at full quality. Try lowering the height, making the wall pattern bolder, or turning it off, then export again.',
-  'binDesigner.generateAMeshFirstToEnableExport': 'Generate a mesh first to enable export',
   'binDesigner.gridSize': 'Grid size',
   'binDesigner.gridUnit': 'Grid unit',
   'binDesigner.gridUnitTooltip': 'Size of one grid cell in mm (standard Gridfinity = 42mm)',

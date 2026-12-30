@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { DesignerSearchBar } from './DesignerSearchBar';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { shownOffSettings } from '@/shared/help/shownOffSettings';
 import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
 
 vi.mock('@/features/bin-designer/settingsManifest', async (importOriginal) => {
@@ -67,5 +68,20 @@ describe('DesignerSearchBar', () => {
     fireEvent.change(input, { target: { value: 'scan' } });
     fireEvent.click(screen.getByRole('option', { name: /scan a tool/i }));
     expect(jumpToDesignerControl).toHaveBeenCalledWith('bd-interior', 'bd-scan-tool');
+  });
+
+  it('tells the Help search which settings are off, for as long as it shows', () => {
+    const { unmount } = render(<DesignerSearchBar splitOptionsShown={false} />);
+    const reasonOf = (id: string): string | undefined => shownOffSettings()(id)?.reason;
+    expect(reasonOf('opt-lid-attachment')).toBe('Turn on Lid first');
+    expect(reasonOf('opt-split-to-fit-bed')).toBe('This bin prints in one piece');
+    act(() =>
+      useDesignerStore.setState(({ params }) => ({
+        params: { ...params, lid: { ...params.lid, enabled: true } },
+      }))
+    );
+    expect(reasonOf('opt-lid-attachment')).toBeUndefined();
+    unmount();
+    expect(reasonOf('opt-split-to-fit-bed')).toBeUndefined();
   });
 });

@@ -1,5 +1,6 @@
 import { FeatureToggle } from '../FeatureToggle';
 import { Hint } from '../shared';
+import { WALL_CONNECTORS_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import { useTranslation } from '@/i18n';
 import { SegmentedControl } from '@/design-system';
 import { useSplitOptionsSection, type SplitModeChoice } from './useSplitOptionsSection';
@@ -108,6 +109,7 @@ export function SplitOptionsSection() {
 
           <FeatureToggle
             label={t('binDesigner.splitWallConnectors')}
+            helpTarget={WALL_CONNECTORS_TARGET}
             checked={config.wallConnector === 'key'}
             onChange={handlers.toggleWallConnector}
           />

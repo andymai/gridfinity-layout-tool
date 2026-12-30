@@ -12,14 +12,20 @@ vi.mock('./SettingsModal', () => ({
     isOpen,
     onClose,
     initialTab,
+    initialSection,
   }: {
     isOpen: boolean;
     onClose: () => void;
     initialTab?: string;
+    initialSection?: string;
   }) => {
     if (chunk.missing) throw new Error('Failed to fetch dynamically imported module');
     return isOpen ? (
-      <div data-testid="settings-modal" data-tab={initialTab ?? 'none'}>
+      <div
+        data-testid="settings-modal"
+        data-tab={initialTab ?? 'none'}
+        data-section={initialSection}
+      >
         <button data-testid="close-settings" onClick={onClose}>
           Close
         </button>
@@ -28,7 +34,7 @@ vi.mock('./SettingsModal', () => ({
   },
 }));
 
-const open = (detail?: { tab?: string }): void => {
+const open = (detail?: { tab?: string; section?: string }): void => {
   act(() => {
     window.dispatchEvent(
       detail
@@ -54,6 +60,15 @@ describe('GlobalSettingsModal', () => {
     render(<GlobalSettingsModal />);
     open({ tab: 'account' });
     expect(await screen.findByTestId('settings-modal')).toHaveAttribute('data-tab', 'account');
+  });
+
+  it('deep-links a section of that tab, and forgets it when it closes', async () => {
+    render(<GlobalSettingsModal />);
+    open({ tab: 'appearance', section: 'theme' });
+    expect(await screen.findByTestId('settings-modal')).toHaveAttribute('data-section', 'theme');
+    fireEvent.click(screen.getByTestId('close-settings'));
+    open();
+    expect(await screen.findByTestId('settings-modal')).not.toHaveAttribute('data-section');
   });
 
   it('closes when the modal requests it', async () => {

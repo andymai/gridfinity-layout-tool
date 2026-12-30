@@ -26,6 +26,8 @@ export interface HelpTarget {
   surface: string;
   /** Value of the `data-help-target` attribute on the destination DOM node. */
   controlId: string;
+  /** A marker inside that node to land on. */
+  mark?: string;
 }
 
 interface BaseHelpEntry {
@@ -50,6 +52,12 @@ interface BaseHelpEntry {
    * tips). When listed, the entry is hidden on every other mode.
    */
   routes?: readonly HelpRoute[];
+  /** The way to it, from the page down, as i18n keys. */
+  place?: readonly string[];
+  /** More words that find it, in the reader's language and in English, `|`-delimited. */
+  words?: string;
+  /** The same setting on two pages: search lists one of them. */
+  twin?: string;
 }
 
 export interface ShortcutHelpEntry extends BaseHelpEntry {
