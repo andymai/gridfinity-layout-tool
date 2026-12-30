@@ -77,6 +77,7 @@ const PERTURBATIONS: Record<string, unknown> = {
   'scoop.style': 'chamfer',
   'scoop.side': 'back',
   'lowFront.side': 'back',
+  'lowFront.label.plates': 'cells',
   'label.support': 'none',
   'label.alignment': 'right',
   'label.edges': 'front',

@@ -21,7 +21,9 @@ import { planTypeBlock, type TypeBlockPlan } from '@/shared/utils/typePlan';
 import { settleInside, type ResolvedTextStyle } from '@/shared/utils/wallTextPlan';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
 import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
+import type { WallLabelSlot } from '@/shared/utils/wallLabelSlotPlan';
 import type { WorldKeepOut } from './dividerPatterns';
 import { pinKeepOuts, standingFeatureKeepOuts } from './floorPatterns';
 import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
@@ -182,19 +184,37 @@ function labelSlotBossRects(params: BinParams, dim: BinDimensions): WallRect[] {
   const halfW = dim.innerW / 2;
   const halfD = dim.innerD / 2;
   const along = plan.bossWidthMm / 2;
-  const deep = plan.bossDepthMm;
-  return plan.slots.map(({ side, offset }) => {
-    switch (side) {
-      case 'front':
-        return { minU: offset - along, maxU: offset + along, minZ: -halfD, maxZ: -halfD + deep };
-      case 'back':
-        return { minU: offset - along, maxU: offset + along, minZ: halfD - deep, maxZ: halfD };
-      case 'left':
-        return { minU: -halfW, maxU: -halfW + deep, minZ: offset - along, maxZ: offset + along };
-      case 'right':
-        return { minU: halfW - deep, maxU: halfW, minZ: offset - along, maxZ: offset + along };
-    }
-  });
+  return plan.slots.map((slot) => bossRect(slot, along, plan.bossDepthMm, halfW, halfD));
+}
+
+/** The low front's label block, which runs from side wall to side wall. */
+function lowFrontLabelRects(params: BinParams, dim: BinDimensions): WallRect[] {
+  const { joint, block } = planLowFrontLabel(params);
+  if (!joint || !block) return [];
+  const halfW = dim.innerW / 2;
+  const halfD = dim.innerD / 2;
+  const { side } = joint.slots[0];
+  const along = side === 'front' || side === 'back' ? halfW : halfD;
+  return [bossRect({ side, offset: 0 }, along, block.depthMm, halfW, halfD)];
+}
+
+function bossRect(
+  { side, offset }: WallLabelSlot,
+  along: number,
+  deep: number,
+  halfW: number,
+  halfD: number
+): WallRect {
+  switch (side) {
+    case 'front':
+      return { minU: offset - along, maxU: offset + along, minZ: -halfD, maxZ: -halfD + deep };
+    case 'back':
+      return { minU: offset - along, maxU: offset + along, minZ: halfD - deep, maxZ: halfD };
+    case 'left':
+      return { minU: -halfW, maxU: -halfW + deep, minZ: offset - along, maxZ: offset + along };
+    case 'right':
+      return { minU: halfW - deep, maxU: halfW, minZ: offset - along, maxZ: offset + along };
+  }
 }
 
 function insertRects(params: BinParams, dim: BinDimensions): WallRect[] {
@@ -306,6 +326,7 @@ function floorTextStretches(params: BinParams, dim: BinDimensions): FloorTextStr
     ...lidPadRects(params, dim),
     ...labelTabRects(params, dim),
     ...labelSlotBossRects(params, dim),
+    ...lowFrontLabelRects(params, dim),
     ...insertRects(params, dim),
     ...raisedFloorRects(params, dim),
   ];

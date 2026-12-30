@@ -21,6 +21,11 @@ describe('low front bounds mirror the client', () => {
   it('sides', () => {
     expect([...server.LOW_FRONT_SIDES]).toEqual([...client.LOW_FRONT_SIDES]);
   });
+
+  it('label plates and the length of their text', () => {
+    expect([...server.LOW_FRONT_LABEL_PLATES]).toEqual([...client.LOW_FRONT_LABEL_PLATES]);
+    expect(server.LOW_FRONT_LABEL_MAX_LENGTH).toBe(client.TEXT_MAX_LENGTH);
+  });
 });
 
 describe('withSanitizedLowFront', () => {
@@ -39,5 +44,23 @@ describe('withSanitizedLowFront', () => {
     ['a value that is no object', 'low'],
   ])('drops %s and keeps the design', (_name, bad) => {
     expect(server.withSanitizedLowFront({ width: 2, lowFront: bad })).toEqual({ width: 2 });
+  });
+
+  it.each([{ plates: 'cells' }, { plates: 'wide', text: '' }, { plates: 'wide', text: 'M3' }])(
+    'keeps the label %j',
+    (label) => {
+      const design = { width: 2, lowFront: { ...lowFront, label } };
+      expect(server.withSanitizedLowFront(design)).toEqual(design);
+    }
+  );
+
+  it.each([
+    ['unknown plates', { plates: 'tall' }],
+    ['a text that is too long', { plates: 'wide', text: 'x'.repeat(51) }],
+    ['a text that is no string', { plates: 'wide', text: 7 }],
+    ['a value that is no object', 'wide'],
+  ])('drops a label with %s and keeps the low front', (_name, label) => {
+    const design = { width: 2, lowFront: { ...lowFront, label } };
+    expect(server.withSanitizedLowFront(design)).toEqual({ width: 2, lowFront });
   });
 });

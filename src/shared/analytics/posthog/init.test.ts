@@ -7,8 +7,8 @@ vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
 const posthog = vi.hoisted(() => ({
   init: vi.fn(),
   capture: vi.fn(),
-  identify: vi.fn(),
-  opt_in_capturing: vi.fn(),
+  reset: vi.fn(),
+  get_distinct_id: () => 'visitor',
   has_opted_out_capturing: () => false,
 }));
 const displayMode = vi.hoisted(() => ({ current: 'standalone' }));
@@ -62,42 +62,5 @@ describe('initAnalytics before_send', () => {
 
   it('does not load the conversations widget, whose load event bills each page load', () => {
     expect(options.disable_conversations).toBe(true);
-  });
-});
-
-describe('whenPosthogReady', () => {
-  it('resolves only after identify, so a flag read buckets the stable ID', async () => {
-    vi.resetModules();
-    localStorage.setItem('gridfinity-analytics-v1', JSON.stringify({ userId: 'stable-user' }));
-    const fresh = await import('./init');
-
-    fresh.initAnalytics();
-
-    await expect(fresh.whenPosthogReady()).resolves.toBe(posthog);
-    expect(posthog.identify).toHaveBeenCalledWith('stable-user');
-  });
-});
-
-describe('optInAnalytics', () => {
-  it('identifies the new stable ID that opting out left behind', async () => {
-    vi.resetModules();
-    localStorage.setItem('gridfinity-analytics-v1', JSON.stringify({ userId: 'old-user' }));
-    const fresh = await import('./init');
-    fresh.initAnalytics();
-    await fresh.whenPosthogReady();
-    posthog.identify.mockClear();
-
-    const { pruneAnalyticsData } = await import('./identity');
-    pruneAnalyticsData();
-    fresh.optInAnalytics();
-
-    const newId = (
-      JSON.parse(localStorage.getItem('gridfinity-analytics-v1') ?? '{}') as {
-        userId?: string;
-      }
-    ).userId;
-    expect(newId).toBeTruthy();
-    expect(newId).not.toBe('old-user');
-    expect(posthog.identify).toHaveBeenCalledWith(newId);
   });
 });

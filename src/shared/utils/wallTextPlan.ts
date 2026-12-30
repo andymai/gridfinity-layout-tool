@@ -44,6 +44,7 @@ import {
 import { planPullTabs, pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { maximalClearRects, type WallRect } from '@/shared/utils/maximalClearRects';
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
 import { lowFrontWallBox, resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { insideWallObstacles } from '@/shared/utils/insideWallObstacles';
 import {
@@ -154,6 +155,10 @@ function obstacleRects(
   const lowFront = resolveLowFront(params);
   const lowBox = lowFront && lowFrontWallBox(lowFront, side);
   if (lowBox) rects.push({ ...lowBox, maxZ: wallHeight });
+  const { joint } = planLowFrontLabel(params);
+  if (joint?.slots[0].side === side) {
+    rects.push({ minU: -wallSpan / 2, maxU: wallSpan / 2, minZ: joint.floorZ, maxZ: wallHeight });
+  }
 
   const cutout = params.walls.enabled ? params.walls[side] : undefined;
   if (cutout?.enabled) {

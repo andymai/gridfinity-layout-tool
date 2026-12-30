@@ -1,18 +1,18 @@
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { logger } from '../logger.js';
 import { checkRateLimit, getClientIP, getRedis } from '../rateLimit.js';
 import { docsAskTitleKey } from '../redisKeys.js';
 import { ErrorCode, rateLimited, sendError, serviceUnavailable } from '../shared.js';
 import { doorOf } from './access.js';
-import type { RoundBudget } from './agent.js';
-import { openPool, roundBudget } from './budget.js';
 import { rests } from './dayLimits.js';
 import { failureDetail } from './failure.js';
 import { TURN_VERSION, checkChain, titleRequestSchema } from './history.js';
 import type { StoredTurn } from './history.js';
 import { turnKey } from './keys.js';
 import { estimateTokens } from './size.js';
+import { freeAccounts, onAccounts } from './spare.js';
+import type { Account } from './spare.js';
 import { costUsd, refusedBeforeStart } from './spend.js';
 import { blockText } from './summary.js';
 
@@ -78,41 +78,46 @@ export type WrittenTitle =
   | { readonly ok: false; readonly reason: 'resting' | 'failed' };
 
 export async function writeTitle(
-  client: Anthropic,
-  turn: Pick<StoredTurn, 'question' | 'messages' | 'command'>,
-  budget: RoundBudget
+  accounts: readonly Account[],
+  turn: Pick<StoredTurn, 'question' | 'messages' | 'command'>
 ): Promise<WrittenTitle> {
   const ask = titleInput(turn);
   const inputTokens = estimateTokens([TITLE_PROMPT, ask]);
-  if (!(await budget.reserve(inputTokens))) return { ok: false, reason: 'resting' };
-  try {
-    const message = await client.messages.create(
-      {
-        model: TITLE_MODEL,
-        max_tokens: MAX_TOKENS,
-        output_config: { effort: 'low' },
-        system: TITLE_PROMPT,
-        messages: [{ role: 'user', content: ask }],
-      },
-      // The SDK's own retry would be a second call that nothing reserved.
-      { timeout: DEADLINE_MS, maxRetries: 0 }
-    );
+  const call = async ({ client, budget }: Account): Promise<Anthropic.Message> => {
+    let message: Anthropic.Message;
+    try {
+      message = await client.messages.create(
+        {
+          model: TITLE_MODEL,
+          max_tokens: MAX_TOKENS,
+          output_config: { effort: 'low' },
+          system: TITLE_PROMPT,
+          messages: [{ role: 'user', content: ask }],
+        },
+        // The SDK's own retry would be a second call that nothing reserved.
+        { timeout: DEADLINE_MS, maxRetries: 0 }
+      );
+    } catch (caught) {
+      // A call that ended with no answer from the API may still be billed.
+      if (!refusedBeforeStart(caught, false)) await budget.charge(titleCeilingUsd(inputTokens));
+      throw caught;
+    }
     await budget.charge(costUsd(message.model, message.usage));
+    return message;
+  };
+  try {
+    const message = await onAccounts(accounts, inputTokens, call);
+    if (message === null) return { ok: false, reason: 'resting' };
     const title =
       message.stop_reason === 'end_turn' ? cleanTitle(blockText(message.content)) : null;
     if (title !== null) return { ok: true, title };
     logger.error('Docs ask title unusable', { stop: message.stop_reason });
-    return { ok: false, reason: 'failed' };
   } catch (caught) {
-    // A call that ended with no answer from the API may still be billed.
-    if (!refusedBeforeStart(caught, false)) await budget.charge(titleCeilingUsd(inputTokens));
     logger.error('Docs ask title failed', {
       error: failureDetail(caught),
     });
-    return { ok: false, reason: 'failed' };
-  } finally {
-    await budget.release();
   }
+  return { ok: false, reason: 'failed' };
 }
 
 async function claim(signature: string): Promise<boolean> {
@@ -142,8 +147,8 @@ export async function handleTitle(
   const { sessionId, turn } = body.data;
   const key = turnKey(door);
   if (key === null) return serviceUnavailable(res, 'Ask AI is not available.');
-  const pool = await openPool(door, paced);
-  if (pool === null) return rests(res);
+  const accounts = await freeAccounts(door, paced, titleCeilingUsd);
+  if (accounts.length === 0) return rests(res);
   const chain = checkChain(key, sessionId, undefined, [turn]);
   // The signature of an older turn covers no chat id and no turn before it, so any
   // turn of any old chat would pass as a first one.
@@ -153,11 +158,7 @@ export async function handleTitle(
   if (!(await claim(turn.signature))) {
     return res.status(409).json({ error: 'The chat has its title.', code: 'TITLED' });
   }
-  const written = await writeTitle(
-    new Anthropic(),
-    turn,
-    roundBudget(pool, paced, titleCeilingUsd)
-  );
+  const written = await writeTitle(accounts, turn);
   if (!written.ok) {
     if (written.reason === 'resting') {
       // No call ran, so the turn keeps its one try.

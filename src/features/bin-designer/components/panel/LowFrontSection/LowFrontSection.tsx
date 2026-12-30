@@ -7,12 +7,12 @@ import { SliderInput } from '@/design-system';
 import {
   LOW_FRONT_MAX_ANGLE_DEG,
   LOW_FRONT_MIN_ANGLE_DEG,
-  LOW_FRONT_MIN_HEIGHT_MM,
   LOW_FRONT_SIDES,
 } from '@/features/bin-designer/types/lowFront';
 import { FeatureTip } from '../../FeatureTip';
 import { FeatureToggle } from '../FeatureToggle';
 import { FieldLabel, Hint, SideSelector } from '../shared';
+import { FrontLabelControls } from './FrontLabelControls';
 import { useLowFrontSection } from './useLowFrontSection';
 
 export function LowFrontSection() {
@@ -57,9 +57,9 @@ export function LowFrontSection() {
               label={t('binDesigner.lowFront.height')}
               value={state.heightMm}
               onChange={handlers.setHeight}
-              min={LOW_FRONT_MIN_HEIGHT_MM}
+              min={meta.minHeightMm}
               max={meta.maxHeightMm}
-              disabled={meta.maxHeightMm <= LOW_FRONT_MIN_HEIGHT_MM}
+              disabled={meta.maxHeightMm <= meta.minHeightMm}
               unit="mm"
             />
             <SliderInput
@@ -78,6 +78,7 @@ export function LowFrontSection() {
                 {t('binDesigner.lowFront.stacking')}
               </Hint>
             )}
+            <FrontLabelControls />
           </div>
         )
       }

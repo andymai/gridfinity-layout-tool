@@ -696,7 +696,7 @@ describe('useLayoutSwitcher', () => {
         });
         expect(useSharedPreviewStore.getState().leaveQuestion).toBeNull();
         expect(useLayoutStore.getState().layout.name).toBe('Edited');
-        expect(toastMessages()).toEqual(['Layout deleted']);
+        expect(toastMessages()).toEqual(['Deleted "Test Layout"']);
       });
     });
 
@@ -1101,8 +1101,44 @@ describe('useLayoutSwitcher', () => {
         await result.current.deleteLayout(SECOND_LAYOUT_ID);
       });
 
-      const toasts = useToastStore.getState().toasts;
-      expect(toasts.some((t) => t.message.includes('deleted'))).toBe(true);
+      expect(toastMessages()).toEqual(['Deleted "Second Layout"']);
+    });
+
+    it('names each deleted layout, the open one by its name in the editor', async () => {
+      useLibraryStore.setState({
+        library: createTestLibrary([
+          createTestEntry(TEST_LAYOUT_ID, 'Old name'),
+          createTestEntry(SECOND_LAYOUT_ID, 'Desk'),
+          createTestEntry(toLayoutId('third-layout-id'), 'Third Layout'),
+        ]),
+      });
+      useLayoutStore.setState({ layout: createTestLayout('Kitchen drawer') });
+      const { result } = renderHook(() => useLayoutSwitcher());
+
+      await act(async () => {
+        expectOk(await result.current.deleteLayout(SECOND_LAYOUT_ID));
+      });
+      await act(async () => {
+        expectOk(await result.current.deleteLayout(TEST_LAYOUT_ID));
+      });
+
+      expect([...toastMessages()].sort()).toEqual(['Deleted "Desk"', 'Deleted "Kitchen drawer"']);
+    });
+
+    it.each(['', '  '])('uses the default name for a layout with the name "%s"', async (name) => {
+      useLibraryStore.setState({
+        library: createTestLibrary([
+          createTestEntry(TEST_LAYOUT_ID, 'Test Layout'),
+          createTestEntry(SECOND_LAYOUT_ID, name),
+        ]),
+      });
+      const { result } = renderHook(() => useLayoutSwitcher());
+
+      await act(async () => {
+        expectOk(await result.current.deleteLayout(SECOND_LAYOUT_ID));
+      });
+
+      expect(toastMessages()).toEqual(['Deleted "Untitled layout"']);
     });
   });
 

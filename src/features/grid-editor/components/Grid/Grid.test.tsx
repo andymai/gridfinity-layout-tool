@@ -213,14 +213,14 @@ vi.mock('@/shared/hooks', async (importOriginal) => ({
 }));
 
 const sizePrompt = vi.hoisted(() => ({
-  arm: 'control' as 'none' | 'pending' | 'control' | 'ask',
+  asksForSize: false,
   newToPlanner: [] as boolean[],
   markPromptDone: vi.fn(),
 }));
 vi.mock('@/features/grid-editor/hooks/useDrawerSizePrompt', () => ({
   useDrawerSizePrompt: (newToPlanner: boolean) => {
     sizePrompt.newToPlanner.push(newToPlanner);
-    return { arm: sizePrompt.arm, markPromptDone: sizePrompt.markPromptDone };
+    return { asksForSize: sizePrompt.asksForSize, markPromptDone: sizePrompt.markPromptDone };
   },
 }));
 
@@ -402,50 +402,10 @@ describe('Grid', () => {
       expect(sizePrompt.newToPlanner).not.toContain(false);
     });
 
-    it('holds the tutorial back while the drawer size arm is pending', () => {
-      sizePrompt.arm = 'pending';
+    it('asks for the drawer size in place of the draw hint', async () => {
+      sizePrompt.asksForSize = true;
       onTestFinished(() => {
-        sizePrompt.arm = 'control';
-      });
-      useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
-
-      const { container } = render(<Grid shouldShowDrawTutorial={true} />);
-
-      expect(container.querySelector('.animate-draw-hint-cursor')).not.toBeInTheDocument();
-      expect(screen.queryByText('Drag to draw your first bin')).not.toBeInTheDocument();
-    });
-
-    it('draws a bin on the empty grid while the drawer size arm is pending', () => {
-      sizePrompt.arm = 'pending';
-      dragParts.real = true;
-      onTestFinished(() => {
-        sizePrompt.arm = 'control';
-        dragParts.real = false;
-      });
-      useLayoutStore.setState({
-        layout: createTestLayout({
-          drawer: { width: gridUnits(10), depth: gridUnits(8), height: heightUnits(12) },
-          bins: [],
-        }),
-      });
-
-      const { container } = render(<Grid shouldShowDrawTutorial={true} />);
-      const canvas = container.querySelector('[style*="touch-action: none"]');
-      if (canvas === null) throw new Error('the grid canvas did not render');
-      const at = { button: 0, isPrimary: true, pointerId: 1, clientX: 10, clientY: 10 };
-
-      fireEvent.pointerDown(canvas, at);
-      expect(useInteractionStore.getState().interaction).toMatchObject({ type: 'draw' });
-      fireEvent.pointerMove(document, { ...at, clientX: 80, clientY: 80 });
-      fireEvent.pointerUp(document, { ...at, clientX: 80, clientY: 80 });
-
-      expect(useLayoutStore.getState().layout.bins).toHaveLength(1);
-    });
-
-    it('asks for the drawer size in place of the draw hint in the ask arm', async () => {
-      sizePrompt.arm = 'ask';
-      onTestFinished(() => {
-        sizePrompt.arm = 'control';
+        sizePrompt.asksForSize = false;
       });
       useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
 
@@ -456,7 +416,7 @@ describe('Grid', () => {
       expect(trackPrompt).toHaveBeenCalledWith('shown');
     });
 
-    it('shows the draw hint and no drawer size card in the control arm', () => {
+    it('shows the draw hint and no drawer size card when it does not ask', () => {
       useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
 
       render(<Grid shouldShowDrawTutorial={true} />);
@@ -467,9 +427,9 @@ describe('Grid', () => {
     });
 
     it('skips the drawer size card', async () => {
-      sizePrompt.arm = 'ask';
+      sizePrompt.asksForSize = true;
       onTestFinished(() => {
-        sizePrompt.arm = 'control';
+        sizePrompt.asksForSize = false;
       });
       useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
 
@@ -481,9 +441,9 @@ describe('Grid', () => {
     });
 
     it('sizes the grid from the drawer size card', async () => {
-      sizePrompt.arm = 'ask';
+      sizePrompt.asksForSize = true;
       onTestFinished(() => {
-        sizePrompt.arm = 'control';
+        sizePrompt.asksForSize = false;
       });
       useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
 
@@ -499,9 +459,9 @@ describe('Grid', () => {
     });
 
     it('hides the drawer size card on a small grid', async () => {
-      sizePrompt.arm = 'ask';
+      sizePrompt.asksForSize = true;
       onTestFinished(() => {
-        sizePrompt.arm = 'control';
+        sizePrompt.asksForSize = false;
       });
       useLayoutStore.setState({
         layout: createTestLayout({
@@ -520,9 +480,9 @@ describe('Grid', () => {
     });
 
     it('does not send drew when a switch opens a layout that has bins', async () => {
-      sizePrompt.arm = 'ask';
+      sizePrompt.asksForSize = true;
       onTestFinished(() => {
-        sizePrompt.arm = 'control';
+        sizePrompt.asksForSize = false;
       });
       useLayoutStore.setState({
         layout: createTestLayout({ bins: [] }),
@@ -543,10 +503,10 @@ describe('Grid', () => {
     });
 
     it('sends drew for a bin drawn after a switch to another empty layout', async () => {
-      sizePrompt.arm = 'ask';
+      sizePrompt.asksForSize = true;
       dragParts.real = true;
       onTestFinished(() => {
-        sizePrompt.arm = 'control';
+        sizePrompt.asksForSize = false;
         dragParts.real = false;
       });
       const emptyLayout = () =>
@@ -576,10 +536,10 @@ describe('Grid', () => {
     });
 
     it('sends drew for a bin drawn beside the drawer size card', async () => {
-      sizePrompt.arm = 'ask';
+      sizePrompt.asksForSize = true;
       dragParts.real = true;
       onTestFinished(() => {
-        sizePrompt.arm = 'control';
+        sizePrompt.asksForSize = false;
         dragParts.real = false;
       });
       useLayoutStore.setState({

@@ -39,8 +39,8 @@ nothing on its own; every event is an explicit `trackXxx()` call in
 - Re-export from `posthog/events.ts` and `posthog/index.ts` **and wire the call
   site in the same PR**: knip in `pnpm run quality` fails on an
   exported-but-uncalled tracker.
-- PostHog bills each event, `setPersonProperties` too. Person properties ride on
-  the next event: `updatePersonProperties`, or `queueOnceProperties` for first touch.
+- PostHog bills each event, more for visitors with a person profile. New
+  ones get none (`visitorId.ts`); `identify`, `setPersonProperties` create it.
 
 Naming: snake_case, past-tense or noun_action (`bin_created`,
 `labs_feature_toggle`), with a domain prefix for families (`labs_*`, `help_*`,

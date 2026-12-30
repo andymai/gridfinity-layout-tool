@@ -243,7 +243,6 @@ function SearchResultsList({
   onAskAi,
 }: SearchResultsListProps) {
   const t = useTranslation();
-  const { isDesktop } = useResponsive();
   // The dialog covers the panel, so what is off stays the same while it is open.
   const [readOff] = useState(shownOffSettings);
   const openCommandPalette = () => {
@@ -284,7 +283,7 @@ function SearchResultsList({
             <HelpSearchResultRow
               entry={entry}
               off={off}
-              showJumpButton={canOpen(entry, currentRoute, isDesktop, off)}
+              showJumpButton={canOpen(entry, currentRoute, off)}
               onJump={() => {
                 trackHelpSearchJump(entry.id, query, index);
                 onJump();

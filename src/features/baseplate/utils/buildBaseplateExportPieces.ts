@@ -44,7 +44,7 @@ import {
   getOrExport,
 } from './exportCache';
 import { assignGroupNames } from './pieceNaming';
-import { countConnectorKeys, countOuterSlotKeys } from '@/features/baseplate/utils/connectorKeys';
+import { extraParts } from '@/features/baseplate/utils/exportedParts';
 import { openOuterSlots } from '@/features/baseplate/utils/outerSlots';
 import {
   generateKeyGuide,
@@ -275,9 +275,19 @@ export async function buildBaseplateExportPieces(
   const baseNameNoExt = baseName.replace(/\.[^.]+$/, '');
   const extension = FORMAT_EXTENSIONS[format];
 
+  const exportsSplit = tiling.isSplit && splitEnabled;
   // Detached margin rails. They also ship alongside stacked
   // towers — rails never stack, they print flat as separate pieces.
-  const railMargins = fullParams.detachMargins ? tiling.margins : [];
+  const {
+    strips: railMargins,
+    seamKeys: seamKeyCount,
+    outerKeys: outerKeyCount,
+    fileCount: extraFileCount,
+  } = extraParts(
+    tiling,
+    fullParams,
+    input.marginsOnly ? 'strips' : exportsSplit ? 'split' : 'whole'
+  );
   const plateCopies = stackEnabled ? copies : 1;
   const exportRailPieces = async (): Promise<ExportPiece[]> => {
     const out: ExportPiece[] = [];
@@ -306,12 +316,6 @@ export async function buildBaseplateExportPieces(
     bandThicknessMm: m.bandThicknessMm,
   }));
 
-  const exportsSplit = tiling.isSplit && splitEnabled;
-  const seamKeyCount = countConnectorKeys(
-    input.marginsOnly || !exportsSplit ? { ...tiling, pieces: [] } : tiling,
-    fullParams
-  );
-  const outerKeyCount = input.marginsOnly || exportsSplit ? 0 : countOuterSlotKeys(fullParams);
   const keyCount = seamKeyCount + outerKeyCount;
   const keyLabel = fullParams.connectorStyle === 'snapClip' ? 'clip' : 'key';
   const exportConnectorKeyPiece = async (): Promise<ExportPiece[]> => {
@@ -530,7 +534,7 @@ export async function buildBaseplateExportPieces(
     };
   }
 
-  const hasExtraParts = railMargins.length > 0 || keyNote !== undefined;
+  const hasExtraParts = extraFileCount > 0;
   const extraPartsGuide =
     keyNote && railMargins.length === 0
       ? generateKeyGuide(keyNote)

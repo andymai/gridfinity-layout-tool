@@ -4,12 +4,11 @@
  */
 import { useCallback, useMemo } from 'react';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { batch } from '@/core/cqrs';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
 import type { DismissedDrawerFit } from '@/core/store/drawerFitOffer';
 import type { Mutations } from '@/shared/contexts';
-import { CONSTRAINTS, isFractional } from '@/core/constants';
+import { CONSTRAINTS, isFractional, maxLayerHeight, wholeLayerHeight } from '@/core/constants';
 import { axisFits, fitsDrawer, measuredHeightUnits, tightestFit } from '@/shared/utils/drawerFit';
 import type { TightestFit } from '@/shared/utils/drawerFit';
 import { fitPaddingToDrawer, plateDrawerOverflow } from '@/shared/utils/fitPaddingToDrawer';
@@ -27,7 +26,7 @@ import type {
   MeasuredDrawerMm,
   StoredBaseplateParams,
 } from '@/core/types';
-import { effectiveGridUnitMmY, gridUnits } from '@/core/types';
+import { effectiveGridUnitMmY, gridUnits, heightUnits } from '@/core/types';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -45,6 +44,7 @@ export interface DrawerFitSuggestion {
 
 export interface DrawerFitInputs {
   updateDrawer: Mutations['updateDrawer'];
+  updateLayer: Mutations['updateLayer'];
   drawerChange: DrawerChange;
   layout: Layout;
   halfGridMode: boolean;
@@ -122,6 +122,7 @@ function wasDismissed(
 
 export function useDrawerFitSuggestion({
   updateDrawer,
+  updateLayer,
   drawerChange: { plateFollows, changeDrawer },
   layout,
   halfGridMode,
@@ -228,21 +229,38 @@ export function useDrawerFitSuggestion({
   );
 
   const fitDrawerToMeasurement = useCallback(
-    (widthMm: number, depthMm: number): boolean => {
-      const measured: MeasuredDrawerMm = { width: widthMm, depth: depthMm };
+    (widthMm: number, depthMm: number, heightMm?: number): boolean => {
+      const measured: MeasuredDrawerMm = {
+        width: widthMm,
+        depth: depthMm,
+        ...(heightMm !== undefined ? { height: heightMm } : {}),
+      };
       const fit = tightestFit(measured, gridUnitMm, gridUnitMmY, halfGridMode);
       if (!fitsDrawer(fit)) return false;
 
       const width = axisFits(fit.plainWidth) ? fit.plainWidth : fit.width;
       const depth = axisFits(fit.plainDepth) ? fit.plainDepth : fit.depth;
       const needsHalf = isFractional(width.units) || isFractional(depth.units);
-      batch(() => {
+      changeDrawer(() => {
         if (needsHalf && !halfGridMode) setHalfGridMode(true);
         updateDrawer({
           width: gridUnits(width.units),
           depth: gridUnits(depth.units),
+          ...(heightMm !== undefined
+            ? { height: measuredHeightUnits(heightMm, heightUnitMm) as HeightUnits }
+            : {}),
           measuredMm: measured,
         });
+        // A bin takes its layer's height, so on a layer above the new drawer
+        // height no drawn bin would land.
+        const { layers, drawer } = useLayoutStore.getState().layout;
+        for (const layer of layers) {
+          if (layer.height > maxLayerHeight(drawer.height)) {
+            updateLayer(layer.id, {
+              height: heightUnits(wholeLayerHeight(layer.height, drawer.height)),
+            });
+          }
+        }
       });
 
       const landed = useLayoutStore.getState().layout;
@@ -260,16 +278,19 @@ export function useDrawerFitSuggestion({
         slack_width_mm: width.slackMm,
         slack_depth_mm: depth.slackMm,
         half_fit_offered: suggestion !== null && fit.isHalf,
-        has_height: false,
+        has_height: heightMm !== undefined,
       });
       return true;
     },
     [
       gridUnitMm,
       gridUnitMmY,
+      heightUnitMm,
       halfGridMode,
       setHalfGridMode,
       updateDrawer,
+      updateLayer,
+      changeDrawer,
       activeLayoutId,
       addToast,
       t,

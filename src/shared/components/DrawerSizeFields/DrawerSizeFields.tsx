@@ -19,7 +19,6 @@ const VARIANTS = {
   desktop: {
     root: 'space-y-2',
     sizes: 'grid grid-cols-3 gap-1.5',
-    sizesTarget: 'drawer-size',
     height: undefined,
     heightLabel: 'common.height',
     label: 'block text-content-tertiary mb-1',
@@ -28,16 +27,13 @@ const VARIANTS = {
     halfGridLabel: 'sidebar.halfBinMode',
     halfGridInfo: 'sidebar.halfBinTooltip',
     halfGridShortcut: 'H',
-    halfGridTarget: 'half-bin-mode',
     halfGridHint: undefined,
     edges: 'pt-2 space-y-1.5',
     edgesTitle: 'text-content-tertiary text-micro mb-1',
   },
-  // No help targets: a help jump cannot open the phone panel.
   mobile: {
     root: undefined,
     sizes: 'grid grid-cols-2 gap-3 mb-1',
-    sizesTarget: undefined,
     height: 'col-span-2',
     heightLabel: 'sidebar.drawerHeight',
     label: 'block text-sm mb-1 text-content-tertiary',
@@ -46,7 +42,6 @@ const VARIANTS = {
     halfGridLabel: 'mobile.settings.halfBinMode',
     halfGridInfo: undefined,
     halfGridShortcut: undefined,
-    halfGridTarget: undefined,
     halfGridHint: 'mobile.settings.allow05UnitPrecision',
     edges: 'py-3 space-y-2 text-sm',
     edgesTitle: 'text-content-tertiary',
@@ -72,7 +67,7 @@ export function DrawerSizeFields({ settings, variant = 'desktop' }: DrawerSizeFi
 
   return (
     <div className={look.root}>
-      <div data-help-target={look.sizesTarget} className={look.sizes}>
+      <div data-help-target="drawer-size" className={look.sizes}>
         <div>
           <label
             htmlFor={`${fieldId}-width`}
@@ -163,7 +158,7 @@ export function DrawerSizeFields({ settings, variant = 'desktop' }: DrawerSizeFi
           variant={variant}
           info={look.halfGridInfo && t(look.halfGridInfo)}
           shortcut={look.halfGridShortcut}
-          helpTarget={look.halfGridTarget}
+          helpTarget="half-bin-mode"
         />
         {look.halfGridHint && (
           <p className="text-xs text-content-tertiary">{t(look.halfGridHint)}</p>

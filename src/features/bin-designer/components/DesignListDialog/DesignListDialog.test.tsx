@@ -382,6 +382,53 @@ describe('DesignListDialog', () => {
     expect(await screen.findByText('Screw Bin')).toBeInTheDocument();
   });
 
+  describe.each(['list', 'grid'] as const)('the arrow keys in the %s', (viewMode) => {
+    beforeEach(() => {
+      resetAllStores();
+      useDesignerStore.setState({ currentDesignId: 'design-1' });
+      useSettingsStore.getState().updateSetting('designListViewMode', viewMode);
+    });
+
+    it('stay in the open menu of a card', async () => {
+      const user = userEvent.setup();
+      render(<DesignListDialog open={true} onClose={onClose} />);
+      (await screen.findByRole('button', { name: 'More actions for Tool Holder' })).focus();
+      await user.keyboard('{Enter}');
+      const items = screen.getAllByRole('menuitem');
+      await waitFor(() => expect(items[0]).toHaveFocus());
+
+      await user.keyboard('{ArrowDown}');
+      expect(items[1]).toHaveFocus();
+      await user.keyboard('{ArrowRight}');
+      expect(items[1]).toHaveFocus();
+      await user.keyboard('{ArrowLeft}');
+      expect(items[1]).toHaveFocus();
+      await user.keyboard('{End}');
+      expect(items[items.length - 1]).toHaveFocus();
+      await user.keyboard('{Home}');
+      expect(items[0]).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(items[items.length - 1]).toHaveFocus();
+    });
+
+    it('move through the cards while no menu is open', async () => {
+      const user = userEvent.setup();
+      render(<DesignListDialog open={true} onClose={onClose} />);
+      await screen.findByText('Screw Bin');
+      const cards = within(screen.getByRole('listbox')).getAllByRole('option');
+      cards[0].focus();
+
+      await user.keyboard('{ArrowDown}');
+      expect(cards[1]).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(cards[0]).toHaveFocus();
+      await user.keyboard('{End}');
+      expect(cards[1]).toHaveFocus();
+      await user.keyboard('{Home}');
+      expect(cards[0]).toHaveFocus();
+    });
+  });
+
   describe('where the focus goes after a delete', () => {
     beforeEach(() => {
       resetAllStores();

@@ -25,6 +25,7 @@ import {
   BinContextMenuWrapper,
   MobileAboutStrip,
 } from '@/shell/Mobile';
+import { useMobileHelpJump } from '@/shell/Mobile/useMobileHelpJump';
 import { LayoutExportMount } from '@/shell/layoutExport/LayoutExportMount';
 import type { SaveStatus } from '@/shared/hooks';
 import { useOnboarding } from '@/features/onboarding';
@@ -58,6 +59,7 @@ export function MobileLayout({
   const contextMenu = useViewStore((state) => state.contextMenu);
   const hideContextMenu = useViewStore((state) => state.hideContextMenu);
   const { shouldShowDrawTutorial } = useOnboarding();
+  useMobileHelpJump();
 
   return (
     <div className="h-screen-safe flex flex-col overflow-hidden bg-surface text-content">

@@ -27,7 +27,7 @@ graph TB
 
 - `components/panel/PullTabSection/` — raised grips on any wall or the center divider (`resolvePullTabWalls`, `resolvePullTabCenter`), planned in `src/shared/utils/pullTabPlan.ts`. Missing `pullTab` stays absent on legacy designs. Unsupported wall features disable the tab without clearing its saved settings. Wall text does not: both stay, and `WallTextSection` warns under a wall whose text meets a recess.
 
-- `components/panel/LowFrontSection/` — one low wall with sloping sides, planned in `src/shared/utils/lowFrontPlan.ts`. `resolveLowFront` returns `null` for a design that `lowFrontBlocker` refuses: the stored setting stays, and the switch still turns it off. A bin too shallow for the asked slope builds a steeper one, and a shorter bin builds a lower front than it stores. `utils/printLowFrontVolume.ts` takes the removed wall, lip and dividers out of the estimate, so a new part that stands behind the front must be cut there too.
+- `components/panel/LowFrontSection/` — one low wall with sloping sides, planned in `src/shared/utils/lowFrontPlan.ts`. `resolveLowFront` returns `null` for a design that `lowFrontBlocker` refuses: the stored setting stays, and the switch still turns it off. A bin too shallow for the asked slope builds a steeper one, and a shorter bin builds a lower front than it stores. `utils/printLowFrontVolume.ts` takes the removed wall, lip and dividers out of the estimate, so a new part that stands behind the front must be cut there too. `lowFront.label` puts label plates in the low wall: one wide plate (`wide`) or a standard plate on each cell (`cells`). `src/shared/utils/lowFrontLabelPlan.ts` plans them for the generator, the plate export, the print list and the text checks. `lowFrontLabelMisfit` decides if a front can hold them, and only then does a label raise the front to the height that a plate needs.
 
 - `components/LayoutDesignSwitch/` — header menu of the active layout's linked designs. A pick
   calls `navigateToDesign(id, binId)` so `usePlacementOverhang` still applies.
@@ -402,6 +402,8 @@ with `pnpm run validate:json`.
 ### Starting a scan or a tool set
 
 `utils/startScan.ts` switches the interior to Custom Cutouts before the window opens and keeps the switch in `ui.scanInteriorSwitch`. A second start while a window is open keeps the first switch. When the person closes the window and `params` is still the switched object, `returnInterior()` undoes the switch. The store's close actions only forget it, so an automatic close leaves the bin alone. A bin made for the scan (`growBin`) stores no switch, so it stays Custom Cutouts.
+
+The cutout editor tip focuses its button when it mounts, so it waits while either window is open and shows after the window closes.
 
 `toolSets/planToolSetPlacement.ts` puts a set in any free place, in any of its layouts, before it grows the bin. It then grows by the fewest cells that the print bed takes. The window and the assistant's step both ask it, so the size that the window shows is the one that lands. `landsOnFloor` decides last on a custom shape.
 

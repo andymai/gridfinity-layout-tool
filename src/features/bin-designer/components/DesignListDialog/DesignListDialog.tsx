@@ -591,7 +591,8 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   const handleKeyboardNav = useCallback(
     (e: React.KeyboardEvent) => {
       const totalItems = sortedDesigns.length;
-      if (totalItems === 0 || e.defaultPrevented) return;
+      const isFromPortal = !e.currentTarget.contains(e.target as Node);
+      if (totalItems === 0 || e.defaultPrevented || isFromPortal) return;
 
       const cols = getGridColumns();
       let newIndex = focusedIndex;

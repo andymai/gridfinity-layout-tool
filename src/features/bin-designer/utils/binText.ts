@@ -10,6 +10,7 @@
  * Typography section when there is nothing for it to style.
  */
 
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
 import { isCutoutSocketMode } from '@/shared/utils/cutoutLabelSocketPlan';
 import { blankCaptionSlot, placementCaption, takesPlacedLabel } from '@/shared/utils/placedCaption';
 import type { BinParams, Cutout } from '../types';
@@ -36,6 +37,7 @@ export function binHasText(params: BinParams): boolean {
   }
   if (params.compartments.compartmentTexts?.some(filled)) return true;
   if (params.label.rowTexts?.some(filled)) return true;
+  if (planLowFrontLabel(params).plates.some(({ text }) => filled(text))) return true;
   if (params.cutouts.some(cutoutEngravesText)) return true;
   if (params.lid.cutouts?.some(cutoutEngravesText)) return true;
   return false;

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ComponentType } from 'react';
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useToastStore } from '@/core/store/toast';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
 import type {
@@ -9,7 +10,10 @@ import type {
   CutoutTarget,
   PathPoint,
 } from '@/features/bin-designer/types';
-import { useCutoutQuickstart } from '@/features/bin-designer/hooks/useCutoutQuickstart';
+import {
+  syncCutoutQuickstartFlags,
+  useCutoutQuickstart,
+} from '@/features/bin-designer/hooks/useCutoutQuickstart';
 import { startScan, startToolSet } from '@/features/bin-designer/utils/startScan';
 import type * as PostHogModule from '@/shared/analytics/posthog';
 import { resetAllStores } from '@/test/testUtils';
@@ -257,6 +261,80 @@ describe('CutoutWorkspace', () => {
       expect(store().ui.cutoutEditorOpen).toBe(true);
       expect(store().params.style).toBe('solid');
       expect(cutouts()).toHaveLength(1);
+    });
+  });
+
+  describe('the tool set window on a first visit', () => {
+    beforeEach(() => {
+      syncCutoutQuickstartFlags();
+      const base = { ...store().params.base, solid: true };
+      store().setParams({ style: 'solid', base });
+    });
+
+    afterEach(() => {
+      localStorage.clear();
+      act(syncCutoutQuickstartFlags);
+    });
+
+    const tip = () => screen.queryByRole('dialog', { name: 'Cutout editor' });
+    const toolSetWindow = () => screen.getByRole('dialog', { name: 'Add a tool set' });
+
+    const openings: ReadonlyArray<readonly [string, () => void]> = [
+      [
+        'the panel',
+        () => {
+          startToolSet();
+          render(<CutoutWorkspace />);
+        },
+      ],
+      [
+        'the toolbar',
+        () => {
+          openWith([]);
+          expect(tip()).toBeInTheDocument();
+          fireEvent.click(headerButton('Add a tool set'));
+        },
+      ],
+    ];
+
+    describe.each(openings)('opened from %s', (_name, open) => {
+      it('has the focus and keeps Tab, with no tip', async () => {
+        open();
+
+        expect(tip()).toBeNull();
+        expect(toolSetWindow()).toContainElement(document.activeElement as HTMLElement);
+
+        const user = userEvent.setup();
+        const start = document.activeElement;
+        await user.tab();
+        expect(document.activeElement).not.toBe(start);
+        expect(toolSetWindow()).toContainElement(document.activeElement as HTMLElement);
+
+        within(toolSetWindow()).getByRole('button', { name: 'Add set' }).focus();
+        await user.tab();
+        expect(toolSetWindow()).toContainElement(document.activeElement as HTMLElement);
+      });
+
+      it.each<readonly [string, () => Promise<unknown>]>([
+        ['Escape', () => userEvent.keyboard('{Escape}')],
+        ['Cancel', () => userEvent.click(headerButton('Cancel'))],
+        ['a set that was added', () => userEvent.click(headerButton('Add set'))],
+      ])('gives way to the tip, not yet seen, after %s', async (_how, close) => {
+        open();
+
+        await close();
+
+        expect(store().ui.toolSetDialog).toBeNull();
+        expect(store().ui.cutoutEditorOpen).toBe(true);
+        expect(localStorage.getItem('gridfinity-cutout-quickstart-seen')).toBeNull();
+        expect(tip()).toContainElement(document.activeElement as HTMLElement);
+
+        fireEvent.click(headerButton('Got it'));
+        expect(tip()).toBeNull();
+        fireEvent.click(headerButton('Add a tool set'));
+        fireEvent.click(headerButton('Cancel'));
+        expect(tip()).toBeNull();
+      });
     });
   });
 

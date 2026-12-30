@@ -13,10 +13,9 @@ vi.mock('../rateLimit.js', () => ({
   getClientIP: (req: { headers: Record<string, string> }) => req.headers['x-forwarded-for'],
 }));
 vi.mock('../session.js', () => ({ readOptionalSession: mocks.readOptionalSession }));
-vi.mock('./budget.js', () => ({ resting: mocks.resting }));
 vi.mock('./spare.js', () => ({
-  standardRests: async (door: string, paced: boolean) =>
-    (await mocks.resting(door, paced)) && !(await mocks.spareOpen(door)),
+  poolRests: async (pool: string, paced: boolean) =>
+    (await mocks.resting(pool, paced)) && !(await mocks.spareOpen()),
 }));
 
 import {
@@ -304,12 +303,20 @@ describe('the day limits of Ask AI', () => {
       expect(await openLevels('app', null, true)).toEqual([]);
     });
 
-    it('keeps Standard open on the spare account, with and without levels', async () => {
+    it('keeps each level and each door open on the spare account', async () => {
       mocks.resting.mockResolvedValue(true);
-      mocks.spareOpen.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
-      expect(await openLevels('app', wants('standard'), true)).toEqual(['standard']);
+      mocks.spareOpen.mockResolvedValue(true);
+      expect(await openLevels('app', wants('standard'), true)).toEqual(['standard', 'quick']);
+      expect(await openLevels('app', wants('quick'), true)).toEqual(['quick', 'standard']);
       expect(await openLevels('app', null, true)).toEqual(['standard']);
+      expect(await openLevels('docs', null, true)).toEqual(['standard']);
+      expect(await askStatus('app', reader)).toMatchObject({
+        resting: false,
+        quick: { open: true },
+      });
+      mocks.spareOpen.mockResolvedValue(false);
       expect(await openLevels('app', wants('standard'), true)).toEqual([]);
+      expect(await openLevels('docs', null, true)).toEqual([]);
     });
 
     it('reports Quick beside the fields that a panel without levels reads', async () => {

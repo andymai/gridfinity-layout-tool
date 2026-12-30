@@ -143,6 +143,18 @@ describe('settingEntries', () => {
     expect(target('bp-corner-radius')).toBe('bp-corner-radius');
   });
 
+  it('gives only the path of a setting that needs the cut editor of a desktop', () => {
+    const center = entriesOf('layout', { desktop: false }).find(
+      ({ id }) => id === 'place/center-in-bin'
+    );
+    expect(center?.kind).toBe('tip');
+    expect(center?.place).toEqual([
+      'toolSwitcher.binDesigner',
+      'binDesigner.interior.solid.title',
+      'binDesigner.cutoutEditor.inspectorTitle',
+    ]);
+  });
+
   it('knows both Import buttons', () => {
     const t = translate('en');
     const found = searchHelpEntries(entriesOf('layout'), 'import', t, 'layout');

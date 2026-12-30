@@ -2718,6 +2718,28 @@
             "maximum": "LOW_FRONT_MAX_ANGLE_DEG"
           },
           "description": "Rise of the sloping walls from horizontal, in degrees. A shallow bin gets a steeper slope, so that its far wall keeps the lip."
+        },
+        "label": {
+          "$ref": "#/$defs/LowFrontLabelConfig",
+          "description": "Label plates that drop into the low wall. Omit for none. The low wall is then at least 12 mm high, or 14 mm over an open floor."
+        }
+      }
+    },
+    "LowFrontLabelConfig": {
+      "type": "object",
+      "description": "The label plates in a low front. No plate stands in a front with a tapered overhang, or in a bin too low for the slot.",
+      "required": ["plates"],
+      "properties": {
+        "plates": {
+          "enum": ["wide", "cells"],
+          "x-constant": { "enum": "LOW_FRONT_LABEL_PLATES" },
+          "description": "`wide` is one plate made to fit the front. `cells` is one 36 mm plate for each whole grid cell, with the caption and the icon of the compartment behind it."
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 50,
+          "x-constant": { "maxLength": "TEXT_MAX_LENGTH" },
+          "description": "Text on the wide plate. When it is omitted, the plate shows the first caption of the compartments along the front. An empty string gives a blank plate."
         }
       }
     },

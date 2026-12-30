@@ -16,6 +16,7 @@ sources:
   - src/shared/utils/drawerCeiling.ts
   - src/features/drawer-shape/
   - src/features/grid-editor/components/Grid/DrawerMargin/DrawerMargin.tsx
+  - src/features/grid-editor/components/Grid/DrawerSizeCard/
   - src/features/bin-inspector/components/Inspector/ExtendToMarginToggle/ExtendToMarginToggle.tsx
   - src/core/cqrs/v2/domain/drawer/updateDrawer.ts
 ---
@@ -55,6 +56,8 @@ When the width or the depth ends in .5, <Ui k="sidebar.halfUnitEdgePosition" /> 
 
 A real drawer is almost never an exact number of grid units. Measure the inside of yours from wall to wall, and type exactly that. You don't have to subtract anything.
 
+On your first visit, a card on the empty grid asks for this size. Type the width and the depth, and the height if you know it. Pick mm, cm or inches under <Ui k="settings.measureUnit" />, then click <Ui k="drawerSizePrompt.set" />, and the grid resizes to fit. The baseplate fills the gap that is left. Later, or if you skip the card, use the left panel:
+
 1. Under the steppers, click <Ui k="drawerDims.addMeasured" />.
 2. Type the <Ui k="drawerDims.widthLabel" /> and the <Ui k="drawerDims.depthLabel" />.
 3. Type the <Ui k="drawerDims.heightLabel" /> too, if you know it. The height check at the end of this page needs it.
@@ -62,9 +65,9 @@ A real drawer is almost never an exact number of grid units. Measure the inside 
 
 When the grid fits the drawer, the baseplate fills the gap between the grid and the walls, and the line under the steppers tells you so. Change the grid or the size later, and the baseplate follows. If the grid is larger than the drawer, the line turns into a warning that shows the overlap.
 
-Your measurement doesn't resize the grid on its own. Instead, when a different grid fits better, a card suggests the largest grid that fits. Click <Ui k="drawerDims.suggestionUse" /> to apply it, and the baseplate fills the rest. If the better fit needs a half unit, the card tells you that it also turns on half-grid mode.
+A size that you type there doesn't resize the grid on its own. Instead, when a different grid fits better, a card suggests the largest grid that fits. Click <Ui k="drawerDims.suggestionUse" /> to apply it, and the baseplate fills the rest. If the better fit needs a half unit, the card tells you that it also turns on half-grid mode.
 
-Does the line show free space instead? Then you set the margins of the baseplate yourself, or the drawer still has room for more grid units. To fill the space anyway, open the baseplate generator and click the plate size to type the size of the drawer.
+Does the line show free space instead? Then an older layout got its size from the first-visit card, you set the margins of the baseplate yourself, or the drawer still has room for more grid units. To fill the space anyway, open the baseplate generator and click the plate size to type the size of the drawer.
 
 <Screenshot id="layouts-drawer-setup-measured" alt="Add your drawer's measured size is clicked, and 430, 310 and 80 are typed. The line under the steppers warns that the 11 by 8 grid is larger than the drawer. A card suggests 10 by 7 units, and Fit grid applies it." spec="Clip. Layout editor on desktop, left panel open. Layout with an 11 by 8 grid and no measured size. In the Grid size group, click Add your drawer's measured size, type 430, 310 and 80 with Tab between them, and press Enter. Hold on the warning and the card, then click Fit grid. Crop to the Grid size group." />
 
