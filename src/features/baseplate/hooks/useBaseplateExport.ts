@@ -14,6 +14,8 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { getActiveBridge, withCrashRetry, workerPoolManager } from '@/shared/generation/bridge';
+import { engineIssue } from '@/shared/generation/engineIssue';
+import type { EngineIssue } from '@/shared/generation/engineIssue';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { useToastStore } from '@/core/store/toast';
@@ -25,9 +27,12 @@ import { isPreviewShowing, useBaseplatePageStore } from '../store/baseplatePageS
 import { buildBaseplateExportPieces } from '../utils/buildBaseplateExportPieces';
 import { baseplateDownload } from '../utils/layoutBaseplateExport';
 
+export type BaseplateExportBlock = EngineIssue | 'preview' | 'overBed' | 'buildFailed' | 'building';
+
 interface UseBaseplateExportReturn {
   readonly isExporting: boolean;
   readonly canExport: boolean;
+  readonly blockedBy: BaseplateExportBlock | null;
   /** Ask AI shows proposed settings that the reader has not applied, so export waits. */
   readonly previewShowing: boolean;
   readonly exportProgress: { current: number; total: number } | null;
@@ -36,6 +41,19 @@ interface UseBaseplateExportReturn {
     splitEnabled?: boolean,
     marginsOnly?: boolean
   ) => Promise<boolean>;
+}
+
+function exportBlock(state: {
+  readonly previewShowing: boolean;
+  readonly engine: EngineIssue | null;
+  readonly overBed: boolean;
+  readonly buildFailed: boolean;
+}): BaseplateExportBlock {
+  if (state.previewShowing) return 'preview';
+  if (state.engine !== null && state.engine !== 'loading') return state.engine;
+  if (state.overBed) return 'overBed';
+  if (state.buildFailed) return 'buildFailed';
+  return state.engine ?? 'building';
 }
 
 export function useBaseplateExport(): UseBaseplateExportReturn {
@@ -96,6 +114,16 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
   const previewShowing = useBaseplatePageStore(isPreviewShowing);
   const canExport =
     (hasSingleMesh || hasSplitMeshes) && engineReady && overBedPieceCount === 0 && !previewShowing;
+  const wasmStatus = useBaseplatePageStore((s) => s.wasmStatus);
+  const buildFailed = useBaseplatePageStore((s) => s.generation.status === 'error');
+  const blockedBy = canExport
+    ? null
+    : exportBlock({
+        previewShowing,
+        engine: engineIssue(wasmStatus, engineReady),
+        overBed: overBedPieceCount > 0,
+        buildFailed,
+      });
 
   const downloadBaseplate = useCallback(
     async (format: ExportFileFormat, splitEnabled = true, marginsOnly = false) => {
@@ -207,6 +235,7 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
   return {
     isExporting,
     canExport,
+    blockedBy,
     previewShowing,
     exportProgress,
     downloadBaseplate,
