@@ -6,6 +6,9 @@ export const HOLD_MS = 15 * 60 * 1000;
 
 const HOLD = 'hold:';
 
+/** Each key counts one day. */
+const FREE_ENDS_SECONDS = 2 * 24 * 60 * 60;
+
 /** How long a refund waits for its payment. Stripe sends an event again for three days. */
 const EARLY_REFUND_SECONDS = 30 * 24 * 60 * 60;
 
@@ -90,9 +93,15 @@ const SETTLE_LUA = `
 local hold = redis.call('HGET', KEYS[1], ARGV[1])
 if not hold then return 0 end
 redis.call('HDEL', KEYS[1], ARGV[1])
-local unused = tonumber(string.match(hold, '^%d+')) - tonumber(ARGV[2])
-if unused > 0 then redis.call('HINCRBY', KEYS[1], 'balance', unused) end
-return 1
+local held = tonumber(string.match(hold, '^%d+'))
+local used = math.min(tonumber(ARGV[2]), held)
+if KEYS[2] then
+  local ends = redis.call('INCR', KEYS[2])
+  redis.call('EXPIRE', KEYS[2], ARGV[4])
+  if ends <= tonumber(ARGV[3]) then used = 0 end
+end
+if held > used then redis.call('HINCRBY', KEYS[1], 'balance', held - used) end
+return used
 `;
 
 const WAIT_LUA = `
@@ -147,14 +156,28 @@ export async function holdCredits(
   return (await redis.eval(HOLD_LUA, 1, userCreditsKey(userId), ...args)) === 1;
 }
 
-/** Ends a hold: `used` of its credits are gone, and the others go back. */
+/** An end that uses no credits the first `limit` times. */
+export interface FreeEnds {
+  /** The key that counts them. */
+  readonly key: string;
+  readonly limit: number;
+}
+
+/**
+ * Ends a hold: `used` of its credits are gone, and the others go back. Gives
+ * the number that is gone. The count of `free` is in the same write, so a
+ * failure cannot take the credits of a free end.
+ */
 export async function settleCredits(
   redis: Redis,
   userId: string,
   holdId: string,
-  used: number
-): Promise<void> {
-  await redis.eval(SETTLE_LUA, 1, userCreditsKey(userId), `${HOLD}${holdId}`, used);
+  used: number,
+  free?: FreeEnds
+): Promise<number> {
+  const keys = [userCreditsKey(userId), ...(free ? [free.key] : [])];
+  const args = [`${HOLD}${holdId}`, used, ...(free ? [free.limit, FREE_ENDS_SECONDS] : [])];
+  return Number(await redis.eval(SETTLE_LUA, keys.length, ...keys, ...args));
 }
 
 /**

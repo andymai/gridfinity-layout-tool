@@ -8,6 +8,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { DEEP_MODEL } from './_lib/docsAsk/agent.js';
 import type * as AgentModule from './_lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
+import type * as Ledger from './_lib/credits/ledger.js';
 import type * as Condense from './_lib/docsAsk/condense.js';
 import { turnSignature } from './_lib/docsAsk/history.js';
 import type { StoredTurn } from './_lib/docsAsk/history.js';
@@ -26,7 +27,7 @@ const mocks = vi.hoisted(() => ({
   redis: new Map<string, number>(),
   /** The free pools with no money left. */
   rests: new Set<string>(),
-  countFails: false,
+  settleFails: false,
 }));
 
 vi.mock('./_lib/rateLimit.js', () => {
@@ -53,8 +54,7 @@ vi.mock('./_lib/rateLimit.js', () => {
             return chain;
           },
           expire: () => chain,
-          exec: () =>
-            mocks.countFails ? Promise.reject(new Error('down')) : Promise.resolve(replies),
+          exec: () => Promise.resolve(replies),
         };
         return chain;
       },
@@ -75,11 +75,16 @@ vi.mock('./_lib/credits/ledger.js', () => ({
     mocks.holds.set(hold.id, hold.credits);
     return Promise.resolve(true);
   },
-  settleCredits: (_redis: unknown, _user: string, id: string, used: number) => {
+  settleCredits: (...[, , id, credits, free]: Parameters<typeof Ledger.settleCredits>) => {
+    if (mocks.settleFails) return Promise.reject(new Error('down'));
     const held = mocks.holds.get(id);
-    if (held !== undefined) mocks.balance += held - used;
+    if (held === undefined) return Promise.resolve(0);
+    const ends = free ? (mocks.redis.get(free.key) ?? 0) + 1 : 0;
+    if (free) mocks.redis.set(free.key, ends);
+    const used = free && ends <= free.limit ? 0 : credits;
+    mocks.balance += held - used;
     mocks.holds.delete(id);
-    return Promise.resolve();
+    return Promise.resolve(used);
   },
   waitCredits: mocks.waitCredits,
 }));
@@ -181,7 +186,7 @@ beforeEach(() => {
   mocks.holds.clear();
   mocks.session = { userId: 'u1' };
   mocks.balance = 25;
-  mocks.countFails = false;
+  mocks.settleFails = false;
   mocks.waitCredits.mockResolvedValue(undefined);
   mocks.runAgent.mockImplementation((options: AgentOptions) => {
     // A turn without a model call gives its free question back.
@@ -308,13 +313,11 @@ describe('a Deep question that ends without an answer', () => {
     expect(mocks.balance).toBe(23);
   });
 
-  it('is free when the server cannot count it', async () => {
-    vi.stubEnv('VERCEL_ENV', 'production');
-    mocks.countFails = true;
-    mocks.runAgent.mockImplementation(stopped);
-    await askDeep();
-    expect(mocks.runAgent).toHaveBeenCalledTimes(1);
-    expect(mocks.balance).toBe(25);
+  it('leaves the credits on hold, and names none, when the ledger fails', async () => {
+    mocks.settleFails = true;
+    mocks.runAgent.mockResolvedValue(result('Here is', { stopReason: 'refusal' }));
+    expect((await askDeep()).last?.data).not.toHaveProperty('paid');
+    expect([...mocks.holds.values()]).toEqual([2]);
   });
 
   it('is free each time when the server fails', async () => {
