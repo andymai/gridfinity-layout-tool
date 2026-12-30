@@ -156,6 +156,24 @@ describe('useBinInspector', () => {
       act(() => result.current.setMultiHeightTo('tallest'));
       expect(heights()).toEqual([2, 2]);
     });
+
+    it('does not stop a height edit at a 1u bin of a normal design with no room for 2u', () => {
+      registerLinkedSlantResolver(() => ({ height: 3 }));
+      const { layout } = useLayoutStore.getState();
+      const layer2 = { id: toLayerId('layer2'), name: 'Layer 2', height: heightUnits(3) };
+      const drawer = { ...layout.drawer, height: heightUnits(6) };
+      useLayoutStore.setState({
+        layout: { ...layout, drawer, layers: [...layout.layers, layer2] },
+      });
+      const above = { ...createBin('above', 'layer2'), height: heightUnits(5) };
+      const result = inspect([lowBin('low', 0), createBin('normal', 'layer1', 3), above]);
+      act(() => useSelectionStore.setState({ selectedBinIds: [binId('low'), binId('normal')] }));
+
+      act(() => result.current.setMultiHeightTo('shortest'));
+      expect(heights()).toEqual([1, 2, 5]);
+      act(() => result.current.updateMultiHeight(1));
+      expect(heights()).toEqual([1, 3, 5]);
+    });
   });
 
   describe('constraints', () => {

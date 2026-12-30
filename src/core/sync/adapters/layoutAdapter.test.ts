@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { queueLibraryWrite, useLibraryStore } from '@/core/store';
+import { queueLibraryWrite, useLayoutStore, useLibraryStore } from '@/core/store';
 import { setLibraryWithoutLost, setStoredLibrary } from '@/core/store/library';
 import type { LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import type * as Storage from '@/core/storage';
@@ -33,7 +33,11 @@ vi.mock('@/core/storage', async (importOriginal) => ({
 import { layoutAdapter, normalizeIncomingLayout } from './layoutAdapter';
 import { LAYOUT_SCHEMA_VERSION } from '../payloadKey';
 import type { Bin, Layout } from '@/core/types';
-import { gridUnits, categoryId, heightUnits } from '@/core/types';
+import { baseplateDesignId, gridUnits, categoryId, heightUnits } from '@/core/types';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { validateShareLayout } from '../../../../api/_lib/validation';
 import type { AdapterChange } from './types';
 
 const minimalLayout = (name: string): { name: string } => ({ name });
@@ -727,6 +731,87 @@ describe('layoutAdapter.applyRemote beside a local save', () => {
     expect([held.name, held.modifiedAt]).toEqual([kept ? 'Local' : 'Remote', savedAt]);
     expect(savePulledLayoutMock).toHaveBeenCalledTimes(kept ? 0 : 1);
     expect(onKeptLocal).toHaveBeenCalledTimes(kept ? 1 : 0);
+  });
+});
+
+describe('layoutAdapter.applyRemote on the undo steps of the open layout', () => {
+  const testBin = createTestBin();
+  const plate = { baseplateParams: DEFAULT_BASEPLATE_PARAMS };
+
+  beforeEach(() => {
+    resetAllStores();
+    setLibrary([entry('lay-1', 1000)]);
+    computePreviewMock.mockReturnValue({ binCount: 1 });
+  });
+
+  const show = (layout: Layout): void =>
+    useLayoutStore.getState().importLayout(layout, 'lay-1' as LayoutId, 'init');
+
+  const edit = (changes: Partial<Layout>): void => {
+    const { layout } = useLayoutStore.getState();
+    useHistoryStore.getState().push(layout);
+    useLayoutStore.setState({ layout: { ...layout, ...changes } });
+  };
+
+  const pullFromServer = async (changes: Partial<Layout> = {}): Promise<void> => {
+    const sent = { ...useLayoutStore.getState().layout, ...changes, folderId: 'folder_1_abc' };
+    const json = JSON.stringify(sent);
+    const checked = validateShareLayout(JSON.parse(json), json.length);
+    if (!checked.valid) throw new Error(checked.error.message);
+    await layoutAdapter.applyRemote({
+      id: 'lay-1',
+      payload: JSON.parse(JSON.stringify(checked.layout)) as Layout,
+      modifiedAt: 2000,
+      schemaVersion: LAYOUT_SCHEMA_VERSION,
+    });
+    expect(useLibraryStore.getState().library.entries[0].folderId).toBe('folder_1_abc');
+  };
+
+  it.each<[string, Partial<Bin>, Partial<Bin>]>([
+    ['locked', { locked: true }, { locked: false }],
+    ['printed', { printed: true }, { printed: false }],
+    ['halfTurned', { halfTurned: true }, { halfTurned: false }],
+    ['a custom property', { customProperties: { Color: 'Red' } }, { customProperties: {} }],
+  ])(
+    'keeps them when only the folder changed after %s went on and off',
+    async (_label, on, off) => {
+      show(createTestLayout({ bins: [testBin] }));
+      edit({ bins: [{ ...testBin, ...on }] });
+      edit({ bins: [{ ...testBin, ...off }] });
+      const { past } = useHistoryStore.getState();
+
+      await pullFromServer();
+
+      expect(past).toHaveLength(2);
+      expect(useHistoryStore.getState().past).toEqual(past);
+    }
+  );
+
+  it('keeps them when only the folder changed after the baseplate was detached', async () => {
+    show(createTestLayout({ ...plate, activeBaseplateId: baseplateDesignId('baseplate_1_abc') }));
+    edit({ activeBaseplateId: null });
+    const { past } = useHistoryStore.getState();
+
+    await pullFromServer();
+
+    expect(past).toHaveLength(1);
+    expect(useHistoryStore.getState().past).toEqual(past);
+  });
+
+  it.each<[string, Partial<Layout>]>([
+    ['locked a bin', { bins: [{ ...testBin, locked: true }] }],
+    ['marked a bin as printed', { bins: [{ ...testBin, printed: true }] }],
+    ['turned a bin', { bins: [{ ...testBin, halfTurned: true }] }],
+    ['added a custom property', { bins: [{ ...testBin, customProperties: { Color: 'Red' } }] }],
+    ['linked a baseplate', { activeBaseplateId: baseplateDesignId('baseplate_1_abc') }],
+    ['labelled a bin', { bins: [{ ...testBin, label: 'Screws' }] }],
+  ])('clears them when the other device %s', async (_label, changes) => {
+    show(createTestLayout({ ...plate, activeBaseplateId: null }));
+    edit({ bins: [{ ...testBin, locked: false, printed: false }] });
+
+    await pullFromServer(changes);
+
+    expect(useHistoryStore.getState().past).toEqual([]);
   });
 });
 

@@ -26,6 +26,7 @@ import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/tes
 import type { Cutout } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { SavedDesign } from '@/features/bin-designer/types';
+import { validateDesignerShare } from '../../../../api/_lib/designerValidation.js';
 import { useLinkingStore } from '../store';
 import { useBinLinking } from './useBinLinking';
 import { useBinResizedListener } from './useBinResizedListener';
@@ -116,6 +117,33 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     await waitFor(() => expect(widths()).toEqual([3, 3]));
     leave();
   });
+
+  it.each([
+    { kind: 'a normal design', spacer: false, designHeight: 3, height: 2 },
+    { kind: 'a spacer of 1u', spacer: true, designHeight: 1, height: 1 },
+  ])(
+    'stores a height of $height when a 1u bin of $kind gets wider',
+    async ({ spacer, designHeight, height }) => {
+      const base = { ...DEFAULT_BIN_PARAMS.base, spacer };
+      const params = { ...DEFAULT_BIN_PARAMS, ...SIZE, height: designHeight, base };
+      registerDesign(expectOk(await DesignerStorage.updateDesignParams(id, params)));
+      useLayoutStore.setState(({ layout }) => ({
+        layout: { ...layout, bins: layout.bins.map((bin) => ({ ...bin, height: heightUnits(1) })) },
+      }));
+      const leave = openLayoutPage();
+      resize({ ...WIDER, height: 1 }, { ...SIZE, height: 1 });
+      await settleDesignSaves();
+      await waitFor(() => expect(widths()).toEqual([3, 3]));
+
+      const stored = expectOk(await loadDesign(id)).params;
+      expect(stored).toMatchObject({ ...WIDER, height });
+      const design = { type: 'designer', version: 1, params: stored };
+      expect(validateDesignerShare(design, 2000)).toMatchObject({ valid: true });
+      const { bins } = useLayoutStore.getState().layout;
+      expect(bins.map((bin) => bin.height)).toEqual([height, height]);
+      leave();
+    }
+  );
 
   it('stores the last of several quick resizes', async () => {
     const leave = openLayoutPage();

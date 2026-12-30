@@ -475,6 +475,32 @@ it('opens a second copied link in the place of the open preview', async () => {
   expect(app.toasts()).toEqual([]);
 }, 30_000);
 
+it.each([
+  ['save', SAVE, ['First (imported)']],
+  ['discard', DISCARD, []],
+])(
+  'keeps the second link open after a %s of the first one while the storage was slow',
+  async (_name, buttons, stored) => {
+    const app = await openFirstLink();
+    const { queueLibraryWrite } = await import('@/core/store/libraryWrites');
+    const { useLibraryStore } = await import('@/core/store/library');
+    const names = () => useLibraryStore.getState().library.entries.map(({ name }) => name);
+    const before = names();
+    const write = Promise.withResolvers<undefined>();
+    void queueLibraryWrite(() => write.promise);
+    await paste(linkTo('Second'));
+    expect(app.preview()).toBe('First');
+    await press(buttons);
+    write.resolve(undefined);
+    await waitFor(() => expect(app.preview()).toBe('Second'), { timeout: 5000 });
+    await settle();
+    expect(app.preview()).toBe('Second');
+    expect(app.openName()).toBe('Second');
+    expect(names()).toEqual([...before, ...stored]);
+  },
+  30_000
+);
+
 it('keeps the saved layout on a reload when the same link was pasted again before the save', async () => {
   const app = await openFirstLink();
   await paste(linkTo('First'));

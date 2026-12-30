@@ -151,6 +151,9 @@ function mergeable(pr: number): boolean | null {
   return ghJson([`repos/${repo()}/pulls/${pr}`, '--jq', '.mergeable | tojson']) as boolean | null;
 }
 
+/** A label of this job's token starts no workflow, so a queued round or a hand-off starts the dispatcher. */
+const movedPulls = new Set<number>();
+
 function act(
   pr: PullSummary,
   action: GateAction,
@@ -177,6 +180,7 @@ function act(
       return;
     case 'fix':
       addLabels(pr.number, [LABEL.fix]);
+      movedPulls.add(pr.number);
       postComment(
         pr.number,
         action.conflict
@@ -187,6 +191,7 @@ function act(
       return;
     case 'handoff':
       addLabels(pr.number, [LABEL.handoff]);
+      movedPulls.add(pr.number);
       postComment(
         pr.number,
         `@${config.maintainers[0]} I am handing this PR to you. ${action.reason}\n\nThe gate still applies: the PR merges only when Greptile scores its head commit 5/5 and the required checks pass.`
@@ -196,35 +201,31 @@ function act(
   }
 }
 
-interface Evaluation {
-  readonly actions: readonly GateAction['kind'][];
-  readonly wakeAt: number | null;
-}
-
+/** Returns the time at which the gate must look at the commit again. */
 function evaluateCommit(
   sha: string,
   pulls: readonly PullSummary[],
   config: FactoryConfig,
   enabled: boolean,
   mainFailing: readonly string[]
-): Evaluation {
+): number | null {
   const latest = gateRuns(sha).at(0);
   const agents = pulls.filter((pr) => isAgentPr(pr, repo()));
   if (agents.length === 0) {
     publishGate(sha, latest, commitGate(sha, []));
-    return { actions: [], wakeAt: null };
+    return null;
   }
 
   const checks = headChecks(sha);
   const verdicts = agents.map((pr) => greptileVerdict(listReviews(pr.number), checks, sha));
   publishGate(sha, latest, commitGate(sha, verdicts));
-  if (!enabled) return { actions: [], wakeAt: null };
+  if (!enabled) return null;
 
   const firstSeen = latest === undefined ? Date.now() : Date.parse(latest.startedAt);
   const waitedMin = (Date.now() - firstSeen) / 60_000;
   const ci = ciState(checks, REQUIRED_CHECKS);
   const wakes: number[] = [];
-  const actions = agents.map((pr, i) => {
+  agents.forEach((pr, i) => {
     const greptile = verdicts[i] ?? 'none';
     const busy = isBusy(pr.labels);
     const comments = busy ? [] : gateComments(pr.number);
@@ -254,15 +255,13 @@ function evaluateCommit(
     act(pr, action, checks, roundsUsed + 1, base, config);
     const wakeMin = nextWakeMin(input, action);
     if (wakeMin !== null) wakes.push(firstSeen + wakeMin * 60_000);
-    return action.kind;
   });
-  return { actions, wakeAt: wakes.length === 0 ? null : Math.min(...wakes) };
+  return wakes.length === 0 ? null : Math.min(...wakes);
 }
 
 const config = parseConfig(process.env, env('GITHUB_REPOSITORY_OWNER'));
 const enabled = process.env.FACTORY_ENABLED === 'true';
 let failures = 0;
-let queuedFix = false;
 const wakes: number[] = [];
 let mainFailing: string[] = [];
 try {
@@ -274,8 +273,7 @@ try {
 }
 for (const [sha, pulls] of groupByHead(listPulls())) {
   try {
-    const { actions, wakeAt } = evaluateCommit(sha, pulls, config, enabled, mainFailing);
-    if (actions.includes('fix')) queuedFix = true;
+    const wakeAt = evaluateCommit(sha, pulls, config, enabled, mainFailing);
     if (wakeAt !== null) wakes.push(wakeAt);
   } catch (error) {
     failures++;
@@ -285,7 +283,7 @@ for (const [sha, pulls] of groupByHead(listPulls())) {
     );
   }
 }
-if (queuedFix) gh(['workflow', 'run', DISPATCH_WORKFLOW]);
+if (movedPulls.size > 0) gh(['workflow', 'run', DISPATCH_WORKFLOW]);
 try {
   scheduleWake(GATE_WORKFLOW, wakes.length === 0 ? null : Math.min(...wakes));
 } catch (error) {

@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+
+vi.mock('@/shared/generation/meshStore', async (importOriginal) => {
+  const actual = await importOriginal<typeof MeshStore>();
+  return { ...actual, hasMeshFile: vi.fn(actual.hasMeshFile) };
+});
+
 import type { AdapterChange } from '@/core/sync/adapters/types';
 import { expectOk } from '@/test/testUtils';
+import { __resetMeshCloudForTests, fetchMeshFiles } from '@/shared/generation/meshCloud';
+import { __resetMeshStoreForTests, hasMeshFile, putMeshFile } from '@/shared/generation/meshStore';
+import type * as MeshStore from '@/shared/generation/meshStore';
 import { closeLibraryDb } from '@/features/bin-designer/library/cutoutLibraryDb';
 import {
   createFolder,
@@ -120,6 +129,92 @@ describe('cutout library sync adapters', () => {
     expect((await listFolders())[0].name).toBe(name);
     expect(onItemKept).toHaveBeenCalledTimes(calls);
     expect(onFolderKept).toHaveBeenCalledTimes(calls);
+  });
+
+  describe('a pulled item with a mesh, renamed here first', () => {
+    const PULLED_HASH = 'b'.repeat(64);
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+
+    const resetMeshes = async () => {
+      __resetMeshCloudForTests();
+      __resetMeshStoreForTests();
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.deleteDatabase('gridfinity-mesh-files');
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(new Error('could not delete the test mesh files'));
+      });
+    };
+
+    beforeEach(async () => {
+      await resetMeshes();
+      vi.mocked(hasMeshFile).mockClear();
+      fetchMock.mockReset();
+      fetchMock.mockImplementation(() => Promise.resolve(new Response(null, { status: 404 })));
+      vi.stubGlobal('fetch', fetchMock);
+    });
+
+    afterEach(async () => {
+      vi.unstubAllGlobals();
+      await resetMeshes();
+    });
+
+    const meshContent = (hash: string): CutoutLibraryContent => ({
+      params: {
+        cutouts: [{ ...content.params.cutouts[0], shape: 'mesh', meshId: 'm1' }],
+        meshAssets: {
+          m1: {
+            name: 'wrench',
+            hash,
+            triangleCount: 4,
+            sizeMm: { x: 20, y: 10, z: 5 },
+            bytes: 8,
+          },
+        },
+      },
+    });
+
+    async function pullOlder(storedHash: string) {
+      const item = expectOk(
+        await createItem({ name: 'Mine', folderId: null, content: meshContent(storedHash) })
+      );
+      const onKeptLocal = vi.fn();
+      await cutoutItemAdapter.applyRemote(
+        {
+          id: item.id,
+          modifiedAt: Date.parse(item.updatedAt) - 1,
+          payload: {
+            name: 'Pulled',
+            folderId: null,
+            createdAt: item.createdAt,
+            content: meshContent(PULLED_HASH),
+          },
+        },
+        onKeptLocal
+      );
+      expect((await getItem(item.id))?.name).toBe('Mine');
+      expect(onKeptLocal).toHaveBeenCalledTimes(1);
+    }
+
+    it('asks for the files that the stored item names', async () => {
+      const storedHash = 'a'.repeat(64);
+      await pullOlder(storedHash);
+
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      await fetchMeshFiles([storedHash]);
+      expect(fetchMock.mock.calls.map(([url, init]) => [init?.method, url])).toEqual([
+        ['HEAD', `/api/meshes/${storedHash}`],
+      ]);
+    });
+
+    it('asks for none when the files are on the device', async () => {
+      const storedHash = await putMeshFile(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]));
+      if (storedHash === null) throw new Error('could not store the test mesh file');
+      await pullOlder(storedHash);
+
+      await vi.waitFor(() => expect(hasMeshFile).toHaveBeenCalledWith(storedHash));
+      await fetchMeshFiles([storedHash]);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 
   it('ignores a pulled item without cutouts', async () => {

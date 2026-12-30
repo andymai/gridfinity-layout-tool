@@ -4,9 +4,19 @@ import {
   fitsFootprint,
   fitsPatternSize,
   hasPatternSizeLimit,
+  minHeightUnits,
 } from '@/shared/constants/bin';
+import type { SyncableDimensions } from '@/features/design-linking/types';
 
 export type ResizeLimit = 'size' | 'pattern';
+
+export function atLeastMinHeight(
+  params: Pick<BinParams, 'base' | 'heightUnitMm'>,
+  size: SyncableDimensions
+): SyncableDimensions {
+  const lowest = minHeightUnits(params.base, params.heightUnitMm);
+  return { ...size, height: Math.max(size.height, lowest) };
+}
 
 /**
  * The designer limit a layout resize would take a linked design past, or null

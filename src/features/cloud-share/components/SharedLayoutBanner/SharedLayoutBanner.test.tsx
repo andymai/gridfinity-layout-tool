@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { SharedLayoutBanner } from '@/features/cloud-share/components/SharedLayoutBanner';
+import { isLinkClosed, rememberPreviewHash } from '@/features/cloud-share/utils/linkAtStart';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
@@ -12,6 +13,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { err, storageUnavailable } from '@/core/result';
 import { createLayoutEntry, initializeLayoutLibrary } from '@/core/storage';
 import { findClassesWithoutCss } from '@/test/tailwindClasses';
+import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -149,6 +151,7 @@ const mockLayout: Layout = {
 describe('SharedLayoutBanner', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
 
     useSharedPreviewStore.getState().clearSharedLayoutPreview();
 
@@ -507,6 +510,169 @@ describe('SharedLayoutBanner', () => {
       // State should remain unchanged
       expect(useSharedPreviewStore.getState().sharedPreview).not.toBeNull();
       expect(useSharedPreviewStore.getState().sharedPreview?.originalName).toBe('Shared Layout');
+    });
+  });
+
+  describe('while the storage is slow', () => {
+    const secondLayout: Layout = { ...mockLayout, name: 'Second' };
+    const editedLayout: Layout = { ...mockLayout, name: 'First, edited' };
+
+    const openSecond = (): void => {
+      useLayoutStore.getState().importLayout(secondLayout, SHARED_PREVIEW_ID, 'init');
+      useSharedPreviewStore.getState().setSharedLayoutPreview(secondLayout, 'Second');
+    };
+
+    const leaveToOwnLayout = (): void => {
+      useLayoutStore.getState().importLayout(mockLayout, layoutId('existing-layout'), 'init');
+      useSharedPreviewStore.getState().clearSharedLayoutPreview();
+    };
+
+    const pressSave = (): void => {
+      fireEvent.click(screen.getByRole('button', { name: 'share.banner.saveToMyLayouts' }));
+    };
+
+    const confirmDiscard = (): void => {
+      fireEvent.click(screen.getByRole('button', { name: 'share.banner.discardConfirm' }));
+      const dialog = screen.getByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'share.banner.discardConfirm' }));
+    };
+
+    async function pressWhileWaiting(waiting: () => void, press: () => void): Promise<void> {
+      const storage = Promise.withResolvers<undefined>();
+      void queueLibraryWrite(() => storage.promise);
+      void queueLibraryWrite(waiting);
+      render(<SharedLayoutBanner />);
+      press();
+      await act(async () => {
+        storage.resolve(undefined);
+        await queueLibraryWrite(() => undefined);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    }
+
+    const toastTypes = () => useToastStore.getState().toasts.map(({ type }) => type);
+
+    beforeEach(() => {
+      useSharedPreviewStore.getState().setSharedLayoutPreview(mockLayout, 'First');
+      useLayoutStore.setState({ layout: editedLayout });
+    });
+
+    it('saves the first layout with its edits, and keeps the second one open', async () => {
+      const edited = { ...editedLayout, printBedSize: mm(200) };
+      useLayoutStore.setState({ layout: edited });
+
+      await pressWhileWaiting(openSecond, pressSave);
+
+      expect(createLayoutEntry).toHaveBeenCalledExactlyOnceWith(
+        { ...edited, name: 'layouts.importedName' },
+        expect.anything(),
+        { name: 'layouts.importedName', forkedFrom: { name: 'First' }, activate: false }
+      );
+      const { library } = useLibraryStore.getState();
+      expect(library.entries.map(({ id }) => id)).toEqual(['existing-layout', 'newid123test']);
+      expect(library.activeLayoutId).toBe('existing-layout');
+      expect(toastTypes()).toEqual(['success']);
+      expect(useSharedPreviewStore.getState().sharedPreview?.originalName).toBe('Second');
+      expect(useLayoutStore.getState().activeLayoutId).toBe(SHARED_PREVIEW_ID);
+      expect(useLayoutStore.getState().layout.name).toBe('Second');
+      expect(
+        screen.getByRole('button', { name: 'share.banner.saveToMyLayouts' })
+      ).not.toBeDisabled();
+    });
+
+    it('says that the save failed when an own layout opened before it', async () => {
+      await pressWhileWaiting(leaveToOwnLayout, pressSave);
+
+      expect(createLayoutEntry).not.toHaveBeenCalled();
+      expect(toastTypes()).toEqual(['error']);
+      expect(useLayoutStore.getState().activeLayoutId).toBe('existing-layout');
+    });
+
+    it('keeps the second layout open when the person discards the first one', async () => {
+      await pressWhileWaiting(openSecond, confirmDiscard);
+
+      expect(initializeLayoutLibrary).not.toHaveBeenCalled();
+      expect(useSharedPreviewStore.getState().sharedPreview?.originalName).toBe('Second');
+      expect(useLayoutStore.getState().activeLayoutId).toBe(SHARED_PREVIEW_ID);
+      expect(useLayoutStore.getState().layout.name).toBe('Second');
+      expect(toastTypes()).toEqual([]);
+    });
+
+    it.each([
+      ['save', 'share-saved', pressSave],
+      ['discard', 'share-discarded', confirmDiscard],
+    ])('closes only the link of the first layout on a %s', async (_name, shareId, press) => {
+      useSharedPreviewStore
+        .getState()
+        .setSharedLayoutPreview(mockLayout, 'First', undefined, shareId, 'view');
+      const openOther = (): void => {
+        openSecond();
+        useSharedPreviewStore
+          .getState()
+          .setSharedLayoutPreview(secondLayout, 'Second', undefined, `${shareId}-2`, 'view');
+      };
+
+      await pressWhileWaiting(openOther, press);
+
+      expect(isLinkClosed(shareId)).toBe(true);
+      expect(isLinkClosed(`${shareId}-2`)).toBe(false);
+    });
+
+    it.each([
+      ['save', pressSave, 'newid123test'],
+      ['discard', confirmDiscard, 'previous-layout'],
+    ])(
+      'closes the preview on a %s when the waiting link is the same one',
+      async (_name, press, openId) => {
+        const reopened = { ...mockLayout };
+        rememberPreviewHash(mockLayout, '#share=first');
+        rememberPreviewHash(reopened, '#share=first');
+        const openAgain = (): void => {
+          useLayoutStore.getState().importLayout(reopened, SHARED_PREVIEW_ID, 'init');
+          useSharedPreviewStore.getState().setSharedLayoutPreview(reopened, 'First');
+        };
+
+        await pressWhileWaiting(openAgain, press);
+
+        expect(useSharedPreviewStore.getState().sharedPreview).toBeNull();
+        expect(useLayoutStore.getState().activeLayoutId).toBe(openId);
+      }
+    );
+
+    it('keeps the edits in the saved copy when the waiting link is the same one', async () => {
+      const edited = { ...editedLayout, printBedSize: mm(200) };
+      const reopened = { ...mockLayout };
+      rememberPreviewHash(mockLayout, '#share=first');
+      rememberPreviewHash(reopened, '#share=first');
+      useLayoutStore.setState({ layout: edited });
+
+      await pressWhileWaiting(() => {
+        useLayoutStore.getState().importLayout(reopened, SHARED_PREVIEW_ID, 'init');
+        useSharedPreviewStore.getState().setSharedLayoutPreview(reopened, 'First');
+      }, pressSave);
+
+      expect(createLayoutEntry).toHaveBeenCalledExactlyOnceWith(
+        { ...edited, name: 'layouts.importedName' },
+        expect.anything(),
+        expect.objectContaining({ activate: true })
+      );
+    });
+
+    it('saves and opens the first layout when no second link waits', async () => {
+      await pressWhileWaiting(() => undefined, pressSave);
+
+      expect(useLibraryStore.getState().library.activeLayoutId).toBe('newid123test');
+      expect(useLayoutStore.getState().activeLayoutId).toBe('newid123test');
+      expect(useSharedPreviewStore.getState().sharedPreview).toBeNull();
+      expect(toastTypes()).toEqual(['success']);
+    });
+
+    it('returns to the previous layout on a discard when no second link waits', async () => {
+      await pressWhileWaiting(() => undefined, confirmDiscard);
+
+      expect(useLayoutStore.getState().activeLayoutId).toBe('previous-layout');
+      expect(useSharedPreviewStore.getState().sharedPreview).toBeNull();
+      expect(toastTypes()).toEqual(['info']);
     });
   });
 
