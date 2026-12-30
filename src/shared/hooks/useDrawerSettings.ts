@@ -22,6 +22,7 @@ import type { UserSettings } from '@/core/store/settings';
 import type { Category, GridUnits, HeightUnits, MeasuredDrawerMm } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits, mm, mmToHeightUnits } from '@/core/types';
 import { useTranslation } from '@/i18n';
+import { useDrawerChange } from './useDrawerChange';
 import { useDrawerFitSuggestion } from './useDrawerFitSuggestion';
 import type { DrawerFitSuggestion, DrawerNoFit } from './useDrawerFitSuggestion';
 export type { DrawerFitSuggestion, DrawerNoFit } from './useDrawerFitSuggestion';
@@ -209,16 +210,10 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   const addToast = useToastStore((state) => state.addToast);
 
   // Mutations (supports collaborative mode)
-  const {
-    setGridUnitMm,
-    setGridUnitMmY,
-    setHeightUnitMm,
-    setPrintBedSize,
-    updateDrawer,
-    setBaseplateParams,
-    updateBin,
-    moveBinToStaging,
-  } = useMutations();
+  const { setGridUnitMm, setGridUnitMmY, setHeightUnitMm, setPrintBedSize, updateDrawer } =
+    useMutations();
+  const drawerChange = useDrawerChange();
+  const { changeDrawer } = drawerChange;
 
   const {
     drawerFitSuggestion,
@@ -231,9 +226,7 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     clearMeasurement,
   } = useDrawerFitSuggestion({
     updateDrawer,
-    setBaseplateParams,
-    updateBin,
-    moveBinToStaging,
+    drawerChange,
     layout,
     halfGridMode,
     setHalfGridMode,
@@ -307,9 +300,9 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
         drawerMinWidth,
         Math.min(CONSTRAINTS.GRID_MAX, drawerWidth + delta * widthStep)
       ) as GridUnits;
-      batch(() => updateDrawer({ width: newWidth }));
+      changeDrawer(() => updateDrawer({ width: newWidth }));
     },
-    [widthStep, drawerWidth, drawerMinWidth, updateDrawer]
+    [widthStep, drawerWidth, drawerMinWidth, updateDrawer, changeDrawer]
   );
 
   const handleDrawerDepthChange = useCallback(
@@ -318,9 +311,9 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
         drawerMinDepth,
         Math.min(CONSTRAINTS.GRID_MAX, drawerDepth + delta * depthStep)
       ) as GridUnits;
-      batch(() => updateDrawer({ depth: newDepth }));
+      changeDrawer(() => updateDrawer({ depth: newDepth }));
     },
-    [depthStep, drawerDepth, drawerMinDepth, updateDrawer]
+    [depthStep, drawerDepth, drawerMinDepth, updateDrawer, changeDrawer]
   );
 
   const handleDrawerHeightChange = useCallback(
@@ -352,13 +345,13 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
       const snapped = gridUnits(
         snapToHalf(Math.max(drawerMinWidth, Math.min(CONSTRAINTS.GRID_MAX, width)))
       );
-      batch(() => updateDrawer({ width: snapped }));
+      changeDrawer(() => updateDrawer({ width: snapped }));
       if (isFractional(snapped) && !halfGridMode) {
         setHalfGridMode(true);
         addToast(t('toast.halfBinModeAutoEnabled'), 'info');
       }
     },
-    [updateDrawer, drawerMinWidth, halfGridMode, setHalfGridMode, addToast, t]
+    [updateDrawer, changeDrawer, drawerMinWidth, halfGridMode, setHalfGridMode, addToast, t]
   );
 
   const handleDrawerDepthInput = useCallback(
@@ -366,13 +359,13 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
       const snapped = gridUnits(
         snapToHalf(Math.max(drawerMinDepth, Math.min(CONSTRAINTS.GRID_MAX, depth)))
       );
-      batch(() => updateDrawer({ depth: snapped }));
+      changeDrawer(() => updateDrawer({ depth: snapped }));
       if (isFractional(snapped) && !halfGridMode) {
         setHalfGridMode(true);
         addToast(t('toast.halfBinModeAutoEnabled'), 'info');
       }
     },
-    [updateDrawer, drawerMinDepth, halfGridMode, setHalfGridMode, addToast, t]
+    [updateDrawer, changeDrawer, drawerMinDepth, halfGridMode, setHalfGridMode, addToast, t]
   );
 
   // Fractional edge position handler

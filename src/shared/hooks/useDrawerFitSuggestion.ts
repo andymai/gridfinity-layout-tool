@@ -13,8 +13,8 @@ import { CONSTRAINTS, isFractional } from '@/core/constants';
 import { axisFits, fitsDrawer, measuredHeightUnits, tightestFit } from '@/shared/utils/drawerFit';
 import type { TightestFit } from '@/shared/utils/drawerFit';
 import { fitPaddingToDrawer, plateDrawerOverflow } from '@/shared/utils/fitPaddingToDrawer';
-import { fitBinsToPlate } from '@/shared/utils/overhangTrim';
-import { plateFollowsDrawer, plateThatFillsDrawer } from '@/shared/utils/plateInDrawer';
+import { plateMeetsDrawer, plateThatFillsDrawer } from '@/shared/utils/plateInDrawer';
+import type { DrawerChange } from './useDrawerChange';
 import {
   trackDrawerHalfFitSuggestion,
   trackDrawerMeasuredCommitted,
@@ -45,9 +45,7 @@ export interface DrawerFitSuggestion {
 
 export interface DrawerFitInputs {
   updateDrawer: Mutations['updateDrawer'];
-  setBaseplateParams: Mutations['setBaseplateParams'];
-  updateBin: Mutations['updateBin'];
-  moveBinToStaging: Mutations['moveBinToStaging'];
+  drawerChange: DrawerChange;
   layout: Layout;
   halfGridMode: boolean;
   setHalfGridMode: (enabled: boolean) => unknown;
@@ -102,11 +100,16 @@ function paddingThatFitsDrawer(layout: Layout): StoredBaseplateParams | null {
   return { ...params, ...fitPaddingToDrawer(params, gridWidthMm, gridDepthMm, measured) };
 }
 
+/** False for a grid that takes the whole drawer, because then there is no gap to fill. */
+function plateFillsAfter(layout: Layout, { width, depth }: DrawerFitSuggestion): boolean {
+  const fitted = { ...layout, drawer: { ...layout.drawer, width, depth } };
+  const plate = plateThatFillsDrawer(fitted);
+  return plate !== null && plateMeetsDrawer({ ...fitted, baseplateParams: plate });
+}
+
 export function useDrawerFitSuggestion({
   updateDrawer,
-  setBaseplateParams,
-  updateBin,
-  moveBinToStaging,
+  drawerChange: { plateFollows, changeDrawer },
   layout,
   halfGridMode,
   setHalfGridMode,
@@ -136,8 +139,6 @@ export function useDrawerFitSuggestion({
     basePitchY: number;
     measuredWidthMm: number;
     measuredDepthMm: number;
-    /** Judged by the measurement that this one replaced, so it cannot be read later. */
-    plateFollows: boolean;
   } | null>(null);
   // Remembers a dismissed fit so re-committing the SAME measured drawer doesn't
   // re-nag. Keyed by layout + measured mm; cleared when the measurement is
@@ -183,31 +184,8 @@ export function useDrawerFitSuggestion({
       : null;
 
   const drawerFitSuggestion = committedSuggestion ?? linkSuggestion;
-  const plateFollowsFit =
-    (committedSuggestion !== null && halfFit?.plateFollows === true) || plateFollowsDrawer(layout);
   const fitFillsGap =
-    drawerFitSuggestion !== null &&
-    plateFollowsFit &&
-    plateThatFillsDrawer({
-      ...layout,
-      drawer: {
-        ...layout.drawer,
-        width: drawerFitSuggestion.width,
-        depth: drawerFitSuggestion.depth,
-      },
-    }) !== null;
-
-  // A smaller margin can leave a bin that was grown into it past the plate.
-  const writePlate = useCallback(
-    (before: Layout, plate: StoredBaseplateParams) => {
-      setBaseplateParams(plate);
-      fitBinsToPlate(before, () => useLayoutStore.getState().layout, {
-        updateBin,
-        moveBinToStaging,
-      });
-    },
-    [setBaseplateParams, updateBin, moveBinToStaging]
-  );
+    drawerFitSuggestion !== null && plateFollows && plateFillsAfter(layout, drawerFitSuggestion);
 
   const drawerNoFit: DrawerNoFit | null =
     measuredMm !== undefined &&
@@ -223,8 +201,7 @@ export function useDrawerFitSuggestion({
   // physical fit (whole-unit, upgraded to half-units when that fits tighter and
   // half-grid is off) is offered as an opt-in suggestion the user applies from
   // the card. Height is a drawer property, not a grid-unit count, so it still
-  // commits directly. So do the margins of a baseplate that follows the drawer,
-  // because they move no bin.
+  // commits directly. So do the margins of a baseplate that follows the drawer.
   const handleMeasuredCommit = useCallback(
     (widthMm: number, depthMm: number, heightMm?: number) => {
       const measured: MeasuredDrawerMm = {
@@ -237,16 +214,12 @@ export function useDrawerFitSuggestion({
           ? (measuredHeightUnits(heightMm, heightUnitMm) as HeightUnits)
           : undefined;
 
-      const before = useLayoutStore.getState().layout;
-      const plateFollows = plateFollowsDrawer(before);
-      batch(() => {
+      changeDrawer(() =>
         updateDrawer({
           ...(heightUnitsValue !== undefined ? { height: heightUnitsValue } : {}),
           measuredMm: measured,
-        });
-        const plate = plateFollows ? plateThatFillsDrawer(useLayoutStore.getState().layout) : null;
-        if (plate !== null) writePlate(before, plate);
-      });
+        })
+      );
 
       const fit = tightestFit(measured, gridUnitMm, gridUnitMmY, halfGridMode);
       const alreadyDismissed =
@@ -269,7 +242,6 @@ export function useDrawerFitSuggestion({
               basePitchY: gridUnitMmY,
               measuredWidthMm: widthMm,
               measuredDepthMm: depthMm,
-              plateFollows,
             }
       );
 
@@ -286,7 +258,7 @@ export function useDrawerFitSuggestion({
       halfGridMode,
       heightUnitMm,
       updateDrawer,
-      writePlate,
+      changeDrawer,
       activeLayoutId,
       drawerWidth,
       drawerDepth,
@@ -350,14 +322,10 @@ export function useDrawerFitSuggestion({
   const acceptDrawerFitSuggestion = useCallback(() => {
     if (drawerFitSuggestion === null) return;
     if (drawerFitSuggestion.isHalf) setHalfGridMode(true);
-    const before = useLayoutStore.getState().layout;
-    batch(() => {
-      updateDrawer({ width: drawerFitSuggestion.width, depth: drawerFitSuggestion.depth });
-      const after = useLayoutStore.getState().layout;
-      const fitted =
-        (plateFollowsFit ? plateThatFillsDrawer(after) : null) ?? paddingThatFitsDrawer(after);
-      if (fitted !== null) writePlate(before, fitted);
-    });
+    changeDrawer(
+      () => updateDrawer({ width: drawerFitSuggestion.width, depth: drawerFitSuggestion.depth }),
+      paddingThatFitsDrawer
+    );
     // A custom shape floors the size, so the fit may land clamped —
     // say so instead of dismissing the card as if the fit applied.
     const landed = useLayoutStore.getState().layout.drawer;
@@ -369,10 +337,9 @@ export function useDrawerFitSuggestion({
     trackDrawerHalfFitSuggestion('accepted');
   }, [
     drawerFitSuggestion,
-    plateFollowsFit,
     setHalfGridMode,
     updateDrawer,
-    writePlate,
+    changeDrawer,
     addToast,
     t,
     clearLinkOffer,

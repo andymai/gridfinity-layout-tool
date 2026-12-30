@@ -60,11 +60,11 @@ A real drawer is almost never an exact number of grid units. Measure the inside 
 3. Type the <Ui k="drawerDims.heightLabel" /> too, if you know it. The height check at the end of this page needs it.
 4. Press <kbd>Enter</kbd>.
 
-The baseplate then fills the gap between the grid and the walls, and the line under the steppers tells you so. If the grid is larger than the drawer, the line turns into a warning that shows the overlap.
+When the grid fits the drawer, the baseplate fills the gap between the grid and the walls, and the line under the steppers tells you so. Change the grid or the size later, and the baseplate follows. If the grid is larger than the drawer, the line turns into a warning that shows the overlap.
 
 Your measurement doesn't resize the grid on its own. Instead, when a different grid fits better, a card suggests the largest grid that fits and shows the room that it leaves. Click <Ui k="drawerDims.suggestionUse" /> to apply it, and the baseplate fills the room that is left. If the better fit needs a half unit, the card tells you that it also turns on half-grid mode.
 
-Did you set the margins of the baseplate yourself? Then they stay as they are, and the line shows the free space around the grid instead.
+Does the line show free space instead? Then you set the margins of the baseplate yourself, or the drawer still has room for more grid units. To fill the space anyway, open the baseplate generator and click the plate size to type the size of the drawer.
 
 <Screenshot id="layouts-drawer-setup-measured" alt="Add your drawer's measured size is clicked, and 430, 310 and 80 are typed. The line under the steppers warns that the 11 by 8 grid is larger than the drawer. A card suggests 10 by 7 units, and Fit grid applies it." spec="Clip. Layout editor on desktop, left panel open. Layout with an 11 by 8 grid and no measured size. In the Grid size group, click Add your drawer's measured size, type 430, 310 and 80 with Tab between them, and press Enter. Hold on the warning and the card, then click Fit grid. Crop to the Grid size group." />
 
@@ -223,7 +223,7 @@ The drawer height stops at the top of the tallest stack, so no bin can end up ab
 
 ### You can't extend a bin into the margin
 
-The toggle shows only when the layout has a margin and the bin touches a padded edge. Set <Ui k="baseplate.padding" /> in the baseplate generator first. Then move the bin against that edge.
+The toggle shows only when the layout has a margin and the bin touches a padded edge. Type the measured size of your drawer, or set <Ui k="baseplate.padding" /> in the baseplate generator. Then move the bin against that edge.
 
 Is the toggle there but gray? Read the line under it. Imported bins and Workshop designs can't extend. A bin with an <Ui k="inspector.expandedFootprint" /> can extend once you click <Ui k="common.reset" /> there.
 

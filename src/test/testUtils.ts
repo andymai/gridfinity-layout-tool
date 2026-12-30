@@ -17,6 +17,7 @@ import { isOk, isErr } from '@/core/result';
 import { createDefaultLayout } from '@/core/constants';
 import { useLayoutStore } from '@/core/store/layout';
 import { _resetOpenLayoutSaves } from '@/core/store/openLayoutSaves';
+import { useAutoMarginsStore, INITIAL_AUTO_MARGINS_STATE } from '@/core/store/autoMargins';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useToastStore, INITIAL_TOAST_STATE } from '@/core/store/toast';
 import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
@@ -144,6 +145,8 @@ export function resetAllStores(): void {
   useSnapshotStore.setState(INITIAL_SNAPSHOT_STATE);
 
   useDrawerFitOfferStore.setState(INITIAL_DRAWER_FIT_OFFER_STATE);
+
+  useAutoMarginsStore.setState(INITIAL_AUTO_MARGINS_STATE);
 
   useBinExampleGalleryStore.setState(INITIAL_BIN_EXAMPLE_GALLERY_STATE);
 
