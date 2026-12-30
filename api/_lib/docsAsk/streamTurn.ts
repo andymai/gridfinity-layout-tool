@@ -8,6 +8,7 @@ import type { AgentEvent, AgentProgress, AgentResult } from './agent.js';
 import { quickReserveUsd, roundBudget } from './budget.js';
 import { clientToolsFor, photoScaleOf, type ClientResult } from './clientTools.js';
 import { signedCopy } from './copies.js';
+import type { FreeLeft } from './dayLimits.js';
 import { failureCode, failureDetail, refusedContent } from './failure.js';
 import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
@@ -66,6 +67,8 @@ export interface TurnRequest {
   readonly giveBack?: () => Promise<void>;
   /** The level of the first round, for a question that Quick can answer too. */
   readonly level?: TurnLevel;
+  /** What the asker has left after this question. Only the request that counted it has this. */
+  readonly left?: FreeLeft | null;
   readonly wanted?: Level | undefined;
   /** Credits pay for this question. */
   readonly paid?: Paid;
@@ -108,6 +111,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     corpus: source.corpus.version,
     ...(dropped > 0 ? { dropped } : {}),
     ...(turn.level === undefined ? {} : { level: turn.level }),
+    ...(turn.left ? { left: turn.left } : {}),
   });
   if (turn.closed !== undefined) {
     // The panel holds the messages already, as it does for a done turn.
@@ -131,6 +135,15 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   let settling: Promise<number | undefined> | undefined;
   const settle = () =>
     (settling ??= turn.paid?.settle(paidEnd(result, seen())).catch(logSettleError));
+  let handing: Promise<void> | undefined;
+  // Before the last event, because the panel can read the balance and the count as soon as it has that one.
+  const handBack = () =>
+    (handing ??= (async () => {
+      await settle();
+      // A reader who stopped the answer chose that, so only an answer that the server did not start goes back.
+      if (progress.generations.length > 0 || abort.signal.aborted) return;
+      await turn.giveBack?.().catch(() => undefined);
+    })());
   const deep = turn.level?.on === 'deep';
   try {
     const spare = turn.paid?.credits ? null : await spareFor(turn.paced);
@@ -221,6 +234,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       );
       const signature = key === null || !answered ? null : turnSignature(key, stored, head);
       const { messages: storedMessages, ...rest } = stored;
+      await handBack();
       const used = await settle();
       const size = sizeAfter(
         turn.chat,
@@ -246,16 +260,13 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         error,
         status: caught instanceof Anthropic.APIError ? caught.status : undefined,
       });
+      await handBack();
       writeEvent(res, 'error', { code: failureCode(caught) });
     }
   } finally {
-    // Before the end of the response, so the panel reads the right balance after it.
-    await settle();
+    await handBack();
     res.end();
   }
-  // A reader who stopped the answer chose that, so only an answer that the server did not start goes back.
-  const unanswered = progress.generations.length === 0 && !abort.signal.aborted;
-  if (unanswered) await turn.giveBack?.().catch(() => undefined);
   if (!turn.analytics) return undefined;
   const { rested, resumed } = seen();
   if (rested && progress.level === undefined) {

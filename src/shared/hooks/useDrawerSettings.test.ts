@@ -1046,6 +1046,71 @@ describe('useDrawerSettings', () => {
       expect(result.current.drawer.height).toBe(before);
     });
 
+    it('fills the gap around the grid on both axes, in the same undo step', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.fitDrawerToMeasurement(300, 410, 100));
+
+      expect(useLayoutStore.getState().layout.baseplateParams).toEqual(
+        expect.objectContaining({
+          paddingLeft: 3,
+          paddingRight: 3,
+          paddingFront: 16,
+          paddingBack: 16,
+        })
+      );
+      expect(result.current.plateFillsGap).toBe(true);
+
+      act(() => useHistoryStore.getState().undo());
+
+      const { layout } = useLayoutStore.getState();
+      expect(layout.baseplateParams?.paddingLeft ?? 0).toBe(0);
+      expect(layout.drawer.width).toBe(10);
+      expect(result.current.measuredMm).toBeUndefined();
+      expect(useHistoryStore.getState().canUndo).toBe(false);
+    });
+
+    it('fills the gap of a size in inches without going over the drawer', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.fitDrawerToMeasurement(12 * 25.4, 15.75 * 25.4));
+
+      const plate = useLayoutStore.getState().layout.baseplateParams;
+      const { width, depth } = result.current.drawer;
+      const outerWidth = width * 42 + (plate?.paddingLeft ?? 0) + (plate?.paddingRight ?? 0);
+      const outerDepth = depth * 42 + (plate?.paddingFront ?? 0) + (plate?.paddingBack ?? 0);
+      expect(outerWidth).toBeCloseTo(304.8, 2);
+      expect(outerDepth).toBeCloseTo(400.05, 2);
+      expect(outerDepth).toBeLessThanOrEqual(400.05 + 1e-6);
+    });
+
+    it('adds no margins to a grid that takes the whole drawer', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.fitDrawerToMeasurement(294, 420));
+
+      const plate = useLayoutStore.getState().layout.baseplateParams;
+      expect(plate?.paddingLeft ?? 0).toBe(0);
+      expect(plate?.paddingRight ?? 0).toBe(0);
+      expect(plate?.paddingFront ?? 0).toBe(0);
+      expect(plate?.paddingBack ?? 0).toBe(0);
+    });
+
+    it('keeps margins that a person set', () => {
+      const { layout } = useLayoutStore.getState();
+      const own = {
+        ...DEFAULT_BASEPLATE_PARAMS,
+        paddingLeft: mm(1),
+        paddingAnchor: 'custom' as const,
+      };
+      useLayoutStore.setState({ layout: { ...layout, baseplateParams: own } });
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.fitDrawerToMeasurement(300, 410));
+
+      expect(useLayoutStore.getState().layout.baseplateParams).toEqual(own);
+    });
+
     it('offers the tighter half-unit fit after the whole-unit one lands', () => {
       const { result } = renderHook(() => useDrawerSettings());
 

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
+import { isDecided } from '@/agent/client/exchange';
 import { lastSent } from '@/agent/client/session';
 import { useSettingsStore } from '@/core/store/settings';
 import type { AskAiAdapter } from '../adapter';
 import { reportApply } from '../store/applyReport';
+import { useAskAiDecisions } from '@/features/ask-ai/store/askAiDecisions';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
@@ -94,6 +96,12 @@ export function useChatBridge(
         if (!signal.aborted) {
           const { exchanges } = chatSnapshot();
           callsPrepared(calls, prepared, effortOfCall(exchanges, calls.at(0)?.id));
+          for (const call of prepared) {
+            const isOnCard = call.kind === 'change' && !call.unavailable && !isDecided(call);
+            if (isOnCard && cardKindOf(call) !== 'report') {
+              useAskAiDecisions.getState().forgetDeclined(call.id);
+            }
+          }
           if (prepared.some((call) => call.outdated === true)) offerUpdate(t);
         }
         return prepared;

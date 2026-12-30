@@ -1,6 +1,7 @@
 import { isDecided } from '@/agent/client/exchange';
 import type { PreparedCall, ReaderRequest, RequestAnswer } from '@/agent/client/session';
-import { useAskAiDecisions } from '../store/askAiDecisions';
+import { useAskAiDecisions } from '@/features/ask-ai/store/askAiDecisions';
+import type { Decision } from '@/features/ask-ai/store/askAiDecisions';
 import { isAppearanceCall } from './appearanceCalls';
 import type { AskAiMode } from './askAiMode';
 import type { ChangeCallData } from './browserCalls';
@@ -80,6 +81,13 @@ export function cardParts(
   };
 }
 
+export const declinedDecision = (call: PreparedCall): Decision => ({
+  outcome: 'declined',
+  summary: reportData(call)?.text ?? call.title,
+  ...(isExportCall(call) || isCopySettingsCall(call) ? { tool: 'export' as const } : {}),
+  ...(isReportCall(call) ? { tool: 'report' as const } : {}),
+});
+
 /** The answer of a press on the card, or on the bar over its preview. A no leaves its row at once. */
 export function changesAnswer(
   { changes, readable }: CardParts,
@@ -89,13 +97,7 @@ export function changesAnswer(
   if (!apply) {
     const { record } = useAskAiDecisions.getState();
     for (const call of changes) {
-      if (call.unavailable) continue;
-      record(call.id, {
-        outcome: 'declined',
-        summary: reportData(call)?.text ?? call.title,
-        ...(isExportCall(call) || isCopySettingsCall(call) ? { tool: 'export' as const } : {}),
-        ...(isReportCall(call) ? { tool: 'report' as const } : {}),
-      });
+      if (!call.unavailable) record(call.id, declinedDecision(call));
     }
   }
   return { ...(readable ? { reads: sharesReads } : {}), changes: apply };

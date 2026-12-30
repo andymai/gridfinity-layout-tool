@@ -137,20 +137,50 @@ export async function takeStepUp(req: VercelRequest): ReturnType<TakeStepUp> {
   return giveBack && (() => giveBack().catch(() => undefined));
 }
 
-/** The asker's day is full. A read only, for the panel's first status. */
-async function dayFull(req: VercelRequest, kind: FreeLevel = 'standard'): Promise<boolean> {
+interface DayLeft {
+  readonly left: number;
+  /** An account still has some, but its address has none. */
+  readonly network: boolean;
+}
+
+/** The free questions that the asker still has today. A read only. Null: no limit, or no count to read. */
+async function dayLeft(req: VercelRequest, kind: FreeLevel): Promise<DayLeft | null> {
   const redis = getRedis();
-  if (!redis) return false;
-  const counts = await dayCounts(req, kind);
-  if (counts === null) return false;
+  const counts = redis && (await dayCounts(req, kind));
+  if (!redis || !counts) return null;
   const day = spendDay();
-  const full = await Promise.all(
+  const each = await Promise.all(
     counts.map(async ({ key, limit }) => {
-      const used = Number(await redis.get(key(day)).catch(() => null));
-      return Number.isFinite(used) && used >= limit;
+      const used = Number(await redis.get(key(day)).catch(() => Number.NaN));
+      return Number.isFinite(used) ? Math.max(0, limit - used) : limit;
     })
   );
-  return full.includes(true);
+  const left = Math.min(...each);
+  // The first count is the asker's own.
+  return { left, network: left === 0 && (each[0] ?? 0) > 0 };
+}
+
+/** The free questions of a day on both levels, as the panel counts them down. */
+export interface FreeLeft {
+  readonly standard: number;
+  readonly quick: number;
+  /** When each level has all of its questions again. */
+  readonly until: string;
+  /** Standard has none because of the address, and not because of the account. */
+  readonly network?: true;
+}
+
+/** Null for a staff account, which has no limit, and while Quick is off: the panel then has no levels. */
+export async function freeLeft(req: VercelRequest): Promise<FreeLeft | null> {
+  if (quickShare() === null) return null;
+  const [standard, quick] = await Promise.all([dayLeft(req, 'standard'), dayLeft(req, 'quick')]);
+  if (standard === null || quick === null) return null;
+  return {
+    standard: standard.left,
+    quick: quick.left,
+    until: backAt(),
+    ...(standard.network ? { network: true } : {}),
+  };
 }
 
 /** A question from a panel with levels. */
@@ -235,32 +265,40 @@ export const questionsADay = (asked: LevelAsk | null): number =>
 
 /** For a panel with levels. The other fields tell of Standard, as a panel without levels reads them. */
 async function quickStatus(
-  req: VercelRequest,
+  left: FreeLeft | null,
   paced: boolean
-): Promise<{ quick?: { share: number; open: boolean; standardADay: number } }> {
+): Promise<{ quick?: Record<string, unknown> }> {
   const share = quickShare();
   if (share === null) return {};
-  const full = (await poolRests('quick', paced)) || (await dayFull(req, 'quick'));
-  return { quick: { share, open: !full, standardADay: dailyQuestions() } };
+  return {
+    quick: {
+      share,
+      open: left?.quick !== 0 && !(await poolRests('quick', paced)),
+      standardADay: dailyQuestions(),
+      quickADay: quickQuestions(),
+      ...(left === null ? {} : { left }),
+    },
+  };
 }
 
 /** What the status request answers: whether the door is open, and whether it takes a question now. */
 export async function askStatus(door: Door, req: VercelRequest): Promise<Record<string, unknown>> {
   if ((await doorAccess(door, req)) === 'closed') return { enabled: false, resting: false };
   const paced = !(await staffAccount(req));
+  const left = door === 'app' ? await freeLeft(req) : null;
   const more =
     door === 'app'
-      ? { ...(await quickStatus(req, paced)), ...(await creditStatus(req, paced)) }
+      ? { ...(await quickStatus(left, paced)), ...(await creditStatus(req, paced)) }
       : {};
   if (await poolRests(door, paced)) {
     return { enabled: true, resting: true, backAt: backAt(), ...more };
   }
-  if (door === 'app' && (await dayFull(req))) {
+  if (door === 'app' && (left?.standard ?? (await dayLeft(req, 'standard'))?.left) === 0) {
     return {
       enabled: true,
       resting: false,
       limited: true,
-      limit: dailyQuestions(),
+      limit: dailyQuestions() + (left?.quick === 0 ? quickQuestions() : 0),
       backAt: backAt(),
       ...more,
     };

@@ -11,6 +11,7 @@ import { AskAiAttachedPhoto } from '../AskAiAttachedPhoto';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 import { AskAiEffortLine } from '../AskAiEffortLine';
 import { AskAiEffortPicker } from '../AskAiEffortPicker';
+import type { AskAiEffortLineProps } from '../AskAiEffortLine';
 import type { AskAiEffortPickerProps } from '../AskAiEffortPicker';
 
 /** A command that the menu offers while the reader types after a slash. */
@@ -38,7 +39,7 @@ export interface AskAiComposerProps {
   /** Condenses the earlier messages now, from the meter's popover. */
   readonly onCompact?: () => void;
   /** The effort for the next question. Without it, the server has no levels. */
-  readonly effort?: AskAiEffortPickerProps;
+  readonly effort?: AskAiEffortPickerProps & Pick<AskAiEffortLineProps, 'onUseQuick'>;
   /** The commands that match what follows a slash at the start of the field. */
   readonly commands?: readonly ComposerCommand[];
   /** Why the last command did not run. */
@@ -353,6 +354,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             {...effortLine}
             id={effortLineId}
             onGetCredits={() => effortLine.onOpenAt('offer')}
+            onUseQuick={effortLine.onUseQuick}
           />
         )}
         {(photo !== null || photoPreparing) && (

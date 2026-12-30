@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JSX, KeyboardEvent } from 'react';
 import { CREDIT_PRICES } from '@/agent/contract/credits';
 import { Button, Popover, SegmentedControl } from '@/design-system';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
 import type { EffortNow } from '../../hooks/useEffort';
 import type { Effort } from '../../store/askAiPrefs';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { sells, takesDeep } from '../../utils/effort';
+import { restTime } from '../../utils/restTime';
 import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
@@ -35,7 +36,10 @@ function EffortChoice({
   wanted,
   usedUp,
   standardFree,
+  standardRest,
   standardADay,
+  quickADay,
+  left: free,
   credits,
   tool,
   at,
@@ -43,6 +47,7 @@ function EffortChoice({
   onClose,
 }: ChoiceProps): JSX.Element {
   const t = useTranslation();
+  const locale = useCurrentLocale();
   const root = useRef<HTMLDivElement>(null);
   const onSale = sells(credits);
   const buyable = (level: Effort): boolean => onSale && level !== 'quick' && usedUp[level];
@@ -59,15 +64,27 @@ function EffortChoice({
       ?.querySelector<HTMLElement>('[aria-checked="true"]')
       ?.focus({ preventScroll: true });
   }, []);
+  const backAt = { quick: free?.until, standard: standardRest?.backAt, deep: null };
+  const usedUpTitle = (level: Effort): string => {
+    const at = backAt[level] ?? null;
+    return at === null
+      ? t('askAi.effort.usedUp')
+      : t('askAi.effort.usedUpUntil', { time: restTime(locale, at) });
+  };
   const option = (value: Effort, label: string) => ({
     value,
     label,
-    ...(closed(value) ? { disabled: true, title: t('askAi.effort.usedUp') } : {}),
+    ...(closed(value) ? { disabled: true, title: usedUpTitle(value) } : {}),
   });
   const hints: Readonly<Record<Effort, string>> = {
-    quick: t('askAi.effort.quickHint'),
+    quick:
+      free === null || quickADay === null
+        ? t('askAi.effort.quickHint')
+        : t('askAi.effort.quickLeft', { left: free.quick, limit: quickADay }),
     standard: standardFree
-      ? t('askAi.effort.standardHint', { limit: standardADay })
+      ? free === null
+        ? t('askAi.effort.standardHint', { limit: standardADay })
+        : t('askAi.effort.standardLeft', { left: free.standard, limit: standardADay })
       : t('askAi.credits.standardHint', { count: CREDIT_PRICES.standard }),
     deep:
       credits?.trial === undefined

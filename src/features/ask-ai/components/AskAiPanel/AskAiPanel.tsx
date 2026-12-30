@@ -12,7 +12,7 @@ import { useInteractionStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { useSettingsStore } from '@/core/store/settings';
 import { Button, cn } from '@/design-system';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
 import { trackAskAiCheckClean } from '@/shared/analytics/posthog/events';
 import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/questionMax';
 import type { AskAiAdapter } from '../../adapter';
@@ -26,6 +26,8 @@ import { useEffortMenu } from '../../hooks/useEffortMenu';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
 import { useOutgoingQuestion } from '@/features/ask-ai/hooks/useOutgoingQuestion';
 import { useRest } from '../../hooks/useRest';
+import { useAnnounced } from '../../hooks/useAnnounced';
+import { effortText } from '../../utils/effortText';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../../store/askAiStore';
@@ -96,14 +98,16 @@ export function AskAiPanel({
   openTool,
 }: AskAiPanelProps) {
   const t = useTranslation();
+  const locale = useCurrentLocale();
   useChatBridge(adapter, mode, openTool);
   // A thumb goes to the developer only with this setting on.
   const canRate = useSettingsStore((state) => state.settings.analyticsEnabled);
   const chat = useAskAiChat();
   const { openPlan, replaceDialog: replacePlanDialog } = useOpenPlan();
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
-  const { resting, rest, standardUsedUp } = useRest(chat.resting, chat.rest);
-  const effort = useEffort(chat, adapter, standardUsedUp);
+  const restNow = useRest(chat.resting, chat.rest);
+  const { resting, rest, standardUsedUp } = restNow;
+  const effort = useEffort(chat, adapter, restNow);
   const effortMenu = useEffortMenu(effort, chat.exchanges.at(-1));
   // Read when the reader asks: a designer section can change with no render of the panel.
   const placeNow = (): string => adapter?.place() ?? pageFor(mode, binSelected);
@@ -430,10 +434,11 @@ export function AskAiPanel({
               ? t('askAi.announce.done')
               : '';
 
-  // The app's one live region reads these, so a card that asks never takes the focus.
-  useEffect(() => {
-    if (announcement) useInteractionStore.getState().announceToScreenReader(announcement);
-  }, [announcement]);
+  useAnnounced(
+    announcement,
+    effort === null || resting ? '' : effortText(effort, t, locale),
+    working
+  );
 
   return (
     <section
@@ -617,7 +622,7 @@ export function AskAiPanel({
       </div>
 
       <footer className="flex-none border-t border-stroke-subtle pb-[env(safe-area-inset-bottom)]">
-        {resting ? (
+        {resting && !working ? (
           <AskAiRest rest={rest} tool={mode} />
         ) : (
           <AskAiComposer
@@ -664,13 +669,18 @@ export function AskAiPanel({
             fill={chat.fill}
             onCompact={chatSession().canCompact() ? () => void condense() : undefined}
             effort={
-              effort === null
+              effort === null || resting
                 ? undefined
                 : {
                     ...effort,
                     tool: mode,
                     ...effortMenu,
                     onPick: useAskAiPrefs.getState().pickEffort,
+                    onUseQuick: () => {
+                      effortMenu.onUseQuick();
+                      // On a phone, the focus on the field would open the keyboard.
+                      if (variant !== 'sheet') input.current?.focus();
+                    },
                   }
             }
           />

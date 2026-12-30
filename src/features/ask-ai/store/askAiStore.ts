@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import { restOf } from '@/agent/client/rest';
+import { leftOf, restOf } from '@/agent/client/rest';
 import type { AskOrigin } from '@/agent/contract/askFacts';
-import type { Rest } from '@/agent/client/sessionTypes';
+import type { FreeLeft, Rest } from '@/agent/client/sessionTypes';
 import { useSettingsStore } from '@/core/store/settings';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
@@ -41,12 +41,22 @@ export interface QuickStatus {
   readonly open: boolean;
   /** The questions on Standard that one reader gets in a day. */
   readonly standardADay: number;
+  /** The same on Quick. Null: the server does not name it. */
+  readonly quickADay: number | null;
+  /** Null: this account has no limit, or the server could not count. */
+  readonly left: FreeLeft | null;
 }
 
 function quickOf(status: unknown): QuickStatus | null {
   const { quick } = (status ?? {}) as { quick?: Partial<Record<keyof QuickStatus, unknown>> };
   if (typeof quick?.share !== 'number' || typeof quick.standardADay !== 'number') return null;
-  return { share: quick.share, open: quick.open === true, standardADay: quick.standardADay };
+  return {
+    share: quick.share,
+    open: quick.open === true,
+    standardADay: quick.standardADay,
+    quickADay: typeof quick.quickADay === 'number' ? quick.quickADay : null,
+    left: leftOf(quick.left),
+  };
 }
 
 /** What the server says about the credits of this account. */
@@ -253,6 +263,23 @@ async function readStatus(): Promise<boolean | null> {
 /** Reads the status again, after an answer or a payment changed it. An open panel stays open. */
 export async function refreshAskAiStatus(): Promise<void> {
   await readStatus();
+}
+
+/** Keeps what the reader has left after a question that the server counted. */
+export function noteLeft(left: FreeLeft): void {
+  useAskAiStore.setState(({ quick, rest }) => {
+    if (quick === null) return {};
+    // The record of a rest stays after its end, and the next one would then go unseen.
+    const backAt = rest?.backAt ?? null;
+    const over = backAt !== null && Date.now() >= backAt;
+    const ended = over || (rest?.own === true && left.standard > 0);
+    // Quick was closed by the reader's own count, or in the last day. Only a status closes it, because
+    // the panel reads one at the end of an answer, and a level that closes can close the question field.
+    const before = quick.left;
+    const opens = before !== null && (before.quick === 0 || left.until > before.until);
+    const open = quick.open || (left.quick > 0 && opens);
+    return { quick: { ...quick, open, left }, ...(ended ? { resting: false, rest: null } : {}) };
+  });
 }
 
 type Session = ReturnType<typeof useSessionStore.getState>;

@@ -47,7 +47,8 @@ vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: () => Promise.resolve({ allowed: true }),
   getRedis: () => ({
     set: mocks.set,
-    get: (key: string) => Promise.resolve(mocks.sessions.get(key) ?? null),
+    get: (key: string) =>
+      Promise.resolve(mocks.sessions.get(key) ?? mocks.counts.get(key)?.toString() ?? null),
     multi: () => {
       const replies: [null, number][] = [];
       const chain = {
@@ -138,6 +139,8 @@ function streamResponse() {
     writableEnded: false,
     statusCode: 200,
     body: null as unknown,
+    /** The counted questions at the moment that the last event goes out. */
+    countsAtEnd: [] as number[],
     status(code: number) {
       res.statusCode = code;
       return res;
@@ -157,6 +160,7 @@ function streamResponse() {
       chunks.push(chunk);
       const [, event, data] = /^event: (\w+)\ndata: (.*)\n\n$/s.exec(chunk) ?? [];
       if (event && data) events.push({ event, data: JSON.parse(data) as Record<string, unknown> });
+      res.countsAtEnd = [...mocks.counts.values()];
       return true;
     },
     on() {
@@ -182,7 +186,7 @@ async function post(body: Record<string, unknown>, headers: Record<string, strin
     } as unknown as VercelRequest,
     res
   );
-  return { events, status: sent.statusCode, body: sent.body };
+  return { events, status: sent.statusCode, body: sent.body, countsAtEnd: sent.countsAtEnd };
 }
 
 async function ask(analytics = false) {
@@ -884,6 +888,37 @@ describe('docs-ask streaming', () => {
         expect(quickOf(1)?.start).toEqual({ on: 'standard', stepUp: 'asked' });
       });
 
+      it('tells at the start what the asker has left after this question, and not again after a resume', async () => {
+        vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '3');
+        vi.stubEnv('APP_ASSISTANT_QUICK_DAILY_QUESTIONS', '5');
+        // A turn without a model call gives its question back.
+        mocks.runAgent.mockImplementation((options: AgentOptions) => {
+          options.progress?.generations.push(generation);
+          return Promise.resolve(result('Done.'));
+        });
+        const left = async (level: string) =>
+          (await post({ ...app, level })).events[0]?.data.left as Record<string, unknown>;
+        expect(await left('standard')).toMatchObject({ standard: 2, quick: 5 });
+        expect(await left('quick')).toMatchObject({ standard: 2, quick: 4 });
+        await left('standard');
+        expect(await left('standard')).toMatchObject({ standard: 0, quick: 4 });
+        // Quick answers in place of Standard now, and uses one of its own.
+        expect(await left('standard')).toMatchObject({ standard: 0, quick: 3 });
+        const resumed = await post({
+          op: 'resume',
+          door: 'app',
+          sessionId: SESSION,
+          pending: envelope('quick'),
+          results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } }],
+          turns: [],
+        });
+        expect(resumed.events[0]).toMatchObject({ event: 'start' });
+        expect(resumed.events[0]?.data).not.toHaveProperty('left');
+        const docs = await post({ ...questionFor('docs'), op: 'ask' });
+        expect(docs.events[0]).toMatchObject({ event: 'start' });
+        expect(docs.events[0]?.data).not.toHaveProperty('left');
+      });
+
       it('leaves the question as it was without a level, at the docs door, and while Quick is off', async () => {
         const plain = await post(app);
         expect(plain.events[0]?.data).not.toHaveProperty('level');
@@ -944,8 +979,10 @@ describe('docs-ask streaming', () => {
       vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
       const app = { ...questionFor('app'), op: 'ask' };
       mocks.runAgent.mockRejectedValueOnce(new Error('overloaded'));
-      expect((await post(app)).events.map((e) => e.event)).toEqual(['start', 'error']);
-      expect([...mocks.counts.values()]).toEqual([0]);
+      const { events, countsAtEnd } = await post(app);
+      expect(events.map((e) => e.event)).toEqual(['start', 'error']);
+      // The panel can read the count again as soon as it has the error.
+      expect(countsAtEnd).toEqual([0]);
       // A failure after a model call cost its tokens, so that question stays counted.
       mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
         options.progress?.generations.push(generation);
@@ -961,7 +998,9 @@ describe('docs-ask streaming', () => {
       const app = { ...questionFor('app'), op: 'ask' };
       // The agent ends the turn with its notice, and records no model call.
       mocks.runAgent.mockResolvedValueOnce({ ...result(''), stopReason: null });
-      expect((await post(app)).events.map((e) => e.event)).toContain('done');
+      const { events, countsAtEnd } = await post(app);
+      expect(events.at(-1)?.event).toBe('done');
+      expect(countsAtEnd).toEqual([0]);
       expect([...mocks.counts.values()]).toEqual([0]);
     });
 

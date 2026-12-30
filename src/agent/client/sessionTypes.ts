@@ -140,6 +140,8 @@ export interface AskLevel {
   readonly stepUp?: true;
   /** For the trace: how the chat got its level. Absent for a chat from before levels, or one opened again. */
   readonly start?: 'quick' | 'standard' | 'picked';
+  /** The panel said before the question that Quick answers it in place of Standard. */
+  readonly told?: true;
 }
 
 /** The level that answered. `stepUp`: why Standard took the question over from Quick. */
@@ -222,6 +224,16 @@ export interface Rest {
   readonly backAt: number | null;
 }
 
+/** The free questions that this reader still has today, as the server counts them. */
+export interface FreeLeft {
+  readonly standard: number;
+  readonly quick: number;
+  /** When both levels have all of their questions again, in epoch ms. */
+  readonly until: number;
+  /** Standard has none because of the reader's network, and not because of their account. */
+  readonly network?: true;
+}
+
 /** What the session writes. A panel may hold it in a reactive object of its own. */
 export interface SessionState {
   resting: boolean;
@@ -264,6 +276,8 @@ export interface SessionHost {
   ) => AskLevel | null;
   /** Called when the server names the level of an answer, and again when that level changes. */
   readonly leveled?: (asked: AskLevel, level: AnswerLevel) => void;
+  /** Called when the server counted a question, with what the reader has left. */
+  readonly counted?: (left: FreeLeft) => void;
   /**
    * Runs each call in the browser. It must resolve, with a call marked
    * unavailable when it cannot run. The signal aborts on Stop and on another chat.

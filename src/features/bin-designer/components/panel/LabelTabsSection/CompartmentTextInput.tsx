@@ -234,6 +234,7 @@ export function CompartmentTextInput({
       ref={inputRef}
       type="text"
       size="sm"
+      fullWidth
       value={draft}
       maxLength={TEXT_MAX_LENGTH}
       onChange={handleChange}

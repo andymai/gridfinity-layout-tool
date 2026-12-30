@@ -16,7 +16,7 @@ export function HintCard({ children, label, closeLabel, onClose }: HintCardProps
     <div
       role="status"
       aria-label={label}
-      className="pointer-events-auto flex items-center gap-1 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 pl-3 text-label text-content shadow-lg [@media(max-height:600px)]:[:has([data-second-row])_&]:hidden"
+      className="pointer-events-auto flex items-center gap-1 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 pl-3 text-label text-content shadow-lg [@media(max-height:720px)]:[:has([data-second-row])_&]:hidden"
     >
       {children}
       <Button

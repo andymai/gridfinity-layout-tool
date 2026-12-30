@@ -26,7 +26,11 @@ function Picker(given: Partial<AskAiEffortPickerProps>) {
       price={0}
       usedUp={NONE}
       standardFree
+      standardRest={null}
+      quickForFree={false}
       standardADay={15}
+      quickADay={50}
+      left={null}
       credits={null}
       tool="layout"
       openAt={at}
@@ -98,11 +102,15 @@ describe('AskAiEffortPicker', () => {
   });
 
   it('says why a level cannot be picked', () => {
-    render(<Picker usedUp={{ ...NONE, standard: true }} standardFree={false} />);
+    const backAt = new Date(2026, 11, 30, 16, 0).getTime();
+    const props = { usedUp: { ...NONE, standard: true }, standardFree: false };
+    const { rerender } = render(<Picker {...props} />);
     fireEvent.click(button());
     const standard = screen.getByRole('radio', { name: 'Standard' });
     expect(standard).toBeDisabled();
-    expect(standard).toHaveAttribute('title', 'Used up for today');
+    expect(standard).toHaveAttribute('title', 'Used up for now');
+    rerender(<Picker {...props} standardRest={{ own: true, limit: 15, backAt }} />);
+    expect(standard.getAttribute('title')?.replace(/\s/gu, ' ')).toBe('Used up until 4:00 PM');
     fireEvent.click(standard);
     expect(onPick).not.toHaveBeenCalled();
   });
@@ -189,5 +197,17 @@ describe('AskAiEffortPicker', () => {
     onPick.mockClear();
     fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
     expect(onPick).toHaveBeenLastCalledWith(null);
+  });
+
+  it('says how many free questions each level has left', () => {
+    render(<Picker left={{ standard: 4, quick: 49, until: Date.now() + 1000 }} />);
+    fireEvent.click(button());
+    expect(
+      screen.getByText('Free, 49 of 50 left today. Fast, and good for simple questions.')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
+    expect(
+      screen.getByText('Free, 4 of 15 left today. Better for changes and harder questions.')
+    ).toBeInTheDocument();
   });
 });

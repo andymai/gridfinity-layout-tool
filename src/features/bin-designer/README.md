@@ -404,6 +404,8 @@ with `pnpm run validate:json`.
 
 `utils/startScan.ts` switches the interior to Custom Cutouts before the window opens and keeps the switch in `ui.scanInteriorSwitch`. A second start while a window is open keeps the first switch. When the person closes the window and `params` is still the switched object, `returnInterior()` undoes the switch. The store's close actions only forget it, so an automatic close leaves the bin alone. A bin made for the scan (`growBin`) stores no switch, so it stays Custom Cutouts.
 
+The cutout editor tip focuses its button when it mounts, so it waits while either window is open and shows after the window closes.
+
 `toolSets/planToolSetPlacement.ts` puts a set in any free place, in any of its layouts, before it grows the bin. It then grows by the fewest cells that the print bed takes. The window and the assistant's step both ask it, so the size that the window shows is the one that lands. `landsOnFloor` decides last on a custom shape.
 
 ### Mesh imprint cutouts (STL import)

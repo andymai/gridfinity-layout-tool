@@ -641,6 +641,29 @@ describe('createSession', () => {
       expect(state.exchanges[0]?.level).toEqual({ on: 'quick' });
     });
 
+    it('tells the host what the reader has left, from the event that starts the answer', async () => {
+      const counted = vi.fn();
+      const until = '2027-01-02T00:00:00.000Z';
+      session = start({ levelFor, counted });
+      fetchMock.mockReset();
+      fetchMock.mockResolvedValueOnce(
+        sse([
+          [
+            'start',
+            {
+              traceId: '00000000-0000-4000-8000-000000000003',
+              level: { on: 'standard' },
+              left: { standard: 2, quick: 50, until },
+            },
+          ],
+          ['message', { content: [{ type: 'text', text: 'Yes.' }] }],
+          ['done', { level: { on: 'standard' } }],
+        ])
+      );
+      await session.ask('Q?', '/');
+      expect(counted.mock.calls).toEqual([[{ standard: 2, quick: 50, until: Date.parse(until) }]]);
+    });
+
     it('sends the credits that the reader agreed to, and says when the account has too few', async () => {
       levelFor.mockReturnValueOnce({ level: 'deep', credits: 2 } as never);
       fetchMock.mockReset();

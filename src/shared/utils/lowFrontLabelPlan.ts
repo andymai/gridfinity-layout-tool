@@ -192,3 +192,16 @@ export function planLowFrontLabel(
     problem: null,
   };
 }
+
+/** True when a caption typed for this compartment lands on a plate of the low front. */
+export function frontPlateTakesCaption(params: BinParams, compartmentId: number): boolean {
+  const texts = params.compartments.compartmentTexts ?? [];
+  const compartmentTexts = Array.from(
+    { length: Math.max(texts.length, compartmentId + 1) },
+    (_, id) => (id === compartmentId ? 'x' : (texts[id] ?? ''))
+  );
+  const compartments = { ...params.compartments, compartmentTexts };
+  return planLowFrontLabel({ ...params, compartments }).plates.some(
+    (plate) => plate.compartmentId === compartmentId
+  );
+}

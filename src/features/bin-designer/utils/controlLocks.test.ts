@@ -262,6 +262,16 @@ describe('controlLocks', () => {
     expect(lowFrontUnavailable(bin({ height: 1 }), t)).toBe('binDesigner.settingsSync.tooShort');
   });
 
+  it('locks the front label where no plate fits, and keeps one that is on live', () => {
+    const lowFront = { side: 'front', heightMm: 6, angleDeg: 45 } as const;
+    const lock = (over: Over): string | undefined => locked(bin(over))['lowFront.label'];
+    expect(lock({ height: 6, lowFront })).toBeUndefined();
+    expect(lock({ height: 6 })).toBeUndefined();
+    expect(lock({ height: 2, lowFront })).toBe('binDesigner.settingsSync.tooShort');
+    const on = { ...lowFront, label: { plates: 'wide' } } as const;
+    expect(lock({ height: 2, lowFront: on })).toBeUndefined();
+  });
+
   it('names the feature that keeps a slant off, and keeps a slant that is on live', () => {
     const lightweight = base({ lightweight: true });
     expect(locked(bin({ base: lightweight })).slant).toBe(
