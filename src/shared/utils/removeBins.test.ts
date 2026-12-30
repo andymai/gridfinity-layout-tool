@@ -5,6 +5,7 @@ import { binId } from '@/core/types';
 import type { BinId } from '@/core/types';
 import { getStaticTranslation } from '@/i18n';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
+import type { DeleteMethod } from '@/shared/analytics/useMLTracking';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { layoutCommands } from '@/test/layoutCommands';
 import { removeBins } from './removeBins';
@@ -12,18 +13,18 @@ import { removeBins } from './removeBins';
 const HERE = binId('here');
 const GONE = binId('gone');
 
-describe('removeBins with the id of a bin that is already gone', () => {
+describe('removeBins', () => {
   beforeEach(() => {
     resetAllStores();
     useLayoutStore.setState({ layout: createTestLayout({ bins: [createTestBin({ id: HERE })] }) });
     useHistoryStore.getState().clear();
   });
 
-  function remove(ids: readonly BinId[]) {
+  function remove(ids: readonly BinId[], method: DeleteMethod = 'bulk') {
     const record = vi.spyOn(mlTracking, 'trackBinsDeletion');
     onTestFinished(() => record.mockRestore());
     useSelectionStore.getState().setSelectedBins([...ids]);
-    removeBins(ids, 'bulk', {
+    removeBins(ids, method, {
       deleteBins: layoutCommands.deleteBins,
       addToast: useToastStore.getState().addToast,
       t: getStaticTranslation,
@@ -37,7 +38,7 @@ describe('removeBins with the id of a bin that is already gone', () => {
     };
   }
 
-  it('reports nothing when no bin is left to delete', () => {
+  it('reports nothing when each bin is already gone', () => {
     expect(remove([GONE])).toEqual({
       recorded: [],
       left: [HERE],
@@ -56,4 +57,23 @@ describe('removeBins with the id of a bin that is already gone', () => {
       selected: [],
     });
   });
+
+  it('shows the message of a bulk delete for a short time', () => {
+    remove([HERE]);
+
+    expect(useToastStore.getState().toasts).toMatchObject([{ type: 'success', duration: 2000 }]);
+  });
+
+  it.each(['key', 'context_menu', 'inspector'] as const)(
+    'deletes without a message when the method is %s',
+    (method) => {
+      expect(remove([HERE], method)).toEqual({
+        recorded: [[HERE]],
+        left: [],
+        toasts: [],
+        undoSteps: 1,
+        selected: [],
+      });
+    }
+  );
 });
