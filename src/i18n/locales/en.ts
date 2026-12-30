@@ -2300,7 +2300,21 @@ const en: Record<string, string> = {
   // Baseplate-specific export keys
   'baseplate.export.splitSuccess': 'Baseplate exported ({count} pieces)',
   'baseplate.export.splitBanner':
-    'Baseplate exceeds {size}mm print bed — will export as {count} pieces in a ZIP with print guide.',
+    'Baseplate exceeds {size}mm print bed — will export as {count} pieces.',
+  'baseplate.export.outputFiles': 'One file per piece',
+  'baseplate.export.outputOne': 'One file with everything',
+  'baseplate.export.zipHint': 'You get a ZIP with a print guide.',
+  'baseplate.export.projectNeeds3mf': 'Pick 3MF for one file with everything.',
+  'baseplate.export.oneFileHint':
+    'In the file: {parts}. Arrange them in your slicer. The print guide comes only with one file per piece.',
+  'baseplate.export.keys_one': '{count} puzzle key',
+  'baseplate.export.keys_other': '{count} puzzle keys',
+  'baseplate.export.clips_one': '{count} snap clip',
+  'baseplate.export.clips_other': '{count} snap clips',
+  'baseplate.export.strips_one': '{count} margin strip',
+  'baseplate.export.strips_other': '{count} margin strips',
+  'baseplate.export.stacks_one': '{count} stack',
+  'baseplate.export.stacks_other': '{count} stacks',
   'baseplate.export.bedLoads_one': 'Prints in {count} build-plate load.',
   'baseplate.export.bedLoads_other': 'Prints in {count} build-plate loads.',
   'baseplate.export.enableSplit': 'Split into pieces',
@@ -5873,8 +5887,7 @@ const en: Record<string, string> = {
   'baseplate.stackPrint.mixedSizes.label': 'Stack plates of different sizes',
   'baseplate.stackPrint.mixedSizes.info':
     'Lets plates of different sizes share a tower, so a split baseplate prints in fewer files. Eco Plate stays on. Each plate turns to line up its grid with the plate below. A plate with a shaped outline or a half-grid edge stacks only with plates like it. Check the file in your slicer and print a small test first.',
-  'baseplate.stackPrint.exportBanner':
-    'Stack printing: {stacks} stacks ({plates} plates) export as a ZIP with a print guide.',
+  'baseplate.stackPrint.exportBanner': 'Stack printing: {stacks} stacks ({plates} plates).',
   'baseplate.stackPrint.gap.label': 'Gap',
   'baseplate.stackPrint.gap.info':
     'Air gap between stacked plates, about 0.2mm (one layer). Keep your slicer’s layer height at or below this gap or the plates fuse. No supports needed. Test a small stack first to fine-tune it.',
