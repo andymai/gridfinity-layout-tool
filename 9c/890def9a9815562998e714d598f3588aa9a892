@@ -1,0 +1,23 @@
+src/core/storage/clearAppData.ts
+  s_c7c42ac970f068::t_4aa6e5ccafe596 20,187-205
+src/core/sync/wipeLocal.test.ts
+  s_c7c42ac970f068::t_93a27f2d6db7e6 2-3,328-329,357-358,360-364,550-555
+  s_c7c42ac970f068::t_4aa6e5ccafe596 4,359
+  s_c7c42ac970f068::t_571c3875556c1a 556
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9c890def9a9815562998e714d598f3588aa9a892",
+  "prompts": {},
+  "sessions": {
+    "s_c7c42ac970f068": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c14afe8d-ef19-47b0-8043-7c94c4d91e9f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
