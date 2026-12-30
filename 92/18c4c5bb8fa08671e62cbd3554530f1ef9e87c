@@ -1,0 +1,19 @@
+src/features/community/README.md
+  s_837d9f66c01b6b::t_a0605fea120292 25-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9218c4c5bb8fa08671e62cbd3554530f1ef9e87c",
+  "prompts": {},
+  "sessions": {
+    "s_837d9f66c01b6b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "adf8b944-e1c2-4fd0-b0dc-88aa2cb59c44",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
