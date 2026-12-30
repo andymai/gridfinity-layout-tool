@@ -2680,6 +2680,7 @@
   "binDesigner.versions.deleted": "「{name}」を削除しました。",
   "binDesigner.versions.emptyBody": "デザインが残しておきたい状態になったら保存すると、いつでも戻れます。",
   "binDesigner.versions.emptyTitle": "バージョンはまだありません",
+  "binDesigner.versions.changedElsewhere": "「{name}」は別のウィンドウまたは別のデバイスでも変更されました。そのコピーはバージョン履歴に「{version}」として保存されています。",
   "binDesigner.versions.evicted": "空き容量を確保するため、ピン留めされていない最も古いバージョン「{name}」を削除しました。残したいバージョンはピン留めしてください。",
   "binDesigner.versions.evictedAutomatic": "空き容量を確保するため、自動バージョン「{name}」を削除しました。残したいバージョンはピン留めしてください。",
   "binDesigner.versions.nameHint": "例: 0.2 mm、きつめの嵌合",

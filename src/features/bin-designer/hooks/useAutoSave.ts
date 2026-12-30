@@ -9,10 +9,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { isOk } from '@/core/result';
-import {
-  updateDesignParams,
-  setActiveDesignId,
-} from '@/features/bin-designer/storage/DesignerStorage';
+import { loadDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
+import { isSameBase, storedBaseOf } from '@/features/bin-designer/storage/storedBase';
+import { onOtherTabDesign } from '@/features/bin-designer/sync/designTabs';
+import { isBinDesign } from '@/features/bin-designer/utils/designKind';
+import { writeOpenDesign } from '@/features/bin-designer/hooks/writeOpenDesign';
 import { useDesignerStore } from '../store';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
 import { registerDesign } from '../store/customBinRegistry';
@@ -142,6 +143,34 @@ export function useAutoSave(): void {
     );
   };
 
+  const isBehind = useRef(false);
+  const catchUp = useCallback(async (): Promise<void> => {
+    const { currentDesignId: id, params: shown, itemKind: kind } = useDesignerStore.getState();
+    if (!id || kind !== 'bin' || !storedBaseOf(id)) return;
+    const isUnedited = (): boolean => {
+      const state = useDesignerStore.getState();
+      return (
+        state.currentDesignId === id &&
+        state.params === shown &&
+        lastSavedParams.current === shown &&
+        lastSavedConfig.current === state.exportFileNameConfig &&
+        inFlight.current === null
+      );
+    };
+    isBehind.current = !isUnedited();
+    if (isBehind.current) return;
+    const stored = await loadDesign(toDesignId(id));
+    if (!isOk(stored) || !isBinDesign(stored.value)) return;
+    isBehind.current = !isUnedited();
+    const base = storedBaseOf(id);
+    if (isBehind.current || !base || isSameBase(stored.value, base)) return;
+    useDesignerStore.getState().loadDesign(stored.value);
+    const { params: loaded, exportFileNameConfig: config } = useDesignerStore.getState();
+    lastSavedParams.current = loaded;
+    lastSavedConfig.current = config;
+    refreshOpenDesignSaveState();
+  }, []);
+
   // The write itself plus the bookkeeping every consumer downstream depends on
   // (registry entry for the planner palette, `design-saved` for linked bins).
   // Deliberately un-abortable: once we've decided to persist, dropping the
@@ -158,7 +187,7 @@ export function useAutoSave(): void {
         inFlight.current = { params: paramsToSave, config: configToSave };
         let result;
         try {
-          result = await updateDesignParams(
+          result = await writeOpenDesign(
             toDesignId(designId),
             paramsToSave,
             thumbnail,
@@ -211,6 +240,7 @@ export function useAutoSave(): void {
             height: paramsToSave.height,
           },
         });
+        if (isBehind.current) void catchUp();
         return 'saved';
       })();
       // Kept so a flush that finds this write already under way can report its
@@ -224,7 +254,7 @@ export function useAutoSave(): void {
       );
       return write;
     },
-    []
+    [catchUp]
   );
 
   // No thumbnail: the canvas is gone or already shows another design. Storage
@@ -367,6 +397,13 @@ export function useAutoSave(): void {
       }
     };
   }, [itemKind, params, exportFileNameConfig, currentDesignId, performSave, flushUnsaved]);
+
+  useEffect(() => {
+    void catchUp();
+    return onOtherTabDesign((id) => {
+      if (id === useDesignerStore.getState().currentDesignId) void catchUp();
+    });
+  }, [catchUp]);
 
   useEffect(
     () =>

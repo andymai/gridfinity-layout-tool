@@ -5,6 +5,7 @@ import { trackDesignWrite } from '@/features/bin-designer/hooks/designSaveGate';
 import { loadDesign, replaceDesignParams } from '@/features/bin-designer/storage/DesignerStorage';
 import type { ReplacedParams } from '@/features/bin-designer/storage/DesignerStorage';
 import { announceSavedDesign } from '@/features/bin-designer/storage/announceDesign';
+import { noteStoredBase } from '@/features/bin-designer/storage/storedBase';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { isDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
@@ -90,6 +91,7 @@ async function writeAndMove(
   announce(written.value);
   // The open design keeps its undo history, so the sync is one step in it.
   if (open?.params !== undefined) {
+    noteStoredBase(open);
     editor.restoreVersion({ name: editor.designName, params: open.params });
   }
   return saved.params ?? params;

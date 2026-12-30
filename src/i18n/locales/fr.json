@@ -2734,6 +2734,7 @@
   "binDesigner.versions.deleted": "« {name} » supprimée.",
   "binDesigner.versions.emptyBody": "Enregistrez-en une lorsque la conception atteint un état digne d’être conservé, puis revenez-y à tout moment.",
   "binDesigner.versions.emptyTitle": "Aucune version pour l’instant",
+  "binDesigner.versions.changedElsewhere": "« {name} » a aussi changé dans une autre fenêtre ou sur un autre appareil. Cette copie est dans l'historique des versions sous le nom « {version} ».",
   "binDesigner.versions.evicted": "La version non épinglée la plus ancienne « {name} » a été supprimée pour libérer de la place. Épinglez une version pour la conserver.",
   "binDesigner.versions.evictedAutomatic": "La version automatique « {name} » a été supprimée pour libérer de la place. Épinglez une version pour la conserver.",
   "binDesigner.versions.nameHint": "Par exemple : 0,2 mm, ajustement serré",

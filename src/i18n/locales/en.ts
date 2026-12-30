@@ -5432,6 +5432,8 @@ const en: Record<string, string> = {
   'binDesigner.versions.deleteWarning': 'Delete “{name}”? This cannot be undone.',
   'binDesigner.versions.saved': 'Saved “{name}”.',
   'binDesigner.versions.deleted': 'Deleted “{name}”.',
+  'binDesigner.versions.changedElsewhere':
+    '“{name}” also changed in another window or on another device. That copy is in the version history as “{version}”.',
   'binDesigner.versions.evicted':
     'Oldest unpinned version “{name}” was removed to make room. Pin a version to keep it.',
   'binDesigner.versions.evictedAutomatic':

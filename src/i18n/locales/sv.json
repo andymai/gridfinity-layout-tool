@@ -2734,6 +2734,7 @@
   "binDesigner.versions.deleted": "”{name}” borttagen.",
   "binDesigner.versions.emptyBody": "Spara en när designen når ett tillstånd värt att behålla, och återvänd till den när som helst.",
   "binDesigner.versions.emptyTitle": "Inga versioner än",
+  "binDesigner.versions.changedElsewhere": "”{name}” ändrades också i ett annat fönster eller på en annan enhet. Den kopian finns i versionshistoriken som ”{version}”.",
   "binDesigner.versions.evicted": "Den äldsta ofästa versionen ”{name}” togs bort för att ge plats. Fäst en version för att behålla den.",
   "binDesigner.versions.evictedAutomatic": "Den automatiska versionen ”{name}” togs bort för att ge plats. Fäst en version för att behålla den.",
   "binDesigner.versions.nameHint": "Till exempel: 0,2 mm, tajt passning",

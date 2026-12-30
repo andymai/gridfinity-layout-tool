@@ -928,7 +928,8 @@ describe('useAutoSave', () => {
           'other-id',
           expect.objectContaining({ width: 3 }),
           undefined,
-          expect.anything()
+          expect.anything(),
+          expect.objectContaining({ params: expect.objectContaining({ width: 2 }) })
         );
         expect(settled).toBe(false);
       });

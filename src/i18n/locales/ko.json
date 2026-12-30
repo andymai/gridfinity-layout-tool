@@ -2680,6 +2680,7 @@
   "binDesigner.versions.deleted": "「{name}」을(를) 삭제했습니다.",
   "binDesigner.versions.emptyBody": "디자인이 보관할 만한 상태에 이르면 저장해 두고 언제든지 다시 돌아오세요.",
   "binDesigner.versions.emptyTitle": "아직 버전이 없습니다",
+  "binDesigner.versions.changedElsewhere": "「{name}」이(가) 다른 창이나 다른 기기에서도 변경되었습니다. 그 사본은 버전 기록에 「{version}」(으)로 저장되어 있습니다.",
   "binDesigner.versions.evicted": "공간 확보를 위해 고정되지 않은 가장 오래된 버전 「{name}」을(를) 삭제했습니다. 유지하려면 버전을 고정하세요.",
   "binDesigner.versions.evictedAutomatic": "공간 확보를 위해 자동 버전 「{name}」을(를) 삭제했습니다. 유지하려면 버전을 고정하세요.",
   "binDesigner.versions.nameHint": "예: 0.2 mm, 빡빡한 끼움",

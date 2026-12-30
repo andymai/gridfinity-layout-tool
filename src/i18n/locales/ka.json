@@ -4289,6 +4289,7 @@
   "binDesigner.versions.deleteWarning": "წაიშალოს „{name}“? ამის გაუქმება შეუძლებელია.",
   "binDesigner.versions.saved": "„{name}“ შენახულია.",
   "binDesigner.versions.deleted": "„{name}“ წაიშალა.",
+  "binDesigner.versions.changedElsewhere": "„{name}“ სხვა ფანჯარაში ან სხვა მოწყობილობაზეც შეიცვალა. ის ასლი ვერსიების ისტორიაშია სახელით „{version}“.",
   "binDesigner.versions.evicted": "ადგილის გასათავისუფლებლად დაუმაგრებელი უძველესი ვერსია „{name}“ წაიშალა. შესანარჩუნებლად ვერსია დაამაგრეთ.",
   "binDesigner.versions.evictedAutomatic": "ადგილის გასათავისუფლებლად ავტომატური ვერსია „{name}“ წაიშალა. შესანარჩუნებლად ვერსია დაამაგრეთ.",
   "binDesigner.versions.emptyTitle": "ვერსიები ჯერ არ არის",

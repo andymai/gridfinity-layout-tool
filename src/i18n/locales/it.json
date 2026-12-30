@@ -2734,6 +2734,7 @@
   "binDesigner.versions.deleted": "«{name}» eliminata.",
   "binDesigner.versions.emptyBody": "Salvane una quando il progetto raggiunge uno stato che vale la pena conservare, poi tornaci quando vuoi.",
   "binDesigner.versions.emptyTitle": "Nessuna versione",
+  "binDesigner.versions.changedElsewhere": "«{name}» è cambiato anche in un'altra finestra o su un altro dispositivo. Quella copia è nella cronologia versioni come «{version}».",
   "binDesigner.versions.evicted": "La versione non fissata più vecchia «{name}» è stata rimossa per fare spazio. Fissa una versione per conservarla.",
   "binDesigner.versions.evictedAutomatic": "La versione automatica «{name}» è stata rimossa per fare spazio. Fissa una versione per conservarla.",
   "binDesigner.versions.nameHint": "Ad esempio: 0,2 mm, accoppiamento stretto",

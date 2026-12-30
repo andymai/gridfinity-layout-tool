@@ -2842,6 +2842,7 @@
   "binDesigner.versions.deleted": "Usunięto „{name}”.",
   "binDesigner.versions.emptyBody": "Zapisz jedną, gdy projekt osiągnie stan wart zachowania, i wracaj do niej w dowolnym momencie.",
   "binDesigner.versions.emptyTitle": "Brak wersji",
+  "binDesigner.versions.changedElsewhere": "„{name}” zmieniono też w innym oknie lub na innym urządzeniu. Tamta kopia jest w historii wersji jako „{version}”.",
   "binDesigner.versions.evicted": "Najstarsza nieprzypięta wersja „{name}” została usunięta, aby zwolnić miejsce. Przypnij wersję, aby ją zachować.",
   "binDesigner.versions.evictedAutomatic": "Automatyczna wersja „{name}” została usunięta, aby zwolnić miejsce. Przypnij wersję, aby ją zachować.",
   "binDesigner.versions.nameHint": "Na przykład: 0,2 mm, ciasne dopasowanie",

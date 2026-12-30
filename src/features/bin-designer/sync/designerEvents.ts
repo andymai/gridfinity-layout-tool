@@ -1,4 +1,5 @@
 import type { DesignId } from '@/core/types';
+import { tellOtherTabs } from '@/features/bin-designer/sync/designTabs';
 
 export type DesignerEvent =
   | { type: 'put'; id: DesignId; updatedAt: string }
@@ -23,6 +24,7 @@ export function emit(event: DesignerEvent): void {
       /* one bad subscriber must not block the others or the emitter */
     }
   }
+  tellOtherTabs(event.id);
 }
 
 export function __resetForTests(): void {

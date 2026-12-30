@@ -14,6 +14,7 @@ import {
 import type { HeldEdit } from '@/features/bin-designer/hooks/designSaveGate';
 import { announceSavedDesign } from '@/features/bin-designer/storage/announceDesign';
 import { loadDesign, updateDesignParams } from '@/features/bin-designer/storage/DesignerStorage';
+import { noteStoredBase } from '@/features/bin-designer/storage/storedBase';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
 import { getStaticTranslation } from '@/i18n';
@@ -49,6 +50,7 @@ async function storeEditOfClosedDesigner(): Promise<Result<unknown, StorageError
       if (editor.currentDesignId === id && editor.params === held.params) editor.loadDesign(stored);
       return OK;
     }
+    noteStoredBase(stored);
     const { name, renamedFrom } = stored;
     if (editor.currentDesignId === id && editor.designName === renamedFrom) {
       editor.setDesignName(name);
