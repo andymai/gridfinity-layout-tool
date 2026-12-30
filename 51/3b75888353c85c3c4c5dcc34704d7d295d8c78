@@ -1,0 +1,50 @@
+src/features/bin-designer/README.md
+  s_74d66318c72f75::t_acceb58a6d67aa 38-39
+src/features/bin-designer/utils/layoutExportOffer.test.ts
+  s_74d66318c72f75::t_acceb58a6d67aa 26
+  s_74d66318c72f75::t_af761a25cfdc09 2-3,6,19,21-22,28,30,35,42,54,56-59,61-62,64,66-67
+  s_74d66318c72f75::t_5114d1d20ce365 9-17,20,23-25,32-34,37-39,44-53,60,65,69
+  s_74d66318c72f75::t_33503de44b71fc 29,40-41
+apps/docs/printing/print-list-and-zip.md
+  s_74d66318c72f75::t_a2d38e205fc565 81
+src/features/bin-designer/utils/layoutExportOffer.ts
+  s_74d66318c72f75::t_f13aa4b3ad96fa 8,22-23,31
+  s_74d66318c72f75::t_79c96ce3b1ffeb 6,14-15,17-18,21,33-39,46,52,59
+  s_74d66318c72f75::t_5114d1d20ce365 1,7,16,19,41,43-44,47,54-57,60
+  s_74d66318c72f75::t_547e94ac7444ca 32,40
+src/features/bin-designer/components/LayoutExportOffer/LayoutExportOffer.tsx
+  s_74d66318c72f75::t_92561e5a2224ed 37
+  s_74d66318c72f75::t_33503de44b71fc 33
+  s_74d66318c72f75::t_79c96ce3b1ffeb 1-4,6-8,10-13,16-18,21,23-25,28,31,34,36,38-42
+  s_74d66318c72f75::t_5114d1d20ce365 27,30,35,44,48
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_74d66318c72f75::t_5114d1d20ce365 371
+  s_74d66318c72f75::t_acceb58a6d67aa 157,451-452
+  s_74d66318c72f75::t_79c96ce3b1ffeb 20,373,382,693,695-697
+src/features/bin-designer/components/LayoutExportOffer/LayoutExportOffer.test.tsx
+  s_74d66318c72f75::t_33503de44b71fc 51
+  s_74d66318c72f75::t_af761a25cfdc09 3-6,8-9,11-18,24-25,27-31,33-34,36,38-41,45-50
+  s_74d66318c72f75::t_acceb58a6d67aa 1,26,32,37,44
+  s_74d66318c72f75::t_5114d1d20ce365 2,20-23,35
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_74d66318c72f75::t_af761a25cfdc09 2,17,1482-1490,1495,1498,1501,1504-1505,1507,1515-1519,1524-1527,1530-1531,1535,1538
+  s_74d66318c72f75::t_33503de44b71fc 1534,1541-1542,1544-1547
+  s_74d66318c72f75::t_5114d1d20ce365 1539-1540
+  s_74d66318c72f75::t_c350e339144e74 1496-1497,1512,1536-1537
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "513b75888353c85c3c4c5dcc34704d7d295d8c78",
+  "prompts": {},
+  "sessions": {
+    "s_74d66318c72f75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bcebcc32-da87-4b55-bd6f-71dfc7c39f18",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
