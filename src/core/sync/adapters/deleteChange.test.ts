@@ -26,17 +26,23 @@ describe('deleteChange', () => {
 
   it.each([undefined, Number.NaN, Infinity, -Infinity])(
     'gives a finite time to a delete of an entry with the time %s',
-    (time) => {
+    async (time) => {
+      const LOADED_AT = NOW - 1000;
+      vi.resetModules();
+      vi.setSystemTime(LOADED_AT);
+      const fresh = await import('@/core/sync/adapters/deleteChange');
+      const store = await import('@/core/store/library');
+      vi.setSystemTime(NOW);
       const lastEditAt = time as number;
-      const seen: AdapterChange[] = [deleteChange('own', lastEditAt)];
-      const unsubscribe = useLibraryStore.subscribe(() => {
-        seen.push(deleteChange('other', lastEditAt));
+      const seen: AdapterChange[] = [fresh.deleteChange('own', lastEditAt)];
+      const unsubscribe = store.useLibraryStore.subscribe(() => {
+        seen.push(fresh.deleteChange('other', lastEditAt));
       });
 
-      setStoredLibrary({ ...useLibraryStore.getState().library });
+      store.setStoredLibrary({ ...store.useLibraryStore.getState().library });
       unsubscribe();
 
-      expect(seen.map(({ modifiedAt }) => modifiedAt)).toEqual([NOW, 1]);
+      expect(seen.map(({ modifiedAt }) => modifiedAt)).toEqual([NOW, LOADED_AT]);
     }
   );
 

@@ -698,15 +698,73 @@ describe('a delete that a person makes in a tab that did not read the stored tim
     expect(await listed(a)).not.toContain(FOLDER.id);
   });
 
-  it('sends one delete of a layout whose stored entry has no time', async () => {
+  const withoutTime = <T extends { id: string }>(item: T): T =>
+    item.id === desk || item.id === FOLDER.id ? { ...item, modifiedAt: undefined } : item;
+
+  async function loseStoredTimes(): Promise<void> {
     const seeded = await openTab({ listens: false });
     await seeded.indexedDb.updateLibraryIndex((stored) => {
       if (!stored) throw new Error('nothing is stored');
-      const entries = stored.entries.map((entry) =>
-        entry.id === desk ? ({ ...entry, modifiedAt: undefined } as unknown as typeof entry) : entry
-      );
-      return { ...stored, entries };
+      return {
+        ...stored,
+        entries: stored.entries.map(withoutTime),
+        folders: stored.folders?.map(withoutTime),
+      };
     });
+  }
+
+  it.each([
+    ['removes items with no time that nobody edited', -1_000, []],
+    ['keeps items with no time that another device edited later', HOUR, ['desk', 'folder']],
+  ])('%s, when the tab closes and another tab sends the delete', async (_name, age, kept) => {
+    await loseStoredTimes();
+    const modifiedAt = Date.now() + age;
+    const a = await openTab({ listens: false });
+    const b = await openTab({ listens: true });
+    const layoutCopy = {
+      modifiedAt,
+      schemaVersion: LAYOUT_SCHEMA_VERSION,
+      layout: named('Desk'),
+    };
+    const folderCopy = {
+      modifiedAt,
+      schemaVersion: FOLDER_SCHEMA_VERSION,
+      folder: { name: FOLDER.name, parentId: null, createdAt: FOLDER.createdAt },
+    };
+    const account = new Map<string, { modifiedAt: number }>([
+      [desk, layoutCopy],
+      [FOLDER.id, folderCopy],
+    ]);
+    const deletes = stubAccount(account);
+    b.engine.start(b.adapters);
+
+    expectOk(
+      await a.store.writeLibrary((library) => a.storage.deleteLayoutWithEntry(desk, library))
+    );
+    expectOk(
+      await a.store.writeLibrary(async (library) =>
+        map(
+          await a.storage.saveLibraryOverStored(
+            library,
+            (current) => expectOk(a.storage.deleteFolder(current, FOLDER.id)).library
+          ),
+          (saved) => ({ library: saved })
+        )
+      )
+    );
+    await readList(b);
+    await vi.waitFor(async () => {
+      expect([...deletes].sort()).toEqual([desk, FOLDER.id].sort());
+      expect(await b.outbox.getAll()).toEqual([]);
+    });
+
+    const ids = kept.map((item) => (item === 'desk' ? desk : FOLDER.id));
+    expect([...account.keys()]).toEqual(ids);
+    expect((await listed(b)).filter((id) => id !== open)).toEqual(ids);
+  });
+
+  it('sends one delete of a layout whose stored entry has no time', async () => {
+    await loseStoredTimes();
     const a = await openTab({ listens: true });
     const account = new Map([[desk, { modifiedAt: Date.now() - 1 }]]);
     const deletes = stubAccount(account);
