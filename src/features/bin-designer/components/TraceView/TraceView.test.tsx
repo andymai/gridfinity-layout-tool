@@ -162,6 +162,7 @@ describe('TraceView', () => {
     afterEach(() => useAskAiEntry.setState({ ask: null }));
 
     const add = () => screen.getByText('binDesigner.cutouts.traceView.addMany');
+    const exportMenu = () => screen.getByText('scan.export.button.export');
     const setRuler = () => {
       fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.scale.drawRuler'));
       const canvas = screen.getByRole('application');
@@ -198,15 +199,18 @@ describe('TraceView', () => {
       choosePhoto();
       await screen.findAllByText('scan.review.toolLabel');
 
-      expect(screen.getByText('binDesigner.cutouts.traceView.needsScale')).toBeInTheDocument();
-      expect(add()).toBeDisabled();
-      expect(askAi()).toBeDisabled();
+      expect(screen.getAllByText('binDesigner.cutouts.traceView.needsScale')[0]).toBeVisible();
+      for (const button of [add(), askAi(), exportMenu()]) {
+        expect(button).toBeDisabled();
+        expect(button).toHaveAccessibleDescription('binDesigner.cutouts.traceView.needsScale');
+      }
       fireEvent.click(askAi() as HTMLElement);
       expect(ask).not.toHaveBeenCalled();
 
       setRuler();
       await waitFor(() => expect(add()).toBeEnabled());
       expect(askAi()).toBeEnabled();
+      expect(askAi()).not.toHaveAccessibleDescription(/needsScale/);
       expect(screen.queryByText('binDesigner.cutouts.traceView.needsScale')).toBeNull();
 
       fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.scale.clear'));
@@ -257,9 +261,9 @@ describe('TraceView', () => {
     choosePhoto();
 
     await screen.findAllByText('scan.review.toolLabel');
-    expect(screen.getByText('binDesigner.cutouts.traceView.needsScale')).toBeInTheDocument();
-    const add = screen.getByText('binDesigner.cutouts.traceView.addMany');
-    expect(add).toBeDisabled();
+    expect(screen.getAllByText('binDesigner.cutouts.traceView.needsScale')[0]).toBeVisible();
+    const add = () => screen.getByText('binDesigner.cutouts.traceView.addMany');
+    expect(add()).toBeDisabled();
 
     fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.scale.drawRuler'));
     const canvas = screen.getByRole('application');
@@ -270,8 +274,8 @@ describe('TraceView', () => {
     });
     fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.apply'));
 
-    await waitFor(() => expect(add).toBeEnabled());
-    fireEvent.click(add);
+    await waitFor(() => expect(add()).toBeEnabled());
+    fireEvent.click(add());
 
     const [svg] = onTraced.mock.calls[0] as [string];
     expect(svg).toContain('data-scan-units="mm"');
@@ -286,8 +290,8 @@ describe('TraceView', () => {
     render(<TraceView open onClose={vi.fn()} onTraced={onTraced} />);
     choosePhoto();
     await screen.findAllByText('scan.review.toolLabel');
-    const add = screen.getByText('binDesigner.cutouts.traceView.addMany');
-    expect(add).toBeDisabled();
+    const add = () => screen.getByText('binDesigner.cutouts.traceView.addMany');
+    expect(add()).toBeDisabled();
 
     // Tool 1 is the 40 × 30 px one.
     fireEvent.click(screen.getAllByLabelText('scan.review.setLengthTool')[0]);
@@ -297,8 +301,8 @@ describe('TraceView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'scan.review.lengthApply' }));
 
     expect(await screen.findByText('scan.toolLengthMeasured')).toBeInTheDocument();
-    await waitFor(() => expect(add).toBeEnabled());
-    fireEvent.click(add);
+    await waitFor(() => expect(add()).toBeEnabled());
+    fireEvent.click(add());
     const [svg] = onTraced.mock.calls[0] as [string];
     // 40 px is 120 mm, so tool 1 lands 120 mm long and both tools span 420 × 210 mm.
     expect(svg).toContain('viewBox="0 0 420 210"');

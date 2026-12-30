@@ -13,7 +13,9 @@ describe('AskAiAttachedPhoto', () => {
 
   it('says how a photo gets its scale by itself, on the field and in sight', () => {
     render(<AskAiAttachedPhoto photo={photo} length={NO_PHOTO_LENGTH} onLength={vi.fn()} />);
-    expect(screen.getByText(/Lay the tools on paper or beside a bank card/)).toBeVisible();
+    expect(
+      screen.getByText(/on paper or beside a bank card, or Ask AI can't tell their size/)
+    ).toBeVisible();
     expect(lengthField()).toHaveAccessibleDescription(/tools on paper/);
   });
 

@@ -990,12 +990,15 @@ describe('AskAiPanel', () => {
       act(() => chatSession().newChat());
     });
 
-    it('goes in mm when the reader types it in inches', async () => {
+    it('goes in mm too when the reader types it in inches', async () => {
       act(() => setMeasureUnit('in'));
       hanging();
       ready('6');
       await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-      expect(bodyOf(0)).toMatchObject({ question: `Cut a pocket for each tool.\n\n${line}` });
+      expect(bodyOf(0)).toMatchObject({
+        question:
+          'Cut a pocket for each tool.\n\nThe longest tool in the photo is 6 in (152.4 mm) long.',
+      });
       act(() => chatSession().newChat());
     });
 
@@ -1010,7 +1013,8 @@ describe('AskAiPanel', () => {
       });
       await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
       expect(bodyOf(0)).toMatchObject({
-        question: 'Cut a pocket for each tool.\n\nThe longest tool in the photo is 165.1 mm long.',
+        question:
+          'Cut a pocket for each tool.\n\nThe longest tool in the photo is 6.5 in (165.1 mm) long.',
       });
       act(() => chatSession().newChat());
     });

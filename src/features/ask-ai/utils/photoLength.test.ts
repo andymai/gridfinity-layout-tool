@@ -60,10 +60,15 @@ describe('photoLengthText', () => {
 });
 
 describe('withPhotoLength', () => {
-  it('sends mm, whatever the unit of the field', () => {
-    expect(
-      withPhotoLength('Cut a pocket.', { photo, length: { text: '6', unit: 'in' } }, t)
-    ).toEqual(ok('Cut a pocket.\n\nThe longest tool in the photo is 152.4 mm long.'));
+  it.each([
+    ['152,4', 'mm', '152.4 mm'],
+    ['16.51', 'cm', '16.51 cm (165.1 mm)'],
+    ['6,5', 'in', '6.5 in (165.1 mm)'],
+    ['6.123', 'in', '6.123 in (155.52 mm)'],
+  ] as const)('names %s %s as the reader typed it, and in mm', (text, unit, named) => {
+    expect(withPhotoLength('Cut a pocket.', { photo, length: { text, unit } }, t)).toEqual(
+      ok(`Cut a pocket.\n\nThe longest tool in the photo is ${named} long.`)
+    );
   });
 
   it('adds nothing with no length or no photo, and holds a wrong length', () => {

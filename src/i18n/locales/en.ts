@@ -4490,7 +4490,8 @@ const en: Record<string, string> = {
     'Nothing like that in frame? Measure something in the photo, or mark a sheet of paper.',
   'binDesigner.cutouts.traceView.privacy': 'Your photo never leaves this computer.',
   'binDesigner.cutouts.traceView.photo.change': 'Choose another photo',
-  'binDesigner.cutouts.traceView.needsScale': 'Set the scale to add these tools.',
+  'binDesigner.cutouts.traceView.needsScale':
+    'Set the scale first, so the tools get their real size.',
   'binDesigner.cutouts.traceView.addMany': 'Add {count} to bin',
   'binDesigner.cutouts.traceView.canvasLabel': 'Photo to trace',
   'binDesigner.cutouts.traceView.rulerLength': '{length} mm',
@@ -8189,10 +8190,11 @@ const en: Record<string, string> = {
   'askAi.photo.preparing': 'Making the photo ready…',
   'askAi.photo.length': 'Length of the longest tool',
   'askAi.photo.lengthOptional': 'Optional',
-  'askAi.photo.lengthLine': 'The longest tool in the photo is {length} mm long.',
+  'askAi.photo.lengthLine': 'The longest tool in the photo is {length} long.',
   'askAi.photo.lengthInvalid':
     'Type a length from {min} to {max} {unit}, or leave the field empty.',
-  'askAi.photo.scaleHint': 'No length? Lay the tools on paper or beside a bank card.',
+  'askAi.photo.scaleHint':
+    "No length? Lay the tools on paper or beside a bank card, or Ask AI can't tell their size.",
   'askAi.photo.size': 'Photo, {width} × {height} px',
   'askAi.photo.alt': 'Your photo',
   'askAi.photo.unreadable': 'Ask AI cannot read this file. Use a JPEG, PNG or WebP photo.',

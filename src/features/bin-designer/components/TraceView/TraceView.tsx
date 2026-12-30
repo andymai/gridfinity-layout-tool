@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Dialog, Spinner } from '@/design-system';
+import { Button, Dialog, Spinner, Tooltip } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { hasHeicName, toolLengthReference, type PaperSize, type Point } from '@/shared/scanTrace';
 import { TraceCanvas } from './TraceCanvas';
@@ -135,7 +135,10 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
   const busy = session.working || session.loading;
   const count = session.shapes.length;
   const svg = mode === 'tap' ? session.traced() : null;
-  const needsScale = scene !== null && scene.units !== 'mm';
+  const waitsFor =
+    scene !== null && scene.units !== 'mm'
+      ? t('binDesigner.cutouts.traceView.needsScale')
+      : undefined;
 
   const add = () => {
     if (!svg) return;
@@ -329,16 +332,12 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
           )}
         </aside>
       </div>
-      <Dialog.Footer
-        bordered
-        leading={
-          needsScale ? (
-            <span className="text-xs text-content-secondary">
-              {t('binDesigner.cutouts.traceView.needsScale')}
-            </span>
-          ) : undefined
-        }
-      >
+      <Dialog.Footer bordered>
+        {waitsFor !== undefined && (
+          <span className="min-w-0 flex-1 text-right text-xs text-balance text-content-secondary">
+            {waitsFor}
+          </span>
+        )}
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('common.cancel')}
         </Button>
@@ -347,18 +346,22 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
             scan={() => (photo && scene ? reviewedScan(photo.canvas, scene, session.shapes) : null)}
             onAsked={onAskedAi}
             disabled={svg === null}
+            waitsFor={waitsFor}
           />
         )}
         <TraceExportMenu
           tools={mode === 'tap' ? session.exportTools : null}
           source="trace_view"
           trigger="export"
+          waitsFor={waitsFor}
         />
-        <Button type="button" variant="primary" disabled={svg === null} onClick={add}>
-          {count > 1
-            ? t('binDesigner.cutouts.traceView.addMany', { count })
-            : t('binDesigner.cutouts.scanImport.add')}
-        </Button>
+        <Tooltip content={waitsFor ?? ''} align="end" disabled={waitsFor === undefined}>
+          <Button type="button" variant="primary" disabled={svg === null} onClick={add}>
+            {count > 1
+              ? t('binDesigner.cutouts.traceView.addMany', { count })
+              : t('binDesigner.cutouts.scanImport.add')}
+          </Button>
+        </Tooltip>
       </Dialog.Footer>
       <input
         ref={fileInput}

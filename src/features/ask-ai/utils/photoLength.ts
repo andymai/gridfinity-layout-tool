@@ -48,6 +48,14 @@ export const photoLengthProblem = (
   return t('askAi.photo.lengthInvalid', { min, max, unit: symbol });
 };
 
+/** The reader sees the number that they typed, and Ask AI measures in mm. */
+function lengthInBoth({ text, unit }: PhotoLength, mm: number, t: TFunction): string {
+  const inMm = `${mm} ${t('units.symbol.mm')}`;
+  if (unit === 'mm') return inMm;
+  const typed = formatLength(toMm(parseTypedNumber(text), unit), unit);
+  return `${typed} ${t(`units.symbol.${unit}`)} (${inMm})`;
+}
+
 /**
  * The question with the length that goes with its photo, or why the two cannot go, in the reader's
  * language. The error is null when the length itself is wrong, which its own field explains.
@@ -60,7 +68,8 @@ export function withPhotoLength(
   const mm = photo === null ? undefined : photoLengthMm(length);
   if (mm === undefined) return ok(question);
   if (mm === null) return err(null);
-  const line = `\n\n${t('askAi.photo.lengthLine', { length: String(mm) })}`;
+  const named = lengthInBoth(length, mm, t);
+  const line = `\n\n${t('askAi.photo.lengthLine', { length: named })}`;
   const asked = question.trim();
   const max = ASK_AI_QUESTION_MAX - line.length;
   return asked.length > max ? err(t('askAi.questionTooLong', { max })) : ok(asked + line);
