@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
-import { binId as toBinId, designId, gridUnits, mm } from '@/core/types';
-import type { Bin, DesignId } from '@/core/types';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { binId as toBinId, designId, gridUnits, heightUnits, mm } from '@/core/types';
+import type { Bin, DesignId, StoredBaseplateParams } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import type { WorkerPool } from '@/shared/generation/bridge';
@@ -264,6 +265,89 @@ describe('exportLayoutFiles', () => {
     expect(strFromU8(files['print-list.txt'])).toContain(
       '2x  each object named "Box_1x1x6 x2 - …" (with lid)'
     );
+  });
+
+  describe('baseplate parts that print more than once', () => {
+    const box = async () => ({ data: boxStl(), fileName: 'x.stl', format: 'stl' as const });
+    const exportPlate = async (
+      format: 'stl' | 'step' | '3mf',
+      width: number,
+      depth: number,
+      params: Partial<StoredBaseplateParams>
+    ) =>
+      zipFiles(
+        await exportLayoutFiles(
+          request(designId('d1'), {
+            format,
+            layout: createTestLayout({
+              name: 'Desk',
+              drawer: {
+                width: gridUnits(width),
+                depth: gridUnits(depth),
+                height: heightUnits(12),
+              },
+              baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, ...params },
+            }),
+            bridge: bridge({
+              exportBaseplate: vi.fn(box),
+              exportMargin: vi.fn(box),
+              exportConnectorKey: vi.fn(box),
+            }),
+          })
+        )
+      );
+    const objectNames = (files: Awaited<ReturnType<typeof zipFiles>>): string[] => {
+      const model = strFromU8(unzipSync(files['desk.3mf'])['3D/3dmodel.model']);
+      return [...model.matchAll(/<object [^>]*name="([^"]*)"/g)].map((m) => m[1]);
+    };
+    const printLines = (files: Awaited<ReturnType<typeof zipFiles>>): string[] =>
+      strFromU8(files['print-list.txt']).split('\n');
+    const keyed = { connectorNubs: true, connectorStyle: 'dovetailKey' } as const;
+
+    it.each([
+      ['keys', 12, keyed, '12x6-connectors', ['A1', 'B1'], 'key'],
+      [
+        'clips',
+        12,
+        { ...keyed, connectorStyle: 'snapClip' },
+        '12x6-connectors',
+        ['A1', 'B1'],
+        'clip',
+      ],
+      ['keys of a half-grid plate', 11.5, keyed, '11.5x6-connectors', ['A1', 'B1'], 'key'],
+    ] as const)(
+      'puts the count in the object name of the %s',
+      async (_name, width, params, dims, plates, label) => {
+        const files = await exportPlate('3mf', width, 6, params);
+        const base = `gridfinity-baseplate-${dims}`;
+        expect(objectNames(files).filter((name) => name.includes('baseplate'))).toEqual([
+          ...plates.map((plate) => `${base}_${plate}`),
+          `${base}_${label} x5`,
+        ]);
+        expect(printLines(files)).toContain(`  5x  ${base}_${label} x5`);
+      }
+    );
+
+    it('puts the count in the object names of the margin strips of a stack', async () => {
+      const files = await exportPlate('3mf', 4, 4, {
+        paddingLeft: mm(10),
+        detachMargins: true,
+        stackPrint: { enabled: true, gapMm: mm(0.2), copies: 3 },
+      });
+      const base = 'gridfinity-baseplate-4x4-padded';
+      expect(objectNames(files).filter((name) => name.includes('baseplate'))).toEqual([
+        `${base}_body`,
+        `${base}_margin-left-1 x3`,
+      ]);
+      expect(printLines(files)).toContain(`  3x  ${base}_margin-left-1 x3`);
+    });
+
+    it.each(['stl', 'step'] as const)('keeps the file names of a %s export', async (format) => {
+      const files = await exportPlate(format, 12, 6, keyed);
+      const path = `baseplate/gridfinity-baseplate-12x6-connectors_key.${format}`;
+      expect(Object.keys(files)).toContain(path);
+      expect(printLines(files)).toContain(`  5x  ${path}`);
+    });
   });
 
   it('does not call the 252 mm baseplate pieces for a 256 mm bed too large', async () => {

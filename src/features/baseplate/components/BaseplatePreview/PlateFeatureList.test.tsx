@@ -189,6 +189,60 @@ it('has connectors only on a plate in pieces', () => {
   expect(jumpedTo()).toBe('bp-connectors');
 });
 
+describe('connectors on a plate in one piece', () => {
+  const slotted: Partial<StoredBaseplateParams> = {
+    connectorNubs: true,
+    connectorStyle: 'dovetailKey',
+    connectorSlotsAllEdges: true,
+  };
+
+  it('are on while its outer edges take slots', () => {
+    setParams(slotted);
+    show();
+    expect(names('On')).toEqual(['Grid', 'Connectors']);
+  });
+
+  const sides = { paddingLeft: mm(12), paddingRight: mm(12) };
+  const margins = { ...sides, paddingFront: mm(12), paddingBack: mm(12) };
+
+  it.each<[string, Partial<StoredBaseplateParams>]>([
+    ['one side has no margin', { ...margins, paddingBack: mm(0) }],
+    ['the margins print as strips of their own', { ...margins, detachMargins: true }],
+    ['only two sides are long enough', { baseplateWidth: gridUnits(1) }],
+  ])('are on while %s', (_, patch) => {
+    setParams({ ...slotted, ...patch });
+    show();
+    expect(names('On')).toContain('Connectors');
+  });
+
+  it('are on in a STEP export of a clip plate that has a stack', () => {
+    setParams({ ...slotted, connectorStyle: 'snapClip', stackPrint: DEFAULT_STACK_PRINT });
+    page().setExportFileNameConfig({ ...page().exportFileNameConfig, format: 'step' });
+    show();
+    expect(names('On')).toContain('Connectors');
+  });
+
+  it('are not listed while the plate is too thin for the clip', () => {
+    useLayoutStore.setState(({ layout }) => ({ layout: { ...layout, lowProfileBase: true } }));
+    setParams({ ...slotted, connectorStyle: 'snapClip' });
+    show();
+    expect(screen.queryByRole('button', { name: /Connectors/ })).toBeNull();
+  });
+
+  it.each<[string, Partial<StoredBaseplateParams>]>([
+    ['every side has a margin', margins],
+    ['the bare sides are one cell long', { baseplateWidth: gridUnits(1), ...sides }],
+    ['the outer slots are off', { connectorSlotsAllEdges: undefined }],
+    ['the style cuts no outer slots', { connectorStyle: 'puzzle' }],
+    ['a large corner radius shapes the plate', { cornerRadius: mm(60) }],
+    ['a stack drops the clip', { connectorStyle: 'snapClip', stackPrint: DEFAULT_STACK_PRINT }],
+  ])('are not listed while %s', (_, patch) => {
+    setParams({ ...slotted, ...patch });
+    show();
+    expect(screen.queryByRole('button', { name: /Connectors/ })).toBeNull();
+  });
+});
+
 it('leaves out what a stack takes no notice of', () => {
   split({
     stackPrint: DEFAULT_STACK_PRINT,

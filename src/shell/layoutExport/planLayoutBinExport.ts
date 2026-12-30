@@ -115,7 +115,7 @@ export function positionsOf(bins: readonly Bin[]): { x: number; y: number }[] {
   return bins.map(({ x, y }) => ({ x, y }));
 }
 
-function withCount(name: string, quantity: number): string {
+export function withCount(name: string, quantity: number): string {
   if (quantity <= 1) return name;
   const dot = name.lastIndexOf('.');
   return dot === -1

@@ -447,6 +447,18 @@ describe('a request with changes for two tools', () => {
   });
 });
 
+describe('a read that this browser cannot run', () => {
+  it.each([
+    ['read_my_design', 'askAi.step.readDesign'],
+    ['read_my_layout', 'askAi.step.readLayout'],
+    ['see_preview', 'askAi.step.seePreview'],
+    ['a_newer_read', 'askAi.read.unknown'],
+  ])('is named on its card: %s', async (name, title) => {
+    const [call] = await prepareCalls([{ id: 'r', name, input: { odd: 1 } }], t);
+    expect(call).toMatchObject({ title, unavailable: true });
+  });
+});
+
 describe('a design change', () => {
   const design = {
     id: 'd',

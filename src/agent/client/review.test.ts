@@ -181,6 +181,24 @@ describe('a change card that the reader passed with a new question', () => {
     expect(first().passed).not.toHaveProperty('problem');
   });
 
+  it('counts as a failed step after a review that failed, until one goes through', async () => {
+    await passACard(wall('toolu_a'));
+    prepared = () => ({ unavailable: true });
+    await session.review(first());
+    expect(first().steps).toMatchObject([{ id: 'toolu_a', state: 'error' }]);
+    prepared = () => ({});
+    await session.review(first());
+    await session.answerRequest(first(), { changes: true });
+    expect(first().steps).toMatchObject([{ id: 'toolu_a', state: 'done' }]);
+  });
+
+  it('keeps its step after a review that the app refused with a reason', async () => {
+    await passACard(wall('toolu_a'));
+    prepared = () => ({ data: null, settled: REFUSED });
+    await session.review(first());
+    expect(first().steps).toMatchObject([{ id: 'toolu_a', state: 'done' }]);
+  });
+
   it('goes back to its row at a new question, which carries no envelope of it', async () => {
     await passACard(wall('toolu_a'));
     await session.review(first());

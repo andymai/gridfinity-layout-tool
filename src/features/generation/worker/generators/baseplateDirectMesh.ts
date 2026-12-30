@@ -30,7 +30,7 @@
  */
 
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
-import { hasAllEdgeSlots, isSeatedConnectorStyle } from '@/shared/types/bin';
+import { connectorEdges, hasAllEdgeSlots, isSeatedConnectorStyle } from '@/shared/types/bin';
 import { CONSTRAINTS } from '@/core/constants';
 import { resolveCornerRadii } from './generatorConstants';
 import { creaseEdges } from './utils/creaseEdges';
@@ -413,7 +413,8 @@ export function generateBaseplateDirect(
     }
   }
 
-  if (connectorNubs && edges) {
+  const slotEdges = connectorEdges(params);
+  if (connectorNubs && slotEdges) {
     const nubRadius = NUB_DIAMETER / 2;
     const holeRadius = HOLE_DIAMETER / 2;
     const connPositions = computeConnectorPositions(
@@ -425,7 +426,7 @@ export function generateBaseplateDirect(
       totalD,
       slabOffsetX,
       slabOffsetY,
-      edges,
+      slotEdges,
       params.invertDovetails,
       fractionalEdgeX,
       fractionalEdgeY,

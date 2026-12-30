@@ -1,5 +1,6 @@
 import type { ManifestBinEntry } from '@/shell/layoutExport/buildLayoutManifest';
 import { baseNameOf } from '@/shell/layoutExport/layoutExportFiles';
+import { withCount } from '@/shell/layoutExport/planLayoutBinExport';
 
 export interface PrintListBaseplatePart {
   readonly path: string;
@@ -16,6 +17,10 @@ export interface PrintListInput {
 
 export function projectObjectPrefix(binPath: string): string {
   return `${baseNameOf(binPath)} - `;
+}
+
+export function baseplateObjectName({ path, copies }: PrintListBaseplatePart): string {
+  return baseNameOf(withCount(path, copies));
 }
 
 function withoutExtension(path: string): string {
@@ -44,10 +49,11 @@ function binLine(bin: ManifestBinEntry, inProject: boolean): string {
 }
 
 function baseplateLines(parts: readonly PrintListBaseplatePart[], inProject: boolean): string[] {
-  const name = (path: string): string => (inProject ? baseNameOf(path) : path);
   const repeated = parts.filter((p) => p.copies > 1);
   const once = parts.length - repeated.length;
-  const lines = repeated.map((p) => `  ${p.copies}x  ${name(p.path)}`);
+  const lines = repeated.map(
+    (p) => `  ${p.copies}x  ${inProject ? baseplateObjectName(p) : p.path}`
+  );
   if (once === 0) return lines;
   if (parts.length === 1) return ['  1x  the baseplate'];
   const each = repeated.length > 0 ? 'each other' : 'each';

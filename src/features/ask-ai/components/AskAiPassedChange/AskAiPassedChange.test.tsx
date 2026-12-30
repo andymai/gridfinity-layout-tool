@@ -95,6 +95,23 @@ describe('AskAiPassedChange', () => {
     }
   );
 
+  it.each([
+    ['its card did not come back', null],
+    ['the app had an error', PREPARE_FAILED_GENERAL],
+  ])('says that a report could not be prepared when %s', (_why, problem) => {
+    const report = change({
+      call: { id: 'toolu_r', name: 'send_report', input: {} },
+      title: 'Tell the developers about a problem',
+      data: { tool: 'report', kind: 'problem', text: 'It froze.' },
+      problem,
+    });
+    render(<AskAiPassedChange change={report} toolMode="layout" onReview={onReview} />);
+    expect(
+      screen.getByText('The app could not prepare this report. Try again.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/could not apply/)).toBeNull();
+  });
+
   it('points to the library, with no way back, after a part of it was saved', () => {
     render(
       <AskAiPassedChange

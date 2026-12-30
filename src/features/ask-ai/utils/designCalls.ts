@@ -47,6 +47,7 @@ export interface DesignCallData extends ChangeChecks {
    * is no variant is open.
    */
   readonly into?: DesignInto;
+  readonly prepareFailed?: true;
 }
 
 export interface DesignInto {

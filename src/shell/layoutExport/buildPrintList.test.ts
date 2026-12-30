@@ -110,7 +110,7 @@ describe('buildPrintList', () => {
     });
     expect(text).toContain('desk.3mf');
     expect(text).toContain('4x  tray x4');
-    expect(text).toContain('6x  plate_key');
+    expect(text).toContain('6x  plate_key x6');
     expect(text).not.toContain('bins/');
     expect(text).not.toContain('baseplate/');
   });

@@ -205,7 +205,9 @@ export function AskAiDesignChanges({
       )}
       {call.unavailable && (
         <p className="text-xs text-content-secondary">
-          {t('askAi.change.openDesigner', { tool: t('toolSwitcher.binDesigner') })}
+          {data?.prepareFailed === true
+            ? t('askAi.change.prepareFailed')
+            : t('askAi.change.openDesigner', { tool: t('toolSwitcher.binDesigner') })}
         </p>
       )}
       {build !== null && (

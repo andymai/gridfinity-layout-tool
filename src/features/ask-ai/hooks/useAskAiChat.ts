@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { lastSent } from '@/agent/client/session';
 import { useSettingsStore } from '@/core/store/settings';
 import type { AskAiAdapter } from '../adapter';
@@ -51,7 +51,7 @@ export function useChatBridge(
   useEffect(() => {
     void adapter?.ready?.();
   }, [adapter]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setChatBridge({
       settings: () => ({
         analytics: useSettingsStore.getState().settings.analyticsEnabled,
@@ -63,7 +63,8 @@ export function useChatBridge(
         // first, and that tool's own code prepares the card.
         const changed = toolToOpen(calls);
         const elsewhere = changed !== null && mode !== undefined && changed !== mode;
-        const here = (elsewhere ? await openTool?.(changed).catch(() => null) : null) ?? adapter;
+        const opened = elsewhere ? await openTool?.(changed).catch(() => null) : null;
+        const here = opened ?? adapter;
         // A read of the open design waits for the designer's code, which may load late,
         // and a read of the tool that the reader asked from waits for that tool's code.
         await Promise.all([here?.ready?.(), adapter?.ready?.()]);
@@ -76,6 +77,7 @@ export function useChatBridge(
             tool?.prepareChange === undefined
               ? undefined
               : (call) => tool.prepareChange?.(call) ?? Promise.resolve(null),
+          inDesigner: (opened ? changed : mode) === 'designer',
           photo: () => {
             const { earlier, exchanges } = chatSnapshot();
             return newestPhoto([...earlier, ...exchanges]);

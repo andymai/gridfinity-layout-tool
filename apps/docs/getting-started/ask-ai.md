@@ -124,6 +124,8 @@ Ask AI doesn't see your layouts, your designs or your settings by itself. When a
 
 After <Ui k="askAi.request.allowAlways" />, a new chat has an <Ui k="askAi.empty.askFirst" /> button that brings the card back.
 
+When this browser can't run a read, a card names that read, also after you allowed reads. If the card has a <Ui k="askAi.request.continue" /> button, click it to go on without that read. If not, answer the card with its other buttons.
+
 In the app, a layout read can also check whether some of your bins can [merge into one bin](../layouts/multi-select#merge-the-selection-into-one-bin). Ask AI then tells you how many compartments the new bin gets, or why the Layout Tool can't merge them. You do the merge yourself.
 
 A read of the design open in the bin designer includes each setting that the panel greys out, with the reason that the panel gives. So you can ask why the panel greys out a setting.
@@ -172,7 +174,7 @@ When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocke
 
 ## Export a design
 
-Ask Ask AI for the print file of the design that is open in the bin designer, or for its label plates. Its card has the heading <Ui k="common.export" />. The card shows the <Ui k="export.format" />, and the <Ui k="askAi.export.pieces" /> or the number of <Ui k="binDesigner.plates.title" />. Click <Ui k="askAi.export.open" />, and the bin designer opens its export window with those choices. Nothing downloads until you click a download button in that window, and you can still change the choices there.
+Ask Ask AI for the print file of the design that is open in the bin designer, or for its label plates. Its card has the heading <Ui k="common.export" />. The card shows the <Ui k="export.format" />, and the <Ui k="askAi.export.pieces" /> or the number of <Ui k="binDesigner.plates.title" />. Click <Ui k="askAi.export.open" />, and the bin designer opens its export window with those choices. Nothing downloads until you click a download button in that window, and you can still change the choices there. Ask AI also tells you where to find that window yourself the next time.
 
 Ask AI can also export the open layout or its baseplate. The layout export is one ZIP, with the baseplate and the print files of the saved designs that its bins link to. The app opens the layout editor or the baseplate page for these cards. A layout card counts the bins with a design and the bins without one, which the ZIP leaves out. A baseplate card shows whether the plates print stacked, in pieces or whole.
 

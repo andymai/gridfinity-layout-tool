@@ -19,6 +19,7 @@ import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
 import { engineRefusal } from '@/shell/AskAi/adapters/engineProblem';
 import { applyDesignsExportCall, prepareDesignsExportCall } from './designsExport';
+import { exportButtonPlace } from './exportButtonPlace';
 
 const OTHER_DESIGN =
   'Nothing opened: the reader opened another design before pressing the button. Call open_export again for the design that is open now.';
@@ -152,5 +153,5 @@ export async function applyExportCall(
     const { width, depth, height } = planned.sizes;
     state.openSizeExport({ width, depth, height });
   }
-  return openedExport(planned);
+  return openedExport(planned, exportButtonPlace());
 }

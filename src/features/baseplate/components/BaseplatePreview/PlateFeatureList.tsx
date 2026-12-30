@@ -1,6 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store/layout';
+import { useSettingsStore } from '@/core/store/settings';
+import { usePlateLayout } from '@/features/baseplate/hooks/usePlateLayout';
+import { layoutGenerationInput } from '@/features/baseplate/utils/layoutGenerationInput';
+import { onePieceCutsOuterSlots } from '@/features/baseplate/utils/outerSlots';
 import { useTranslation } from '@/i18n';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { FeatureList } from '@/shared/components/preview/features/FeatureList';
@@ -8,7 +12,7 @@ import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { usePlateParts } from '../../hooks/usePlateParts';
 import { selectedPart, useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { PlatePartKey } from '../../utils/plateParts';
-import { stackPrintActive } from '../../utils/plateWarnings';
+import { exportedParams, stackPrintActive } from '@/features/baseplate/utils/plateWarnings';
 import { updateBaseplateParams } from '../BaseplatePanel/panelState';
 import { offerPlateUndo, showPlateControl } from './plateActions';
 import { plateFeatures } from './plateFeatures';
@@ -41,7 +45,13 @@ export function PlateFeatureList({
   const setHovered = useBaseplatePageStore((s) => s.setHoveredPart);
   const parts = usePlateParts(params);
   const stacking = stackPrintActive(stored, format);
-  const { on, off } = plateFeatures(stored, parts, t, { isSplit, stacking });
+  const layout = usePlateLayout();
+  const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
+  const outerSlots = useMemo(() => {
+    const exported = exportedParams(stored, format);
+    return onePieceCutsOuterSlots(layoutGenerationInput(layout, exported, nozzleSizeMm).params);
+  }, [layout, stored, format, nozzleSizeMm]);
+  const { on, off } = plateFeatures(stored, parts, t, { isSplit, outerSlots, stacking });
 
   useEffect(() => trackViewToolUsed('baseplate', 'features'), []);
 
