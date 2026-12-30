@@ -159,6 +159,17 @@ describe('GET /api/sync/export', () => {
     expect(manifest.community).toEqual([]);
   });
 
+  it('names the Ask AI credits of the account', async () => {
+    await mockRedis.hset('users:user-1:credits', 'balance', '7');
+    const { default: handler } = await import('./export');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const zip = unzipSync(new Uint8Array(res._body as Buffer));
+    expect(JSON.parse(strFromU8(zip['manifest.json'])).askAiCredits).toBe(7);
+  });
+
   it('includes published community designs in the manifest and as files', async () => {
     redisSets.set('community:published:user-1', new Set(['cd-2', 'cd-1']));
     const recordOne = {

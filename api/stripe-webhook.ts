@@ -1,0 +1,71 @@
+import { grantCredits, takeBackCredits } from './_lib/credits/ledger.js';
+import { creditsEvent, isSignedByStripe } from './_lib/credits/stripe.js';
+import { logger } from './_lib/logger.js';
+import { checkRateLimit, getRedis } from './_lib/rateLimit.js';
+import { captureServerEvent } from './_lib/serverEvents.js';
+import { ErrorCode } from './_lib/shared.js';
+import type { ErrorCodeType } from './_lib/shared.js';
+
+const done = (body: Record<string, unknown>): Response => Response.json(body);
+
+/** The shape of `sendError`, which writes to the other kind of response. */
+const refuse = (
+  status: number,
+  code: ErrorCodeType,
+  error: string,
+  headers: Record<string, string> = {},
+  more: Record<string, unknown> = {}
+): Response => Response.json({ error, code, ...more }, { status, headers });
+
+function rateLimited(retryAfter = 60): Response {
+  const headers = { 'Retry-After': String(retryAfter) };
+  return refuse(429, ErrorCode.RATE_LIMITED, 'Too many events', headers, { retryAfter });
+}
+
+/**
+ * Stripe tells of a payment or a refund here. It sends an event again until it
+ * gets a 2xx, so a failure answers 5xx, and the ledger takes each payment once.
+ *
+ * It works while credits are not on sale too, because a refund can come later.
+ * It is a web handler, because the signature covers the exact bytes of the body.
+ */
+async function receive(request: Request): Promise<Response> {
+  if (request.method !== 'POST') {
+    return refuse(405, ErrorCode.METHOD_NOT_ALLOWED, 'Method not allowed', { Allow: 'POST' });
+  }
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) return refuse(503, ErrorCode.CONFIGURATION_ERROR, 'Payments are not configured');
+  const body = await request.text();
+  if (!isSignedByStripe(body, request.headers.get('stripe-signature'), secret)) {
+    return refuse(400, ErrorCode.VALIDATION_ERROR, 'Invalid signature');
+  }
+  try {
+    const event = creditsEvent(body);
+    if (event === null) return done({ ignored: true });
+    const redis = getRedis();
+    if (!redis) {
+      return refuse(503, ErrorCode.SERVICE_UNAVAILABLE, 'Credit store unavailable');
+    }
+    const rate = await checkRateLimit('stripe', 'stripe.webhook');
+    if (!rate.allowed) return rateLimited(rate.retryAfterSeconds);
+    if (event.kind === 'refunded') {
+      const taken = await takeBackCredits(redis, event.id, event.share);
+      if (taken)
+        captureServerEvent('ask_ai_credits_refunded', 'stripe-webhook', { credits: taken });
+      return done({ ok: true });
+    }
+    const grant = await grantCredits(redis, event);
+    if (grant === 'added') {
+      captureServerEvent('ask_ai_credits_bought', 'stripe-webhook', { credits: event.credits });
+    }
+    if (grant === 'no-account') {
+      logger.error('Refund this payment: its account was deleted', { payment: event.id });
+    }
+    return done({ ok: true });
+  } catch (error) {
+    logger.error('Stripe webhook failed', { error: String(error) });
+    return refuse(500, ErrorCode.SERVER_ERROR, 'Failed to record the payment');
+  }
+}
+
+export default { fetch: receive };

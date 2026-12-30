@@ -47,6 +47,7 @@ import {
 } from '../_lib/communityPrintStore.js';
 import { removeCommunityDesignState, withdrawCommunityDesign } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
+import { forgetCredits } from '../_lib/credits/ledger.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
 import { unlinkSupporterAccount } from '../_lib/supporterLink.js';
@@ -234,6 +235,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       ...(prints.purged ? [communityPrintedKey(userId)] : []),
       ...(designsLeft > 0 || authorPublicId === null ? [] : [communityAuthorKey(authorPublicId)])
     );
+
+    // This must stay after the profile: a payment adds credits only while there is one. No
+    // other step comes between, because its error would keep the credits.
+    await forgetCredits(redis, userId);
 
     // The profile of a sign-in that came since step 1 is gone now.
     await endAccountSessions(redis, userId, null);

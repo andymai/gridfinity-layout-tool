@@ -25,6 +25,8 @@ export type RateLimitAction =
   | 'binFiles.make'
   | 'binFiles.makeLayout'
   | 'kofi.webhook'
+  | 'credits.checkout'
+  | 'stripe.webhook'
   | 'supporters.read'
   | 'supporters.me'
   | 'supporters.edit'
@@ -110,6 +112,9 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   // token matches, so this is a backstop against a leaked token, not the front
   // door. Generous enough that a burst of real donations can't be dropped.
   'kofi.webhook': { limit: 60, windowSeconds: 60 }, // 60/minute per IP
+  'credits.checkout': { limit: 20, windowSeconds: 3600 }, // 20/hour per user
+  // One count for all signed events that write, a cap for a leaked secret. Stripe sends a refused one again.
+  'stripe.webhook': { limit: 120, windowSeconds: 60 }, // 120/minute
   // Public supporters read — cached at the edge, so this only sees cache misses.
   'supporters.read': { limit: 120, windowSeconds: 60 }, // 120/minute per IP
   // Own supporter status — keyed by userId. Uncacheable (personalized) and

@@ -1,0 +1,88 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import handler from './credits.js';
+import type * as Stripe from './_lib/credits/stripe.js';
+
+const mocks = vi.hoisted(() => ({
+  checkRateLimit: vi.fn(),
+  requireSession: vi.fn(),
+  onSale: vi.fn(),
+  createCheckout: vi.fn(),
+}));
+
+vi.mock('./_lib/rateLimit.js', () => ({ checkRateLimit: mocks.checkRateLimit }));
+vi.mock('./_lib/session.js', () => ({ requireSession: mocks.requireSession }));
+vi.mock('./_lib/credits/stripe.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof Stripe>()),
+  onSale: mocks.onSale,
+  createCheckout: mocks.createCheckout,
+}));
+
+async function call(method: string, body?: unknown): Promise<{ status: number; body: unknown }> {
+  const got = { status: 0, body: null as unknown };
+  const res = {
+    setHeader: () => res,
+    status: (code: number) => ((got.status = code), res),
+    json: (value: unknown) => ((got.body = value), res),
+    end: () => res,
+  };
+  await handler({ method, body, headers: {} } as VercelRequest, res as unknown as VercelResponse);
+  return got;
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.checkRateLimit.mockResolvedValue({ allowed: true });
+  mocks.requireSession.mockResolvedValue({ userId: 'u1' });
+  mocks.onSale.mockReturnValue(true);
+  mocks.createCheckout.mockResolvedValue('https://checkout.stripe.com/c/pay/1');
+});
+
+describe('a purchase', () => {
+  it('gives the page of Stripe for the signed-in account', async () => {
+    expect(await call('POST', { tool: 'designer', design: 'd-1' })).toEqual({
+      status: 200,
+      body: { url: 'https://checkout.stripe.com/c/pay/1' },
+    });
+    expect(mocks.createCheckout).toHaveBeenCalledWith('u1', { tool: 'designer', design: 'd-1' });
+  });
+
+  it('takes no other method', async () => {
+    expect((await call('GET')).status).toBe(405);
+    expect(mocks.requireSession).not.toHaveBeenCalled();
+  });
+
+  it('starts nothing without a session', async () => {
+    mocks.requireSession.mockResolvedValue(null);
+    await call('POST', { tool: 'designer' });
+    expect(mocks.createCheckout).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the sale is closed', 503, () => mocks.onSale.mockReturnValue(false), { tool: 'layout' }],
+    ['the tool is unknown', 400, () => undefined, { tool: 'https://evil.test' }],
+    ['the body is missing', 400, () => undefined, undefined],
+    [
+      'the account asks too often',
+      429,
+      () => mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 9 }),
+      { tool: 'layout' },
+    ],
+  ])('starts nothing when %s', async (_name, status, prepare, body) => {
+    prepare();
+    expect((await call('POST', body)).status).toBe(status);
+    expect(mocks.createCheckout).not.toHaveBeenCalled();
+    expect(mocks.checkRateLimit).toHaveBeenCalledExactlyOnceWith('u1', 'credits.checkout');
+  });
+
+  it('refuses an account that asks too often before it reads the request', async () => {
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 9 });
+    expect((await call('POST', { tool: 'https://evil.test' })).status).toBe(429);
+    expect(mocks.onSale).not.toHaveBeenCalled();
+  });
+
+  it('answers 502 when Stripe refuses', async () => {
+    mocks.createCheckout.mockRejectedValue(new Error('Stripe answered 400'));
+    expect((await call('POST', { tool: 'layout' })).status).toBe(502);
+  });
+});
