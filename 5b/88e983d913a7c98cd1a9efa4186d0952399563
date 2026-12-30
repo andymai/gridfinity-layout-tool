@@ -1,0 +1,17 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b88e983d913a7c98cd1a9efa4186d0952399563",
+  "prompts": {},
+  "sessions": {
+    "s_72e1049aaf914e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "09df4ef3-e11b-4f2a-bc1d-23411aeb4f80",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
