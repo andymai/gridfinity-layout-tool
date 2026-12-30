@@ -1,0 +1,41 @@
+.claude/skills/ask-ai/SKILL.md
+  s_56cdbfe7709b88::t_199ba24865bfa5 52
+api/README.md
+  s_56cdbfe7709b88::t_8dc50505f6c208 109
+api/_lib/docsAsk/agent.test.ts
+  s_56cdbfe7709b88::t_55e9904f199bef 492,503,547
+api/_lib/docsAsk/agent.ts
+  s_56cdbfe7709b88::t_58d87e89628ce6 91-95,415
+api/_lib/docsAsk/dayLimits.test.ts
+  s_56cdbfe7709b88::t_930662fc1e3be8 28,274-284
+api/_lib/docsAsk/dayLimits.ts
+  s_56cdbfe7709b88::t_799f0ba48380b1 144-151
+api/_lib/docsAsk/levels.test.ts
+  s_56cdbfe7709b88::t_c20be9af2e7b18 32,66-80
+api/_lib/docsAsk/levels.ts
+  s_56cdbfe7709b88::t_4989d073b49223 36-37,68
+api/_lib/docsAsk/resumeTurn.ts
+  s_56cdbfe7709b88::t_793f5c3f3e17be 33,35-39,84,86,115-116
+api/_lib/docsAsk/streamTurn.ts
+  s_56cdbfe7709b88::t_28c5cd1b6ffa99 29,39-40,126
+api/docs-ask.stream.test.ts
+  s_56cdbfe7709b88::t_5041f3740143bf 784-785,816-818,822,835-836
+api/docs-ask.ts
+  s_56cdbfe7709b88::t_88014ded024783 11,124-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f8a9ddf8ba5ab3ef976d0fcf6c78b564f89713d9",
+  "prompts": {},
+  "sessions": {
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
