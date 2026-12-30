@@ -1,0 +1,29 @@
+src/features/bin-designer/README.md
+  s_37f74829e5f60b::t_c7e97c3d13b429 197,436
+src/features/generation/README.md
+  s_37f74829e5f60b::t_105b9e2ec8d8dc 56
+src/features/generation/worker/generators/kumikoWrapBuilder.ts
+  s_37f74829e5f60b::t_7912a8abdf1200 47,182
+src/features/generation/worker/generators/thickWalls.kernel.test.ts
+  s_37f74829e5f60b::t_c829d8cc93d876 118-148
+src/features/generation/worker/generators/wallPatternBuilder.ts
+  s_37f74829e5f60b::t_631c5dd488f349 92-93,95-100,569-570,593,632
+src/features/generation/worker/generators/wallPatternCompound.ts
+  s_37f74829e5f60b::t_19a175dd5610fe 33,44,86,92,106,110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aedeba93abb31c20d85528165616e6c9ea9d44d8",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
