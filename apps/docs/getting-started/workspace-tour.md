@@ -98,7 +98,11 @@ Click <Ui k="header.help" /> in the header, or press <kbd>?</kbd> or <kbd>/</kbd
 
 At the end of many groups in the side panels, a link opens the docs page for that group in a new tab.
 
-Can't find a control? Type in the search field at the top of the window. The search finds shortcuts and features for the tool that you have open. A result for a control has a <Ui k="help.goTo" /> button, which takes you straight to it. In the layout editor, if no result matches, click <Ui k="help.openCommandPaletteWithQuery" />.
+Can't find a control? Type in the search field at the top of the window. The search finds the shortcuts of the tool that you have open, and the settings of all tools and of the app. Everyday words work too: "inches" finds <Ui k="settings.measureUnit" />. Each result says where its setting is. <Ui k="help.goTo" /> takes you straight to it, also when it is in another tool.
+
+A lock on a result means that the open bin or baseplate can't use this setting yet. The result says why, and <Ui k="help.goTo" /> takes you to the setting, or to the one to change first.
+
+In the layout editor, if no result matches, click <Ui k="help.openCommandPaletteWithQuery" />.
 
 <Screenshot id="getting-started-workspace-tour-help-search" alt="Pressing ? opens the help window. Typing half finds the Half-grid mode feature, and Go to takes you to its switch in the sidebar, which flashes." spec="Layout editor, desktop 1440 px, sample layout. Press ?, type half, click Go to on the Half-grid mode result. Cut to the switch in the left sidebar." />
 

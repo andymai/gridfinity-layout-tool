@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
 import { Button, Dialog, SearchInput, SegmentedControl } from '@/design-system';
 import { ASK_AI_ICON_PATHS, ICON_PATHS } from '@/shared/constants/iconPaths';
 import { DocsLink } from '@/shared/components/DocsLink';
@@ -22,11 +22,16 @@ import {
   BlockedZonesSection,
   BinClearanceSection,
 } from './HelpModalSections';
-import { getAllHelpEntries } from './helpEntryAggregator';
-import { searchHelpEntries } from './helpSearch';
+import { offSettingOf } from './offSettingOf';
+import { canOpen } from './useOpenHelpEntry';
+import { useSettingEntries } from './useSettingEntries';
+import { findHelpEntries } from './looseSearch';
 import { HelpSearchResultRow } from './HelpSearchResultRow';
 import { useHelpRoute } from './useHelpRoute';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import type { HelpRoute } from '@/shared/help/helpEntry';
+import { shownOffSettings } from '@/shared/help/shownOffSettings';
+import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import {
   trackHelpSearchEmpty,
@@ -84,17 +89,12 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
   const isSearching = trimmedQuery.length > 0;
   const currentRoute = useHelpRoute();
 
-  // Unified ranked search filtered to entries valid in the current mode.
-  // A bin-designer user never sees layout-planner entries, etc — the
-  // destination surfaces aren't mounted on the other route anyway.
-  const allEntries = useMemo(
-    () => getAllHelpEntries(currentRoute, askAiOn),
-    [currentRoute, askAiOn]
-  );
+  const allEntries = useSettingEntries(currentRoute);
+  const locale = useCurrentLocale();
   const rankedResults = useMemo(() => {
     if (!isSearching) return [];
-    return searchHelpEntries(allEntries, trimmedQuery, t);
-  }, [allEntries, trimmedQuery, isSearching, t]);
+    return findHelpEntries(allEntries, trimmedQuery, t, currentRoute, locale);
+  }, [allEntries, trimmedQuery, isSearching, t, currentRoute, locale]);
 
   // Telemetry: fire on settled zero-result queries so we don't capture every
   // intermediate substring while the user is still typing (e.g. "x", "xy",
@@ -218,9 +218,9 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
 }
 
 interface SearchResultsListProps {
-  results: ReturnType<typeof searchHelpEntries>;
+  results: ReturnType<typeof findHelpEntries>;
   query: string;
-  currentRoute: string;
+  currentRoute: HelpRoute;
   onJump: () => void;
   onAskAi?: () => void;
 }
@@ -233,6 +233,9 @@ function SearchResultsList({
   onAskAi,
 }: SearchResultsListProps) {
   const t = useTranslation();
+  const { isDesktop } = useResponsive();
+  // The dialog covers the panel, so what is off stays the same while it is open.
+  const [readOff] = useState(shownOffSettings);
   const openCommandPalette = () => {
     trackHelpCommandPaletteFallthrough(query, currentRoute);
     window.dispatchEvent(new CustomEvent('open-command-palette', { detail: { query } }));
@@ -264,17 +267,22 @@ function SearchResultsList({
   }
   return (
     <ul aria-label={t('help.searchResultsAriaLabel')} className="space-y-1">
-      {results.map(({ entry }, index) => (
-        <li key={entry.id}>
-          <HelpSearchResultRow
-            entry={entry}
-            onJump={() => {
-              trackHelpSearchJump(entry.id, query, index);
-              onJump();
-            }}
-          />
-        </li>
-      ))}
+      {results.map(({ entry }, index) => {
+        const off = offSettingOf(entry, readOff);
+        return (
+          <li key={entry.id}>
+            <HelpSearchResultRow
+              entry={entry}
+              off={off}
+              showJumpButton={canOpen(entry, currentRoute, isDesktop, off)}
+              onJump={() => {
+                trackHelpSearchJump(entry.id, query, index);
+                onJump();
+              }}
+            />
+          </li>
+        );
+      })}
     </ul>
   );
 }

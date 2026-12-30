@@ -24,7 +24,7 @@ import {
 import type { ChangeFinding, ReadPhotoOutlinesData } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import { runReaderTool } from '@/agent/reader/readers';
-import { registerPlateSplit } from '../adapter';
+import { registerMergeCheck, registerPlateSplit } from '@/features/ask-ai/adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import { newestPhoto } from './askAiPhoto';
 import { applyChange, prepareCalls, toolToOpen } from './browserCalls';
@@ -174,6 +174,22 @@ describe('prepareCalls', () => {
     useSelectionStore.getState().setSelectedBin(null);
     const [plain] = await prepareCalls([{ id: 'r', name: 'read_my_layout', input: {} }], t);
     expect(plain?.preview).toContain('No bin is selected in the editor.');
+  });
+
+  it('runs the merge check that the shell registers on the bins of a layout read', async () => {
+    const call = { id: 'r', name: 'read_my_layout', input: { mergeBins: ['a', 'a'] } };
+    const merge = { outcome: 'refused', reason: { kind: 'too-few-bins', count: 1 } } as const;
+    const check = vi.fn(() => merge);
+    registerMergeCheck(() => Promise.resolve(check));
+    try {
+      const layoutScreen = () => ({ findings: [] });
+      const [read] = await prepareCalls([call], t, { layoutScreen });
+      expect(read).toMatchObject({ unavailable: false, data: { merge, screen: { findings: [] } } });
+      expect(read?.preview).toMatch(/What the layout editor shows now:[^]*\nMerge check: the app/);
+      expect(check).toHaveBeenCalledWith([pliers], useLayoutStore.getState().layout);
+    } finally {
+      registerMergeCheck(null);
+    }
   });
 
   it('marks a change for the reader to decide, and sends one that the app refused at once', async () => {

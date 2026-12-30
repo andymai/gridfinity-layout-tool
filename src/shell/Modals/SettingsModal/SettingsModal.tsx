@@ -50,11 +50,13 @@ function renderTab(tabId: SettingsTabId) {
   }
 }
 
-export function SettingsModal({ isOpen, onClose, initialTab }: SettingsModalProps) {
+export function SettingsModal({ isOpen, onClose, initialTab, initialSection }: SettingsModalProps) {
   const t = useTranslation();
   const { activeTab, setActiveTab } = useSettingsTab(initialTab);
   const [query, setQuery] = useState('');
-  const [highlightedSectionId, setHighlightedSectionId] = useState<string | null>(null);
+  const [highlightedSectionId, setHighlightedSectionId] = useState<string | null>(
+    initialSection ?? null
+  );
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const resetSettings = useSettingsStore((state) => state.resetSettings);
   const addToast = useToastStore((state) => state.addToast);
@@ -76,10 +78,16 @@ export function SettingsModal({ isOpen, onClose, initialTab }: SettingsModalProp
   );
 
   useEffect(() => {
+    if (initialSection) {
+      highlightTimer.current = setTimeout(
+        () => setHighlightedSectionId(null),
+        HIGHLIGHT_DURATION_MS
+      );
+    }
     return () => {
       if (highlightTimer.current) clearTimeout(highlightTimer.current);
     };
-  }, []);
+  }, [initialSection]);
 
   // Scroll the targeted section into view after its tab has rendered. Runs on
   // the next frame so the freshly-mounted tab DOM exists. Works for any anchor

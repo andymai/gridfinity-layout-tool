@@ -49,7 +49,7 @@ size or placement clears it. The draw records `newDesignBinId`, and
 
 ## Make Bento
 
-`planMergedBin` maps the selected bins onto a `CompartmentConfig`: both are
+`planMergedBin` maps the given bins onto a `CompartmentConfig`: both are
 rectangles tiling a uniform grid.
 
 - **Non-destructive by default.** The merge writes a new saved design and
@@ -71,12 +71,12 @@ rectangles tiling a uniform grid.
   layouts under `MAX_COMPARTMENT_GRID` (12).
 - **Single layer only.** `bin.height` is measured from the layer's own base
   plane, so `max(height)` across layers would be meaningless.
-- **The selection is the only source.** `useBento` reads the selected bins and
+- **The dialog's only source is the selection.** `useBento` reads the selected bins and
   narrows them to the active layer.
 - **The preview's vertical axis is flipped.** `cells` is row-major with row 0
   at the BOTTOM; SVG's y grows downward. `compartmentRects` is split out from
   the component so that flip has its own test.
-- **Two bins minimum, enforced in `planMergedBin`**, not in the UI.
+- **Two bins minimum, enforced in `planMergedBin`**, which Ask AI also calls.
 
 ## Gotchas
 

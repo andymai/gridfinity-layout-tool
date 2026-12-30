@@ -20,6 +20,7 @@ import type {
 } from '@/features/bin-designer/types';
 import { DISABLED_WALL_CUTOUT } from '@/features/bin-designer/constants/defaults';
 import { MAX_CUTOUT_CORNER_RADIUS, wallCutoutPathsActive } from '@/shared/utils/wallCutoutPosition';
+import { openCutoutCorners } from '@/shared/utils/wallCutoutCorners';
 import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import {
   isOpenSide,
@@ -53,6 +54,11 @@ const DENSITY_HINT_THRESHOLD = 5;
 function interiorFollowsPaths(params: BinParams): boolean {
   const cavity = labelTabInteriorDims(params);
   return cavity !== null && wallCutoutPathsActive(params, cavity);
+}
+
+function losesCornerSupport(params: BinParams): boolean {
+  const cavity = params.base.stackingLip ? labelTabInteriorDims(params) : null;
+  return cavity !== null && openCutoutCorners(params, cavity).length > 0;
 }
 
 export function useWallCutoutsSection() {
@@ -264,6 +270,7 @@ export function useWallCutoutsSection() {
       blocksLid,
       showDensityHint,
       interiorFollowsPaths: interiorFollowsPaths(params),
+      showOpenCornerHint: losesCornerSupport(params),
     },
     handlers: {
       toggleEnabled,
