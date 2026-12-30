@@ -19,6 +19,13 @@ export const PENDING_SIGN_OUT_KEY = 'gflt-pending-sign-out';
 /** Names the wipes of this device that a person chose and that are not done. */
 export const PENDING_WIPE_KEY_PREFIX = 'gflt-pending-wipe:';
 
+/**
+ * Says that "Clear all data" ran without the databases that it empties. Not a
+ * value of the wipe's own note, which older versions take for a wipe of the
+ * designs too.
+ */
+export const PENDING_CLEAR_KEY = 'gflt-pending-clear';
+
 /** Names the account that the synced items on this device belong to. */
 export const LAST_SIGNED_IN_USER_KEY = 'gflt-last-signed-in-user';
 

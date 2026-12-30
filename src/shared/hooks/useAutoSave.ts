@@ -9,6 +9,7 @@ import {
   queueLibraryWrite,
   readOpenLayout,
   savedLaterCopy,
+  storedCopyOf,
   useLayoutConflictStore,
   useLayoutStore,
   useLibraryStore,
@@ -49,7 +50,7 @@ type SaveTrigger = 'edit' | 'retry';
 
 interface SavedLayout {
   readonly id: LayoutId | null;
-  readonly layout: Layout;
+  readonly layout: Layout | null;
 }
 
 /** The last copy of a layout that closed before storage took it. */
@@ -373,10 +374,16 @@ function createLayoutSaver(
 
   return {
     schedule(): void {
-      lastSeen = useLayoutStore.getState().layout;
+      const open = readOpenLayout();
+      lastSeen = open.layout;
       cancelPendingSave();
       window.clearTimeout(savedTimer);
-      if (!isRealLayoutId(useLayoutStore.getState().activeLayoutId)) return;
+      if (!isRealLayoutId(open.id)) return;
+      const isStoredCopyGone = storedCopyOf(open.id) === open.layout && !isStoredCopy(open);
+      if (isStoredCopyGone) {
+        lastSaved = { id: open.id, layout: null };
+        onSaved(lastSaved);
+      }
 
       debounceTimer = window.setTimeout(() => {
         debounceTimer = undefined;

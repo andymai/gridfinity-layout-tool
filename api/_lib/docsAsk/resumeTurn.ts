@@ -1,8 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getRedis } from '../rateLimit.js';
 import { ErrorCode, sendError, serviceUnavailable } from '../shared.js';
-import { resting } from './budget.js';
+import { openPool } from './budget.js';
 import { clientToolsFor } from './clientTools.js';
+import type { ClientResult } from './clientTools.js';
 import { rests } from './dayLimits.js';
 import {
   MAX_CHAT_TURNS,
@@ -13,6 +14,9 @@ import {
   resumeRequestSchema,
 } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
+import { quickShare } from './levels.js';
+import type { TurnLevel } from './levels.js';
+import type { AskPool } from './spend.js';
 import { claimNonce, pendingCheck } from './pending.js';
 import { resumedPhoto } from './photo.js';
 import { picturesById } from './picture.js';
@@ -21,6 +25,24 @@ import { repeated, tooLong } from './replies.js';
 import { messageTokens } from './size.js';
 import { streamTurn } from './streamTurn.js';
 import type { Asker } from './streamTurn.js';
+
+const refusedChange = (result: ClientResult): boolean =>
+  result.status === 'shared' &&
+  (result.data as { readonly outcome?: unknown } | null)?.outcome === 'refused';
+
+/**
+ * The level that a waiting turn goes on with. A change of Quick that the app
+ * refused goes to Standard, while Standard has money.
+ */
+async function resumedLevel(
+  level: TurnLevel | undefined,
+  results: readonly ClientResult[],
+  pool: AskPool,
+  takeStepUp: Asker['takeStepUp']
+): Promise<TurnLevel | undefined> {
+  if (level?.on !== 'quick' || pool !== 'app' || !results.some(refusedChange)) return level;
+  return (await takeStepUp()) === null ? level : { on: 'standard', stepUp: 'refused' };
+}
 
 /**
  * Goes on with a turn that waited for the reader's browser. Not counted
@@ -64,7 +86,9 @@ export async function handleResume(
   const pictures = picturesById(body.data.pictures);
   if (photo === null || pictures === null)
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
-  if (await resting(door, who.paced)) return rests(res);
+  const waited = quickShare() === null ? undefined : pending.level;
+  const pool = await openPool(door, who.paced);
+  if (pool === null || (pool === 'quick' && waited === undefined)) return rests(res);
   const chat = await prepareFor(door, sessionId, summary, turns, pending.locale);
   if (!chat.ok) return repeated(res);
   const { source, run } = chat;
@@ -90,6 +114,8 @@ export async function handleResume(
   if (claim === 'unavailable') return serviceUnavailable(res, 'Ask AI cannot go on right now.');
   if (claim === 'used')
     return res.status(409).json({ error: 'This request already ran.', code: 'USED' });
+  // After the claim, so an envelope that comes twice counts one time.
+  const level = await resumedLevel(waited, results, pool, who.takeStepUp);
   return streamTurn(res, {
     door,
     sessionId,
@@ -102,6 +128,7 @@ export async function handleResume(
     ...(photo === undefined ? {} : { photo }),
     ...(pending.onScreen === undefined ? {} : { onScreen: pending.onScreen }),
     chat,
+    ...(level === undefined ? {} : { level }),
     panel: panelSent(body.data),
     messages: [...chat.history, ...current],
     // The envelope signed what the turn's last round read and wrote; the new results follow it.

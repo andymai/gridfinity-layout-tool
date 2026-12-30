@@ -4,7 +4,7 @@ import type { LayoutLibrary } from '@/core/types';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import { createTestLayout, expectErr, expectOk } from '@/test/testUtils';
 import { clearAllData, closeDatabase, saveLayout, saveLibraryIndex } from './backends/indexedDB';
-import { noteWipe } from './pendingWipe';
+import { leaveDatabasesToClear, noteWipe } from './pendingWipe';
 import { readLayout, readLibraryIndex, readPrinterSettings } from './readOnly';
 import {
   LAYOUT_DB_NAME,
@@ -50,11 +50,14 @@ describe('read-only layout reads', () => {
     closeDatabase();
   });
 
-  it('reads nothing of a person whose wipe is not finished', async () => {
+  it.each([
+    ['a wipe', noteWipe],
+    ['"Clear all data"', leaveDatabasesToClear],
+  ])('reads nothing while %s is not finished', async (_title, note) => {
     await saveLibraryIndex(library);
     await saveLayout(`${LAYOUT_KEY_PREFIX}${id}`, createTestLayout());
     closeDatabase();
-    noteWipe();
+    note();
     expect(expectOk(await readLibraryIndex())).toBeNull();
     expect(expectOk(await readLayout(id))).toBeNull();
   });

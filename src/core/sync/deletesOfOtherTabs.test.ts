@@ -918,6 +918,74 @@ describe('a delete or an undo of the assistant in a tab that did not read the li
     }
   });
 
+  it.each(['a delete', 'an undo'])(
+    'keeps the edit of another device, after the browser lost the list and %s',
+    async (write) => {
+      const b = await openTab({ listens: true });
+      const { useSessionStore } = await import('@/core/sync/session/useSession');
+      const { pullNow } = await import('@/core/sync/poller');
+      useSessionStore.setState({ status: 'authenticated' });
+      const shelf = await addShelf(b);
+      const { entry } = expectOk(
+        await b.store.writeLibrary((library) =>
+          b.storage.saveLayoutWithMetadata(shelf, named('Edited in the tab'), library)
+        )
+      );
+      const content = await b.storage.loadLayoutAsync(desk);
+      if (!content) throw new Error('the layout is not stored');
+      const copy = write === 'an undo' ? await takeDesk(b) : null;
+      await settle();
+      await loseListAndContents(b);
+      await b.outbox.clearAll();
+      const a = await openTabAfterLoss();
+      const pulled = { modifiedAt: 1, schemaVersion: LAYOUT_SCHEMA_VERSION };
+      await a.adapters.layouts.applyRemote({ ...pulled, id: shelf, payload: named('Old') });
+      if (!copy) await a.adapters.layouts.applyRemote({ ...pulled, id: desk, payload: content });
+
+      const account = new Map([
+        [shelf as string, { layout: named('Other device'), modifiedAt: entry.modifiedAt - 1 }],
+      ]);
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (url === '/api/sync/manifest') {
+          const live = [...account].map(([id, { modifiedAt }]) => [
+            id,
+            { modifiedAt, sizeBytes: 1 },
+          ]);
+          return Response.json({ layouts: Object.fromEntries(live), indexUpdatedAt: Date.now() });
+        }
+        const id = url.split('/').pop() ?? '';
+        if (init?.method === 'DELETE') {
+          account.delete(id);
+          return new Response(null, { status: 204 });
+        }
+        const held = account.get(id);
+        if (init?.method === 'PUT' && url.includes('/layouts/')) {
+          const sent = JSON.parse(init.body as string) as { layout: Layout; modifiedAt: number };
+          if (held && held.modifiedAt > sent.modifiedAt) {
+            return Response.json({ stored: held }, { status: 409 });
+          }
+          account.set(id, sent);
+          return Response.json({});
+        }
+        if (init?.method === 'PUT') return Response.json({});
+        if (!held) return new Response(null, { status: 404 });
+        return Response.json({
+          envelope: { ...held, schemaVersion: LAYOUT_SCHEMA_VERSION },
+          indexEntry: { modifiedAt: held.modifiedAt, sizeBytes: 1 },
+        });
+      });
+
+      if (copy) await putDeskBack(b, copy);
+      else await takeDesk(b);
+      b.engine.start(b.adapters);
+      expect((await pullNow(b.adapters)).status).toBe('applied');
+      await vi.waitFor(async () => expect(await b.outbox.getAll()).toEqual([]));
+
+      expect((await b.storage.loadLayoutAsync(shelf))?.name).toBe('Other device');
+      expect(account.get(shelf)?.layout.name).toBe('Other device');
+    }
+  );
+
   it('lists no layout again after an undo that the other tab deleted from the same list', async () => {
     const b = await openTab({ listens: true });
     const shelf = await addShelf(b);

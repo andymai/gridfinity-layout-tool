@@ -3,6 +3,7 @@ import {
   clearLayoutDatabases,
   clearPersonalEntries,
   clearStoredLayouts,
+  finishClear,
   runDataClear,
 } from '@/core/storage';
 import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
@@ -11,6 +12,7 @@ import { clearLastSignedInUserId } from './lastSignedInUser';
 import { endNotedSession, stopSendingLastChanges } from './session/pendingSignOut';
 import { clearAll as clearOutbox } from './outbox';
 import {
+  isClearPending,
   isOnlyDatabaseLeftToWipe,
   isWipePending,
   leaveDatabaseToWipe,
@@ -32,23 +34,30 @@ export class WipeUnfinishedError extends Error {
   override readonly name = 'WipeUnfinishedError';
 
   constructor(cause: unknown) {
-    super(`The data of the last sign-out could not be removed: ${String(cause)}`, { cause });
+    super(`The data could not be removed from this device: ${String(cause)}`, { cause });
   }
 }
 
 /**
- * Finishes a wipe that an earlier page did not. Runs before the app reads any
- * layout, and the app must not open after it fails: somebody else can sit here
- * by now, and what they make would go with the next try. The page then stops
- * following the clears of other tabs: two tabs that both fail would start each
- * other again without end.
+ * Finishes a wipe or a "Clear all data" that an earlier page did not. Runs
+ * before the app reads any layout, and the app must not open after it fails:
+ * somebody else can sit here by now, and what they make would go with the next
+ * try. The page then stops following the clears of other tabs: two tabs that
+ * both fail would start each other again without end.
  */
 export async function finishPendingWipe(
   adapters: SyncAdapters,
   stopFollowing: () => void
 ): Promise<void> {
-  if (!isWipePending()) return;
   try {
+    if (isClearPending() && (await finishClear())) {
+      // The next start would do the same again, without end.
+      if (isClearPending()) throw new Error('the note is left');
+      // A wipe that is also pending is for the next start.
+      restartApp();
+      return;
+    }
+    if (!isWipePending()) return;
     const wasOnlyDatabase = isOnlyDatabaseLeftToWipe();
     if (!(await removeEverything(adapters, isWipePending, isOnlyDatabaseLeftToWipe))) return;
     // A whole wipe that another tab asked for meanwhile is for the next start.

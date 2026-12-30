@@ -31,6 +31,8 @@ const mocks = vi.hoisted(() => {
     held,
     sessions: new Map<string, string>(),
     counts: new Map<string, number>(),
+    /** The pools with no money left. */
+    rests: new Set<string>(),
     set: (key: string) => {
       if (held.has(key)) return Promise.resolve(null);
       held.add(key);
@@ -74,7 +76,14 @@ vi.mock('./_lib/docsAsk/clientTools.js', async (importOriginal) => {
   const look = actual.APP_CLIENT_TOOLS.get('see_preview');
   const tools = new Map([
     ['read_my_layout', layoutTool],
-    ['propose_changes', { ...layoutTool, kind: 'change' as const }],
+    [
+      'propose_changes',
+      {
+        ...layoutTool,
+        kind: 'change' as const,
+        output: z.object({ name: z.string(), outcome: z.string().optional() }).strict(),
+      },
+    ],
     ...(look === undefined ? [] : [['see_preview', look] as const]),
   ]);
   return {
@@ -96,7 +105,7 @@ vi.mock('./_lib/docsAsk/agent.js', async (importOriginal) => ({
 
 vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Pace>()),
-  askRests: () => Promise.resolve(false),
+  askRests: (_redis: unknown, pool: string) => Promise.resolve(mocks.rests.has(pool)),
   reserveAskSpend: mocks.reserveAskSpend,
   releaseAskSpend: () => Promise.resolve(),
   addAskSpend: () => Promise.resolve(),
@@ -230,6 +239,7 @@ describe('docs-ask streaming', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.counts.clear();
+    mocks.rests.clear();
     vi.stubEnv('DOCS_ASSISTANT_ENABLED', 'true');
     vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
     vi.stubEnv('VERCEL_ENV', 'preview');
@@ -744,6 +754,95 @@ describe('docs-ask streaming', () => {
         expect((await post({ ...questionFor('docs'), op: 'ask' })).status).toBe(200);
       }
       expect([...mocks.counts.values()]).toEqual([2]);
+    });
+
+    describe('with Quick', () => {
+      const app = { ...questionFor('app'), op: 'ask' };
+      const quickOf = (call: number) =>
+        (mocks.runAgent.mock.calls[call]?.[0] as AgentOptions | undefined)?.quick;
+
+      beforeEach(() => {
+        vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+        vi.stubEnv('ASK_AI_QUICK_SHARE', '50');
+        mocks.runAgent.mockResolvedValue(result('Done.'));
+      });
+
+      it('answers on the level that the panel sends, and tells it at the start', async () => {
+        const { events } = await post({ ...app, level: 'quick' });
+        expect(quickOf(0)?.start).toEqual({ on: 'quick' });
+        expect(events[0]).toMatchObject({ event: 'start', data: { level: { on: 'quick' } } });
+        await post({ ...app, level: 'standard', stepUp: true });
+        expect(quickOf(1)?.start).toEqual({ on: 'standard', stepUp: 'asked' });
+      });
+
+      it('leaves the question as it was without a level, at the docs door, and while Quick is off', async () => {
+        const plain = await post(app);
+        expect(plain.events[0]?.data).not.toHaveProperty('level');
+        await post({ ...questionFor('docs'), op: 'ask', level: 'quick' });
+        vi.stubEnv('ASK_AI_QUICK_SHARE', '');
+        await post({ ...app, level: 'quick' });
+        expect([0, 1, 2].map(quickOf)).toEqual([undefined, undefined, undefined]);
+      });
+
+      it('goes on with Standard after the app refused a change of Quick, and only while the day has a step up', async () => {
+        vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
+        const signKey = createHmac('sha256', 'salt')
+          .update('app-ask pending signature')
+          .digest('hex');
+        const envelope = (on: 'quick' | 'standard') => {
+          const fields = {
+            question: 'Add a bin for M3 screws.',
+            page: 'app/layout',
+            locale: 'en',
+            messages: [[{ ...browserCall, name: 'propose_changes' }]],
+            results: [],
+            rounds: 1,
+            tokens: 1_000,
+            level: { on },
+            issuedAt: Date.now(),
+            nonce: crypto.randomUUID(),
+          };
+          return { ...fields, signature: pendingSignature(signKey, fields, SESSION) };
+        };
+        const resume = (on: 'quick' | 'standard', outcome: string) =>
+          post({
+            op: 'resume',
+            door: 'app',
+            sessionId: SESSION,
+            pending: envelope(on),
+            results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk', outcome } }],
+            turns: [],
+          });
+        // Standard has no money: Quick goes on, and the step up stays for later.
+        mocks.rests.add('app');
+        await resume('quick', 'refused');
+        mocks.rests.clear();
+        expect(quickOf(0)?.start).toEqual({ on: 'quick' });
+        expect((await resume('quick', 'refused')).status).toBe(200);
+        await resume('quick', 'applied');
+        await resume('standard', 'refused');
+        // A client could report a refusal for each question, so a step up has a count.
+        await resume('quick', 'refused');
+        expect([1, 2, 3, 4].map((call) => quickOf(call)?.start)).toEqual([
+          { on: 'standard', stepUp: 'refused' },
+          { on: 'quick' },
+          { on: 'standard' },
+          { on: 'quick' },
+        ]);
+        // Quick was turned off while the turn waited: Standard alone goes on.
+        const waiting = envelope('quick');
+        vi.stubEnv('ASK_AI_QUICK_SHARE', '');
+        await post({
+          op: 'resume',
+          door: 'app',
+          sessionId: SESSION,
+          pending: waiting,
+          results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } }],
+          turns: [],
+        });
+        expect(mocks.runAgent).toHaveBeenCalledTimes(6);
+        expect(quickOf(5)).toBeUndefined();
+      });
     });
 
     it('gives the question back when the answer fails before a model call ends', async () => {

@@ -339,6 +339,30 @@ describe('Ask AI traces', () => {
     expect(bodies.at(-1)?.properties).not.toHaveProperty('docs_ask_retry');
   });
 
+  it('records the level and the reason for a step up, and no field for a question without levels', () => {
+    sendAskTrace({ ...trace, level: { on: 'standard', stepUp: 'refused' } });
+    expect(bodies.at(-1)?.properties).toMatchObject({
+      docs_ask_level: 'standard',
+      docs_ask_step_up: 'refused',
+    });
+    sendAskTrace({
+      ...trace,
+      level: { on: 'quick' },
+      chat: {
+        sent: 0,
+        dropped: 0,
+        client: { load: 'load-0001', shown: 0, stored: 0, start: 'quick' },
+      },
+    });
+    expect(bodies.at(-1)?.properties).toMatchObject({
+      docs_ask_level: 'quick',
+      docs_ask_step_up: null,
+      docs_ask_level_start: 'quick',
+    });
+    sendAskTrace(trace);
+    expect(bodies.at(-1)?.properties).not.toHaveProperty('docs_ask_level');
+  });
+
   it('adds the totals and the lists of the earlier requests to the trace', () => {
     sendAskTrace({
       ...trace,
