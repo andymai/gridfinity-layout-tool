@@ -12,9 +12,11 @@ const EARLY_REFUND_SECONDS = 30 * 24 * 60 * 60;
 // Moves the balance to what the payment gives after its refunds. The buyer can
 // have used some of the credits already, so the balance ends at zero. A question
 // that still runs holds credits outside the balance, and would give them back
-// after the refund, so the rest comes from there. The account keeps a mark of
-// each payment in it: a person who deletes the account and signs in again gets
-// the same id, and an old refund must not take from the new balance.
+// after the refund, so the rest comes from there. Then from the questions that
+// wait: theirs are used, so they do not count, but a failure can give them back
+// too. The account keeps a mark of each payment in it: a person who deletes the
+// account and signs in again gets the same id, and an old refund must not take
+// from the new balance.
 const BALANCE_LUA = `
 local bought = tonumber(redis.call('HGET', KEYS[1], 'credits'))
 local refunded = tonumber(redis.call('HGET', KEYS[1], 'refunded') or '0')
@@ -24,13 +26,17 @@ redis.call('HSET', KEYS[1], 'given', given)
 if redis.call('HEXISTS', KEYS[2], KEYS[1]) == 0 then return 0 end
 local moved = math.max(change, -tonumber(redis.call('HGET', KEYS[2], 'balance') or '0'))
 if moved ~= 0 then redis.call('HINCRBY', KEYS[2], 'balance', moved) end
-local fields = moved > change and redis.call('HGETALL', KEYS[2]) or {}
-for i = 1, #fields, 2 do
-  if moved > change and string.sub(fields[i], 1, 5) == 'hold:' then
-    local held, ends = string.match(fields[i + 1], '^(%d+) (%d+)$')
-    local taken = math.min(tonumber(held), moved - change)
-    redis.call('HSET', KEYS[2], fields[i], string.format('%d %s', tonumber(held) - taken, ends))
-    moved = moved - taken
+local short = moved - change
+local fields = short > 0 and redis.call('HGETALL', KEYS[2]) or {}
+for _, kind in ipairs({ '', ' used' }) do
+  for i = 1, #fields, 2 do
+    local held, ends, used = string.match(fields[i + 1], '^(%d+) (%d+)(.*)$')
+    if held and used == kind and short > 0 then
+      local taken = math.min(tonumber(held), short)
+      redis.call('HSET', KEYS[2], fields[i], string.format('%d %s%s', tonumber(held) - taken, ends, used))
+      short = short - taken
+      if used == '' then moved = moved - taken end
+    end
   end
 end
 return moved
@@ -66,10 +72,10 @@ const HOLD_LUA = `
 local fields = redis.call('HGETALL', KEYS[1])
 for i = 1, #fields, 2 do
   if string.sub(fields[i], 1, 5) == 'hold:' then
-    local held, ends = string.match(fields[i + 1], '^(%d+) (%d+)$')
+    local held, ends, used = string.match(fields[i + 1], '^(%d+) (%d+)(.*)$')
     if tonumber(ends) <= tonumber(ARGV[3]) then
       redis.call('HDEL', KEYS[1], fields[i])
-      redis.call('HINCRBY', KEYS[1], 'balance', held)
+      if used == '' then redis.call('HINCRBY', KEYS[1], 'balance', held) end
     end
   end
 end
@@ -87,6 +93,13 @@ redis.call('HDEL', KEYS[1], ARGV[1])
 local unused = tonumber(string.match(hold, '^%d+')) - tonumber(ARGV[2])
 if unused > 0 then redis.call('HINCRBY', KEYS[1], 'balance', unused) end
 return 1
+`;
+
+const WAIT_LUA = `
+local hold = redis.call('HGET', KEYS[1], ARGV[1])
+if hold then
+  redis.call('HSET', KEYS[1], ARGV[1], string.match(hold, '^%d+') .. ' ' .. ARGV[2] .. ' used')
+end
 `;
 
 /**
@@ -118,7 +131,8 @@ export async function readCredits(redis: Redis, userId: string, now = Date.now()
   return Object.entries(fields).reduce((sum, [name, value]) => {
     if (name === 'balance') return sum + Number(value);
     const [held = 0, ends = Infinity] = value.split(' ').map(Number);
-    return name.startsWith(HOLD) && ends <= now ? sum + held : sum;
+    const back = name.startsWith(HOLD) && !value.endsWith(' used') && ends <= now;
+    return back ? sum + held : sum;
   }, 0);
 }
 
@@ -143,13 +157,18 @@ export async function settleCredits(
   await redis.eval(SETTLE_LUA, 1, userCreditsKey(userId), `${HOLD}${holdId}`, used);
 }
 
-const RETURN_LUA = `
-if redis.call('EXISTS', KEYS[1]) == 1 then redis.call('HINCRBY', KEYS[1], 'balance', ARGV[1]) end
-`;
-
-/** Gives back credits that a settled question used. Not to an account that was deleted since. */
-export async function returnCredits(redis: Redis, userId: string, credits: number): Promise<void> {
-  if (credits > 0) await redis.eval(RETURN_LUA, 1, userCreditsKey(userId), credits);
+/**
+ * Keeps the hold of a question that waits for its reader, with its credits
+ * used: at `until` they are gone. Before that, `settleCredits` can still give
+ * them back, one time, and without the part that a refund took.
+ */
+export async function waitCredits(
+  redis: Redis,
+  userId: string,
+  holdId: string,
+  until: number
+): Promise<void> {
+  await redis.eval(WAIT_LUA, 1, userCreditsKey(userId), `${HOLD}${holdId}`, until);
 }
 
 /**

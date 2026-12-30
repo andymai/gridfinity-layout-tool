@@ -115,7 +115,9 @@ export function pendingSignature(key: string, pending: PendingFields, head: stri
         ...(pending.level === undefined
           ? []
           : [{ level: [pending.level.on, pending.level.stepUp ?? null] }]),
-        ...(pending.paid === undefined ? [] : [{ paid: [pending.paid.credits, pending.paid.by] }]),
+        ...(pending.paid === undefined
+          ? []
+          : [{ paid: [pending.paid.id, pending.paid.credits, pending.paid.by] }]),
       ])
     )
     .digest('hex');

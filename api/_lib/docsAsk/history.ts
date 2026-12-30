@@ -121,7 +121,11 @@ const pendingSchema = z.object({
   /** The level that the turn goes on with, for a question from a panel with levels. */
   level: turnLevelSchema.optional(),
   paid: z
-    .object({ credits: z.number().int().min(1).max(10), by: z.string().regex(/^[0-9a-f]{64}$/) })
+    .object({
+      id: z.uuid(),
+      credits: z.number().int().min(1).max(10),
+      by: z.string().regex(/^[0-9a-f]{64}$/),
+    })
     .optional(),
   issuedAt: z.number().int().nonnegative(),
   nonce: z.uuid(),
