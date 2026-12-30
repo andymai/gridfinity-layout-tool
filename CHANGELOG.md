@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.611.3](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.611.2...gridfinity-layout-tool-v4.611.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ask-ai:** keep one failed tool from stopping the whole answer ([#7212](https://github.com/andymai/gridfinity-layout-tool/issues/7212)) ([1e944c7](https://github.com/andymai/gridfinity-layout-tool/commit/1e944c784a5db8c4da6c8627fc7666a0c41045ee))
+* **bin-designer:** keep the edit of another tab when a design is saved ([#7232](https://github.com/andymai/gridfinity-layout-tool/issues/7232)) ([94704c4](https://github.com/andymai/gridfinity-layout-tool/commit/94704c4c2ca1f49b6b649dbe82f7e1bdc14a40c8))
+* **layout:** open the next layout after a delete, also when a write fails ([#7234](https://github.com/andymai/gridfinity-layout-tool/issues/7234)) ([1546b82](https://github.com/andymai/gridfinity-layout-tool/commit/1546b82ff4f237ace5702e84c153e9c723686b62))
+
 ## [4.611.2](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.611.1...gridfinity-layout-tool-v4.611.2) (2026-12-30)
 
 
