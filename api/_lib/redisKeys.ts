@@ -33,6 +33,8 @@
  *   users:{uid}:meshes              → HASH of mesh file hash → JSON {sizeBytes,url} the account holds
  *   users:{uid}:proposals           → HASH of proposal id → JSON record of a change that an assistant proposed, 30-day TTL
  *   users:{uid}:meshUsage           → HASH {bytes,count}: running totals of users:{uid}:meshes
+ *   users:{uid}:credits             → HASH {balance, hold:{id}}: Ask AI credits, with no TTL because they never expire
+ *   credits:payment:{id}            → HASH {user,credits,given,refunded}: a Stripe payment that bought credits
  *   mesh:holders:{hash}             → SET of holder ids referencing a stored mesh file (refcount via SCARD)
  *   supporters:donors               → HASH of donorId → JSON {n,t,m} record (legacy: bare name)
  *   supporters:totals               → HASH of currency → received minor units (collect-only)
@@ -315,6 +317,16 @@ export function userSessionsKey(userId: string): string {
 /** Says that a deletion of the account began, for the requests that still run. */
 export function accountDeletionKey(userId: string): string {
   return `users:${userId}:deleting`;
+}
+
+/** The account's Ask AI credits (see credits/ledger.ts). */
+export function userCreditsKey(userId: string): string {
+  return `users:${userId}:credits`;
+}
+
+/** What a Stripe payment bought, so that it counts once and a refund finds its account. */
+export function creditPaymentKey(paymentId: string): string {
+  return `credits:payment:${paymentId}`;
 }
 
 /** Sync user profile (email, provider, displayName, providerSubject). */

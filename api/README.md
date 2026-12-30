@@ -74,6 +74,9 @@ graph TB
 | `/api/meshes/[hash]`            | HEAD           | 240/min    | Whether this account holds a mesh file, with its Blob URL        |
 | `/api/kofi-webhook`             | POST           | 60/min     | Ko-fi payment ingest → supporters                                |
 | `/api/supporters`               | GET            | 120/min    | Public supporter list for /supporters                            |
+| `/api/credits`                  | GET            | 120/min    | Whether Ask AI credits are on sale, and the caller's balance     |
+| `/api/credits`                  | POST           | 20/hour    | Start a Stripe payment for one pack of credits                   |
+| `/api/stripe-webhook`           | POST           | none       | Signed Stripe events → Ask AI credits                            |
 | `/api/missing-asset`            | GET, HEAD      | none       | A 404 with `no-store` for a hashed file that is not there        |
 | `/api/supporters/me`            | GET            | 120/min    | The caller's own supporter status (200 for anonymous)            |
 | `/api/supporters/me`            | PATCH          | 20/hour    | Rewrite the caller's own name/message/anonymity + badge          |
@@ -111,6 +114,14 @@ Only the app door limits one asker's day: past `APP_ASSISTANT_DAILY_QUESTIONS` (
 Past 90%, or at 40 turns, the panel sends `op: 'compact'`: Sonnet 5.6 summarizes all but the last 4 turns into one signed summary turn, and the server signs the kept turns again as a new chain from it. It keeps fewer turns when those alone would fill half of either limit, and none as a last resort, so a full chat of a few huge turns still condenses. No size gate applies to it. It takes a body up to 2 MiB and counts against `docs.compact` or `app.compact` and the door's cap. Its summary call runs on when the reader leaves, for at most 100 seconds, so that its true usage counts. A carry adds `from: { door, sessionId }`, and condenses all of that chat into a summary for the new `sessionId`. A chat that lost a turn condenses whole too, so no kept turn goes out of line with the panel's.
 
 `op: 'title'` names a chat (`_lib/docsAsk/title.ts`): Haiku 5.5 reads the chat's first turn, which the server verifies, and writes one line. Each first turn gets one call in 30 days (`docsAsk:title:{signature}`), then 409 `TITLED`. The call counts against `docs.title` or `app.title` and the door's cap.
+
+## Ask AI credits (`credits.ts`, `stripe-webhook.ts`, `_lib/credits/`)
+
+A signed-in maker buys one pack of `PACK_CREDITS` on Stripe's hosted checkout page, with Managed Payments: Stripe is the seller, and handles the taxes, the receipts and the disputes. The sale is closed unless `ASK_AI_CREDITS_ENABLED=true`, or `staff` for the ids in `APP_ASSISTANT_STAFF`, and it needs `STRIPE_SECRET_KEY`, `STRIPE_CREDITS_PRICE_ID` and `STRIPE_WEBHOOK_SECRET`. The Stripe price has the amount, and the session's metadata has the number of credits, because Stripe can charge in the buyer's own currency.
+
+Only the webhook adds credits, never the page that a buyer returns to. It works while the sale is closed too. In Stripe, send it `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`. Bot Protection challenges Stripe's servers, so the path needs a firewall bypass rule. The signature covers the exact bytes of the body, so it is a web handler that reads the raw text.
+
+`users:{uid}:credits` holds the balance and one `hold:{id}` for each question that runs, with no TTL (`_lib/credits/ledger.ts`). A hold that nobody settles goes back after `HOLD_MS`. `credits:payment:{id}` holds what a payment bought and what part was refunded. Each event writes its fact there, and one script moves the balance to match, so a repeated event or a refund that arrives before its payment ends at the same balance. A refund takes back its share, down to a balance of zero. `DELETE /api/sync/account` deletes the balance.
 
 ## MCP server (`mcp.ts`, `_lib/mcp/`)
 

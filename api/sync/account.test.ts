@@ -554,6 +554,19 @@ describe('DELETE /api/sync/account', () => {
     );
   });
 
+  it('removes the Ask AI credits of this account only', async () => {
+    setHash('users:user-1:credits', { balance: '25' });
+    setHash('users:user-2:credits', { balance: '25' });
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(204);
+    expect(redisHashes.has('users:user-1:credits')).toBe(false);
+    expect(redisHashes.has('users:user-2:credits')).toBe(true);
+  });
+
   it('removes the proposals that assistants sent', async () => {
     setHash('users:user-1:proposals', { p1: '{}' });
     setHash('users:user-2:proposals', { p2: '{}' });

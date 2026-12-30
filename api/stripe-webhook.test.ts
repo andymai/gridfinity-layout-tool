@@ -1,0 +1,99 @@
+import { createHmac } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import webhook from './stripe-webhook.js';
+
+const mocks = vi.hoisted(() => ({
+  getRedis: vi.fn(),
+  grantCredits: vi.fn(),
+  takeBackCredits: vi.fn(),
+  captureServerEvent: vi.fn(),
+}));
+
+vi.mock('./_lib/rateLimit.js', () => ({ getRedis: mocks.getRedis }));
+vi.mock('./_lib/credits/ledger.js', () => ({
+  grantCredits: mocks.grantCredits,
+  takeBackCredits: mocks.takeBackCredits,
+}));
+vi.mock('./_lib/serverEvents.js', () => ({ captureServerEvent: mocks.captureServerEvent }));
+
+const SECRET = 'whsec_test';
+const sale = {
+  payment_status: 'paid',
+  payment_intent: 'pi_1',
+  client_reference_id: 'u1',
+  metadata: { pack: 'ask-ai-credits', credits: '25' },
+};
+
+async function send(type: string, object: unknown, secret = SECRET): Promise<number> {
+  // Spaces and a letter outside ASCII, which a parse and a new stringify would not keep as bytes.
+  const body = `{ "type": "${type}",  "data": { "object": ${JSON.stringify(object)} }, "x": "é" }`;
+  const time = Math.floor(Date.now() / 1000);
+  const signature = createHmac('sha256', secret).update(`${time}.${body}`).digest('hex');
+  const headers = { 'stripe-signature': `t=${time},v1=${signature}` };
+  const request = new Request('https://example.test/api', { method: 'POST', body, headers });
+  return (await webhook.fetch(request)).status;
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv('STRIPE_WEBHOOK_SECRET', SECRET);
+  mocks.getRedis.mockReturnValue({});
+  mocks.grantCredits.mockResolvedValue(true);
+  mocks.takeBackCredits.mockResolvedValue(10);
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe('the Stripe webhook', () => {
+  it('adds the credits of a payment, also while nothing is on sale', async () => {
+    vi.stubEnv('ASK_AI_CREDITS_ENABLED', undefined);
+    expect(await send('checkout.session.completed', sale)).toBe(200);
+    expect(mocks.grantCredits).toHaveBeenCalledWith(
+      {},
+      { kind: 'paid', id: 'pi_1', userId: 'u1', credits: 25 }
+    );
+    expect(mocks.captureServerEvent).toHaveBeenCalledWith(
+      'ask_ai_credits_bought',
+      'stripe-webhook',
+      { credits: 25 }
+    );
+  });
+
+  it('counts a payment that Stripe sends again only once', async () => {
+    mocks.grantCredits.mockResolvedValue(false);
+    expect(await send('checkout.session.completed', sale)).toBe(200);
+    expect(mocks.captureServerEvent).not.toHaveBeenCalled();
+  });
+
+  it('takes the credits of a refund back', async () => {
+    const charge = { amount: 500, amount_refunded: 200, payment_intent: 'pi_1' };
+    expect(await send('charge.refunded', charge)).toBe(200);
+    expect(mocks.takeBackCredits).toHaveBeenCalledWith({}, 'pi_1', 0.4);
+  });
+
+  it('writes nothing for a wrong signature', async () => {
+    expect(await send('checkout.session.completed', sale, 'whsec_other')).toBe(400);
+    expect(mocks.getRedis).not.toHaveBeenCalled();
+  });
+
+  it('accepts the sale of another product and does nothing with it', async () => {
+    expect(await send('checkout.session.completed', { ...sale, metadata: {} })).toBe(200);
+    expect(mocks.grantCredits).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the write fails', 500, () => mocks.grantCredits.mockRejectedValue(new Error('down'))],
+    ['the store is missing', 503, () => mocks.getRedis.mockReturnValue(null)],
+    ['the secret is missing', 503, () => vi.stubEnv('STRIPE_WEBHOOK_SECRET', '')],
+  ])(
+    'answers an error when %s, so Stripe sends the event again',
+    async (_name, status, prepare) => {
+      prepare();
+      expect(await send('checkout.session.completed', sale)).toBe(status);
+    }
+  );
+
+  it('refuses another method', async () => {
+    expect((await webhook.fetch(new Request('https://example.test/api'))).status).toBe(405);
+  });
+});

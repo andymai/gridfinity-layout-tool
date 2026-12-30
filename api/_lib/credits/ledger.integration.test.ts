@@ -1,0 +1,148 @@
+/**
+ * The ledger's writes are Lua scripts, which a fake cannot run.
+ *
+ * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ */
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { Redis } from 'ioredis';
+import { creditPaymentKey, userCreditsKey } from '../redisKeys.js';
+import {
+  grantCredits,
+  HOLD_MS,
+  holdCredits,
+  readCredits,
+  settleCredits,
+  takeBackCredits,
+} from './ledger.js';
+
+const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
+
+if (!REDIS_TEST_URL && process.env.CI) {
+  throw new Error('REDIS_TEST_URL must be set in CI: the integration project cannot be skipped');
+}
+
+const USER = 'credits-test-user';
+const NOW = 1_800_000_000_000;
+
+describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
+  let redis: Redis;
+  const buy = (id = 'pi_1', credits = 25): Promise<boolean> =>
+    grantCredits(redis, { id, userId: USER, credits });
+  const hold = (id: string, credits: number, now = NOW): Promise<boolean> =>
+    holdCredits(redis, USER, { id, credits }, now);
+  const left = (now = NOW): Promise<number> => readCredits(redis, USER, now);
+
+  beforeAll(() => {
+    redis = new Redis(REDIS_TEST_URL as string);
+  });
+
+  afterAll(async () => {
+    await redis.quit();
+  });
+
+  beforeEach(async () => {
+    await redis.del(userCreditsKey(USER), creditPaymentKey('pi_1'), creditPaymentKey('pi_2'));
+  });
+
+  it('adds each payment once, also when Stripe sends it twice at the same time', async () => {
+    expect((await Promise.all([buy(), buy(), buy()])).filter(Boolean)).toHaveLength(1);
+    expect(await buy('pi_2')).toBe(true);
+    expect(await left()).toBe(50);
+  });
+
+  it('keeps the credits with no end', async () => {
+    await buy();
+    expect(await redis.ttl(userCreditsKey(USER))).toBe(-1);
+    expect(await redis.ttl(creditPaymentKey('pi_1'))).toBe(-1);
+  });
+
+  it('never gives out more credits than the account has', async () => {
+    await buy('pi_1', 3);
+    const held = await Promise.all(['a', 'b', 'c', 'd', 'e'].map((id) => hold(id, 1)));
+    expect(held.filter(Boolean)).toHaveLength(3);
+    expect(await left()).toBe(0);
+    expect(await hold('f', 1)).toBe(false);
+  });
+
+  it('refuses a hold for an account that bought nothing', async () => {
+    expect(await hold('a', 1)).toBe(false);
+    expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+  });
+
+  it.each([
+    ['keeps what an answer used', 2, 23],
+    ['gives a part back when less was used', 1, 24],
+    ['gives all back when the question failed', 0, 25],
+  ])('%s', async (_name, used, expected) => {
+    await buy();
+    await hold('a', 2);
+    expect(await left()).toBe(23);
+    await settleCredits(redis, USER, 'a', used);
+    await settleCredits(redis, USER, 'a', 0);
+    expect(await left()).toBe(expected);
+  });
+
+  it('gives back a hold that nobody settled', async () => {
+    await buy('pi_1', 2);
+    await hold('dead', 2);
+    expect(await left(NOW + HOLD_MS - 1)).toBe(0);
+    expect(await hold('early', 1, NOW + HOLD_MS - 1)).toBe(false);
+    expect(await left(NOW + HOLD_MS)).toBe(2);
+    expect(await hold('next', 1, NOW + HOLD_MS)).toBe(true);
+    await settleCredits(redis, USER, 'dead', 2);
+    expect(await left(NOW + HOLD_MS)).toBe(1);
+  });
+
+  it('takes back the refunded part once, and each later part on top', async () => {
+    await buy();
+    expect(await takeBackCredits(redis, 'pi_1', 0.4)).toBe(10);
+    expect(await takeBackCredits(redis, 'pi_1', 0.4)).toBe(0);
+    expect(await left()).toBe(15);
+    expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(15);
+    expect(await left()).toBe(0);
+  });
+
+  it('leaves no debt when used credits are refunded, and no other pack without its credits', async () => {
+    await buy('pi_1', 5);
+    await hold('a', 4);
+    await settleCredits(redis, USER, 'a', 4);
+    expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(1);
+    await buy('pi_2', 5);
+    expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(0);
+    expect(await left()).toBe(5);
+  });
+
+  it.each([
+    [1, 0],
+    [0.4, 15],
+  ])('counts a refund of %s that arrives before its payment', async (share, expected) => {
+    expect(await takeBackCredits(redis, 'pi_1', share)).toBe(0);
+    await buy();
+    expect(await left()).toBe(expected);
+    expect(await redis.ttl(creditPaymentKey('pi_1'))).toBe(-1);
+    expect(await buy()).toBe(false);
+    expect(await takeBackCredits(redis, 'pi_1', share)).toBe(0);
+    expect(await left()).toBe(expected);
+  });
+
+  it('ends at the same balance for a payment and a refund at the same time', async () => {
+    for (let round = 0; round < 20; round++) {
+      await redis.del(userCreditsKey(USER), creditPaymentKey('pi_1'));
+      await Promise.all([takeBackCredits(redis, 'pi_1', 0.4), buy(), buy()]);
+      expect(await left()).toBe(15);
+    }
+  });
+
+  it('keeps the larger refund when the two events arrive in the wrong order', async () => {
+    await buy();
+    await takeBackCredits(redis, 'pi_1', 1);
+    expect(await takeBackCredits(redis, 'pi_1', 0.4)).toBe(0);
+    expect(await left()).toBe(0);
+  });
+
+  it('forgets the refund of something else after a while', async () => {
+    expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(0);
+    expect(await redis.ttl(creditPaymentKey('pi_1'))).toBeGreaterThan(3 * 24 * 60 * 60);
+  });
+});

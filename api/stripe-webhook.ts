@@ -1,0 +1,46 @@
+import { grantCredits, takeBackCredits } from './_lib/credits/ledger.js';
+import { creditsEvent, isSignedByStripe } from './_lib/credits/stripe.js';
+import { logger } from './_lib/logger.js';
+import { getRedis } from './_lib/rateLimit.js';
+import { captureServerEvent } from './_lib/serverEvents.js';
+
+const answer = (status: number, body: Record<string, unknown>): Response =>
+  Response.json(body, { status });
+
+/**
+ * Stripe tells of a payment or a refund here. It sends an event again until it
+ * gets a 2xx, so a failure answers 5xx, and the ledger takes each payment once.
+ *
+ * It works while credits are not on sale too, because a refund can come later.
+ * It is a web handler, because the signature covers the exact bytes of the body.
+ */
+async function receive(request: Request): Promise<Response> {
+  if (request.method !== 'POST') return answer(405, { error: 'Method not allowed' });
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) return answer(503, { error: 'Payments are not configured' });
+  const body = await request.text();
+  if (!isSignedByStripe(body, request.headers.get('stripe-signature'), secret)) {
+    return answer(400, { error: 'Invalid signature' });
+  }
+  try {
+    const event = creditsEvent(body);
+    if (event === null) return answer(200, { ignored: true });
+    const redis = getRedis();
+    if (!redis) return answer(503, { error: 'Credit store unavailable' });
+    if (event.kind === 'refunded') {
+      const taken = await takeBackCredits(redis, event.id, event.share);
+      if (taken)
+        captureServerEvent('ask_ai_credits_refunded', 'stripe-webhook', { credits: taken });
+      return answer(200, { ok: true });
+    }
+    if (await grantCredits(redis, event)) {
+      captureServerEvent('ask_ai_credits_bought', 'stripe-webhook', { credits: event.credits });
+    }
+    return answer(200, { ok: true });
+  } catch (error) {
+    logger.error('Stripe webhook failed', { error: String(error) });
+    return answer(500, { error: 'Failed to record the payment' });
+  }
+}
+
+export default { fetch: receive };
