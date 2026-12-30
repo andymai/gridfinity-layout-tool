@@ -1,6 +1,6 @@
 # GitHub starts few of this repo's cron runs, so the factory sets its own
 # deadlines. The dispatcher and the gate start this workflow when they have work
-# that waits for a time. It sleeps until then and starts that workflow again.
+# that waits for a time. It waits until then and starts that workflow again.
 # The run-name carries the deadline: scripts/factory/wake.core.ts reads it to
 # keep one timer for each workflow.
 name: Factory timer
@@ -20,6 +20,21 @@ on:
         description: When to start it, in UTC, such as 2026-12-10T01:00:00Z.
         required: true
         type: string
+      wait:
+        description: Minutes to wait. Each value has an environment `timer-<minutes>` with that wait timer.
+        type: choice
+        default: '5'
+        options:
+          - '5'
+          - '10'
+          - '15'
+          - '20'
+          - '30'
+          - '60'
+          - '120'
+          - '180'
+          - '240'
+          - '300'
 
 permissions:
   contents: read
@@ -30,12 +45,18 @@ jobs:
     if: vars.FACTORY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 330
+    # The environment's wait timer holds the job before it gets a runner. `deployment: false`,
+    # because smoke-postpromote.yml starts at each deployment status.
+    environment:
+      name: timer-${{ inputs.wait }}
+      deployment: false
     permissions:
       actions: write
     steps:
       - name: Wait for the deadline
         env:
           AT: ${{ inputs.at }}
+          WAIT: ${{ inputs.wait }}
         run: |
           if ! [[ "$AT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
             echo "::error::at must be a UTC time such as 2026-12-10T01:00:00Z."
@@ -46,6 +67,8 @@ jobs:
             echo "::error::$AT is more than 5 h 20 min away."
             exit 1
           fi
+          # An environment without a wait timer starts the job at once.
+          if (( wait > 60 )); then echo "::warning::timer-$WAIT did not hold this job, so it waits on a runner."; fi
           if (( wait > 0 )); then sleep "$wait"; fi
 
       - name: Start the workflow

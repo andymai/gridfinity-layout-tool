@@ -3,6 +3,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { WAIT_MINUTES } from './factory/wake.core.ts';
 
 const SCRIPT = join(import.meta.dirname, 'release-window.sh');
 
@@ -125,21 +126,37 @@ describe('release-window.sh GitHub lookup', () => {
 });
 
 describe('release-window.sh next', () => {
-  const next = (nowIso: string): string => {
+  const plan = (nowIso: string): { next: string; wait: number } => {
     const out = execFileSync('bash', [SCRIPT, 'next'], {
       env: { PATH: process.env.PATH, NOW: String(at(nowIso)) },
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-    return out.replace(/^next=/, '');
+    });
+    const [, next = '', wait = ''] = /^next=(\S+)\nwait=(\d+)\n$/.exec(out) ?? [];
+    return { next, wait: Number(wait) };
   };
+  const next = (nowIso: string): string => plan(nowIso).next;
 
   it.each([
-    ['the hour before the morning window', '2026-11-17T04:50:00Z', '2026-11-17T05:23:00Z'],
-    ['the hour before the evening window', '2026-11-17T22:59:00Z', '2026-11-17T23:23:00Z'],
-    ['the hour after midnight', '2026-11-18T00:30:00Z', '2026-11-18T05:23:00Z'],
-  ])('starts the next window at minute 23 from %s', (_label, now, expected) => {
+    ['the hour before the morning window', '2026-11-17T04:50:00Z', '2026-11-17T05:20:00Z'],
+    ['the hour before the evening window', '2026-11-17T22:59:00Z', '2026-11-17T23:19:00Z'],
+    ['3 hours before the evening window', '2026-11-17T20:25:00Z', '2026-11-17T23:25:00Z'],
+  ])('starts a run in the first hour of the next window from %s', (_label, now, expected) => {
     expect(next(now)).toBe(expected);
+  });
+
+  it('starts a run before a window that no timer reaches, and that run sets the next timer', () => {
+    expect(next('2026-11-18T00:30:00Z')).toBe('2026-11-18T04:30:00Z');
+    expect(next('2026-11-18T04:30:00Z')).toBe('2026-11-18T05:00:00Z');
+  });
+
+  it('gives the minutes of a timer that exists', () => {
+    for (let minute = 0; minute < 24 * 60; minute += 37) {
+      const now = Date.UTC(2026, 10, 17, 0, minute);
+      const { next: start, wait } = plan(new Date(now).toISOString());
+      expect(WAIT_MINUTES).toContain(wait);
+      expect(Date.parse(start)).toBe(now + wait * 60_000);
+    }
   });
 
   it.each([

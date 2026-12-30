@@ -79,8 +79,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          at=$(bash scripts/release-window.sh next)
-          gh workflow run release-timer.yml -f at="${at#next=}"
+          plan=$(bash scripts/release-window.sh next)
+          at=$(grep '^next=' <<< "$plan")
+          wait=$(grep '^wait=' <<< "$plan")
+          gh workflow run release-timer.yml -f at="${at#next=}" -f "$wait"
 
   release-please:
     needs: window

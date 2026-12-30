@@ -64,8 +64,8 @@ jobs:
       - name: Build docs
         run: pnpm run docs:build
 
-      # For the `browser-core` job. The docs and the source maps are most of the
-      # weight, and its tests open neither.
+      # For the browser jobs. The docs and the source maps are most of the weight,
+      # and their tests open neither.
       - name: Upload the built app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -250,6 +250,7 @@ jobs:
   # mocked ioredis can only assert the command was issued — it cannot execute
   # the body, so enforcement and atomicity are unverifiable without a server.
   # One container here rather than a service on all nine Unit Tests shards.
+  # The trace service's tests take half a minute, so they share this runner.
   integration:
     name: Integration Tests
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
@@ -304,11 +305,25 @@ jobs:
           REDIS_TEST_URL: redis://localhost:6379
         run: pnpm vitest run --project=integration
 
+      # The trace service's pure parts: no models and no torch, so a CPU runs them.
+      - name: Run the trace service's CPU tests
+        if: ${{ !cancelled() }}
+        working-directory: services/trace
+        # The dependencies come from pyproject.toml, without the model extras:
+        # those are what these tests prove the code can do without.
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; o = p['optional-dependencies']; print('\n'.join(p['dependencies'] + o['server'] + o['test']))" > requirements-ci.txt
+          .venv/bin/pip install --quiet -r requirements-ci.txt
+          .venv/bin/python -m pytest -q
+
   # The bin designer panel's layout guard needs a real browser: jsdom performs
   # no layout. Its own job, outside the unit test gate, so the ruleset can
-  # require it or not on its own.
+  # require it or not on its own. GitHub counts a skipped check as passed, so
+  # `Build` must stay required too: this job is skipped when `build` fails.
   panel-layout:
     name: Panel layout
+    needs: [build]
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -320,14 +335,17 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Build
-        run: pnpm run build
+      - name: Download the built app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Check the designer panel layout
-        run: pnpm exec playwright test e2e/bin-designer/panel-layout.spec.ts --project=chromium
+        run: pnpm exec playwright test e2e/bin-designer/panel-layout.spec.ts --project=chromium --workers=4
 
       - name: Upload traces on failure
         if: failure()
@@ -431,7 +449,7 @@ jobs:
 
   test-gate:
     name: Unit Tests Complete
-    needs: [test, test-generators, integration, test-merge, trace-service]
+    needs: [test, test-generators, integration, test-merge]
     if: ${{ always() && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -439,7 +457,6 @@ jobs:
       - name: Verify all unit-test shards passed
         env:
           EVENT_NAME: ${{ github.event_name }}
-          TRACE_RESULT: ${{ needs.trace-service.result }}
           TEST_RESULT: ${{ needs.test.result }}
           GENERATORS_RESULT: ${{ needs.test-generators.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
@@ -453,10 +470,6 @@ jobs:
           # Folded in here so branch protection keeps requiring one context.
           if [ "$INTEGRATION_RESULT" != "success" ]; then
             echo "Integration tests did not pass (result: $INTEGRATION_RESULT)"
-            exit 1
-          fi
-          if [ "$TRACE_RESULT" != "success" ]; then
-            echo "Trace service tests did not pass (result: $TRACE_RESULT)"
             exit 1
           fi
           # Coverage thresholds live only in the merge job, so on main a
@@ -489,25 +502,6 @@ jobs:
             exit 1
           fi
           echo "All unit-test shards and integration tests passed."
-
-  # The trace service's pure parts: no models and no torch, so a CPU runs them.
-  trace-service:
-    name: Trace service
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Run the CPU tests
-        working-directory: services/trace
-        # The dependencies come from pyproject.toml, without the model extras:
-        # those are what these tests prove the code can do without.
-        run: |
-          python3 -m venv .venv
-          .venv/bin/python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; o = p['optional-dependencies']; print('\n'.join(p['dependencies'] + o['server'] + o['test']))" > requirements-ci.txt
-          .venv/bin/pip install --quiet -r requirements-ci.txt
-          .venv/bin/python -m pytest -q
 
   # PRs + main: Lint, i18n, module boundaries
   # All checks run to completion so every failure is visible in one pass

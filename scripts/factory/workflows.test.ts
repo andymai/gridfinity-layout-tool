@@ -12,9 +12,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
+import { WAIT_MINUTES } from './wake.core.ts';
 
 interface Workflow {
-  on?: { pull_request_target?: { types?: string[]; branches?: string[] } };
+  on?: {
+    pull_request_target?: { types?: string[]; branches?: string[] };
+    workflow_dispatch?: { inputs?: Record<string, { default?: string; options?: string[] }> };
+  };
   'run-name'?: string;
   concurrency?: { group?: string };
   jobs: Record<
@@ -23,6 +27,7 @@ interface Workflow {
       needs?: string | string[];
       if?: string;
       permissions?: Record<string, string>;
+      environment?: { name?: string; deployment?: boolean };
       env?: Record<string, string>;
       outputs?: Record<string, string>;
       steps?: {
@@ -716,5 +721,22 @@ describe("the agent's allow list", () => {
     for (const banned of ['gh', 'curl', 'wget', 'bash', 'sh', 'node', 'python3', 'env', 'npx']) {
       expect(commands.map(tool)).not.toContain(banned);
     }
+  });
+});
+
+describe.each(['factory-timer.yml', 'release-timer.yml'])('the wait of %s', (file) => {
+  const { on, jobs } = workflow(file);
+
+  it('takes each length that the plan can give', () => {
+    const wait = on?.workflow_dispatch?.inputs?.wait;
+    expect(wait?.options).toEqual(WAIT_MINUTES.map(String));
+    expect(wait?.options).toContain(wait?.default);
+  });
+
+  it('is in an environment, so it uses no runner and starts no deployment event', () => {
+    expect(jobs.wake.environment).toEqual({
+      name: 'timer-${{ inputs.wait }}',
+      deployment: false,
+    });
   });
 });

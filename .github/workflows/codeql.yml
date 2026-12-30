@@ -1,26 +1,23 @@
 name: CodeQL
 
+# Each pull request gets a scan, and main gets one a day: its commits all come
+# from pull requests, and the scan is the longest job of a merge.
 on:
-  push:
-    branches: [main]
   # Unfiltered by base branch so a PR stacked on another PR is analysed too --
   # see ci.yml for why the `branches:` filter silently exempted those.
   pull_request:
   schedule:
-    - cron: '0 6 * * 1' # Weekly Monday 6am UTC
+    - cron: '17 4 * * *'
+  workflow_dispatch:
 
 permissions:
   actions: read
   contents: read
   security-events: write
 
-# Per-commit group on push so a main commit's analysis is never cancelled by the
-# next one; PRs keep sharing a group and cancelling superseded runs.
-# release-please pushes land inside the run window, so a ref-keyed group meant
-# main's scans were routinely killed before finishing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'other' }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Makes a very slow or silent checkout fail and retry: see ci.yml.
 env:

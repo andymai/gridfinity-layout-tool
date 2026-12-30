@@ -107,7 +107,7 @@ holds `TRACE_TOKEN_SECRET`, `TRACE_ALLOWED_ORIGINS` and, for `/photo`,
 `TRACE_APP_ORIGIN`. `TRACE_MODAL_APP` and
 `TRACE_MODAL_SECRET` deploy another copy under other names.
 
-CI runs the CPU tests only (`Trace service` in `ci.yml`), with the core, server
+CI runs the CPU tests only (`Integration Tests` in `ci.yml`), with the core, server
 and test dependencies. Everything but `models.py` must import without torch:
 `models.py` imports it inside each function.
 
