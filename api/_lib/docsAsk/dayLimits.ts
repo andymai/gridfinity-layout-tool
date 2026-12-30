@@ -7,7 +7,9 @@ import { readOptionalSession } from '../session.js';
 import { doorAccess, isStaff, staffAccount } from './access.js';
 import { resting } from './budget.js';
 import { quickShare } from './levels.js';
-import type { Level, TakeStepUp, TurnLevel } from './levels.js';
+import type { FreeLevel, Level, TakeStepUp, TurnLevel } from './levels.js';
+import { creditStatus } from './paid.js';
+import type { Paid, Payer } from './paid.js';
 import { backAt, spendDay } from './spend.js';
 import type { Door } from './tools.js';
 
@@ -74,7 +76,7 @@ interface DayCount {
 const LABEL = 'App ask person';
 
 /** What a question counts as. A step up is free for the reader, so it has its own count, with the limit of Standard. */
-export type QuestionKind = Level | 'stepUp';
+export type QuestionKind = FreeLevel | 'stepUp';
 
 const COUNT_NAMES: Readonly<Record<QuestionKind, string>> = {
   standard: 'appAsk',
@@ -152,7 +154,7 @@ export async function takeStepUp(req: VercelRequest): ReturnType<TakeStepUp> {
 }
 
 /** The asker's day is full. A read only, for the panel's first status. */
-async function dayFull(req: VercelRequest, kind: Level = 'standard'): Promise<boolean> {
+async function dayFull(req: VercelRequest, kind: FreeLevel = 'standard'): Promise<boolean> {
   const redis = getRedis();
   if (!redis) return false;
   const counts = await dayCounts(req, kind);
@@ -173,27 +175,29 @@ export interface LevelAsk {
   readonly stepUp: boolean;
 }
 
-/** Null for a question that Standard alone answers: Quick is off, or the panel sent no level. */
+/** Null for a question that Standard alone answers for free: Quick is off, or the panel sent no level. */
 export function levelAsk(
   door: Door,
   asked: { readonly level?: Level | undefined; readonly stepUp?: true | undefined }
 ): LevelAsk | null {
-  if (door !== 'app' || asked.level === undefined || quickShare() === null) return null;
+  if (door !== 'app' || asked.level === undefined) return null;
+  if (asked.level !== 'deep' && quickShare() === null) return null;
   return { wanted: asked.level, stepUp: asked.stepUp === true && asked.level === 'standard' };
 }
 
 /**
- * The levels with money for a question, the wanted one first. The other one
- * answers when the wanted one is used up, but not for a step up: the reader
- * has the answer of Quick already.
+ * The levels with free money for a question, the wanted one first. The other
+ * one answers when the wanted one is used up, but not for a step up: the reader
+ * has the answer of Quick already. Deep has no free money.
  */
 export async function openLevels(
   door: Door,
   asked: LevelAsk | null,
   paced: boolean
-): Promise<Level[]> {
+): Promise<FreeLevel[]> {
   if (asked === null) return (await resting(door, paced)) ? [] : ['standard'];
-  const other: Level = asked.wanted === 'quick' ? 'standard' : 'quick';
+  if (asked.wanted === 'deep') return [];
+  const other: FreeLevel = asked.wanted === 'quick' ? 'standard' : 'quick';
   const levels = asked.stepUp ? [asked.wanted] : [asked.wanted, other];
   const rest = await Promise.all(
     levels.map((level) => resting(level === 'quick' ? 'quick' : 'app', paced))
@@ -204,22 +208,39 @@ export async function openLevels(
 export interface Admitted {
   /** Absent for a question that Standard alone answers. */
   readonly level?: TurnLevel;
-  readonly giveBack: () => Promise<void>;
+  /** Absent for a question that credits pay for, which ends its own payment. */
+  readonly giveBack?: () => Promise<void>;
+  readonly paid?: Paid;
 }
 
-/** Counts the question on the first of the levels with room in the asker's day. Null: none has room. */
+/**
+ * Counts the question on the level that the reader wants, while they have a
+ * free one there. Then their credits pay, if they agreed to that. Only then
+ * the other level answers. Null: none of these can.
+ */
 export async function admit(
   req: VercelRequest,
   asked: LevelAsk | null,
-  levels: readonly Level[]
+  levels: readonly FreeLevel[],
+  payer: Payer | null = null
 ): Promise<Admitted | null> {
-  for (const on of levels) {
-    const giveBack = await takeQuestion(req, asked?.stepUp ? 'stepUp' : on);
-    if (giveBack === null) continue;
-    if (asked === null) return { giveBack };
-    return { level: asked.stepUp ? { on, stepUp: 'asked' } : { on }, giveBack };
-  }
-  return null;
+  const wanted = asked?.wanted ?? 'standard';
+  const onLevel = (on: Level): Pick<Admitted, 'level'> => {
+    if (asked === null) return {};
+    return { level: asked.stepUp ? { on, stepUp: 'asked' } : { on } };
+  };
+  const free = async (open: readonly FreeLevel[]): Promise<Admitted | null> => {
+    for (const on of open) {
+      const giveBack = await takeQuestion(req, asked?.stepUp ? 'stepUp' : on);
+      if (giveBack !== null) return { ...onLevel(on), giveBack };
+    }
+    return null;
+  };
+  const first = await free(levels.filter((level) => level === wanted));
+  if (first !== null) return first;
+  const paid = (await payer?.take()) ?? null;
+  if (paid !== null) return { ...onLevel(wanted), paid };
+  return free(levels.filter((level) => level !== wanted));
 }
 
 /** The questions that the asker had today, when no level has room for one more. */
@@ -241,9 +262,10 @@ async function quickStatus(
 export async function askStatus(door: Door, req: VercelRequest): Promise<Record<string, unknown>> {
   if ((await doorAccess(door, req)) === 'closed') return { enabled: false, resting: false };
   const paced = !(await staffAccount(req));
-  const quick = door === 'app' ? await quickStatus(req, paced) : {};
+  const more =
+    door === 'app' ? { ...(await quickStatus(req, paced)), ...(await creditStatus(req)) } : {};
   if (await resting(door, paced)) {
-    return { enabled: true, resting: true, backAt: backAt(), ...quick };
+    return { enabled: true, resting: true, backAt: backAt(), ...more };
   }
   if (door === 'app' && (await dayFull(req))) {
     return {
@@ -252,8 +274,8 @@ export async function askStatus(door: Door, req: VercelRequest): Promise<Record<
       limited: true,
       limit: dailyQuestions(),
       backAt: backAt(),
-      ...quick,
+      ...more,
     };
   }
-  return { enabled: true, resting: false, ...quick };
+  return { enabled: true, resting: false, ...more };
 }

@@ -27,6 +27,9 @@ function stripeKeys(): { readonly secret: string; readonly price: string } | nul
   return secret && price && process.env.STRIPE_WEBHOOK_SECRET ? { secret, price } : null;
 }
 
+/** Payments can arrive, so an account can have credits, also while the sale is closed. */
+export const creditsConfigured = (): boolean => Boolean(process.env.STRIPE_WEBHOOK_SECRET);
+
 /** Whether credits are on sale for this account: `staff` sells to the staff accounts only. */
 export function onSale(userId: string | null): boolean {
   if (stripeKeys() === null) return false;

@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelResponse } from '@vercel/node';
 import type { AskCommand, OnScreen } from '../agent/index.js';
 import { logger } from '../logger.js';
-import { doorEffort, runAgent } from './agent.js';
+import { DEEP_MODEL, doorEffort, runAgent } from './agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './agent.js';
 import { quickReserveUsd, roundBudget } from './budget.js';
 import { clientToolsFor, photoScaleOf, type ClientResult } from './clientTools.js';
@@ -13,6 +13,7 @@ import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
 import type { TakeStepUp, TurnLevel } from './levels.js';
+import type { Paid } from './paid.js';
 import { nextTrace, pendingSignature } from './pending.js';
 import { noteOf } from './photo.js';
 import type { SentPhoto } from './photo.js';
@@ -23,6 +24,11 @@ import { writeEvent } from './replies.js';
 import { SIZE_BUDGET_TOKENS, roundTokens } from './size.js';
 import type { Door } from './tools.js';
 import { sendAskTrace } from './traces.js';
+
+// The hold ends by itself then, and its credits go back.
+const logSettleError = (caught: unknown): void => {
+  logger.error('Credits settle failed', { error: String(caught) });
+};
 
 export type Messages = Parameters<typeof runAgent>[0]['messages'];
 export type Chat = Extract<PreparedChat, { ok: true }>;
@@ -56,6 +62,8 @@ export interface TurnRequest {
   readonly giveBack?: () => Promise<void>;
   /** The level of the first round, for a question that Quick can answer too. */
   readonly level?: TurnLevel;
+  /** Credits pay for this question. */
+  readonly paid?: Paid;
   /** The turn of a request that the reader passed with this question, signed before it. */
   readonly closed?: StoredTurn;
   /** What the turn holds from before a resume. */
@@ -65,6 +73,28 @@ export interface TurnRequest {
     readonly rounds: number;
     readonly trace?: PendingTurn['trace'];
   };
+}
+
+/** A turn that stops for another reason, such as a refusal or the daily cap, can hold text that is no answer. */
+const ANSWERED = new Set<string | null>(['end_turn', 'max_tokens']);
+
+/**
+ * The credits that a paid request used. A question without an answer costs
+ * nothing, and neither does one that Quick answered in the end. A reader who
+ * stops the answer after its first words pays for it, or a client could read
+ * each answer and leave before its end.
+ */
+function creditsUsed(
+  { paid, earlier }: TurnRequest,
+  result: AgentResult | null,
+  stopped: boolean,
+  wrote: boolean
+): number {
+  if (paid === undefined) return 0;
+  if (result === null) return stopped && (wrote || earlier.rounds > 0) ? paid.credits : 0;
+  const answered =
+    result.pending !== null || (ANSWERED.has(result.stopReason) && result.answer.trim() !== '');
+  return answered && result.level?.on !== 'quick' ? paid.credits : 0;
 }
 
 /**
@@ -102,6 +132,8 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   const progress: AgentProgress = { generations: [], steps: [], links: [] };
   let error: string | null = null;
   let result: AgentResult | null = null;
+  let wrote = false;
+  const deep = turn.level?.on === 'deep';
   try {
     result = await runAgent({
       client: new Anthropic(),
@@ -113,10 +145,12 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       run,
       send: (event: AgentEvent) => {
         if (event.type === 'message') sent.push(event.content);
+        if (event.type === 'text') wrote = true;
         writeEvent(res, event.type, event);
       },
-      budget: roundBudget(turn.door, turn.paced),
-      ...(turn.level === undefined
+      budget: roundBudget(turn.paid === undefined ? turn.door : 'paid', turn.paced),
+      ...(deep ? { model: DEEP_MODEL } : {}),
+      ...(turn.level === undefined || deep
         ? {}
         : {
             quick: {
@@ -146,7 +180,10 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     const tokens = roundTokens(result.generations.at(-1));
     const key = turnKey(turn.door);
     const envelopeKey = pendingKey(turn.door);
-    const leveled = result.level === undefined ? {} : { level: result.level };
+    const level = deep ? turn.level : result.level;
+    const leveled = level === undefined ? {} : { level };
+    const used = creditsUsed(turn, result, false, wrote);
+    const paid = used === 0 ? {} : { paid: used };
     if (result.pending !== null) {
       if (envelopeKey === null) throw new Error('No key to sign a pending turn');
       const seconds = (performance.now() - started) / 1000;
@@ -160,6 +197,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         nonce: randomUUID(),
         trace: nextTrace(turn.earlier.trace, traceId, seconds, progress),
         ...leveled,
+        ...paid,
       };
       writeEvent(res, 'pending', {
         traceId,
@@ -186,6 +224,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         traceId,
         stopReason: result.stopReason,
         ...leveled,
+        ...paid,
         // A compact copy differs from what streamed, so the panel keeps these messages.
         turn: { ...rest, ...(stored.compact ? { messages: storedMessages } : {}), signature },
         size: sizeAfter(
@@ -211,6 +250,8 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   // A reader who stopped the answer chose that, so only an answer that the server did not start goes back.
   const unanswered = progress.generations.length === 0 && !abort.signal.aborted;
   if (unanswered) await turn.giveBack?.().catch(() => undefined);
+  const credits = creditsUsed(turn, result, abort.signal.aborted, wrote);
+  await turn.paid?.settle(credits).catch(logSettleError);
   if (!turn.analytics) return undefined;
   const answer = result?.answer ?? '';
   sendAskTrace({
@@ -233,6 +274,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     photoScale: photoScaleOf(sent, turn.earlier.results),
     onScreen: turn.onScreen,
     level: turn.level && (progress.level ?? turn.level),
+    credits: turn.earlier.rounds === 0 ? credits : 0,
     staff: turn.staff,
     earlier: turn.earlier.trace,
     waitsFor: error === null ? result?.pending?.calls.map((call) => call.name) : undefined,

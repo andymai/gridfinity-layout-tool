@@ -103,6 +103,15 @@ export async function settleCredits(
   await redis.eval(SETTLE_LUA, 1, userCreditsKey(userId), `${HOLD}${holdId}`, used);
 }
 
+const RETURN_LUA = `
+if redis.call('EXISTS', KEYS[1]) == 1 then redis.call('HINCRBY', KEYS[1], 'balance', ARGV[1]) end
+`;
+
+/** Gives back credits that a settled question used. Not to an account that was deleted since. */
+export async function returnCredits(redis: Redis, userId: string, credits: number): Promise<void> {
+  if (credits > 0) await redis.eval(RETURN_LUA, 1, userCreditsKey(userId), credits);
+}
+
 /**
  * Takes back the credits of a payment that was refunded, and gives their number.
  * `share` is the part of the price that went back in all refunds together.

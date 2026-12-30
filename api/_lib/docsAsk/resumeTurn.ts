@@ -16,7 +16,8 @@ import {
 import { pendingKey, turnKey } from './keys.js';
 import { quickShare } from './levels.js';
 import type { TurnLevel } from './levels.js';
-import type { AskPool } from './spend.js';
+import { resumedPayment } from './paid.js';
+import type { MoneyPool } from './spend.js';
 import { claimNonce, pendingCheck } from './pending.js';
 import { resumedPhoto } from './photo.js';
 import { picturesById } from './picture.js';
@@ -37,7 +38,7 @@ const refusedChange = (result: ClientResult): boolean =>
 async function resumedLevel(
   level: TurnLevel | undefined,
   results: readonly ClientResult[],
-  pool: AskPool,
+  pool: MoneyPool,
   takeStepUp: Asker['takeStepUp']
 ): Promise<TurnLevel | undefined> {
   if (level?.on !== 'quick' || pool !== 'app' || !results.some(refusedChange)) return level;
@@ -86,8 +87,9 @@ export async function handleResume(
   const pictures = picturesById(body.data.pictures);
   if (photo === null || pictures === null)
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
-  const waited = quickShare() === null ? undefined : pending.level;
-  const pool = await openPool(door, who.paced);
+  const leveled = pending.level?.on === 'deep' || quickShare() !== null;
+  const waited = leveled ? pending.level : undefined;
+  const pool = pending.paid === undefined ? await openPool(door, who.paced) : 'paid';
   if (pool === null || (pool === 'quick' && waited === undefined)) return rests(res);
   const chat = await prepareFor(door, sessionId, summary, turns, pending.locale);
   if (!chat.ok) return repeated(res);
@@ -129,6 +131,7 @@ export async function handleResume(
     ...(pending.onScreen === undefined ? {} : { onScreen: pending.onScreen }),
     chat,
     ...(level === undefined ? {} : { level }),
+    ...(pending.paid === undefined ? {} : { paid: await resumedPayment(req, pending.paid) }),
     panel: panelSent(body.data),
     messages: [...chat.history, ...current],
     // The envelope signed what the turn's last round read and wrote; the new results follow it.

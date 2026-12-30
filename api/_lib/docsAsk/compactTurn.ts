@@ -9,6 +9,7 @@ import { condenseChat, keptTurns } from './condense.js';
 import { rests } from './dayLimits.js';
 import { MAX_CHAT_TURNS, checkChain, compactRequestSchema } from './history.js';
 import { turnKey } from './keys.js';
+import { paidPool } from './paid.js';
 import { toolRunner } from './prepare.js';
 import { repeated, tooLong } from './replies.js';
 import { chatSize } from './size.js';
@@ -49,7 +50,7 @@ export async function handleCompact(
   const originKey = turnKey(origin.door);
   if (key === null || originKey === null)
     return serviceUnavailable(res, 'Ask AI is not available.');
-  const pool = await openPool(door, who.paced);
+  const pool = (await openPool(door, who.paced)) ?? (await paidPool(req, door));
   if (pool === null) return rests(res);
   const chain = checkChain(originKey, origin.sessionId, summary, turns);
   if (chain.repeated) return repeated(res);

@@ -103,6 +103,8 @@ const pendingTraceSchema = z.object({
   links: traceList,
 });
 
+const creditsField = z.number().int().min(1).max(10).optional();
+
 const pendingSchema = z.object({
   question: clean(z.string().min(1).max(MAX_QUESTION_CHARS)),
   page: pageField,
@@ -118,6 +120,7 @@ const pendingSchema = z.object({
   trace: pendingTraceSchema.optional(),
   /** The level that the turn goes on with, for a question from a panel with levels. */
   level: turnLevelSchema.optional(),
+  paid: creditsField,
   issuedAt: z.number().int().nonnegative(),
   nonce: z.uuid(),
   signature: z.string().regex(/^[0-9a-f]{64}$/),
@@ -150,6 +153,8 @@ export const askRequestSchema = z.object({
   level: levelField.optional(),
   /** The reader wants Standard to answer the question that Quick answered. */
   stepUp: z.literal(true).optional(),
+  /** The most credits that the reader agreed to use for the question. Absent: only a free question. */
+  credits: creditsField,
 });
 
 export const resumeRequestSchema = z.object({

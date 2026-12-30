@@ -9,6 +9,10 @@ export const tooLong = (res: VercelResponse): VercelResponse =>
     'The conversation is too long. Condense it or start a new chat.'
   );
 
+/** A Deep question without the credits for it: the panel showed another balance, or another price. */
+export const noCredits = (res: VercelResponse): VercelResponse =>
+  res.status(402).json({ error: 'Not enough credits', code: 'NO_CREDITS' });
+
 export const repeated = (res: VercelResponse): VercelResponse =>
   sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A turn repeats in the chat');
 

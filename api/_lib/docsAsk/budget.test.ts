@@ -2,11 +2,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ askRests: vi.fn() }));
 
-vi.mock('../rateLimit.js', () => ({ getRedis: () => ({}) }));
-vi.mock('./pace.js', () => ({ askRests: mocks.askRests }));
+const spent = vi.hoisted(() => new Map<string, number>());
 
-import { openPool, quickReserveUsd } from './budget.js';
-import { roundReserveUsd } from './spend.js';
+vi.mock('../rateLimit.js', () => {
+  const add = (key: string, by: number): number => {
+    spent.set(key, (spent.get(key) ?? 0) + by);
+    return spent.get(key) ?? 0;
+  };
+  return {
+    getRedis: () => ({
+      get: (key: string) => Promise.resolve(spent.get(key) ?? null),
+      incrbyfloat: (key: string, by: number) => Promise.resolve(add(key, by)),
+      multi: () => {
+        const replies: [null, number][] = [];
+        const chain = {
+          incrbyfloat: (key: string, by: number) => (replies.push([null, add(key, by)]), chain),
+          expire: () => chain,
+          exec: () => Promise.resolve(replies),
+        };
+        return chain;
+      },
+    }),
+  };
+});
+vi.mock('./pace.js', () => ({ askRests: mocks.askRests, logSpendError: vi.fn() }));
+
+import { openPool, quickReserveUsd, roundBudget } from './budget.js';
+import { roundReserveUsd, spendDay } from './spend.js';
 
 describe('the pool that pays for a call beside an answer', () => {
   let empty: string[];
@@ -43,5 +65,31 @@ describe('the money held for a round of Quick', () => {
     // Above 100,000 tokens: $1 and $2.5.
     expect(quickReserveUsd(150_000)).toBeCloseTo(0.19);
     expect(quickReserveUsd(150_000)).toBeLessThan(roundReserveUsd(150_000) / 5);
+  });
+});
+
+describe('the money for the questions that credits pay for', () => {
+  const key = `askAi:paid:${spendDay()}`;
+
+  beforeEach(() => {
+    spent.clear();
+    vi.stubEnv('ASK_AI_PAID_DAILY_CAP_USD', '1');
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('is apart from the free money and its month', async () => {
+    const budget = roundBudget('paid', true);
+    expect(await budget.reserve(0)).toBe(true);
+    expect(spent.get(key)).toBe(roundReserveUsd(0));
+    await budget.charge(0.2);
+    await budget.release();
+    expect(spent.get(key)).toBeCloseTo(0.2);
+    expect([...spent.keys()]).toEqual([key]);
+  });
+
+  it('ends at its cap for the day, and holds nothing then', async () => {
+    spent.set(key, 1);
+    expect(await roundBudget('paid', true).reserve(0)).toBe(false);
+    expect(spent.get(key)).toBe(1);
   });
 });

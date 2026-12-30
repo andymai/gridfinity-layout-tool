@@ -1,0 +1,373 @@
+/**
+ * Questions that credits pay for, through the endpoint. The agent and the
+ * ledger are stand-ins: `ledger.integration.test.ts` covers the ledger's scripts.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { DEEP_MODEL } from './_lib/docsAsk/agent.js';
+import type * as AgentModule from './_lib/docsAsk/agent.js';
+import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
+import type * as Pace from './_lib/docsAsk/pace.js';
+import { paidPool } from './_lib/docsAsk/paid.js';
+import handler from './docs-ask.js';
+
+const mocks = vi.hoisted(() => ({
+  runAgent: vi.fn(),
+  sendAskTrace: vi.fn(),
+  session: { userId: 'u1' } as { userId: string } | null,
+  balance: 0,
+  holds: new Map<string, number>(),
+  redis: new Map<string, number>(),
+  /** The free pools with no money left. */
+  rests: new Set<string>(),
+}));
+
+vi.mock('./_lib/rateLimit.js', () => {
+  const add = (key: string, by: number): number => {
+    mocks.redis.set(key, (mocks.redis.get(key) ?? 0) + by);
+    return mocks.redis.get(key) ?? 0;
+  };
+  return {
+    checkRateLimit: () => Promise.resolve({ allowed: true }),
+    getClientIP: () => '203.0.113.1',
+    getRedis: () => ({
+      set: () => Promise.resolve('OK'),
+      get: (key: string) => Promise.resolve(mocks.redis.get(key) ?? null),
+      incrbyfloat: (key: string, by: number) => Promise.resolve(add(key, by)),
+      multi: () => {
+        const replies: [null, number][] = [];
+        const chain = {
+          incrby(key: string, by: number) {
+            replies.push([null, add(key, by)]);
+            return chain;
+          },
+          incrbyfloat(key: string, by: number) {
+            replies.push([null, add(key, by)]);
+            return chain;
+          },
+          expire: () => chain,
+          exec: () => Promise.resolve(replies),
+        };
+        return chain;
+      },
+    }),
+  };
+});
+
+vi.mock('./_lib/session.js', () => ({
+  readOptionalSession: () => Promise.resolve(mocks.session),
+}));
+
+vi.mock('./_lib/credits/ledger.js', () => ({
+  readCredits: () => Promise.resolve(mocks.balance),
+  holdCredits: (_redis: unknown, _user: string, hold: { id: string; credits: number }) => {
+    if (mocks.balance < hold.credits) return Promise.resolve(false);
+    mocks.balance -= hold.credits;
+    mocks.holds.set(hold.id, hold.credits);
+    return Promise.resolve(true);
+  },
+  settleCredits: (_redis: unknown, _user: string, id: string, used: number) => {
+    mocks.balance += (mocks.holds.get(id) ?? used) - used;
+    mocks.holds.delete(id);
+    return Promise.resolve();
+  },
+  returnCredits: (_redis: unknown, _user: string, credits: number) => {
+    mocks.balance += credits;
+    return Promise.resolve();
+  },
+}));
+
+vi.mock('./_lib/docsAsk/traces.js', () => ({
+  sendAskFeedback: vi.fn(),
+  sendAskTrace: mocks.sendAskTrace,
+}));
+
+vi.mock('./_lib/docsAsk/agent.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof AgentModule>()),
+  runAgent: mocks.runAgent,
+}));
+
+vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof Pace>()),
+  askRests: (_redis: unknown, pool: string) => Promise.resolve(mocks.rests.has(pool)),
+}));
+
+vi.mock('./_lib/docsAsk/source.js', () => ({
+  docsSource: () =>
+    Promise.resolve({
+      corpus: { version: 'test', map: '', pages: {} },
+      english: {},
+      labels: () => Promise.resolve({}),
+      locale: (requested: string) => requested,
+    }),
+}));
+
+type Events = { event: string; data: Record<string, unknown> }[];
+
+/** `leave` in the agent's stand-in closes the response as a reader who presses Stop does. */
+let leave = (): void => undefined;
+
+async function send(method: string, body?: Record<string, unknown>) {
+  const events: Events = [];
+  const res = {
+    headersSent: false,
+    writableEnded: false,
+    statusCode: 200,
+    body: null as unknown,
+    status: (code: number) => ((res.statusCode = code), res),
+    json: (value: unknown) => ((res.body = value), res),
+    setHeader: () => res,
+    writeHead: () => ((res.headersSent = true), res),
+    write(chunk: string) {
+      const [, event, data] = /^event: (\w+)\ndata: (.*)\n\n$/s.exec(chunk) ?? [];
+      if (event && data) events.push({ event, data: JSON.parse(data) as Record<string, unknown> });
+      return true;
+    },
+    on: (_event: string, closed: () => void) => ((leave = closed), res),
+    end: () => ((res.writableEnded = true), res),
+  };
+  const req = {
+    method,
+    headers: { 'content-type': 'application/json' },
+    query: { door: 'app' },
+    body,
+    on: vi.fn(),
+  };
+  await handler(req as unknown as VercelRequest, res as unknown as VercelResponse);
+  const last = events.at(-1);
+  return { status: res.statusCode, body: res.body, events, last };
+}
+
+const question = {
+  op: 'ask',
+  door: 'app',
+  sessionId: 'abc12345-tab',
+  question: 'Add a bin for M3 screws.',
+  page: 'app/layout',
+  locale: 'en',
+  turns: [],
+};
+const ask = (more: Record<string, unknown>) => send('POST', { ...question, ...more });
+const askDeep = () => ask({ level: 'deep', credits: 2 });
+
+const result = (answer: string, more: Partial<AgentResult> = {}): AgentResult => ({
+  answer,
+  steps: [],
+  links: [],
+  generations: [],
+  stopReason: 'end_turn',
+  pending: null,
+  ...more,
+});
+const lastOptions = (): AgentOptions => mocks.runAgent.mock.calls.at(-1)?.[0] as AgentOptions;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.redis.clear();
+  mocks.rests.clear();
+  mocks.holds.clear();
+  mocks.session = { userId: 'u1' };
+  mocks.balance = 25;
+  mocks.runAgent.mockImplementation((options: AgentOptions) => {
+    // A turn without a model call gives its free question back.
+    options.progress.generations.push({} as never);
+    return Promise.resolve(result('Done.'));
+  });
+  vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+  vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
+  vi.stubEnv('VERCEL_ENV', 'preview');
+  vi.stubEnv('TOKEN_SALT', 'salt');
+  vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
+  vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_test');
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe('a Deep question', () => {
+  it('runs on the larger model for 2 credits', async () => {
+    const { last } = await askDeep();
+    expect(last).toMatchObject({ event: 'done', data: { level: { on: 'deep' }, paid: 2 } });
+    expect(lastOptions()).toMatchObject({ model: DEEP_MODEL });
+    expect(lastOptions().quick).toBeUndefined();
+    expect(mocks.balance).toBe(23);
+    expect(mocks.holds.size).toBe(0);
+  });
+
+  it('takes nothing from the free questions of the day', async () => {
+    await askDeep();
+    await ask({ level: 'standard' });
+    expect(mocks.runAgent).toHaveBeenCalledTimes(2);
+    expect(mocks.balance).toBe(23);
+  });
+
+  it.each([
+    ['the reader did not agree to a price', { level: 'deep' }, 25, 'u1'],
+    ['the reader saw a lower price', { level: 'deep', credits: 1 }, 25, 'u1'],
+    ['the reader did not sign in', { level: 'deep', credits: 2 }, 25, null],
+    ['the account has too few', { level: 'deep', credits: 2 }, 1, 'u1'],
+  ])('asks no model when %s', async (_name, fields, balance, userId) => {
+    mocks.balance = balance;
+    mocks.session = userId === null ? null : { userId };
+    const { status, body } = await ask(fields);
+    expect(status).toBe(402);
+    expect(body).toMatchObject({ code: 'NO_CREDITS' });
+    expect(mocks.runAgent).not.toHaveBeenCalled();
+    expect(mocks.balance).toBe(balance);
+  });
+
+  it('rests at the daily cap for paid questions, and keeps the credits', async () => {
+    vi.stubEnv('ASK_AI_PAID_DAILY_CAP_USD', '0');
+    const { status, body } = await askDeep();
+    expect(status).toBe(429);
+    expect(body).toMatchObject({ code: 'RESTING' });
+    expect(mocks.balance).toBe(25);
+  });
+
+  it('runs while the free money rests', async () => {
+    mocks.rests.add('app').add('quick');
+    expect((await askDeep()).last?.event).toBe('done');
+  });
+
+  it.each([
+    ['fails', () => Promise.reject(new Error('down')), 25],
+    ['ends without an answer', () => Promise.resolve(result('')), 25],
+    [
+      'the model declines after some text',
+      () => Promise.resolve(result('Here is', { stopReason: 'refusal' })),
+      25,
+    ],
+    [
+      'the daily cap ends between two rounds',
+      () => Promise.resolve(result('I read your layout first.', { stopReason: 'tool_use' })),
+      25,
+    ],
+    ['is stopped before its first word', () => (leave(), Promise.reject(new Error('aborted'))), 25],
+    [
+      'is stopped after its first word',
+      (options: AgentOptions) => {
+        options.send({ type: 'text', text: 'Here' });
+        leave();
+        return Promise.reject(new Error('aborted'));
+      },
+      23,
+    ],
+  ])('that %s leaves the right balance', async (_name, agent, left) => {
+    mocks.runAgent.mockImplementationOnce(agent);
+    await askDeep();
+    expect(mocks.balance).toBe(left);
+    expect(mocks.holds.size).toBe(0);
+  });
+});
+
+describe('a Standard question', () => {
+  it('uses a free question first, and a credit only when the day is full', async () => {
+    const standard = { level: 'standard', credits: 1 };
+    expect((await ask(standard)).last?.data).not.toHaveProperty('paid');
+    expect(mocks.balance).toBe(25);
+    expect((await ask(standard)).last?.data).toMatchObject({ paid: 1 });
+    expect(mocks.balance).toBe(24);
+  });
+
+  it('uses no credit that the reader did not agree to', async () => {
+    await ask({ level: 'standard' });
+    expect((await ask({ level: 'standard' })).status).toBe(429);
+    expect(mocks.balance).toBe(25);
+  });
+
+  it('pays before Quick answers in its place, and is free when Quick does', async () => {
+    vi.stubEnv('ASK_AI_QUICK_SHARE', '100');
+    await ask({ level: 'standard' });
+    const { last } = await ask({ level: 'standard', credits: 1 });
+    expect(last?.data).toMatchObject({ paid: 1 });
+    expect(lastOptions().quick?.start).toEqual({ on: 'standard' });
+
+    mocks.runAgent.mockResolvedValueOnce(result('Quick did.', { level: { on: 'quick' } }));
+    await ask({ level: 'standard', credits: 1 });
+    expect(mocks.balance).toBe(24);
+
+    mocks.balance = 0;
+    await ask({ level: 'standard', credits: 1 });
+    expect(lastOptions().quick?.start).toEqual({ on: 'quick' });
+  });
+
+  it('never asks for a credit on Quick', async () => {
+    vi.stubEnv('ASK_AI_QUICK_SHARE', '100');
+    vi.stubEnv('APP_ASSISTANT_QUICK_DAILY_QUESTIONS', '1');
+    for (let i = 0; i < 3; i++) await ask({ level: 'quick', credits: 1 });
+    expect(mocks.balance).toBe(25);
+  });
+});
+
+describe('a paid turn that waits for the browser', () => {
+  const call = { id: 'toolu_b', name: 'read_my_layout', input: {} };
+
+  async function waiting() {
+    mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+      options.send({ type: 'message', content: [{ type: 'tool_use', ...call }] } as never);
+      return Promise.resolve(result('', { pending: { calls: [call], rounds: 1 } }));
+    });
+    const { last } = await askDeep();
+    return last?.data.pending as Record<string, unknown>;
+  }
+
+  const resume = (pending: Record<string, unknown>) =>
+    send('POST', {
+      op: 'resume',
+      door: 'app',
+      sessionId: question.sessionId,
+      turns: [],
+      pending,
+      results: [{ callId: call.id, status: 'declined' }],
+    });
+
+  it('uses its credits once, over all of its requests', async () => {
+    const pending = await waiting();
+    expect(pending).toMatchObject({ paid: 2, level: { on: 'deep' } });
+    expect(mocks.balance).toBe(23);
+    const { last } = await resume(pending);
+    expect(last).toMatchObject({ event: 'done', data: { paid: 2, level: { on: 'deep' } } });
+    expect(lastOptions()).toMatchObject({ model: DEEP_MODEL });
+    expect(mocks.balance).toBe(23);
+  });
+
+  it('gives them back when the server fails to go on', async () => {
+    const pending = await waiting();
+    mocks.runAgent.mockRejectedValueOnce(new Error('down'));
+    await resume(pending);
+    expect(mocks.balance).toBe(25);
+  });
+
+  it('keeps them when the reader takes the proposed change and leaves', async () => {
+    const pending = await waiting();
+    mocks.runAgent.mockImplementationOnce(() => (leave(), Promise.reject(new Error('aborted'))));
+    await resume(pending);
+    expect(mocks.balance).toBe(23);
+  });
+
+  it('refuses an envelope whose price the browser changed', async () => {
+    const pending = await waiting();
+    expect((await resume({ ...pending, paid: 9 })).status).toBe(400);
+    const { paid: _paid, ...free } = pending;
+    expect((await resume(free)).status).toBe(400);
+  });
+});
+
+describe('beside the questions', () => {
+  it('tells the panel of the sale and the balance', async () => {
+    expect((await send('GET')).body).toMatchObject({
+      credits: { onSale: false, left: 25, open: true },
+    });
+    mocks.balance = 0;
+    expect((await send('GET')).body).not.toHaveProperty('credits');
+    mocks.balance = 25;
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', undefined);
+    expect((await send('GET')).body).not.toHaveProperty('credits');
+  });
+
+  it('lets an account with credits condense its chat when the free money rests', async () => {
+    const req = {} as VercelRequest;
+    expect(await paidPool(req, 'app')).toBe('paid');
+    expect(await paidPool(req, 'docs')).toBeNull();
+    mocks.balance = 0;
+    expect(await paidPool(req, 'app')).toBeNull();
+  });
+});

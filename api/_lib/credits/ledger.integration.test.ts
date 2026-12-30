@@ -12,6 +12,7 @@ import {
   HOLD_MS,
   holdCredits,
   readCredits,
+  returnCredits,
   settleCredits,
   takeBackCredits,
 } from './ledger.js';
@@ -81,6 +82,15 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     await settleCredits(redis, USER, 'a', used);
     await settleCredits(redis, USER, 'a', 0);
     expect(await left()).toBe(expected);
+  });
+
+  it('returns used credits, but not to an account that is gone', async () => {
+    await returnCredits(redis, USER, 2);
+    expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+    await buy('pi_1', 2);
+    await returnCredits(redis, USER, 2);
+    await returnCredits(redis, USER, 0);
+    expect(await left()).toBe(4);
   });
 
   it('gives back a hold that nobody settled', async () => {

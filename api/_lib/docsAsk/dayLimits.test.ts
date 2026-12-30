@@ -289,7 +289,7 @@ describe('the day limits of Ask AI', () => {
       const first = await admit(reader, asked, ['quick']);
       await admit(reader, asked, ['quick']);
       expect(await admit(reader, asked, ['quick'])).toBeNull();
-      await first?.giveBack();
+      await first?.giveBack?.();
       expect(await admit(reader, asked, ['quick'])).not.toBeNull();
     });
 
