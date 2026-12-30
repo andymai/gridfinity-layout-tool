@@ -1,0 +1,25 @@
+src/features/bin-designer/utils/cutoutArrangeRules.ts
+  s_16ca63b4e10982::t_6dd2470fa6951a 44,89-93,108
+src/shared/utils/workBudget.ts
+  s_16ca63b4e10982::t_6dd2470fa6951a 11-13
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.ts
+  s_16ca63b4e10982::t_6dd2470fa6951a 137-138
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.test.ts
+  s_16ca63b4e10982::t_6dd2470fa6951a 178-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5adc5150334509c49ed4427e147cc79882281fe0",
+  "prompts": {},
+  "sessions": {
+    "s_16ca63b4e10982": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee15f1f9-0025-4938-8d89-6b2428a5f262",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
