@@ -6,6 +6,7 @@ import type { OutlineBounds } from '@/shared/utils/cutoutOutline';
 import { partsOf } from '@/features/bin-designer/utils/toolSetMembership';
 import type { GeneratedToolSet } from '@/shared/toolSets/generateToolSet';
 import { shiftCutout, TOOL_SET_ENTRY_MM } from '@/shared/toolSets/generateToolSet';
+import type { OpenBin } from '@/shared/toolSets/uprightLayout';
 import { getRotatedBounds } from '../geometryCore';
 import { computeGrowToFit } from '../growBinToFit';
 import { getOffBoardCutoutIds } from '../offBoardCutouts';
@@ -118,14 +119,15 @@ function landsOnFloor(params: BinParams, set: GeneratedToolSet, dx: number, dy: 
   return getOffBoardCutoutIds(placed, binBoard(params)).size === 0;
 }
 
-/** The room for a set that has the bin to itself, or undefined beside other pockets. */
-export function openRoom(
-  params: BinParams,
-  others: readonly Cutout[]
-): { readonly width: number; readonly depth: number } | undefined {
-  if (others.some((c) => c.hidden !== true)) return undefined;
+/** The bin as a set's layout reads it. Beside other pockets it has no open room to fill. */
+export function openBin(params: BinParams, others: readonly Cutout[]): OpenBin {
   const { innerW, innerD } = cutoutInterior(params);
-  return { width: innerW - 2 * SET_MARGIN_MM, depth: innerD - 2 * SET_MARGIN_MM };
+  return {
+    cellMm: { width: params.gridUnitMm, depth: params.gridUnitMmY ?? params.gridUnitMm },
+    room: others.some((c) => c.hidden !== true)
+      ? null
+      : { width: innerW - 2 * SET_MARGIN_MM, depth: innerD - 2 * SET_MARGIN_MM },
+  };
 }
 
 /**

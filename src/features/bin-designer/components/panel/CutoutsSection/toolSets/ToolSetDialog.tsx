@@ -24,7 +24,7 @@ import { CellCounts } from './CellCounts';
 import { ToolSetPreview } from './ToolSetPreview';
 import { useToolSets, type ToolSetFailure } from './useToolSets';
 import { partsOf } from '@/features/bin-designer/utils/toolSetMembership';
-import { openRoom, planToolSetPlacement, planToolSetRebuild } from './planToolSetPlacement';
+import { openBin, planToolSetPlacement, planToolSetRebuild } from './planToolSetPlacement';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 
 export interface ToolSetDialogProps {
@@ -97,7 +97,7 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
       idFor: previewIdSequence(),
       names: PREVIEW_NAMES,
       maxWidthMm: setLimitOnBed(printBedSize),
-      room: openRoom(
+      bin: openBin(
         params,
         params.cutouts.filter((c) => !parts.includes(c))
       ),

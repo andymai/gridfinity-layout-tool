@@ -74,8 +74,7 @@ interface GenerateOptions {
   readonly names: ToolSetNames;
   /** The widest a set may be to stay on the print bed, when the bed is known. */
   readonly maxWidthMm?: number;
-  /** The room in the open bin, for a set that can take more than one layout. */
-  readonly room?: UprightContext['room'];
+  readonly bin?: UprightContext['bin'];
 }
 
 /** What a family's layout knows of the set it lays out. */
@@ -444,7 +443,7 @@ function layOutUpright(
     ...gaps,
     padMm: 2 * spec.clearanceMm,
     maxWidthMm: opts.maxWidthMm ?? Infinity,
-    room: opts.room,
+    bin: opts.bin,
     labelSize: spec.labelSizeMm > 0 ? (key) => textElementFootprint(key, spec.labelSizeMm) : null,
     cutDepth: family.holeDepthMm,
   };

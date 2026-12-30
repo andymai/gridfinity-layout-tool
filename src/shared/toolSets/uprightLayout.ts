@@ -1,9 +1,8 @@
 import { MAX_ARRAY_COUNT } from '@/shared/types/bin';
+import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import type { RoundSizeEntry } from './catalog';
 import type { LaidOutSet, LaidOutTool } from './generateToolSet';
 
-/** Ranks layouts by the bin they need. The placement measures the real bin. */
-const CELL_MM = 42;
 /** What a bin takes around a set: its walls, its fit gap and the margin on each side. */
 const AROUND_SET_MM = 9;
 /** Keeps an exact fit from reading as too close after rounding. */
@@ -13,6 +12,18 @@ const ROW_EXTRA_MM = 3;
 
 type Size = { readonly width: number; readonly depth: number };
 
+/** The bin that a set goes in, for a set that can take more than one layout. */
+export interface OpenBin {
+  readonly cellMm: Size;
+  /** Null when something else is in the bin. */
+  readonly room: Size | null;
+}
+
+const STANDARD_BIN: OpenBin = {
+  cellMm: { width: GRIDFINITY_SPEC.GRID_SIZE, depth: GRIDFINITY_SPEC.GRID_SIZE },
+  room: null,
+};
+
 export interface UprightContext {
   /** Kept between two holes: the wall and both holes' flare. */
   readonly gap: number;
@@ -21,8 +32,7 @@ export interface UprightContext {
   /** The holes' clearance on both sides, which the set's own size counts. */
   readonly padMm: number;
   readonly maxWidthMm: number;
-  /** The room in the open bin, when nothing else is in it. */
-  readonly room?: Size;
+  readonly bin?: OpenBin;
   /** The engraved size of a key, or null when the sizes are not engraved. */
   readonly labelSize: ((key: string) => Size) | null;
   readonly cutDepth: number;
@@ -44,24 +54,27 @@ const boxRing = (x: number, y: number, w: number, d: number): LaidOutTool['ring'
   [x, y + d],
 ];
 
-const cellsFor = (mm: number): number => Math.ceil((mm + AROUND_SET_MM) / CELL_MM);
+const cellsFor = (mm: number, cellMm: number): number => Math.ceil((mm + AROUND_SET_MM) / cellMm);
 /** Read off a whole bin, so rounding must not add a cell. */
-const cellsOf = (roomMm: number): number => Math.round((roomMm + AROUND_SET_MM) / CELL_MM);
+const cellsOf = (roomMm: number, cellMm: number): number =>
+  Math.round((roomMm + AROUND_SET_MM) / cellMm);
 
 /**
  * The layout that the open bin holds as it is, else the one that grows it the
  * least: of equals, the one with the fullest rows, then the squarest. A set
- * wider than the bed only when every layout is.
+ * wider than the bed only when every layout is. The placement measures the real
+ * bin, so counting cells here only ranks the layouts.
  */
 function best(layouts: readonly Layout[], ctx: UprightContext): LaidOutSet | null {
   const onBed = layouts.filter((l) => l.width + ctx.padMm <= ctx.maxWidthMm);
   const pool = onBed.length > 0 ? onBed : layouts;
+  const { cellMm, room } = ctx.bin ?? STANDARD_BIN;
   const cost = (l: Layout): number => {
     const w = l.width + ctx.padMm;
     const d = l.depth + ctx.padMm;
-    if (ctx.room && w <= ctx.room.width && d <= ctx.room.depth) return 0;
-    const cols = Math.max(cellsFor(w), cellsOf(ctx.room?.width ?? 0));
-    const rows = Math.max(cellsFor(d), cellsOf(ctx.room?.depth ?? 0));
+    if (room && w <= room.width && d <= room.depth) return 0;
+    const cols = Math.max(cellsFor(w, cellMm.width), cellsOf(room?.width ?? 0, cellMm.width));
+    const rows = Math.max(cellsFor(d, cellMm.depth), cellsOf(room?.depth ?? 0, cellMm.depth));
     return cols * rows + Math.abs(cols - rows) / 2;
   };
   const first = pool

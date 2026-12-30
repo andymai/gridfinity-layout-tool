@@ -4,6 +4,7 @@ import type { ToolSetPart, ToolSetSpec } from '@/shared/types/toolSet';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { setLimitOnBed, TOOL_FAMILIES } from './catalog';
 import { generateToolSet } from './generateToolSet';
+import type { OpenBin } from './uprightLayout';
 
 const base: ToolSetSpec = {
   family: 'roundCell',
@@ -15,15 +16,14 @@ const base: ToolSetSpec = {
   fingerChannel: false,
 };
 
+const bin = (room: OpenBin['room']): OpenBin => ({ cellMm: { width: 42, depth: 42 }, room });
+
 const cells = (counts: Record<string, number>): ToolSetSpec => ({
   ...base,
   sizes: Object.entries(counts).flatMap(([key, n]) => Array.from({ length: n }, () => key)),
 });
 
-const make = (
-  spec: ToolSetSpec,
-  extra: { maxWidthMm?: number; room?: { width: number; depth: number } } = {}
-) => {
+const make = (spec: ToolSetSpec, extra: { maxWidthMm?: number; bin?: OpenBin } = {}) => {
   const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
     setId: 'set',
     idFor: (part: ToolSetPart) => part,
@@ -63,7 +63,7 @@ describe('round cells', () => {
     const spec = cells({ AAA: 12 });
     const long = { width: 32, depth: 160 };
     expect(make(spec).width).toBeGreaterThan(long.width);
-    const set = make({ ...spec, labelSizeMm: 0 }, { room: long });
+    const set = make({ ...spec, labelSizeMm: 0 }, { bin: bin(long) });
     expect(set.width).toBeLessThanOrEqual(long.width);
     expect(set.depth).toBeLessThanOrEqual(long.depth);
   });
@@ -72,7 +72,7 @@ describe('round cells', () => {
     const spec = cells({ AAA: 8, AA: 8 });
     const [oneUnit, threeUnits] = [36, 120];
     expect(make(spec).depth).toBeLessThan(oneUnit);
-    expect(make(spec, { room: { width: 75, depth: 75 } }).width).toBeLessThan(threeUnits);
+    expect(make(spec, { bin: bin({ width: 75, depth: 75 }) }).width).toBeLessThan(threeUnits);
   });
 });
 

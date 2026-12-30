@@ -148,6 +148,17 @@ describe('sets that stand upright', () => {
     expectSound(8);
   });
 
+  it.each([
+    ['a 50 mm grid', { gridUnitMm: 50 }, 8, 2],
+    ['a 30 mm grid', { gridUnitMm: 30 }, 5, 4],
+    ['a grid that is not square', { gridUnitMm: 42, gridUnitMmY: 22 }, 6, 4],
+  ])('grows the bin no more than it must on %s', (_name, grid, count, cells) => {
+    useDesignerStore.getState().setParams({ width: 1, depth: 1, height: 6, ...grid });
+    insert(batteries(times('AA', count)));
+    expect(params().width * params().depth).toBe(cells);
+    expectSound(count);
+  });
+
   it('keeps the wall beside a pocket that is already there', () => {
     useDesignerStore.getState().setParams({ cutouts: [circle('own', 3, 3, 30)] });
     insert(batteries(times('AA', 6)));
