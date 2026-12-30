@@ -38,14 +38,14 @@ export function GroupBreadcrumb({
   return (
     <nav
       aria-label={t('binDesigner.groupBreadcrumb.label')}
-      className="flex min-w-0 items-center gap-0.5 text-label text-content-tertiary"
+      className="flex min-w-0 items-center gap-0.5 overflow-x-clip text-label text-content-tertiary"
     >
       <Button
         type="button"
         variant="ghost"
         size="sm"
         touchTarget={false}
-        className="px-1 py-0 text-label text-content-secondary"
+        className="flex-shrink-0 whitespace-nowrap px-1 py-0 text-label text-content-secondary"
         onClick={() => onNavigate([])}
       >
         {t('binDesigner.groupBreadcrumb.root')}

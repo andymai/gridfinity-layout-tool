@@ -680,6 +680,7 @@ async function overlapsInBar(bar: Locator): Promise<string[]> {
     const parts = [...root.querySelectorAll('button, span')]
       .filter((el) => el.tagName === 'BUTTON' || !el.closest('button'))
       .map((el) => ({
+        el,
         name: el.getAttribute('aria-label') ?? el.textContent ?? '',
         box: el.getBoundingClientRect(),
       }))
@@ -690,6 +691,7 @@ async function overlapsInBar(bar: Locator): Promise<string[]> {
       .map(({ name }) => `${name} leaves the bar`);
     parts.forEach((a, i) => {
       for (const b of parts.slice(i + 1)) {
+        if (a.el.contains(b.el)) continue;
         const across = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
         const down = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
         if (across > 0.5 && down > 0.5) faults.push(`${a.name} covers ${b.name}`);
@@ -767,6 +769,23 @@ const BAR_LANGUAGES = [
       'Fertig',
     ],
   },
+  {
+    locale: 'ka-GE',
+    entry: { interior: /მორგებული ამონაჭრები/, open: /ჭრის რედაქტორი დახაზეთ/ },
+    actions: [
+      'გაუქმება (Ctrl+Z)',
+      'გამეორება (Ctrl+Shift+Z)',
+      'დუბლირება',
+      'წაშლა',
+      'ყველაფრის გასუფთავება',
+      'ხელსაწყოს სკანირება',
+      'მასშტაბის შემცირება',
+      'ხედში ჩატევა',
+      'მასშტაბის გაზრდა',
+      'დახმარების ჩვენება',
+      'დასრულება',
+    ],
+  },
 ] as const;
 
 for (const { locale, entry, actions } of BAR_LANGUAGES) {
@@ -777,7 +796,7 @@ for (const { locale, entry, actions } of BAR_LANGUAGES) {
       test.setTimeout(180_000);
       const emptyBarHeight = await openEditorWithOneOfTwoCircles(page, entry);
       const bar = editorBar(page);
-      for (const width of [1440, 1280]) {
+      for (const width of [1440, 1344, 1280]) {
         await page.setViewportSize({ width, height: 900 });
         await expect.poll(async () => (await bar.boundingBox())?.width).toBe(width / 2);
         for (const name of actions) {
@@ -786,6 +805,32 @@ for (const { locale, entry, actions } of BAR_LANGUAGES) {
         expect(await overlapsInBar(bar), `${width} px window`).toEqual([]);
         expect((await bar.boundingBox())?.height).toBe(emptyBarHeight);
       }
+    });
+
+    test('keeps the path of an open group readable in a narrow window', async ({ page }) => {
+      test.setTimeout(180_000);
+      await openEditorWithOneOfTwoCircles(page, entry);
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press('ControlOrMeta+g');
+      const board = await page.locator('[data-cutout-editor] canvas').first().boundingBox();
+      if (!board) throw new Error('the cutout board has no box');
+      const bar = editorBar(page);
+      const path = bar.getByRole('navigation');
+      await expect(async () => {
+        await page.mouse.dblclick(board.x + board.width / 2 + 10, board.y + board.height / 2 + 8);
+        await expect(path).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 30_000 });
+      expect(await overlapsInBar(bar)).toEqual([]);
+      const steps = await path.evaluate((nav) =>
+        [...nav.querySelectorAll('button')].map((step) => ({
+          wraps: step.scrollHeight > step.clientHeight,
+          readable: step.clientWidth >= 40,
+        }))
+      );
+      expect(steps).toEqual([
+        { wraps: false, readable: true },
+        { wraps: false, readable: true },
+      ]);
     });
   });
 }

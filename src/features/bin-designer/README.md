@@ -71,7 +71,8 @@ graph TB
   stays in every state so the bin can be resized and the lip cleared in the editor; a selection
   comes before it, and its warnings (`BinSizeIssues`) top the panel. Align and
   spacing are only in the `WorkspaceHeader` toolbar, which stays while the dock is collapsed.
-  A narrow editor hides the pointer position in the top bar and shows its actions as icons.
+  A narrow top bar hides the pointer position and shows Scan a tool, then Duplicate, Delete and
+  Clear all, as icons.
 - `components/panel/TypeSection/` — the Shared look section, with a specimen drawn from the REAL
   glyph outlines (`@/shared/utils/typePlan`). `params.textDefaults` governs all text surfaces;
   per-surface refinements layer on top through `surfaceText`. The active preset is DERIVED from

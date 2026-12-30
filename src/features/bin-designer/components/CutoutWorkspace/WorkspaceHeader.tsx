@@ -395,6 +395,7 @@ export function WorkspaceHeader({
     </Button>
   );
 
+  const inGroup = groupContext.length > 0;
   const barBtn = (
     onClick: () => void,
     label: string,
@@ -416,8 +417,8 @@ export function WorkspaceHeader({
       aria-label={label}
       title={label}
     >
-      <span className="@2xl:hidden">{icon}</span>
-      <span className="hidden @2xl:inline">{label}</span>
+      <span className={inGroup ? '@4xl:hidden' : '@min-[45rem]:hidden'}>{icon}</span>
+      <span className={inGroup ? 'hidden @4xl:inline' : 'hidden @min-[45rem]:inline'}>{label}</span>
     </Button>
   );
 
@@ -574,7 +575,7 @@ export function WorkspaceHeader({
     <div className="@container flex flex-col border-b border-stroke-subtle bg-surface-secondary">
       <div className="flex h-10 items-center justify-between px-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="truncate text-sm font-medium text-content">
+          <span className="shrink-[9999] truncate text-sm font-medium text-content">
             {title ?? t('binDesigner.cutoutEditor.title')}
           </span>
 
