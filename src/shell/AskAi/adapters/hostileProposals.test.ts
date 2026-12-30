@@ -815,6 +815,17 @@ const sizedDesignSubject: HostileSubject = {
   }),
 };
 
+const mergedDesignSubject: HostileSubject = {
+  ...designSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (compartment merges)`,
+  // The merges need the grid of the open bin, so another grid is refused for them, not for its value.
+  numbers: designSubject.numbers.filter((field) => !field.path.startsWith('compartments.')),
+  input: settingsInput({
+    target: 'open',
+    compartmentMerges: [{ firstColumn: 1, lastColumn: 2, firstRow: 1, lastRow: 1 }],
+  }),
+};
+
 const newDesignSubject: HostileSubject = {
   ...designSubject,
   name: `${PROPOSE_DESIGN_CHANGES} (new design)`,
@@ -1857,6 +1868,7 @@ describeHostileProposals(baseplateSubject);
 describeHostileProposals(appearanceSubject);
 describeHostileProposals(designSubject);
 describeHostileProposals(sizedDesignSubject);
+describeHostileProposals(mergedDesignSubject);
 describeHostileProposals(newDesignSubject);
 describeHostileProposals(moreDesignsSubject);
 describeHostileProposals(copySubject);

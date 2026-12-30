@@ -23,9 +23,16 @@ import type { DesignId } from '@/core/types';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
-import { applyDesignCall, DESIGN_RULES, designOwner, prepareDesignCall } from './designerChanges';
+import {
+  applyDesignCall,
+  DESIGN_RULES,
+  designOwner,
+  prepareDesignCall,
+  previewDesignCall,
+} from './designerChanges';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { waitForAppliedBuild } from './appliedBuild';
 import type * as CollabMode from '@/shared/hooks/useCollabMode';
 import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
@@ -1117,7 +1124,7 @@ describe('compartments of exact sizes', () => {
     for (const { id } of [even, second, first]) designOwner.undo(id);
   });
 
-  it('refuses a floor raise that the new grid would drop', async () => {
+  it('raises a floor of the new compartments, in the same call or in a later one', async () => {
     const { params, setParams } = useDesignerStore.getState();
     setParams({
       compartments: { ...params.compartments, cols: 2, rows: 1, cells: [0, 1] },
@@ -1125,12 +1132,12 @@ describe('compartments of exact sizes', () => {
     const card = await prepared(
       sized([54, null], [null], [{ path: 'compartments.floorRaises', value: [3, null] }])
     );
-    expect(card.settled).toMatchObject({
-      outcome: 'refused',
-      path: 'compartments.floorRaises',
-      reason: expect.stringContaining('second call'),
-    });
+    expect(card.settled).toBeUndefined();
     const mutations = createCqrsMutations(commandBus);
+    expect(await applyDesignCall(card, mutations)).toMatchObject({ outcome: 'applied' });
+    expect(useDesignerStore.getState().params.compartments.floorRaises).toEqual([3, null]);
+    expect(widths()[0]).toBeCloseTo(54, 2);
+    designOwner.undo(card.id);
     const first = await prepared(sized([54, null]));
     await applyDesignCall(first, mutations);
     const second = await prepared(call([{ path: 'compartments.floorRaises', value: [3, null] }]));
@@ -1217,6 +1224,71 @@ describe('compartments of exact sizes', () => {
     const before = useDesignerStore.getState().params;
     expect((await prepared(browser)).settled).toMatchObject({ outcome: 'refused' });
     expect(useDesignerStore.getState().params).toBe(before);
+  });
+});
+
+describe('merged compartments', () => {
+  const FRONT_LEFT = { firstColumn: 1, lastColumn: 2, firstRow: 1, lastRow: 1 };
+  const SIZES = { columns: [20, 35, null], rows: [null, null] };
+
+  beforeEach(() => {
+    useDesignerStore
+      .getState()
+      .setParams({ width: 3, depth: 2, compartments: DEFAULT_BIN_PARAMS.compartments });
+    useDesignerStore.setState({ history: { past: [], future: [] } });
+  });
+
+  it('previews what Apply writes, as one step that one Undo takes back', async () => {
+    const before = useDesignerStore.getState().params;
+    const card = await prepared(
+      call(
+        [
+          { path: 'height', value: 5 },
+          { path: 'compartments.compartmentTexts', value: ['Bits', 'Nuts'] },
+        ],
+        { compartmentSizes: SIZES, compartmentMerges: [FRONT_LEFT] }
+      )
+    );
+    const { changes, sizes } = card.data as DesignCallData;
+    expect(changes).toContainEqual({
+      path: 'compartments.merged',
+      from: null,
+      to: { parts: 2, into: 1 },
+    });
+    expect(sizes?.columns).toMatch(/^20 \| 35 \| /);
+    previewDesignCall(card);
+    const shown = useDesignPreviewStore.getState().session?.params;
+    expect(shown?.compartments.compartmentTexts).toEqual(['Bits', 'Nuts']);
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'applied',
+    });
+    expect(useDesignerStore.getState().params).toEqual(shown);
+    expect(useDesignerStore.getState().history.past).toHaveLength(1);
+    designOwner.undo(card.id);
+    expect(useDesignerStore.getState().params).toEqual(before);
+  });
+
+  it('refuses Apply on another grid than the card showed', async () => {
+    useDesignerStore.getState().setCompartmentGrid(3, 2);
+    const card = await prepared(call([], { compartmentMerges: [FRONT_LEFT] }));
+    useDesignerStore.getState().setCompartmentGrid(4, 2);
+    const before = useDesignerStore.getState().params;
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+      path: 'compartmentMerges',
+    });
+    expect(useDesignerStore.getState().params).toBe(before);
+  });
+
+  it('refuses sized merges when the bin has another size than on the card', async () => {
+    const card = await prepared(
+      call([], { compartmentSizes: SIZES, compartmentMerges: [FRONT_LEFT] })
+    );
+    useDesignerStore.getState().setParams({ width: 4 });
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+      path: 'compartmentSizes',
+    });
   });
 });
 

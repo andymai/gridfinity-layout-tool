@@ -77,6 +77,8 @@ Point at a cell in the grid, or at a compartment in the 3D preview, to see its i
 1. Drag across two or more cells. When you let go, they merge into one compartment.
 2. To split a merged compartment again, click it.
 
+[Ask AI](../getting-started/ask-ai) can merge compartments too, for example "merge the two front compartments". It can do that in one step with a new grid or with exact sizes. The card shows how many compartments merge, and it tells you when a new grid removes the merges that you made. It cannot split a compartment, so click that one yourself.
+
 A merge keeps the dividers next to it that you shifted, tilted or leaned. When it joins pieces with equal settings into one longer divider, that divider gets the same settings, so a tilt has a smaller angle. The divider goes back to straight on the grid line when its pieces differ, or when a compartment beside it is not a rectangle.
 
 A merged compartment is always a rectangle. Made a mess? <Ui k="common.reset" /> above the grid sets all compartments back to a uniform grid.

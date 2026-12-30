@@ -266,11 +266,13 @@ const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
   splitToFitBed: 'binDesigner.splitToFitBed',
 };
 
-// The rows that stand for compartments sized in mm.
-const SIZE_ROW_LABELS: ReadonlyMap<string, readonly string[]> = new Map([
+// The rows that stand for compartments, in place of the cells that the design stores.
+const COMPARTMENT_ROW_LABELS: ReadonlyMap<string, readonly string[]> = new Map([
   ['compartments.columnSizes', ['binDesigner.columns', 'binDesigner.bento.widthField']],
   ['compartments.rowSizes', ['binDesigner.rows', 'binDesigner.bento.depthField']],
   ['compartments.interiorCard', ['binDesigner.group.interior']],
+  ['compartments.count', ['binDesigner.bento.dockTitle']],
+  ['compartments.merged', ['askAi.setting.merged']],
 ]);
 
 const CARD_TITLES: ReadonlyMap<unknown, string> = new Map([
@@ -280,14 +282,20 @@ const CARD_TITLES: ReadonlyMap<unknown, string> = new Map([
   ['solid', 'binDesigner.interior.solid.title'],
 ]);
 
+function mergedValue(value: unknown, t: TFunction): string {
+  if (!isPlain(value)) return t('askAi.setting.mergedNone');
+  return t('askAi.setting.mergedInto', { parts: String(value.parts), into: String(value.into) });
+}
+
 function designValue(path: string, value: unknown, t: TFunction): string {
+  if (path === 'compartments.merged') return mergedValue(value, t);
   const title = path === 'compartments.interiorCard' ? CARD_TITLES.get(value) : undefined;
   return title === undefined ? changedValue(path, value, t) : t(title);
 }
 
 /** A design setting by the panel's label, in the reader's language, or by its key in plain words. */
 function designLabel(path: string, t: TFunction): string {
-  const sized = SIZE_ROW_LABELS.get(path);
+  const sized = COMPARTMENT_ROW_LABELS.get(path);
   if (sized) return sized.map((label) => t(label)).join(' › ');
   const [key, ...rest] = path.split('.');
   const own = DESIGN_LABELS[key];
