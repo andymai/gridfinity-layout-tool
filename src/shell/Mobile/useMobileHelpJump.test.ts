@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useMobileStore } from '@/core/store/mobile';
 import { helpJumpEventName, whenJumpReady } from '@/shared/help/helpJumpDispatcher';
 import { resetAllStores } from '@/test/testUtils';
-import { useMobileHelpJump } from './useMobileHelpJump';
+import { useMobileHelpJump } from '@/shell/Mobile/useMobileHelpJump';
 
 const jumpTo = (surface: string): void =>
   void window.dispatchEvent(new CustomEvent(helpJumpEventName(surface)));

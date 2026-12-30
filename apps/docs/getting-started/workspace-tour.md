@@ -98,7 +98,7 @@ Click <Ui k="header.help" /> in the header, or press <kbd>?</kbd> or <kbd>/</kbd
 
 At the end of many groups in the side panels, a link opens the docs page for that group in a new tab.
 
-Can't find a control? Type in the search field at the top of the window. The search finds the shortcuts of the tool that you have open, and the settings of all tools and of the app. Everyday words work too: "inches" finds <Ui k="settings.measureUnit" />. Each result says where its setting is. <Ui k="help.goTo" /> takes you straight to it, also when it is in another tool. On a phone or a tablet, it also opens the panel that holds the setting. A result without this button shows only the way to its setting.
+Can't find a control? Type in the search field at the top of the window. The search finds the shortcuts of the tool that you have open, and the settings of all tools and of the app. Everyday words work too: "inches" finds <Ui k="settings.measureUnit" />. Each result says where its setting is. <Ui k="help.goTo" /> takes you straight to it, also when it is in another tool. On a phone or a tablet, it also opens the panel that holds the setting. For a setting without this button, follow the path on the result.
 
 A lock on a result means that the open bin or baseplate can't use this setting yet. The result says why, and <Ui k="help.goTo" /> takes you to the setting, or to the one to change first.
 

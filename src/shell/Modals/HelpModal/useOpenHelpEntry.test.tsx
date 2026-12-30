@@ -18,7 +18,7 @@ import { MobileLayout } from '@/shell/layouts/MobileLayout';
 import { Sidebar } from '@/shell/Sidebar';
 import { TabletPanelOverlay } from '@/shell/Tablet';
 import { resetAllStores } from '@/test/testUtils';
-import { getAllHelpEntries } from './helpEntryAggregator';
+import { getAllHelpEntries } from '@/shell/Modals/HelpModal/helpEntryAggregator';
 import { offSettingOf } from './offSettingOf';
 import { settingEntries } from './settingEntries';
 import { canOpen, useOpenHelpEntry } from './useOpenHelpEntry';
