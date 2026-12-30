@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi, type Mock } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import * as i18n from '@/i18n';
 import { usePWAUpdate } from '@/shared/hooks';
@@ -905,6 +905,31 @@ describe('usePWAUpdate', () => {
             click();
             await settle();
             expect(reload).toHaveBeenCalledTimes(1);
+          });
+
+          it('asks about an edit that is not stored only when it reloads', async () => {
+            const asks = () =>
+              !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+            const click = async () => {
+              act(() => usePWAUpdateStore.getState().applyUpdate?.());
+              await act(() => vi.advanceTimersByTimeAsync(10));
+            };
+            setActiveInteraction();
+            await takeOver();
+            await pass(SILENT_WINDOW_MS + IDLE_CHECK_INTERVAL_MS * 2);
+            const stop = saveBeforeReload(async () => false);
+            onTestFinished(stop);
+
+            await click();
+            expect(useToastStore.getState().toasts.at(-1)?.message).toContain(
+              'Check your connection'
+            );
+            expect(asks()).toBe(false);
+
+            Object.assign(navigator, { onLine: true });
+            await click();
+            expect(reload).toHaveBeenCalledTimes(1);
+            expect(asks()).toBe(true);
           });
         });
 

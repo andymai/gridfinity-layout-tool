@@ -493,7 +493,7 @@ export function usePWAUpdate(): void {
     const worker = currentController();
     if (reloadedForRef.current === worker) return;
     reloadedForRef.current = worker;
-    void saveEditsOrAsk().then(() => {
+    void saveEditsOrAsk(reloadLosesApp).then(() => {
       if (!reloadLosesApp()) {
         window.location.reload();
         return;
