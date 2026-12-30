@@ -14,6 +14,7 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
+import { renameLibraryLayout } from '@/shared/hooks/renameLayout';
 import { addPreviewEntry } from '@/shared/utils/previewEntry';
 import { setLayoutURL } from '@/shared/utils/url';
 import { layoutCommands } from '@/test/layoutCommands';
@@ -180,6 +181,35 @@ describe('Back while a preview is open', () => {
     expectOwn(beta, 'beta');
     await press(-1);
     expectOwn(alpha, 'alpha');
+  });
+
+  it('goes to the layout before with one press after a rename under a discarded preview', async () => {
+    routeWithPreview({});
+    await act(async () => {
+      expectOk(await renameLibraryLayout(beta, 'Gamma', { setName: layoutCommands.setName }));
+    });
+    expectPreview();
+    act(() => {
+      useLayoutStore.getState().importLayout(named('Gamma'), beta, 'init');
+      noteStoredCopy(beta, useLayoutStore.getState().layout);
+    });
+    await travel(() => act(() => useSharedPreviewStore.getState().clearSharedLayoutPreview()));
+    expectOwn(beta, 'gamma');
+    await press(-1);
+    expectOwn(alpha, 'alpha');
+  });
+
+  it('keeps the bin link of an older address when Back gives it the new name', async () => {
+    window.history.replaceState(null, '', `/l/${beta}/beta?bin=b1#note`);
+    renderHook(() => useLayoutRouting());
+    window.history.pushState({ layoutId: beta }, '', `/l/${beta}/beta`);
+    await act(async () => {
+      expectOk(await renameLibraryLayout(beta, 'Gamma', { setName: layoutCommands.setName }));
+    });
+    await press(-1);
+    expectOwn(beta, 'gamma');
+    expect(window.location.search).toBe('?bin=b1');
+    expect(window.location.hash).toBe('#note');
   });
 
   it('goes to the layout before the next preview after a kept preview is discarded', async () => {
