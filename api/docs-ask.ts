@@ -93,6 +93,7 @@ async function handleAsk(
   const admitted = door === 'app' ? await admit(req, leveled, levels, paying) : {};
   if (admitted === null) {
     if (leveled?.wanted === 'deep') return noCredits(res);
+    if (levels.length === 0) return rests(res);
     return rests(res, 'DAILY_LIMIT', questionsADay(leveled));
   }
   return streamTurn(res, {
