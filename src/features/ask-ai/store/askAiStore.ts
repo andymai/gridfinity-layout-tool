@@ -249,6 +249,8 @@ type Session = ReturnType<typeof useSessionStore.getState>;
 function followAccount({ user, status }: Session, before: Session): void {
   // The first answer about the session names the account that the status told of.
   if (before.status === 'unknown' || user?.userId === before.user?.userId) return;
+  // An answer that is still on its way tells of the last account.
+  newestRead = reads + 1;
   const { credits, quick } = useAskAiStore.getState();
   if (credits !== null) useAskAiStore.setState({ credits: { ...credits, left: 0 } });
   if (quick !== null && status !== 'unknown') void refreshAskAiStatus();

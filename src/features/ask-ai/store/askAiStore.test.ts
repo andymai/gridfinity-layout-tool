@@ -142,7 +142,13 @@ describe('Ask AI availability', () => {
     ofB(status(9));
     await act(() => Promise.resolve());
     expect(useAskAiStore.getState().credits?.left).toBe(7);
+    const pending = refreshAskAiStatus();
+    const ofLast = answer;
+    // The read that follows the sign-out fails, so only the old answer arrives.
+    fetchMock.mockRejectedValue(new TypeError('offline'));
     act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
+    ofLast(status(7));
+    await pending;
     expect(useAskAiStore.getState().credits?.left).toBe(0);
   });
 
