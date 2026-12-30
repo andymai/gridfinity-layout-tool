@@ -204,6 +204,15 @@ describe('ToastContainer', () => {
       expect(screen.getByText('Second toast')).toBeInTheDocument();
     });
 
+    it('wraps a long name that has no spaces', () => {
+      const message = 'Deleted "gridfinity_kitchen_drawer_left_utensils_v1"';
+      useToastStore.getState().addToast(message, 'success');
+
+      render(<ToastContainer />);
+
+      expect(screen.getByText(message)).toHaveClass('break-words');
+    });
+
     it('has role="region" for accessibility', () => {
       useToastStore.getState().addToast('Test', 'info');
 
