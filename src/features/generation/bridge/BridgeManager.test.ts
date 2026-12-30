@@ -220,7 +220,8 @@ describe('BridgeManager', () => {
   describe('a consumer that goes away while the engine loads', () => {
     it('leaves the bridge to the consumer that came after it', async () => {
       let finishInit: () => void = () => {};
-      const { GenerationBridge: MockCtor } = await import('./GenerationBridge');
+      const { GenerationBridge: MockCtor } =
+        await import('@/features/generation/bridge/GenerationBridge');
       vi.mocked(MockCtor).mockImplementationOnce(function LoadingBridge() {
         const instance = makeFreshInstance();
         instance.init.mockReturnValue(
