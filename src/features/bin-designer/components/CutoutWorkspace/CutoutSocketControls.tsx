@@ -8,9 +8,8 @@
  * quietly inert.
  */
 
-import { Button } from '@/design-system';
+import { SegmentedControl } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { getSegmentClass, SEGMENT_GROUP_CLASS } from '@/shared/components/segmentedControlClasses';
 import { LabelIconPicker } from '../panel/LabelIconPicker';
 import type { Cutout } from '@/features/bin-designer/types';
 import { isLabelPlateWidthU } from '@/shared/constants/labelPlates';
@@ -25,6 +24,12 @@ interface CutoutSocketControlsProps {
   readonly disabled: boolean;
   readonly onUpdate: (patch: Partial<Cutout>) => void;
 }
+
+type PlateOrientation = 'horizontal' | 'vertical';
+
+type PlateWidthChoice = 'auto' | `${LabelPlateWidthU}`;
+
+const ORIENTATION_ANGLE: Record<PlateOrientation, number> = { horizontal: 0, vertical: 90 };
 
 /** Display name for the picker's accessible label. */
 function cutoutOwnerName(cutout: Cutout): string {
@@ -47,33 +52,26 @@ export function CutoutSocketControls({
   // toggle must show the orientation the pocket was actually cut at.
   const vertical = isCutoutSocketVertical(cutout);
 
+  // Compares the stored angle, because 30 degrees also shows as horizontal and
+  // a click there squares it up.
+  const setOrientation = (orientation: PlateOrientation): void => {
+    const textAngle = ORIENTATION_ANGLE[orientation];
+    if (textAngle !== (cutout.textAngle ?? 0)) onUpdate({ textAngle });
+  };
+
   const orientationGroup = (
-    <div
-      role="group"
+    <SegmentedControl<PlateOrientation>
+      size="compact"
+      fullWidth
       aria-label={t('binDesigner.cutoutSocket.orientation')}
-      className={SEGMENT_GROUP_CLASS}
-    >
-      <Button
-        type="button"
-        variant="ghost"
-        disabled={disabled}
-        onClick={() => onUpdate({ textAngle: 0 })}
-        aria-pressed={!vertical}
-        className={`flex-1 py-0.5 text-micro leading-none ${getSegmentClass(!vertical)}`}
-      >
-        {t('binDesigner.cutoutSocket.horizontal')}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        disabled={disabled}
-        onClick={() => onUpdate({ textAngle: 90 })}
-        aria-pressed={vertical}
-        className={`flex-1 py-0.5 text-micro leading-none ${getSegmentClass(vertical)}`}
-      >
-        {t('binDesigner.cutoutSocket.vertical')}
-      </Button>
-    </div>
+      options={[
+        { value: 'horizontal', label: t('binDesigner.cutoutSocket.horizontal'), disabled },
+        { value: 'vertical', label: t('binDesigner.cutoutSocket.vertical'), disabled },
+      ]}
+      value={vertical ? 'vertical' : 'horizontal'}
+      onChange={setOrientation}
+      onReselect={setOrientation}
+    />
   );
 
   if (!socket) {
@@ -99,8 +97,11 @@ export function CutoutSocketControls({
   const override = cutout.labelPlateWidthU;
   const pinned = isLabelPlateWidthU(override) && socket.fittingWidthsU.includes(override);
 
-  const setWidth = (widthU: LabelPlateWidthU | null) => {
-    onUpdate(widthU === null ? { labelPlateWidthU: undefined } : { labelPlateWidthU: widthU });
+  // Compares the stored width, because Auto also shows while a width that no
+  // longer fits is stored, and a click there clears it.
+  const setWidth = (choice: PlateWidthChoice): void => {
+    const labelPlateWidthU = socket.fittingWidthsU.find((u) => choice === `${u}`);
+    if (labelPlateWidthU !== override) onUpdate({ labelPlateWidthU });
   };
 
   return (
@@ -109,37 +110,26 @@ export function CutoutSocketControls({
         <span className="text-micro text-content-tertiary">
           {t('binDesigner.cutoutSocket.width')}
         </span>
-        <div
-          role="group"
+        <SegmentedControl<PlateWidthChoice>
+          size="compact"
+          fullWidth
           aria-label={t('binDesigner.cutoutSocket.width')}
-          className={SEGMENT_GROUP_CLASS}
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={disabled}
-            onClick={() => setWidth(null)}
-            aria-pressed={!pinned}
-            className={`flex-1 py-0.5 text-micro leading-none ${getSegmentClass(!pinned)}`}
-          >
-            {t('binDesigner.cutoutSocket.widthAuto', { u: socket.widthU })}
-          </Button>
-          {socket.fittingWidthsU.map((u) => (
-            <Button
-              key={u}
-              type="button"
-              variant="ghost"
-              disabled={disabled}
-              onClick={() => setWidth(u)}
-              aria-pressed={pinned && override === u}
-              className={`flex-1 py-0.5 text-micro leading-none ${getSegmentClass(
-                pinned && override === u
-              )}`}
-            >
-              {t('binDesigner.cutoutSocket.widthU', { u })}
-            </Button>
-          ))}
-        </div>
+          options={[
+            {
+              value: 'auto',
+              label: t('binDesigner.cutoutSocket.widthAuto', { u: socket.widthU }),
+              disabled,
+            },
+            ...socket.fittingWidthsU.map((u) => ({
+              value: `${u}` as const,
+              label: t('binDesigner.cutoutSocket.widthU', { u }),
+              disabled,
+            })),
+          ]}
+          value={pinned ? `${override}` : 'auto'}
+          onChange={setWidth}
+          onReselect={setWidth}
+        />
       </div>
 
       <div className="flex items-center gap-2">
