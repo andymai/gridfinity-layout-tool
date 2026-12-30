@@ -545,6 +545,23 @@ it('keeps a discarded link closed when the person jumps back to it from the plan
   expect(window.location.pathname).toContain(`/l/${id}/`);
 }, 30_000);
 
+it('keeps a discarded link closed on a jump back to the same path, and opens it when pasted', async () => {
+  const app = await leaveBeforeImporterLoads(`/${SHARE_HASH}`);
+  await go('/');
+  await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+  await press(DISCARD);
+  await waitFor(() => expect(app.preview()).toBeUndefined(), { timeout: 5000 });
+  await settle();
+  await go('/');
+  expect(window.location.pathname).toBe('/');
+  await act(async () => window.history.go(-3));
+  await settle();
+  expect(app.preview()).toBeUndefined();
+  expect(window.location.hash).toBe('');
+  await paste(SHARE_HASH);
+  expect(app.preview()).toBe('Workbench');
+}, 30_000);
+
 it('opens a discarded share when the person opens its link again', async () => {
   const app = await openCloudShare();
   await press(DISCARD);

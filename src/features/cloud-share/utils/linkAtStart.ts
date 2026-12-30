@@ -9,6 +9,7 @@ import { useLibraryStore } from '@/core/store/library';
 import type { SharedPreviewData } from '@/core/store/sharedPreview';
 import type { Layout } from '@/core/types';
 import { hashDesignContent } from '@/shared/utils/binParamsHash';
+import { isRecord } from '@/shared/utils/isRecord';
 import { isOwnedShare } from '@/features/cloud-share/utils/cloudShare';
 
 const CLOSED_LINKS_KEY = 'gridfinity-closed-links';
@@ -64,7 +65,18 @@ export function readRequestedLink(): LinkInURL {
     if (name !== null && closedLinks.delete(hashDesignContent(name))) reopened = true;
   }
   if (reopened) storeClosedLinks();
+  if (requested.hash !== null) markEntryRead();
   return requested;
+}
+
+function markEntryRead(): void {
+  const state: unknown = window.history.state;
+  window.history.replaceState({ ...(isRecord(state) ? state : {}), isLinkRead: true }, '');
+}
+
+export function isEntryRead(): boolean {
+  const state: unknown = window.history.state;
+  return isRecord(state) && state.isLinkRead === true;
 }
 
 export function linkAtStart(): LinkInURL {

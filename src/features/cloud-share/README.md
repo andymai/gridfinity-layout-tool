@@ -82,6 +82,8 @@ Delete token: random secret, hashed server-side, required for mutations.
     also opens `#share=`, `#plan=` and `#layout=` links on `hashchange`, but not on one
     that comes from another page, which `returnToLink` handles. The latest link wins,
     also over a late cloud share. An edited preview asks first, and Back drops a loading link.
+    A paste opens a closed link again, but Back does not: `isEntryRead` tells them apart by a
+    mark in `history.state`.
 11. **The library entry decides which link the share window shows** - another tab can change it,
     so `useCloudShare` drops a `success` whose link is not the entry's, and `copyUrl` copies only
     the entry's link. On success, `sharing` and `updating` last until the entry has the change.

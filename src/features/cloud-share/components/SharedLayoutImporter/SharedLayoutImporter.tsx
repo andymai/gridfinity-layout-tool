@@ -27,6 +27,7 @@ import { mayLeavePreview, previewEdited, withEditsDropped } from '@/shared/utils
 import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
 import {
+  isEntryRead,
   isLinkClosed,
   linkAtStart,
   previewHash,
@@ -44,9 +45,6 @@ let answeredLink: LinkInURL | null = null;
 
 const cameFromAnotherPage = ({ oldURL }: HashChangeEvent): boolean =>
   /^\w+:\/\/[^/]+\/(?!l\/|[?#]|$)/.test(oldURL);
-
-const isPasted = ({ oldURL }: HashChangeEvent): boolean =>
-  oldURL === '' || oldURL.split('#')[0] === window.location.href.split('#')[0];
 
 function leaveLink(): void {
   latestLink = null;
@@ -323,7 +321,7 @@ export function SharedLayoutImporter() {
     const openPastedLink = (event: HashChangeEvent): void => {
       if (cameFromAnotherPage(event)) return;
       leaveLink();
-      const link = isPasted(event) ? readRequestedLink() : readLink();
+      const link = isEntryRead() ? readLink() : readRequestedLink();
       if (link.hash !== null && isLinkClosed(link.hash)) dropLinkFromURL();
       else openLink(link);
     };
