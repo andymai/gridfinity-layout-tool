@@ -1,15 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type { Redis } from 'ioredis';
 import { requireMethod } from '../_lib/method.js';
 import { logger } from '../_lib/logger.js';
 import { rateLimited, serviceUnavailable, ErrorCode, sendError } from '../_lib/shared.js';
 import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
-import {
-  checkCsrfDefense,
-  readSession,
-  renewSession,
-  type SessionRecord,
-} from '../_lib/session.js';
+import { checkCsrfDefense, readSession, renewSession } from '../_lib/session.js';
 import { readSessionCookie } from '../_lib/cookies.js';
 import { userProfileKey } from '../_lib/redisKeys.js';
 import type { AuthProvider } from '../_lib/userId.js';
@@ -89,7 +83,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return;
     }
     const profile = JSON.parse(raw) as UserProfileRecord;
-    if (!(await staysSignedIn(redis, token, session))) {
+    if (!(await renewSession(redis, token, session))) {
       res.status(200).json(ANONYMOUS_RESPONSE);
       return;
     }
@@ -110,21 +104,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       error: error instanceof Error ? error.message : String(error),
     });
     sendError(res, 500, ErrorCode.SERVER_ERROR, 'Profile read failed');
-  }
-}
-
-/** The app asks for the account at each visit, so this is where a session renews. */
-async function staysSignedIn(
-  redis: Redis,
-  token: string,
-  session: SessionRecord
-): Promise<boolean> {
-  try {
-    return await renewSession(redis, token, session);
-  } catch (error) {
-    logger.warn('Session renewal failed', {
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return true;
   }
 }

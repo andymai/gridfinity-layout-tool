@@ -335,6 +335,39 @@ describe('requireSession', () => {
     expect(res._status).toBe(401);
   });
 
+  describe('for a tab that only syncs', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+
+    async function sync(): Promise<{ session: SessionRecord | null; res: MockRes }> {
+      const res = makeRes();
+      const req = makeReq({ cookie: '__Host-gflt_session=tok', fetchSite: 'same-origin' });
+      return { session: await requireSession(req, res as unknown as VercelResponse), res };
+    }
+
+    beforeEach(async () => {
+      await createSession(mockRedis, 'tok', {
+        userId: 'u1',
+        provider: 'google',
+        createdAt: Date.now() - 25 * DAY,
+        expiresAt: Date.now() + 5 * DAY,
+      });
+    });
+
+    it('renews the session', async () => {
+      expect((await sync()).session?.userId).toBe('u1');
+      const after = await readSession(mockRedis, 'tok');
+      expect(after?.expiresAt).toBeGreaterThan(Date.now() + 29 * DAY);
+    });
+
+    it('answers 401 when the session ends meanwhile', async () => {
+      vi.mocked(mockRedis.set).mockResolvedValueOnce(null as unknown as 'OK');
+      const { session, res } = await sync();
+      expect(session).toBe(null);
+      expect(res._status).toBe(401);
+      expect(res._body).toMatchObject({ error: 'Session expired' });
+    });
+  });
+
   it('rejects when the session token is unknown', async () => {
     const req = makeReq({
       method: 'GET',

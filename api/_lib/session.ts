@@ -102,7 +102,7 @@ export async function readSession(redis: Redis, token: string): Promise<SessionR
 
 /**
  * Moves the end of a session that is in use, with one write a day at most. False
- * when the session ended meanwhile.
+ * when the session ended meanwhile. A failed write signs nobody out.
  *
  * No answer sends the cookie again: one that a new sign-in overtook would put the
  * old token back and sign the person out.
@@ -121,14 +121,21 @@ export async function renewSession(
   const renewed: SessionRecord = { ...record, expiresAt };
   // XX, or a renewal would bring back a session that a sign-out or an account
   // deletion just ended.
-  const written = await redis.set(
-    sessionKey(token),
-    JSON.stringify(renewed),
-    'EX',
-    Math.ceil((expiresAt - now) / 1000),
-    'XX'
-  );
-  return written === 'OK';
+  try {
+    const written = await redis.set(
+      sessionKey(token),
+      JSON.stringify(renewed),
+      'EX',
+      Math.ceil((expiresAt - now) / 1000),
+      'XX'
+    );
+    return written !== null;
+  } catch (error) {
+    logger.warn('Session renewal failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return true;
+  }
 }
 
 interface NamedSession {
@@ -251,7 +258,9 @@ export async function requireSession(
   }
 
   const session = await readSession(redis, token);
-  if (!session) {
+  // The background sync comes through here, and a tab that stays in view for
+  // weeks asks for nothing else.
+  if (!session || !(await renewSession(redis, token, session))) {
     sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Session expired');
     return null;
   }

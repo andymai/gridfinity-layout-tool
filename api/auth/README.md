@@ -69,11 +69,12 @@ sign-in:    /login/[p] → state cookie set → 302 to provider
 session:    cookie + KV row. Each new sign-in replaces the cookie and ends the
             session it held.
 
-renewal:    The KV row ends 30 days after the last visit. GET /me moves that end
-            (`renewSession`), once a day at most and never past 1 year after the
-            sign-in. Only the sign-in sends the cookie, so the cookie has the
-            full year from the start. SET ... XX: a renewal cannot bring back a
-            session that a sign-out or a deletion ended.
+renewal:    The KV row ends 30 days after the last use. GET /me and each request
+            that needs a session move that end (`renewSession`), once a day at
+            most and never past 1 year after the sign-in. Only the sign-in sends
+            the cookie, so the cookie has the full year from the start.
+            SET ... XX: a renewal cannot bring back a session that a sign-out or
+            a deletion ended.
 
 profile:    1-year TTL, refreshed on each successful sign-in. Active users
             keep their profile alive; abandoned accounts age out automatically.
