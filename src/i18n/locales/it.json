@@ -2818,6 +2818,7 @@
   "binDesigner.wallCutouts.independent": "Indipendente",
   "binDesigner.wallCutouts.openSide": "Lato aperto",
   "binDesigner.wallCutouts.openSideNeedsWall": "Scegli prima una parete",
+  "binDesigner.wallCutouts.openCornerHint": "Due lati aperti si incontrano in un angolo. Un bin sopra lì non ha appoggio.",
   "binDesigner.wallCutouts.interior": "Pareti interne",
   "binDesigner.wallCutouts.interiorPathHint": "Ogni apertura attraversa in linea retta i divisori sul suo percorso.",
   "binDesigner.wallCutouts.left": "Sinistra",

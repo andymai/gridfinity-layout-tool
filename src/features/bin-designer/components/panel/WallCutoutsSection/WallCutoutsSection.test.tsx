@@ -434,6 +434,26 @@ describe('WallCutoutsSection', () => {
     expect(screen.getByText(en['binDesigner.featureTip.wallCutouts'])).toBeInTheDocument();
   });
 
+  describe('open corner notice', () => {
+    const OFF = { ...DEFAULT_BIN_PARAMS.walls.left, enabled: false };
+    const OPEN = { ...OFF, enabled: true, width: 100, depth: 100 };
+    const notice = en['binDesigner.wallCutouts.openCornerHint'];
+
+    it.each([
+      ['shows once for an open corner', true, OPEN, 1],
+      ['is silent without the stacking lip', false, OPEN, 0],
+      ['is silent with one open side', true, OFF, 0],
+    ])('%s', (_name, stackingLip, left, count) => {
+      const base = { ...DEFAULT_BIN_PARAMS.base, stackingLip };
+      const walls = { ...DEFAULT_BIN_PARAMS.walls, enabled: true, front: OPEN, left, right: OFF };
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, base, walls: { ...walls, shape: 'u-shape' } },
+      });
+      render(<WallCutoutsSection />);
+      expect(screen.queryAllByText(notice)).toHaveLength(count);
+    });
+  });
+
   describe('open side', () => {
     const linkedBefore = useSettingsStore.getState().settings.wallCutoutsLinked;
     afterEach(() => {

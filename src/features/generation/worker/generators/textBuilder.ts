@@ -43,6 +43,7 @@ import {
   type GlyphFont,
   type TypeBlockPlan,
   type TypeMeasurer,
+  type TypePlanOptions,
 } from '@/shared/utils/typePlan';
 import { getTextSolid, setTextSolid, textSolidKey } from './textSolidCache';
 
@@ -136,6 +137,7 @@ export interface TextHostOptions {
   readonly sharedSizeMm?: number;
   /** Off for hosts where a second line has nowhere to go. */
   readonly allowWrap?: boolean;
+  readonly centreOn?: TypePlanOptions['centreOn'];
 }
 
 /**
@@ -158,6 +160,7 @@ export function planTextForHost(options: TextHostOptions): TypeBlockPlan | null 
       host: { width: options.availW, depth: options.availD },
       ...(options.sharedSizeMm !== undefined ? { sharedSizeMm: options.sharedSizeMm } : {}),
       ...(options.allowWrap !== undefined ? { allowWrap: options.allowWrap } : {}),
+      ...(options.centreOn !== undefined ? { centreOn: options.centreOn } : {}),
     },
     getTypeMeasurer()
   );

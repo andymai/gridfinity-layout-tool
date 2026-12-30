@@ -2934,6 +2934,7 @@
   "binDesigner.wallCutouts.independent": "Незалежні",
   "binDesigner.wallCutouts.openSide": "Відкрита сторона",
   "binDesigner.wallCutouts.openSideNeedsWall": "Спершу виберіть стінку",
+  "binDesigner.wallCutouts.openCornerHint": "Дві відкриті сторони сходяться в куті. Бін зверху не має там опори.",
   "binDesigner.wallCutouts.interior": "Внутрішні стіни",
   "binDesigner.wallCutouts.interiorPathHint": "Кожен отвір проходить прямо крізь перегородки на своєму шляху.",
   "binDesigner.wallCutouts.left": "Ліворуч",

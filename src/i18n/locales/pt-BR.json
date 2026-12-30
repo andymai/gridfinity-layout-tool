@@ -2818,6 +2818,7 @@
   "binDesigner.wallCutouts.independent": "Independente",
   "binDesigner.wallCutouts.openSide": "Lado aberto",
   "binDesigner.wallCutouts.openSideNeedsWall": "Escolha uma parede primeiro",
+  "binDesigner.wallCutouts.openCornerHint": "Dois lados abertos se encontram num canto. Um bin em cima não tem apoio ali.",
   "binDesigner.wallCutouts.interior": "Paredes internas",
   "binDesigner.wallCutouts.interiorPathHint": "Cada abertura atravessa em linha reta as divisórias no seu caminho.",
   "binDesigner.wallCutouts.left": "Esquerda",

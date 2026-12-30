@@ -2760,6 +2760,7 @@
   "binDesigner.wallCutouts.independent": "独立",
   "binDesigner.wallCutouts.openSide": "整面开口",
   "binDesigner.wallCutouts.openSideNeedsWall": "请先选择一面壁",
+  "binDesigner.wallCutouts.openCornerHint": "两个开口面在转角处相接。叠放在上面的收纳盒在此处没有支撑。",
   "binDesigner.wallCutouts.interior": "内壁",
   "binDesigner.wallCutouts.interiorPathHint": "每个开口都会笔直贯穿其路径上的隔板。",
   "binDesigner.wallCutouts.left": "左",

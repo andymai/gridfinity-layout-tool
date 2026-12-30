@@ -2760,6 +2760,7 @@
   "binDesigner.wallCutouts.independent": "個別",
   "binDesigner.wallCutouts.openSide": "側面を全開",
   "binDesigner.wallCutouts.openSideNeedsWall": "先に壁を選んでください",
+  "binDesigner.wallCutouts.openCornerHint": "全開の側面どうしが角で接しています。上に重ねたビンはその角で支えられません。",
   "binDesigner.wallCutouts.interior": "内壁",
   "binDesigner.wallCutouts.interiorPathHint": "各開口部は、その経路上の仕切りをまっすぐ貫通します。",
   "binDesigner.wallCutouts.left": "左",

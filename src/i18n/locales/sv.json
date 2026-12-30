@@ -2818,6 +2818,7 @@
   "binDesigner.wallCutouts.independent": "Oberoende",
   "binDesigner.wallCutouts.openSide": "Öppen sida",
   "binDesigner.wallCutouts.openSideNeedsWall": "Välj en vägg först",
+  "binDesigner.wallCutouts.openCornerHint": "Två öppna sidor möts i ett hörn. En låda ovanpå har inget stöd där.",
   "binDesigner.wallCutouts.interior": "Interiörväggar",
   "binDesigner.wallCutouts.interiorPathHint": "Varje öppning går rakt genom mellanväggarna i dess väg.",
   "binDesigner.wallCutouts.left": "Vänster",

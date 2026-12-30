@@ -26,6 +26,12 @@ import {
 } from './wallCutoutPaths';
 import { buildDividerPathCutsInScope } from './wallCutoutPathBuilder';
 import {
+  buildCornerCut,
+  planCornerCuts,
+  type CornerCut,
+} from '@/features/generation/worker/generators/wallCutoutCornerCuts';
+import { openCutoutCorners } from '@/shared/utils/wallCutoutCorners';
+import {
   MIN_CUTOUT_CORNER_RADIUS,
   UNBOUNDED_SLACK,
   computeCutoutCenter,
@@ -395,12 +401,13 @@ function planWallCutoutTools(
   wallHeight: number,
   collarHeight: number,
   hasLip: boolean,
-  dividerTopZ: number
-): SizedCutoutTool[] {
+  dividerTopZ: number,
+  depthPadding: number
+): { tools: SizedCutoutTool[]; corners: CornerCut[] } {
   const dividers = isPartialMask(params.cellMask)
     ? []
     : interiorDividerSegments(params, innerW, innerD, dividerTopZ);
-  const tools: SizedCutoutTool[] = planOuterCutoutTools(
+  const outerTools = planOuterCutoutTools(
     params,
     innerW,
     innerD,
@@ -411,6 +418,9 @@ function planWallCutoutTools(
     ...tool,
     halfDepth: outerCutterHalfDepth(params, hasLip, tool.position, dividers),
   }));
+  const openCorners = openCutoutCorners(params, { innerW, innerD, wallHeight });
+  const corners = planCornerCuts(openCorners, outerTools, depthPadding);
+  const tools: SizedCutoutTool[] = outerTools;
 
   // Interior divider walls — skip entirely on polygon bins, since
   // compartmentWallsFeature is filtered out for custom shapes and the
@@ -435,7 +445,7 @@ function planWallCutoutTools(
       halfDepth: wallCutterDepthMm(params, hasLip) / 2,
     });
   }
-  return tools;
+  return { tools, corners };
 }
 
 function buildWallCutoutCutsInScope(
@@ -444,15 +454,17 @@ function buildWallCutoutCutsInScope(
   frame: CutoutFrame
 ): Shape3D | null {
   const { innerW, innerD, wallHeight, collarHeight, hasLip, dividerTopZ, depthPadding } = frame;
-  const cutShapes = planWallCutoutTools(
+  const { tools, corners } = planWallCutoutTools(
     params,
     innerW,
     innerD,
     wallHeight,
     collarHeight,
     hasLip,
-    dividerTopZ
-  ).map((tool) =>
+    dividerTopZ,
+    depthPadding
+  );
+  const cutShapes = tools.map((tool) =>
     buildSingleCutoutInScope(
       scope,
       params.walls.shape,
@@ -482,7 +494,7 @@ function buildWallCutoutCutsInScope(
       tool.collarHeight
     )
   );
-  cutShapes.push(...pathCuts);
+  cutShapes.push(...corners.map((corner) => buildCornerCut(scope, corner)), ...pathCuts);
 
   // Inline fuse so the fused intermediate is registered in `scope` — the
   // shared fuseAllOrNull allocates a new WASM handle that would otherwise
@@ -491,7 +503,7 @@ function buildWallCutoutCutsInScope(
   if (cutShapes.length === 1) return cutShapes[0]; // already scope-registered
   // Path cuts overlap where dividers cross and share their floor plane. Left
   // split, every piece of that plane lands on the divider tops as a seam.
-  const opts = pathCuts.length > 0 ? { simplify: true } : undefined;
+  const opts = pathCuts.length > 0 || corners.length > 0 ? { simplify: true } : undefined;
   return scope.register(unwrap(fuseAll(cutShapes as ValidSolid[], opts)));
 }
 
@@ -531,15 +543,17 @@ export function wallCutoutReaches(
     dividersBaked,
     depthPadding,
   }).map(pathCutReach);
-  const walls = planWallCutoutTools(
+  const { tools, corners } = planWallCutoutTools(
     params,
     innerW,
     innerD,
     wallHeight,
     collarHeight,
     hasLip,
-    dividerTopZ
-  ).map((tool) => {
+    dividerTopZ,
+    depthPadding
+  );
+  const walls = tools.map((tool) => {
     const safe = safeCutoutCornerRadii(
       tool.radii,
       tool.cutWidth,
@@ -563,7 +577,7 @@ export function wallCutoutReaches(
       zMin: tool.topZ - tool.cutHeight,
     };
   });
-  return [...walls, ...paths];
+  return [...walls, ...corners, ...paths];
 }
 
 /** The box around one path cut, its divider's lean included. */
@@ -634,6 +648,7 @@ export const wallCutoutsFeature: FeatureBuilder = {
         // would reuse the stale grid-aligned cut.
         stableSerialize(params.compartments.dividerOverrides ?? []),
         quantize(dividerTopZ),
+        stableSerialize(openCutoutCorners(params, dim)),
         pathKey
       )
     );
