@@ -1,0 +1,57 @@
+.claude/skills/release-and-ci/SKILL.md
+  s_56cdbfe7709b88::t_482b8eb00b6f71 21,24
+.claude/skills/software-factory/SKILL.md
+  s_56cdbfe7709b88::t_7cdcc8a5f67604 64
+.github/workflows/ci.yml
+  s_56cdbfe7709b88::t_fa49a8cef24f22 67-68,253,308-319,322-323,326,338-342,348,452
+.github/workflows/codeql.yml
+  s_56cdbfe7709b88::t_890dbabb9a5ce1 3-4,10-11,19-20
+.github/workflows/factory-timer.yml
+  s_56cdbfe7709b88::t_0e927bf43a827b 3,23-37,48-52,59,70-71
+.github/workflows/osv-scan.yml
+  s_56cdbfe7709b88::t_2ba334b9ddb3ff 6-8,14-16,19-21,23-24
+.github/workflows/release-timer.yml
+  s_56cdbfe7709b88::t_e3e6dfaa880447 3,16-30,44-48,55,69-70
+.github/workflows/release.yml
+  s_56cdbfe7709b88::t_ff2b06fbcd959b 82-85
+.github/workflows/toolchain-advisories.yml
+  s_56cdbfe7709b88::t_15c7954dbc550d 7-8
+.github/workflows/user-docs.yml
+  s_56cdbfe7709b88::t_6c54fa0471a3e7 28-29
+SECURITY.md
+  s_56cdbfe7709b88::t_f3c97b05261f10 43,46
+scripts/ci-unit-test-gate.test.ts
+  s_56cdbfe7709b88::t_625c08dec47f6d 10,162,164-165,168-173
+scripts/factory/github.test.ts
+  s_56cdbfe7709b88::t_3087d3adb06977 10,191-227
+scripts/factory/github.ts
+  s_56cdbfe7709b88::t_2dd568dff7177c 462,474-477
+scripts/factory/wake.core.test.ts
+  s_56cdbfe7709b88::t_48fef42a493083 86,101,111,116-135
+scripts/factory/wake.core.ts
+  s_56cdbfe7709b88::t_bb2f93e92a5563 4,20-27,29-31,56-61,71-73,80
+scripts/factory/workflows.test.ts
+  s_56cdbfe7709b88::t_b930f5297dd156 15,18-21,30,726-742
+scripts/release-window.sh
+  s_56cdbfe7709b88::t_d8cd9c965974fc 22-26,35-40
+scripts/release-window.test.ts
+  s_56cdbfe7709b88::t_083034cef85e70 6,129,134-136,138,141-144,148-161
+services/trace/README.md
+  s_56cdbfe7709b88::t_cc01dcc45c73d3 110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9ee598529a839f3cdf55bab14bf45e50b6fb04d2",
+  "prompts": {},
+  "sessions": {
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
