@@ -83,7 +83,7 @@ describe('AskAiRest', () => {
     const docs = screen.getByRole('link', { name: 'Search the docs' });
     expect(docs).toHaveAttribute('href', '/docs');
     expect(docs).toHaveAttribute('target', '_blank');
-    expect(screen.getByRole('status')).toHaveTextContent('Supporters pay for Ask AI.');
+    expect(screen.getByRole('status')).toHaveTextContent('Supporters pay for the free questions.');
     const kofi = screen.getByRole('link', { name: 'Support on Ko-fi' });
     expect(kofi).toHaveAttribute('href', expect.stringContaining('ko-fi.com'));
     expect(kofi).toHaveAttribute('target', '_blank');

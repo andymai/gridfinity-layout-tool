@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
+import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { encodeLayoutForURL } from '@/core/storage';
+import { heightUnits } from '@/core/types';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
 
 vi.mock('@/i18n', () => ({
   useTranslation: () => (key: string, params?: Record<string, unknown>) =>
@@ -40,6 +44,13 @@ describe('SharedLayoutImporter with a link that does not open', () => {
     const toasts = await openLink(hash);
     await waitFor(() => expect(toasts()).toEqual(failedWith('share.problem.malformed')));
     expect(window.location.hash).toBe('');
+  });
+
+  it('says in the language of the reader that a bin is too tall', async () => {
+    const height = heightUnits(CONSTRAINTS.MAX_STORED_BIN_HEIGHT + 1);
+    const layout = createTestLayout({ bins: [createTestBin({ layerId: STAGING_ID, height })] });
+    const toasts = await openLink(`#share=${encodeLayoutForURL(layout)}`);
+    await waitFor(() => expect(toasts()).toEqual(failedWith('share.problem.bin-too-tall')));
   });
 
   it.each([

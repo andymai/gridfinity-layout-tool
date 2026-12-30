@@ -12,6 +12,7 @@ import {
   restoreEmbeddedDesigns,
   restoreSharedDesigns,
 } from '@/core/storage';
+import { CONSTRAINTS } from '@/core/constants';
 import type { Layout } from '@/core/types';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import { ok, err, isErr, storageMeshMissing, storageNotFound, unwrap } from '@/core/result';
@@ -134,6 +135,13 @@ describe('storage-share', () => {
       const result = decodeLayoutFromURL(encoded);
 
       expect(result.layout).not.toBeNull();
+    });
+
+    it('names the problem of a bin above the height limit', () => {
+      const layout = createTestLayout();
+      layout.bins[0].height = heightUnits(CONSTRAINTS.MAX_STORED_BIN_HEIGHT + 1);
+
+      expect(decodeLayoutFromURL(encodeLayoutForURL(layout)).problem).toBe('bin-too-tall');
     });
   });
 

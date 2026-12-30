@@ -17,6 +17,7 @@ import polygonClipping, { type MultiPolygon, type Polygon, type Ring } from 'pol
 import type { Cutout, GroupOp } from '@/features/bin-designer/types';
 import { DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
 import { cutoutHoleRings, cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
+import { spendCrossings } from '@/shared/utils/workBudget';
 
 /**
  * Convert a cutout to a polygon-clipping `Polygon`: its outer ring, then a
@@ -95,6 +96,7 @@ export function combineGroupPolygons(
 
   const entries = polygons.map((e) => ({ cutout: e.cutout, polygon: snapShape(e.polygon) }));
   const allPolys = entries.map((e) => e.polygon);
+  spendCrossings(allPolys.flatMap((shape) => (isMultiPolygon(shape) ? shape.flat() : shape)));
   const [first, ...rest] = allPolys;
 
   switch (op) {

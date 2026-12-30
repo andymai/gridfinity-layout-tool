@@ -24,6 +24,7 @@ export const CONSTRAINTS = {
   QUICK_FILL_MAX_BINS: 2500,
   MIN_BIN_HEIGHT: 2,
   MIN_STORED_BIN_HEIGHT: 1,
+  MAX_STORED_BIN_HEIGHT: 700,
   MIN_LAYER_HEIGHT: 2, // Minimum layer height in units (1U = socket base only)
   // Physical unit bounds. Standard Gridfinity is 42mm grid / 7mm height; the
   // range here covers half-pitch (21mm) and mini-Gridfinity (25mm) variants

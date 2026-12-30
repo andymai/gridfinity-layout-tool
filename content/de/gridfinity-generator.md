@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-Generator: Bins und Grundplatten kostenlos erstellen'
 description: Kostenloser Gridfinity-Generator. Erstelle Bins und Grundplatten im Browser, sieh sie in 3D vorab und exportiere als STL, STEP oder 3MF. Ohne Konto.
-lastmod: 2026-12-22
+lastmod: 2026-12-30
 keywords: gridfinity generator, gridfinity bin generator, gridfinity grundplatte generator, gridfinity STL generator, online gridfinity generator, kostenloser gridfinity generator
 schema: HowTo
 breadcrumbs:
@@ -68,7 +68,7 @@ softwareApplication:
     - Kein Konto, keine Installation, keine Werbung
 faqs:
   - q: Ist der Gridfinity-Generator kostenlos?
-    a: Ja. Der Gridfinity-Generator ist vollständig kostenlos, hat keine Werbung, erfordert kein Konto und funktioniert nach dem ersten Laden offline. Keine kostenpflichtige Stufe, keine Nutzungsbegrenzung.
+    a: Ja. Der Gridfinity-Generator ist vollständig kostenlos, hat keine Werbung, erfordert kein Konto und funktioniert nach dem ersten Laden offline. Du kannst beliebig viele Bins erstellen und exportieren.
   - q: Was erzeugt der Gridfinity-Generator?
     a: Zwei Dinge — Aufbewahrungsbins und die Grundplatten, in die sie einrasten. Beides als druckfertige Dateien im STL-, STEP- oder 3MF-Format. Du kannst auch ein komplettes Schubladenlayout planen, Bins darauf platzieren und eine Druckliste exportieren.
   - q: Muss ich Software installieren, um den Gridfinity-Generator zu nutzen?

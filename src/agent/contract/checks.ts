@@ -59,7 +59,13 @@ export const CHECK_CODES = [
 ] as const;
 export type CheckCode = (typeof CHECK_CODES)[number];
 
-export const CHECK_LIMITS = { FINDINGS: 30, NAMES: 5, POCKET_COPIES: 400 } as const;
+export const CHECK_LIMITS = {
+  FINDINGS: 30,
+  NAMES: 5,
+  POCKET_COPIES: 400,
+  /** The pocket work of one call to a design tool, in the units of `spendWork`. */
+  CALL_WORK: 80_000_000,
+} as const;
 
 export const checkFinding = z
   .object({
@@ -243,7 +249,9 @@ export function formatCheckFinding(finding: CheckFinding): string {
       case 'pocketsUnchecked':
         return `${pockets(finding.count)} ${verb(finding.count, 'comes', 'come')} from a 3D model whose outline is not on this device, so the pocket checks skip ${it(finding.count)}${names}.`;
       case 'pocketsTooMany':
-        return `The design has more than ${CHECK_LIMITS.POCKET_COPIES} pocket copies, the most that the pocket checks run on, so no pocket is checked.`;
+        return finding.key === 'outline'
+          ? 'The pockets of all the designs in this call have more outline points, over all their copies, than one call checks, so no pocket of this design is checked.'
+          : `The design has more than ${CHECK_LIMITS.POCKET_COPIES} pocket copies, the most that the pocket checks run on, so no pocket is checked.`;
       case 'pocketCutShort':
         return `${pockets(finding.count)} ${verb(finding.count, 'cuts', 'cut')} ${most(finding)} less deep than set, as the fill depth or a wall stops ${it(finding.count)}${names}.`;
       case 'pocketsTooClose':

@@ -1,5 +1,38 @@
 # Changelog
 
+## [4.611.2](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.611.1...gridfinity-layout-tool-v4.611.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ask-ai:** end the model call when a reader stops an answer ([#7235](https://github.com/andymai/gridfinity-layout-tool/issues/7235)) ([19b56cb](https://github.com/andymai/gridfinity-layout-tool/commit/19b56cb4de6f4ead5b9088510fe7b660b685153f))
+* **bin-designer:** limit the pocket checks of the cutout editor ([#7223](https://github.com/andymai/gridfinity-layout-tool/issues/7223)) ([0d6453c](https://github.com/andymai/gridfinity-layout-tool/commit/0d6453cf1f0a6464dbdd195c6b600c8fb309d076))
+* **mcp:** limit the pocket work of one design call ([#7226](https://github.com/andymai/gridfinity-layout-tool/issues/7226)) ([99dd54e](https://github.com/andymai/gridfinity-layout-tool/commit/99dd54e3514108717242ad5932bdb81933d7f877))
+
+## [4.611.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.611.0...gridfinity-layout-tool-v4.611.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ask-ai:** settle a continued paid turn by who caused the error ([#7218](https://github.com/andymai/gridfinity-layout-tool/issues/7218)) ([0be6849](https://github.com/andymai/gridfinity-layout-tool/commit/0be684925f9f41416f3d3bd0fd19af36269239d8))
+* **ask-ai:** show special characters in a key name as text ([#7219](https://github.com/andymai/gridfinity-layout-tool/issues/7219)) ([0bb96ee](https://github.com/andymai/gridfinity-layout-tool/commit/0bb96ee8ee4fa01c59b62eeb187167e175dfc98a))
+* **bin-designer:** keep one set of align buttons for cutouts ([#7177](https://github.com/andymai/gridfinity-layout-tool/issues/7177)) ([d552590](https://github.com/andymai/gridfinity-layout-tool/commit/d552590a34d741dfc7af967e5309b6847e2d2012))
+* **bin-designer:** keep the cutout menu inside the window ([#7209](https://github.com/andymai/gridfinity-layout-tool/issues/7209)) ([9406de0](https://github.com/andymai/gridfinity-layout-tool/commit/9406de0402ad9dfb4a6b7115c9953b831926798c))
+* **bin-designer:** limit the copies of a Workshop design ([#7220](https://github.com/andymai/gridfinity-layout-tool/issues/7220)) ([27b910f](https://github.com/andymai/gridfinity-layout-tool/commit/27b910f4d9acafd66e39135f88f6864077b2747c))
+* **cloud-share:** show the right message when a shared link refuses an update ([#7194](https://github.com/andymai/gridfinity-layout-tool/issues/7194)) ([b231ee4](https://github.com/andymai/gridfinity-layout-tool/commit/b231ee4efae5e23f851cbfed915bacd2817385d2))
+* **cloud-share:** stop the work of a link when a newer link replaces it ([#7197](https://github.com/andymai/gridfinity-layout-tool/issues/7197)) ([e801b18](https://github.com/andymai/gridfinity-layout-tool/commit/e801b1887ba23c3d69b5d539a05cef7cba7722e2))
+* **community:** skip a card that the list cannot show ([#7216](https://github.com/andymai/gridfinity-layout-tool/issues/7216)) ([0807654](https://github.com/andymai/gridfinity-layout-tool/commit/0807654136db7ff2ae04adb577d14ffd21354914))
+* **grid-editor:** count paired bins in the delete dialog ([#7210](https://github.com/andymai/gridfinity-layout-tool/issues/7210)) ([57d85ec](https://github.com/andymai/gridfinity-layout-tool/commit/57d85ecbb30a13a82388829a899c768b75ba471d))
+* **layout:** keep the height of a placed bin in the range of the app ([#7221](https://github.com/andymai/gridfinity-layout-tool/issues/7221)) ([a00328d](https://github.com/andymai/gridfinity-layout-tool/commit/a00328dcdbe2700ca6181134775e07f9107ceadc))
+* **layout:** show the focus on the selected half-unit side ([#7217](https://github.com/andymai/gridfinity-layout-tool/issues/7217)) ([36eaf1b](https://github.com/andymai/gridfinity-layout-tool/commit/36eaf1beceec00ca57c8232f2b5d8ce927a69810))
+* **layout:** stop the drawer height field at the smallest height ([#7213](https://github.com/andymai/gridfinity-layout-tool/issues/7213)) ([3621020](https://github.com/andymai/gridfinity-layout-tool/commit/36210209442526beef9d5a5f4e9567e3d5210c32))
+* **library:** go back with one press after a rename under an open plan ([#7198](https://github.com/andymai/gridfinity-layout-tool/issues/7198)) ([e61c66c](https://github.com/andymai/gridfinity-layout-tool/commit/e61c66c92a09877b78a2fc70247fe39ac1908cef))
+* **mobile:** translate the titles of the phone sheets ([#7208](https://github.com/andymai/gridfinity-layout-tool/issues/7208)) ([6c9d54e](https://github.com/andymai/gridfinity-layout-tool/commit/6c9d54e5ad87ae96fc68c3796b410fc297e6c105))
+* **print-list:** give the warnings their own line on phones ([#7215](https://github.com/andymai/gridfinity-layout-tool/issues/7215)) ([27f090a](https://github.com/andymai/gridfinity-layout-tool/commit/27f090a5ccef132c1a753eb93fd84fa2e0a6e29f))
+* **storage:** keep a deleted layout out of a list that the app makes again ([#7193](https://github.com/andymai/gridfinity-layout-tool/issues/7193)) ([a052d03](https://github.com/andymai/gridfinity-layout-tool/commit/a052d03caa625db585d6ea6625756f94c7ca14e6))
+* **sync:** keep a layout out of the list when two devices delete it ([#7196](https://github.com/andymai/gridfinity-layout-tool/issues/7196)) ([4a140de](https://github.com/andymai/gridfinity-layout-tool/commit/4a140deb144d95730b3b0b787c437dde821ff4ec))
+* **toast:** let a tapped message go away on a touch screen ([#7207](https://github.com/andymai/gridfinity-layout-tool/issues/7207)) ([bfd9892](https://github.com/andymai/gridfinity-layout-tool/commit/bfd9892084a243390a31e9396dedaafc25c6b65b))
+
 ## [4.611.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.610.0...gridfinity-layout-tool-v4.611.0) (2026-12-30)
 
 

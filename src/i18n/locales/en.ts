@@ -1084,6 +1084,7 @@ const en: Record<string, string> = {
   'share.problem.unsupported':
     'This browser cannot open the link. Update the browser and try again.',
   'share.problem.not-loaded': 'The link could not load. Open the link again.',
+  'share.problem.bin-too-tall': 'A bin in the layout is too tall.',
   'share.anyoneWithLinkCan': 'Anyone with link can',
   'share.anyoneWithLinkCanEdit': 'Anyone with link can edit',
   'share.anyoneWithLinkCanView': 'Anyone with link can view',
@@ -7992,7 +7993,7 @@ const en: Record<string, string> = {
   'askAi.rest.ownCount_other': 'Each maker can ask {count} questions a day.',
   'askAi.rest.ownBack': 'You can ask again at {time}.',
   'askAi.rest.docs': 'Search the docs',
-  'askAi.rest.supporters': 'Supporters pay for Ask AI.',
+  'askAi.rest.supporters': 'Supporters pay for the free questions.',
   'askAi.effort.label': 'Effort',
   'askAi.effort.current': 'Effort: {effort}',
   'askAi.effort.quick': 'Quick',

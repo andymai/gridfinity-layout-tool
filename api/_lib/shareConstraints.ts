@@ -13,6 +13,7 @@ export const SHARE_CONSTRAINTS = {
   NOTES_MAX_LENGTH: 256,
   HEIGHT_MIN: 2,
   BIN_HEIGHT_MIN: 1,
+  BIN_HEIGHT_MAX: 700,
   // Mirrors client `GRID_PITCH_MM_MAX / 2` (drawerOutline.ts) — half the
   // largest settable grid pitch, i.e. the largest legal grid shift within a
   // custom perimeter. NOT `GRID_UNIT_MM_MAX / 2`: the pitch ceiling is 200mm.
