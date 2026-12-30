@@ -190,7 +190,7 @@ describe('PhoneScanDialog', () => {
     await act(async () => {
       await again(PX_SVG, 1);
     });
-    expect(screen.getByLabelText('binDesigner.cutouts.scanImport.scaleLabel')).toHaveValue(null);
+    expect(screen.getByLabelText('binDesigner.cutouts.scanImport.scaleLabel')).toHaveValue('');
     expect(screen.getByText('binDesigner.cutouts.scanImport.add').closest('button')).toBeDisabled();
   });
 

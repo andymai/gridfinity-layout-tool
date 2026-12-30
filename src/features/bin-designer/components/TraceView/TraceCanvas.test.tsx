@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { Point, SceneTrace } from '@/shared/scanTrace';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { speakEnglishInThisTest } from '@/test/mocks/i18nEcho';
+import { resetAllStores } from '@/test/testUtils';
 import { TraceCanvas } from './TraceCanvas';
 import type { TraceMode } from './traceMode';
 
@@ -89,6 +92,7 @@ class SilentObserver {
 describe('TraceCanvas', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
     vi.stubGlobal('ResizeObserver', SilentObserver);
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -178,6 +182,14 @@ describe('TraceCanvas', () => {
     // Moving far enough turns the press into a pan, which places nothing.
     fireEvent.pointerMove(canvas, { clientX: 90, clientY: 80, pointerId: 1 });
     expect(loupe()).toBeNull();
+  });
+
+  it('gives the length of the ruler in the unit of the app', () => {
+    speakEnglishInThisTest();
+    setMeasureUnit('in');
+    const ruler = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, lengthMm: 165.1 };
+    renderCanvas({ scene: { ...SCENE, units: 'mm', reference: { kind: 'ruler', ruler } } });
+    expect(screen.getByText('6.5 in')).toBeInTheDocument();
   });
 
   it('labels a ruler the user set with its length', () => {

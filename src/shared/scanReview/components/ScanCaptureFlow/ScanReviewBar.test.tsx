@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { resetAllStores } from '@/test/testUtils';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
 import { reviewedScan } from '../../reviewedScan';
 import { ScanReviewBar } from './ScanReviewBar';
@@ -46,6 +48,8 @@ const bar = (units: 'mm' | 'px', shown: SceneShape[], over: { open?: boolean } =
 };
 
 describe('ScanReviewBar', () => {
+  beforeEach(() => resetAllStores());
+
   it('gives the size of a lone tool that the photo measured', () => {
     bar('mm', [tool(10)]);
     expect(screen.getByText('≈ 60 × 20 mm')).toBeInTheDocument();
@@ -59,7 +63,7 @@ describe('ScanReviewBar', () => {
 
   it('asks for the length of the one tool of a photo with no size, and sets it', () => {
     const { onSetLength, onAskedTool } = bar('px', [tool(10)]);
-    const field = screen.getByLabelText('How long is your tool, in mm?');
+    const field = screen.getByLabelText('How long is your tool (mm)?');
     expect(field).not.toHaveFocus();
 
     fireEvent.focus(field);
@@ -76,9 +80,15 @@ describe('ScanReviewBar', () => {
     expect(onAskedTool).toHaveBeenLastCalledWith(false);
   });
 
+  it('asks for the length in the unit of the app', () => {
+    setMeasureUnit('in');
+    bar('px', [tool(10)]);
+    expect(screen.getByLabelText('How long is your tool (in)?')).toBeInTheDocument();
+  });
+
   it('asks for the length of tool 1 when the photo holds several', () => {
     bar('px', [tool(10), tool(100)]);
-    expect(screen.getByLabelText('How long is tool 1, in mm?')).toBeInTheDocument();
+    expect(screen.getByLabelText('How long is tool 1 (mm)?')).toBeInTheDocument();
     expect(screen.getByText('2 tools found')).toBeInTheDocument();
   });
 
@@ -95,7 +105,7 @@ describe('ScanReviewBar', () => {
       />
     );
     const { rerender } = render(at([long, short]));
-    const field = () => screen.getByLabelText('How long is tool 1, in mm?');
+    const field = () => screen.getByLabelText('How long is tool 1 (mm)?');
     fireEvent.change(field(), { target: { value: '90' } });
 
     // The same tool stays first: what the reader typed stays.
@@ -178,7 +188,7 @@ describe('ScanReviewBar', () => {
       const ask = vi.fn();
       useAskAiEntry.setState({ ask });
       withAskAi([tool(10)], false, 'px');
-      expect(screen.getByLabelText('How long is your tool, in mm?')).toBeInTheDocument();
+      expect(screen.getByLabelText('How long is your tool (mm)?')).toBeInTheDocument();
       expect(askAi()).toBeDisabled();
       fireEvent.click(askAi() as HTMLElement);
       expect(ask).not.toHaveBeenCalled();
