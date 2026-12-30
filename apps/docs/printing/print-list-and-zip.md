@@ -71,7 +71,7 @@ To print labels for the bins on a label maker, click <Ui k="print.makeLabels" />
 
 ## Export the whole layout as one ZIP
 
-1. In the header, click <Ui k="header.export" />. A dialog titled <Ui k="common.export" /> opens. Its first section is <Ui k="layoutExport.title" />.
+1. In the header, click <Ui k="header.export" />. On a phone, it is in the bar at the bottom of the screen, or in the header when you turn the phone sideways. A dialog titled <Ui k="common.export" /> opens. Its first section is <Ui k="layoutExport.title" />.
 2. Pick a format. See [File formats](./file-formats).
 3. Set the file name. It names the ZIP, and the files inside take their names from each saved design.
 4. Click <Ui k="layoutExport.download" />.

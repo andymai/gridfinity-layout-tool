@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useMobileStore } from '@/core/store';
+import { useViewStore } from '@/core/store/view';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useMutations } from '@/shared/contexts';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
@@ -14,6 +15,8 @@ import type { SaveStatus } from '@/shared/hooks';
 import { Button, IconButton, Input, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
+import { trackEvent } from '@/shared/analytics/posthog';
+import { HeaderExportButton } from '@/shared/components/HeaderExportButton';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 
 // Lazy: presence avatars pull the Liveblocks client; collab is opt-in.
@@ -288,6 +291,15 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
               ))}
             </svg>
           </IconButton>
+          <div className="bottom-nav-fallback">
+            <HeaderExportButton
+              label={t('layoutExport.button')}
+              onClick={() => {
+                trackEvent('ui.modalOpen', { modal: 'layoutExport', source: 'header' });
+                useViewStore.getState().setLayoutExportOpen(true);
+              }}
+            />
+          </div>
         </div>
       </header>
     </div>

@@ -79,7 +79,7 @@ The tab uses the <Ui k="binDesigner.tabMode.text" /> style by default, so the te
 
 ## Step 6: Export the print file
 
-1. Click <Ui k="common.export" /> in the header.
+1. Click <Ui k="common.export" /> in the header. On a phone, it is at the bottom of the screen.
 2. Under <Ui k="export.format" />, pick 3MF, STL or STEP.
 3. Look at the name under <Ui k="export.fileName" />, and change it if you like.
 4. Click the download button at the bottom of the window.

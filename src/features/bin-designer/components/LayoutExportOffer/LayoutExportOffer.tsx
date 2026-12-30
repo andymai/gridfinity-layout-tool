@@ -9,7 +9,6 @@ import type { LayoutDownloads } from '@/features/bin-designer/utils/layoutExport
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
-import { useResponsive } from '@/shared/hooks/useResponsive';
 import type { ExportFileFormat } from '@/shared/types/bin';
 
 export interface LayoutExportOfferProps {
@@ -20,12 +19,11 @@ export interface LayoutExportOfferProps {
 
 export function LayoutExportOffer({ downloads, format, onLeave }: LayoutExportOfferProps) {
   const t = useTranslation();
-  const { isMobile } = useResponsive();
   const { navigateToPlanner } = useDesignerRouting();
   const count = useLayoutStore((s) => countOfferedBins(downloads, s));
   const [busy, setBusy] = useState(false);
   const message = useRef<HTMLParagraphElement>(null);
-  if (isMobile || count === 0) return null;
+  if (count === 0) return null;
 
   const handleClick = async (): Promise<void> => {
     trackEvent('layout_export_offer', { action: 'clicked', bins: count });

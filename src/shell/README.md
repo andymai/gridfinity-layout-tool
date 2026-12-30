@@ -47,7 +47,7 @@ graph TB
 
 | Breakpoint           | Layout                                    | Panels                      | Navigation            |
 | -------------------- | ----------------------------------------- | --------------------------- | --------------------- |
-| `< 768px` (mobile)   | MobileHeader + BottomSheet + BottomNavBar | Slide-up sheets             | 4-tab bottom nav      |
+| `< 768px` (mobile)   | MobileHeader + BottomSheet + BottomNavBar | Slide-up sheets             | 4 tabs + Export below |
 | `768–900px` (tablet) | Header + TabletPanelOverlay × 2           | Slide-in overlays (85vw)    | Header toggle buttons |
 | `≥ 900px` (desktop)  | Header + Sidebar + RightPanel             | Always visible, collapsible | Header toolbar        |
 
@@ -59,7 +59,7 @@ graph TB
 | `RightPanel.tsx`             | 8KB  | Desktop right panel: inspector, print list              |
 | `Header.tsx`                 | 18KB | Full toolbar with modals, presence, layout manager      |
 | `Mobile/BottomSheet.tsx`     | —    | Modal container with swipe-to-dismiss, ESC close        |
-| `Mobile/BottomNavBar.tsx`    | —    | Fixed 4-tab bar: layers, inspector, categories, print   |
+| `Mobile/BottomNavBar.tsx`    | —    | Fixed bar: layers, inspector, categories, list, Export  |
 | `Collab/CollabProvider.tsx`  | —    | Liveblocks RoomProvider wrapper, user setup             |
 | `Collab/PresenceAvatars.tsx` | —    | Smart wrapper: bar (desktop) or button (mobile)         |
 

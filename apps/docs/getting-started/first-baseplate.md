@@ -75,7 +75,7 @@ When the plate splits, a <Ui k="baseplate.connectors.label" /> option shows in t
 
 ## Step 5: Export the plate
 
-1. Click <Ui k="common.export" /> in the header.
+1. Click <Ui k="common.export" /> in the header. On a phone, it is at the bottom of the screen.
 2. Under <Ui k="export.format" />, pick 3MF, STL or STEP.
 3. For a split plate, keep <Ui k="baseplate.export.enableSplit" /> on.
 4. Click the download button at the bottom of the window.
