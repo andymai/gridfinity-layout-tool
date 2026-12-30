@@ -130,9 +130,8 @@ export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void
   if (inputs.length === 0) return;
   // Before the wait: another account can sign in on this page meanwhile.
   const userId = accountOfPage();
-  const db = await outboxDb.get();
+  const tx = await outboxDb.transaction(STORE_NAME, 'readwrite');
   const now = Date.now();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
   const writes: Promise<unknown>[] = [];
   for (const input of inputs) {
     if (input.isOfOtherTab) {
@@ -157,8 +156,7 @@ export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void
  */
 export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number): Promise<void> {
   const userId = accountOfPage();
-  const db = await outboxDb.get();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const tx = await outboxDb.transaction(STORE_NAME, 'readwrite');
   const queued = (await tx.store.get(entryKey(input.kind, input.id))) as OutboxEntry | undefined;
   const isNewer =
     queued !== undefined &&
@@ -175,8 +173,7 @@ export async function noteProvisional(
   userId: string,
   firstWait: ProvisionalWait
 ): Promise<void> {
-  const db = await outboxDb.get();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const tx = await outboxDb.transaction(STORE_NAME, 'readwrite');
   for (const input of inputs) {
     const key = entryKey(input.kind, input.id);
     const queued = (await tx.store.get(key)) as OutboxEntry | undefined;
@@ -197,8 +194,7 @@ export async function noteProvisional(
 export async function settleProvisional(
   settle: (entry: OutboxEntry) => OutboxEntry | null
 ): Promise<void> {
-  const db = await outboxDb.get();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const tx = await outboxDb.transaction(STORE_NAME, 'readwrite');
   for (const entry of (await tx.store.getAll()) as OutboxEntry[]) {
     if (entry.waitsFor === undefined) continue;
     const settled = settle(entry);
@@ -363,8 +359,7 @@ export async function rescheduleWithoutAttempt(
  * again, and could delete a later change from another page.
  */
 export async function discard(kind: SyncKind, id: string): Promise<void> {
-  const db = await outboxDb.get();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const tx = await outboxDb.transaction(STORE_NAME, 'readwrite');
   await Promise.all([tx.store.delete(entryKey(kind, id)), tx.done]);
 }
 
@@ -386,7 +381,7 @@ export function discardOfAccount(userId: string): Promise<Result<void, StorageEr
 async function discardWhere(isDropped: (entry: OutboxEntry) => boolean): Promise<void> {
   const db = await outboxDb.get();
   if (!((await db.getAll(STORE_NAME)) as OutboxEntry[]).some(isDropped)) return;
-  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const tx = await outboxDb.transaction(STORE_NAME, 'readwrite');
   const dropped = ((await tx.store.getAll()) as OutboxEntry[]).filter(isDropped);
   await Promise.all([...dropped.map((entry) => tx.store.delete(entry.key)), tx.done]);
 }

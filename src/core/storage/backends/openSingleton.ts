@@ -33,6 +33,7 @@ import { isStorageQuotaError } from '../errorUtils';
 
 type UpgradeCallback = NonNullable<OpenDBCallbacks<unknown>['upgrade']>;
 type AnyTransaction = IDBPTransaction<unknown, ArrayLike<string>, IDBTransactionMode>;
+type StoreTransaction<Mode extends IDBTransactionMode> = IDBPTransaction<unknown, [string], Mode>;
 type AnyFunction = (...args: unknown[]) => unknown;
 type Shorthand = (...args: unknown[]) => Promise<unknown>;
 
@@ -63,6 +64,10 @@ export interface DbAccessor<TDb extends IDBPDatabase | null = IDBPDatabase> {
    * because a second run starts from the beginning.
    */
   run<T>(operation: (db: TDb) => Promise<T>): Promise<T>;
+  transaction<Mode extends IDBTransactionMode>(
+    storeName: string,
+    mode: Mode
+  ): Promise<StoreTransaction<Mode> | Extract<TDb, null>>;
   /** Forget `db` if it is the cached connection, and close it. */
   invalidate(db: IDBPDatabase): void;
   /** Close and forget the cached connection; the next `get()` opens fresh. */
@@ -348,7 +353,9 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
         }
         if (transactions) return (...args: unknown[]) => method.apply(receiver, args);
         return (...args: unknown[]) =>
-          runOn(connection, (db) => (Reflect.get(db, prop) as Shorthand)(...args));
+          runOn(connection, (on) =>
+            attempt(on, (db) => (Reflect.get(db, prop) as Shorthand)(...args))
+          );
       },
     });
   }
@@ -382,13 +389,13 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
 
   async function runOn<T>(
     connection: IDBPDatabase,
-    operation: (db: IDBPDatabase) => Promise<T>
+    tryOn: (on: IDBPDatabase) => T | Promise<T>
   ): Promise<T> {
     if (isPageLeaving()) return new Promise(() => undefined);
     const clearsBefore = clearsBegunHere();
     const isOvertaken = (): boolean => clearsBegunHere() !== clearsBefore;
     try {
-      return await attempt(connection, operation);
+      return await tryOn(connection);
     } catch (first: unknown) {
       if (!(first instanceof LostConnection)) throw first;
       invalidate(connection);
@@ -398,7 +405,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
         if (isOvertaken()) throw first.cause;
         const fresh = await getConnection();
         if (!fresh || isOvertaken()) throw first.cause;
-        const result = await attempt(fresh, operation);
+        const result = await tryOn(fresh);
         reportLostConnection(name, connection, first.cause, 'recovered');
         return result;
       } catch (second: unknown) {
@@ -421,7 +428,34 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
   async function run<T>(operation: (db: IDBPDatabase | null) => Promise<T>): Promise<T> {
     const connection = await getConnection();
     if (!connection) return isPageLeaving() ? new Promise(() => undefined) : operation(null);
-    return runOn(connection, operation);
+    return runOn(connection, (on) => attempt(on, operation));
+  }
+
+  function startOn<Mode extends IDBTransactionMode>(
+    connection: IDBPDatabase,
+    storeName: string,
+    mode: Mode
+  ): StoreTransaction<Mode> {
+    if (isPageLeaving()) return NEVER_SETTLES as StoreTransaction<Mode>;
+    let tx: StoreTransaction<Mode>;
+    try {
+      tx = connection.transaction(storeName, mode);
+    } catch (error: unknown) {
+      const isClosed = errorName(error) === 'InvalidStateError';
+      if (!isClosed && isLostConnectionError(error)) noteLost(connection, error, true);
+      throw isClosed ? new LostConnection(connection, error) : error;
+    }
+    watch(connection, tx as unknown as AnyTransaction, true);
+    return tx;
+  }
+
+  async function transaction<Mode extends IDBTransactionMode>(
+    storeName: string,
+    mode: Mode
+  ): Promise<StoreTransaction<Mode> | null> {
+    const db = await get();
+    if (!db) return null;
+    return runOn(connections.get(db) ?? db, (on) => startOn(on, storeName, mode));
   }
 
   function close(): void {
@@ -434,7 +468,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     db?.close();
   }
 
-  return { get, run, invalidate, close };
+  return { get, run, transaction, invalidate, close };
 }
 
 /** An attempt's failure, carrying the connection it lost and the error that lost it. */
