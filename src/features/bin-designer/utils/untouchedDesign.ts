@@ -37,9 +37,13 @@ function partOf(params: BinParams): Record<string, unknown> {
   };
 }
 
-/** True while a bin has only the settings it got at the start, which were `start`. */
+/**
+ * True while a bin has only the settings it got at the start, which were `start`. A text
+ * preset counts here: a difference is a person's pick, or an older design, which is not new.
+ */
 export function isUntouchedSince(start: BinParams, params: BinParams): boolean {
-  return paramsFingerprint(partOf(params)) === paramsFingerprint(partOf(start));
+  const settings = (bin: BinParams): string => paramsFingerprint([partOf(bin), bin.textDefaults]);
+  return settings(params) === settings(start);
 }
 
 let defaultPart: string | null = null;

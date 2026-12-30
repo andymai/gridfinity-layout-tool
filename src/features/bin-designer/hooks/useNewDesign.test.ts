@@ -1,18 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { err, ok, storageNotFound, storageUnavailable } from '@/core/result';
+import { createLayoutEntry } from '@/core/storage';
 import { useLayoutStore } from '@/core/store/layout';
+import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
 import { designId } from '@/core/types';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import type { ItemKind } from '@/shared/types/item';
-import { createTestBin, resetAllStores } from '@/test/testUtils';
+import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { saveDefaultParams } from '../storage/defaultParamsStorage';
 import * as DesignerStorage from '../storage/DesignerStorage';
 import { useDesignPreviewStore } from '../store/designPreview';
 import type { DesignPreviewSession } from '../store/designPreview';
 import { useDesignerStore } from '../store/designer';
+import { TEXT_PRESETS } from '../types';
 import type { SavedDesign } from '../types';
 import {
   _resetDesignSaveGate,
@@ -122,6 +125,25 @@ describe('useNewDesign', () => {
     unregister();
   });
 
+  it('stores an edit made while it reads the record, or stays when that fails', async () => {
+    store().loadDesign(design('open', 'Pens'));
+    vi.mocked(DesignerStorage.loadDesign).mockImplementation((id) => {
+      store().setParam('width', 5);
+      return Promise.resolve(ok(design(id, 'Pens')));
+    });
+    const unregister = registerOpenDesignFlush(() => {
+      if (store().params.width === 5) trackDesignWrite(Promise.resolve(false));
+    });
+    const { result } = renderHook(() => useNewDesign());
+
+    await act(async () => {
+      expect(await result.current()).toBe(false);
+    });
+
+    expect(store()).toMatchObject({ currentDesignId: 'open', params: { width: 5 } });
+    unregister();
+  });
+
   it('saves an edited bin that has no record yet before it leaves the editor', async () => {
     vi.mocked(DesignerStorage.saveDesign).mockResolvedValue(ok(design('first')));
     store().setParam('width', 5);
@@ -198,6 +220,7 @@ describe('useNewDesign', () => {
       ['is of another kind', () => useDesignerStore.setState({ itemKind: 'assembly' })],
       ['has a tag', () => (record = { tags: ['desk'] })],
       ['is a variant', () => (record = { variantOf: designId('parent') })],
+      ['has another text preset', () => store().setParam('textDefaults', TEXT_PRESETS.classic)],
       [
         'has its own file name',
         () => store().setExportFileNameConfig({ style: 'custom', customName: 'pens' }),
@@ -219,6 +242,16 @@ describe('useNewDesign', () => {
     ])('starts a new one when it %s', async (_, change) => {
       store().loadDesign(design('open'));
       change();
+      await pressNew();
+      expect(store().currentDesignId).toBeNull();
+    });
+
+    it('starts a new one when it belongs to a bin of another layout', async () => {
+      const bins = [createTestBin({ linkedDesignId: designId('open') })];
+      const { library } = useLibraryStore.getState();
+      const made = expectOk(await createLayoutEntry(createTestLayout({ bins }), library));
+      useLibraryStore.setState({ library: made.library });
+      store().loadDesign(design('open'));
       await pressNew();
       expect(store().currentDesignId).toBeNull();
     });
