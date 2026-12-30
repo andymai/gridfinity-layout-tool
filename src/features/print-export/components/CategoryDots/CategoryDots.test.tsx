@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { categoryId } from '@/core/types';
 import { CategoryDots } from '@/features/print-export/components';
 
 const categories = ['Tools', 'Screws', 'Paint', 'Tape', 'Glue'].map((name, index) => ({
-  id: name.toLowerCase(),
+  id: categoryId(name.toLowerCase()),
   name,
   color: `#00000${index}`,
 }));
 
 describe('CategoryDots', () => {
-  const dots = (categoryIds: string[]) =>
+  const dots = (ids: string[]) =>
     render(
       <CategoryDots
-        categoryIds={categoryIds}
+        categoryIds={ids.map(categoryId)}
         categories={categories}
         className="flex"
         dotClassName="w-3 h-3"

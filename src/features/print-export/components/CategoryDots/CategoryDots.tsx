@@ -1,12 +1,13 @@
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
+import type { Category, CategoryId } from '@/core/types';
 import { useTranslation } from '@/i18n';
 
 const MAX_DOTS = 3;
 const LIST_SEPARATOR = ', ';
 
 interface CategoryDotsProps {
-  categoryIds: readonly string[];
-  categories: readonly { id: string; name: string; color: string }[];
+  categoryIds: readonly CategoryId[];
+  categories: readonly Category[];
   className: string;
   dotClassName: string;
   /** For the count of the categories that get no dot. */
