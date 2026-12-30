@@ -144,7 +144,9 @@ export const cutoutItemAdapter: CutoutItemAdapter = {
       onKeptLocal?.();
       void getItem(remote.id)
         .then((stored) => stored && fetchMeshFiles(holderMeshHashes(stored.content), session))
-        .catch(() => undefined);
+        .catch(() => {
+          // The item is already stored, and the next sync start asks for its missing files.
+        });
       return;
     }
     void fetchMeshFiles(holderMeshHashes(content), session);
