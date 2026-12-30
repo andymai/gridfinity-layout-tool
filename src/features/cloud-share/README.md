@@ -25,10 +25,10 @@ graph TB
 
 ## Key Files
 
-- `components/ShareButton/` — icon-only header share button + `SharePopover` cloud sharing controls
+- `components/ShareButton/` — icon-only header button + `SharePopover` controls
 - `components/ShareModal.tsx` — link/file/JSON share dialog for any stored layout
 - `components/SharedLayoutImporter.tsx` — import from `/l/shareId` URL
-- `components/SharedLayoutBanner.tsx` — shared layout banner (`SharedLayoutBannerFallback`: Reload strip if its file fails)
+- `components/SharedLayoutBanner.tsx` — banner (`SharedLayoutBannerFallback`: Reload strip if its file fails)
 - `hooks/useCloudShare.ts` — share CRUD operations
 - `hooks/useOwnedShareSync.ts` — auto-sync owned shares (5s debounce)
 - `hooks/useCloudShareAutoSync.ts` — auto-sync in collab mode (1s debounce)
