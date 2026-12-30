@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.611.2](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.611.1...gridfinity-layout-tool-v4.611.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ask-ai:** end the model call when a reader stops an answer ([#7235](https://github.com/andymai/gridfinity-layout-tool/issues/7235)) ([19b56cb](https://github.com/andymai/gridfinity-layout-tool/commit/19b56cb4de6f4ead5b9088510fe7b660b685153f))
+* **bin-designer:** limit the pocket checks of the cutout editor ([#7223](https://github.com/andymai/gridfinity-layout-tool/issues/7223)) ([0d6453c](https://github.com/andymai/gridfinity-layout-tool/commit/0d6453cf1f0a6464dbdd195c6b600c8fb309d076))
+* **mcp:** limit the pocket work of one design call ([#7226](https://github.com/andymai/gridfinity-layout-tool/issues/7226)) ([99dd54e](https://github.com/andymai/gridfinity-layout-tool/commit/99dd54e3514108717242ad5932bdb81933d7f877))
+
 ## [4.611.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.611.0...gridfinity-layout-tool-v4.611.1) (2026-12-30)
 
 
