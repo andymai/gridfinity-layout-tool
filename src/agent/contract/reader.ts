@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { WALL_TAPER_PROFILES } from '@/core/types';
 import { folderRef, formatFolderPath } from './folders';
 import { formatGridShift, gridShiftData } from './gridShift';
+import { formatLayoutMerge, layoutMerge } from '@/agent/contract/layoutMerge';
 import { formatLayoutScreen, layoutScreen } from './layoutScreen';
 import { formatLowProfileBase } from './lowProfileBase';
 
@@ -37,6 +38,18 @@ export const readMyLayoutInput = z
       .max(64)
       .optional()
       .describe('A layout id from list_my_layouts. Leave it out for the layout open in the app.'),
+  })
+  .strict();
+export const appReadMyLayoutInput = readMyLayoutInput
+  .extend({
+    mergeBins: z
+      .array(z.string().min(1).max(64))
+      .min(2)
+      .max(READER_LIMITS.BINS)
+      .optional()
+      .describe(
+        "The ids of bins to merge into one bin. The read then also gives the result of the app's own merge for them."
+      ),
   })
   .strict();
 export const readMySettingsInput = z.object({}).strict();
@@ -234,6 +247,7 @@ export const appReadMyLayoutData = readMyLayoutData
   .extend({
     /** Only for the layout that the layout editor shows. */
     screen: layoutScreen.optional(),
+    merge: layoutMerge.optional(),
   })
   .strict();
 export type AppReadMyLayoutData = z.infer<typeof appReadMyLayoutData>;
@@ -414,11 +428,13 @@ export function formatReadMyLayout(data: AppReadMyLayoutData): string {
   if (data.layout === null) {
     return `${FRAME}\nThe reader has no layout with that id. Use an id from list_my_layouts.`;
   }
+  const merge = data.merge === undefined ? [] : [formatLayoutMerge(data.merge)];
   if (!data.preview) {
     const shown = data.screen === undefined ? [] : formatLayoutScreen(data.screen);
-    return [formatMyLayout(data.layout), ...shown].join('\n');
+    return [formatMyLayout(data.layout), ...shown, ...merge].join('\n');
   }
-  return `${formatMyLayout(data.layout, PREVIEW_FRAME)}\n${data.plan ? PLAN_NOTE : PREVIEW_NOTE}`;
+  const note = data.plan ? PLAN_NOTE : PREVIEW_NOTE;
+  return [formatMyLayout(data.layout, PREVIEW_FRAME), note, ...merge].join('\n');
 }
 
 export function formatMySettings(data: MySettingsData): string {

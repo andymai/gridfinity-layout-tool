@@ -140,6 +140,15 @@ describe('the setting tool text that the model reads', () => {
     expect(design).toContain('later propose_changes call');
   });
 
+  it('takes mergeBins in the layout read of the app door, and not of the docs door', () => {
+    const read = appTool('read_my_layout');
+    expect(names(read.description ?? '', 'mergeBins')).toBe(true);
+    expect(read.input_schema).toMatchObject({
+      properties: { mergeBins: { type: 'array', minItems: 2, maxItems: 80 } },
+    });
+    expect(JSON.stringify(toolDefinitions(corpus, true, 'docs'))).not.toContain('mergeBins');
+  });
+
   it('renames several items in one call, each in more with its own kind, id and name', () => {
     const rename = toolText(appTool('rename_item'));
     expect(names(rename, 'more')).toBe(true);

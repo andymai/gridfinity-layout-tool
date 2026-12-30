@@ -119,4 +119,70 @@ describe('searchHelpEntries', () => {
     const results = searchHelpEntries(entries, 'z', t);
     expect(results.some((r) => r.entry.id === 'shortcut/general/0')).toBe(true);
   });
+
+  describe('with an open page', () => {
+    const feature = (id: string, title: string, more: Partial<HelpEntry> = {}): HelpEntry =>
+      ({
+        id,
+        kind: 'feature',
+        titleKey: title,
+        descriptionKey: title,
+        target: { surface: 'x', controlId: id },
+        ...more,
+      }) as HelpEntry;
+    const ids = (list: readonly HelpEntry[], query: string): string[] =>
+      searchHelpEntries(list, query, t, 'designer').map(({ entry }) => entry.id);
+
+    it('finds a setting by its extra words', () => {
+      const lid = feature('a', 'Attachment', { words: 'hinge|flip lid' });
+      expect(ids([lid], 'hinge')).toEqual(['a']);
+      expect(ids([lid], 'flip lid')).toEqual(['a']);
+    });
+
+    it('does not mind accents', () => {
+      expect(ids([feature('a', 'Étiquettes')], 'etiquette')).toEqual(['a']);
+      expect(ids([feature('a', 'Etiquettes')], 'étiquette')).toEqual(['a']);
+    });
+
+    it('finds a word inside a text that has no spaces, but only there', () => {
+      expect(ids([feature('a', '取り外し可能な仕切り板')], '仕切り')).toEqual(['a']);
+      expect(ids([feature('a', 'Embedded')], 'bed')).toEqual([]);
+    });
+
+    it('puts the settings of the page first, and reads the description of only those', () => {
+      const here = feature('here', 'Magnet holes', { routes: ['designer'] });
+      const there = feature('there', 'Magnet holes', { routes: ['baseplate'] });
+      expect(ids([there, here], 'magnet')).toEqual(['here', 'there']);
+      const text = { descriptionKey: 'description.printBedSize' };
+      expect(
+        ids(
+          [
+            { ...there, ...text },
+            { ...here, ...text },
+          ],
+          'printer'
+        )
+      ).toEqual(['here']);
+    });
+
+    it('puts a setting with exactly this name first', () => {
+      const list = [feature('a', 'Wall connectors'), feature('b', 'Connectors')];
+      expect(ids(list, 'connectors')).toEqual(['b', 'a']);
+    });
+
+    it('lists one of two that are the same setting: the one on this page', () => {
+      const twin = 'bed';
+      const there = feature('there', 'Bed', { routes: ['layout'], twin });
+      const here = feature('here', 'Print bed', { routes: ['designer'], twin });
+      expect(ids([there, here], 'bed')).toEqual(['here']);
+      expect(ids([there], 'bed')).toEqual(['there']);
+    });
+
+    it('lists one of two rows that would read the same, and keeps one with another place', () => {
+      const inTop = feature('top', 'Lid grip', { routes: ['designer'], place: ['Bins', 'Top'] });
+      const again = feature('again', 'Lid grip', { routes: ['designer'], place: ['Bins', 'Top'] });
+      const inText = feature('text', 'Lid grip', { routes: ['designer'], place: ['Bins', 'Text'] });
+      expect(ids([inTop, again, inText], 'lid')).toEqual(['top', 'text']);
+    });
+  });
 });

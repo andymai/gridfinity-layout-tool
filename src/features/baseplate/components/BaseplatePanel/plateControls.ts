@@ -14,6 +14,7 @@ export const PLATE_CONTROL = {
   screws: 'bp-screws',
   mountMagnets: 'bp-mount-magnets',
   stack: 'bp-stack',
+  cornerRadius: 'bp-corner-radius',
 } as const;
 /** The size cannot change while it follows the layout. */
 export const sizeControl = ({ syncWithLayout }: StoredBaseplateParams): string =>

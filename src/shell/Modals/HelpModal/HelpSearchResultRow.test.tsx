@@ -91,4 +91,41 @@ describe('HelpSearchResultRow', () => {
     expect(screen.queryByRole('button', { name: 'help.goTo' })).toBeNull();
     expect(screen.getByText('help.target.printBedSize.title')).toBeTruthy();
   });
+
+  describe('of a setting', () => {
+    const lidText: HelpEntry = {
+      id: 'bd-lid-text',
+      kind: 'feature',
+      titleKey: 'Lid text',
+      descriptionKey: 'About lid text',
+      place: ['Bins', 'Text'],
+      target: { surface: 'binDesigner', controlId: 'bd-lid-text' },
+    };
+
+    it('says where it is, and what it does', () => {
+      render(<HelpSearchResultRow entry={lidText} onJump={vi.fn()} />);
+      expect(screen.getByText('Bins › Text')).toBeInTheDocument();
+      expect(screen.getByText('About lid text')).toBeInTheDocument();
+    });
+
+    it('says why it is off, and still goes there', () => {
+      const off = { reason: 'Turn on Lid first', at: 'bd-lid' };
+      render(<HelpSearchResultRow entry={lidText} onJump={vi.fn()} off={off} />);
+      expect(screen.getByText('Turn on Lid first')).toBeInTheDocument();
+      expect(screen.queryByText('About lid text')).toBeNull();
+      expect(screen.getByRole('button', { name: 'help.goTo' })).toBeEnabled();
+    });
+
+    it('goes to the Settings window also where no other jump works', () => {
+      const theme: HelpEntry = {
+        id: 'settings/theme',
+        kind: 'feature',
+        titleKey: 'Theme',
+        descriptionKey: 'Theme',
+        target: { surface: 'settings:appearance', controlId: 'theme' },
+      };
+      render(<HelpSearchResultRow entry={theme} onJump={vi.fn()} showJumpButton={false} />);
+      expect(screen.getByRole('button', { name: 'help.goTo' })).toBeInTheDocument();
+    });
+  });
 });

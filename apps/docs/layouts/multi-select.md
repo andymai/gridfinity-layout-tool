@@ -104,6 +104,8 @@ The merge uses only the selected bins on the active layer. Before you merge, the
 - A bin that uses a saved design loses its custom shape.
 - A merged bin that is too large for your print bed prints in pieces.
 
+A merged bin can have at most 12 compartments across and 12 from front to back. All columns of this grid have the same width, all rows have the same depth, and every edge of a selected bin must be on a grid line. So a bin that is 6 units deep behind one that is 7 units deep needs 13 rows, and the Layout Tool can't merge the two. Two bins that are each 6 units deep need only 2 rows.
+
 If a bin that you did not select sits inside the area of the merged bin, the merge stops. Click <Ui k="designLinking.bento.trappedInclude" /> or <Ui k="designLinking.bento.trappedStash" /> to continue. For an insert without Gridfinity feet, select <Ui k="designLinking.bento.flatBase" />.
 
 ## Use the bin menus

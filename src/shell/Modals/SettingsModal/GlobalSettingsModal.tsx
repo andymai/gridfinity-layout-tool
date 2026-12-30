@@ -12,18 +12,17 @@ const SettingsModal = lazyWithRetry(() => import('./index').then(namedExport('Se
  * Global host for the app-wide settings modal. Mounted once at the app root so
  * the `open-settings-modal` event opens settings from every view (the header
  * cog, the sidebar account link, the command palette), not just the layout
- * sidebar (#4034). Dispatchers may carry a `detail.tab` to deep-link a tab, or
- * omit the detail entirely.
+ * sidebar (#4034). Dispatchers may carry a `detail.tab` to deep-link a tab, with
+ * a `detail.section` in it, or omit the detail entirely.
  */
 export function GlobalSettingsModal() {
   const t = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
-  const [initialTab, setInitialTab] = useState<SettingsTabId | undefined>(undefined);
+  const [initial, setInitial] = useState<{ tab?: SettingsTabId; section?: string } | null>(null);
 
   useEffect(() => {
     const handleOpen = (e: Event) => {
-      const detail = (e as CustomEvent<{ tab?: SettingsTabId } | null>).detail;
-      setInitialTab(detail?.tab);
+      setInitial((e as CustomEvent<{ tab?: SettingsTabId; section?: string } | null>).detail);
       setIsOpen(true);
     };
     window.addEventListener('open-settings-modal', handleOpen);
@@ -42,7 +41,7 @@ export function GlobalSettingsModal() {
   if (!isOpen) return null;
   const close = () => {
     setIsOpen(false);
-    setInitialTab(undefined);
+    setInitial(null);
   };
   return (
     <DialogMountBoundary
@@ -50,7 +49,12 @@ export function GlobalSettingsModal() {
       loading={<LoadingFallback variant="overlay" label={t('loading.settings')} />}
       onClose={close}
     >
-      <SettingsModal isOpen={isOpen} onClose={close} initialTab={initialTab} />
+      <SettingsModal
+        isOpen={isOpen}
+        onClose={close}
+        initialTab={initial?.tab}
+        initialSection={initial?.section}
+      />
     </DialogMountBoundary>
   );
 }
