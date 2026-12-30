@@ -11,10 +11,13 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { BlobError, BlobNotFoundError, del as sdkDel, head as sdkHead } from '@vercel/blob';
+import type * as VercelBlob from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ErrorCode, SYNC_ACCOUNT_HEADER, SYNC_DELETED_AT_HEADER } from '../../_lib/shared';
 import { logger } from '../../_lib/logger';
 import { createSyncResourceHandler, type SyncResourceConfig } from './resourceHandler';
+import type * as BlobStore from '../../_lib/blobStore';
 import type * as ServerEvents from '../../_lib/serverEvents';
 import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
 import {
@@ -59,6 +62,12 @@ const recordSyncCommit = vi.hoisted(() => vi.fn());
 vi.mock('../../_lib/serverEvents', async (importOriginal) => ({
   ...(await importOriginal<typeof ServerEvents>()),
   recordSyncCommit,
+}));
+
+vi.mock('@vercel/blob', async (importOriginal) => ({
+  ...(await importOriginal<typeof VercelBlob>()),
+  del: vi.fn(),
+  head: vi.fn(),
 }));
 
 vi.mock('../../_lib/blobStore', () => ({
@@ -923,6 +932,23 @@ describe('DELETE with the time of the delete', () => {
     expect((await del(2000))._status).toBe(204);
     expect(entry()).toEqual(tombstoneAt(2000));
     expect(blobStore.has(PATH)).toBe(false);
+  });
+
+  it('answers 204 when the file disappears between the read and the delete', async () => {
+    await put('v1', 1000);
+    const actual = await vi.importActual<typeof BlobStore>('../../_lib/blobStore');
+    vi.mocked(deleteBlobIfMatch).mockImplementationOnce((path, etag) => {
+      blobStore.delete(path);
+      return actual.deleteBlobIfMatch(path, etag);
+    });
+    vi.mocked(sdkDel).mockRejectedValueOnce(new BlobError('The specified key does not exist.'));
+    vi.mocked(sdkHead).mockRejectedValueOnce(new BlobNotFoundError());
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
+    expect((await del(2000))._status).toBe(204);
+    expect(entry()).toEqual(tombstoneAt(2000));
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
   });
 
   it('answers 503 when the entry changes at each try, and keeps the item', async () => {

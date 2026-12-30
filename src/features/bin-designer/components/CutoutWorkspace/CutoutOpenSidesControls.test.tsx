@@ -124,7 +124,7 @@ describe('CutoutOpenSidesControls', () => {
         onUpdate={onUpdate}
       />
     );
-    fireEvent.click(screen.getByText('binDesigner.cutouts.openSideForm.tunnel'));
+    fireEvent.click(screen.getByRole('radio', { name: 'binDesigner.cutouts.openSideForm.tunnel' }));
     expect(onUpdate).toHaveBeenLastCalledWith({ openSides: [{ side: 'right', tunnel: true }] });
   });
 

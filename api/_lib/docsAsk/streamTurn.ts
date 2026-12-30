@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelResponse } from '@vercel/node';
 import type { AskCommand, OnScreen } from '../agent/index.js';
 import { logger } from '../logger.js';
-import { doorEffort, runAgent } from './agent.js';
+import { DEEP_MODEL, doorEffort, runAgent } from './agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './agent.js';
 import { quickReserveUsd, roundBudget } from './budget.js';
 import { clientToolsFor, photoScaleOf, type ClientResult } from './clientTools.js';
@@ -13,6 +13,8 @@ import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
 import type { TakeStepUp, TurnLevel } from './levels.js';
+import { paidEnd } from './paid.js';
+import type { Paid } from './paid.js';
 import { nextTrace, pendingSignature } from './pending.js';
 import { noteOf } from './photo.js';
 import type { SentPhoto } from './photo.js';
@@ -23,6 +25,12 @@ import { writeEvent } from './replies.js';
 import { SIZE_BUDGET_TOKENS, roundTokens } from './size.js';
 import type { Door } from './tools.js';
 import { sendAskTrace } from './traces.js';
+
+// The hold ends by itself then, and its credits go back.
+const logSettleError = (caught: unknown): undefined => {
+  logger.error('Credits settle failed', { error: String(caught) });
+  return undefined;
+};
 
 export type Messages = Parameters<typeof runAgent>[0]['messages'];
 export type Chat = Extract<PreparedChat, { ok: true }>;
@@ -56,6 +64,8 @@ export interface TurnRequest {
   readonly giveBack?: () => Promise<void>;
   /** The level of the first round, for a question that Quick can answer too. */
   readonly level?: TurnLevel;
+  /** Credits pay for this question. */
+  readonly paid?: Paid;
   /** The turn of a request that the reader passed with this question, signed before it. */
   readonly closed?: StoredTurn;
   /** What the turn holds from before a resume. */
@@ -102,6 +112,18 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   const progress: AgentProgress = { generations: [], steps: [], links: [] };
   let error: string | null = null;
   let result: AgentResult | null = null;
+  let wrote = false;
+  let rested = false;
+  const seen = () => ({
+    resumed: turn.earlier.rounds > 0,
+    stopped: abort.signal.aborted,
+    wrote,
+    rested,
+  });
+  let settling: Promise<number | undefined> | undefined;
+  const settle = () =>
+    (settling ??= turn.paid?.settle(paidEnd(result, seen())).catch(logSettleError));
+  const deep = turn.level?.on === 'deep';
   try {
     result = await runAgent({
       client: new Anthropic(),
@@ -113,10 +135,13 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       run,
       send: (event: AgentEvent) => {
         if (event.type === 'message') sent.push(event.content);
+        if (event.type === 'text') wrote = true;
+        if (event.type === 'notice' && event.code === 'resting') rested = true;
         writeEvent(res, event.type, event);
       },
-      budget: roundBudget(turn.door, turn.paced),
-      ...(turn.level === undefined
+      budget: roundBudget(turn.paid === undefined ? turn.door : 'paid', turn.paced),
+      ...(deep ? { model: DEEP_MODEL } : {}),
+      ...(turn.level === undefined || deep
         ? {}
         : {
             quick: {
@@ -146,10 +171,12 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     const tokens = roundTokens(result.generations.at(-1));
     const key = turnKey(turn.door);
     const envelopeKey = pendingKey(turn.door);
-    const leveled = result.level === undefined ? {} : { level: result.level };
+    const level = deep ? turn.level : result.level;
+    const leveled = level === undefined ? {} : { level };
     if (result.pending !== null) {
       if (envelopeKey === null) throw new Error('No key to sign a pending turn');
       const seconds = (performance.now() - started) / 1000;
+      const paid = paidEnd(result, seen()) === 'waits' ? turn.paid : undefined;
       const pending = {
         ...fields,
         messages: sent,
@@ -160,6 +187,9 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         nonce: randomUUID(),
         trace: nextTrace(turn.earlier.trace, traceId, seconds, progress),
         ...leveled,
+        ...(paid === undefined
+          ? {}
+          : { paid: { id: paid.id, credits: paid.credits, by: paid.by } }),
       };
       writeEvent(res, 'pending', {
         traceId,
@@ -182,10 +212,12 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       );
       const signature = key === null || !answered ? null : turnSignature(key, stored, head);
       const { messages: storedMessages, ...rest } = stored;
+      const used = await settle();
       writeEvent(res, 'done', {
         traceId,
         stopReason: result.stopReason,
         ...leveled,
+        ...(used ? { paid: used } : {}),
         // A compact copy differs from what streamed, so the panel keeps these messages.
         turn: { ...rest, ...(stored.compact ? { messages: storedMessages } : {}), signature },
         size: sizeAfter(
@@ -206,6 +238,8 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       writeEvent(res, 'error', { code: failureCode(caught) });
     }
   } finally {
+    // Before the end of the response, so the panel reads the right balance after it.
+    await settle();
     res.end();
   }
   // A reader who stopped the answer chose that, so only an answer that the server did not start goes back.
@@ -232,7 +266,9 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     photo: turn.photo !== undefined,
     photoScale: photoScaleOf(sent, turn.earlier.results),
     onScreen: turn.onScreen,
-    level: turn.level && (progress.level ?? turn.level),
+    level: deep ? turn.level : turn.level && (progress.level ?? turn.level),
+    // The first request of a turn names them, so a trace of its resume does not count them again.
+    credits: turn.earlier.rounds === 0 ? await settle() : undefined,
     staff: turn.staff,
     earlier: turn.earlier.trace,
     waitsFor: error === null ? result?.pending?.calls.map((call) => call.name) : undefined,

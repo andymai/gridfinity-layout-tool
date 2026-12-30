@@ -48,17 +48,22 @@ export interface LabelListLine {
   readonly name: string;
 }
 
+interface FailedLines {
+  readonly failedLines: readonly LabelListLine[];
+  /** One for each of `failedLines`, in the same order. */
+  readonly errors: readonly unknown[];
+}
+
 export type LabelListExportResult =
   | { readonly kind: 'cancelled' }
   | { readonly kind: 'fault' }
-  | { readonly kind: 'nothing'; readonly failedLines: readonly LabelListLine[] }
-  | {
+  | ({ readonly kind: 'nothing' } & FailedLines)
+  | ({
       readonly kind: 'zip';
       readonly zip: Blob;
       readonly fileName: string;
-      readonly failedLines: readonly LabelListLine[];
       readonly unfitLines: readonly LabelListLine[];
-    };
+    } & FailedLines);
 
 const FILE_TEXT_MAX = 80;
 
@@ -256,6 +261,7 @@ export async function exportLabelList(
   const files: ZipBinaryFile[] = [];
   const shipped: { line: LabelListLine; path: string }[] = [];
   const failedLines: LabelListLine[] = [];
+  const errors: unknown[] = [];
   const unfitLines: LabelListLine[] = [];
 
   if (plates) {
@@ -298,7 +304,9 @@ export async function exportLabelList(
             buildThreeMFPrintSettings(printSettings)
           );
           if (isErr(built)) {
+            const { error } = built;
             failedLines.push(line);
+            errors.push(new Error('errors' in error ? error.errors.join(' ') : error.message));
             onProgress?.({ current: i + 1, total: lines.length });
             continue;
           }
@@ -314,14 +322,15 @@ export async function exportLabelList(
         if (bin.overflow) unfitLines.push(line);
       }
       shipped.push({ line, path });
-    } catch {
+    } catch (error) {
       failedLines.push(line);
+      errors.push(error);
     }
     onProgress?.({ current: i + 1, total: lines.length });
   }
   if (signal?.aborted) return { kind: 'cancelled' };
 
-  if (shipped.length === 0) return { kind: 'nothing', failedLines };
+  if (shipped.length === 0) return { kind: 'nothing', failedLines, errors };
   return {
     kind: 'zip',
     zip: packageFilesAsZip(files, [
@@ -329,6 +338,7 @@ export async function exportLabelList(
     ]),
     fileName: `${baseName}_labels.zip`,
     failedLines,
+    errors,
     unfitLines,
   };
 }

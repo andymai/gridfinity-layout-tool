@@ -10,7 +10,7 @@ sources:
   - src/features/design-linking/components/LinkedDesignSection/
   - src/shell/layoutExport/
   - src/features/baseplate/utils/buildFullParams.ts
-  - src/shell/RightPanel/RightPanel.tsx
+  - src/shell/RightPanel/
   - src/shared/components/ExportDialog/ExportDialog.tsx
   - vite.config.ts
   - src/features/labels/

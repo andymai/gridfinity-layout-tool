@@ -332,6 +332,21 @@ describe('apply_changes', () => {
           structure: { kind: 'importedMesh', heightUnits: 1 },
         },
       ],
+      [
+        'assembly',
+        {
+          name: 'Tray',
+          kind: 'assembly',
+          envelope: { width: 2, depth: 1, gridUnitMm: 42, heightUnitMm: 7 },
+          structure: {
+            kind: 'assembly',
+            schemaVersion: 1,
+            base: { floorThickness: 1 },
+            mirrorAxis: 'x',
+            parts: [],
+          },
+        },
+      ],
     ])('is taken when it is linked to a 1u %s', async (_name, design) => {
       const { made, result } = await lower({ design: { ...DESIGN, design } });
       expect(result.isError).toBeFalsy();

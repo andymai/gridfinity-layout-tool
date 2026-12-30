@@ -5,7 +5,15 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { EFFORT, MODEL, QUICK_MODEL, doorEffort, runAgent, withDelta } from './agent.js';
+import {
+  DEEP_MODEL,
+  EFFORT,
+  MODEL,
+  QUICK_MODEL,
+  doorEffort,
+  runAgent,
+  withDelta,
+} from './agent.js';
 import type {
   AgentEvent,
   AgentOptions,
@@ -459,7 +467,7 @@ describe('runAgent', () => {
   });
 
   // The API refuses a request whose list names a model that the asked model may not fall back to.
-  it.each(['claude-opus-5-6', 'claude-sonnet-5-5'])(
+  it.each(['claude-opus-5-5', 'claude-sonnet-5-5'])(
     'leaves the fallback of %s to the API when the eval asks it',
     async (model) => {
       const { client, calls } = scripted([answerRound]);
@@ -467,6 +475,15 @@ describe('runAgent', () => {
       expect(calls[0]?.fallbacks).toBe('default');
     }
   );
+
+  it('answers a Deep question that the model declines on another Opus', async () => {
+    const { client, calls } = scripted([answerRound]);
+    await runAgent({ ...options(client, []), model: DEEP_MODEL });
+    expect(calls[0]).toMatchObject({
+      model: 'claude-opus-5-6',
+      fallbacks: [{ model: 'claude-opus-5-5' }],
+    });
+  });
 
   it('asks on the model and effort that a caller sets', async () => {
     const { client, calls } = scripted([answerRound]);

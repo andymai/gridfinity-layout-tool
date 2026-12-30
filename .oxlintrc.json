@@ -1603,7 +1603,6 @@
         "src/features/bin-designer/components/Workshop/useWorkshopInteraction.ts", // single coordinating hook: drag, rotate and hover share one pointer state machine
         "src/features/grid-editor/components/Grid/Overlay/Overlay.tsx",
         "src/features/staging/components/Staging/Staging.tsx",
-        "src/shell/RightPanel/RightPanel.tsx",
         "src/shell/Sidebar/Sidebar.tsx"
       ],
       "rules": {

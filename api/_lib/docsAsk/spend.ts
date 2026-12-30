@@ -1,6 +1,11 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Redis } from 'ioredis';
-import { appAskSpendKey, communityDescribeSpendKey, docsAskSpendKey } from '../redisKeys.js';
+import {
+  appAskSpendKey,
+  askAiPaidSpendKey,
+  communityDescribeSpendKey,
+  docsAskSpendKey,
+} from '../redisKeys.js';
 import type { Door } from './tools.js';
 
 /** USD per million tokens. `cacheWrite` is the 5-minute write, `cacheWriteHour` the 1-hour one. */
@@ -63,6 +68,8 @@ export const DEFAULT_QUICK_DAILY_CAP_USD = 5;
 
 /** What pays for a model call: a door's own money, or the app door's money for its Quick level. */
 export type AskPool = Door | 'quick';
+/** The same, with the money for the questions that credits pay for. */
+export type MoneyPool = AskPool | 'paid';
 /**
  * Set aside before each round. It covers a round's full MAX_TOKENS of output
  * even at the unlisted price of a fallback model, so rounds that start
@@ -130,28 +137,31 @@ export function refusedBeforeStart(error: unknown, started: boolean): boolean {
   return !started && error instanceof Anthropic.APIError && error.status !== undefined;
 }
 
-const DEFAULT_CAPS: Readonly<Record<AskPool, number>> = {
+const DEFAULT_CAPS: Readonly<Record<MoneyPool, number>> = {
   docs: DEFAULT_DAILY_CAP_USD,
   app: DEFAULT_APP_DAILY_CAP_USD,
   quick: DEFAULT_QUICK_DAILY_CAP_USD,
+  paid: 20,
 };
 
-export function dailyCapUsd(pool: AskPool = 'docs'): number {
-  const set: Readonly<Record<AskPool, string | undefined>> = {
+export function dailyCapUsd(pool: MoneyPool = 'docs'): number {
+  const set: Readonly<Record<MoneyPool, string | undefined>> = {
     docs: process.env.DOCS_ASSISTANT_DAILY_CAP_USD,
     app: process.env.APP_ASSISTANT_DAILY_CAP_USD,
     quick: process.env.APP_ASSISTANT_QUICK_DAILY_CAP_USD,
+    paid: process.env.ASK_AI_PAID_DAILY_CAP_USD,
   };
   const value = Number(set[pool]);
   return Number.isFinite(value) && value >= 0 ? value : DEFAULT_CAPS[pool];
 }
 
-export type SpendPool = Door | 'communityDescribe';
+export type SpendPool = Door | 'communityDescribe' | 'paid';
 
 const SPEND_KEYS: Readonly<Record<SpendPool, (day: string) => string>> = {
   docs: docsAskSpendKey,
   app: appAskSpendKey,
   communityDescribe: communityDescribeSpendKey,
+  paid: askAiPaidSpendKey,
 };
 
 const spendKey = (day: string, door: SpendPool): string => SPEND_KEYS[door](day);

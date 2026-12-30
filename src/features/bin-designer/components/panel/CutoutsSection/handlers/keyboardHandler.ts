@@ -83,6 +83,33 @@ export function focusOwnsKeys(target: EventTarget | null): boolean {
   );
 }
 
+/** What a radio uses: to move between the options, to pick one, and to leave. */
+const RADIO_KEYS: ReadonlySet<string> = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  ' ',
+  'Enter',
+  'Tab',
+]);
+
+const EDITOR_RADIO =
+  '[data-cutout-editor] [role="radio"], [data-cutout-editor] [role="radiogroup"]';
+
+/**
+ * Whether the focused control keeps this key from the cutout editor. A click
+ * leaves the focus on a radio of the editor, or on its row when it lands
+ * between the options, so these keep only the keys they use. A radio elsewhere,
+ * in a dialog or beside the 3D view, keeps them all.
+ */
+export function focusKeepsKey(target: EventTarget | null, key: string): boolean {
+  if (target instanceof Element && target.matches(EDITOR_RADIO)) return RADIO_KEYS.has(key);
+  return focusOwnsKeys(target);
+}
+
 /** A focused button, link or select acts on Tab and Enter itself. */
 function controlOwnsKey(target: EventTarget | null): boolean {
   const element = target as Partial<Pick<HTMLElement, 'tagName'>> | null;
@@ -101,7 +128,7 @@ export function cutoutEditorOwnsKey(
   mode: InteractionMode,
   hasSelection: boolean
 ): boolean {
-  if (focusOwnsKeys(e.target)) return false;
+  if (focusKeepsKey(e.target, e.key)) return false;
   if (e.key === 'Escape') return mode.type !== 'idle' || hasSelection;
   if (isHistoryKey(e)) return true;
   const editsPath = mode.type === 'path-drawing' || mode.type === 'vertex-editing';
@@ -122,7 +149,7 @@ function placeShape(e: KeyboardEvent, ctx: KeyboardHandlerContext, shape: Cutout
  * updates the cutouts and calls `preventDefault` on the event directly.
  */
 export function handleCutoutKeyDown(e: KeyboardEvent, ctx: KeyboardHandlerContext): void {
-  if (focusOwnsKeys(e.target)) return;
+  if (focusKeepsKey(e.target, e.key)) return;
   // An open popover (an info dot) captures Escape and marks it handled.
   if (e.key === 'Escape' && e.defaultPrevented) return;
 

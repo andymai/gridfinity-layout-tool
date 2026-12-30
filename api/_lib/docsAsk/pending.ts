@@ -3,6 +3,7 @@ import type { Redis } from 'ioredis';
 import { docsAskResumeKey } from '../redisKeys.js';
 import type { ClientResult } from './clientTools.js';
 import type { AskCommand, OnScreen } from '../agent/index.js';
+import type { PaidTurn } from './paid.js';
 import type { TurnLevel } from './levels.js';
 import { signedPhoto } from './photo.js';
 import type { PhotoNote } from './photo.js';
@@ -34,6 +35,8 @@ export interface PendingFields {
   readonly onScreen?: OnScreen;
   /** Signed, so a browser cannot move a question of Quick to Standard. */
   readonly level?: TurnLevel;
+  /** The credits that the question used so far, and whose they were. */
+  readonly paid?: PaidTurn;
   /** The trace of the question so far, over each request that it took. */
   readonly trace?: PendingTrace;
 }
@@ -112,6 +115,9 @@ export function pendingSignature(key: string, pending: PendingFields, head: stri
         ...(pending.level === undefined
           ? []
           : [{ level: [pending.level.on, pending.level.stepUp ?? null] }]),
+        ...(pending.paid === undefined
+          ? []
+          : [{ paid: [pending.paid.id, pending.paid.credits, pending.paid.by] }]),
       ])
     )
     .digest('hex');

@@ -55,6 +55,8 @@ export interface AskTrace {
   readonly onScreen?: OnScreen | undefined;
   /** The level that the request ended on, for a question from a panel with levels. */
   readonly level?: TurnLevel | undefined;
+  /** The credits that this request used. */
+  readonly credits?: number | undefined;
   /** The app door answered a staff account in staff mode (`APP_ASSISTANT_ENABLED=staff`). */
   readonly staff: boolean;
   /** The question's earlier requests, from the envelope that this request resumes. */
@@ -184,6 +186,7 @@ export function sendAskTrace(trace: AskTrace): void {
     ...(trace.level === undefined
       ? {}
       : { docs_ask_level: trace.level.on, docs_ask_step_up: trace.level.stepUp ?? null }),
+    ...(trace.credits ? { docs_ask_credits: trace.credits } : {}),
     ...(client === undefined
       ? {}
       : {

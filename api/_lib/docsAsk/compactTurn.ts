@@ -9,6 +9,7 @@ import { condenseChat, keptTurns } from './condense.js';
 import { rests } from './dayLimits.js';
 import { MAX_CHAT_TURNS, checkChain, compactRequestSchema } from './history.js';
 import { turnKey } from './keys.js';
+import { condensePayer } from './paid.js';
 import { toolRunner } from './prepare.js';
 import { repeated, tooLong } from './replies.js';
 import { chatSize } from './size.js';
@@ -50,7 +51,8 @@ export async function handleCompact(
   if (key === null || originKey === null)
     return serviceUnavailable(res, 'Ask AI is not available.');
   const pool = await openPool(door, who.paced);
-  if (pool === null) return rests(res);
+  const takePaid = pool === null ? await condensePayer(req, door) : null;
+  if (pool === null && takePaid === null) return rests(res);
   const chain = checkChain(originKey, origin.sessionId, summary, turns);
   if (chain.repeated) return repeated(res);
   if (chain.dropped > 0 && chain.turns.length === 0 && chain.summary === undefined) {
@@ -72,6 +74,7 @@ export async function handleCompact(
       .status(409)
       .json({ error: 'The chat has nothing to condense yet.', code: 'NOTHING_TO_CONDENSE' });
   }
+  if (takePaid !== null && !(await takePaid())) return rests(res);
   const result = await condenseChat({
     client: new Anthropic(),
     key,
@@ -86,7 +89,7 @@ export async function handleCompact(
     keep,
     previous: chain.summary,
     focus: body.data.focus || undefined,
-    budget: roundBudget(pool, who.paced),
+    budget: roundBudget(pool ?? 'paid', who.paced),
     signal: AbortSignal.timeout(SUMMARY_DEADLINE_MS),
   });
   if (!result.ok) {

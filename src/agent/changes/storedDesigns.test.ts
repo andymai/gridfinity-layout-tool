@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { DESIGN_READER_LIMITS, myDesignsData, readMyDesignData } from '../contract/designReader';
-import { listStoredDesigns, readStoredDesign } from './storedDesigns';
+import {
+  createAssemblyPartNode,
+  DEFAULT_ASSEMBLY_STRUCTURE,
+  DEFAULT_PART_TRANSFORM,
+} from '@/shared/items/assembly/descriptor';
+import type { AssemblyPartNode, AssemblyStructure } from '@/shared/types/assembly';
+import {
+  listStoredDesigns,
+  readStoredDesign,
+  storedDesignHeight,
+} from '@/agent/changes/storedDesigns';
 
 const DAY = Date.UTC(2026, 10, 3, 12);
 const params = {
@@ -60,6 +70,77 @@ describe('listStoredDesigns', () => {
     const data = myDesignsData.parse(output.data);
     expect(data.designs[0]).toMatchObject({ size: null, modified: null });
     expect(data.designs[0].name).toHaveLength(64);
+  });
+});
+
+describe('storedDesignHeight', () => {
+  const envelope = { width: 4, depth: 2, gridUnitMm: 42, heightUnitMm: 7 };
+  const post = (id: string, over: Partial<AssemblyPartNode> = {}): AssemblyPartNode =>
+    ({
+      ...createAssemblyPartNode('post', id, DEFAULT_PART_TRANSFORM),
+      ...over,
+    }) as AssemblyPartNode;
+  const assembly = (over: Partial<AssemblyStructure>, env: unknown = envelope): unknown => ({
+    name: 'Holder',
+    kind: 'assembly',
+    envelope: env,
+    structure: { ...DEFAULT_ASSEMBLY_STRUCTURE, base: { floorThickness: 1 }, ...over },
+  });
+
+  it('is 1 for an assembly with a floor of 1 mm and no parts', () => {
+    expect(storedDesignHeight(assembly({}))).toBe(1);
+  });
+
+  it.each([
+    ['one post of 40 mm', { parts: [post('a')] }, envelope, 7],
+    ['a post on a post', { parts: [post('a', { children: [post('b')] })] }, envelope, 13],
+    ['a height unit of 5 mm', { parts: [post('a')] }, { ...envelope, heightUnitMm: 5 }, 10],
+    [
+      'a wedge over the depth',
+      { base: { floorThickness: 1, wedge: { angleDeg: 10, lowEdge: 'front' } } },
+      envelope,
+      3,
+    ],
+  ] as const)('gives the height of the app for %s', (_name, over, env, height) => {
+    expect(storedDesignHeight(assembly(over as Partial<AssemblyStructure>, env))).toBe(height);
+  });
+
+  it('does not build each copy of nested rows', () => {
+    const array = { count: 64, dx: 1, dy: 0 };
+    let parts: AssemblyPartNode[] = [];
+    for (let depth = 0; depth < 8; depth += 1) {
+      parts = [post(`p${depth}`, { array, children: parts })];
+    }
+    expect(storedDesignHeight(assembly({ parts }))).toBe(47);
+  });
+
+  it.each([
+    ['a parametric bin', bin.design, 3],
+    ['the bare settings of an old app', params, 3],
+    ['an imported model', { kind: 'importedMesh', structure: { heightUnits: 4 } }, 4],
+    [
+      'a tool rack',
+      { kind: 'toolRack', envelope, structure: { kind: 'toolRack', finHeight: 40 } },
+      undefined,
+    ],
+  ])('reads %s as before', (_name, design, height) => {
+    expect(storedDesignHeight(design)).toBe(height);
+  });
+
+  it.each([
+    ['no structure', { kind: 'assembly', envelope }],
+    ['no floor', assembly({ base: {} as AssemblyStructure['base'] })],
+    ['a part that is no object', assembly({ parts: [null] as unknown as AssemblyPartNode[] })],
+    [
+      'a part with no settings',
+      assembly({ parts: [{ type: 'post' }] as unknown as AssemblyPartNode[] }),
+    ],
+    ['no envelope', assembly({}, null)],
+    ['a height unit of 0', assembly({}, { ...envelope, heightUnitMm: 0 })],
+    ['a width that is text', assembly({}, { ...envelope, width: '4' })],
+    ['no design at all', null],
+  ])('gives no height for %s', (_name, design) => {
+    expect(storedDesignHeight(design)).toBeUndefined();
   });
 });
 
