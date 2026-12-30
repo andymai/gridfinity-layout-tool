@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useMemo } from 'react';
-import type { LayoutEntry, Layout } from '@/core/types';
+import type { LayoutEntry, LayoutId, Layout } from '@/core/types';
 import { LayoutListItem } from '../LayoutListItem';
 import { LayoutGridItem } from '../LayoutGridItem';
 import { useLayoutStore } from '@/core/store/layout';
@@ -240,7 +240,7 @@ export function LayoutList({
   );
 
   const handleDelete = useCallback(
-    (id: string) => {
+    (id: LayoutId) => {
       const entry = searchScope.find((e) => e.id === id);
       focusAfterDelete(id);
       onDelete(id);

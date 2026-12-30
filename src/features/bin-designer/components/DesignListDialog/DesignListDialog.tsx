@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { isOk } from '@/core/result';
+import type { DesignId } from '@/core/types';
 import { designId } from '@/core/types';
 import {
   listDesigns,
@@ -525,7 +526,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     const ids = [...selection.selectedIds];
     // Track only the IDs that actually deleted, so a partial storage failure
     // doesn't drop a still-present design from the UI.
-    const deletedIds: string[] = [];
+    const deletedIds: DesignId[] = [];
     const restores: RestoreDesign[] = [];
     const failedIds: string[] = [];
     for (const id of ids) {
@@ -534,7 +535,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       const result = await deleteDesignWithUndo(design.id, new Set(ids.map(designId)));
       if (isOk(result)) {
         restores.push(listedAgain(result.value));
-        deletedIds.push(id);
+        deletedIds.push(design.id);
       } else {
         failedIds.push(id);
       }

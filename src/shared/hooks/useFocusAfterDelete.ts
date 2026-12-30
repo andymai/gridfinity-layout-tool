@@ -15,12 +15,12 @@ import type { RefObject } from 'react';
  * @returns A stable `(deletedId) => void`. Call it before the item leaves `items`, or in the
  *   same update. A second call before then replaces the first.
  */
-export function useFocusAfterDelete(
+export function useFocusAfterDelete<Id extends string>(
   listRef: RefObject<HTMLElement | null>,
-  items: readonly { readonly id: string }[],
+  items: readonly { readonly id: Id }[],
   focusedIndex: number
-): (deletedId: string) => void {
-  const deletedRef = useRef<string | null>(null);
+): (deletedId: Id) => void {
+  const deletedRef = useRef<Id | null>(null);
 
   useLayoutEffect(() => {
     const deletedId = deletedRef.current;
