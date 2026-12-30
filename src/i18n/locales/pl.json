@@ -6029,7 +6029,7 @@
   "toast.drawerLinkOpened": "Układ dopasowany do szuflady: siatka {width} × {depth}",
   "toast.drawerLinkInvalid": "Ten link do szuflady ma rozmiar, którego planer nie może otworzyć",
   "toast.layoutDeleteFailed": "Nie udało się usunąć układu",
-  "toast.layoutDeleted": "Układ usunięty",
+  "toast.layoutDeleted": "Usunięto \"{name}\"",
   "toast.layoutDuplicateFailed": "Nie udało się zduplikować układu",
   "toast.layoutDuplicated": "Układ zduplikowany",
   "toast.layoutImportFailed": "Nie udało się zaimportować układu",

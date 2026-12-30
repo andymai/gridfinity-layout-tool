@@ -577,6 +577,24 @@ describe('useLayoutSwitcher library writes that overlap', () => {
       expect(errorToasts()).toEqual([]);
     });
 
+    it('brings back the layout that its message names', async () => {
+      const [a, b] = await seed('A', 'B', 'C');
+      act(() => layoutCommands.setName('A edited'));
+      await remove(a);
+      await remove(b);
+      const { toasts } = useToastStore.getState();
+      expect(toasts.map(({ message }) => message).sort()).toEqual([
+        'Deleted "A edited"',
+        'Deleted "B"',
+      ]);
+
+      const first = toasts.find(({ message }) => message === 'Deleted "A edited"');
+      await act(async () => {
+        await Promise.resolve(first?.action?.onClick());
+      });
+      expect(await libraryState()).toEqual(everywhere(['A edited', 'C']));
+    });
+
     it('stores later edits of a layout that came back', async () => {
       const [a] = await seed('A', 'B');
       await remove(a);

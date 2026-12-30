@@ -1861,7 +1861,7 @@ const en: Record<string, string> = {
   'toast.drawerLinkOpened': 'Layout sized to your drawer: a {width} × {depth} grid',
   'toast.drawerLinkInvalid': "That drawer link has a size the planner can't open",
   'toast.layoutDuplicated': 'Layout duplicated',
-  'toast.layoutDeleted': 'Layout deleted',
+  'toast.layoutDeleted': 'Deleted "{name}"',
   'toast.layoutImported': 'Imported "{name}"',
   'toast.stlImport.success': 'Placed "{name}" as a 3D imprint',
   'toast.stlImport.parseFailed': 'Could not read the STL file',

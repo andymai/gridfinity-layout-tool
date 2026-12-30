@@ -5531,7 +5531,7 @@
   "toast.drawerLinkOpened": "已按你的抽屉调整布局：{width} × {depth} 网格",
   "toast.drawerLinkInvalid": "此抽屉链接中的尺寸无法在规划工具中打开",
   "toast.layoutDeleteFailed": "删除布局失败",
-  "toast.layoutDeleted": "布局已删除",
+  "toast.layoutDeleted": "已删除“{name}”",
   "toast.layoutDuplicateFailed": "复制布局失败",
   "toast.layoutDuplicated": "布局已复制",
   "toast.layoutImportFailed": "导入布局失败",

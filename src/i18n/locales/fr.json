@@ -5697,7 +5697,7 @@
   "toast.drawerLinkOpened": "Layout ajusté à votre tiroir : grille de {width} × {depth}",
   "toast.drawerLinkInvalid": "Ce lien de tiroir contient une taille que le planificateur ne peut pas ouvrir",
   "toast.layoutDeleteFailed": "Échec de la suppression du layout",
-  "toast.layoutDeleted": "Layout supprimé",
+  "toast.layoutDeleted": "\"{name}\" supprimé",
   "toast.layoutDuplicateFailed": "Échec de la duplication du layout",
   "toast.layoutDuplicated": "Layout dupliqué",
   "toast.layoutImportFailed": "Échec de l'importation du layout",
