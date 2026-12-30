@@ -23,12 +23,14 @@ import {
   LEGACY_STORAGE_KEY,
   LIBRARY_INDEX_KEY,
   LIBRARY_STORE,
+  MADE_WITHOUT_DATABASE_KEY,
   REMOVED_LAYOUTS_KEY,
 } from '@/core/storage/storageKeys';
 import { isAppDataCleared } from '../dataCleared';
 import { isUsableIndex } from '@/core/storage/libraryUtils';
 import {
   getAllKeysWithPrefix,
+  loadFromLocalStorage,
   loadLayout as loadLocalLayout,
 } from '@/core/storage/backends/localStorage';
 import { createDbAccessor } from './openSingleton';
@@ -174,9 +176,11 @@ async function readIndex(library: WritableStore): Promise<IndexRead> {
 async function writeIndex(
   library: WritableStore,
   { stored, removed }: IndexRead,
-  next: LayoutLibrary
+  next: LayoutLibrary,
+  unlisted: readonly UnlistedLayout[] = []
 ): Promise<void> {
-  const nowRemoved = new Set<string>([...removed, ...(stored?.entries ?? []).map(({ id }) => id)]);
+  const known = [...(stored?.entries ?? []), ...unlisted];
+  const nowRemoved = new Set<string>([...removed, ...known.map(({ id }) => id)]);
   for (const { id } of next.entries) nowRemoved.delete(id);
   await Promise.all([
     library.put(next, LIBRARY_KEY),
@@ -228,7 +232,10 @@ export async function noteUnlistedLayouts(): Promise<void> {
     ]);
     if (read.stored) {
       const localKeys = layoutKeysInLocalStorage();
-      const contents = idsOfContents(keys, localKeys);
+      const made = loadFromLocalStorage<unknown>(MADE_WITHOUT_DATABASE_KEY);
+      const waitsForList = (id: string): boolean =>
+        made.ok && made.value === id && !read.removed.has(id);
+      const contents = idsOfContents(keys, localKeys).filter((id) => !waitsForList(id));
       const removed = new Set(localKeys ? contents : [...read.removed, ...contents]);
       await writeIndex(library, { stored: read.stored, removed }, read.stored);
     }
@@ -257,14 +264,15 @@ export async function saveLayoutAndIndex(
     const libraryStore = tx.objectStore(LIBRARY_STORE);
     const layouts = tx.objectStore(LAYOUTS_STORE);
     const read = await readIndex(libraryStore);
-    const next = nextIndex(read.stored, await readUnlisted(layouts, read));
+    const unlisted = await readUnlisted(layouts, read);
+    const next = nextIndex(read.stored, unlisted);
     if (!next) {
       await tx.done;
       return null;
     }
     await Promise.all([
       layouts.put(compressed, key),
-      writeIndex(libraryStore, read, next),
+      writeIndex(libraryStore, read, next, unlisted),
       tx.done,
     ]);
     return next;
@@ -404,7 +412,7 @@ export async function updateLibraryIndex<Next extends LayoutLibrary | null>(
     const read = await readIndex(library);
     const unlisted = await readUnlisted(tx.objectStore(LAYOUTS_STORE), read);
     const next = nextIndex(read.stored, unlisted, read.removed);
-    await Promise.all([next && writeIndex(library, read, next), tx.done]);
+    await Promise.all([next && writeIndex(library, read, next, unlisted), tx.done]);
     return next;
   });
 }
