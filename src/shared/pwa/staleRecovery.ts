@@ -37,7 +37,7 @@ import { getPosthogInstance } from '@/shared/analytics/posthog/init';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { __resetPageLeaveForTests, watchLeaving, whilePageStays } from '@/shared/pwa/pageLeave';
 import { PRECACHE_PREFIX, WASM_CACHE } from './cacheNames';
-import { askBeforeReload, saveEdits } from './saveBeforeReload';
+import { askBeforeReload, saveEdits } from '@/shared/pwa/saveBeforeReload';
 
 /** sessionStorage key — set when an automatic recovery starts. */
 export const STALE_RECOVERY_FLAG = 'pwa-stale-recovery-done';
