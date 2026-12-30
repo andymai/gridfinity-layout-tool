@@ -175,6 +175,18 @@ describe('checkSpacing', () => {
     expect(issue.mm).toBeCloseTo(Math.min(...alone.map((one) => one.mm)), 6);
   });
 
+  it('measures each pair of pockets alone when their ids join to the same text', () => {
+    const round = { shape: 'circle' } as const;
+    const pockets = [
+      pocket('a', { ...round, x: 0, y: 0 }),
+      pocket('b|c', { ...round, x: 18, y: 18 }),
+      pocket('a|b', { x: 42, y: 0 }),
+      pocket('c', { x: 60, y: 18 }),
+    ];
+    const issues = checkSpacing(pockets, bin(KEEP), BOARD).filter((i) => i.kind === 'apart');
+    expect(issues.map((i) => i.ids)).toEqual([['a|b', 'c']]);
+  });
+
   it('leaves a group, and the copies of one repeat, free to sit close', () => {
     expect(checkSpacing(pair(-3, { groupId: 'g' }, { groupId: 'g' }), bin(KEEP), BOARD)).toEqual(
       []
