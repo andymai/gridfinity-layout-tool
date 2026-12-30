@@ -1,7 +1,7 @@
 import { grantCredits, takeBackCredits } from './_lib/credits/ledger.js';
 import { creditsEvent, isSignedByStripe } from './_lib/credits/stripe.js';
 import { logger } from './_lib/logger.js';
-import { getRedis } from './_lib/rateLimit.js';
+import { checkRateLimit, getRedis } from './_lib/rateLimit.js';
 import { captureServerEvent } from './_lib/serverEvents.js';
 
 const answer = (status: number, body: Record<string, unknown>): Response =>
@@ -27,6 +27,8 @@ async function receive(request: Request): Promise<Response> {
     if (event === null) return answer(200, { ignored: true });
     const redis = getRedis();
     if (!redis) return answer(503, { error: 'Credit store unavailable' });
+    const rate = await checkRateLimit('stripe', 'stripe.webhook');
+    if (!rate.allowed) return answer(429, { error: 'Too many events' });
     if (event.kind === 'refunded') {
       const taken = await takeBackCredits(redis, event.id, event.share);
       if (taken)
