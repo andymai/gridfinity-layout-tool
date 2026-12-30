@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import type { LayoutEntry } from '@/core/types';
 import { LayoutThumbnail } from '@/shared/components/LayoutThumbnail';
+import { shownEditTime } from '@/shared/utils/editStamp';
 import { LayoutActions } from '../LayoutActions';
 import { useTranslation, useFormatting } from '@/i18n';
 import { Input, useInlineEdit } from '@/design-system';
@@ -134,7 +135,7 @@ export function LayoutListItem({
             </span>
             <span>{t('layouts.binCount', { count: entry.preview.binCount })}</span>
             <span className="text-content-tertiary">
-              {formatRelativeDate(entry.modifiedAt, false)}
+              {formatRelativeDate(shownEditTime(entry), false)}
             </span>
           </div>
 

@@ -37,7 +37,7 @@
  *   users:{uid}:proposals           → HASH of proposal id → JSON record of a change that an assistant proposed, 30-day TTL
  *   users:{uid}:meshUsage           → HASH {bytes,count}: running totals of users:{uid}:meshes
  *   users:{uid}:credits             → HASH {balance, hold:{id}, credits:payment:{id}}: Ask AI credits, with no TTL because they never expire
- *   credits:payment:{id}            → HASH {user,credits,given,refunded}: a Stripe payment that bought credits
+ *   credits:payment:{id}            → HASH {user,credits,given,refunded}: a Stripe payment that bought credits. `user` is empty after its account was deleted
  *   mesh:holders:{hash}             → SET of holder ids referencing a stored mesh file (refcount via SCARD)
  *   supporters:donors               → HASH of donorId → JSON {n,t,m} record (legacy: bare name)
  *   supporters:totals               → HASH of currency → received minor units (collect-only)

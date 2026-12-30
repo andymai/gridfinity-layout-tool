@@ -7026,7 +7026,7 @@ const en: Record<string, string> = {
   'designLinking.toast.marginCopiedSeveral':
     'Bins in this layout now use their own copies of their designs, so the originals stay as they are.',
   'designLinking.toast.marginTooWide':
-    'The drawer margin is wider than {max} mm, the most that a design can store. The design keeps its own overhang, and an export of the layout still fills the margin.',
+    'The drawer margin is wider than {max} mm. The design keeps its own overhang, and an export of the layout still fills the margin.',
   'designLinking.marginCopyName': '{name} (drawer edge)',
   'designLinking.toast.edgeMatched': 'Matched half-unit edge to the layout',
   'designLinking.toast.cascadedResize_one': 'Updated design and {count} linked bin',

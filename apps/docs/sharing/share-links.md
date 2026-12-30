@@ -47,7 +47,7 @@ You must be online to make, change or delete a share link. You don't need an acc
 
 ## What the link holds
 
-The link carries the whole layout: the drawer, the layers, the categories, and the bins with their labels and notes. If a bin uses a saved design, a copy of that design goes along too. The person who opens the link gets their own copy of each design, so the linked bins look the same for them.
+The link carries the whole layout: the drawer, the layers, the categories, and the bins with their labels and notes. If a bin uses a saved design, a copy of that design goes along too. The person who opens the link gets their own copy of each design, so the linked bins look the same for them. One thing can differ: an overhang of more than 42 mm, from a wide drawer margin, becomes 42 mm in the copy of the design.
 
 You can still edit after you share. The Layout Tool updates the link a few seconds after each change, so you never have to share it again. A change to the stash alone doesn't start an update.
 

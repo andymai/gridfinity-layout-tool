@@ -51,7 +51,7 @@ The manager shows each layout with a small picture of its drawer, so you can spo
 | <Ui k="layouts.sortSize" />     | The largest drawers, by area      |
 | <Ui k="layouts.sortBinCount" /> | The layouts with the most bins    |
 
-The open layout always comes first, whatever the order.
+The open layout always comes first, whatever the order. When the browser lost the list of layouts and the Layout Tool found a layout again, <Ui k="layouts.sortRecent" /> uses the time when it was found, until you change the layout.
 
 The more actions menu of each layout has these items:
 

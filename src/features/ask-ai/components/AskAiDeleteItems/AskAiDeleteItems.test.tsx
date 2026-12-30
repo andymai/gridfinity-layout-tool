@@ -30,6 +30,15 @@ describe('AskAiDeleteItems', () => {
     expect(screen.getByText(/Undo ends when you close or reload the app/)).toBeInTheDocument();
   });
 
+  it('gives no last change for a found layout', () => {
+    render(
+      <AskAiDeleteItems
+        call={card([{ kind: 'layout', id: 'a', name: 'Garage', size: '4×3×6', modified: 1 }])}
+      />
+    );
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^GarageLayout · 4×3×6$/);
+  });
+
   it('shows nothing for a card with no plan', () => {
     const { container } = render(<AskAiDeleteItems call={card(null)} />);
     expect(container).toBeEmptyDOMElement();

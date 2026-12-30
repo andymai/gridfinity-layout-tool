@@ -26,8 +26,7 @@ export type SettingShape =
 
 /** What the bin designer itself decides about a design, given to the preparer. */
 export interface DesignRules {
-  /** The designer's migration, which fills and cleans settings as a load does. */
-  migrate(params: Settings): Settings;
+  migrate(params: Settings, before?: Settings): Settings;
   /**
    * The settings that follow from others as given, with no clamp: a draft's mm
    * flare and rim from its angles. A change is held to these, not to the
@@ -480,7 +479,7 @@ function prepare(
   let cleaned: Settings;
   try {
     // The intent stays the raw settings, so a named value that a control overwrites is refused.
-    cleaned = rules.migrate(rules.controls?.(base, params) ?? params);
+    cleaned = rules.migrate(rules.controls?.(base, params) ?? params, base);
   } catch {
     return refused(null, 'The designer could not read these settings.');
   }

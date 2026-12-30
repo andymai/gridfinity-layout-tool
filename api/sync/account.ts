@@ -19,7 +19,6 @@ import {
   communityPublishedKey,
   communityReportedKey,
   communityReportsKey,
-  userCreditsKey,
   SYNC_ITEM_KINDS,
   syncItemBlobPath,
   userIndexKey,
@@ -48,6 +47,7 @@ import {
 } from '../_lib/communityPrintStore.js';
 import { removeCommunityDesignState, withdrawCommunityDesign } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
+import { forgetCredits } from '../_lib/credits/ledger.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
 import { unlinkSupporterAccount } from '../_lib/supporterLink.js';
@@ -228,7 +228,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       userMeshesKey(userId),
       userMeshUsageKey(userId),
       userProposalsKey(userId),
-      userCreditsKey(userId),
       communityLikedKey(userId),
       ...(designsLeft > 0 ? [] : [communityPublishedKey(userId)]),
       communityReportedKey(userId),
@@ -244,6 +243,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     //     while the profile exists, so no grant comes into being behind this.
     await revokeAllGrants(redis, userId);
     await dropAccountVersions(redis, userId);
+    // After step 4 for the same reason: a payment adds credits only while the profile exists.
+    await forgetCredits(redis, userId);
 
     // 5. Clear the session cookie on the device making this request. A newer sign-in can
     //    replace it while a named answer is on its way, and the cookie of a session that
