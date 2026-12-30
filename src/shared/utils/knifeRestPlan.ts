@@ -31,6 +31,8 @@ import { labelTabInteriorDims } from './labelTabPlan';
 export const KNIFE_REST_MIN_FLOOR_MM = 2;
 /** Shortest rest the plan will emit, in height units — 1u leaves a 2mm body. */
 export const KNIFE_REST_MIN_HEIGHT_UNITS = 2;
+/** At a depth of 0 the radius that {@link knifeRestGrooveRadius} gives is infinite. */
+const MIN_GROOVE_DEPTH_MM = 0.01;
 
 /** One saddle groove across the rest's top. */
 export interface KnifeRestGroove {
@@ -54,6 +56,7 @@ export interface KnifeRestPlan {
   readonly heightUnits: number;
   /** Part top above the print bottom (mm). Integrated: the shelf surface. */
   readonly bodyTopZMm: number;
+  /** Empty when the top is level with every saddle. */
   readonly grooves: readonly KnifeRestGroove[];
   /** Free drawer space between block face and companion rest (mm). */
   readonly gapMm: number;
@@ -106,11 +109,13 @@ export function planKnifeRest(params: BinParams): KnifeRestPlan | null {
     alongU: rest.depthU ?? 1,
     heightUnits,
     bodyTopZMm,
-    grooves: onSide.map((e, i) => ({
-      centre: e.centre,
-      widthMm: knifeRestGrooveWidthMm(e.knife),
-      depthMm: bodyTopZMm - saddles[i],
-    })),
+    grooves: onSide
+      .map((e, i) => ({
+        centre: e.centre,
+        widthMm: knifeRestGrooveWidthMm(e.knife),
+        depthMm: bodyTopZMm - saddles[i],
+      }))
+      .filter((groove) => groove.depthMm > MIN_GROOVE_DEPTH_MM),
     gapMm: rest.gapMm ?? KNIFE_REST_DEFAULT_GAP_MM,
   };
 }
