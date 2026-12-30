@@ -12,7 +12,9 @@ import type { RefObject } from 'react';
 import { useTranslation } from '@/i18n';
 import { IconButton, Select } from '@/design-system';
 import type { BinId, CategoryId, LayerId, Category, Layer } from '@/core/types';
+import { useLayoutStore } from '@/core/store';
 import type { AlignEdge } from '@/shared/utils/alignBins';
+import { expandPairIds } from '@/shared/utils/binPairs';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 
 interface SelectionToolbarProps {
@@ -99,6 +101,9 @@ export function SelectionToolbar({
 }: SelectionToolbarProps) {
   const t = useTranslation();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const deleteCount = useLayoutStore(
+    (state) => expandPairIds(new Set(selectedBinIds), state.layout.bins).size
+  );
 
   const [position, setPosition] = useState<Position | null>(null);
 
@@ -283,8 +288,8 @@ export function SelectionToolbar({
       {/* Delete confirmation dialog */}
       <ConfirmDialog
         isOpen={showDeleteConfirm}
-        title={t('selectionToolbar.deleteConfirmTitle', { count: selectedBinIds.length })}
-        message={t('selectionToolbar.deleteConfirmMessage', { count: selectedBinIds.length })}
+        title={t('selectionToolbar.deleteConfirmTitle', { count: deleteCount })}
+        message={t('selectionToolbar.deleteConfirmMessage', { count: deleteCount })}
         confirmText={t('selectionToolbar.deleteConfirmButton')}
         destructive
         onConfirm={() => {

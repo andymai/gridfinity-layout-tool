@@ -71,9 +71,12 @@ export function paidEnd(
     readonly wrote: boolean;
     /** The daily cap ended it. */
     readonly rested: boolean;
+    /** The model API refused what the request holds. */
+    readonly refused: boolean;
   }
 ): PaidEnd {
-  if (result === null && !seen.stopped) return 'failed';
+  const refused = seen.resumed && seen.refused;
+  if (result === null && !seen.stopped && !refused) return 'failed';
   if (seen.rested || result?.level?.on === 'quick') return 'failed';
   if (result !== null && result.pending !== null) return 'waits';
   const answered =

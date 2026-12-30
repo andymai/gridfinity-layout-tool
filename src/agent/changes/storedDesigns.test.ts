@@ -105,13 +105,16 @@ describe('storedDesignHeight', () => {
     expect(storedDesignHeight(assembly(over as Partial<AssemblyStructure>, env))).toBe(height);
   });
 
-  it('does not build each copy of nested rows', () => {
-    const array = { count: 64, dx: 1, dy: 0 };
+  it.each([
+    ['the height of the app within the copy cap', 2, 47],
+    ['no height past the copy cap', 64, undefined],
+  ])('gives nested rows %s', (_name, count, height) => {
+    const array = { count, dx: 1, dy: 0 };
     let parts: AssemblyPartNode[] = [];
     for (let depth = 0; depth < 8; depth += 1) {
       parts = [post(`p${depth}`, { array, children: parts })];
     }
-    expect(storedDesignHeight(assembly({ parts }))).toBe(47);
+    expect(storedDesignHeight(assembly({ parts }))).toBe(height);
   });
 
   it.each([

@@ -1,6 +1,7 @@
 import {
   isDesignResponse,
   isDetailResponse,
+  isCommunityCard,
   isListPage,
   isCapabilities,
   isOptionalNumber,
@@ -418,7 +419,7 @@ async function fetchCommunityPage(
     });
     const data: unknown = await response.json();
     if (!response.ok) return err(errorFromResponse(response.status, data));
-    if (isListPage(data)) return ok(data);
+    if (isListPage(data)) return ok({ ...data, items: data.items.filter(isCommunityCard) });
     return err({ kind: 'server' });
   } catch {
     return err({ kind: 'network' });
