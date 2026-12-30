@@ -34,7 +34,7 @@
  *   users:{uid}:meshes              → HASH of mesh file hash → JSON {sizeBytes,url} the account holds
  *   users:{uid}:proposals           → HASH of proposal id → JSON record of a change that an assistant proposed, 30-day TTL
  *   users:{uid}:meshUsage           → HASH {bytes,count}: running totals of users:{uid}:meshes
- *   users:{uid}:credits             → HASH {balance, hold:{id}}: Ask AI credits, with no TTL because they never expire
+ *   users:{uid}:credits             → HASH {balance, hold:{id}, credits:payment:{id}}: Ask AI credits, with no TTL because they never expire
  *   credits:payment:{id}            → HASH {user,credits,given,refunded}: a Stripe payment that bought credits
  *   mesh:holders:{hash}             → SET of holder ids referencing a stored mesh file (refcount via SCARD)
  *   supporters:donors               → HASH of donorId → JSON {n,t,m} record (legacy: bare name)

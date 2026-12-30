@@ -141,6 +141,18 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     expect(await left()).toBe(0);
   });
 
+  it('takes nothing from a new balance for a payment of the deleted account', async () => {
+    await buy();
+    await redis.del(userCreditsKey(USER));
+    expect(await buy()).toBe(false);
+    expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+    await buy('pi_2');
+    expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(0);
+    expect(await left()).toBe(25);
+    expect(await takeBackCredits(redis, 'pi_2', 1)).toBe(25);
+    expect(await left()).toBe(0);
+  });
+
   it('forgets the refund of something else after a while', async () => {
     expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(0);
     expect(await redis.ttl(creditPaymentKey('pi_1'))).toBeGreaterThan(3 * 24 * 60 * 60);
