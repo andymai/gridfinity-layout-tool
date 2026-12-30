@@ -267,8 +267,9 @@ export function CutoutWorkspace() {
   // Quickstart overlay state
   const { quickstartSeen, markQuickstartSeen } = useCutoutQuickstart();
   const [overlayForcedVisible, setOverlayForcedVisible] = useState(false);
-  const dialogNeedsFocus = scanDialogSource !== null || toolSetDialog !== null;
-  const showQuickstart = (!quickstartSeen || overlayForcedVisible) && !dialogNeedsFocus;
+  const quickstartWouldTakeFocusFromDialog = scanDialogSource !== null || toolSetDialog !== null;
+  const showQuickstart =
+    (!quickstartSeen || overlayForcedVisible) && !quickstartWouldTakeFocusFromDialog;
 
   const handleDismissQuickstart = useCallback(() => {
     markQuickstartSeen();
