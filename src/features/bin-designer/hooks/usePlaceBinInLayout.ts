@@ -31,6 +31,9 @@ import { registerDesign, loadRegistry } from '@/features/bin-designer/store/cust
 import { designFootprint } from '@/features/bin-designer/utils/designKind';
 import type { SavedDesign } from '@/features/bin-designer/types';
 
+/** The last design sent from the app: its registry entry is missing when storage is full. */
+let sentDesignId: string | null = null;
+
 function gridStep(): number {
   return useHalfGridModeStore.getState().halfGridMode ? 0.5 : 1;
 }
@@ -43,6 +46,7 @@ export function navigateToPlaceInLayout(design: SavedDesign): void {
   // A design can be stored without an entry, and the planner cannot resolve a
   // placed bin's link to one.
   registerDesign(design);
+  sentDesignId = design.id;
   const url = new URL(window.location.origin);
   url.searchParams.set('placeBin', `${width}x${depth}x${height}`);
   url.searchParams.set('binName', design.name);
@@ -82,7 +86,8 @@ function placeBinFromUrl(t: TFunction): void {
   const ref =
     designIdParam === null ? undefined : loadRegistry().find((r) => r.id === designIdParam);
   // Only the URL's own height has this limit: a Workshop design can be taller.
-  if (ref === undefined && hRaw > CONSTRAINTS.GRID_MAX) return;
+  const isDesign = ref !== undefined || (designIdParam !== null && designIdParam === sentDesignId);
+  if (!isDesign && hRaw > CONSTRAINTS.GRID_MAX) return;
   const width = ref?.width ?? wRaw;
   const depth = ref?.depth ?? dRaw;
   const height = heightUnits(ref?.height ?? hRaw);

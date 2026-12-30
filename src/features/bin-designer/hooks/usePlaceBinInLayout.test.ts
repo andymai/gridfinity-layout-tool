@@ -321,7 +321,7 @@ describe('usePlaceBinFromURL', () => {
     expect(window.location.search).not.toContain('placeBin');
   });
 
-  it('stashes a Workshop design that is taller than 50 units', () => {
+  it.each([true, false])('stashes a 53 unit Workshop design, registry entry: %s', (stored) => {
     const part = createAssemblyPartNode('riser', 'riser-1', DEFAULT_PART_TRANSFORM);
     navigateToPlaceInLayout(
       makeDesign({
@@ -334,8 +334,10 @@ describe('usePlaceBinFromURL', () => {
         },
       })
     );
+    if (!stored) localStorage.clear();
     renderHook(() => usePlaceBinFromURL());
-    expect(lastBin()).toMatchObject({ layerId: '__staging__', height: 53 });
+    expect(lastBin()).toMatchObject({ layerId: STAGING_ID, height: 53 });
+    expect(lastBin().linkedDesignId).toBe(stored ? 'design-1' : undefined);
   });
 
   it('links the bin when placeDesignId resolves in the registry', () => {
