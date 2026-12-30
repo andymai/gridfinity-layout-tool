@@ -310,19 +310,28 @@ describe('WorkspaceHeader', () => {
       context: ['g1'],
       enabled: false,
     },
-  ])('sets the spacing buttons for $name (on: $enabled)', ({ groups, context = [], enabled }) => {
-    mockGroupContext(context);
-    const cutouts = groups.map((groupId, i) => member(`c${i}`, groupId));
-    render(
-      <WorkspaceHeader
-        {...defaultProps}
-        cutouts={cutouts}
-        selection={new Set(cutouts.map((c) => c.id))}
-      />
-    );
-    for (const key of ['distributeH', 'distributeV', 'spaceCentersH', 'spaceCentersV']) {
-      const button = screen.getByRole('button', { name: `binDesigner.cutouts.${key}` });
-      expect(button.hasAttribute('disabled')).toBe(!enabled);
+    {
+      name: 'two of four loose shapes',
+      groups: [null, null, null, null],
+      selectedCount: 2,
+      enabled: false,
+    },
+  ])(
+    'sets the spacing buttons for $name (on: $enabled)',
+    ({ groups, context = [], selectedCount = groups.length, enabled }) => {
+      mockGroupContext(context);
+      const cutouts = groups.map((groupId, i) => member(`c${i}`, groupId));
+      render(
+        <WorkspaceHeader
+          {...defaultProps}
+          cutouts={cutouts}
+          selection={new Set(cutouts.slice(0, selectedCount).map((c) => c.id))}
+        />
+      );
+      for (const key of ['distributeH', 'distributeV', 'spaceCentersH', 'spaceCentersV']) {
+        const button = screen.getByRole('button', { name: `binDesigner.cutouts.${key}` });
+        expect(button.hasAttribute('disabled')).toBe(!enabled);
+      }
     }
-  });
+  );
 });

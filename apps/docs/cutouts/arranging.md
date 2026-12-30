@@ -105,7 +105,7 @@ To repeat a group, select the whole group and use <Ui k="binDesigner.cutouts.sec
 
 ## Align and distribute
 
-Select two or more cutouts, and a toolbar opens under the editor header. A group moves and counts as one item. Inside an opened group, each shape is an item.
+Select two or more cutouts, and a toolbar opens under the editor header. A group moves and counts as one item. Inside an opened group, each loose shape or inner group is an item.
 
 | Buttons                                                                                                                          | What they do                                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
