@@ -214,6 +214,25 @@ describe('the row of a change that the app refuses at Apply', () => {
     });
     expect(rowOf('toolu_shed')).toBeUndefined();
   });
+
+  it('leaves no row when the reader stops the change before it saves', async () => {
+    const rename = { kind: 'layout', id: 'desk', name: 'Garage' };
+    const make = { action: 'new', kind: 'layout', name: 'Shed' };
+    const cards = [
+      await prepareRenameCall({ id: 'toolu_name', name: 'rename_item', input: rename }, t),
+      await prepareManageCall({ id: 'toolu_shed', name: 'manage_item', input: make }, t),
+    ];
+    for (const card of cards) {
+      const stop = new AbortController();
+      const applying = applyCall(card, contextOf({ signal: stop.signal }));
+      stop.abort();
+      await expect(applying).resolves.toMatchObject({
+        outcome: 'refused',
+        reason: expect.stringContaining('The reader stopped Apply') as string,
+      });
+      expect(rowOf(card.id)).toBeUndefined();
+    }
+  });
 });
 
 describe('a change that waits for the code of its tool', () => {

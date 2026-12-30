@@ -233,7 +233,7 @@ function wroteNothing(result: unknown): boolean {
 /** Applies a change that the reader approved, and leaves its row. Resolves with the data for the model. */
 export async function applyCall(call: PreparedCall, context: ApplyContext): Promise<unknown> {
   const result = await applyKind(call, context);
-  if (cardKindOf(call) !== 'report' && wroteNothing(result)) {
+  if (!context.signal.aborted && cardKindOf(call) !== 'report' && wroteNothing(result)) {
     useAskAiDecisions.getState().record(call.id, declinedDecision(call));
   }
   return result;
