@@ -1,15 +1,11 @@
-import { useCallback, useSyncExternalStore } from 'react';
-import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { Button, cn } from '@/design-system';
 import type { Decided, RenameTally } from '@/agent/client/history';
 import { useCurrentLocale, useTranslation } from '@/i18n';
-import { useCollabMode } from '@/shared/hooks/useCollabMode';
-import { changeOwnerOf } from '../../adapter';
+import { useChangeUndo } from '../../hooks/useChangeUndo';
 import { useDesignShown } from '../../hooks/useDesignShown';
-import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
+import { useAskAiDecisions } from '../../store/askAiDecisions';
 import type { AskAiMode } from '../../utils/askAiMode';
-import { changeUndone } from '../../utils/changeOutcomes';
 import { renameSummary } from '../../utils/renameSummary';
 import type { Decision } from '../../store/askAiDecisions';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
@@ -30,8 +26,6 @@ export interface AskAiDecisionRowProps {
   /** Points a listed setting at its control, while its tool is on screen. */
   readonly links?: ControlLinks;
 }
-
-const noop = (): void => undefined;
 
 const CHECK = 'M3.5 8.5l3 3 6-7';
 const UNDO = ['M4 6h6a3 3 0 0 1 0 6H7', 'M6 3.5L3.5 6 6 8.5'];
@@ -75,33 +69,13 @@ export function AskAiDecisionRow({
       ...(stored.rename === undefined ? {} : renameSummary(stored.summary, stored.rename, t)),
       ...(stored.decided === 'created' ? { created: true } : {}),
     });
-  const step = undoStepOf(callId);
-  const layoutOnTop = useHistoryStore((s) => step !== undefined && s.past.at(-1)?.step === step);
-  // A design change is on top of the designer's own history, in that design;
-  // an appearance change, while the settings still hold what it wrote.
-  const owner = decision?.tool === undefined ? undefined : changeOwnerOf(decision.tool);
-  const subscribe = useCallback(
-    (listener: () => void) => owner?.subscribe(listener) ?? noop,
-    [owner]
-  );
-  const ownerOnTop = useSyncExternalStore(subscribe, () => owner?.canUndo(callId) ?? false);
+  const { undo } = useChangeUndo(callId, decision, toolMode);
   const kept = decision?.rows;
   const designOnScreen = useDesignShown(kept?.tool === 'designer' ? kept.design : null);
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   const rowsOnScreen =
     kept?.tool === 'designer' ? designOnScreen : kept?.layoutId === activeLayoutId;
-  const design = decision?.tool === 'design';
-  const appearance = decision?.tool === 'appearance';
   const deleted = decision?.tool === 'delete';
-  const onTop = design
-    ? ownerOnTop && toolMode === 'designer' && decision.created !== true
-    : appearance || deleted || decision?.tool === 'rename'
-      ? ownerOnTop
-      : layoutOnTop;
-  // In a shared live room a restore can drop the others' edits, which skip the
-  // command bus, so the row offers no Undo there. Settings and deleted items are not in the room.
-  const { isCollaborative } = useCollabMode();
-  const sharedRoom = isCollaborative && !appearance && !deleted;
   if (!decision) return null;
   const applied = decision.outcome === 'applied';
   const exported = decision.tool === 'export';
@@ -173,7 +147,7 @@ export function AskAiDecisionRow({
           </div>
         )}
       </div>
-      {applied && onTop && !sharedRoom && (
+      {applied && undo && (
         <Button
           size="sm"
           variant="secondary"
@@ -194,15 +168,7 @@ export function AskAiDecisionRow({
               ))}
             </svg>
           }
-          onClick={() => {
-            if (!owner) {
-              useHistoryStore.getState().undo();
-              return;
-            }
-            void Promise.resolve(owner.undo(callId)).then((undone) => {
-              if (undone) changeUndone(callId);
-            });
-          }}
+          onClick={undo}
         >
           {t('common.undo')}
         </Button>

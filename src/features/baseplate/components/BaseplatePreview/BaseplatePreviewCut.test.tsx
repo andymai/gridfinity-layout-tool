@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { usePreviewAnswer } from '@/shared/askAi/previewAnswer';
 import { resetAllStores } from '@/test/testUtils';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { BaseplatePreview } from './BaseplatePreview';
@@ -111,4 +113,22 @@ it.each([
   expect(screen.queryByRole('toolbar', { name: '3D tools' })).toBeNull();
   expect(screen.getByRole('status')).toBeInTheDocument();
   size.mockRestore();
+});
+
+it('takes the answer to a previewed change in the place of the tools, also beside the cut panel on a phone', () => {
+  const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+  usePreviewAnswer.setState({
+    answer: { applyLabel: 'Apply', apply: vi.fn(), discard: vi.fn(), focusChat: null },
+  });
+  showPlate();
+  expect(screen.queryByRole('button', { name: "Don't apply" })).toBeNull();
+  act(() => useBaseplatePageStore.getState().setPreviewParams(DEFAULT_BASEPLATE_PARAMS));
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
+  expect(screen.queryByRole('toolbar', { name: '3D tools' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Cut view' }));
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
+  act(() => usePreviewAnswer.setState({ answer: null }));
+  fireEvent.click(screen.getByRole('button', { name: 'Cut view' }));
+  expect(screen.getByRole('toolbar', { name: '3D tools' })).toBeInTheDocument();
+  width.mockRestore();
 });

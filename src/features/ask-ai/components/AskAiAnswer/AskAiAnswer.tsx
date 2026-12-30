@@ -255,6 +255,7 @@ export function AskAiAnswer({
           request={card}
           onAnswer={onAnswer}
           toolMode={toolMode}
+          coversTool={touch}
           loadingText={waiting.length === 1 ? stepText(waiting[0], t) : undefined}
           links={links}
         />

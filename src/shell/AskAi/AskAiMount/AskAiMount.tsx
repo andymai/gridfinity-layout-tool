@@ -33,6 +33,16 @@ const DesignProposalReview = lazyWithRetry(() =>
   import('../DesignProposalReview').then(namedExport('DesignProposalReview'))
 );
 
+const AskAiChangePreview = lazyWithRetry(() =>
+  import('@/features/ask-ai/components/AskAiPanel').then(namedExport('AskAiChangePreview'))
+);
+
+/** Says that the panel's code is there, which a failed load must not claim. */
+function OnShown({ run }: { readonly run: () => void }) {
+  useEffect(run, [run]);
+  return null;
+}
+
 const TOOLS: readonly AskAiMode[] = ['layout', 'designer', 'baseplate'];
 
 const FOCUSABLE =
@@ -63,6 +73,8 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
   const close = useCallback(() => setOpen(false), [setOpen]);
   const [AskAiPanel, setAskAiPanel] = useState(askAiPanel);
   const adapter = useAskAiAdapter(mode);
+  const [panelLoaded, setPanelLoaded] = useState(false);
+  const panelShown = useCallback(() => setPanelLoaded(true), []);
   const reloadPanel = useCallback(() => setAskAiPanel(() => reloadAskAiPanel()), []);
   // The app reads a link's fragment once, at load, as it does for #plan=.
   const [changesLink] = useState(() => changeLinkFromURL() !== null);
@@ -203,8 +215,25 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
             adapter={adapter}
             openTool={openTool}
           />
+          <OnShown run={panelShown} />
         </Suspense>
       </AskAiOfflineBoundary>
+    </PanelErrorBoundary>
+  );
+
+  // In the same place for each variant, and outside the panel: the view keeps the change that
+  // waits as the panel closes, in place of building it again.
+  const changePreview = panelLoaded && (
+    <PanelErrorBoundary panelName="Ask AI changes">
+      <Suspense fallback={null}>
+        <AskAiChangePreview
+          mode={mode}
+          adapter={adapter}
+          openTool={openTool}
+          panelOpen={open}
+          paused={reviewing}
+        />
+      </Suspense>
     </PanelErrorBoundary>
   );
 
@@ -230,6 +259,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
       <>
         {handoff}
         {designReview}
+        {changePreview}
         {open && panel('docked')}
       </>
     );
@@ -239,6 +269,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
       <>
         {handoff}
         {designReview}
+        {changePreview}
         <TabletPanelOverlay isOpen={open} onClose={close} side="right">
           {open && (
             // Keys in the dialog stay out of the editor shortcuts, as in a design-system dialog.
@@ -264,6 +295,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     <>
       {handoff}
       {designReview}
+      {changePreview}
       <Dialog.Root
         open={open}
         onClose={close}

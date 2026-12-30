@@ -27,7 +27,10 @@ export function PreviewBottom({
   if (taken) {
     return (
       <>
-        <div className="pointer-events-none absolute inset-x-2 top-17 z-20 flex flex-col items-start gap-2 [:has([data-second-row])>&]:top-31">
+        <div
+          {...{ [BAR_ROOM]: '' }}
+          className="pointer-events-none absolute inset-x-2 top-17 z-20 flex flex-col items-start gap-2 [:has([data-second-row])>&]:top-31"
+        >
           {status}
           {notice}
         </div>
@@ -43,7 +46,7 @@ export function PreviewBottom({
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(min-content,1fr)] items-end gap-2">
         <div
           data-at-bottom=""
-          className="col-start-1 row-start-2 flex flex-col items-start gap-1 justify-self-start @max-[720px]:col-span-3 @max-[720px]:row-start-1"
+          className="col-start-1 row-start-2 flex flex-col items-start gap-1 justify-self-start @max-[720px]:col-span-3 @max-[720px]:row-start-1 @max-[720px]:w-0 @max-[720px]:min-w-full"
         >
           {status}
         </div>

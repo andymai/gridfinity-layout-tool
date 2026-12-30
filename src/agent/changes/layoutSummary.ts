@@ -8,8 +8,10 @@ import { createFootprintCellSet } from '@/shared/utils/fill';
 import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
 import { pointsOfOutline } from '@/shared/utils/outlinePoints';
 import { drawerFrameOutline, drawerGridShift } from '@/shared/utils/outlineFrame';
+import { hasLinkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
+import { placedOutsideMm } from '@/shared/utils/placedBody';
 import type { GridShiftData } from '../contract/gridShift';
-import { READER_LIMITS } from '../contract/reader';
+import { READER_LIMITS, outsideSize } from '@/agent/contract/reader';
 import type { MyLayoutData } from '../contract/reader';
 
 export const clip = (text: string, max: number): string => text.slice(0, max);
@@ -80,6 +82,18 @@ function marginOf(bin: Bin, layout: Layout): Pick<MyLayoutData['bins'][number], 
           }),
     },
   };
+}
+
+function outsideOf(bin: Bin, layout: Layout): Pick<MyLayoutData['bins'][number], 'outsideMm'> {
+  if (bin.linkedDesignId !== undefined && !hasLinkedDesignFacts()) return {};
+  const outside = placedOutsideMm(bin, layout);
+  if (outside === null) return {};
+  const checked = outsideSize.safeParse({
+    width: tenth(outside.width),
+    depth: tenth(outside.depth),
+    ...(outside.leans ? { atTop: true } : {}),
+  });
+  return checked.success ? { outsideMm: checked.data } : {};
 }
 
 function withinBudget(data: MyLayoutData, reserved: number): MyLayoutData {
@@ -243,6 +257,7 @@ export function summarizeLayout(
         ...(bin.linkedDesignId === undefined ? {} : { design: clip(bin.linkedDesignId, 64) }),
         ...shapeOf(bin),
         ...marginOf(bin, layout),
+        ...outsideOf(bin, layout),
       };
     }),
     moreBins: Math.max(0, placed.length - READER_LIMITS.BINS),

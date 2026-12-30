@@ -187,8 +187,9 @@ const askAiDesign: Shot = {
     await ask(
       s,
       'Make this bin taller for markers, and add a label tab.',
-      s.page.getByRole('button', { name: label('askAi.change.apply'), exact: true })
+      panel(s.page).getByRole('button', { name: label('askAi.change.apply'), exact: true })
     );
+    await s.until(s.page.getByRole('group', { name: label('binDesigner.preview.proposedBadge') }));
     await s.ui.waitBuilt();
     await s.ui.warm(40);
     const column = await s.box(panel(s.page));
