@@ -354,6 +354,10 @@ function publishBody(overrides: Record<string, unknown> = {}): Record<string, un
   };
 }
 
+function binWith(gridUnitMm: number, heightUnitMm: number): Record<string, unknown> {
+  return { width: 2, depth: 3, height: 6, gridUnitMm, heightUnitMm };
+}
+
 const SESSION = {
   userId: 'user-1',
   provider: 'github',
@@ -531,6 +535,8 @@ describe('POST /api/community (publish)', () => {
     ['blocked name text', publishBody({ name: 'cool <script name' }), 'CONTENT_BLOCKED'],
     ['unknown category', publishBody({ category: 'gadgets' }), 'INVALID_CATEGORY'],
     ['missing params', publishBody({ params: undefined }), 'MISSING_PARAMS'],
+    ['a grid unit above the range', publishBody({ params: binWith(201, 7) }), 'INVALID_PARAMS'],
+    ['a height unit above the range', publishBody({ params: binWith(42, 51) }), 'INVALID_PARAMS'],
     ['empty thumbnails', publishBody({ thumbnails: [] }), 'INVALID_THUMBNAILS'],
     [
       'non-webp thumbnail',
@@ -1369,6 +1375,46 @@ describe('GET /api/community (list)', () => {
     // Advanced by the full window, not by the four items it produced.
     expect(body.nextCursor).toBe('5');
   });
+
+  describe.each(['width', 'depth', 'height', 'gridUnitMm'] as const)(
+    'a stored card without a usable %s',
+    (size) => {
+      const ids = (res: { _body: unknown }): string[] =>
+        (res._body as { items: Array<{ id: string }> }).items.map((item) => item.id);
+      const cursorOf = (res: { _body: unknown }): string | null =>
+        (res._body as { nextCursor: string | null }).nextCursor;
+
+      beforeEach(async () => {
+        for (let i = 0; i < 30; i++) {
+          const id = `d${String(i).padStart(2, '0')}`;
+          await seedCard({ id, createdAt: 1_000 + i, ...(i === 20 && { [size]: Number.NaN }) });
+          await fake.sadd(communityPublishedKey('user-1'), id);
+        }
+      });
+
+      it.each<Record<string, string>>([{}, { mine: '1' }])(
+        'is not on a page of %o, and each other one is',
+        async (query) => {
+          const first = await handle({ method: 'GET', query });
+          const cursor = cursorOf(first);
+          const second = await handle({ method: 'GET', query: { ...query, cursor: cursor ?? '' } });
+          const all = [...ids(first), ...ids(second)];
+          expect(ids(first)).toHaveLength(24);
+          expect(all).toHaveLength(29);
+          expect(new Set(all).size).toBe(29);
+          expect(all).not.toContain('d20');
+          expect(cursorOf(second)).toBeNull();
+        }
+      );
+
+      it('is not in its window, which keeps its stride', async () => {
+        const res = await handle({ method: 'GET', query: { window: '10' } });
+        expect(ids(res)).toHaveLength(9);
+        expect(ids(res)).not.toContain('d20');
+        expect(cursorOf(res)).toBe('10');
+      });
+    }
+  );
 
   it('rejects a window outside the allowed range', async () => {
     for (const window of ['0', '49', 'abc']) {

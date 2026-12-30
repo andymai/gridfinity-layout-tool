@@ -27,7 +27,9 @@ import {
   communityThumbBlobPath,
 } from '../_lib/communityStore.js';
 import type { CommunityDesignRecord } from '../_lib/communityStore.js';
+import type * as CommunityValidation from '../_lib/communityValidation.js';
 import { logger } from '../_lib/logger.js';
+import { DEFAULT_BIN_PARAMS } from '../../src/shared/constants/bin.js';
 import type { SessionRecord } from '../_lib/session.js';
 import {
   accountDeletionKey,
@@ -1090,6 +1092,24 @@ describe('community/[id]', () => {
       expect(res._status).toBe(400);
       expect(res._body).toEqual({ error: 'name must be 1-60 characters', code: 'INVALID_NAME' });
     });
+
+    it.each([{ gridUnitMm: 201 }, { heightUnitMm: 51 }])(
+      'refuses an update with a unit outside the range of the app: %o',
+      async (unit) => {
+        const { validateCommunityPublish } = await vi.importActual<typeof CommunityValidation>(
+          '../_lib/communityValidation.js'
+        );
+        mocks.validateCommunityPublish.mockImplementation(validateCommunityPublish);
+        const body = publishPayload({
+          params: { ...DEFAULT_BIN_PARAMS, ...unit },
+          thumbnails: ['UklGRgAAAABXRUJQ'],
+        });
+        const res = await handle('PUT', { body });
+        expect(res._status).toBe(400);
+        expect((res._body as { code: string }).code).toBe('INVALID_PARAMS');
+        expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
+      }
+    );
 
     it('rejects updates to a hidden design without uploading new assets', async () => {
       redis.hget.mockResolvedValue('hidden');
