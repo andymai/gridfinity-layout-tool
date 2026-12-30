@@ -1,5 +1,5 @@
 import type { CheckFinding, MemberedFinding } from '@/agent/contract';
-import { HEIGHT_UNIT_STEP } from '@/core/types';
+import { roundHeightUnits } from '@/core/types';
 import { DESIGNER_CONSTRAINTS, minHeightUnits } from '@/features/bin-designer/constants/gridfinity';
 import { getAllFeatureStatuses } from '@/shared/constraints/engine';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
@@ -18,11 +18,10 @@ function offStep(
   const value = params[field];
   if (!Number.isFinite(value)) return {};
   const { DIMENSION_STEP, MIN_DIMENSION, MAX_DIMENSION, MAX_HEIGHT } = DESIGNER_CONSTRAINTS;
-  const [step, min, max] =
+  const [nearest, min, max] =
     field === 'height'
-      ? [HEIGHT_UNIT_STEP, minHeightUnits(params.base, params.heightUnitMm), MAX_HEIGHT]
-      : [DIMENSION_STEP, MIN_DIMENSION, MAX_DIMENSION];
-  const nearest = Number((Math.round(value / step) * step).toFixed(2));
+      ? [roundHeightUnits(value), minHeightUnits(params.base, params.heightUnitMm), MAX_HEIGHT]
+      : [Math.round(value / DIMENSION_STEP) * DIMENSION_STEP, MIN_DIMENSION, MAX_DIMENSION];
   return { value, nearestStep: Math.min(max, Math.max(min, nearest)) };
 }
 

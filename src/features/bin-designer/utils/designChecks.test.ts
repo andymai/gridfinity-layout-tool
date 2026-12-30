@@ -44,7 +44,10 @@ describe('checkDesignOnBed', () => {
       { ...odd, key: 'depth', value: 6.6, nearestStep: 6.5 },
     ]);
     expect(found({ height: 4.37505 })).toEqual([
-      { ...odd, key: 'height', value: 4.37505, nearestStep: 4.38 },
+      { ...odd, key: 'height', value: 4.37505, nearestStep: 4.3751 },
+    ]);
+    expect(found({ height: 4.37502 })).toEqual([
+      { ...odd, key: 'height', value: 4.37502, nearestStep: 4.375 },
     ]);
     expect(found({ height: NaN })).toContainEqual({ ...odd, key: 'height' });
     const wallPattern = { ...params.wallPattern, enabled: true };
