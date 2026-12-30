@@ -15,7 +15,7 @@ export {
   export3MFMultiObject,
   estimate3MFFileSize,
 } from '@/features/generation/export/threemfExporter';
-export { TooManyColorsError } from '@/features/generation/export/threemfColor';
+export { TooManyColorsError, exceedsColorLimit } from '@/features/generation/export/threemfColor';
 export type {
   ThreeMFColorConfig,
   ThreeMFObject,

@@ -1,5 +1,6 @@
 import type { GenerationBridge, WorkerPool } from '@/shared/generation/bridge';
 import { buildLayoutProjectFile } from '@/shared/generation/buildProjectFile';
+import { TooManyColorsError, exceedsColorLimit } from '@/shared/generation/export';
 import type { ThreeMFObject } from '@/shared/generation/export';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
 import { ZipBlobWriter } from '@/shared/generation/zipBlobWriter';
@@ -10,6 +11,10 @@ import { jobCost } from './batchEstimate';
 import type { BatchJob } from './batchPlan';
 import { exportBatchJob } from './exportBatchJob';
 import type { BatchExportSettings, JobResult } from './exportBatchJob';
+
+export class DesignTooManyColorsError extends Error {
+  override readonly name = 'DesignTooManyColorsError';
+}
 
 export interface BatchFailure {
   readonly id: string;
@@ -162,7 +167,13 @@ export async function runBatchExport({
           gramsFilament,
         }),
       }
-    );
+    ).catch((error: unknown) => {
+      const tooManyInOne = [...parts.values()].some((objects) =>
+        exceedsColorLimit(objects.map(({ colorConfig }) => colorConfig))
+      );
+      if (!(error instanceof TooManyColorsError) || !tooManyInOne) throw error;
+      throw new DesignTooManyColorsError(error.message, { cause: error });
+    });
     stopIfCancelled(signal);
     if (project) {
       return {

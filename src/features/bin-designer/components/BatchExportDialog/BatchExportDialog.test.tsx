@@ -238,6 +238,35 @@ describe('BatchExportDialog', () => {
     await waitFor(() => expect(deliver).toHaveBeenCalledTimes(1));
   });
 
+  it.each([
+    ['the same', true],
+    ['other', false],
+  ])(
+    'does not advise separate files when one design has too many colors, beside one with %s colors',
+    async (_, same) => {
+      const { featureColors } = DEFAULT_BIN_PARAMS;
+      const cells = Object.fromEntries(
+        Object.keys(featureColors.lip.cells).map((cell, i) => [
+          cell,
+          `#${i.toString(16).repeat(6)}`,
+        ])
+      );
+      const lip = { corners: 4, bands: 4, cells } as const;
+      build.mockResolvedValue({
+        pieces: [{ data: STL, label: 'bin' }],
+        faceGroups: [{ tag: 0, start: 0, count: 1 }],
+      });
+      const rainbow = { featureColors: { ...featureColors, enabled: true, lip } };
+      await open(design('Rainbow', rainbow), design('Pegs', same ? rainbow : {}));
+      pick('One project');
+      fireEvent.click(download('3MF'));
+      const message =
+        'One design has more than 16 colors. Use fewer colors in it, or export it as STL.';
+      await waitFor(() => expect(toasts()).toEqual([message]));
+      expect(deliver).not.toHaveBeenCalled();
+    }
+  );
+
   it('stops an export that the browser cannot hold', async () => {
     const heavy = { width: 10, depth: 10, base: { ...DEFAULT_BIN_PARAMS.base, lightweight: true } };
     await open(...Array.from({ length: 25 }, (_, i) => design(`Big ${i}`, heavy)));

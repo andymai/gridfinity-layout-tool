@@ -647,6 +647,9 @@ const en: Record<string, string> = {
   'layoutExport.binsOnly': 'Exported bins — the baseplate could not be generated.',
   'layoutExport.baseplateOverBed':
     "Exported bins only — baseplate {pieces} won't fit the print bed. Adjust the split on the Baseplate tab.",
+  'layoutExport.tooManyColors':
+    'One project holds up to 16 colors. Use fewer colors, or export the layout as STL.',
+  'layoutExport.failed': 'Export failed',
   'layoutExport.success': 'Layout exported.',
   'layoutExport.progress.bins': 'Exporting bins ({current}/{total})',
   'layoutExport.progress.baseplate': 'Exporting baseplate ({current}/{total})',
@@ -5590,6 +5593,8 @@ const en: Record<string, string> = {
     'Too large for one project. Choose one file per design.',
   'binDesigner.batchExport.tooManyColors':
     'One project holds up to 16 colors. Choose one file per design.',
+  'binDesigner.batchExport.designTooManyColors':
+    'One design has more than 16 colors. Use fewer colors in it, or export it as STL.',
   'binDesigner.batchExport.nothing': 'None of these designs can become {format}.',
   'binDesigner.batchExport.progress': '{done} of {total}',
   'binDesigner.batchExport.outcome_one': 'Exported {done} of {count} design',
