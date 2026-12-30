@@ -1,0 +1,56 @@
+import { describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import {
+  useDoublePress,
+  type BoardPress,
+} from '@/features/bin-designer/components/CutoutWorkspace/useDoublePress';
+
+const press = (overrides: Partial<BoardPress> = {}): BoardPress => ({
+  button: 0,
+  shiftKey: false,
+  clientX: 100,
+  clientY: 100,
+  timeStamp: 1000,
+  ...overrides,
+});
+
+function pressShapeThenBoard(second: Partial<BoardPress>) {
+  const onSelect = vi.fn();
+  const onOpen = vi.fn();
+  const { result } = renderHook(() => useDoublePress(onSelect, onOpen));
+  let opened = false;
+  act(() => {
+    result.current.notePress(press());
+    result.current.selectPressed('a', false);
+    result.current.notePress(press({ timeStamp: 1200, ...second }));
+    opened = result.current.openFirstPressed();
+  });
+  return { opened, onSelect, onOpen, result };
+}
+
+describe('useDoublePress', () => {
+  it('opens the shape under the first press when the second press misses it', () => {
+    const { opened, onSelect, onOpen } = pressShapeThenBoard({ clientX: 102 });
+    expect(onSelect.mock.calls).toEqual([['a', false]]);
+    expect(opened).toBe(true);
+    expect(onOpen.mock.calls).toEqual([['a']]);
+  });
+
+  it.each([
+    ['comes too late', { timeStamp: 1600 }],
+    ['is somewhere else', { clientY: 120 }],
+    ['is a middle press', { button: 1 }],
+    ['holds Shift', { shiftKey: true }],
+  ])('opens nothing when the second press %s', (_name, second) => {
+    const { opened, onOpen } = pressShapeThenBoard(second);
+    expect(opened).toBe(false);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('opens nothing on a third press', () => {
+    const { result, onOpen } = pressShapeThenBoard({});
+    act(() => result.current.notePress(press({ timeStamp: 1400 })));
+    expect(result.current.openFirstPressed()).toBe(false);
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+});

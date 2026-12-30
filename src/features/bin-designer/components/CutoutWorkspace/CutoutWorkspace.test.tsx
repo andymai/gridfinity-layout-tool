@@ -145,6 +145,22 @@ beforeEach(() => {
 });
 
 describe('CutoutWorkspace', () => {
+  it('opens a group on a double-click whose first press moves the board', () => {
+    openWith([cutout('a', { groupId: 'g' }), cutout('b', { groupId: 'g', x: 20 })]);
+    act(() => boardProps().onBackgroundPointerDown(50, 50, new PointerEvent('pointerdown')));
+    act(() => boardProps().onPointerUp());
+    const canvas = screen.getByTestId('cutout-canvas');
+
+    fireEvent.pointerDown(canvas, { button: 0, clientX: 100, clientY: 100 });
+    act(() => boardProps().onSelectCutout('a', false));
+    expect(screen.getByRole('toolbar', { name: 'Selection actions' })).toBeVisible();
+    fireEvent.pointerDown(canvas, { button: 0, clientX: 100, clientY: 100 });
+    act(() => boardProps().onBackgroundPointerDown(5, 50, new PointerEvent('pointerdown')));
+
+    expect(useCutoutSelection.getState().groupContext).toEqual(['g']);
+    expect([...boardProps().selection]).toEqual(['a']);
+  });
+
   describe('without WebGL', () => {
     beforeEach(() => {
       realBoard.on = true;

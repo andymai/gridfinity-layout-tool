@@ -1,0 +1,69 @@
+import { useCallback, useRef } from 'react';
+
+const DOUBLE_PRESS_MS = 500;
+const DOUBLE_PRESS_PX = 5;
+
+export interface BoardPress {
+  readonly button: number;
+  readonly shiftKey: boolean;
+  readonly clientX: number;
+  readonly clientY: number;
+  readonly timeStamp: number;
+}
+
+interface NotedPress {
+  readonly x: number;
+  readonly y: number;
+  readonly time: number;
+  readonly firstPressedId: string | null;
+  pressedId: string | null;
+}
+
+export interface DoublePress {
+  readonly notePress: (press: BoardPress) => void;
+  readonly selectPressed: (id: string, additive: boolean) => void;
+  readonly openFirstPressed: () => boolean;
+}
+
+export function useDoublePress(
+  onSelect: (id: string, additive: boolean) => void,
+  onOpen: (id: string) => void
+): DoublePress {
+  const pressRef = useRef<NotedPress | null>(null);
+
+  const notePress = useCallback((press: BoardPress) => {
+    if (press.button !== 0 || press.shiftKey) {
+      pressRef.current = null;
+      return;
+    }
+    const last = pressRef.current;
+    const repeats =
+      last !== null &&
+      press.timeStamp - last.time <= DOUBLE_PRESS_MS &&
+      Math.hypot(press.clientX - last.x, press.clientY - last.y) <= DOUBLE_PRESS_PX;
+    pressRef.current = {
+      x: press.clientX,
+      y: press.clientY,
+      time: press.timeStamp,
+      firstPressedId: repeats ? last.pressedId : null,
+      pressedId: null,
+    };
+  }, []);
+
+  const selectPressed = useCallback(
+    (id: string, additive: boolean) => {
+      if (pressRef.current) pressRef.current.pressedId = id;
+      onSelect(id, additive);
+    },
+    [onSelect]
+  );
+
+  const openFirstPressed = useCallback((): boolean => {
+    const id = pressRef.current?.firstPressedId ?? null;
+    if (id === null) return false;
+    onOpen(id);
+    return true;
+  }, [onOpen]);
+
+  return { notePress, selectPressed, openFirstPressed };
+}
