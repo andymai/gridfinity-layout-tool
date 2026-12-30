@@ -22,6 +22,7 @@ interface DesignItemsViewProps {
   onDuplicate: (design: SavedDesign) => void;
   onCreateVariant: (design: SavedDesign) => void;
   onCopySettings: (design: SavedDesign) => void;
+  onReset: () => void;
   onDelete: (design: SavedDesign) => void;
   onFocus: (index: number) => void;
   onToggleSelect: (id: string) => void;
@@ -50,6 +51,7 @@ export function DesignItemsView({
   onDuplicate,
   onCreateVariant,
   onCopySettings,
+  onReset,
   onDelete,
   onFocus,
   onToggleSelect,
@@ -77,6 +79,11 @@ export function DesignItemsView({
     // would need a propagation chain, and a non-bin has no overridable params.
     onCreateVariant: design.params && !design.variantOf ? () => onCreateVariant(design) : undefined,
     onCopySettings: isBinDesign(design) ? () => onCopySettings(design) : undefined,
+    // A variant's settings are its parent's to change.
+    onReset:
+      design.id === currentDesignId && isBinDesign(design) && !design.variantOf
+        ? onReset
+        : undefined,
     onDelete: () => onDelete(design),
     onFocus: () => onFocus(index),
     selectionActive,

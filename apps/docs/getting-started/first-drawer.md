@@ -52,11 +52,11 @@ When you have no layouts of your own yet, you get an empty layout. On a desktop 
 
 <Screenshot id="getting-started-first-drawer-measured-size" alt="Typing a measured drawer size of 400 by 300 by 80 mm into the Grid size group. A card then suggests a grid that fits." spec="Layout editor, desktop 1440 px, default empty layout. Add a measured size of 400 x 300 x 80 mm and press Enter. Crop to the grid size group with the suggestion card." />
 
-Your measurement doesn't resize the grid on its own. Instead, a card suggests the largest grid that fits, and shows how much spare room it leaves.
+Your measurement doesn't resize the grid on its own. Instead, a card suggests the largest grid that fits.
 
 3. Click <Ui k="drawerDims.suggestionUse" /> on the card. The grid snaps to the new size.
 
-The line under the steppers shows the grid size and the free space. If the fit needs half units, the Layout Tool also turns on <Ui k="sidebar.halfBinMode" /> for you.
+The baseplate fills the gap that is left between the grid and the walls, so it can't slide around. If the fit needs half units, the Layout Tool also turns on <Ui k="sidebar.halfBinMode" /> for you.
 
 ::: tip
 No card? Then the grid already fits your drawer. You can also set the size with the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers, or drag the edges of the grid.

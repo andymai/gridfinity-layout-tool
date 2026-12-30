@@ -49,7 +49,7 @@ The button opens a new layout at the size of the example drawer. To use your own
 2. Type your width, depth and height, and press <kbd>Enter</kbd>.
 3. Click <Ui k="drawerDims.suggestionUse" /> on the card.
 
-For the example drawer, the grid is 8 × 6 grid units, or 336 × 252 mm. Here's the math: 345 ÷ 42 = 8.2, so 8 whole units fit and 9 mm stays free. Front to back, 260 ÷ 42 = 6.2, so 6 units fit and 8 mm stays free.
+For the example drawer, the grid is 8 × 6 grid units, or 336 × 252 mm. Here's the math: 345 ÷ 42 = 8.2, so 8 whole units fit and 9 mm is left. Front to back, 260 ÷ 42 = 6.2, so 6 units fit and 8 mm is left. The baseplate fills what is left with solid padding.
 
 Want to know how tall a bin can be? Open <Ui k="stackSolver.title" /> in the <Ui k="sidebar.gridSize" /> group. For a 40 mm drawer, one bin can be 5u (39.4 mm tall). Our 3u bins leave 14.6 mm free above them. [Plan your first drawer](../getting-started/first-drawer) shows these controls in more detail.
 
@@ -111,7 +111,7 @@ If you add them, count first. Each grid cell takes 4 magnets, in the bins and in
 
 ## Step 7: Make the plate and export
 
-Open the baseplate generator. It takes the 8 × 6 size from the layout. The plate is 336 × 252 mm, too large for a 256 mm bed, so it splits into two 4 × 6 pieces. They print in two build-plate loads.
+Open the baseplate generator. It takes the 8 × 6 size from the layout. With its padding, the plate fills the whole drawer: 345 × 260 mm. That is too large for a 256 mm bed, so it splits into 6 pieces. They print in two build-plate loads.
 
 Then go back to the layout editor and click <Ui k="header.export" />, then <Ui k="layoutExport.download" />. The ZIP holds one file for each label, the nut and washer bins, and the plate pieces. Print each file as many times as `manifest.txt` says.
 

@@ -57,6 +57,7 @@ vi.mock('@/core/store', () => ({
       updateSetting: mockUpdateSetting,
     }),
   useLabsStore: () => false,
+  useToastStore: () => vi.fn(),
   useLayoutStore: (selector: (state: typeof mockLayoutState) => unknown) =>
     typeof selector === 'function' ? selector(mockLayoutState) : mockLayoutState,
 }));
@@ -123,6 +124,7 @@ const mockSetHoveredPieceLabel = vi.fn();
 const mockSetSelectedPieceLabel = vi.fn();
 
 vi.mock('../../store/baseplatePageStore', () => ({
+  isPreviewShowing: () => false,
   useBaseplatePageStore: (selector: (state: Record<string, unknown>) => unknown) => {
     const state = {
       tiling: mockTiling,

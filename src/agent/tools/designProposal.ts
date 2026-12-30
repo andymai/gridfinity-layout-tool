@@ -68,7 +68,7 @@ export function prepareDesignProposal(
         const { data } = prepared;
         if (data.outcome !== 'refused') return err(`The designer refuses these settings. ${AGAIN}`);
         const where = data.path === null ? '' : `${data.path}: `;
-        const beside = data.path === null ? '' : siblings(settings, data.path);
+        const beside = data.path === null ? '' : siblings(settings, data.path, data.reason);
         return err(`${where}${data.reason}${beside} ${AGAIN}`);
       }
       settings = prepared.params;

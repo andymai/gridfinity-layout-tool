@@ -58,8 +58,10 @@ import { BaseplatePanel } from '../BaseplatePanel/BaseplatePanel';
 import { BaseplatePanelFrame } from '../BaseplatePanelFrame/BaseplatePanelFrame';
 import { BaseplatePreview } from '../BaseplatePreview/BaseplatePreview';
 import { BaseplateExportBridge } from '../BaseplateExportBridge';
+import { ExportFilesChoice } from '@/features/baseplate/components/ExportFilesChoice';
 import { ExportPrinterQuestion } from '@/features/baseplate/components/ExportPrinterQuestion';
 import { shouldOfferPlacingBins } from '../../utils/placeBinsOffer';
+import { plateContents } from '../../utils/plateContents';
 import {
   ExportDialog,
   ExportSupportPrompt,
@@ -182,6 +184,8 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
 
   const splitExport = useBaseplatePageStore((s) => s.splitExport);
   const setSplitExport = useBaseplatePageStore((s) => s.setSplitExport);
+  const projectExport = useBaseplatePageStore((s) => s.projectExport);
+  const setProjectExport = useBaseplatePageStore((s) => s.setProjectExport);
   const [exportSuccess, setExportSuccess] = useState<{
     placeBins: boolean;
     support: boolean;
@@ -240,11 +244,18 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   // When stacking, a split drawer always takes the per-tower export path; the
   // user can't opt out, so there's no split checkbox to gate it.
   const useSplitExport = stackEnabled ? tiling?.isSplit === true : showSplitBanner && splitExport;
-  const isZipExport = stackEnabled ? stackFileCount > 1 : useSplitExport;
+  const oneProject = useSplitExport && activeFormat === '3mf' && projectExport;
+  const contents = useMemo(() => {
+    if (!useSplitExport || !tiling) return null;
+    const stacks = stackEnabled ? { count: stackFileCount, copies: stackCopies } : null;
+    return plateContents(tiling, fullParams, stacks);
+  }, [useSplitExport, tiling, stackEnabled, stackFileCount, stackCopies, fullParams]);
+  const isZipExport = !oneProject && (useSplitExport || stackFileCount > 1);
   const displayExtension = isZipExport ? '.zip' : FORMAT_EXTENSIONS[activeFormat];
 
   const handleDownload = useCallback(() => {
-    void downloadBaseplate(activeFormat, useSplitExport).then((succeeded) => {
+    const options = { splitEnabled: useSplitExport, oneProject };
+    void downloadBaseplate(activeFormat, options).then((succeeded) => {
       if (!succeeded) return;
       // Runs on every export: it also counts this one toward the next support ask,
       // which goes only to returning makers (2nd+ export), once per cooldown.
@@ -263,16 +274,25 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
       }
       setExportDialogOpen(false);
     });
-  }, [downloadBaseplate, activeFormat, useSplitExport, offerPlacingBins, setExportDialogOpen, t]);
+  }, [
+    downloadBaseplate,
+    activeFormat,
+    useSplitExport,
+    oneProject,
+    offerPlacingBins,
+    setExportDialogOpen,
+    t,
+  ]);
 
   const hasMarginStrips = fullParams.detachMargins === true && (tiling?.margins.length ?? 0) > 0;
   const handleDownloadMargins = useCallback(() => {
-    void downloadBaseplate(activeFormat, useSplitExport, true).then((succeeded) => {
+    const options = { splitEnabled: useSplitExport, oneProject, marginsOnly: true };
+    void downloadBaseplate(activeFormat, options).then((succeeded) => {
       if (!succeeded) return;
       useToastStore.getState().addToast(t('export.complete'), 'success', 3000);
       setExportDialogOpen(false);
     });
-  }, [downloadBaseplate, activeFormat, useSplitExport, setExportDialogOpen, t]);
+  }, [downloadBaseplate, activeFormat, useSplitExport, oneProject, setExportDialogOpen, t]);
 
   const closeExportDialog = useCallback(() => {
     setExportSuccess(null);
@@ -480,15 +500,28 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
         warningBanner={
           stackEnabled && stackFileCount > 1
             ? {
-                message: t('baseplate.stackPrint.exportBanner', {
-                  stacks: stackFileCount,
-                  plates: stackPlateCount,
-                }),
+                message: [
+                  t('baseplate.stackPrint.exportBanner', {
+                    stacks: stackFileCount,
+                    plates: stackPlateCount,
+                  }),
+                  ...(useSplitExport ? [] : [t('baseplate.export.zipHint')]),
+                ].join(' '),
               }
             : null
         }
         extras={
-          <ExportPrinterQuestion splitsAutomatically={showSplitBanner && !tiling.isCustomSplit} />
+          <>
+            <ExportPrinterQuestion splitsAutomatically={showSplitBanner && !tiling.isCustomSplit} />
+            {contents && (
+              <ExportFilesChoice
+                format={activeFormat}
+                oneProject={projectExport}
+                contents={contents}
+                onChange={setProjectExport}
+              />
+            )}
+          </>
         }
         noMeshWarning={blockText}
         noMeshAction={

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCS_COMMANDS, menuCommands, nextOption, typedCommand } from './commands';
+import { DOCS_COMMANDS, menuCommands, nextOption, questionError, typedCommand } from './commands';
 
 const names = (text: string): string[] => menuCommands(text).map((command) => command.name);
 
@@ -50,6 +50,15 @@ describe('a typed command', () => {
 
   it('cuts a long name that is not a command', () => {
     expect(typedCommand(`/${'x'.repeat(900)}`)).toEqual({ unknown: 'x'.repeat(24) });
+  });
+});
+
+describe('the length of a question', () => {
+  it('can be 4,000 characters, without the space around them', () => {
+    expect(questionError(` ${'x'.repeat(4000)}\n`)).toBeNull();
+    expect(questionError('x'.repeat(4001))).toBe(
+      'A question can have up to 4000 characters. Make it shorter.'
+    );
   });
 });
 

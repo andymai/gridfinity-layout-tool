@@ -17,8 +17,7 @@ import {
   registerDesign,
   useCustomBins,
   loadDesign,
-  deleteDesign,
-  removeRegistryEntry,
+  deleteDesignWithUndo,
   updateDesignParams,
   earlierFootprints,
 } from '@/features/bin-designer';
@@ -35,6 +34,7 @@ import {
 } from '../domain';
 import type { BinId, DesignId, SyncResult } from '../types';
 import { isErr, isOk } from '@/core/result';
+import { offerRestore } from '@/shared/utils/offerRestore';
 import { sizeName } from '@/shared/utils/sizeName';
 import { useTranslation } from '@/i18n';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
@@ -374,14 +374,20 @@ export function useBinLinking(): UseBinLinkingReturn {
       });
 
       // Then delete the design from storage
-      const result = await deleteDesign(designId);
+      const { activeLayoutId } = useLayoutStore.getState();
+      const result = await deleteDesignWithUndo(designId);
       if (isOk(result)) {
-        removeRegistryEntry(designId);
-        addToast({
-          message: t('designLinking.toast.deleted', { name: designName }),
-          type: 'success',
-          duration: 3000,
-        });
+        const restore = async (): ReturnType<typeof result.value> => {
+          const back = await result.value();
+          const now = useLayoutStore.getState();
+          const bin = now.layout.bins.find((b) => b.id === binId);
+          const isStillFree = bin !== undefined && bin.linkedDesignId === undefined;
+          if (isOk(back) && now.activeLayoutId === activeLayoutId && isStillFree) {
+            updateBin(binId, { linkedDesignId: designId });
+          }
+          return back;
+        };
+        offerRestore(t('designLinking.toast.deleted', { name: designName }), [restore]);
         return true;
       } else {
         addToast({

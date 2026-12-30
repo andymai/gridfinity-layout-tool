@@ -10,7 +10,13 @@ import {
   overClientLimit,
   storedResultSchema,
 } from './clientTools.js';
-import { PICTURES_PER_QUESTION, askCommand, askFactsSchema, onScreen } from '../agent/index.js';
+import {
+  ASK_AI_QUESTION_MAX,
+  PICTURES_PER_QUESTION,
+  askCommand,
+  askFactsSchema,
+  onScreen,
+} from '../agent/index.js';
 import type { AskCommand, OnScreen } from '../agent/index.js';
 import type { ClientResult, ClientTools, StoredResult } from './clientTools.js';
 import { compactRun } from './compact.js';
@@ -34,7 +40,6 @@ type ToolResultParam = Anthropic.Beta.BetaToolResultBlockParam;
  * of every turn again; compaction keeps a chat far below it.
  */
 export const MAX_CHAT_TURNS = 60;
-const MAX_QUESTION_CHARS = 1000;
 const MAX_SUMMARY_CHARS = 40_000;
 const MAX_FOCUS_CHARS = 200;
 const MAX_MESSAGES_PER_TURN = 8;
@@ -54,7 +59,7 @@ const commandField = askCommand.optional();
 const onScreenField = onScreen.optional();
 
 const turnSchema = z.object({
-  question: clean(z.string().min(1).max(MAX_QUESTION_CHARS)),
+  question: clean(z.string().min(1).max(ASK_AI_QUESTION_MAX)),
   page: pageField,
   locale: localeField,
   /** Each assistant message of the turn, in order, as the API returned its content. */
@@ -106,7 +111,7 @@ const pendingTraceSchema = z.object({
 const creditsField = z.number().int().min(1).max(10).optional();
 
 const pendingSchema = z.object({
-  question: clean(z.string().min(1).max(MAX_QUESTION_CHARS)),
+  question: clean(z.string().min(1).max(ASK_AI_QUESTION_MAX)),
   page: pageField,
   locale: localeField,
   messages: z.array(z.array(z.unknown()).max(64)).min(1).max(MAX_MESSAGES_PER_TURN),
@@ -140,7 +145,7 @@ export const askRequestSchema = z.object({
   op: z.literal('ask'),
   door: doorField,
   sessionId: sessionIdField,
-  question: clean(z.string().trim().min(1).max(MAX_QUESTION_CHARS)),
+  question: clean(z.string().trim().min(1).max(ASK_AI_QUESTION_MAX)),
   page: pageField,
   locale: localeField,
   summary: summarySchema.optional(),

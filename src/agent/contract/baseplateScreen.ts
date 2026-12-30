@@ -3,6 +3,24 @@ import { z } from 'zod';
 import { CHECK_LIMITS, checkFinding, formatCheckFinding } from './checks';
 import { DESIGN_SCREEN_LIMITS } from './designScreenLimits';
 
+const mm = z.number().min(0).max(100_000);
+const area = z.tuple([mm, mm]);
+
+const selectedPlatePart = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('grid'), sizeMm: area }).strict(),
+  z
+    .object({
+      kind: z.literal('padding'),
+      side: z.enum(['front', 'back', 'left', 'right']),
+      sizeMm: z.tuple([mm]),
+    })
+    .strict(),
+  z
+    .object({ kind: z.literal('piece'), label: z.string().regex(/^.\d{1,3}$/), sizeMm: area })
+    .strict(),
+]);
+export type SelectedPlatePart = z.infer<typeof selectedPlatePart>;
+
 export const baseplateScreen = z
   .object({
     /** The build of the plate on screen: the layout's settings, or the proposal's when `proposal`. */
@@ -21,9 +39,22 @@ export const baseplateScreen = z
       .nullable(),
     /** The panel's warnings and the page's checks, on the layout's own settings. */
     findings: z.array(checkFinding).max(CHECK_LIMITS.FINDINGS),
+    selected: selectedPlatePart.optional(),
   })
   .strict();
 export type BaseplateScreen = z.infer<typeof baseplateScreen>;
+
+function partWords(part: SelectedPlatePart): string {
+  const size = `${part.sizeMm.join(' x ')} mm`;
+  switch (part.kind) {
+    case 'grid':
+      return `the grid, ${size}`;
+    case 'padding':
+      return `the ${part.side} padding, ${size}`;
+    case 'piece':
+      return `piece ${part.label}, ${size}`;
+  }
+}
 
 export function formatBaseplateScreen(screen: BaseplateScreen): string[] {
   const lines = ['What the baseplate tool shows now:'];
@@ -52,5 +83,8 @@ export function formatBaseplateScreen(screen: BaseplateScreen): string[] {
   }
   lines.push(...screen.findings.map(formatCheckFinding));
   if (screen.findings.length === 0) lines.push('- The panel shows no warnings for these settings.');
+  if (screen.selected !== undefined) {
+    lines.push(`- The reader selected this part of the plate: ${partWords(screen.selected)}.`);
+  }
   return lines;
 }

@@ -5,6 +5,7 @@ import { useLayoutStore } from '@/core/store';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/core/store/settings';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { layoutId } from '@/core/types';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession, chatSnapshot } from '../../utils/askAiChat';
@@ -257,11 +258,11 @@ describe('AskAiPanel', () => {
 
     it('keeps its part while it waits, and stays in the field while it is too long to send', () => {
       show();
-      const begun = 'x'.repeat(990);
+      const begun = 'x'.repeat(3990);
       fireEvent.change(field(), { target: { value: begun } });
       send();
       fireEvent.keyDown(field(), { key: 'Enter' });
-      expect(screen.getByRole('alert')).toHaveTextContent('up to 1000 characters');
+      expect(screen.getByRole('alert')).toHaveTextContent('up to 4000 characters');
       expect(field()).toHaveValue(`${QUESTION}\n${begun}`);
       expect(fetchMock).not.toHaveBeenCalled();
       hanging();
@@ -270,6 +271,33 @@ describe('AskAiPanel', () => {
       fireEvent.keyDown(field(), { key: 'Enter' });
       expect(asked()).toEqual(PART);
       act(() => chatSession().stop());
+    });
+
+    it('goes whole into an empty field with its part when it is too long to send', () => {
+      show();
+      const long = `Left wall: ${'x'.repeat(3990)}`;
+      act(() => useAskAiStore.setState({ outgoing: { text: long, part: PART } }));
+      expect(screen.getByRole('alert')).toHaveTextContent('up to 4000 characters');
+      expect(field()).toHaveValue(long);
+      expect(field()).toHaveFocus();
+      expect(fetchMock).not.toHaveBeenCalled();
+      hanging();
+      fireEvent.change(field(), { target: { value: long.slice(0, 4000) } });
+      expect(screen.queryByRole('alert')).toBeNull();
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(asked()).toEqual(PART);
+      act(() => chatSession().stop());
+    });
+
+    it('says that it is too long also while it waits in the field', () => {
+      show();
+      const long = `Left wall: ${'x'.repeat(3990)}`;
+      act(() => useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } }));
+      act(() => useAskAiStore.setState({ outgoing: { text: long, part: PART } }));
+      expect(screen.getByRole('alert')).toHaveTextContent('up to 4000 characters');
+      expect(field()).toHaveValue(long);
+      expect(state().partOf(long)).toEqual(PART);
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('waits while an answer runs, a photo is attached or the panel rests', () => {
@@ -293,6 +321,30 @@ describe('AskAiPanel', () => {
       act(() => chatSession().stop());
     });
   });
+
+  it.each(['', '/check '])(
+    'keeps a text of 4,001 characters that starts with %j in the field, and sends 4,000',
+    async (start) => {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      expect(field).not.toHaveAttribute('maxlength');
+      const long = start.padEnd(4001, 'x');
+      fireEvent.change(field, { target: { value: long } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'A question can have up to 4000 characters. Make it shorter.'
+      );
+      expect(field).toHaveValue(long);
+      expect(fetchMock).not.toHaveBeenCalled();
+      hanging();
+      const longest = 'x'.repeat(4000);
+      fireEvent.change(field, { target: { value: longest } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(bodyOf(0)).toMatchObject({ question: longest });
+      act(() => chatSession().stop());
+    }
+  );
 
   it('says how a question started, which an edit of the ready text keeps', async () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, analyticsEnabled: true } });
@@ -956,7 +1008,11 @@ describe('AskAiPanel', () => {
   describe('the length of the longest tool in a photo', () => {
     const photo = { data: '/9j/AAAA', width: 640, height: 480 };
     const line = 'The longest tool in the photo is 152.4 mm long.';
-    function ready(length: string, question = 'Cut a pocket for each tool.'): HTMLElement {
+    function ready(
+      length: string,
+      question = 'Cut a pocket for each tool.',
+      beforeSend?: () => void
+    ): HTMLElement {
       useAskAiPrefs.setState({ photosAllowed: true });
       act(() => {
         useAskAiPhoto.getState().remove();
@@ -966,6 +1022,7 @@ describe('AskAiPanel', () => {
       fireEvent.change(screen.getByRole('textbox', { name: /^Length of the longest tool/ }), {
         target: { value: length },
       });
+      beforeSend?.();
       const field = screen.getByRole('textbox', { name: 'Your question' });
       fireEvent.change(field, { target: { value: question } });
       fireEvent.keyDown(field, { key: 'Enter' });
@@ -981,6 +1038,34 @@ describe('AskAiPanel', () => {
         photo: { data: '/9j/AAAA' },
       });
       expect(screen.getAllByText(new RegExp(line)).length).toBeGreaterThan(0);
+      act(() => chatSession().newChat());
+    });
+
+    it('goes in mm too when the reader types it in inches', async () => {
+      act(() => setMeasureUnit('in'));
+      hanging();
+      ready('6');
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(bodyOf(0)).toMatchObject({
+        question:
+          'Cut a pocket for each tool.\n\nThe longest tool in the photo is 6 in (152.4 mm) long.',
+      });
+      act(() => chatSession().newChat());
+    });
+
+    it('sends the length that the field shows when the unit changes before the question goes', async () => {
+      act(() => setMeasureUnit('in'));
+      hanging();
+      ready('6.5', undefined, () => {
+        act(() => setMeasureUnit('mm'));
+        expect(
+          screen.getByRole('textbox', { name: 'Length of the longest tool (mm)' })
+        ).toHaveValue('165.1');
+      });
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(bodyOf(0)).toMatchObject({
+        question: 'Cut a pocket for each tool.\n\nThe longest tool in the photo is 165.1 mm long.',
+      });
       act(() => chatSession().newChat());
     });
 
@@ -1000,16 +1085,36 @@ describe('AskAiPanel', () => {
       expect(lengthField).toHaveFocus();
       expect(lengthField).toHaveAccessibleDescription(/from 1 to 1000/);
       expect(screen.getAllByText(/from 1 to 1000/)).toHaveLength(1);
-      expect(useAskAiPhoto.getState()).toMatchObject({ photo, length });
+      expect(useAskAiPhoto.getState()).toMatchObject({ photo, length: { text: length } });
       fireEvent.change(lengthField, { target: { value: '150' } });
       expect(screen.queryByText(/from 1 to 1000/)).not.toBeInTheDocument();
     });
 
     it('counts toward the length that a question may have', () => {
-      const field = ready('152.4', 'x'.repeat(990));
+      const field = ready('152.4', 'x'.repeat(3990));
       expect(fetchMock).not.toHaveBeenCalled();
-      expect(field).toHaveValue('x'.repeat(990));
-      expect(screen.getByRole('alert')).toHaveTextContent(String(1000 - line.length - 2));
+      expect(field).toHaveValue('x'.repeat(3990));
+      expect(screen.getByRole('alert')).toHaveTextContent(String(4000 - line.length - 2));
+    });
+
+    it('takes its warning away with the photo, or with a newer photo', () => {
+      const attach = vi.spyOn(useAskAiPhoto.getState(), 'attach').mockResolvedValue();
+      const field = ready('152.4', 'x'.repeat(3990));
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.paste(field, {
+        clipboardData: {
+          files: [new File(['x'], 'tools.jpg', { type: 'image/jpeg' })],
+          getData: () => '',
+        },
+      });
+      expect(attach).toHaveBeenCalledOnce();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      attach.mockRestore();
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove the photo' }));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(field).toHaveValue('x'.repeat(3990));
     });
 
     it('goes back to its field when the session does not take the question', async () => {
@@ -1018,7 +1123,7 @@ describe('AskAiPanel', () => {
       await waitFor(() => expect(useAskAiPhoto.getState().photo).toEqual(photo));
       expect(ask.mock.calls[0]?.[0]).toContain(line);
       expect(field).toHaveValue('Cut a pocket for each tool.');
-      expect(useAskAiPhoto.getState().length).toBe('152.4');
+      expect(useAskAiPhoto.getState().length.text).toBe('152.4');
       ask.mockRestore();
     });
   });

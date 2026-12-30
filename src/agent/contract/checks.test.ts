@@ -89,6 +89,19 @@ describe('checkRules', () => {
     expect(rules).toContain('a lid that is not a sliding lid goes away too');
   });
 
+  it('ends the lip offer with two tap answers, the fewest that the panel shows', () => {
+    expect(rules).toContain('end with two tap answers, the lip off and the lip kept');
+    expect(rules).not.toContain('One tap answer is enough');
+  });
+
+  it('makes the bin taller for a thin floor and leaves the pockets in place', () => {
+    expect(rules).toContain('move only the pockets that the larger size alone does not clear');
+    expect(rules).toContain(
+      'A move adds no floor under a pocket, so for a thin floor skip the move: make the bin taller and leave the pocket where it is'
+    );
+    expect(rules).toContain('A pocket held to the floor only gets deeper in a taller bin');
+  });
+
   it('keeps the size and the depth of each pocket, also for the floor fix', () => {
     expect(rules).toContain('Keep the size and the depth of each pocket');
     expect(rules).toContain('say in the answer by how many mm it changes');

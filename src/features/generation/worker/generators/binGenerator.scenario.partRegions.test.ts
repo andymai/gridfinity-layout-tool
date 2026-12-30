@@ -681,6 +681,33 @@ it('takes the short walls beside a moved divider as a part of it', () => {
   expect(down(bin, 5, 20)).toBe('compartment:1');
 });
 
+it.each(
+  [
+    { cells: [0, 1, 0, 2], alongX: true, side: 1 },
+    { cells: [1, 0, 2, 0], alongX: true, side: -1 },
+    { cells: [0, 0, 1, 2], alongX: false, side: 1 },
+    { cells: [1, 2, 0, 0], alongX: false, side: -1 },
+  ].flatMap((joint) => [-10, 10].flatMap((to) => [-8, 8].map((by) => ({ ...joint, to, by }))))
+)('gives the floor round a joint of three walls to its compartments: %j', (joint) => {
+  const { cells, alongX, side, to, by } = joint;
+  const shift = (compartmentA: number, compartmentB: number, mm: number) => ({
+    ...{ compartmentA, compartmentB, offsetStart: mm, offsetEnd: mm },
+  });
+  const dividerOverrides = [shift(0, 1, to), shift(0, 2, to), shift(1, 2, by)];
+  const bin = build(design({}, { cols: 2, rows: 2, cells, dividerHeight: 20, dividerOverrides }));
+  checkShares(bin);
+  const at = (along: number, across: number): string | null =>
+    alongX ? down(bin, along, across) : down(bin, across, along);
+  for (const across of [by - 3, by, by + 3]) {
+    expect(at(to - side * 3, across)).toBe('compartment:0');
+  }
+  expect(at(to + side * 3, by - 3)).toBe('compartment:1');
+  expect(at(to + side * 3, by)).toBe(
+    alongX ? `divider:x:1:${side > 0 ? 1 : 0}` : `divider:y:1:${side > 0 ? 1 : 0}`
+  );
+  expect(at(to + side * 3, by + 3)).toBe('compartment:2');
+});
+
 it('gives all of the floor beside an angled low divider to its compartments', () => {
   const bin = build(design({}, { ...TWO, dividerHeight: 20, dividerOverrides: [angledDivider] }));
   expect(down(bin, -14, -38)).toBe('compartment:0');

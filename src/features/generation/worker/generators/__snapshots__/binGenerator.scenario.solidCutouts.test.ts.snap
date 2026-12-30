@@ -2,7 +2,7 @@
 
 exports[`solid cutouts > 2×2 solid with 3×2 grid array of circles 1`] = `3108`;
 
-exports[`solid cutouts > 2×2 solid with chamfered + scooped rectangle cutout 1`] = `2786`;
+exports[`solid cutouts > 2×2 solid with chamfered + scooped rectangle cutout 1`] = `2874`;
 
 exports[`solid cutouts > 2×2 solid with chamfered circle cutout 1`] = `2668`;
 
@@ -12,7 +12,7 @@ exports[`solid cutouts > 2×2 solid with chamfered hexagon cutout 1`] = `2308`;
 
 exports[`solid cutouts > 2×2 solid with chamfered path cutout 1`] = `2252`;
 
-exports[`solid cutouts > 2×2 solid with chamfered rectangle cutout 1`] = `2396`;
+exports[`solid cutouts > 2×2 solid with chamfered rectangle cutout 1`] = `2400`;
 
 exports[`solid cutouts > 2×2 solid with chamfered slot cutout 1`] = `2638`;
 
