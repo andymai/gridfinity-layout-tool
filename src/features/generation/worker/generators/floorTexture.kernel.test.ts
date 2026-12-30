@@ -190,6 +190,13 @@ describe('the size that a texture adds to a STEP file', () => {
     ['diamonds', { floorTexture: { pattern: 'diamond' } }],
     ['fine ribs', { floorTexture: { pattern: 'ribs', scale: 0 } }],
     ['diamonds over drainage holes', { floorTexture: { pattern: 'diamond' }, ...HOLES }],
+    [
+      'diamonds beside a scoop',
+      {
+        floorTexture: { pattern: 'diamond' },
+        scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true },
+      },
+    ],
   ])('is close to the estimate for %s', async (_, over) => {
     const size = async (params: BinParams): Promise<number> => {
       clearAllCaches();

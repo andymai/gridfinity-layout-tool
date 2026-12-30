@@ -4,11 +4,9 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_TEXTURE_SCALE } from '@/features/bin-designer/types/texture';
 import type { TextureConfig, TexturePattern } from '@/features/bin-designer/types/texture';
 import { floorTextureUnavailable } from '@/features/bin-designer/utils/controlLocks';
-import { floorTexturePlans } from '@/features/bin-designer/utils/printFloorTextureVolume';
+import { designTexturePlans } from '@/features/bin-designer/utils/printFloorTextureVolume';
 import { useTranslation } from '@/i18n';
-import { compartmentInterior } from '@/shared/utils/compartmentCavities';
 import { resolveFloorTexture, textureShape } from '@/shared/utils/floorTexturePlan';
-import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 
 export function useFloorTextureSection() {
   const { params, setParams } = useDesignerStore(
@@ -41,10 +39,7 @@ export function useFloorTextureSection() {
 
   const unavailable = useMemo(() => floorTextureUnavailable(params, t), [params, t]);
   const fits = useMemo(
-    () =>
-      resolveFloorTexture(params) === null ||
-      floorTexturePlans(params, compartmentInterior(params), resolveBinFloorMm(params), []).length >
-        0,
+    () => resolveFloorTexture(params) === null || designTexturePlans(params).length > 0,
     [params]
   );
 

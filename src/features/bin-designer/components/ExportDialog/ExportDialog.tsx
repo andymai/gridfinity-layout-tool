@@ -56,7 +56,6 @@ import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { Alert, Button, Checkbox, SegmentedControl } from '@/design-system';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
-import { resolveFloorTexture } from '@/shared/utils/floorTexturePlan';
 import { floorTextureStepMb } from '@/features/bin-designer/utils/stepTexture';
 import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 import { withLabelListLine } from '@/shared/utils/labelList';
@@ -245,13 +244,12 @@ export function ExportDialog() {
   );
   const offerParts = !listExport && shouldGenerateLid(params);
   const parts: BinExportParts = offerParts ? chosenParts : 'all';
-  const offerTexture =
-    activeFormat === 'step' && parts !== 'lid' && resolveFloorTexture(params) !== null;
-  const smooth = offerTexture && !includeTexture;
   const textureMb = useMemo(
-    () => (offerTexture ? Math.max(1, Math.round(floorTextureStepMb(params))) : 0),
-    [offerTexture, params]
+    () => (activeFormat === 'step' && parts !== 'lid' ? floorTextureStepMb(params) : 0),
+    [activeFormat, parts, params]
   );
+  const offerTexture = textureMb > 0;
+  const smooth = offerTexture && !includeTexture;
   const offerSplit =
     parts !== 'lid' && params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
   const useSplitExport = offerSplit && splitEnabled;
@@ -292,6 +290,7 @@ export function ExportDialog() {
     taken.current = { bin: false, plates: false };
     downloadedDesign.current = null;
     setExportSuccess(null);
+    setIncludeTexture(true);
     const format = exportFileNameConfig.format;
     if (isMultiColor && (format === 'stl' || format === 'step')) {
       setExportFileNameConfig({ ...exportFileNameConfig, format: '3mf' });
@@ -669,7 +668,9 @@ export function ExportDialog() {
                 />
                 <p className="text-xs text-content-secondary">
                   {includeTexture
-                    ? t('binDesigner.export.textureSize', { size: textureMb })
+                    ? t('binDesigner.export.textureSize', {
+                        size: Math.max(1, Math.round(textureMb)),
+                      })
                     : t('binDesigner.export.textureOff')}
                 </p>
               </div>

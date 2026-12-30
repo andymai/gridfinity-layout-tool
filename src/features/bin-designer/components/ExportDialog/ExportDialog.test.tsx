@@ -610,6 +610,9 @@ describe('ExportDialog', () => {
       const solid = openOn('step', { base: { ...DEFAULT_BIN_PARAMS.base, solid: true } });
       expect(include()).toBeNull();
       solid.unmount();
+      const noRoom = openOn('step', { width: 0.5, depth: 0.5, wallThickness: 8 });
+      expect(include()).toBeNull();
+      noRoom.unmount();
 
       openOn('step');
       expect(include()).toBeChecked();
@@ -634,6 +637,19 @@ describe('ExportDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: /download step/i }));
       await waitFor(() => expect(mockDownloadBin).toHaveBeenCalledOnce());
       expect(mockDownloadBin.mock.calls[0]?.[3]).toEqual({ labelList: false, smooth: true });
+    });
+
+    it('includes the texture again when the dialog opens again', () => {
+      openOn('step');
+      const toggle = include();
+      if (!toggle) throw new Error('no texture choice');
+      fireEvent.click(toggle);
+      expect(include()).not.toBeChecked();
+      const open = (exportDialogOpen: boolean) =>
+        act(() => useDesignerStore.setState((s) => ({ ui: { ...s.ui, exportDialogOpen } })));
+      open(false);
+      open(true);
+      expect(include()).toBeChecked();
     });
 
     it('sends the choice with a split download', async () => {

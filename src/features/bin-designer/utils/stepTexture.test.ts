@@ -29,6 +29,11 @@ describe('floorTextureStepMb', () => {
     const floorPattern = { enabled: true, pattern: 'honeycomb', scale: 0 } as const;
     expect(floorTextureStepMb(bin({ floorPattern }))).toBeGreaterThan(size);
   });
+
+  it('leaves out the floor under a scoop', () => {
+    const scoop = { ...DEFAULT_BIN_PARAMS.scoop, enabled: true };
+    expect(floorTextureStepMb(bin({ scoop }))).toBeLessThan(0.9 * floorTextureStepMb(bin()));
+  });
 });
 
 describe('withoutTexture', () => {

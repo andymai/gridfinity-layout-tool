@@ -1,5 +1,6 @@
 import type { BinParams } from '../types';
-import type { CompartmentInterior } from '@/shared/utils/compartmentCavities';
+import { isFeatureActive } from '@/shared/constraints';
+import { compartmentInterior, type CompartmentInterior } from '@/shared/utils/compartmentCavities';
 import {
   floorTextureRegions,
   maskedFloorRects,
@@ -9,7 +10,8 @@ import {
   textureShape,
 } from '@/shared/utils/floorTexturePlan';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
-import type { ScoopRamp } from './printScoopVolume';
+import { resolveBinFloorMm } from '@/shared/utils/slotMath';
+import { scoopRamps, type ScoopRamp } from './printScoopVolume';
 import {
   planRelief,
   reliefVolume,
@@ -38,6 +40,16 @@ export function floorTexturePlans(
     });
     return plan ? [plan] : [];
   });
+}
+
+/** The same plans from the design alone, for a caller that has measured nothing yet. */
+export function designTexturePlans(params: BinParams): readonly ReliefPlan[] {
+  const interior = compartmentInterior(params);
+  const walls = 2 * params.wallThickness;
+  const ramps = isFeatureActive(params, 'scoop')
+    ? scoopRamps(params, interior.innerW + walls, interior.innerD + walls)
+    : [];
+  return floorTexturePlans(params, interior, resolveBinFloorMm(params), ramps);
 }
 
 /** Material that the floor texture adds (mm³), before the drainage holes go through it. */
