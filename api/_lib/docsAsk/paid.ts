@@ -147,15 +147,23 @@ export async function resumedPayment(req: VercelRequest, turn: PaidTurn): Promis
     : { ...turn, settle: () => Promise.resolve(turn.credits) };
 }
 
-/** An account with credits can still condense its chat when the free money is used up. */
-export async function paidPool(req: VercelRequest, door: Door): Promise<'paid' | null> {
+/**
+ * An account with credits can still condense its chat when the free money is
+ * used up. The result counts one chat, and is false when the account had all of
+ * its day. Null: this account cannot.
+ */
+export async function condensePayer(
+  req: VercelRequest,
+  door: Door
+): Promise<(() => Promise<boolean>) | null> {
   const session = door === 'app' && creditsConfigured() ? await readOptionalSession(req) : null;
   const redis = getRedis();
   if (session === null || redis === null || (await paidRests(redis))) return null;
   const by = payerTag(session.userId);
   if (by === null || (await readCredits(redis, session.userId)) === 0) return null;
-  const condensed = await countToday((day) => askAiPaidCondenseKey(by, day), 'Paid condenses');
-  return condensed <= PAID_CONDENSES_A_DAY ? 'paid' : null;
+  return async () =>
+    (await countToday((day) => askAiPaidCondenseKey(by, day), 'Paid condenses')) <=
+    PAID_CONDENSES_A_DAY;
 }
 
 /** For the panel: the sale, and what the account has. Absent for a reader whom credits do not concern. */
