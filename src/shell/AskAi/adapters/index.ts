@@ -98,7 +98,7 @@ const layoutAdapter: AskAiAdapter = {
     subscribe: followStores(useLayoutStore, useHalfGridModeStore),
     get: layoutSituation,
     subject: () => useLayoutStore.getState().layout,
-    fits: (id) => id !== 'fillRest' || hasRoom(useLayoutStore.getState().layout),
+    fits: (id) => (id !== 'fillRest' && id !== 'add') || hasRoom(useLayoutStore.getState().layout),
   },
 };
 

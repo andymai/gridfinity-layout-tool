@@ -61,7 +61,6 @@ describe('the layout starters that fit', () => {
       createTestBin({ ...cell, x: gridUnits(1), id: binId('b') }),
     ]);
     expect(situation?.fits?.('fillRest')).toBe(false);
-    expect(situation?.fits?.('add')).toBe(true);
     expect(situation?.subject?.()).not.toBe(before);
     const gap = [createTestBin({ ...cell, x: gridUnits(0), width: gridUnits(1.5) })];
     show(gap);
@@ -70,6 +69,26 @@ describe('the layout starters that fit', () => {
     useHalfGridModeStore.setState({ halfGridMode: true });
     expect(situation?.fits?.('fillRest')).toBe(true);
     useHalfGridModeStore.setState({ halfGridMode: false });
+  });
+
+  it('offers neither a fill nor a new bin on a full layout, until a bin goes', () => {
+    const { situation } = renderHook(() => useAskAiAdapter('layout')).result.current;
+    const drawer = { width: gridUnits(2), depth: gridUnits(1), height: heightUnits(12) };
+    const cell = { width: gridUnits(1), depth: gridUnits(1), y: gridUnits(0) };
+    const left = createTestBin({ ...cell, x: gridUnits(0) });
+    const right = createTestBin({ ...cell, x: gridUnits(1), id: binId('b') });
+    const show = (bins: ReturnType<typeof createTestBin>[]): void =>
+      useLayoutStore.setState({ layout: createTestLayout({ drawer, bins }) });
+    show([left, right]);
+    expect(situation?.fits?.('add')).toBe(false);
+    expect(situation?.fits?.('fillRest')).toBe(false);
+    for (const id of ['fix', 'stash', 'plan'] as const) {
+      expect(situation?.fits?.(id)).toBe(true);
+    }
+    show([left]);
+    expect(situation?.fits?.('add')).toBe(true);
+    show([]);
+    expect(situation?.fits?.('add')).toBe(true);
   });
 });
 
