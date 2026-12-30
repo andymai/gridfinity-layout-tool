@@ -18,6 +18,7 @@ import { recordCommunityExport } from '@/shared/api/communityAttribution';
 import type { BinParams, ExportFileFormat } from '@/shared/types/bin';
 import type { CommunityDesignLineage } from '@/shared/types/community';
 import type * as PosthogModule from '@/shared/analytics/posthog';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import type * as BridgeTypes from '@/features/generation/bridge/bridgeTypes';
 
@@ -31,6 +32,8 @@ vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
   ...(await importOriginal<typeof PosthogModule>()),
   trackBinExportFailure: (...args: unknown[]) => mockTrackBinExportFailure(...args),
 }));
+
+vi.mock('@/shared/analytics/posthog/eventsErrors', { spy: true });
 
 // Mock the bridge module
 const mockExportBin = vi.fn();
@@ -390,6 +393,109 @@ describe('useExport', () => {
       expect(mockTrackBinExportFailure).toHaveBeenCalledWith(
         expect.objectContaining({ retry_count: 0, restart_count: 2 })
       );
+    });
+  });
+
+  describe('the report of label list lines that failed', () => {
+    const CONFIG = { style: 'compact', customName: '', format: 'stl' } as const;
+    // Not retried, so the export does not wait between tries.
+    const failure = (message: string): Error => new WorkerRequestError(message, 'EMPTY_GEOMETRY');
+    const mesh = (open = false) => ({ pieces: [{ data: boxStl({ open }), label: 'bin' }] });
+    const reports = () => vi.mocked(captureException).mock.calls;
+
+    beforeEach(() => {
+      vi.mocked(captureException).mockClear();
+      const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true };
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, label, labelList: [['M3'], ['M4'], ['M5']] },
+      });
+    });
+
+    async function download(): Promise<boolean> {
+      const { result } = renderHook(() => useExport());
+      return act(() => result.current.downloadBin('stl', CONFIG));
+    }
+
+    it('gives the first error once, with the number of lines, beside the ZIP', async () => {
+      const first = failure('no solid');
+      mockExportCombined
+        .mockResolvedValue(mesh())
+        .mockRejectedValueOnce(first)
+        .mockRejectedValueOnce(failure('no wire'));
+
+      expect(await download()).toBe(true);
+
+      expect(reports()).toEqual([
+        [first, { source: 'label_list_export', export_format: 'stl', failed_count: 2 }],
+      ]);
+      expect(useToastStore.getState().toasts.filter(({ type }) => type === 'error')).toEqual([]);
+    });
+
+    it('gives the reason in the one report when every line fails', async () => {
+      Object.defineProperty(globalThis, 'URL', { value: originalURL, writable: true });
+      const first = failure('no solid');
+      mockExportCombined.mockRejectedValue(failure('no wire')).mockRejectedValueOnce(first);
+
+      expect(await download()).toBe(false);
+
+      expect(reports()).toHaveLength(1);
+      const [error, context] = reports()[0];
+      expect(error).toMatchObject({ message: 'Every line of the label list failed', cause: first });
+      expect(context).toMatchObject({ source: 'bin_export' });
+      expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([
+        'The geometry engine had trouble with this bin. Try again, or report an issue if the problem persists.',
+      ]);
+    });
+
+    it.each(['before', 'after'])(
+      'leaves out a line that a newer export replaced %s the real failure',
+      async (order) => {
+        const real = failure('no solid');
+        const replaced = new Error('Export superseded');
+        const [first, second] = order === 'before' ? [replaced, real] : [real, replaced];
+        mockExportCombined
+          .mockResolvedValue(mesh())
+          .mockRejectedValueOnce(first)
+          .mockRejectedValueOnce(second);
+
+        expect(await download()).toBe(true);
+
+        expect(reports()).toEqual([
+          [real, { source: 'label_list_export', export_format: 'stl', failed_count: 1 }],
+        ]);
+      }
+    );
+
+    it('gives the real reason when a newer export replaced the first line and the rest failed', async () => {
+      Object.defineProperty(globalThis, 'URL', { value: originalURL, writable: true });
+      const real = failure('no solid');
+      mockExportCombined
+        .mockRejectedValue(real)
+        .mockRejectedValueOnce(new Error('Export superseded'));
+
+      expect(await download()).toBe(false);
+
+      expect(reports()).toHaveLength(1);
+      expect(reports()[0][0]).toMatchObject({ cause: real });
+    });
+
+    it('gives none when the person cancelled after a line failed', async () => {
+      const { result } = renderHook(() => useExport());
+      mockExportCombined.mockImplementation(async () => {
+        result.current.cancelExport();
+        throw failure('no solid');
+      });
+
+      expect(await act(() => result.current.downloadBin('stl', CONFIG))).toBe(false);
+
+      expect(mockExportCombined).toHaveBeenCalledTimes(1);
+      expect(reports()).toEqual([]);
+    });
+
+    it('gives none for the warning about a fault in a mesh', async () => {
+      mockExportCombined.mockResolvedValue(mesh(true));
+      expect(await download()).toBe(false);
+      expect(reports()).toEqual([]);
     });
   });
 
