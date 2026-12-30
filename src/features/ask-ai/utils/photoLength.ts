@@ -2,7 +2,7 @@ import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import type { TFunction } from '@/i18n';
-import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
+import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/questionMax';
 import { formatLength, formatReadout, parseTypedNumber, toMm } from '@/shared/utils/lengthUnit';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
 
@@ -69,11 +69,14 @@ export function withPhotoLength(
   t: TFunction
 ): Result<string, string | null> {
   const mm = photo === null ? undefined : photoLengthMm(length);
-  if (mm === undefined) return ok(question);
-  if (mm === null) return err(null);
-  const named = lengthInBoth(length, mm, t);
-  const line = `\n\n${t('askAi.photo.lengthLine', { length: named })}`;
+  let line = '';
+  if (typeof mm === 'number') {
+    const named = lengthInBoth(length, mm, t);
+    line = `\n\n${t('askAi.photo.lengthLine', { length: named })}`;
+  }
   const asked = question.trim();
   const max = ASK_AI_QUESTION_MAX - line.length;
-  return asked.length > max ? err(t('askAi.questionTooLong', { max })) : ok(asked + line);
+  if (asked.length > max) return err(t('askAi.questionTooLong', { max }));
+  if (mm === undefined) return ok(question);
+  return mm === null ? err(null) : ok(asked + line);
 }

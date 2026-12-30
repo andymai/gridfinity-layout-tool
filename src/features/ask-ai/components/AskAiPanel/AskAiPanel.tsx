@@ -14,7 +14,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackAskAiCheckClean } from '@/shared/analytics/posthog/events';
-import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
+import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/questionMax';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import type { OpenTool } from '../../hooks/useAskAiChat';
@@ -216,9 +216,14 @@ export function AskAiPanel({
     ask(text, { from });
     focusField();
   }
+  function showHeld(): void {
+    const asked = withPhotoLength(useAskAiStore.getState().draft, useAskAiPhoto.getState(), t);
+    if (isErr(asked)) setCommandError(asked.error);
+    focusField();
+  }
   // It sends by itself, so a question that costs credits waits in the field for the reader.
   const free = (effort?.price ?? 0) === 0;
-  useOutgoingQuestion(composerFree && free && !working && !resting, reply, focusField);
+  useOutgoingQuestion(composerFree && free && !working && !resting, reply, showHeld);
 
   function ask(question: string, origin: AskOrigin, command?: AskCommand): void {
     // A newer question passes a /check that still waits for its findings.
@@ -309,12 +314,8 @@ export function AskAiPanel({
       setHeld(null);
     }
     setCommandError(null);
-    if (question.trim().length > ASK_AI_QUESTION_MAX) {
-      setCommandError(t('askAi.questionTooLong', { max: ASK_AI_QUESTION_MAX }));
-      return;
-    }
     const typed = parseCommand(question);
-    if (typed === null) {
+    if (typed === null || question.trim().length > ASK_AI_QUESTION_MAX) {
       ask(question, origin);
       return;
     }
@@ -649,8 +650,12 @@ export function AskAiPanel({
                     useAskAiPhoto.getState().setLength(length);
                   }
             }
-            onAttachPhoto={(file) => void useAskAiPhoto.getState().attach(file)}
+            onAttachPhoto={(file) => {
+              setCommandError(null);
+              void useAskAiPhoto.getState().attach(file);
+            }}
             onRemovePhoto={() => {
+              setCommandError(null);
               setHeld(null);
               useAskAiPhoto.getState().remove();
             }}

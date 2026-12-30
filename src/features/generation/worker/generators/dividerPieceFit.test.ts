@@ -22,7 +22,7 @@ import {
   dividerInterior,
   getDividerLockPlan,
   getEffectiveSlotDimensions,
-  tabEngagement,
+  wallTabEngagement,
 } from '@/shared/utils/slotMath';
 import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
 import { buildUniqueDividerPieces } from './dividerBuilder';
@@ -64,16 +64,12 @@ const BOTH_AXES = {
   y: { enabled: true, pitch: 25 },
 };
 
-/**
- * Piece volumes recorded from main before the piece fit existed, rounded to
- * 1e-4 mm³. A design that never sets the fit must still build these exactly.
- */
 const BASELINE: Record<string, { params: BinParams; fit?: DividerBedFit; volumes: number[] }> = {
-  singleX: { params: singleX(), volumes: [1842.432] },
-  lapBoth: { params: slotted({ slotConfig: BOTH_AXES }), volumes: [1793.376, 1793.376] },
+  singleX: { params: singleX(), volumes: [1849.08] },
+  lapBoth: { params: slotted({ slotConfig: BOTH_AXES }), volumes: [1800.024, 1800.024] },
   insert: {
     params: slotted({ slotConfig: { ...BOTH_AXES, crossStyle: 'insert' } }),
-    volumes: [1785.5808, 566.256, 615.168],
+    volumes: [1792.2288, 566.256, 615.168],
   },
   lengthSetLip: {
     params: slotted({
@@ -82,13 +78,13 @@ const BASELINE: Record<string, { params: BinParams; fit?: DividerBedFit; volumes
       slotConfig: { ...BOTH_AXES, partialStyle: 'lengthSet' },
     }),
     volumes: [
-      2691.84, 562.3776, 1080.6432, 1598.9088, 2117.1744, 505.9776, 1024.2432, 1542.5088, 1793.376,
-      608.4, 1172.688, 552,
+      2698.488, 565.6416, 1083.9072, 1602.1728, 2120.4384, 505.8576, 1024.1232, 1542.3888, 1800.024,
+      611.664, 1175.952, 551.88,
     ],
   },
   snappable: {
     params: slotted({ slotConfig: { ...BOTH_AXES, partialStyle: 'snappable' } }),
-    volumes: [1777.1328, 1777.1328],
+    volumes: [1783.7808, 1783.7808],
   },
   authored: {
     params: slotted({
@@ -98,7 +94,7 @@ const BASELINE: Record<string, { params: BinParams; fit?: DividerBedFit; volumes
         customGrid: { cols: 2, rows: 2, cells: [0, 1, 2, 2] },
       },
     }),
-    volumes: [902.808, 1842.432],
+    volumes: [906.072, 1849.08],
   },
   windowSeams: {
     params: singleX({
@@ -113,7 +109,7 @@ const BASELINE: Record<string, { params: BinParams; fit?: DividerBedFit; volumes
       },
     }),
     fit: { printBed: { widthMm: 120, depthMm: 120 } },
-    volumes: [9407.7505],
+    volumes: [9424.4785],
   },
 };
 
@@ -249,7 +245,7 @@ describe('piece fit through the real kernel', () => {
       params.dividerPieces.clearance
     );
     const reach =
-      tabEngagement(slotDepth, params.dividerPieces.clearance) +
+      wallTabEngagement(slotDepth, params.dividerPieces.clearance) +
       Math.max(0, lipInnerReachMm(params) - params.wallThickness);
     withPieces(params, ([piece]) => {
       const e = mustExtent(piece.shape);

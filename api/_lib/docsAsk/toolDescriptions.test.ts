@@ -9,6 +9,7 @@ import {
   RENAMES_MAX,
   newPathPocket,
   newPocket,
+  optionalDesignSettings,
 } from '../agent/index.js';
 import { BASEPLATE_KEYS } from '../../../src/agent/changes/baseplateChanges';
 import { REFUSED_DESIGN_PATHS } from '../../../src/agent/changes/designChanges';
@@ -95,10 +96,26 @@ describe('the setting tool text that the model reads', () => {
     expect(design).toContain(REFUSED_DESIGN_PATHS.join(', '));
   });
 
+  it('lists the settings that a read of a new design leaves out, made from the schema', () => {
+    const { description } = appTool('propose_design_changes');
+    const optional = optionalDesignSettings();
+    expect(description).toContain(`with the keys of an object in braces: ${optional}.`);
+    expect(unnamed(optional, ['interiorFilletMm', 'floorRaises', 'dividerHeight'])).toEqual([]);
+    const docsTools = JSON.stringify(toolDefinitions(corpus, true, 'docs'));
+    expect(docsTools).not.toContain('interiorFilletMm');
+  });
+
   it('names each text setting, which a design with no text leaves out of its read', () => {
     const design = toolText(appTool('propose_design_changes'));
     expect(unnamed(design, DESIGN_TEXT_PATHS)).toEqual([]);
     expect(design).toContain('one call can set the grid and its captions');
+  });
+
+  it('names the floor raise of a compartment for a fill to a height, with its form', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(names(design, 'compartments.floorRaises')).toBe(true);
+    expect(design).toContain('To fill a compartment or raise its floor to a height');
+    expect(design).toContain('such as [20, 0]');
   });
 
   it('sends exact compartment sizes to compartmentSizes', () => {
@@ -175,7 +192,7 @@ describe('the pocket tool text that the model reads', () => {
 
   it('names each head that a pocket change path takes', () => {
     expect(unnamed(cutout, POCKET_HEADS)).toEqual([]);
-    expect(cutout).toContain('"fingerAccess.<n>"');
+    expect(cutout).toContain('"fingerAccess.<n>" with {id}, or the pocket id alone,');
   });
 
   it('names each property of a new pocket and a new path pocket', () => {

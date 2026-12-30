@@ -159,11 +159,6 @@ export function partsOfSettings(
 
 type Removal = (store: DesignerState) => void;
 
-/**
- * Whether the merge would change a wall that was moved off the grid. The higher
- * id goes, and its moved walls with it. A moved wall of the lower id grows along
- * any neighbor that the two have in common.
- */
 function changesMovedWall(config: CompartmentConfig, between: readonly [number, number]): boolean {
   const gone = Math.max(...between);
   return (config.dividerOverrides ?? []).some(({ compartmentA, compartmentB }) => {

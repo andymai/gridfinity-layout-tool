@@ -10,7 +10,7 @@ const field = () => screen.getByRole('textbox', { name: 'Your question' });
 beforeEach(() => {
   vi.clearAllMocks();
   useAskAiEntry.setState({ begun: 'Wider ' });
-  render(<PartAsk maxLength={900} onSend={onSend} onClose={onClose} />);
+  render(<PartAsk onSend={onSend} onClose={onClose} />);
 });
 
 it('starts in the field with the words that were begun, and hands them over one time', () => {

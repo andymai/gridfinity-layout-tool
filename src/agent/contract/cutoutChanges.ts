@@ -430,8 +430,11 @@ export const applyFixOp = z
   })
   .strict();
 
-/** The cutout editor's Add finger access on one pocket: a finger cut beside it, where the editor puts it. */
-export const fingerAccessOp = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/) }).strict();
+/** The cutout editor's Add finger access on one pocket, by its id: a finger cut beside it, where the editor puts it. */
+export const fingerAccessOp = z.preprocess(
+  (value) => (typeof value === 'string' ? { id: value } : value),
+  z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/) }).strict()
+);
 
 /** The Outline cleanup of one traced or drawn pocket, as its controls set it; mirror stays out. */
 export const smoothOp = z
@@ -477,7 +480,7 @@ export type RoomChange = z.infer<typeof roomChange>;
 export const FLIP_TEXT =
   '"flip.<n>" mirrors the pockets that ids names, as the editor\'s Flip does: axis horizontal swaps left and right, and vertical swaps front and back. One pocket or group flips in place, and several flip about the middle of them all. It makes a true mirror image, which a rotation cannot, such as the pocket for the other hand of a tool. A knife slot and an imported mesh pocket take no flip.';
 
-const CUTOUT_CHANGE_MORE_TEXT = `"new.<n>" with shape path can instead give its outline in mm in its own frame, with x and y for the lower-left corner of its box: points, a closed ring of [x, y] pairs with y toward the back (3 to ${CUTOUT_CHANGE_LIMITS.PATH_POINTS}), with optional holes, a list of such rings for islands that stay solid; or d, the data of one SVG path with y down, where a sub-path inside the outline is an island. Give the outline one way: trace, points or d. "fingerAccess.<n>" with a pocket id places a finger cut beside that pocket, as the cutout editor's Add finger access does: a slot 20 mm wide with a curved floor, across the middle of a long side, so a fingertip gets beside the tool and lifts it. The cut stays with the pocket when an arrange tool moves it. "<id>.<option>" sets one of the pocket options, which a new pocket also takes in its object: ${POCKET_OPTIONS.join(', ')}. ${POCKET_OPTION_TEXT.fit} ${POCKET_OPTION_TEXT.form}`;
+const CUTOUT_CHANGE_MORE_TEXT = `"new.<n>" with shape path can instead give its outline in mm in its own frame, with x and y for the lower-left corner of its box: points, a closed ring of [x, y] pairs with y toward the back (3 to ${CUTOUT_CHANGE_LIMITS.PATH_POINTS}), with optional holes, a list of such rings for islands that stay solid; or d, the data of one SVG path with y down, where a sub-path inside the outline is an island. Give the outline one way: trace, points or d. "fingerAccess.<n>" with {id}, or the pocket id alone, places a finger cut beside that pocket, as the cutout editor's Add finger access does: a slot 20 mm wide with a curved floor, across the middle of a long side, so a fingertip gets beside the tool and lifts it. The cut stays with the pocket when an arrange tool moves it. "<id>.<option>" sets one of the pocket options, which a new pocket also takes in its object: ${POCKET_OPTIONS.join(', ')}. ${POCKET_OPTION_TEXT.fit} ${POCKET_OPTION_TEXT.form}`;
 
 export const proposeCutoutChangesInput = z
   .object({

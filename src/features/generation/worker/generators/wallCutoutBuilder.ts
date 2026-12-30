@@ -11,6 +11,7 @@ import type { BinParams, WallCutoutShape } from '@/shared/types/bin';
 import { sketch } from './meshUtils';
 import { CUT_RIM_CLEARANCE } from './generatorConstants';
 import { interiorDividerSegments } from './compartmentBuilder';
+import { outerCutterHalfDepth } from '@/features/generation/worker/generators/wallCutterReach';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { pathWallClearance } from './wallCutoutPathClearance';
 import {
@@ -383,9 +384,8 @@ export function computeInteriorDividerCutouts(
   return out;
 }
 
-/** How far every cutter extrudes, straddling the face it is placed on. */
-function cutterDepth(params: BinParams, hasLip: boolean, depthPadding: number): number {
-  return wallCutterDepthMm(params, hasLip) + 2 * depthPadding;
+interface SizedCutoutTool extends WallCutoutTool {
+  readonly halfDepth: number;
 }
 
 function planWallCutoutTools(
@@ -396,15 +396,21 @@ function planWallCutoutTools(
   collarHeight: number,
   hasLip: boolean,
   dividerTopZ: number
-): WallCutoutTool[] {
-  const tools: WallCutoutTool[] = planOuterCutoutTools(
+): SizedCutoutTool[] {
+  const dividers = isPartialMask(params.cellMask)
+    ? []
+    : interiorDividerSegments(params, innerW, innerD, dividerTopZ);
+  const tools: SizedCutoutTool[] = planOuterCutoutTools(
     params,
     innerW,
     innerD,
     wallHeight,
     collarHeight,
     hasLip
-  );
+  ).map((tool) => ({
+    ...tool,
+    halfDepth: outerCutterHalfDepth(params, hasLip, tool.position, dividers),
+  }));
 
   // Interior divider walls — skip entirely on polygon bins, since
   // compartmentWallsFeature is filtered out for custom shapes and the
@@ -426,6 +432,7 @@ function planWallCutoutTools(
       cornerSlack: c.cornerSlack,
       radii: c.radii,
       collarHeight: 0,
+      halfDepth: wallCutterDepthMm(params, hasLip) / 2,
     });
   }
   return tools;
@@ -437,7 +444,6 @@ function buildWallCutoutCutsInScope(
   frame: CutoutFrame
 ): Shape3D | null {
   const { innerW, innerD, wallHeight, collarHeight, hasLip, dividerTopZ, depthPadding } = frame;
-  const extrudeDepth = cutterDepth(params, hasLip, depthPadding);
   const cutShapes = planWallCutoutTools(
     params,
     innerW,
@@ -453,7 +459,7 @@ function buildWallCutoutCutsInScope(
       tool.cutWidth,
       tool.cutHeight,
       tool.overshoot,
-      extrudeDepth,
+      2 * (tool.halfDepth + depthPadding),
       tool.topZ,
       tool.position,
       tool.cornerSlack,
@@ -515,7 +521,6 @@ export function wallCutoutReaches(
   dividersBaked = false
 ): WallCutoutReach[] {
   if (!params.walls.enabled) return [];
-  const across = cutterDepth(params, hasLip, depthPadding) / 2;
   const paths = planDividerPathCuts(params, {
     innerW,
     innerD,
@@ -544,6 +549,7 @@ export function wallCutoutReaches(
     );
     // A top round-over flares the opening past the span by at most its radius.
     const along = tool.cutWidth / 2 + Math.max(safe.topLeft, safe.topRight);
+    const across = tool.halfDepth + depthPadding;
     const rad = (tool.position.rotateZ * Math.PI) / 180;
     const cos = Math.abs(Math.cos(rad));
     const sin = Math.abs(Math.sin(rad));
@@ -623,6 +629,7 @@ export const wallCutoutsFeature: FeatureBuilder = {
         params.compartments.cols,
         params.compartments.rows,
         params.compartments.cells.join(','),
+        quantize(params.compartments.thickness),
         // Tilted dividers move interior cutouts off the grid line; omitting this
         // would reuse the stale grid-aligned cut.
         stableSerialize(params.compartments.dividerOverrides ?? []),

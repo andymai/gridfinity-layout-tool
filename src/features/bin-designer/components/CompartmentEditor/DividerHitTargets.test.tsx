@@ -93,6 +93,22 @@ describe('DividerHitTargets', () => {
     expect(width(8)).toBe('min(3.125%, 14px)');
   });
 
+  it.each([
+    ['vertical', verticalDivider(0, 1)],
+    ['horizontal', horizontalDivider(0, 2)],
+  ])('carries no padding on a %s divider, so its thickness is the inline one', (_axis, divider) => {
+    render(
+      <DividerHitTargets
+        {...baseProps}
+        compartments={baseCompartments(2, 2)}
+        dividers={[divider]}
+      />
+    );
+    const target = screen.getByRole('button', { name: /Edit divider/i });
+    expect(target).toHaveClass('p-0');
+    expect(target.className).not.toMatch(/(^|\s)p[xytrbl]-/);
+  });
+
   it('clicking a hit target calls onSelect with the divider key', () => {
     const onSelect = vi.fn();
     render(
