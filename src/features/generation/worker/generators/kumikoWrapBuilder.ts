@@ -281,7 +281,8 @@ export function buildKumikoWallPatterns(ctx: PipelineContext): KumikoWallPattern
         wc.clips.textClip !== null ||
         // Without this a bin whose ONLY clip is the sliding-tray keep-out
         // skips the clipping pass altogether and the pattern eats the rail.
-        wc.clips.slideClip !== null)
+        wc.clips.slideClip !== null ||
+        wc.clips.lowFrontClip !== null)
     );
   };
   const anyClips = wallSides.some(hasClips);
@@ -354,16 +355,7 @@ export function buildKumikoWallPatterns(ctx: PipelineContext): KumikoWallPattern
           checkCancelled(signal);
           const wc = wallClips.find((w) => w.side === side);
           if (!wc) continue;
-          current = applyWallPatternClips(
-            current,
-            wc.descriptor,
-            wc.clips.clip,
-            wc.clips.handleClip,
-            wc.clips.rampClip,
-            wc.clips.textClip,
-            wc.clips.slideClip,
-            wc.clips.labelSlotClip
-          );
+          current = applyWallPatternClips(current, wc.descriptor, wc.clips);
         }
         if (!current) {
           failed = true;

@@ -63,7 +63,7 @@ export interface AskTrace {
   readonly level?: TurnLevel | undefined;
   /** The credits that this request used. */
   readonly credits?: number | undefined;
-  /** The app door answered a staff account in staff mode (`APP_ASSISTANT_ENABLED=staff`). */
+  /** The asker is an account in `APP_ASSISTANT_STAFF`, whether or not staff mode is on. */
   readonly staff: boolean;
   /** The question's earlier requests, from the envelope that this request resumes. */
   readonly earlier?: EarlierRequests;

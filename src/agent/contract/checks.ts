@@ -41,6 +41,7 @@ export const CHECK_CODES = [
   'snapClipTooThin',
   'seamsWithoutConnector',
   'mountMagnetsTooDeep',
+  'floorRaiseCutShort',
   'pocketsMeet',
   'pocketThinWall',
   'pocketInWall',
@@ -236,6 +237,8 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return finding.mm === undefined || finding.mm === 0
           ? 'The Underside magnets (mountMagnets) are too wide to fit between the pockets of this plate, so no holes are cut.'
           : `The Underside magnets (mountMagnets) are deeper than the ${finding.mm} mm that this plate holds at their diameter, so the holes that do not fit are skipped.`;
+      case 'floorRaiseCutShort':
+        return `${finding.count === 1 ? '1 compartment floor rises' : `${finding.count ?? 'Some'} compartment floors rise`} ${most(finding)} less than set: the bin keeps 3 mm of depth above a raised floor, or a custom shape, a divider that is tilted or moved off its grid line, an open lightweight floor or a Nesting base stops the raise.`;
       case 'pocketsMeet':
         return `${pockets(finding.count)} ${verb(finding.count, 'runs', 'run')} into another pocket, so the cuts join${names}.`;
       case 'pocketThinWall':
@@ -296,7 +299,7 @@ const COVERS: Readonly<Record<CheckMode, string>> = {
   layout:
     'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, bins in the stash, slanted bins that lean over a bin with another slant or none, past the drawer, or that end a row with no support, bins on other bins that do not carry all of their base, linked bins whose design is deleted, has another size or has its half-unit foot on the other edge, a grid or bins past the measured drawer, heights that do not stack with standard bins, and slants too steep to print',
   designer:
-    "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, pockets closer than the bin's keep-apart gap, and label sockets that the board cannot cut",
+    "the bin designer's ranges, features that the other settings rule out, the lid, the fit on the print bed, compartment floors that rise less than set, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, pockets closer than the bin's keep-apart gap, and label sockets that the board cannot cut",
   baseplate:
     "pieces larger than the print bed, a plate larger than the measured drawer, and the baseplate panel's warnings: padding that the drawer's shape ignores, a vertical stack that stacks nothing or does not print, snap clips on a plate too thin for them, seams too short for a key or clip, and underside magnets deeper than the plate holds",
 };

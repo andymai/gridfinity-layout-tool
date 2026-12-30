@@ -40,7 +40,7 @@ import {
   loadFromLocalStorage,
   loadLayout as loadLocalLayout,
 } from '@/core/storage/backends/localStorage';
-import { createDbAccessor } from './openSingleton';
+import { createDbAccessor, markStorageErrorReported } from '@/core/storage/backends/openSingleton';
 
 const DB_NAME = LAYOUT_DB_NAME;
 const DB_VERSION = 3;
@@ -89,7 +89,9 @@ let openFailureReported = false;
  * started is dropped, and the app opens the database earlier than that.
  */
 async function reportOpenFailure(cause: unknown): Promise<void> {
-  if (openFailureReported || cause instanceof MissingDatabaseError) return;
+  if (cause instanceof MissingDatabaseError) return;
+  markStorageErrorReported(cause);
+  if (openFailureReported) return;
   openFailureReported = true;
   try {
     const [{ whenPosthogReady }, { captureException }] = await Promise.all([

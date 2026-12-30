@@ -1,6 +1,7 @@
 import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
+import { useViewStore } from '@/core/store/view';
 import { MobileHeader } from './MobileHeader';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -130,5 +131,14 @@ describe('MobileHeader', () => {
     fireEvent.contextMenu(screen.getByText('Test Layout'));
 
     expect(screen.getByRole('textbox')).toHaveValue('Test Layout');
+  });
+
+  it('has the export button only for the screens that hide the bottom bar', () => {
+    render(<MobileHeader onMenuClick={vi.fn()} saveStatus="idle" />);
+    const button = screen.getByRole('button', { name: 'layoutExport.button' });
+    expect(button.parentElement).toHaveClass('bottom-nav-fallback');
+
+    fireEvent.click(button);
+    expect(useViewStore.getState().layoutExportOpen).toBe(true);
   });
 });

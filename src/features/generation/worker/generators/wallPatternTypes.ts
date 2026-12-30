@@ -9,6 +9,7 @@
 import type { HandleSegment, HandleWallDef } from '@/shared/utils/handleCutoutClip';
 import type { WallCutoutShape } from '@/shared/types/bin';
 import type { CutoutCornerRadii } from '@/shared/utils/wallCutoutPosition';
+import type { LowFrontPlan } from '@/shared/utils/lowFrontPlan';
 import type { RampZone } from './dividerBlendBuilder';
 
 /** Cache name for the uncut per-wall hex compound (shared across cutout/handle/ramp nudges). */
@@ -68,4 +69,18 @@ export interface RampZoneClipParams {
   /** Border width for clip boxes — max(CUTOUT_BORDER_WIDTH, shapeRadius)
    *  so hex prisms don't extend into divider walls at junctions. */
   readonly border: number;
+}
+
+/** Everything one wall's pattern must stay clear of. */
+export interface WallPatternClips {
+  readonly clip: CutoutClipParams | null;
+  readonly handleClip: HandleClipParams | null;
+  readonly textClip: HandleClipParams | null;
+  /** Keep-out for the sliding-tray rail, which the pattern would otherwise cut away. */
+  readonly slideClip: HandleClipParams | null;
+  /** Keep-out for each label slot's boss and frame, fused and cut around the pattern. */
+  readonly labelSlotClip: HandleClipParams | null;
+  readonly rampClip: RampZoneClipParams | null;
+  /** The low front, when it takes part of this wall. */
+  readonly lowFrontClip: LowFrontPlan | null;
 }

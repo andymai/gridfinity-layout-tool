@@ -10,9 +10,10 @@ import {
   clearNextUpgradeResult,
   closeConnectionSilently,
   installIndexedDbFaults,
+  loseNextCommit,
 } from '@/test/indexedDbFaults';
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '../dataCleared';
-import { createDbAccessor } from './openSingleton';
+import { createDbAccessor, isReportedStorageError } from '@/core/storage/backends/openSingleton';
 
 vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
 
@@ -518,6 +519,85 @@ describe('createDbAccessor on a lost connection', () => {
       expect.objectContaining({ idb_retry: 'failed' })
     );
     expect(unhandled).not.toHaveBeenCalled();
+    accessor.close();
+  });
+
+  it('knows the failures that it reported from the ones that it left to the caller', async () => {
+    const { name, accessor, db } = await seeded();
+    const asValue = (error: unknown): unknown => error;
+    const refused = await db.add('things', 'duplicate', 'key').catch(asValue);
+    expect(refused).toMatchObject({ name: 'ConstraintError' });
+    expect(isReportedStorageError(refused)).toBe(false);
+
+    breakDatabase(name);
+    const lost: unknown = await db.get('things', 'key').catch(asValue);
+    expect(lost).toMatchObject({ name: 'UnknownError' });
+    expect(isReportedStorageError(lost)).toBe(true);
+    await expectReportedOnce('UnknownError', 'failed');
+    accessor.close();
+  });
+
+  it('knows each error of a lost transaction as reported when its caller gets it', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+    const seen: unknown[] = [];
+    const note = (error: unknown): void => {
+      seen.push([(error as Error).name, isReportedStorageError(error)]);
+    };
+
+    await Promise.all(
+      [1, 2].flatMap(() => {
+        const tx = db.transaction('things', 'readwrite');
+        return [tx.store.put('second', 'key').catch(note), tx.done.catch(note)];
+      })
+    );
+
+    expect(seen).toHaveLength(4);
+    expect(seen).toEqual(
+      expect.arrayContaining([
+        ['AbortError', true],
+        ['UnknownError', true],
+      ])
+    );
+    expect(seen).not.toContainEqual([expect.any(String), false]);
+    await expectReportedOnce('UnknownError', 'none');
+    accessor.close();
+  });
+
+  it('knows a lost commit as reported when its caller gets it', async () => {
+    const { name, accessor, db } = await seeded();
+    loseNextCommit(name, 'things');
+    const tx = db.transaction('things', 'readwrite');
+    await tx.store.put('second', 'key');
+
+    expect(await tx.done.catch(isReportedStorageError)).toBe(true);
+    await expectReportedOnce('UnknownError', 'none');
+    accessor.close();
+  });
+
+  it('leaves the abort of a caller unreported', async () => {
+    const { accessor, db } = await seeded();
+    const tx = db.transaction('things', 'readwrite');
+    const put = tx.store.put('second', 'key').catch(isReportedStorageError);
+    tx.abort();
+
+    expect(await put).toBe(false);
+    await settle();
+    expect(captureException).not.toHaveBeenCalled();
+    accessor.close();
+  });
+
+  it('leaves a retry that fails for another reason to the caller', async () => {
+    const { accessor } = await seeded();
+    const first = new DOMException('the process died', 'UnknownError');
+    const second = new DOMException('the connection is closing', 'InvalidStateError');
+    const operation = vi.fn().mockRejectedValueOnce(first).mockRejectedValueOnce(second);
+
+    await expect(accessor.run(operation)).rejects.toBe(second);
+
+    expect(isReportedStorageError(first)).toBe(true);
+    expect(isReportedStorageError(second)).toBe(false);
+    await expectReportedOnce('UnknownError', 'failed');
     accessor.close();
   });
 

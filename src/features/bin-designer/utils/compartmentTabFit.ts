@@ -134,7 +134,20 @@ export function compartmentTabXSpan(
   interior: DividedInterior
 ): CompartmentTabSpan | null {
   const extents = compartmentExtents(config, compartmentId, interior);
-  return extents && { left: extents.xMin, right: extents.xMax };
+  if (!extents) return null;
+  const { tabRoom } = interior;
+  return {
+    left: Math.max(extents.xMin, tabRoom?.minX ?? -Infinity),
+    right: Math.min(extents.xMax, tabRoom?.maxX ?? Infinity),
+  };
+}
+
+/** The X span of a tab that runs the whole width of the bin. */
+export function spanningTabXSpan({ innerW, tabRoom }: DividedInterior): CompartmentTabSpan {
+  return {
+    left: Math.max(-innerW / 2, tabRoom?.minX ?? -Infinity),
+    right: Math.min(innerW / 2, tabRoom?.maxX ?? Infinity),
+  };
 }
 
 /**
@@ -196,6 +209,25 @@ export interface LabelTabFit {
   readonly cellD: number;
   /** True when `label.edges === 'both'`, which can make a front tab collide. */
   readonly bothEdges: boolean;
+  /** `DividedInterior.tabRoom`: where the walls that a tab hangs from keep their height. */
+  readonly tabRoom: DividedInterior['tabRoom'];
+}
+
+/**
+ * Whether a tab on the wall at grid line `boundary` stands clear of a low front.
+ * Lowered under the wall, the shelf would be left hanging in the air; under the
+ * shelf alone, it would lose the front of its caption or its plate socket.
+ */
+function tabHasRoom(
+  rows: number,
+  boundary: number,
+  anchor: TabAnchorSide,
+  { tabDepth, inset, cellD, tabRoom }: LabelTabFit
+): boolean {
+  if (!tabRoom) return true;
+  const wallY = (boundary - rows / 2) * cellD;
+  const tipY = wallY + (anchor === 'back' ? -1 : 1) * (inset + tabDepth);
+  return Math.min(wallY, tipY) >= tabRoom.minY && Math.max(wallY, tipY) <= tabRoom.maxY;
 }
 
 /**
@@ -236,6 +268,9 @@ export function compartmentTabEligible(
   const compartmentDepth = (bounds.maxRow - bounds.minRow + 1) * fit.cellD;
   if (fit.tabDepth + fit.inset > compartmentDepth) return false;
 
+  const boundary = anchor === 'back' ? bounds.maxRow + 1 : bounds.minRow;
+  if (!tabHasRoom(config.rows, boundary, anchor, fit)) return false;
+
   // With tabs on both edges, the front one is dropped where the pair would meet.
   if (fit.bothEdges && anchor === 'front' && 2 * fit.tabDepth + 2 * fit.inset > compartmentDepth) {
     return false;
@@ -273,6 +308,7 @@ export function spanningTabEligible(
   // The body would punch through the wall bounding the far side.
   const regionDepth = spanRegionDepth(config, row, anchor, fit.cellD);
   if (fit.tabDepth + fit.inset > regionDepth) return false;
+  if (!tabHasRoom(config.rows, anchor === 'back' ? row + 1 : row, anchor, fit)) return false;
 
   // With tabs on both edges, the front one is dropped where the pair would meet.
   if (fit.bothEdges && anchor === 'front' && 2 * fit.tabDepth + 2 * fit.inset > regionDepth) {

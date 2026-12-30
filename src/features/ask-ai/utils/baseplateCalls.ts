@@ -21,6 +21,7 @@ import { useLayoutStore } from '@/core/store';
 import { effectiveGridUnitMmY, mm } from '@/core/types';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
+import { reportChangeError } from '@/features/ask-ai/utils/changeErrors';
 import type { AskAiAdapter, BaseplatePlate } from '../adapter';
 
 export type BaseplateCheck = NonNullable<AskAiAdapter['checkChange']>;
@@ -94,7 +95,8 @@ function checksOf(
   if (check === undefined) return {};
   try {
     return check(after, before);
-  } catch {
+  } catch (error) {
+    reportChangeError('ask_ai_apply_change', 'baseplate', error);
     return { checksFailed: true };
   }
 }

@@ -69,8 +69,12 @@ import {
   type CutoutClipParams,
   type HandleClipParams,
   type RampZoneClipParams,
+  type WallPatternClips,
 } from './wallPatternTypes';
 import { buildClippedWallPattern } from './wallPatternCompound';
+import { lowFrontKey } from './lowFrontBuilder';
+import { lowFrontWallBox, resolveLowFront } from '@/shared/utils/lowFrontPlan';
+import type { LowFrontPlan } from '@/shared/utils/lowFrontPlan';
 import { planForContext } from './wallLabelSlotBuilder';
 import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { computeWallTextLayouts } from './wallTextLayout';
@@ -119,18 +123,11 @@ export interface WallClipContext {
   readonly slotFreeWalls: SlotFreeWalls;
   readonly wallTextBySide: ReadonlyMap<string, WallTextLayout>;
   readonly textWallDefForSide: ReadonlyMap<string, HandleWallDef>;
+  readonly lowFront: LowFrontPlan | null;
 }
 
 /** Per-wall clip payload + its contribution to the clipped cache key. */
-export interface WallClipSet {
-  readonly clip: CutoutClipParams | null;
-  readonly handleClip: HandleClipParams | null;
-  readonly textClip: HandleClipParams | null;
-  /** Keep-out for the sliding-tray rail, which the pattern would otherwise cut away. */
-  readonly slideClip: HandleClipParams | null;
-  /** Keep-out for each label slot's boss and frame, fused and cut around the pattern. */
-  readonly labelSlotClip: HandleClipParams | null;
-  readonly rampClip: RampZoneClipParams | null;
+export interface WallClipSet extends WallPatternClips {
   /** True when the expanded cutout consumes the whole wall — emit no pattern. */
   readonly skipWall: boolean;
   /** Combined cutout/handle/ramp/text cache-key fragment for this wall. */
@@ -216,6 +213,7 @@ export function computeWallClipContext(
     slotFreeWalls: getSlotFreeWalls(params),
     wallTextBySide,
     textWallDefForSide,
+    lowFront: resolveLowFront(params),
   };
 }
 
@@ -285,6 +283,7 @@ export function computeWallClips(
     !(dim.isSlotted && !clipCtx.slotFreeWalls[wall.side]) &&
     handleWall &&
     handleSides[wall.side]?.enabled &&
+    clipCtx.lowFront?.side !== wall.side &&
     !(wall.side === 'back' && params.label.enabled)
   ) {
     const side = params.handles[wall.side];
@@ -387,6 +386,9 @@ export function computeWallClips(
       };
     }
   }
+
+  const { lowFront } = clipCtx;
+  const lowFrontClip = lowFront && lowFrontWallBox(lowFront, wall.side) ? lowFront : null;
 
   // The same resolver call the clip solid consumes (line above), so the key
   // and the geometry read one answer — a corner-radius edit reshapes the
@@ -500,6 +502,7 @@ export function computeWallClips(
     slideClip,
     labelSlotClip,
     rampClip,
+    lowFrontClip,
     skipWall,
     keyPart: buildCacheKey(
       cutoutKeyPart,
@@ -507,7 +510,8 @@ export function computeWallClips(
       rampKeyPart,
       textKeyPart,
       slideKeyPart,
-      labelSlotKeyPart
+      labelSlotKeyPart,
+      lowFrontClip ? lowFrontKey(lowFrontClip) : 'nolow'
     ),
   };
 }
@@ -609,18 +613,7 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
     let shape = getFeatureCache(WALL_PATTERN_CLIPPED_CACHE, clippedKey);
     const clippedCacheHit = shape !== null;
     if (!shape) {
-      const built = buildClippedWallPattern(
-        shapeTemplate,
-        wall,
-        halfDepth,
-        baseKey,
-        clips.clip,
-        clips.handleClip,
-        clips.rampClip,
-        clips.textClip,
-        clips.slideClip,
-        clips.labelSlotClip
-      );
+      const built = buildClippedWallPattern(shapeTemplate, wall, halfDepth, baseKey, clips);
       if (built) {
         setFeatureCache(WALL_PATTERN_CLIPPED_CACHE, clippedKey, built);
         shape = unwrap(clone(built));

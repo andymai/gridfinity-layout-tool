@@ -67,6 +67,8 @@ export type {
   WallPatternType,
   WallPatternSides,
   WallLabelSlotsConfig,
+  LowFrontConfig,
+  LowFrontSide,
   FloorPatternConfig,
   FloorPatternType,
   SplitConnectorConfig,
@@ -129,6 +131,12 @@ export type {
 } from '@/features/bin-designer/types';
 
 export {
+  isEffectiveTile,
+  LOW_FRONT_SIDES,
+  LOW_FRONT_MIN_HEIGHT_MM,
+  LOW_FRONT_MAX_HEIGHT_MM,
+  LOW_FRONT_MIN_ANGLE_DEG,
+  LOW_FRONT_MAX_ANGLE_DEG,
   MIN_PATH_POINTS,
   MAX_CUTOUT_FLOOR_MM,
   MAX_LEANED_CUT_DEPTH_MM,
@@ -396,6 +404,7 @@ export {
   rowHasFullWidthWall,
   spanRegionDepth,
   spanningTabEligible,
+  spanningTabXSpan,
 } from '@/features/bin-designer/utils/compartments';
 export type {
   TabAnchorSide,

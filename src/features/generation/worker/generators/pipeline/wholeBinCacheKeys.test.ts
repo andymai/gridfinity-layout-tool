@@ -63,6 +63,7 @@ type NotSwept =
   | 'surfaceText'
   | 'knifeRest'
   | 'wallLabelSlots'
+  | 'lowFront'
   | 'slant'
   | 'cellMask';
 
@@ -104,6 +105,7 @@ const ABSENT_BY_DESIGN: readonly string[] = [
   // Read only to find out whether a pull tab can stand on the walls.
   'surfaceText',
   'wallLabelSlots',
+  'lowFront',
 ];
 
 /** One compartment: a baked-in grid would move the shell key on most edits, and hide a gap. */

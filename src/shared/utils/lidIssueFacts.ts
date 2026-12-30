@@ -38,6 +38,7 @@ interface LidIssueFacts {
 
 export const LID_ISSUE_FACTS = {
   slanted: { hasDetail: false, section: null, sides: 'none', fixable: false },
+  lowFront: { hasDetail: false, section: null, sides: 'none', fixable: false },
   wallCutouts: { hasDetail: true, section: null, sides: 'advisory', fixable: true },
   wallCutoutsAllSides: { hasDetail: true, section: 'walls', sides: 'dropsRail', fixable: true },
   knifeSlots: { hasDetail: true, section: null, sides: 'advisory', fixable: false },

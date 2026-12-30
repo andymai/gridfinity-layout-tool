@@ -31,6 +31,7 @@ import { interiorFilletFeature } from '../interiorFilletBuilder';
 import { floorRaiseFeature } from '../floorRaiseBuilder';
 import { raisedShapesFeature } from '../raisedShapeBuilder';
 import { wallCutoutsFeature } from '../wallCutoutBuilder';
+import { lowFrontFeature } from '../lowFrontBuilder';
 import { slideRailsFeature } from '../slideRailBuilder';
 import { dividerBlendFeature } from '../dividerBlendBuilder';
 import { wallTextCutFeature, wallTextEmbossFeature } from '../wallTextBuilder';
@@ -56,6 +57,7 @@ export const BIN_FEATURE_BUILDERS: readonly FeatureBuilder[] = [
   // Before the wall cutouts, whose faces it shares: the later cut gives them its tag.
   dividerBlendFeature,
   wallCutoutsFeature,
+  lowFrontFeature,
   slideRailsFeature,
   wallTextCutFeature,
   wallTextEmbossFeature,

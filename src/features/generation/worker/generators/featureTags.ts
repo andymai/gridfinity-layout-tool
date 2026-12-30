@@ -66,6 +66,8 @@ export const FeatureTag = {
    * costs a filament swap on each one.
    */
   LABEL_SUPPORT: 21,
+  /** Faces left by the low front: its sill, ledge and slope. */
+  LOW_FRONT: 22,
   UNKNOWN: 255,
 } as const;
 

@@ -522,7 +522,7 @@ describe('Ask AI traces', () => {
     expect(bodies.at(-1)?.event).toBe('$ai_trace');
   });
 
-  it('marks the trace and each of its generations when staff mode answered', () => {
+  it('marks the trace and each of its generations for a staff account', () => {
     sendAskTrace({ ...trace, door: 'app', staff: true });
     expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_trace']);
     for (const body of bodies) expect(body.properties.docs_ask_staff).toBe(true);

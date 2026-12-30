@@ -31,6 +31,7 @@ import { isPartialMask, maskToPolygon } from '@/shared/utils/cellMask';
 import { hasAnyPatternedWall } from '@/shared/utils/wallPatternSides';
 import { railFoulingLabelFootprints } from '@/shared/utils/labelTabPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { dividerRailBlocks, dividerRailSides } from '@/shared/utils/dividerRailPlan';
 import { unlippedSides, lipGaps, lipGapSides, polygonLipGaps } from '@/shared/utils/lipGapPlan';
 // `planHingeLid` must not call `shouldGenerateLid` or anything else here: that
@@ -88,6 +89,8 @@ export type LidCompatibilitySeverity = 'blocker' | 'warning';
 export type LidCompatibilityId =
   /** A slanted bin's rim has moved sideways off its socket; no lid is built. */
   | 'slanted'
+  /** One wall is lowered, so the rim no longer runs round the bin; no lid is built. */
+  | 'lowFront'
   | 'wallCutouts'
   | 'wallCutoutsAllSides'
   | 'knifeSlots'
@@ -380,6 +383,7 @@ export function checkLidCompatibility(params: BinParams): readonly LidCompatibil
   // Every other answer is moot: a lid would sit on a rim that has moved off the
   // socket, and a bin stacked on top would lean further still.
   if (resolveSlant(params)) return [{ id: 'slanted', severity: 'blocker' }];
+  if (resolveLowFront(params)) return [{ id: 'lowFront', severity: 'blocker' }];
   // A sliding lid answers a different set of questions entirely. Branching
   // here — rather than threading `isSlide` through fifteen checks — is what
   // keeps each list readable and stops a cap-lid rule quietly applying to a
