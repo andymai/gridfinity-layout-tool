@@ -71,6 +71,7 @@ import {
   type RampZoneClipParams,
   type WallPatternClips,
 } from './wallPatternTypes';
+import type { WallPatternDescriptor } from './wallPatterns';
 import { buildClippedWallPattern } from './wallPatternCompound';
 import { lowFrontKey } from './lowFrontBuilder';
 import { lowFrontWallBox, resolveLowFront } from '@/shared/utils/lowFrontPlan';
@@ -80,12 +81,31 @@ import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { computeWallTextLayouts } from './wallTextLayout';
 import type { WallTextLayout } from './wallTextLayout';
 import type { BinParams } from '@/shared/types/bin';
+import { plateThicknessMm } from '@/shared/types/bin';
 import type { BinDimensions } from './pipeline/types';
 import {
   resolveSlideGeometry,
   slideInputFromDims,
   slidePatternKeepOut,
 } from '@/shared/utils/slideGeometry';
+
+/**
+ * How far a pattern's prisms run each way from the wall's inner face. The inward
+ * part stops growing with a thick wall, or it would reach the divider behind it.
+ */
+function stampReachMm(wallThickness: number): {
+  readonly outward: number;
+  readonly inward: number;
+} {
+  const plate = plateThicknessMm(wallThickness);
+  return { outward: wallThickness + plate, inward: 2 * plate };
+}
+
+/** The turn of a side wall points its prisms into the bin; the front and the back point out. */
+const reachBehindWall = (
+  { side }: WallPatternDescriptor,
+  { outward, inward }: ReturnType<typeof stampReachMm>
+): number => (side === 'left' || side === 'right' ? outward : inward);
 
 /**
  * Build the extruded 2D element stamped at each pattern center.
@@ -245,7 +265,10 @@ export function computeWallClips(
   let expandedHeight = 0;
   if (cutoutCfg?.enabled) {
     cutWidth = resolveCutoutSpan(cutoutCfg, wallSpan);
-    userCutHeight = resolveCutoutDrop(cutoutCfg, dim.wallHeight - params.wallThickness);
+    userCutHeight = resolveCutoutDrop(
+      cutoutCfg,
+      dim.wallHeight - plateThicknessMm(params.wallThickness)
+    );
 
     const expanded = getExpandedCutoutDimensions(cutWidth, userCutHeight, CUTOUT_BORDER_WIDTH);
     expandedWidth = expanded.expandedWidth;
@@ -550,8 +573,8 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
   // patternResult.calculator is a StampPatternCalculator: getPatternDescriptors
   // filters wrapped-lattice patterns out (they build via kumikoWrapBuilder).
   const { descriptors: wallDescriptors, calculator, patternHeight } = patternResult;
-  const cutDepth = params.wallThickness * 4;
-  const halfDepth = cutDepth / 2;
+  const reach = stampReachMm(params.wallThickness);
+  const cutDepth = reach.outward + reach.inward;
   const patternType = calculator.getPatternType();
   const shapeRadius = calculator.getShapeRadius();
   // Resolve the stamped shape from the canonical (bin-uniform) fill height so
@@ -574,7 +597,7 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
     );
   }
 
-  const clipCtx = computeWallClipContext(params, dim, cutDepth);
+  const clipCtx = computeWallClipContext(params, dim, 2 * reach.outward);
 
   for (const wall of wallDescriptors) {
     checkCancelled(signal);
@@ -613,7 +636,13 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
     let shape = getFeatureCache(WALL_PATTERN_CLIPPED_CACHE, clippedKey);
     const clippedCacheHit = shape !== null;
     if (!shape) {
-      const built = buildClippedWallPattern(shapeTemplate, wall, halfDepth, baseKey, clips);
+      const built = buildClippedWallPattern(
+        shapeTemplate,
+        wall,
+        reachBehindWall(wall, reach),
+        baseKey,
+        clips
+      );
       if (built) {
         setFeatureCache(WALL_PATTERN_CLIPPED_CACHE, clippedKey, built);
         shape = unwrap(clone(built));

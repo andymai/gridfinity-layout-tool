@@ -52,6 +52,7 @@ import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import { explicitMagnetHole } from '@/shared/utils/magnetFit';
 import type { MagnetHole } from '@/shared/utils/magnetFit';
 import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
+import { MAX_PLATE_THICKNESS_MM } from '@/features/bin-designer/types/base';
 import { checkLidCompatibility, computeDisabledRails } from '@/shared/utils/lidCompatibility';
 import type { LidCompatibilityId } from '@/shared/utils/lidCompatibility';
 import { isFixableLidIssue } from '@/shared/utils/lidIssueFacts';
@@ -545,6 +546,9 @@ export function useLidSection() {
     (id: LidCompatibilityId) => {
       if (!isFixableLidIssue(id)) return;
       switch (id) {
+        case 'thickWalls':
+          setParam('wallThickness', MAX_PLATE_THICKNESS_MM);
+          return;
         case 'wallCutouts':
         case 'wallCutoutsAllSides':
           updateWalls({ enabled: false });

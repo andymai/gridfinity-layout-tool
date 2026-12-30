@@ -20,6 +20,7 @@ import { photoNoteText } from './_lib/docsAsk/photo.js';
 import { prepareFor } from './_lib/docsAsk/prepare.js';
 import { MAX_COMPACT_BODY_BYTES, SIZE_BUDGET_TOKENS } from './_lib/docsAsk/size.js';
 import type * as Pace from './_lib/docsAsk/pace.js';
+import type * as Spend from './_lib/docsAsk/spend.js';
 import type * as Summary from './_lib/docsAsk/summary.js';
 
 const mocks = vi.hoisted(() => ({
@@ -27,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   reserveAskSpend: vi.fn(),
   addAskSpend: vi.fn(),
+  addSpend: vi.fn(),
   releaseAskSpend: vi.fn(),
   askRests: vi.fn(),
   sendCompactionTrace: vi.fn(),
@@ -39,7 +41,10 @@ vi.mock('@vercel/functions', () => ({ waitUntil: mocks.waitUntil }));
 
 vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
-  getRedis: () => ({ get: (key: string) => Promise.resolve(mocks.sessions.get(key) ?? null) }),
+  getRedis: () => ({
+    get: (key: string) => Promise.resolve(mocks.sessions.get(key) ?? null),
+    set: () => Promise.resolve('OK'),
+  }),
   getClientIP: () => '203.0.113.1',
 }));
 
@@ -54,6 +59,13 @@ vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
   reserveAskSpend: mocks.reserveAskSpend,
   releaseAskSpend: mocks.releaseAskSpend,
   addAskSpend: mocks.addAskSpend,
+}));
+
+vi.mock('./_lib/docsAsk/spend.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof Spend>()),
+  reserveSpend: () => Promise.resolve(true),
+  releaseSpend: () => Promise.resolve(),
+  addSpend: mocks.addSpend,
 }));
 
 vi.mock('./_lib/docsAsk/traces.js', () => ({
@@ -578,6 +590,34 @@ describe('compaction in place', () => {
       month: '2026-12',
       usd: 0.5,
     });
+  });
+
+  it('summarizes on the spare account first, and on the own one when that has no credit', async () => {
+    vi.stubEnv('ANTHROPIC_SPARE_API_KEY', 'spare-key');
+    mocks.addSpend.mockResolvedValue(undefined);
+    expect((await compact({ turns: chat(5), analytics: true })).statusCode).toBe(200);
+    const usd: unknown = expect.any(Number);
+    expect(mocks.addSpend).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      usd,
+      expect.any(String),
+      'spare'
+    );
+    expect(mocks.reserveAskSpend).not.toHaveBeenCalled();
+    expect(mocks.sendCompactionTrace.mock.lastCall?.[0]).toMatchObject({
+      generation: { spare: true },
+    });
+
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const body = { type: 'error', error: { type: 'billing_error', message: 'No credit' } };
+    mocks.writeSummary.mockRejectedValueOnce(
+      Anthropic.APIError.generate(402, body, undefined, new Headers())
+    );
+    expect((await compact({ turns: chat(5), analytics: true })).statusCode).toBe(200);
+    expect(mocks.addSpend).toHaveBeenCalledTimes(1);
+    expect(mocks.addAskSpend).toHaveBeenCalledTimes(1);
+    expect(mocks.sendCompactionTrace.mock.lastCall?.[0]).not.toHaveProperty('generation.spare');
+    logged.mockRestore();
   });
 
   it('counts no refused compaction as a refused question', async () => {

@@ -26,11 +26,14 @@ import { applyWallPatternClips } from './wallPatternClips';
  *
  * Creates one transformCopy per hex center, then groups them with compound()
  * (O(n) topology grouping, not O(n²) fuseAll). Returns null if no elements.
+ *
+ * `reachBehind` is how much of each prism lies behind the wall's anchor plane,
+ * on the template's own Z axis before the wall's turn.
  */
 export function buildWallPatternCompound(
   shapeTemplate: Shape3D,
   wall: WallPatternDescriptor,
-  halfDepth: number
+  reachBehind: number
 ): Shape3D | null {
   const elements: Shape3D[] = [];
   try {
@@ -41,7 +44,7 @@ export function buildWallPatternCompound(
       if (center.rotation !== undefined && center.rotation !== 0) {
         ops.push({ type: 'rotate', angle: center.rotation, axis: [0, 0, 1] });
       }
-      ops.push({ type: 'translate', v: [center.x, center.y, -halfDepth] });
+      ops.push({ type: 'translate', v: [center.x, center.y, -reachBehind] });
       ops.push({ type: 'rotate', angle: 90, axis: [1, 0, 0] });
       if (wall.zRotation !== undefined) {
         ops.push({ type: 'rotate', angle: wall.zRotation, axis: [0, 0, 1] });
@@ -83,13 +86,13 @@ export function buildWallPatternCompound(
 function getCachedBaseCompound(
   shapeTemplate: Shape3D,
   wall: WallPatternDescriptor,
-  halfDepth: number,
+  reachBehind: number,
   baseKey: string
 ): Shape3D | null {
   const cached = getFeatureCache(WALL_PATTERN_BASE_CACHE, baseKey);
   if (cached) return cached;
 
-  const built = buildWallPatternCompound(shapeTemplate, wall, halfDepth);
+  const built = buildWallPatternCompound(shapeTemplate, wall, reachBehind);
   if (!built) return null;
   setFeatureCache(WALL_PATTERN_BASE_CACHE, baseKey, built);
   return unwrap(clone(built));
@@ -103,11 +106,11 @@ function getCachedBaseCompound(
 export function buildClippedWallPattern(
   shapeTemplate: Shape3D,
   wall: WallPatternDescriptor,
-  halfDepth: number,
+  reachBehind: number,
   baseKey: string,
   clips: WallPatternClips
 ): Shape3D | null {
-  const base = getCachedBaseCompound(shapeTemplate, wall, halfDepth, baseKey);
+  const base = getCachedBaseCompound(shapeTemplate, wall, reachBehind, baseKey);
   if (!base) return null;
   return applyWallPatternClips(base, wall, clips);
 }

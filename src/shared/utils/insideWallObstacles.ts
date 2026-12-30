@@ -13,6 +13,7 @@ import {
   retentionBossRadius,
   retentionMagnetInset,
   straightWallShifts,
+  plateThicknessMm,
 } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { withBuiltFilletRequest } from '@/shared/utils/slottedFillet';
@@ -88,6 +89,7 @@ const alongX = (side: WallTextSide): boolean => side === 'front' || side === 'ba
  */
 export function cavityCornerRadiusMm(params: BinParams): number {
   return Math.max(
+    0,
     GRIDFINITY_SPEC.BOX_CORNER_RADIUS - params.wallThickness,
     interiorFilletBuilt(params) ? interiorFilletCornerMm(params) : 0
   );
@@ -451,7 +453,10 @@ function cutoutShoulderObstacles(
   if (!cutout?.enabled) return [];
   const wallSpan = 2 * halfSpan(side, dims);
   const cutWidth = resolveCutoutSpan(cutout, wallSpan);
-  const cutHeight = resolveCutoutDrop(cutout, dims.wallHeight - params.wallThickness);
+  const cutHeight = resolveCutoutDrop(
+    cutout,
+    dims.wallHeight - plateThicknessMm(params.wallThickness)
+  );
   if (cutWidth < 0.1 || cutHeight < 0.1) return [];
   const centerU = computeCutoutCenter(
     wallSpan,

@@ -366,6 +366,7 @@
     "askAi.effort.label",
     "askAi.effort.standard",
     "askAi.photo.lengthOptional",
+    "drawerSizePrompt.optional",
     "askAi.change.group.size",
     "askAi.change.group.gridSize",
     "askAi.change.group.gridShift",

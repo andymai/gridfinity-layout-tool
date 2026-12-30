@@ -3,6 +3,7 @@ export {
   BIN_MAGNET_HOLE_LIMITS,
   DESIGNER_CONSTRAINTS,
   WALL_THICKNESS_OPTIONS,
+  DIVIDER_THICKNESS_OPTIONS,
   minHeightUnits,
   maxBinSide,
   fitsFootprint,

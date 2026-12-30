@@ -28,8 +28,8 @@ const DEFAULT_WALL_KEY_HEIGHT_FRACTION = 0.85;
  * Half-width of the wall key (mm). Doubled (1.6mm), this is the key's footprint
  * along the cut line — which, on a perimeter wall, is also its inward reach. Sized stocky
  * enough that the tongue meaningfully resists splaying rather than just aligning; the
- * reinforcing pilaster now adds material on every selectable wall (its inward reach,
- * `pilasterPerpDepth` ≈ 3.3mm, exceeds the thickest `WALL_THICKNESS_OPTIONS` = 2.6mm).
+ * reinforcing pilaster adds material on each wall thinner than its inward reach
+ * (`pilasterPerpDepth` ≈ 3.3mm).
  * The tongue is ~4 perimeters at a 0.4mm nozzle. See `wallKeyGeometry`.
  */
 const WALL_KEY_HALF_WIDTH = 0.8;

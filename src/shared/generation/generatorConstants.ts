@@ -7,6 +7,7 @@
 
 import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { OVER_TILE_MIN_MARGIN_MM } from '@/core/baseplateDefaults';
+import { MAX_PLATE_THICKNESS_MM } from '@/shared/types/bin';
 import { clamp } from '@/shared/utils/math';
 import { MAGNET_FLOOR, MAGNET_HOLE_OFFSET_MM } from '@/shared/printSettings/gridfinityGeometry';
 
@@ -309,3 +310,13 @@ const HOLE_CLEARANCE = 0.1;
 export const HOLE_DIAMETER = NUB_DIAMETER + 2 * HOLE_CLEARANCE;
 export const HOLE_DEPTH = NUB_DEPTH + HOLE_CLEARANCE;
 export const NUB_CIRCLE_SEGMENTS = 12;
+
+/**
+ * How far a wall thicker than the lip steps down inside it, so that the foot of
+ * the bin above lands on the lip and not on the wall. `roomMm` is the open wall
+ * under the lip: the step stops at the floor, or at the top of a solid fill.
+ */
+export function lipSeatDropMm(wallThickness: number, roomMm: number): number {
+  if (wallThickness <= MAX_PLATE_THICKNESS_MM) return 0;
+  return Math.max(0, Math.min(LIP_SMALL_TAPER, roomMm));
+}

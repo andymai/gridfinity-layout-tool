@@ -37,6 +37,20 @@ describe('DrawerSizeAsk', () => {
     expect(onDone).toHaveBeenCalledOnce();
   });
 
+  it('sets the drawer height from the measured height', () => {
+    render(<DrawerSizeAsk onShown={vi.fn()} onDone={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText(/width/i), { target: { value: '330' } });
+    fireEvent.change(screen.getByLabelText(/depth/i), { target: { value: '500' } });
+    fireEvent.change(screen.getByLabelText(/height/i), { target: { value: '70' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set size' }));
+
+    expect(useLayoutStore.getState().layout.drawer).toMatchObject({
+      height: 10,
+      measuredMm: { width: 330, depth: 500, height: 70 },
+    });
+  });
+
   it('reports skipped', () => {
     const onDone = vi.fn();
     render(<DrawerSizeAsk onShown={vi.fn()} onDone={onDone} />);

@@ -1,6 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { logger } from '../logger.js';
-import type { RoundBudget } from './agent.js';
 import { clientToolsFor } from './clientTools.js';
 import { KEEP_TURNS, compactTurn, withoutThinking } from './compact.js';
 import type { AskCorpus } from './corpus.js';
@@ -16,12 +15,16 @@ import {
 import type { ChatSummary, StoredTurn, TurnFields } from './history.js';
 import { signedTokens } from './prepare.js';
 import { MAX_BODY_BYTES, SIZE_BUDGET_TOKENS, estimateTokens, requestTokens } from './size.js';
+import { onAccounts } from './spare.js';
+import type { Account } from './spare.js';
 import { transcriptOf, writeSummary } from './summary.js';
+import type { WrittenSummary } from './summary.js';
 import type { Generation } from './traces.js';
 import type { Door, ToolRunner } from './tools.js';
 
 export interface CondenseInput {
-  readonly client: Anthropic;
+  /** What can pay for the summary call, in the order to try it. */
+  readonly accounts: readonly Account[];
   /** The key and the chat that the summary and the kept turns are signed for. */
   readonly key: string;
   readonly sessionId: string;
@@ -39,7 +42,6 @@ export interface CondenseInput {
   readonly keep: number;
   readonly previous: ChatSummary | undefined;
   readonly focus?: string;
-  readonly budget: RoundBudget;
   /** Ends the summary call at a deadline; the reader leaving does not end it. */
   readonly signal?: AbortSignal;
 }
@@ -144,22 +146,27 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
       onScreen: turn.onScreen,
     }))
   );
-  if (!(await input.budget.reserve(estimateTokens(transcript))))
-    return { ok: false, reason: 'resting' };
-  let written: Awaited<ReturnType<typeof writeSummary>>;
+  const summarize = async ({ client, budget, failed }: Account): Promise<WrittenSummary> => {
+    try {
+      const done = await writeSummary(client, transcript, input.focus, input.signal);
+      await budget.charge(done.costUsd);
+      return failed ? { ...done, generation: { ...done.generation, spare: true } } : done;
+    } catch (caught) {
+      const spent = (caught as { costUsd?: unknown }).costUsd;
+      if (typeof spent === 'number') await budget.charge(spent);
+      throw caught;
+    }
+  };
+  let written: WrittenSummary | null;
   try {
-    written = await writeSummary(input.client, transcript, input.focus, input.signal);
-    await input.budget.charge(written.costUsd);
+    written = await onAccounts(input.accounts, estimateTokens(transcript), summarize);
   } catch (caught) {
-    const spent = (caught as { costUsd?: unknown }).costUsd;
-    if (typeof spent === 'number') await input.budget.charge(spent);
     logger.error('Docs ask compaction failed', {
       error: failureDetail(caught),
     });
     return { ok: false, reason: 'failed', code: failureCode(caught) };
-  } finally {
-    await input.budget.release();
   }
+  if (written === null) return { ok: false, reason: 'resting' };
   const copies = turns.slice(cut).map((turn) => keptCopy(turn, door, run));
   const used = requestTokens(corpus, input.to, input.tools, [
     ...summaryMessages({ text: written.text, signature: '' }),

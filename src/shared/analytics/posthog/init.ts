@@ -8,13 +8,13 @@ import { useSettingsStore } from '@/core/store/settings';
 import { getDisplayMode } from '@/shared/pwa/displayMode';
 import { readCampaignParams, showCampaignParams } from './campaignParams';
 import {
-  getStableUserId,
   loadAnalyticsData,
   saveAnalyticsData,
   syncAnalyticsDataAcrossWindows,
 } from '@/shared/analytics/posthog/identity';
 import { filterExceptionForPosthog } from './errorFilters';
 import { stripUrlFragments, whenLinkContentCleared } from './linkHash';
+import { initWithVisitorId, optInWithNewVisitorId } from './visitorId';
 
 // INITIALIZATION (LAZY LOADED)
 
@@ -32,8 +32,8 @@ export function getPosthogInstance(): PostHog | null {
 }
 
 /**
- * Resolves with the instance once it is initialized and identified, or with
- * null when analytics is off or posthog-js fails to load.
+ * Resolves with the instance once it is initialized and holds the visitor's ID,
+ * or with null when analytics is off or posthog-js fails to load.
  */
 export function whenPosthogReady(): Promise<PostHog | null> {
   return readyPromise;
@@ -81,7 +81,7 @@ export function initAnalytics(): void {
         return;
       }
       restoreAddress = showCampaignParams(campaign);
-      posthog.init(key, {
+      initWithVisitorId(posthog, key, {
         // PostHog's managed proxy: a DNS-only CNAME to PostHog's Cloudflare, so
         // captures never reach Vercel. The zone has a wildcard record to Vercel;
         // if the explicit `f` CNAME goes, every capture bills as a Vercel request.
@@ -134,27 +134,14 @@ export function initAnalytics(): void {
       });
       const endsStoredOptOut =
         posthog.has_opted_out_capturing() && loadAnalyticsData().turnedOnByUser;
-      if (endsStoredOptOut) {
-        posthog.reset(true);
-        posthog.opt_in_capturing({ captureEventName: false });
-      }
+      if (endsStoredOptOut) optInWithNewVisitorId(posthog, { captureEventName: false });
       posthogInstance = posthog;
 
-      // Before the first event, which carries them: the page view for a known
-      // browser, `$identify` for a new one.
+      // Before the page view, which carries them for a visitor with a profile.
       events.updatePersonProperties();
-
-      if (endsStoredOptOut) posthog.identify(getStableUserId());
 
       // Fire a single pageview on app load
       posthog.capture('$pageview');
-
-      // Identify user with stable ID for person properties & cohorts.
-      // posthog-js debounces its first flag request by a few milliseconds, so
-      // identifying in the same tick as init() sends that request under the
-      // stable ID. Experiment bucketing depends on it: no await before this.
-      const userId = getStableUserId();
-      posthog.identify(userId);
       restoreAddress();
       markReady(posthog);
 
@@ -202,10 +189,7 @@ export function optOutAnalytics(): void {
  */
 export function optInAnalytics(): void {
   if (posthogInstance) {
-    posthogInstance.opt_in_capturing();
-    // Opting out deleted the stable ID. Identify the new one now, as the next
-    // load would, so the email contact lands on the person that stays.
-    posthogInstance.identify(getStableUserId());
+    optInWithNewVisitorId(posthogInstance);
     void import('./emailContact').then(({ resyncEmailContact }) => resyncEmailContact());
     void import('./events').then(({ noteCurrentDisplayMode, updatePersonProperties }) => {
       updatePersonProperties();

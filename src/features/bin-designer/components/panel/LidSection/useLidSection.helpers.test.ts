@@ -497,6 +497,7 @@ describe('the Fix button', () => {
     ['slideSlotConflict', (p) => p.style, 'standard'],
     ['slideFillTooHigh', (p) => p.cutoutConfig.topOffset, slideLidFillOffsetMm(everyConflict)],
     ['hingeStackableTop', (p) => p.lid.stackableTop, false],
+    ['thickWalls', (p) => p.wallThickness, 2.6],
   ];
 
   beforeEach(() => {

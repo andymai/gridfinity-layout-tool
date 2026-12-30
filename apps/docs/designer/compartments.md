@@ -47,7 +47,7 @@ Know the size you need instead? Open <Ui k="binDesigner.compartmentEditor.setByS
 
 With two or more compartments, two more controls appear:
 
-- <Ui k="binDesigner.dividerThickness" />: the same values as the wall thickness, from 0.4 to 2.6 mm.
+- <Ui k="binDesigner.dividerThickness" />: the thickness of each divider, from 0.4 to 2.6 mm.
 - <Ui k="binDesigner.dividerHeight" />: <Ui k="binDesigner.dividerAutoHeight" /> or a height in millimeters, up to the wall top. With the stacking lip on, <Ui k="binDesigner.dividerAutoHeight" /> stops just below the feet of a bin stacked on top. Turn off <Ui k="binDesigner.dividerAutoHeight" /> to type a height.
 
 A compartment cannot be smaller than 5 mm. When you change the grid, the bin designer moves compartment labels by position, and tells you if it clears some.

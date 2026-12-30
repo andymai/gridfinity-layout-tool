@@ -807,15 +807,25 @@ describe('runAgent', () => {
       const own = scripted(script.own ?? []);
       const other = scripted(script.spare ?? []);
       const events: AgentEvent[] = [];
+      // As in spareFor: one failure closes the account for the rest of the answer.
+      let out = false;
       const budgets = {
         own: budget(() => ownOpen),
-        spare: budget(() => spareOpen),
+        spare: budget(() => spareOpen && !out),
+        spareQuick: budget(() => spareOpen && !out),
         quick: budget(() => quickOpen),
       };
-      const failed = vi.fn(async (_error: unknown) => {});
+      const failed = vi.fn(async (_error: unknown) => {
+        out = true;
+      });
       const run = runAgent({
         ...options(own.client, events, budgets.own),
-        spare: { client: other.client, budget: budgets.spare, failed },
+        spare: {
+          client: other.client,
+          budget: budgets.spare,
+          quickBudget: budgets.spareQuick,
+          failed,
+        },
         ...(start === undefined ? {} : { quick: { budget: budgets.quick, start, takeStepUp } }),
       });
       return { run, own: own.calls, spare: other.calls, events, budgets, failed };
@@ -862,6 +872,46 @@ describe('runAgent', () => {
       }
     });
 
+    it('answers on Quick from it first, held at the price of Quick', async () => {
+      const { run, own, spare, budgets } = withSpare(
+        { spare: [toolRound, answerRound] },
+        { start: { on: 'quick' } }
+      );
+      const result = await run;
+      expect(result.level).toEqual({ on: 'quick' });
+      expect(own).toHaveLength(0);
+      expect(spare.map((call) => call.model)).toEqual([QUICK_MODEL, QUICK_MODEL]);
+      expect(result.generations.map((generation) => generation.spare)).toEqual([true, true]);
+      expect(budgets.spareQuick.charge).toHaveBeenCalledTimes(2);
+      expect(budgets.spare.reserve).not.toHaveBeenCalled();
+      expect(budgets.quick.reserve).not.toHaveBeenCalled();
+    });
+
+    it.each([noCredit, busy, reset])(
+      'answers on Quick from the own account when it fails: %s',
+      async (error) => {
+        const { run, own, budgets, failed } = withSpare(
+          { own: [answerRound], spare: [error] },
+          { start: { on: 'quick' } }
+        );
+        expect((await run).level).toEqual({ on: 'quick' });
+        expect(own.map((call) => call.model)).toEqual([QUICK_MODEL]);
+        expect(failed).toHaveBeenCalledExactlyOnceWith(error);
+        expect(budgets.quick.charge).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it('does a round of Quick again on Standard, with both levels on it', async () => {
+      const { run, own, spare, events } = withSpare(
+        { spare: [cutoutRound, answerRound] },
+        { start: { on: 'quick' } }
+      );
+      expect((await run).level).toEqual({ on: 'standard', stepUp: 'cutouts' });
+      expect(own).toHaveLength(0);
+      expect(spare.map((call) => call.model)).toEqual([QUICK_MODEL, MODEL]);
+      expect(events.filter((event) => event.type === 'redo')).toHaveLength(1);
+    });
+
     it('lets Quick answer when the own money is used up and it has no credit', async () => {
       const { run, own, events, budgets, failed } = withSpare(
         { own: [answerRound], spare: [noCredit] },
@@ -876,7 +926,7 @@ describe('runAgent', () => {
 
     it('keeps what Quick showed when it refuses the step up', async () => {
       const { run, events } = withSpare(
-        { own: [cutoutRound, answerRound], spare: [noCredit] },
+        { own: [answerRound], spare: [cutoutRound, noCredit] },
         { ownOpen: false, start: { on: 'quick' } }
       );
       expect((await run).level).toEqual({ on: 'quick' });
@@ -885,7 +935,7 @@ describe('runAgent', () => {
 
     it('keeps what Quick showed when both accounts refuse the step up', async () => {
       const { run, events } = withSpare(
-        { own: [cutoutRound, noCredit, answerRound], spare: [noCredit] },
+        { own: [noCredit, answerRound], spare: [cutoutRound, noCredit] },
         { start: { on: 'quick' } }
       );
       const result = await run;
@@ -895,7 +945,8 @@ describe('runAgent', () => {
     });
 
     it.each([
-      { own: [cutoutRound], spare: [answerRound] },
+      { spare: [cutoutRound, answerRound] },
+      { own: [answerRound], spare: [cutoutRound, noCredit] },
       { own: [cutoutRound, answerRound], spare: [noCredit] },
     ])('takes back the round of Quick once, before the first event of Standard', async (script) => {
       const { run, events } = withSpare(script, { start: { on: 'quick' } });
@@ -952,7 +1003,7 @@ describe('runAgent', () => {
       );
       expect((await first.run).level).toEqual({ on: 'quick' });
       const stepped = withSpare(
-        { own: [cutoutRound, answerRound], spare: [quiet] },
+        { own: [answerRound], spare: [cutoutRound, quiet] },
         { ownOpen: false, start: { on: 'quick' } }
       );
       expect((await stepped.run).level).toEqual({ on: 'quick' });

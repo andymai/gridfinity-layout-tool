@@ -3176,6 +3176,7 @@ const en: Record<string, string> = {
     'Bin is 1U tall: the lid still seats but the grip is marginal.',
   'binDesigner.lid.compat.slanted': 'A slanted bin has no lid.',
   'binDesigner.lid.compat.lowFront': 'A bin with a low front has no lid.',
+  'binDesigner.lid.compat.thickWalls': 'A bin with walls over 2.6 mm has no lid.',
   'binDesigner.lid.compat.tallLidShortBin': 'A tall lid on a 1U bin can be knocked off.',
   'binDesigner.lid.compat.tallLidShortBinDetail':
     'A tall lid on a 1U bin has a long lever arm on that marginal grip, so a knock may pop it off. Consider a taller bin or more snap-fit sides.',
@@ -3240,6 +3241,7 @@ const en: Record<string, string> = {
   'binDesigner.lid.compat.disabledMany_one': 'Resolve {count} conflicts to enable lid',
   'binDesigner.lid.compat.disabledMany_other': 'Resolve {count} conflicts to enable lid',
   'binDesigner.lid.compat.fix.lowFront': 'turn off the low front',
+  'binDesigner.lid.compat.fix.thickWalls': 'make the walls 2.6 mm',
   'binDesigner.lid.compat.fix.wallCutoutsAllSides': 'disable some wall cutouts',
   'binDesigner.lid.compat.fix.tallDividerPieces': 'reduce divider piece height',
   'binDesigner.lid.compat.fix.handlesAllSides': 'disable some handles',
@@ -3560,8 +3562,13 @@ const en: Record<string, string> = {
   'binDesigner.wallThickness.1.6': 'Heavy-duty for heavier contents',
   'binDesigner.wallThickness.1.8': 'Extra rigid for larger bins',
   'binDesigner.wallThickness.2': 'Very strong for demanding use',
-  'binDesigner.wallThickness.2.4': 'Extra thick for maximum strength',
-  'binDesigner.wallThickness.2.6': 'Maximum rigidity for large bins',
+  'binDesigner.wallThickness.2.4': 'Extra thick and strong',
+  'binDesigner.wallThickness.2.6': 'Very rigid for large bins',
+  'binDesigner.wallThickness.3.2': 'Thick and sturdy, too thick for a lid',
+  'binDesigner.wallThickness.4': 'Solid feel for tools and hardware',
+  'binDesigner.wallThickness.4.8': 'Heavy-duty workshop walls',
+  'binDesigner.wallThickness.6': 'Chunky, like a molded parts bin',
+  'binDesigner.wallThickness.8': 'The thickest, like an industrial parts bin',
   'binDesigner.wallThickness.nozzleTip':
     'For best results, use a multiple of your nozzle size (e.g., 1.2mm = 3× 0.4mm nozzle)',
   'binDesigner.flatFloor': 'Flat base',
@@ -4797,6 +4804,8 @@ const en: Record<string, string> = {
     'Kumiko patterns need all four walls free of divider slots, so these walls stay solid',
   'binDesigner.walls.pattern.kumiko.notLabelSlots':
     'Kumiko patterns need walls without label slots, so these walls stay solid',
+  'binDesigner.walls.pattern.kumiko.notThick':
+    'Kumiko patterns need walls of {max} mm or less, so these walls stay solid',
   'binDesigner.walls.pattern.sides.dividersOnly':
     'Outer walls stay solid: only the dividers are patterned',
   'binDesigner.walls.pattern.dividers': 'Pattern divider walls',
@@ -7269,6 +7278,7 @@ const en: Record<string, string> = {
   'drawerDims.suggestionDismiss': 'Dismiss suggestion',
   'drawerSizePrompt.title': 'How big is your drawer?',
   'drawerSizePrompt.help': 'Measure the inside. The grid will fit it.',
+  'drawerSizePrompt.optional': 'Optional',
   'drawerSizePrompt.set': 'Set size',
   'drawerSizePrompt.skip': 'Skip',
   'drawerShape.toggle': 'Custom drawer shape',
