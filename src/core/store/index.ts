@@ -7,6 +7,7 @@ export {
   isOpenLayoutEdited,
   isOwnName,
   isStoredCopy,
+  isStoredCopyDeleted,
   leaveOpenLayout,
   leaveWithinWrite,
   noteOpenLayoutDeleted,

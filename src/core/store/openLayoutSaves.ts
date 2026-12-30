@@ -37,6 +37,7 @@ const keptEntryTimes = new Map<string, Map<number, { kept: number; afterRead: nu
 // copy it opened, the newest copy it saved, or a copy another writer saved.
 const storedCopies = new Map<string, Layout>();
 const unsettled = new Set<string>();
+const deletedCopies = new Set<string>();
 const ownNames = new Map<string, Set<string>>();
 let roomLayoutId: string | null = null;
 let deletedEntry: LayoutEntry | null = null;
@@ -73,6 +74,7 @@ export function noteOpenLayoutSaved(read: OpenLayoutRead): void {
 export function noteStoredCopy(id: string, layout: Layout): void {
   storedCopies.set(id, layout);
   unsettled.delete(id);
+  deletedCopies.delete(id);
   ownNames.delete(id);
   if (deletedEntry?.id === id) deletedEntry = null;
 }
@@ -120,6 +122,7 @@ export function noteOpenLayoutWrite(read: OpenLayoutRead): void {
  */
 export function notePulledCopy(id: string, modifiedAt: number, layout: Layout | null = null): void {
   newestPull.set(id, { modifiedAt, afterRead: reads });
+  deletedCopies.delete(id);
   if (layout) noteStoredCopy(id, layout);
   else storedCopies.delete(id);
 }
@@ -170,7 +173,8 @@ export function noteEntryTimeKept(id: string, shown: number, kept: number): void
  * it, and sync would then put this copy over a newer one from another device.
  */
 export function isStoredCopy(read: OpenLayoutRead): boolean {
-  return read.id !== null && !unsettled.has(read.id) && storedCopies.get(read.id) === read.layout;
+  if (read.id === null || unsettled.has(read.id) || deletedCopies.has(read.id)) return false;
+  return storedCopies.get(read.id) === read.layout;
 }
 
 /**
@@ -188,7 +192,11 @@ export function savedLaterCopy(read: OpenLayoutRead): boolean {
 }
 
 export function noteStoredCopyDeleted(id: LayoutId): void {
-  unsettled.add(id);
+  deletedCopies.add(id);
+}
+
+export function isStoredCopyDeleted(id: LayoutId): boolean {
+  return deletedCopies.has(id);
 }
 
 export function noteOpenLayoutDeleted(entry: LayoutEntry | null): void {
@@ -280,6 +288,7 @@ export function _resetOpenLayoutSaves(): void {
   keptEntryTimes.clear();
   storedCopies.clear();
   unsettled.clear();
+  deletedCopies.clear();
   ownNames.clear();
   roomLayoutId = null;
   deletedEntry = null;

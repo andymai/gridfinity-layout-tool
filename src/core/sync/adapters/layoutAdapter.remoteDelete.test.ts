@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   isStoredCopy,
+  noteOpenLayoutWrite,
   noteStoredCopy,
   noteStoredCopyDeleted,
   readOpenLayout,
@@ -168,6 +169,17 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
     expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
     expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual([OPEN, OTHER]);
     expect(saveLibraryMock).not.toHaveBeenCalled();
+  });
+
+  it('removes a layout that an undo returned to its stored copy after a failed save', async () => {
+    const stored = useLayoutStore.getState().layout;
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'Open drawer, edited' }) });
+    noteOpenLayoutWrite(readOpenLayout());
+    useLayoutStore.setState({ layout: stored });
+    await layoutAdapter.applyRemoteDelete(OPEN);
+
+    expect(useLayoutStore.getState().activeLayoutId).toBe(OTHER);
+    expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual([OTHER]);
   });
 
   it('keeps a layout that the maker edits during the load of the next one', async () => {
