@@ -84,7 +84,7 @@ describe('the setting list', () => {
       ...BIN_PARAMS_KEYS.filter((key) => key !== 'base'),
       ...BIN_SCHEMA_KEYS.BaseConfig.map((key) => `base.${key}`),
     ];
-    const shared = ['label', 'lid', 'compartments', 'base.style'];
+    const shared = ['label', 'lid', 'compartments', 'lowFront', 'base.style'];
     expect([...new Set([...covered, ...LAYOUT_OWNED_KEYS])].sort()).toEqual([...every].sort());
     const repeated = covered.filter((key, i) => covered.indexOf(key) !== i);
     expect(repeated.filter((key) => !shared.includes(key))).toEqual([]);
@@ -286,6 +286,54 @@ describe('settingsSync', () => {
     const once = sync(source, bin({ compartments: grid(2, 2) }), ['words']);
     expect(once.params.compartments.compartmentTexts).toEqual(['C', '', 'D']);
     expect(sync(source, once.params, ['words']).unchanged).toEqual(['words']);
+  });
+
+  it('takes the text of a wide front plate for words, apart from the front itself', () => {
+    const front = (text?: string): BinParams =>
+      bin({
+        height: 6,
+        lowFront: {
+          side: 'front',
+          heightMm: text === undefined ? 20 : 14,
+          angleDeg: 45,
+          label: { plates: 'wide', ...(text === undefined ? {} : { text }) },
+        },
+      });
+    const label = (result: ReturnType<typeof sync>): unknown => result.params.lowFront?.label;
+
+    const words = sync(front('Screws'), front(), ['words']);
+    expect(words.changed).toEqual(['words']);
+    expect(label(words)).toEqual({ plates: 'wide', text: 'Screws' });
+    expect(words.params.lowFront?.heightMm).toBe(20);
+
+    const shape = sync(front(), front('Nuts'), ['lowFront']);
+    expect(shape.changed).toEqual(['lowFront']);
+    expect(shape.params.lowFront).toEqual({
+      ...front().lowFront,
+      label: { plates: 'wide', text: 'Nuts' },
+    });
+    expect(label(sync(front('Screws'), front(), ['lowFront']))).toEqual({ plates: 'wide' });
+  });
+
+  it('needs a front label for its text, and moves both when both are ticked', () => {
+    const source = bin({
+      height: 6,
+      lowFront: {
+        side: 'front',
+        heightMm: 14,
+        angleDeg: 45,
+        label: { plates: 'wide', text: 'Screws' },
+      },
+    });
+    const plain = bin({ height: 6 });
+    expect(reasons(sync(source, plain, ['words']))).toEqual({
+      words: 'binDesigner.settingsSync.needsToo {"setting":"binDesigner.lowFront.title"}',
+    });
+    expect(sync(source, plain, ['lowFront', 'words']).params.lowFront).toEqual(source.lowFront);
+    expect(reasons(sync(plain, source, ['lowFront']))).toEqual({
+      lowFront: 'binDesigner.settingsSync.changesToo {"setting":"binDesigner.settingsSync.words"}',
+    });
+    expect(sync(plain, source, ['lowFront', 'words']).params.lowFront).toBeUndefined();
   });
 
   it('moves a grid and its labels together when a third setting is refused', () => {

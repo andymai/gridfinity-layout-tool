@@ -192,12 +192,34 @@ export const holdsWords = (target: BinParams, source: BinParams): boolean =>
     upToLast(carriedLabels(source.compartments, target.compartments))
   );
 
+const frontText = ({ lowFront }: BinParams): string | undefined => lowFront?.label?.text;
+
+/** The low front without the text on its wide plate, which goes with the words. */
+export function readLowFront({ lowFront }: BinParams): unknown {
+  if (!lowFront?.label) return lowFront;
+  return { ...lowFront, label: { plates: lowFront.label.plates } };
+}
+
+/** `lowFront` with this text on its label, or with none. It needs a label to hold one. */
+export function withFrontText(
+  lowFront: BinParams['lowFront'],
+  textOf: BinParams
+): BinParams['lowFront'] {
+  if (!lowFront?.label) return lowFront;
+  const label = withoutUndefined({ ...lowFront.label, text: frontText(textOf) });
+  return { ...lowFront, label };
+}
+
+export const frontTextLostWith: SyncSettingDef['lostWith'] = (from, to) =>
+  frontText(from) !== undefined && !to.lowFront?.label ? 'lowFront' : undefined;
+
 /** The words without their places: a new grid moves a label and may not lose one. */
-export const readWords = ({ surfaceText, label, compartments, labelList }: BinParams): unknown => [
-  surfaceText,
-  words(label.rowTexts),
-  words(compartments.compartmentTexts),
-  labelList,
+export const readWords = (params: BinParams): unknown => [
+  params.surfaceText,
+  words(params.label.rowTexts),
+  words(params.compartments.compartmentTexts),
+  params.labelList,
+  frontText(params) ?? null,
 ];
 
 export const withLabels = (
@@ -208,8 +230,10 @@ export const withLabels = (
 export const hasDividers = (params: BinParams): boolean =>
   getCompartmentCount(params.compartments) > 1;
 
-export function hasWords({ surfaceText, label, compartments, labelList }: BinParams): boolean {
+export function hasWords(params: BinParams): boolean {
+  const { surfaceText, label, compartments, labelList } = params;
   return (
+    Boolean(frontText(params)) ||
     (labelList?.length ?? 0) > 0 ||
     words(compartments.compartmentTexts).length > 0 ||
     words(label.rowTexts).length > 0 ||

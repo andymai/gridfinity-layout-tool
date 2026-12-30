@@ -262,7 +262,7 @@ export function useWallsSection() {
   const labelSlotPlatesHere =
     !(params.label.enabled && params.label.mode === 'socket') &&
     labelSlotCount > 0 &&
-    planLowFrontLabel(params).plates.length === 0;
+    planLowFrontLabel({ ...params, nozzleSizeMm }).plates.length === 0;
 
   return {
     state: {

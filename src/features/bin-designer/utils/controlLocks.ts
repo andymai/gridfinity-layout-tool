@@ -698,7 +698,7 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   }
   add('slant', slantLock(params, t));
   add('lowFront', lowFrontLock(params, t));
-  add('lowFront.label', lowFrontLabelLock(params, t));
+  add('lowFront.label', lowFrontLabelLock({ ...params, nozzleSizeMm: facts.nozzleSizeMm }, t));
 
   add('lid.enabled', lidLock(params, t));
   // The lid's controls follow the stored flag, so they show under a locked lid too.

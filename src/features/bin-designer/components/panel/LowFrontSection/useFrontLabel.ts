@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import type { LowFrontLabelPlates } from '@/features/bin-designer/types/lowFront';
 import {
@@ -31,7 +32,10 @@ export function useFrontLabel() {
   const t = useTranslation();
   const { lowFront } = params;
   const label = lowFront?.label;
-  const plan = useMemo(() => planLowFrontLabel(params), [params]);
+  // The slot grows with the nozzle, so a narrow front can lose its plates to a wide one.
+  const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
+  const sized = useMemo(() => ({ ...params, nozzleSizeMm }), [params, nozzleSizeMm]);
+  const plan = useMemo(() => planLowFrontLabel(sized), [sized]);
   const minHeightMm = lowFrontLabelMinHeightMm(params);
 
   const toggle = useCallback(() => {
@@ -108,7 +112,7 @@ export function useFrontLabel() {
       problem: label && plan.problem ? lowFrontLabelProblemText(plan.problem, t) : undefined,
       showPlateList: !listedWithTabs && plan.plates.length > 0,
     },
-    meta: { locked: lowFrontLabelLock(params, t), minHeightMm },
+    meta: { locked: lowFrontLabelLock(sized, t), minHeightMm },
     handlers: { toggle, setPlates, commitWideText, commitCompartmentText: setCompartmentText },
     t,
   };
