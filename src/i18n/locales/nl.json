@@ -6478,7 +6478,7 @@
   "askAi.rest.ownCount_other": "Elke persoon kan {count} vragen per dag stellen.",
   "askAi.rest.ownBack": "Je kunt weer vragen om {time}.",
   "askAi.rest.docs": "Zoek in de documentatie",
-  "askAi.rest.supporters": "Ondersteuners betalen voor Ask AI.",
+  "askAi.rest.supporters": "Ondersteuners betalen voor de gratis vragen.",
   "askAi.effort.label": "Inspanning",
   "askAi.effort.current": "Inspanning: {effort}",
   "askAi.effort.quick": "Snel",

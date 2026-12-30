@@ -68,7 +68,7 @@ softwareApplication:
     - No account, no installation, no ads
 faqs:
   - q: Is the Gridfinity Generator free?
-    a: Yes. The Gridfinity Generator is completely free, has no ads, requires no account, and works offline once loaded. There is no paid tier and no usage limit.
+    a: Yes. The Gridfinity Generator is completely free, has no ads, requires no account, and works offline once loaded. You can make and export as many bins as you like.
   - q: What does the Gridfinity Generator make?
     a: It generates two things — storage bins and the baseplates they clip into. Both are produced as ready-to-print files in STL, STEP, or 3MF format. You can also plan a whole drawer layout, place bins on it, and export a print list.
   - q: Do I need to install software to use the Gridfinity Generator?

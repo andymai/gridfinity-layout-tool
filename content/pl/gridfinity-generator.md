@@ -68,7 +68,7 @@ softwareApplication:
     - Bez konta, bez instalacji, bez reklam
 faqs:
   - q: Czy generator Gridfinity jest darmowy?
-    a: Tak. Generator Gridfinity jest całkowicie darmowy, nie ma reklam, nie wymaga konta i działa offline po pierwszym załadowaniu. Nie ma płatnego pakietu ani limitu użycia.
+    a: Tak. Generator Gridfinity jest całkowicie darmowy, nie ma reklam, nie wymaga konta i działa offline po pierwszym załadowaniu. Możesz utworzyć i wyeksportować dowolną liczbę Binów.
   - q: Co tworzy generator Gridfinity?
     a: Tworzy dwie rzeczy — Biny do przechowywania i płyty bazowe, w które się one wpinają. Oba powstają jako pliki gotowe do druku w formacie STL, STEP lub 3MF. Możesz też zaplanować cały układ szuflady, rozmieścić na nim Biny i wyeksportować listę druku.
   - q: Czy muszę instalować oprogramowanie, by korzystać z generatora Gridfinity?

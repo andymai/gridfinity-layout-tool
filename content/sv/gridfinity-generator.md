@@ -68,7 +68,7 @@ softwareApplication:
     - Inget konto, ingen installation, inga annonser
 faqs:
   - q: Är Gridfinity-generatorn gratis?
-    a: Ja. Gridfinity-generatorn är helt gratis, utan annonser, utan konto och fungerar offline efter första laddningen. Ingen betalnivå, ingen användningsgräns.
+    a: Ja. Gridfinity-generatorn är helt gratis, utan annonser, utan konto och fungerar offline efter första laddningen. Du kan skapa och exportera så många bins du vill.
   - q: Vad gör Gridfinity-generatorn?
     a: Två saker — förvaringsbins och bottenplattor som de klickar in i. Båda produceras som utskriftsklara filer i STL, STEP eller 3MF. Du kan också planera ett helt lådlayout, placera bins där och exportera en utskriftslista.
   - q: Måste jag installera programvara för att använda Gridfinity-generatorn?

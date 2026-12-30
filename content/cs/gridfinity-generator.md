@@ -68,7 +68,7 @@ softwareApplication:
     - Bez účtu, bez instalace, bez reklam
 faqs:
   - q: Je generátor Gridfinity zdarma?
-    a: Ano. Generátor Gridfinity je zcela zdarma, nemá reklamy, nevyžaduje účet a po prvním načtení funguje offline. Není zde žádná placená úroveň ani limit používání.
+    a: Ano. Generátor Gridfinity je zcela zdarma, nemá reklamy, nevyžaduje účet a po prvním načtení funguje offline. Můžeš vytvořit a exportovat libovolný počet Binů.
   - q: Co generátor Gridfinity vytváří?
     a: Vytváří dvě věci — úložné Biny a základní desky, do kterých zapadají. Obojí vzniká jako soubory připravené k tisku ve formátu STL, STEP nebo 3MF. Můžeš také naplánovat celé rozvržení zásuvky, rozmístit na něm Biny a vyexportovat seznam pro tisk.
   - q: Musím kvůli generátoru Gridfinity instalovat software?

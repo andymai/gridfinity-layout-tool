@@ -17,6 +17,7 @@ Gridfinity Layout Tool is a free, open-source web application maintained by Andy
 - When analytics is on, the **docs** count page views in PostHog with the same ID as the app
 - Our server sends its **error logs** to PostHog, without your account ID
 - When you connect an **AI assistant**, our server counts its requests in PostHog, and the assistant can send us a written report about a problem or a missing feature
+- When you buy **Ask AI credits**, you pay on Stripe's page. We keep your balance and a record of the payment, and we never get your card number
 - When you support the project on **Ko-fi**, our server sends PostHog the amount, currency and whether it was a subscription payment, without your name, email or message
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
 - When you share a layout, it's stored on our servers with a shareable link
@@ -51,6 +52,16 @@ Ask AI can read your saved layouts, your bin designs and your printer settings, 
 If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. What Ask AI gave each tool goes there too, such as a page to read or the changes that it proposes. The server takes the ID of a layout or a design out of each tool input. Your thumbs up or down and a random chat ID go there too. Ask AI can also write a report to us about a problem or a missing feature. You see its text first, and it goes to PostHog only when you click Send report. PostHog gets no photo and no copy of what Ask AI read, but an answer or a tool input can quote it.
 
 With analytics disabled, Ask AI sends no questions, answers, tool inputs, feedback or reports to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
+
+### Ask AI Credits (Optional)
+
+Where credits are on sale, you can buy them to ask Ask AI more questions. You pay on the checkout page of [Stripe](https://stripe.com), and the seller is Link, a service of Stripe. Stripe collects your payment details and your contact details under its own privacy policy. We never get your card number. In our Stripe account, we can see the payment and the contact details that you gave.
+
+When you start a payment, our server sends Stripe your account ID and the address of the app page to return to. The account ID is a code without your name or email address. Stripe sends it back with the payment, so that the credits reach your account.
+
+Our server keeps the balance of your account. It also keeps a record of each payment: Stripe's payment ID, your account ID, the number of credits and the part that was refunded. The record holds no name and no email address. When you delete your account, we take the account ID out of these records.
+
+Our server sends PostHog the number of credits in each sale and each refund, without your account ID, name or email address. The analytics setting doesn't affect this, because the notice comes from Stripe, not from your browser. If analytics is enabled, the number of credits that a question used goes to PostHog with that question.
 
 ### AI Assistants
 
@@ -151,7 +162,8 @@ You can delete your account at any time from **Settings > Account > Delete accou
 3. Removes your published designs from the community showcase
 4. Removes your likes from published designs
 5. Deletes reports you've submitted
-6. Deletes your account profile from our servers
+6. Deletes your Ask AI credits, and takes your account ID out of the record of each payment
+7. Deletes your account profile from our servers
 
 Local data in your browser is unaffected: your locally-stored layouts remain on your device.
 
@@ -178,7 +190,7 @@ Signed-in users can report a published design, whether or not they have publishe
 
 ## Data We Don't Collect
 
-- Card or bank details
+- Card or bank details (Stripe takes them when you buy Ask AI credits)
 - Precise location
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
@@ -190,6 +202,7 @@ Signed-in users can report a published design, whether or not they have publishe
 | ---------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PostHog    | Analytics, server error logs & product emails         | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
 | Anthropic  | Ask AI answers and Write it for me drafts             | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
+| Stripe     | Payments for Ask AI credits (only if you buy them)    | [stripe.com/privacy](https://stripe.com/privacy)                                                                                                                       |
 | Vercel     | Hosting & storage                                     | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
 | Liveblocks | Real-time collaboration                               | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
 | Google     | Sign-in for sync and publishing (only if you sign in) | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
@@ -218,6 +231,7 @@ You can:
 - **Server error logs:** 14 days, then PostHog deletes them
 - **AI assistant usage events and reports:** Retained by PostHog per their data retention policy
 - **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions, answers and tool inputs per its policy if analytics is enabled
+- **Ask AI credits:** We keep the balance until you delete your account. We keep the record of each payment, so that it counts only once. After you delete your account, the record no longer names it
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Account session cookies:** 30 days from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted
