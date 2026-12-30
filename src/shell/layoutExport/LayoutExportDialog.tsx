@@ -145,9 +145,11 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       sectionDescription={t('layoutExport.description')}
       extras={
         <>
-          <ExportPrinterQuestion
-            splitsAutomatically={linkedCount > 0 && plateSplitsAutomatically}
-          />
+          <div inert={isExporting} className={isExporting ? 'opacity-50' : undefined}>
+            <ExportPrinterQuestion
+              splitsAutomatically={linkedCount > 0 && plateSplitsAutomatically}
+            />
+          </div>
           <div className="mb-4 space-y-3">
             {(faultyDesigns !== null || faultyPlates) && format !== 'step' && (
               <Alert role="alert" intent="warning" size="md">

@@ -46,9 +46,10 @@ vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
 const exportLayout = vi.fn<(...args: unknown[]) => Promise<LayoutExportOutcome>>();
 const faultyDesigns = vi.hoisted(() => ({ current: null as string | null }));
 const faultyPlates = vi.hoisted(() => ({ current: false }));
+const exporting = vi.hoisted(() => ({ current: false }));
 vi.mock('./useLayoutExport', () => ({
   useLayoutExport: () => ({
-    isExporting: false,
+    isExporting: exporting.current,
     exportProgress: null,
     faultyDesigns: faultyDesigns.current,
     faultyPlates: faultyPlates.current,
@@ -417,7 +418,20 @@ describe('LayoutExportDialog', () => {
     }
 
     beforeEach(() => localStorage.clear());
-    afterEach(() => localStorage.clear());
+    afterEach(() => {
+      localStorage.clear();
+      exporting.current = false;
+    });
+
+    it('takes no answer while the ZIP builds for the bed that it started with', () => {
+      const extras = renderQuestion();
+      expect(question()?.closest('[inert]')).toBeNull();
+      extras.unmount();
+
+      exporting.current = true;
+      renderQuestion();
+      expect(screen.getByLabelText('Which printer do you have?').closest('[inert]')).not.toBeNull();
+    });
 
     it('shows for a plate that splits, without holding back the download', () => {
       renderQuestion();

@@ -79,7 +79,7 @@ To print labels for the bins on a label maker, click <Ui k="print.makeLabels" />
 
 The download icon in the header of the <Ui k="rightPanel.binList" /> opens the same dialog.
 
-If you never picked a printer and the bed is still the default 256 mm, the dialog can also ask <Ui k="baseplate.export.printerQuestion" /> It asks when at least one bin is linked to a saved design and the baseplate splits automatically with <Ui k="baseplate.stackPrint.enable" /> off, and you can skip the question.
+If you never picked a printer and the bed is still the default 256 mm, the dialog can also ask <Ui k="baseplate.export.printerQuestion" /> It asks when a bin is linked to a saved design and the baseplate splits automatically, with <Ui k="baseplate.stackPrint.enable" /> off or STEP selected, and you can skip the question.
 
 The bin designer offers the ZIP too. Open bins from a layout and download them. After the second bin with a different design, its export window stays open with a button to download all bins of the layout. If that design has label plates, download both the bin and the plates first. A lid downloaded without its bin doesn't count. The button opens this dialog with the format of your last download. It counts only the bins that are linked to a saved design, because the ZIP skips the others. It shows once until you reload the page, and only while one of these bins is not downloaded yet. It doesn't show on phones.
 
