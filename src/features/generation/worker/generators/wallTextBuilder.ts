@@ -27,6 +27,8 @@ import { WALL_TEXT_SIDES, resolveWallTextStyle } from '@/shared/types/bin';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import type { PipelineContext } from './pipeline/types';
 import { buildPullTabRecess } from '@/features/generation/worker/generators/pullTabBuilder';
+import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
+import { lowFrontKey } from './lowFrontBuilder';
 import { FeatureTag } from './featureTags';
 import { buildCacheKey, quantize, stableSerialize, compactKey } from './cacheKeyUtils';
 import { buildTextSolid, textOpForMode } from './textBuilder';
@@ -237,6 +239,7 @@ function insidePlacementKey(ctx: PipelineContext): string[] {
 
 function wallTextCacheKey(ctx: PipelineContext): string {
   const { params, dimensions: dim } = ctx;
+  const lowFront = resolveLowFront(params);
   // Placement depends on the wall obstacles (cutouts, handles, label back-wall
   // rule) and the band geometry, so all of it feeds the key. Correctness over
   // hit-rate: text edits are rare relative to their build cost.
@@ -256,6 +259,7 @@ function wallTextCacheKey(ctx: PipelineContext): string {
       quantize(params.wallThickness),
       dim.hasLip,
       ...(params.pullTab?.enabled ? [stableSerialize(params.pullTab)] : []),
+      ...(lowFront ? [lowFrontKey(lowFront)] : []),
       ...insidePlacementKey(ctx)
     )
   );

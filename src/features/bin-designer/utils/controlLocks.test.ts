@@ -12,6 +12,7 @@ import {
   footLatticeLocks,
   labelTabsLock,
   lidLock,
+  lowFrontUnavailable,
   raisedShapesLock,
   slideTrayLock,
   slideTrayProbe,
@@ -244,6 +245,21 @@ describe('controlLocks', () => {
     const locks = locked(bin({ slant: { angleDeg: 30, side: 'back' } }));
     expect(locks['base.stackingLip']).toBe('binDesigner.slant.noStackingLip');
     expect(locks.slant).toBeUndefined();
+  });
+
+  it.each([
+    ['a solid bin', { base: base({ solid: true }) }, 'solidInteriorSummary'],
+    ['a spacer', { base: base({ spacer: true }) }, 'spacer'],
+    ['a slotted bin', { style: 'slotted' }, 'slottedInteriorSummary'],
+  ] as const)('names %s as the reason for no low front', (_, overrides, label) => {
+    expect(lowFrontUnavailable(bin(overrides), t)).toBe(
+      `binDesigner.lowFront.unavailable ${JSON.stringify({ feature: `binDesigner.${label}` })}`
+    );
+  });
+
+  it('allows a low front on a plain bin, and says when the bin is too short', () => {
+    expect(lowFrontUnavailable(bin({ height: 6 }), t)).toBeUndefined();
+    expect(lowFrontUnavailable(bin({ height: 1 }), t)).toBe('binDesigner.settingsSync.tooShort');
   });
 
   it('names the feature that keeps a slant off, and keeps a slant that is on live', () => {

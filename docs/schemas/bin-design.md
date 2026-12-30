@@ -122,6 +122,7 @@ or rides along in a shared design.
 | `overhang`              | [`OverhangConfig`](#overhangconfig)             |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `extraWallHeightMm`     | `number`                                        |          | `0`       | >= 0, <= 100            | Extra exterior wall height in mm ABOVE the nominal bin height. Outer walls and stacking lip rise; the interior floor, cutouts, dividers, scoops and label tabs stay anchored at the original top plane. A collar of dead headroom. 0 reproduces the standard bin exactly.                                                                                                                                                                                                                                              |
 | `slant`                 | [`SlantConfig`](#slantconfig)                   |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `lowFront`              | [`LowFrontConfig`](#lowfrontconfig)             |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `interiorFilletMm`      | `number`                                        |          |           | >= 0.5, <= 15           | Radius in mm rounding each compartment's wall-to-floor edges; its vertical corners round to at least the same. Omit for sharp junctions. Standard style only. Each compartment is clamped to half its narrowest span and to its height, so a large value turns a small compartment into a bowl.                                                                                                                                                                                                                        |
 
 <!-- generated:end -->
@@ -822,6 +823,25 @@ no stacking lip and no lid.
 | `angleDeg`   | `number`                                       | yes      |         | >= 0, <= 60 | Lean from vertical in degrees; 0 is upright. Past 45 the leaning wall's underside prints as unsupported overhang. |
 | `side`       | `"front"` \| `"back"` \| `"left"` \| `"right"` | yes      |         |             | The side the top leans toward.                                                                                    |
 | `endSupport` | `boolean`                                      |          |         |             | Export a wedge the leaning top rests on, as a second part.                                                        |
+
+<!-- generated:end -->
+
+## Low front
+
+Lowers one wall, so that a hand reaches the parts from there. The walls beside it,
+the dividers and the stacking lip slope up from the low wall to the rim.
+
+<!-- schema:LowFrontConfig -->
+
+<a id="lowfrontconfig"></a>
+
+<!-- generated:start -->
+
+| Field      | Type                                           | Required | Default | Constraint   | Notes                                                                                                                          |
+| ---------- | ---------------------------------------------- | -------- | ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `side`     | `"front"` \| `"back"` \| `"left"` \| `"right"` | yes      |         |              | The wall that is lowered.                                                                                                      |
+| `heightMm` | `number`                                       | yes      |         | >= 3, <= 100 | Top of the low wall above the cavity floor, in mm. Clamped so that the wall ends at least 4 mm below the wall top.             |
+| `angleDeg` | `number`                                       | yes      |         | >= 30, <= 80 | Rise of the sloping walls from horizontal, in degrees. A shallow bin gets a steeper slope, so that its far wall keeps the lip. |
 
 <!-- generated:end -->
 

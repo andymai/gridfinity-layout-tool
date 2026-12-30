@@ -652,6 +652,7 @@ function applyTabText(
 
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import { FeatureTag } from './featureTags';
+import { lowFrontTabRoom } from '@/shared/utils/lowFrontPlan';
 import { buildCacheKey, quantize, stableSerialize, compactKey } from './cacheKeyUtils';
 
 export const labelTabsFeature: FeatureBuilder = {
@@ -674,6 +675,7 @@ export const labelTabsFeature: FeatureBuilder = {
             params.nozzleSizeMm ?? NOZZLE_BASELINE
           )}`
         : 'text';
+    const tabRoom = lowFrontTabRoom(params);
     return compactKey(
       buildCacheKey(
         'v14',
@@ -702,7 +704,8 @@ export const labelTabsFeature: FeatureBuilder = {
         stableSerialize(params.compartments.dividerOverrides ?? []),
         stableSerialize(params.textDefaults),
         params.base.stackingLip ? quantize(lipInnerReachMm(params)) : 0,
-        stableSerialize(params.compartments.dividerHeight ?? 'auto')
+        stableSerialize(params.compartments.dividerHeight ?? 'auto'),
+        ...(tabRoom ? [stableSerialize(tabRoom)] : [])
       )
     );
   },

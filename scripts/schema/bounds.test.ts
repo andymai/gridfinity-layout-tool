@@ -44,6 +44,13 @@ import {
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import {
+  LOW_FRONT_MAX_ANGLE_DEG,
+  LOW_FRONT_MAX_HEIGHT_MM,
+  LOW_FRONT_MIN_ANGLE_DEG,
+  LOW_FRONT_MIN_HEIGHT_MM,
+  LOW_FRONT_SIDES,
+} from '@/features/bin-designer/types/lowFront';
+import {
   TOOL_FAMILY_IDS,
   TOOL_SET_LIMITS,
   TOOL_SET_STYLES,
@@ -234,6 +241,11 @@ const SOURCES: Record<string, unknown> = {
   PULL_TAB_CENTER_AXES,
   SLANT_SIDES,
   SLANT_MAX_DEG,
+  LOW_FRONT_SIDES,
+  LOW_FRONT_MIN_HEIGHT_MM,
+  LOW_FRONT_MAX_HEIGHT_MM,
+  LOW_FRONT_MIN_ANGLE_DEG,
+  LOW_FRONT_MAX_ANGLE_DEG,
   WALL_TAPER_PROFILES,
   PARTIAL_DIVIDER_STYLES,
   SLIDE_CONSTRAINTS,

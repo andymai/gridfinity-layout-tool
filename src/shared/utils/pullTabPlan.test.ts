@@ -346,6 +346,7 @@ describe('pull tabs beside other wall features', () => {
     ['handles', { handles: { ...p.handles, enabled: true } }],
     ['a wall pattern', { wallPattern: { ...p.wallPattern, enabled: true } }],
     ['label slots', { wallLabelSlots: { ...DEFAULT_WALL_LABEL_SLOTS, enabled: true } }],
+    ['a low front', { lowFront: { side: 'front', heightMm: 10, angleDeg: 45 } }],
   ])('still blocks the tab with %s', (_name, feature) => {
     expect(pullTabUnavailableReason({ ...p, ...feature })).toBe(
       'binDesigner.pullTab.needsPlainWall'

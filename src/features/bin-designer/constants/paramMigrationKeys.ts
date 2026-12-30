@@ -50,6 +50,7 @@ export const HANDLED_KEYS = [
   'wallLabelSlots',
   'extraWallHeightMm',
   'slant',
+  'lowFront',
   'overhang',
 ] as const;
 
