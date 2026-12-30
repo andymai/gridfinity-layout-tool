@@ -16,7 +16,8 @@ interface PreviewBottomProps {
 /**
  * The bottom of a 3D preview. The tools are in the middle, or left of the corner
  * where there is no room beside it. In a narrow one the status is over them, in one
- * row: the message about the build (`role="status"`) is cut short before it wraps.
+ * row. The message about the build (`role="status"`) goes last there, so what is
+ * beside it stays in place as its text changes, and is cut short before it wraps.
  */
 export function PreviewBottom({
   status,
@@ -47,7 +48,7 @@ export function PreviewBottom({
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(min-content,1fr)] items-end gap-2">
         <div
           data-at-bottom=""
-          className="col-start-1 row-start-2 flex flex-col items-start gap-1 justify-self-start @max-[720px]:col-span-3 @max-[720px]:row-start-1 @max-[720px]:w-0 @max-[720px]:min-w-full @max-[720px]:flex-row @max-[720px]:flex-wrap @max-[720px]:items-end @max-[720px]:[&>[role=status]]:max-w-max @max-[720px]:[&>[role=status]]:grow @max-[720px]:[&>[role=status]]:basis-24"
+          className="col-start-1 row-start-2 flex flex-col items-start gap-1 justify-self-start @max-[720px]:col-span-3 @max-[720px]:row-start-1 @max-[720px]:w-0 @max-[720px]:min-w-full @max-[720px]:flex-row @max-[720px]:flex-wrap @max-[720px]:items-end @max-[720px]:[&>[role=status]]:order-last @max-[720px]:[&>[role=status]]:max-w-max @max-[720px]:[&>[role=status]]:grow @max-[720px]:[&>[role=status]]:basis-24"
         >
           {status}
         </div>
