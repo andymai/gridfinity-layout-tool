@@ -73,8 +73,10 @@ describe('FeatureToggle', () => {
   it('marks an experimental feature outside its label, so the name stays whole', () => {
     render(<FeatureToggle label="Low front" checked={false} onChange={vi.fn()} experimental />);
 
-    expect(screen.getByText('Experimental')).toBeInTheDocument();
-    expect(screen.getByText('Low front')).not.toContainElement(screen.getByText('Experimental'));
+    expect(screen.getByText('settings.experimental')).toBeInTheDocument();
+    expect(screen.getByText('Low front')).not.toContainElement(
+      screen.getByText('settings.experimental')
+    );
     expect(screen.getByRole('switch', { name: 'Low front' })).toBeEnabled();
   });
 
