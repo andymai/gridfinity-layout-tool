@@ -25,6 +25,7 @@ Gridfinity Layout Tool is a free, open-source web application maintained by Andy
 - When you share a layout, it's stored on our servers with a shareable link
 - **Sign-in is optional.** If you sign in to sync across devices, we collect your name and email from Google or GitHub
 - **Product emails are optional.** If you sign in and turn them on, we send your email address and name to PostHog so it can send you tips and product news. They are off until you turn them on
+- **Support email is optional.** If you write to our support address, PostHog stores your email so that we can answer it
 - **Publishing is optional.** If you publish a bin design to the community showcase, the design and the public display name you choose become public under a CC BY 4.0 license
 - We don't sell your data or use it for advertising
 
@@ -214,7 +215,7 @@ Signed-in users can report a published design, whether or not they have publishe
 - Precise location (a photo file that an AI assistant sends can hold it, but we don't use or keep it)
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
-- Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, or turn on product emails**
+- Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, turn on product emails, or write to our support address**
 
 ## Third-Party Services
 
@@ -257,7 +258,7 @@ You can:
 - **Ask AI credits:** We keep the balance until you delete your account. We keep the record of each payment, so that it counts only once. After you delete your account, the record no longer names it
 - **Tool photos:** We keep no copy. Outlines sent between devices are deleted 10 minutes after the scan opens, or 30 minutes for an AI assistant's scan
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
-- **Support emails:** Kept in PostHog until we delete them. You can ask us to delete yours
+- **Support emails:** Kept in PostHog until we delete them. To have yours deleted, write to support@gridfinitylayouttool.com
 - **Account session cookies:** 30 days from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted
 - **Synced layouts and designs:** Retained until you delete them, or until you delete your account
