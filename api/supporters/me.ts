@@ -121,8 +121,8 @@ async function handleGet(req: VercelRequest, res: VercelResponse): Promise<void>
  * have none yet.
  *
  * Sign-in already attempts this, but the most common ordering is the other way
- * round — sign in first, support later — and a 30-day session means the next
- * sign-in could be a month away. Retrying here is one HMGET over at most
+ * round — sign in first, support later — and a session in use lasts up to a
+ * year. Retrying here is one HMGET over at most
  * `MAX_DONOR_CANDIDATES` fields, and only for users who are not yet linked.
  */
 async function resolveLink(redis: Redis, userId: string): Promise<SupporterLink | null> {

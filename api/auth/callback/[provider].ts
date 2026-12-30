@@ -42,7 +42,7 @@ interface UserProfileRecord {
    *
    * Stored rather than recomputed so someone who supports AFTER signing in can
    * still be matched — the common ordering, and one that would otherwise wait
-   * up to a 30-day session for the next sign-in. Hashes only: the addresses
+   * up to a year for the next sign-in. Hashes only: the addresses
    * themselves are never persisted beyond the primary the profile already
    * held.
    */

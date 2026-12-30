@@ -227,7 +227,7 @@ succeeds, it just matches fewer supporters.
 
 Candidates are stored on the profile (`donorCandidates`, hashes only) so someone
 who supports **after** signing in is matched on their next status read rather
-than waiting up to a 30-day session for the next sign-in.
+than waiting up to a year for the next sign-in.
 
 **The badge** lives in `supporters:authors`, a SET of `authorPublicId` — the
 same id already public on every community card, so a gallery page resolves its

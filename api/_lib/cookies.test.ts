@@ -57,7 +57,7 @@ describe('cookies — environment switching', () => {
     expect(cookie).toContain('Secure');
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Lax');
-    expect(cookie).toContain('Max-Age=2592000');
+    expect(cookie).toContain('Max-Age=31536000');
   });
 
   it('drops __Host- and Secure outside production-shaped envs', () => {

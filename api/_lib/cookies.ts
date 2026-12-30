@@ -4,8 +4,9 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
  * Cookie helpers for the auth flow.
  *
  * Three cookies in play:
- *   1. Session cookie  — `__Host-gflt_session` (prod) / `gflt_session` (dev). 30d TTL.
- *      Holds the opaque session token; verified by KV lookup, not signature.
+ *   1. Session cookie  — `__Host-gflt_session` (prod) / `gflt_session` (dev). 1 year.
+ *      Holds the opaque session token; verified by KV lookup, not signature. The
+ *      KV record ends the session, often long before the cookie goes.
  *   2. OAuth state     — `__Host-gflt_oauth_state` (prod) / `gflt_oauth_state`
  *      (dev). Short-lived (10 min). CSRF token for the OAuth round-trip;
  *      compared byte-for-byte against the provider's `state` param on callback.
@@ -40,7 +41,8 @@ const VERIFIER_COOKIE_NAME_DEV = 'gflt_oauth_verifier';
 const CONSENT_BROWSER_COOKIE_NAME_PROD = '__Host-gflt_consent_browser';
 const CONSENT_BROWSER_COOKIE_NAME_DEV = 'gflt_consent_browser';
 
-const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 days
+/** The longest life of a session, however often it is used. */
+export const SESSION_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 const OAUTH_TEMP_MAX_AGE_SECONDS = 10 * 60; // 10 minutes
 
 function isSecureContext(): boolean {

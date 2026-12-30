@@ -44,12 +44,12 @@ OAuth-gated sign-in for the multi-device sync feature. Self-hosted via [Arctic](
 
 ## Cookie shape
 
-| Cookie                                                                          | TTL     | Purpose                                           |
-| ------------------------------------------------------------------------------- | ------- | ------------------------------------------------- |
-| `__Host-gflt_session` (prod) / `gflt_session` (dev)                             | 30 days | Opaque session token; KV-validated                |
-| `gflt_oauth_state`                                                              | 10 min  | CSRF token for the OAuth round-trip               |
-| `gflt_oauth_verifier`                                                           | 10 min  | PKCE verifier (Google only)                       |
-| `__Host-gflt_consent_browser_{tag}` (prod) / `gflt_consent_browser_{tag}` (dev) | 10 min  | Ties one assistant consent request to its browser |
+| Cookie                                                                          | TTL    | Purpose                                           |
+| ------------------------------------------------------------------------------- | ------ | ------------------------------------------------- |
+| `__Host-gflt_session` (prod) / `gflt_session` (dev)                             | 1 year | Opaque session token; KV-validated                |
+| `gflt_oauth_state`                                                              | 10 min | CSRF token for the OAuth round-trip               |
+| `gflt_oauth_verifier`                                                           | 10 min | PKCE verifier (Google only)                       |
+| `__Host-gflt_consent_browser_{tag}` (prod) / `gflt_consent_browser_{tag}` (dev) | 10 min | Ties one assistant consent request to its browser |
 
 All four are `HttpOnly + SameSite=Lax`. The session and OAuth temp cookies are `Secure` in any environment served over HTTPS (Vercel production + preview); plain HTTP local dev drops both `Secure` and the `__Host-` prefix.
 
@@ -66,8 +66,14 @@ sign-in:    /login/[p] → state cookie set → 302 to provider
             provider → /callback/[p] → state matches? code → tokens
             → resolve userId via identity map → upsert profile → mint session → 302 /
 
-session:    cookie + KV row, 30-day TTL. Refresh on use is *not* implemented;
-            each new sign-in replaces the cookie and ends the session it held.
+session:    cookie + KV row. Each new sign-in replaces the cookie and ends the
+            session it held.
+
+renewal:    The KV row ends 30 days after the last visit. GET /me moves that end
+            (`renewSession`), once a day at most and never past 1 year after the
+            sign-in. Only the sign-in sends the cookie, so the cookie has the
+            full year from the start. SET ... XX: a renewal cannot bring back a
+            session that a sign-out or a deletion ended.
 
 profile:    1-year TTL, refreshed on each successful sign-in. Active users
             keep their profile alive; abandoned accounts age out automatically.

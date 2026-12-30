@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
 import {
@@ -7,6 +7,7 @@ import {
   generateSessionToken,
   readOptionalSession,
   readSession,
+  renewSession,
   requireSession,
   type SessionRecord,
 } from './session';
@@ -215,6 +216,48 @@ describe('session crud', () => {
     vi.mocked(mockRedis.srem).mockRejectedValueOnce(new Error('offline'));
     await deleteSession(mockRedis, 'tok');
     expect(await readSession(mockRedis, 'tok')).toBeNull();
+  });
+});
+
+describe('renewSession', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const NOW = Date.UTC(2026, 5, 1);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    mockRedis = makeRedisMock();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const signedIn = (daysAgo: number, endsInDays: number): SessionRecord => ({
+    userId: 'u1',
+    provider: 'google',
+    createdAt: NOW - daysAgo * DAY,
+    expiresAt: NOW + endsInDays * DAY,
+  });
+
+  it.each([
+    ['30 days from now', signedIn(10, 20), 30],
+    ['one year after the sign-in, when that comes first', signedIn(350, 2), 15],
+  ])('moves the end to %s', async (_title, record, endsInDays) => {
+    await createSession(mockRedis, 'tok', record);
+    expect(await renewSession(mockRedis, 'tok', record)).toBe(true);
+    // The start names the session to the app, so it has to stay.
+    expect(await readSession(mockRedis, 'tok')).toEqual({
+      ...record,
+      expiresAt: NOW + endsInDays * DAY,
+    });
+  });
+
+  it.each([
+    ['a session renewed less than a day ago', signedIn(10, 29.5)],
+    ['a session that already ends with its year', signedIn(360, 5)],
+  ])('writes nothing for %s', async (_title, record) => {
+    await createSession(mockRedis, 'tok', record);
+    expect(await renewSession(mockRedis, 'tok', record)).toBe(true);
+    expect(mockRedis.set).not.toHaveBeenCalled();
   });
 });
 
