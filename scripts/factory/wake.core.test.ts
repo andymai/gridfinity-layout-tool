@@ -52,6 +52,7 @@ function input(overrides: Partial<DispatchWakeInput> = {}): DispatchWakeInput {
     heldSince: new Map(),
     waitingSince: [],
     unnamedRunReleases: [],
+    oldPullStops: false,
     workerCapReached: false,
     intakeCapReached: false,
     ...overrides,
@@ -167,6 +168,12 @@ describe('dispatchWakeAt', () => {
     expect(dispatchWakeAt(input({ waitingSince }), config)).toBe(NOW.getTime() + 15 * MIN);
     expect(dispatchWakeAt(input({ waitingSince: [minutesAgo(70)] }), config)).toBe(
       NOW.getTime() - 10 * MIN
+    );
+  });
+
+  it('looks again while an old PR stops a queued ticket', () => {
+    expect(dispatchWakeAt(input({ oldPullStops: true }), config)).toBe(
+      NOW.getTime() + HELD_POLL_MS
     );
   });
 

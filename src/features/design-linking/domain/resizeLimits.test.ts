@@ -1,12 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import { resizeLimitBreached } from './resizeLimits';
+import { atLeastMinHeight, resizeLimitBreached } from './resizeLimits';
 
 const plain = DEFAULT_BIN_PARAMS;
 const patterned = {
   ...DEFAULT_BIN_PARAMS,
   wallPattern: { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true },
 };
+
+describe('atLeastMinHeight', () => {
+  const low = { width: 3, depth: 2, height: 1.5 };
+  const spacer = { ...plain, base: { ...plain.base, spacer: true } };
+
+  it('raises a height below the minimum of the design, and keeps any other', () => {
+    expect(atLeastMinHeight(plain, low)).toEqual({ ...low, height: 2 });
+    expect(atLeastMinHeight(plain, { ...low, height: 2.5 })).toEqual({ ...low, height: 2.5 });
+    expect(atLeastMinHeight(spacer, low)).toEqual(low);
+  });
+});
 
 describe('resizeLimitBreached', () => {
   it.each([

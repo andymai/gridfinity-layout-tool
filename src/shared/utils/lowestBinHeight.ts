@@ -14,6 +14,5 @@ export function lowestBinHeight(
   designHeightOf: DesignHeightOf = registryHeight
 ): number {
   if (bin.linkedDesignId === undefined) return CONSTRAINTS.MIN_BIN_HEIGHT;
-  const designHeight = designHeightOf(bin.linkedDesignId) ?? bin.height;
-  return Math.min(CONSTRAINTS.MIN_BIN_HEIGHT, designHeight, bin.height);
+  return Math.min(CONSTRAINTS.MIN_BIN_HEIGHT, designHeightOf(bin.linkedDesignId) ?? bin.height);
 }

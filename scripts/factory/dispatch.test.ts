@@ -20,6 +20,18 @@ interface Task {
   readonly state?: string;
 }
 
+/** The age, the labels and the task #7 of agent PR #20, and the body of the queued tickets #30 to #32. */
+interface OldPull {
+  readonly minutes: number;
+  readonly labels?: readonly string[];
+  readonly task?: Task;
+  readonly ticket?: string;
+  readonly mainFails?: boolean;
+}
+
+const minutesAgo = (minutes: number): string =>
+  new Date(Date.now() - minutes * 60_000).toISOString();
+
 /**
  * Runs one dispatch with one worker place. PR #9 of task #5 and PR #10 of task #6 want a fix round.
  * With no task, GitHub refuses the read of #5, as it does for a deleted issue.
@@ -27,10 +39,12 @@ interface Task {
 function dispatch(
   task: Task | null,
   runs: readonly object[] = [],
-  fixing: readonly number[] = []
-): { status: number | null; calls: string } {
+  fixing: readonly number[] = [],
+  old: OldPull | null = null
+): { status: number | null; calls: string; stdout: string } {
   const dir = mkdtempSync(join(tmpdir(), 'factory-dispatch-'));
   dirs.push(dir);
+  const { minutes = 0, labels = [], ticket = '' } = old ?? {};
   const issue = (number: number, { labels, assignees = [], state = 'open' }: Task): object => ({
     number,
     title: 'fix: a thing',
@@ -57,7 +71,14 @@ function dispatch(
     log: '',
     runs: JSON.stringify(runs),
     fixing: fixing.map(asIssue).join('\n'),
-    wanted: `${asIssue(9)}\n${asIssue(10)}\n`,
+    wanted: old === null ? `${asIssue(9)}\n${asIssue(10)}\n` : '',
+    open: [
+      issue(7, old?.task ?? { labels: ['factory:pr-open'] }),
+      ...[30, 31, 32].map((n) => ({ ...issue(n, { labels: ['factory:queued'] }), body: ticket })),
+    ]
+      .map((i) => JSON.stringify(i))
+      .join('\n'),
+    pulls: JSON.stringify({ ...pull(20, 7), labels, createdAt: minutesAgo(minutes) }),
     report: JSON.stringify([{ created_at: new Date().toISOString() }]),
     pull9: JSON.stringify(pull(9, 5)),
     pull10: JSON.stringify(pull(10, 6)),
@@ -71,6 +92,10 @@ case "$*" in
   *labels=factory%3Areport*) cat report ;;
   *"labels=factory%3Afix "*) cat wanted ;;
   *"labels=factory%3Afixing "*) cat fixing ;;
+  *"issues?state=open&per_page=100 "*) cat open ;;
+  *"pulls?state=open"*) cat pulls ;;
+  *ci.yml/runs*) echo ${old?.mainFails === true ? 5 : 'null'} ;;
+  *runs/5/jobs*) echo '{"name":"Build","conclusion":"failure"}' ;;
   *issues\\?*|*comments*|*/events*|*/runs\\?*) ;;
   *pulls/9*) cat pull9 ;;
   *pulls/10*) cat pull10 ;;
@@ -81,7 +106,7 @@ esac
   };
   for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
   chmodSync(join(dir, 'gh'), 0o755);
-  const { status } = spawnSync(
+  const { status, stdout } = spawnSync(
     process.execPath,
     ['--import', NO_SLEEP, 'scripts/factory/factory.ts', 'dispatch'],
     {
@@ -90,12 +115,13 @@ esac
         PATH: `${dir}:${process.env.PATH}`,
         GITHUB_REPOSITORY: 'o/r',
         GITHUB_REPOSITORY_OWNER: 'andymai',
-        FACTORY_MAX_WORKERS: String(1 + runs.length),
+        FACTORY_BASE_REF: 'main',
+        FACTORY_MAX_WORKERS: String(old === null ? 1 + runs.length : 3),
       },
       encoding: 'utf8',
     }
   );
-  return { status, calls: readFileSync(join(dir, 'log'), 'utf8') };
+  return { status, stdout, calls: readFileSync(join(dir, 'log'), 'utf8') };
 }
 
 describe('a PR that wants a fix round', () => {
@@ -151,5 +177,52 @@ describe('a PR that wants a fix round', () => {
     expect(status).toBe(1);
     expect(calls).not.toContain('pr=9');
     expect(calls).toContain('pr=10');
+  });
+});
+
+describe('an old PR', () => {
+  const live = (displayTitle: string): object => ({
+    status: 'in_progress',
+    createdAt: minutesAgo(5),
+    displayTitle,
+  });
+  const started = (old: OldPull, runs: readonly object[] = []) => {
+    const { status, calls, stdout } = dispatch(null, runs, [], old);
+    expect(status).toBe(0);
+    return { tickets: [...calls.matchAll(/-f issue=(\d+)/g)].map((m) => Number(m[1])), stdout };
+  };
+
+  it('of more than 1 hour keeps one worker free', () => {
+    const { tickets, stdout } = started({ minutes: 70 });
+    expect(tickets).toEqual([30, 31]);
+    expect(stdout.match(/^No new ticket starts, because PR #20 /gm)).toHaveLength(1);
+  });
+
+  it('of more than 1 hour does not count a live fix round as a ticket', () => {
+    const fixRound = live('Factory worker #7, fix #20');
+    expect(started({ minutes: 70 }, [fixRound]).tickets).toEqual([30, 31]);
+    expect(started({ minutes: 70 }, [fixRound, live('Factory worker #29')]).tickets).toEqual([30]);
+  });
+
+  it('of more than 2 hours stops every new ticket', () => {
+    const { tickets, stdout } = started({ minutes: 130 });
+    expect(tickets).toEqual([]);
+    expect(stdout).toContain('PR #20 is open for 130 minutes');
+  });
+
+  it('of more than 2 hours lets a ticket repair main', () => {
+    expect(started({ minutes: 130, mainFails: true }).tickets).toEqual([30, 31]);
+  });
+
+  it('is not the reason in the log when each ticket waits for something else', () => {
+    const { stdout } = started({ minutes: 130, ticket: 'Depends on #7' });
+    expect(stdout).toContain('No task is ready.');
+    expect(stdout).not.toContain('No new ticket starts');
+  });
+
+  it('of more than 2 hours stops nothing when it is handed off or its task is assigned', () => {
+    const task = { labels: ['factory:pr-open'], assignees: ['andymai'] };
+    expect(started({ minutes: 130, task }).tickets).toEqual([30, 31, 32]);
+    expect(started({ minutes: 130, labels: ['factory:handoff'] }).tickets).toEqual([30, 31, 32]);
   });
 });

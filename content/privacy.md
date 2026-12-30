@@ -17,6 +17,7 @@ Gridfinity Layout Tool is a free, open-source web application maintained by Andy
 - When analytics is on, the **docs** count page views in PostHog with the same ID as the app
 - Our server sends its **error logs** to PostHog, without your account ID
 - When you connect an **AI assistant**, our server counts its requests in PostHog, and the assistant can send us a written report about a problem or a missing feature
+- Your **tool photos** are traced on your device. They go to our GPU server only when you allow it or an AI assistant sends one, and the server doesn't keep them
 - When you support the project on **Ko-fi**, our server sends PostHog the amount, currency and whether it was a subscription payment, without your name, email or message
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
 - When you share a layout, it's stored on our servers with a shareable link
@@ -51,6 +52,20 @@ Ask AI can read your saved layouts, your bin designs and your printer settings, 
 If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. What Ask AI gave each tool goes there too, such as a page to read or the changes that it proposes. The server takes the ID of a layout or a design out of each tool input. Your thumbs up or down and a random chat ID go there too. Ask AI can also write a report to us about a problem or a missing feature. You see its text first, and it goes to PostHog only when you click Send report. PostHog gets no photo and no copy of what Ask AI read, but an answer or a tool input can quote it.
 
 With analytics disabled, Ask AI sends no questions, answers, tool inputs, feedback or reports to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
+
+### Tool Photos
+
+When you trace a tool from a photo, your browser traces it on your device first. The photo stays on your device unless you allow our GPU server to trace it too, for one photo or for every scan. You can change your choice in **Settings > Privacy > "Sharper tool outlines."**
+
+When you allow it, your browser makes a copy of the photo without hidden data, such as where and when you took it. It sends that copy to our server on [Modal](https://modal.com), a cloud company based in the United States. Everything in the picture goes, so keep other things out of the frame. The server sends back the outlines and doesn't keep the photo.
+
+If you choose "Always", a photo that Ask AI measures goes to this server too.
+
+**Photos that an AI assistant sends.** An AI assistant that can run commands on your computer can also send a photo file to this server. The setting above doesn't affect this. The file goes as it is, with its hidden data, which can include where and when you took it. The server doesn't use the place or time, and doesn't keep the photo. It sends the assistant a picture of your photo with the outlines on it, so that picture goes to the company that runs the assistant.
+
+**Outlines.** When you scan with your phone for your computer or for an AI assistant, the outlines go through our server. We delete them 10 minutes after the scan opens, or 30 minutes after for an AI assistant's scan.
+
+**Limits.** Like any server, the GPU server gets your network address. To limit how many photos one address can send, we keep a one-way code made from it for about an hour after your last request.
 
 ### AI Assistants
 
@@ -179,27 +194,29 @@ Signed-in users can report a published design, whether or not they have publishe
 ## Data We Don't Collect
 
 - Card or bank details
-- Precise location
+- Precise location (a photo file that an AI assistant sends can hold it, but we don't use or keep it)
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
 - Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, or turn on product emails**
 
 ## Third-Party Services
 
-| Service    | Purpose                                               | Privacy Policy                                                                                                                                                         |
-| ---------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PostHog    | Analytics, server error logs & product emails         | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
-| Anthropic  | Ask AI answers and Write it for me drafts             | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
-| Vercel     | Hosting & storage                                     | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
-| Liveblocks | Real-time collaboration                               | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
-| Google     | Sign-in for sync and publishing (only if you sign in) | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
-| GitHub     | Sign-in for sync and publishing (only if you sign in) | [docs.github.com/site-policy/privacy-policies/github-general-privacy-statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) |
+| Service    | Purpose                                                                 | Privacy Policy                                                                                                                                                         |
+| ---------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PostHog    | Analytics, server error logs & product emails                           | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
+| Anthropic  | Ask AI answers and Write it for me drafts                               | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
+| Modal      | Tracing tool photos (only if you allow it or an AI assistant sends one) | [modal.com/legal/privacy-policy](https://modal.com/legal/privacy-policy)                                                                                               |
+| Vercel     | Hosting & storage                                                       | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
+| Liveblocks | Real-time collaboration                                                 | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
+| Google     | Sign-in for sync and publishing (only if you sign in)                   | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
+| GitHub     | Sign-in for sync and publishing (only if you sign in)                   | [docs.github.com/site-policy/privacy-policies/github-general-privacy-statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) |
 
 ## Your Rights
 
 You can:
 
 - **Opt out of analytics** in Settings > Privacy
+- **Keep tool photos on your device** by choosing "Never" for "Sharper tool outlines" in Settings > Privacy, and by not adding one to an Ask AI question or asking an AI assistant to send one
 - **Stop product emails** from the link in any email, or in Settings > Account
 - **Use your browser's privacy setting** (Global Privacy Control or Do Not Track) to disable analytics automatically
 - **Delete your shared layouts** using the share modal
@@ -218,6 +235,7 @@ You can:
 - **Server error logs:** 14 days, then PostHog deletes them
 - **AI assistant usage events and reports:** Retained by PostHog per their data retention policy
 - **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions, answers and tool inputs per its policy if analytics is enabled
+- **Tool photos:** We keep no copy. Outlines sent between devices are deleted 10 minutes after the scan opens, or 30 minutes for an AI assistant's scan
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Account session cookies:** 30 days from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted

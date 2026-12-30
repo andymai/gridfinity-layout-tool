@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { designId, heightUnits } from '@/core/types';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { validateDesignerShare } from '../../../api/_lib/designerValidation.js';
 import { registerLinkedSlantResolver } from './linkedDesignFacts';
 import type { LinkedSlantFacts } from './linkedDesignFacts';
 import { lowestBinHeight } from './lowestBinHeight';
@@ -7,6 +9,7 @@ import { lowestBinHeight } from './lowestBinHeight';
 const designs = new Map<string, LinkedSlantFacts>([
   ['spacer', { height: 1 }],
   ['mesh', { itemHeight: 1, blocked: true }],
+  ['normal', { height: 3 }],
   ['tall', { height: 6 }],
 ]);
 const lowest = (design: string | undefined, height: number) =>
@@ -30,8 +33,12 @@ describe('lowestBinHeight', () => {
     expect(lowest('tall', 3)).toBe(2);
   });
 
-  it('is never above the height of a linked bin whose design grew without it', () => {
-    expect(lowest('tall', 1)).toBe(1);
+  it('is 2 for a bin of 1u that is linked to a normal design, which the account accepts', () => {
+    const height = lowest('normal', 1);
+    expect(height).toBe(2);
+    expect(lowest('tall', 1)).toBe(2);
+    const design = { type: 'designer', version: 1, params: { ...DEFAULT_BIN_PARAMS, height } };
+    expect(validateDesignerShare(design, 2000)).toMatchObject({ valid: true });
   });
 
   it('keeps the height of a linked bin whose design this device does not hold', () => {

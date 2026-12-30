@@ -58,6 +58,8 @@ A link keeps the size and the shape in step: width, depth, height and a custom s
 
 When you go back to the layout, each bin that changed glows once. For a new size, a message also tells you how many bins changed, and from which design.
 
+A normal design is at least 2 height units tall. If you link a 1-unit bin to one and then change the size of that bin, the bin becomes at least 2 units tall too.
+
 Sometimes a bin can't take the new size, because it no longer fits the drawer or it hits another bin. Then <Ui k="designLinking.syncDialog.title" /> opens and tells you how many bins it must unlink. Select <Ui k="designLinking.syncDialog.sync" /> to continue. When one change reaches more than one design, such as a parent and its variants, the dialog opens for each design in turn.
 
 Cutouts keep their size and their place when the bin gets a new size, and compartments stretch or shrink with it. If a smaller bin cuts off part of a cutout, or leaves compartments under 5 mm, a message tells you. Select <Ui k="designLinking.inspector.editDesign" /> to change the design, or make the bin larger again.

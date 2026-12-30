@@ -61,6 +61,7 @@ import {
   extractBinDimensions,
   createBinSyncUpdate,
   acrossStored,
+  atLeastMinHeight,
   extractDesignDimensions,
   forgetResize,
   holdStep,
@@ -309,9 +310,12 @@ export function useBinResizedListener(): void {
       const was = isAfterRefusal ? refusal.was : before;
       const newDimensions = takenBack
         ? extractDesignDimensions(takenBack(base))
-        : now || event.isHeld || isAfterRefusal
-          ? onTopOf(now ?? extractDesignDimensions(base), was, asked)
-          : asked;
+        : atLeastMinHeight(
+            base,
+            now || event.isHeld || isAfterRefusal
+              ? onTopOf(now ?? extractDesignDimensions(base), was, asked)
+              : asked
+          );
       const refuse = (kept: BinParams): void => {
         forget();
         for (const other of restored ? [] : turns.keys()) {
