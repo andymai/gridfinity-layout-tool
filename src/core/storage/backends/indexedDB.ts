@@ -15,7 +15,14 @@
 import type { IDBPDatabase } from 'idb';
 import { compressLayout, decompressLayout } from '@/shared/utils';
 import { isDatabaseMissing, MissingDatabaseError } from '@/shared/utils/missingDatabase';
-import type { Layout, LayoutLibrary, CompressedSnapshot, SharedWithMeEntry } from '@/core/types';
+import type {
+  Layout,
+  LayoutId,
+  LayoutLibrary,
+  CompressedSnapshot,
+  SharedWithMeEntry,
+} from '@/core/types';
+import { layoutId as toLayoutId } from '@/core/types';
 import {
   LAYOUTS_STORE,
   LAYOUT_DB_NAME,
@@ -173,7 +180,7 @@ async function readIndex(library: WritableStore): Promise<IndexRead> {
   };
 }
 
-function isWaitingForList(id: string): boolean {
+function isWaitingForList(id: LayoutId): boolean {
   const made = loadFromLocalStorage<unknown>(MADE_WITHOUT_DATABASE_KEY);
   return made.ok && made.value === id;
 }
@@ -184,7 +191,10 @@ async function writeIndex(
   next: LayoutLibrary,
   unlisted: readonly UnlistedLayout[] = []
 ): Promise<void> {
-  const known = [...(stored?.entries ?? []), ...unlisted.filter(({ id }) => !isWaitingForList(id))];
+  const known = [
+    ...(stored?.entries ?? []),
+    ...unlisted.filter(({ id }) => !isWaitingForList(toLayoutId(id))),
+  ];
   const nowRemoved = new Set<string>([...removed, ...known.map(({ id }) => id)]);
   for (const { id } of next.entries) nowRemoved.delete(id);
   await Promise.all([
@@ -238,7 +248,7 @@ export async function noteUnlistedLayouts(): Promise<void> {
     if (read.stored) {
       const localKeys = layoutKeysInLocalStorage();
       const contents = idsOfContents(keys, localKeys).filter(
-        (id) => read.removed.has(id) || !isWaitingForList(id)
+        (id) => read.removed.has(id) || !isWaitingForList(toLayoutId(id))
       );
       const removed = new Set(localKeys ? contents : [...read.removed, ...contents]);
       await writeIndex(library, { stored: read.stored, removed }, read.stored);
