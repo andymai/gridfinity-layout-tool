@@ -1,0 +1,23 @@
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.effort.test.tsx
+  s_56cdbfe7709b88::t_465c2072b0b2fb 3,53
+src/features/ask-ai/hooks/useEffort.test.ts
+  s_56cdbfe7709b88::t_1f1cfef2b837eb 1-88
+src/features/ask-ai/hooks/useRest.test.ts
+  s_56cdbfe7709b88::t_f35665500bcc1e 21,31,33,46,63,78,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a84684446d504e405784a2c735c44fe1e2351b3",
+  "prompts": {},
+  "sessions": {
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
