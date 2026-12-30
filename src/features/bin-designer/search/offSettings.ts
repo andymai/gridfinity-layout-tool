@@ -35,6 +35,7 @@ const LOCK_OF: Readonly<Partial<Record<string, LockedControl>>> = {
   'opt-half-sockets': 'base.halfSockets',
   'opt-foot-lattice': 'base.footLatticeX',
   'opt-drainage-holes': 'floorPattern.enabled',
+  'opt-open-side': 'walls.openSide',
   'opt-custom-shape': 'cellMask',
   'opt-taper': 'overhang.taper',
   'opt-interior-grid': 'interior.standard',

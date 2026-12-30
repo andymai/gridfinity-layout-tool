@@ -22,14 +22,13 @@ import {
   BlockedZonesSection,
   BinClearanceSection,
 } from './HelpModalSections';
-import { offSettingOf } from './offSettingOf';
+import { offSettingOf, offSettingsOn } from './offSettingOf';
 import { canOpen } from './useOpenHelpEntry';
 import { useSettingEntries } from './useSettingEntries';
 import { searchHelpEntries } from './helpSearch';
 import { HelpSearchResultRow } from './HelpSearchResultRow';
 import { useHelpRoute } from './useHelpRoute';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
-import { shownOffSettings } from '@/features/bin-designer/search/controlAvailability';
 import type { HelpRoute } from '@/shared/help/helpEntry';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
@@ -234,7 +233,7 @@ function SearchResultsList({
   const t = useTranslation();
   const { isDesktop } = useResponsive();
   // The dialog covers the panel, so what is off stays the same while it is open.
-  const [readOff] = useState(shownOffSettings);
+  const [readOff] = useState(() => offSettingsOn(currentRoute, t));
   const openCommandPalette = () => {
     trackHelpCommandPaletteFallthrough(query, currentRoute);
     window.dispatchEvent(new CustomEvent('open-command-palette', { detail: { query } }));
@@ -270,7 +269,7 @@ function SearchResultsList({
         <li key={entry.id}>
           <HelpSearchResultRow
             entry={entry}
-            off={offSettingOf(entry, readOff)}
+            off={offSettingOf(entry, currentRoute, readOff)}
             showJumpButton={canOpen(entry, currentRoute, isDesktop)}
             onJump={() => {
               trackHelpSearchJump(entry.id, query, index);

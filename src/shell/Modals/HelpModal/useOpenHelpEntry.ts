@@ -62,7 +62,7 @@ export function useOpenHelpEntry(): (entry: FeatureHelpEntry) => Promise<void> {
         await jumpToHelpTarget(target);
         return;
       }
-      const off = offSettingOf(entry, shownOffSettings());
+      const off = offSettingOf(entry, 'designer', shownOffSettings());
       if (off?.at) {
         // The search row could not say this before the page was open.
         if (away) useToastStore.getState().addToast(off.reason, 'info');

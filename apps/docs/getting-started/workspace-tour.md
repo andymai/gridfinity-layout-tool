@@ -100,7 +100,7 @@ At the end of many groups in the side panels, a link opens the docs page for tha
 
 Can't find a control? Type in the search field at the top of the window. The search finds the shortcuts of the tool that you have open, and the settings of all tools and of the app. Everyday words work too: "inches" finds <Ui k="settings.measureUnit" />. Each result says where its setting is. <Ui k="help.goTo" /> takes you straight to it, also when it is in another tool.
 
-A lock on a result of the bin designer means that the open bin can't use this setting yet. The result says why, and <Ui k="help.goTo" /> takes you to the control to change first.
+A lock on a result means that the open bin or baseplate can't use this setting yet. The result says why, and <Ui k="help.goTo" /> takes you to the setting, or to the one to change first.
 
 In the layout editor, if no result matches, click <Ui k="help.openCommandPaletteWithQuery" />.
 

@@ -155,6 +155,7 @@ describe('HelpModal', () => {
     });
 
     it('says why it is off, where the open bin tells', () => {
+      window.history.replaceState(null, '', '/designer');
       const stop = showOffSettings(
         () => (id) => (id === 'opt-lid-attachment' ? { reason: 'Turn on Lid first' } : null)
       );
@@ -164,6 +165,7 @@ describe('HelpModal', () => {
         within(row('binDesigner.lid.attachment')).getByText('Turn on Lid first')
       ).toBeVisible();
       stop();
+      window.history.replaceState(null, '', '/');
     });
   });
 });

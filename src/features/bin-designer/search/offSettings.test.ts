@@ -91,6 +91,10 @@ describe('offSettings', () => {
       'help.off.turnOnFirst help.target.binDesigner.wallCutouts.title'
     );
     expect(off('opt-open-side', { walls })).toBeNull();
+    const none = { ...walls.left, enabled: false };
+    expect(off('opt-open-side', { walls: { ...walls, left: none, right: none } })).toEqual({
+      reason: 'binDesigner.wallCutouts.openSideNeedsWall',
+    });
 
     const overhang = { left: 2, right: 0, front: 0, back: 0, feet: false };
     expect(off('opt-taper')?.reason).toBe('help.off.turnOnFirst binDesigner.overhang.title');
