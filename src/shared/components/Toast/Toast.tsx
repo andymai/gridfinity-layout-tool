@@ -155,8 +155,12 @@ function ToastItem({ toast, position, onRemove }: ToastItemProps) {
         ${animationClass}
       `}
       role={toast.type === 'error' ? 'alert' : 'status'}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'touch') setIsPaused(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== 'touch') setIsPaused(false);
+      }}
     >
       {/* Icon */}
       <div className="flex-shrink-0 mt-0.5">
