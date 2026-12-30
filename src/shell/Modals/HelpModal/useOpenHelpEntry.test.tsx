@@ -1,10 +1,17 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useToastStore } from '@/core/store/toast';
-import { showOffSettings } from '@/shared/help/shownOffSettings';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import type { ControlAvailabilityContext } from '@/features/bin-designer/search/controlAvailability';
+import { offSettings } from '@/features/bin-designer/search/offSettings';
+import type { BinParams } from '@/features/bin-designer/types';
+import type { TFunction } from '@/i18n';
+import { showOffSettings, type OffSetting } from '@/shared/help/shownOffSettings';
 import type { FeatureHelpEntry, HelpRoute } from '@/shared/help/helpEntry';
 import { markJumpReady } from '@/shared/help/helpJumpDispatcher';
 import { resetAllStores } from '@/test/testUtils';
+import { offSettingOf } from './offSettingOf';
+import { settingEntries } from './settingEntries';
 import { canOpen, useOpenHelpEntry } from './useOpenHelpEntry';
 
 const route = vi.hoisted(() => ({ page: 'layout', designer: vi.fn(), baseplate: vi.fn() }));
@@ -100,6 +107,105 @@ describe('useOpenHelpEntry', () => {
     route.page = 'designer';
     await open(lidText);
     expect(toasts()).toHaveLength(1);
+  });
+
+  describe('from another page, to a setting that is off', () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      style: 'solid',
+      walls: { ...DEFAULT_BIN_PARAMS.walls, enabled: false },
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: false },
+    };
+    const closed: ControlAvailabilityContext = {
+      style: 'solid',
+      hasText: false,
+      splitOptionsShown: false,
+      slideTrayEnabled: true,
+      lidEnabled: false,
+      scanAvailable: true,
+      toolSetAvailable: true,
+    };
+    const facts = { nozzleSizeMm: 0.4, shapeEditorOpen: false, halfGridMode: false };
+    const t: TFunction = (key, vars) => `${key} ${Object.values(vars ?? {}).join()}`;
+    const entries = settingEntries({
+      page: 'layout',
+      locale: 'en',
+      askAi: true,
+      askAiSetting: true,
+      slideTray: true,
+      desktop: true,
+    }).filter((it): it is FeatureHelpEntry => it.kind === 'feature');
+    const find = (id: string): FeatureHelpEntry => {
+      const found = entries.find((it) => it.id === id);
+      if (!found) throw new Error(`no entry ${id}`);
+      return found;
+    };
+    const readWith = (style: BinParams['style']): ((id: string) => OffSetting | null) =>
+      offSettings({ ...params, style }, { ...closed, style }, facts, t);
+
+    it.each([
+      ['solid', 'opt-exact-sizes', 'bd-interior'],
+      ['solid', 'opt-label-support', 'bd-interior'],
+      ['standard', 'opt-label-support', 'bd-label-tabs'],
+      ['standard', 'opt-label-mode', 'bd-label-tabs'],
+      ['standard', 'opt-label-edges', 'bd-label-tabs'],
+      ['standard', 'opt-corner-holes', 'bd-magnet-holes'],
+      ['standard', 'opt-open-side', 'bd-wall-cutouts'],
+      ['standard', 'opt-taper', 'bd-overhang'],
+      ['standard', 'opt-fractional-edge', 'bd-half-grid'],
+      ['standard', 'bd-lid-text', 'bd-lid'],
+      ['standard', 'opt-lid-attachment', 'bd-lid'],
+      ['standard', 'opt-lid-top-surface', 'bd-lid'],
+      ['standard', 'opt-lid-extra-height', 'bd-lid'],
+      ['standard', 'opt-font', 'bd-wall-text'],
+      ['standard', 'opt-text-mode', 'bd-wall-text'],
+      ['standard', 'opt-split-to-fit-bed', 'bd-print-fit'],
+      ['standard', 'opt-split-connectors', 'bd-print-fit'],
+      ['standard', 'opt-wall-connectors', 'bd-print-fit'],
+      ['standard', 'place/center-in-bin', 'bd-interior'],
+      ['standard', 'place/cut-depth', 'bd-interior'],
+    ] as const)('in a %s bin, %s says why and points at %s', async (style, id, at) => {
+      const read = readWith(style);
+      stops.push(
+        showOffSettings(() => read),
+        markJumpReady('designer')
+      );
+      show('bd-base', 'bd-dimensions');
+      show(at);
+      await open(find(id));
+      await vi.waitFor(() => expect(pointedAt()).toEqual([at]));
+      expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([
+        read(id)?.reason,
+      ]);
+    });
+
+    it('says why for every one of them', async () => {
+      stops.push(markJumpReady('designer'));
+      for (const style of ['solid', 'standard'] as const) {
+        const read = readWith(style);
+        const stop = showOffSettings(() => read);
+        for (const it of entries.filter(({ routes }) => routes?.[0] === 'designer')) {
+          const off = offSettingOf(it, read);
+          document.body.replaceChildren();
+          useToastStore.setState({ toasts: [] });
+          show(it.target.controlId, ...(off?.at ? [off.at] : []));
+          await open(it);
+          const said = useToastStore.getState().toasts.map(({ message }) => message);
+          expect(said, it.id).toEqual(off ? [off.reason] : []);
+        }
+        stop();
+      }
+    });
+
+    it('says why on the baseplate too, once its panel knows', async () => {
+      stops.push(markJumpReady('baseplate'));
+      const jump = open(entry('bp-connectors', 'baseplate', ['baseplate']));
+      stops.push(showOffSettings(() => () => ({ reason: 'One piece' })));
+      show('bp-connectors');
+      await jump;
+      expect(pointedAt()).toEqual(['bp-connectors']);
+      expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual(['One piece']);
+    });
   });
 
   it('lands on the row inside the section', async () => {

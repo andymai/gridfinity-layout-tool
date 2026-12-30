@@ -91,6 +91,7 @@ const PLATE_SETTINGS: readonly (readonly [
   ['bp-solid-floor', 'baseplate.solidFloor', PLATE_BASE],
   ['bp-screws', 'baseplate.screwHoles.label', PLATE_BASE],
   ['bp-mount-magnets', 'baseplate.mountMagnets.label', PLATE_BASE],
+  ['bp-corner-radius', 'baseplate.cornerRadius', PLATE_BASE],
 ];
 
 const plateEntries = (): HelpEntry[] =>
@@ -123,22 +124,25 @@ const CUTOUT_PROPERTIES = [
   'binDesigner.cutoutEditor.inspectorTitle',
 ];
 
+/** They show with a cutout selected, so a jump goes to the section that opens the cutouts. */
+const cutoutEntries = (): HelpEntry[] =>
+  [
+    ['place/center-in-bin', 'binDesigner.cutouts.centerInBin'],
+    ['place/cut-depth', 'binDesigner.cutouts.cutDepth'],
+  ].map(([id, titleKey]) => ({
+    id,
+    kind: 'feature',
+    titleKey,
+    descriptionKey: titleKey,
+    routes: ['designer'],
+    place: CUTOUT_PROPERTIES,
+    target: { surface: 'binDesigner', controlId: 'bd-interior' },
+  }));
+
 /** Controls that no jump reaches, because they show with a selection or outside a panel. */
 const PLACES: readonly (Omit<HelpEntry, 'kind' | 'descriptionKey'> & {
   readonly descriptionKey?: string;
 })[] = [
-  {
-    id: 'place/center-in-bin',
-    titleKey: 'binDesigner.cutouts.centerInBin',
-    routes: ['designer'],
-    place: CUTOUT_PROPERTIES,
-  },
-  {
-    id: 'place/cut-depth',
-    titleKey: 'binDesigner.cutouts.cutDepth',
-    routes: ['designer'],
-    place: CUTOUT_PROPERTIES,
-  },
   {
     id: 'place/compartment-sizes',
     titleKey: 'previewBar.compartmentSizes',
@@ -160,10 +164,16 @@ const PLACES: readonly (Omit<HelpEntry, 'kind' | 'descriptionKey'> & {
     place: [PAGE_LABEL.designer],
   },
   {
-    id: 'place/plate-corner-radius',
-    titleKey: 'baseplate.cornerRadius',
-    routes: ['baseplate'],
-    place: [PAGE_LABEL.baseplate, PLATE_BASE],
+    id: 'place/import-design',
+    titleKey: 'common.import',
+    routes: ['designer'],
+    place: [PAGE_LABEL.designer, 'binDesigner.savedDesigns'],
+  },
+  {
+    id: 'place/import-layout',
+    titleKey: 'common.import',
+    routes: ['layout'],
+    place: [PAGE_LABEL.layout, 'layouts.layouts'],
   },
   {
     id: 'place/bin-properties',
@@ -222,6 +232,7 @@ export function settingEntries({
   return [
     ...help,
     ...placeEntries(),
+    ...cutoutEntries(),
     ...designerEntries(known),
     ...plateEntries(),
     ...settingsWindowEntries(askAiSetting),

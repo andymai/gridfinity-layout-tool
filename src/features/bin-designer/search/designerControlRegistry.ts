@@ -15,12 +15,18 @@
  */
 
 import {
+  DETACHABLE_FEET_TARGET,
   EXACT_SIZES_TARGET,
+  HALF_GRID_TARGET,
+  MAGNET_HOLES_TARGET,
   NOZZLE_TARGET,
   PRINT_BED_TARGET,
   SCAN_TOOL_TARGET,
+  SCREW_HOLES_TARGET,
+  STACKING_LIP_TARGET,
   TOOL_SET_TARGET,
   UNITS_TARGET,
+  WALL_CONNECTORS_TARGET,
 } from './controlAvailability';
 
 export interface DesignerControlSearchEntry {
@@ -237,6 +243,7 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     id: 'opt-stacking-lip',
     labelKey: 'assembledHeight.stackingLip',
     section: 'bd-top-rim',
+    target: STACKING_LIP_TARGET,
     keywords: ['stacking lip', 'stack', 'lip', 'rim', 'stackable', 'mating'],
   },
   {
@@ -258,6 +265,7 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     id: 'opt-magnets',
     labelKey: 'binDesigner.base.magnetHoles',
     section: 'bd-base',
+    target: MAGNET_HOLES_TARGET,
     keywords: [
       'magnet',
       'magnets',
@@ -273,6 +281,7 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     id: 'opt-screws',
     labelKey: 'binDesigner.base.screwHoles',
     section: 'bd-base',
+    target: SCREW_HOLES_TARGET,
     keywords: ['screw', 'screws', 'screw holes', 'mounting', 'fasten', 'countersink'],
   },
   {
@@ -285,6 +294,7 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     id: 'opt-detachable-feet',
     labelKey: 'binDesigner.detachableFeet',
     section: 'bd-base',
+    target: DETACHABLE_FEET_TARGET,
     keywords: ['detachable feet', 'removable feet', 'pin feet', 'snap feet', 'modular feet'],
   },
   {
@@ -473,6 +483,7 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     id: 'opt-half-grid',
     labelKey: 'binDesigner.halfBinMode',
     section: 'bd-dimensions',
+    target: HALF_GRID_TARGET,
     keywords: ['half grid', 'half bin', 'half unit', 'fractional', 'half size'],
   },
   {
@@ -587,6 +598,7 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     id: 'opt-wall-connectors',
     labelKey: 'binDesigner.splitWallConnectors',
     section: 'bd-print-fit',
+    target: WALL_CONNECTORS_TARGET,
     keywords: ['wall connectors', 'key', 'joint', 'glue joint', 'lock'],
   },
 ];

@@ -5,6 +5,7 @@
  */
 
 import { SegmentedControl, SliderInput } from '@/design-system';
+import { STACKING_LIP_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import { LIP_TIP_STYLES } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
 import { FeatureTip } from '../../FeatureTip';
@@ -23,6 +24,7 @@ export function TopRimSection() {
           once) rather than duplicating the string across every locale. */}
       <FeatureToggle
         label={t('assembledHeight.stackingLip')}
+        helpTarget={STACKING_LIP_TARGET}
         checked={state.base.stackingLip}
         onChange={handlers.toggleStackingLip}
         badge={

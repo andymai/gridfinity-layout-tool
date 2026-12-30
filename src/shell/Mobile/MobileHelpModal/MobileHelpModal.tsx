@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { IconButton, Input, XIcon } from '@/design-system';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
 import { DocsLink } from '@/shared/components/DocsLink';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
-import { searchHelpEntries } from '@/shell/Modals/HelpModal/helpSearch';
+import { findHelpEntries } from '@/shell/Modals/HelpModal/looseSearch';
 import { HelpSearchResultRow } from '@/shell/Modals/HelpModal/HelpSearchResultRow';
 import { useHelpRoute } from '@/shell/Modals/HelpModal/useHelpRoute';
 import { useSettingEntries } from '@/shell/Modals/HelpModal/useSettingEntries';
@@ -72,9 +72,10 @@ export function MobileHelpModal({ isOpen, onClose }: MobileHelpModalProps) {
 
   const currentRoute = useHelpRoute();
   const allEntries = useSettingEntries(currentRoute);
+  const locale = useCurrentLocale();
   const rankedResults = useMemo(
-    () => (isSearching ? searchHelpEntries(allEntries, trimmedQuery, t, currentRoute) : []),
-    [allEntries, trimmedQuery, isSearching, t, currentRoute]
+    () => (isSearching ? findHelpEntries(allEntries, trimmedQuery, t, currentRoute, locale) : []),
+    [allEntries, trimmedQuery, isSearching, t, currentRoute, locale]
   );
 
   useEffect(() => {
@@ -334,7 +335,7 @@ export function MobileHelpModal({ isOpen, onClose }: MobileHelpModalProps) {
 }
 
 interface MobileSearchResultsListProps {
-  results: ReturnType<typeof searchHelpEntries>;
+  results: ReturnType<typeof findHelpEntries>;
   query: string;
   onJump: () => void;
 }

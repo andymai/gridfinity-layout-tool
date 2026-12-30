@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
 import { Button, Dialog, SearchInput, SegmentedControl } from '@/design-system';
 import { ASK_AI_ICON_PATHS, ICON_PATHS } from '@/shared/constants/iconPaths';
 import { DocsLink } from '@/shared/components/DocsLink';
@@ -25,7 +25,7 @@ import {
 import { offSettingOf } from './offSettingOf';
 import { canOpen } from './useOpenHelpEntry';
 import { useSettingEntries } from './useSettingEntries';
-import { searchHelpEntries } from './helpSearch';
+import { findHelpEntries } from './looseSearch';
 import { HelpSearchResultRow } from './HelpSearchResultRow';
 import { useHelpRoute } from './useHelpRoute';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
@@ -90,10 +90,11 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
   const currentRoute = useHelpRoute();
 
   const allEntries = useSettingEntries(currentRoute);
+  const locale = useCurrentLocale();
   const rankedResults = useMemo(() => {
     if (!isSearching) return [];
-    return searchHelpEntries(allEntries, trimmedQuery, t, currentRoute);
-  }, [allEntries, trimmedQuery, isSearching, t, currentRoute]);
+    return findHelpEntries(allEntries, trimmedQuery, t, currentRoute, locale);
+  }, [allEntries, trimmedQuery, isSearching, t, currentRoute, locale]);
 
   // Telemetry: fire on settled zero-result queries so we don't capture every
   // intermediate substring while the user is still typing (e.g. "x", "xy",
@@ -217,7 +218,7 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
 }
 
 interface SearchResultsListProps {
-  results: ReturnType<typeof searchHelpEntries>;
+  results: ReturnType<typeof findHelpEntries>;
   query: string;
   currentRoute: HelpRoute;
   onJump: () => void;

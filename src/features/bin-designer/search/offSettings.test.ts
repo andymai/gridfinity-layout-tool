@@ -10,6 +10,7 @@ import {
 } from './controlAvailability';
 import { DESIGNER_CONTROL_SEARCH, DESIGNER_OPTION_RECORDS } from './designerControlRegistry';
 import { offSettings } from './offSettings';
+import { groupForControl } from '@/features/bin-designer/settingsManifest';
 
 const t: TFunction = (key, vars) => (vars ? `${key} ${Object.values(vars).join()}` : key);
 const ALL: ControlAvailabilityContext = {
@@ -67,6 +68,78 @@ describe('offSettings', () => {
     expect(off(id, {}, ctx)).toEqual({ reason, at });
   });
 
+  const disabled = { enabled: false };
+  const walls = { ...DEFAULT_BIN_PARAMS.walls, ...disabled };
+  const label = { ...DEFAULT_BIN_PARAMS.label, ...disabled };
+  const grid = 'help.off.setInterior binDesigner.interior.standard.title';
+  const lid = 'help.off.turnOnFirst binDesigner.lid.enable';
+  const text = 'help.off.addText';
+  const onePiece = 'help.off.onePiece';
+  const cutouts = 'help.off.setInterior binDesigner.interior.solid.title';
+  const turnOn = (key: string): string => `help.off.turnOnFirst ${key}`;
+  const tabs = turnOn('help.target.binDesigner.labelTabs.title');
+  it.each([
+    ['bd-label-tabs', {}, { style: 'solid' }, grid, 'bd-interior'],
+    ['opt-exact-sizes', {}, { style: 'solid' }, grid, 'bd-interior'],
+    ['opt-label-support', {}, { style: 'solid' }, grid, 'bd-interior'],
+    ['opt-label-mode', {}, { style: 'solid' }, grid, 'bd-interior'],
+    ['opt-label-edges', {}, { style: 'solid' }, grid, 'bd-interior'],
+    ['bd-lid-grip', {}, { lidEnabled: false }, lid, 'bd-lid'],
+    ['bd-lid-text', {}, { lidEnabled: false }, lid, 'bd-lid'],
+    ['opt-lid-attachment', {}, { lidEnabled: false }, lid, 'bd-lid'],
+    ['opt-lid-grip', {}, { lidEnabled: false }, lid, 'bd-lid'],
+    ['opt-lid-top-surface', {}, { lidEnabled: false }, lid, 'bd-lid'],
+    ['opt-lid-extra-height', {}, { lidEnabled: false }, lid, 'bd-lid'],
+    ['bd-type', {}, { hasText: false }, text, 'bd-wall-text'],
+    ['opt-font', {}, { hasText: false }, text, 'bd-wall-text'],
+    ['opt-text-mode', {}, { hasText: false }, text, 'bd-wall-text'],
+    ['opt-split-to-fit-bed', {}, { splitOptionsShown: false }, onePiece, 'bd-print-fit'],
+    ['opt-split-connectors', {}, { splitOptionsShown: false }, onePiece, 'bd-print-fit'],
+    ['opt-wall-connectors', {}, { splitOptionsShown: false }, onePiece, 'bd-print-fit'],
+    ['place/center-in-bin', {}, {}, cutouts, 'bd-interior'],
+    ['place/cut-depth', {}, {}, cutouts, 'bd-interior'],
+    ['opt-label-support', { label }, {}, tabs, 'bd-label-tabs'],
+    ['opt-label-mode', { label }, {}, tabs, 'bd-label-tabs'],
+    ['opt-label-edges', { label }, {}, tabs, 'bd-label-tabs'],
+    [
+      'opt-corner-holes',
+      {},
+      {},
+      turnOn('binDesigner.base.magnetHoles'),
+      'bd-base',
+      'bd-magnet-holes',
+    ],
+    [
+      'opt-open-side',
+      { walls },
+      {},
+      turnOn('help.target.binDesigner.wallCutouts.title'),
+      'bd-wall-cutouts',
+    ],
+    ['opt-taper', {}, {}, turnOn('binDesigner.overhang.title'), 'bd-overhang'],
+    [
+      'opt-fractional-edge',
+      {},
+      {},
+      turnOn('binDesigner.halfBinMode'),
+      'bd-dimensions',
+      'bd-half-grid',
+    ],
+  ] satisfies [
+    string,
+    Partial<BinParams>,
+    Partial<ControlAvailabilityContext>,
+    string,
+    string,
+    string?,
+  ][])(
+    'gives the reason of %s and the control to change first',
+    (id, params, ctx, reason, at, mark?: string) => {
+      expect(off(id, params, ctx)).toEqual({ reason, at, mark });
+      expect(groupForControl(at)).toBeDefined();
+    }
+  );
+
   it('names the switch for a detail that shows only while the switch is on', () => {
     const label = { ...DEFAULT_BIN_PARAMS.label, enabled: false };
     expect(off('opt-label-mode', { label })?.reason).toMatch(/^help\.off\.turnOnFirst/);
@@ -80,9 +153,13 @@ describe('offSettings', () => {
     const label = { ...DEFAULT_BIN_PARAMS.label, enabled: false };
     const tabs = off('bd-label-tabs', { label, height: 1 });
     expect(tabs?.reason).toBe('binDesigner.labelTabsUnavailableMinHeight');
-    expect(off('opt-label-mode', { label, height: 1 })).toEqual(tabs);
+    expect(off('opt-label-mode', { label, height: 1 })).toEqual({ ...tabs, at: 'bd-label-tabs' });
     const flat = { ...DEFAULT_BIN_PARAMS.base, style: 'flat' as const };
-    expect(off('opt-corner-holes', { base: flat })).toEqual(off('opt-magnets', { base: flat }));
+    expect(off('opt-corner-holes', { base: flat })).toEqual({
+      ...off('opt-magnets', { base: flat }),
+      at: 'bd-base',
+      mark: 'bd-magnet-holes',
+    });
   });
 
   it('sends Open side, the taper and the half-unit edge to the switch that shows them', () => {

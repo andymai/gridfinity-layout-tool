@@ -15,6 +15,7 @@ import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
 import { AssembledHeightBreakdown } from '../AssembledHeightBreakdown';
+import { HALF_GRID_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
 import { useSplitOptionsSection } from '../SplitOptionsSection/useSplitOptionsSection';
 import { DependencyHint, FieldLabel, Hint, LabelInfo, SubHeader } from '../shared';
@@ -235,6 +236,7 @@ export function DimensionsSection() {
 
       <FeatureToggle
         label={t('binDesigner.halfBinMode')}
+        helpTarget={HALF_GRID_TARGET}
         info={t('binDesigner.halfBinModeHint')}
         checked={state.halfGridMode}
         onChange={handlers.toggleHalfGridMode}

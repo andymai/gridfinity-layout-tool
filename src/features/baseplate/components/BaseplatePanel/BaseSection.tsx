@@ -7,7 +7,7 @@
  * content, so it never shows as an empty collapsible group.
  */
 
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useSettingsStore } from '@/core/store/settings';
 import { useLayoutStore } from '@/core/store/layout';
 import {
@@ -131,7 +131,8 @@ export function BaseSection() {
   const screwPadMm = usePlateScrewPadMm(undefined, exportFormat);
 
   const onePiece = tiling ? onePieceLock(tiling) : undefined;
-  useEffect(() => {
+  // Before a jump that waits for these rows can land and ask for the reason.
+  useLayoutEffect(() => {
     if (!onePiece) return undefined;
     const reason = connectorLockReason(onePiece, t);
     return showOffSettings(() => (id) => (id === PLATE_CONTROL.connectors ? { reason } : null));
@@ -708,7 +709,10 @@ export function BaseSection() {
             plate — including while stacking, where a radius shapes the
             stacked tiles. */}
         {!outlineActive && (
-          <div className="border-t border-stroke-subtle pt-3">
+          <div
+            className="border-t border-stroke-subtle pt-3"
+            data-help-target={PLATE_CONTROL.cornerRadius}
+          >
             <CornerRadiusControl
               cornerRadius={baseplateParams.cornerRadius}
               cornerRadii={baseplateParams.cornerRadii}

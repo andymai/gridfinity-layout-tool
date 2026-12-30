@@ -7,6 +7,7 @@ import { bodyOverhangEnabled } from '@/shared/utils/bodyShape';
 import { isFractional } from '@/core/constants';
 import type { OffSetting } from '@/shared/help/shownOffSettings';
 import type { ControlAvailabilityContext } from './controlAvailability';
+import { DESIGNER_OPTION_RECORDS } from './designerControlRegistry';
 
 /** The lock of each entry in the designer's search lists. */
 const LOCK_OF: Readonly<Partial<Record<string, LockedControl>>> = {
@@ -69,6 +70,8 @@ const NEEDS_LID: ReadonlySet<string> = new Set([
 ]);
 const NEEDS_TEXT: ReadonlySet<string> = new Set(['bd-type', 'opt-font', 'opt-text-mode']);
 const NEEDS_CUTOUTS: ReadonlySet<string> = new Set(['opt-scan-tool', 'opt-tool-set']);
+/** The settings of one cutout: a bin with another interior has none. */
+const NEEDS_SOLID: ReadonlySet<string> = new Set(['place/center-in-bin', 'place/cut-depth']);
 const NEEDS_SPLIT: ReadonlySet<string> = new Set([
   'opt-split-to-fit-bed',
   'opt-split-connectors',
@@ -108,6 +111,12 @@ const PARENT_SWITCH: Readonly<Partial<Record<string, ParentSwitch>>> = {
   },
 };
 
+/** The section of a parent switch, and its row in there. */
+function placeOfSwitch(id: string): Pick<OffSetting, 'at' | 'mark'> {
+  const option = DESIGNER_OPTION_RECORDS.find((record) => record.id === id);
+  return option ? { at: option.section, mark: option.target } : { at: id };
+}
+
 /** Tells, for an entry of the search lists, why it is off, and where to go when it does not show. */
 export function offSettings(
   params: BinParams,
@@ -121,11 +130,16 @@ export function offSettings(
     return lock && locks.get(lock);
   };
   const turnOn = (labelKey: string): string => t('help.off.turnOnFirst', { name: t(labelKey) });
+  const setInterior = (nameKey: string): string => t('help.off.setInterior', { name: t(nameKey) });
 
   return (id) => {
     if (NEEDS_GRID.has(id) && ctx.style !== 'standard') {
-      const name = t('binDesigner.interior.standard.title');
-      return { reason: t('help.off.setInterior', { name }), at: 'bd-interior' };
+      return { reason: setInterior('binDesigner.interior.standard.title'), at: 'bd-interior' };
+    }
+    if (NEEDS_SOLID.has(id) && ctx.style !== 'solid') {
+      const reason =
+        reasonOf('opt-interior-solid') ?? setInterior('binDesigner.interior.solid.title');
+      return { reason, at: 'bd-interior' };
     }
     if (NEEDS_LID.has(id) && !ctx.lidEnabled) {
       return { reason: reasonOf('bd-lid') ?? turnOn('binDesigner.lid.enable'), at: 'bd-lid' };
@@ -144,7 +158,10 @@ export function offSettings(
     }
     const parent = PARENT_SWITCH[id];
     if (parent && !parent.isOn(params, facts.halfGridMode)) {
-      return { reason: reasonOf(parent.id) ?? turnOn(parent.labelKey) };
+      return {
+        reason: reasonOf(parent.id) ?? turnOn(parent.labelKey),
+        ...placeOfSwitch(parent.id),
+      };
     }
     return null;
   };

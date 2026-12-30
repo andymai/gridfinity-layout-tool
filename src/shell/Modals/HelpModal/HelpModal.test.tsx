@@ -99,12 +99,12 @@ describe('HelpModal', () => {
       const onClose = vi.fn();
       render(<HelpModal isOpen={true} onClose={onClose} />);
       fireEvent.change(screen.getByPlaceholderText('help.searchPlaceholder'), {
-        target: { value: '  zzqq no such thing ' },
+        target: { value: '  zzqq xyzzy ' },
       });
       fireEvent.click(screen.getByRole('button', { name: 'help.askAiWithQuery' }));
       await frame();
       expect(onClose).toHaveBeenCalledOnce();
-      expect(ask).toHaveBeenCalledWith({ way: 'help', text: 'zzqq no such thing' });
+      expect(ask).toHaveBeenCalledWith({ way: 'help', text: 'zzqq xyzzy' });
     });
 
     it('shows no way in to Ask AI while Ask AI does not show', () => {
@@ -112,7 +112,7 @@ describe('HelpModal', () => {
       render(<HelpModal isOpen={true} onClose={vi.fn()} />);
       expect(screen.queryByRole('button', { name: 'askAi.title' })).not.toBeInTheDocument();
       fireEvent.change(screen.getByPlaceholderText('help.searchPlaceholder'), {
-        target: { value: 'zzqq no such thing' },
+        target: { value: 'zzqq xyzzy' },
       });
       expect(screen.getByText('help.openCommandPaletteWithQuery')).toBeInTheDocument();
       expect(screen.queryByText('help.askAiWithQuery')).not.toBeInTheDocument();

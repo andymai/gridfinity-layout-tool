@@ -12,7 +12,7 @@
 import type { TFunction } from '@/i18n/context';
 import { KEYWORDS_DELIMITER, type HelpEntry, type HelpRoute } from '@/shared/help/helpEntry';
 
-const SCORE = {
+export const SCORE = {
   TITLE_FULL: 100,
   TITLE_PREFIX: 85,
   KEYWORD_FULL: 80,
@@ -23,10 +23,10 @@ const SCORE = {
   WHOLE_TITLE: 20,
 } as const;
 
-const TOKEN_BOUNDARY = /[\s\-_/,.;:!?()[\]{}'"]+/g;
+const TOKEN_BOUNDARY = /[\s\-_/,.;:!?()[\]{}'’"]+/g;
 
 /** Without accents, so "etiquette" finds "étiquette". */
-function tokenize(input: string): string[] {
+export function tokenize(input: string): string[] {
   return input
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -37,7 +37,7 @@ function tokenize(input: string): string[] {
 }
 
 // Chinese and Japanese put no space between words, so a word can start anywhere.
-const UNSPACED = /\p{sc=Han}|[\p{sc=Hiragana}\p{sc=Katakana}]{2}/u;
+export const UNSPACED = /\p{sc=Han}|[\p{sc=Hiragana}\p{sc=Katakana}]{2}/u;
 
 function scoreTokenAgainstField(
   queryToken: string,
@@ -67,7 +67,7 @@ interface ResolvedEntryFields {
   idPath: string[];
 }
 
-function resolveEntryFields(entry: HelpEntry, t: TFunction): ResolvedEntryFields {
+export function resolveEntryFields(entry: HelpEntry, t: TFunction): ResolvedEntryFields {
   const title = tokenize(t(entry.titleKey));
   const description = tokenize(t(entry.descriptionKey));
   const idPath = tokenize(entry.id.replace(/[-_/]/g, ' '));
@@ -144,6 +144,15 @@ export function searchHelpEntries<E extends HelpEntry>(
   }
 
   ranked.sort((a, b) => b.score - a.score);
+  return withoutRepeats(ranked, t, page);
+}
+
+/** One row for a setting that several pages share, and one for entries that would read the same. */
+export function withoutRepeats<E extends HelpEntry, R extends RankedEntry<E>>(
+  ranked: readonly R[],
+  t: TFunction,
+  page?: HelpRoute
+): R[] {
   const shown = new Map<string, E>();
   for (const { entry } of [...ranked].sort(
     (a, b) => Number(isOn(b.entry, page)) - Number(isOn(a.entry, page))

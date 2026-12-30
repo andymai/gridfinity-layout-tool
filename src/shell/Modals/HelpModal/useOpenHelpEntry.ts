@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useToastStore } from '@/core/store/toast';
 import { showBaseplateSettings } from '@/features/baseplate/utils/showBaseplateSettings';
-import { shownOffSettings } from '@/shared/help/shownOffSettings';
+import { shownOffSettings, type OffSetting } from '@/shared/help/shownOffSettings';
 import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
 import { showDesignerSettings } from '@/features/bin-designer/utils/showDesignerSettings';
 import type { FeatureHelpEntry, HelpEntry, HelpRoute } from '@/shared/help/helpEntry';
@@ -58,15 +58,21 @@ export function useOpenHelpEntry(): (entry: FeatureHelpEntry) => Promise<void> {
         }
         if (!(await whenJumpReady(away))) return;
       }
+      const readOff = (): OffSetting | null => {
+        const off = offSettingOf(entry, shownOffSettings());
+        // The search row could not say this before the page was open.
+        if (off && away) useToastStore.getState().addToast(off.reason, 'info');
+        return off;
+      };
       if (!target.surface.startsWith('binDesigner')) {
         await jumpToHelpTarget(target);
+        // The baseplate knows it only when its split is planned, which its rows wait for.
+        readOff();
         return;
       }
-      const off = offSettingOf(entry, shownOffSettings());
+      const off = readOff();
       if (off?.at) {
-        // The search row could not say this before the page was open.
-        if (away) useToastStore.getState().addToast(off.reason, 'info');
-        jumpToDesignerControl(off.at);
+        jumpToDesignerControl(off.at, off.mark);
       } else if (target.mark) {
         jumpToDesignerControl(target.controlId, target.mark);
       } else {

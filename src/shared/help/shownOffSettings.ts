@@ -3,6 +3,8 @@ export interface OffSetting {
   readonly reason: string;
   /** The control to change first, where the setting itself does not show. */
   readonly at?: string;
+  /** Its row in there, where `at` is a whole section. */
+  readonly mark?: string;
 }
 type OffReader = () => (id: string) => OffSetting | null;
 

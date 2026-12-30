@@ -75,7 +75,7 @@ describe('the Help search', () => {
     ['uk', 'прибрати стінку', 'opt-open-side'],
     ['ja', '磁石', 'opt-magnets'],
     ['ja', 'ふた', 'feature/bin-designer/lid'],
-    ['zh-CN', '圆角', 'place/plate-corner-radius'],
+    ['zh-CN', '圆角', 'bp-corner-radius'],
     ['fr', 'proprietes', 'place/bin-properties'],
     ['de', 'dark mode', 'settings/theme'],
   ] as const)('finds, in %s, "%s"', (locale, query, id) => {
@@ -131,6 +131,25 @@ describe('settingEntries', () => {
       'toolSwitcher.binDesigner',
       'binDesigner.group.base',
     ]);
+  });
+
+  it('offers a way to the cutout settings and to the corners of the plate', () => {
+    const target = (id: string): string | undefined => {
+      const entry = entriesOf('layout').find((it) => it.id === id);
+      return entry?.kind === 'feature' ? entry.target.controlId : undefined;
+    };
+    expect(target('place/center-in-bin')).toBe('bd-interior');
+    expect(target('place/cut-depth')).toBe('bd-interior');
+    expect(target('bp-corner-radius')).toBe('bp-corner-radius');
+  });
+
+  it('knows both Import buttons', () => {
+    const t = translate('en');
+    const found = searchHelpEntries(entriesOf('layout'), 'import', t, 'layout');
+    const ways = found
+      .filter(({ entry }) => t(entry.titleKey) === 'Import')
+      .map(({ entry }) => (entry.place ?? []).map((key) => t(key)).join(' › '));
+    expect(ways).toEqual(['Layout › Layouts', 'Bins › Saved designs']);
   });
 
   it('names only texts that exist', () => {
