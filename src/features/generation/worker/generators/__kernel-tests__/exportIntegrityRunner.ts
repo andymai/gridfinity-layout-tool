@@ -322,6 +322,7 @@ export function runExportIntegrity(scenarios: readonly ScenarioCase[]): void {
               const texture = { params, dim: deriveDimensions(params, true) };
               const exact = hasFloorTexture(params) ? textureSolid(solid, texture) : solid;
               const brepVolume = unwrap(measureVolume(exact));
+              if (exact !== solid) exact.delete();
               expect(brepVolume, `${scenario.name}: BREP volume`).toBeGreaterThan(0);
               expect(
                 Math.abs(stats.volume - brepVolume) / brepVolume,
