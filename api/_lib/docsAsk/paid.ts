@@ -11,7 +11,7 @@ import {
 import { creditsConfigured, onSale } from '../credits/stripe.js';
 import { countToday } from '../dailyCount.js';
 import { getRedis } from '../rateLimit.js';
-import { askAiPaidDropsKey } from '../redisKeys.js';
+import { askAiPaidCondenseKey, askAiPaidDropsKey } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import type { AgentResult } from './agent.js';
 import { paidRests } from './budget.js';
@@ -29,6 +29,9 @@ const PRICES: Readonly<Partial<Record<Level, number>>> = { standard: 1, deep: 2 
  * limit one account could use it up for all buyers.
  */
 const FREE_DROPS_A_DAY = 3;
+
+/** The chats of an account in a day that the shared money condenses, which uses no credit. */
+const PAID_CONDENSES_A_DAY = 5;
 
 /**
  * How a paid request ended. `failed`: by the server, so its credits go back.
@@ -77,8 +80,11 @@ export function paidEnd(
   return answered || seen.resumed ? 'used' : 'dropped';
 }
 
-const dropFree = async (by: string): Promise<boolean> =>
-  (await countToday((day) => askAiPaidDropsKey(by, day), 'Paid drops')) <= FREE_DROPS_A_DAY;
+async function dropFree(by: string): Promise<boolean> {
+  const drops = await countToday((day) => askAiPaidDropsKey(by, day), 'Paid drops');
+  // A count that failed is Infinity, and that is a failure of the server.
+  return drops <= FREE_DROPS_A_DAY || drops === Infinity;
+}
 
 const paymentOf = (redis: Redis, userId: string, turn: PaidTurn): Paid => ({
   ...turn,
@@ -146,7 +152,10 @@ export async function paidPool(req: VercelRequest, door: Door): Promise<'paid' |
   const session = door === 'app' && creditsConfigured() ? await readOptionalSession(req) : null;
   const redis = getRedis();
   if (session === null || redis === null || (await paidRests(redis))) return null;
-  return (await readCredits(redis, session.userId)) > 0 ? 'paid' : null;
+  const by = payerTag(session.userId);
+  if (by === null || (await readCredits(redis, session.userId)) === 0) return null;
+  const condensed = await countToday((day) => askAiPaidCondenseKey(by, day), 'Paid condenses');
+  return condensed <= PAID_CONDENSES_A_DAY ? 'paid' : null;
 }
 
 /** For the panel: the sale, and what the account has. Absent for a reader whom credits do not concern. */

@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   redis: new Map<string, number>(),
   /** The free pools with no money left. */
   rests: new Set<string>(),
+  countFails: false,
 }));
 
 vi.mock('./_lib/rateLimit.js', () => {
@@ -48,7 +49,8 @@ vi.mock('./_lib/rateLimit.js', () => {
             return chain;
           },
           expire: () => chain,
-          exec: () => Promise.resolve(replies),
+          exec: () =>
+            mocks.countFails ? Promise.reject(new Error('down')) : Promise.resolve(replies),
         };
         return chain;
       },
@@ -170,6 +172,7 @@ beforeEach(() => {
   mocks.holds.clear();
   mocks.session = { userId: 'u1' };
   mocks.balance = 25;
+  mocks.countFails = false;
   mocks.waitCredits.mockResolvedValue(undefined);
   mocks.runAgent.mockImplementation((options: AgentOptions) => {
     // A turn without a model call gives its free question back.
@@ -296,6 +299,15 @@ describe('a Deep question that ends without an answer', () => {
     expect(mocks.balance).toBe(23);
   });
 
+  it('is free when the server cannot count it', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    mocks.countFails = true;
+    mocks.runAgent.mockImplementation(stopped);
+    await askDeep();
+    expect(mocks.runAgent).toHaveBeenCalledTimes(1);
+    expect(mocks.balance).toBe(25);
+  });
+
   it('is free each time when the server fails', async () => {
     mocks.runAgent.mockRejectedValue(new Error('down'));
     for (let i = 0; i < 5; i++) await askDeep();
@@ -316,6 +328,14 @@ describe('a Standard question', () => {
     await ask({ level: 'standard' });
     expect((await ask({ level: 'standard' })).status).toBe(429);
     expect(mocks.balance).toBe(25);
+  });
+
+  it('blames the free money, not the day of the maker, when that rests', async () => {
+    mocks.rests.add('app');
+    mocks.balance = 0;
+    const { status, body } = await ask({ level: 'standard', credits: 1 });
+    expect(status).toBe(429);
+    expect(body).toMatchObject({ code: 'RESTING' });
   });
 
   it('pays before Quick answers in its place, and is free when Quick does', async () => {
@@ -440,5 +460,13 @@ describe('beside the questions', () => {
     expect(await paidPool(req, 'docs')).toBeNull();
     mocks.balance = 0;
     expect(await paidPool(req, 'app')).toBeNull();
+  });
+
+  it('condenses 5 times a day for each account, because that uses no credit', async () => {
+    const req = {} as VercelRequest;
+    for (let i = 0; i < 5; i++) expect(await paidPool(req, 'app')).toBe('paid');
+    expect(await paidPool(req, 'app')).toBeNull();
+    mocks.session = { userId: 'u2' };
+    expect(await paidPool(req, 'app')).toBe('paid');
   });
 });
