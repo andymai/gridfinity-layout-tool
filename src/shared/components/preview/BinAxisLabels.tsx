@@ -12,8 +12,8 @@
  */
 
 import { useMemo, useEffect } from 'react';
-import { Text } from '@react-three/drei';
 import * as THREE from 'three';
+import { SceneText } from '@/shared/components/preview/SceneText';
 import { GRIDFINITY } from '@/shared/constants/bin';
 import { usePreviewColors } from './usePreviewColors';
 
@@ -130,7 +130,7 @@ export function BinAxisLabels({ width, depth, gridUnitMm, gridUnitMmY }: BinAxis
         const label = isFractional ? FRACTIONAL_LABEL : value.toString();
 
         return (
-          <Text
+          <SceneText
             key={`x-${idx}`}
             position={[xPos, yPos, TICK_OFFSET]}
             fontSize={isFractional ? FRACTIONAL_FONT_SIZE : FONT_SIZE}
@@ -140,7 +140,7 @@ export function BinAxisLabels({ width, depth, gridUnitMm, gridUnitMmY }: BinAxis
             anchorY="top"
           >
             {label}
-          </Text>
+          </SceneText>
         );
       })}
 
@@ -154,7 +154,7 @@ export function BinAxisLabels({ width, depth, gridUnitMm, gridUnitMmY }: BinAxis
         const label = isFractional ? FRACTIONAL_LABEL : value.toString();
 
         return (
-          <Text
+          <SceneText
             key={`y-${idx}`}
             position={[xPos, yPos, TICK_OFFSET]}
             fontSize={isFractional ? FRACTIONAL_FONT_SIZE : FONT_SIZE}
@@ -164,7 +164,7 @@ export function BinAxisLabels({ width, depth, gridUnitMm, gridUnitMmY }: BinAxis
             anchorY="middle"
           >
             {label}
-          </Text>
+          </SceneText>
         );
       })}
     </group>
