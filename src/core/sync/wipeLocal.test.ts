@@ -145,7 +145,7 @@ describe('a wipe', () => {
     localStorage.setItem('gridfinity-owned-share-revisions', '{"share-a":{}}');
     localStorage.setItem('gridfinity-designer-default-params-v1', '{"width":2}');
     localStorage.setItem('gflt-last-signed-in-user', 'u1');
-    localStorage.setItem('gflt-deleted-account', 'u0');
+    localStorage.setItem('gflt-deleted-synced-user', 'u0');
     await wipeAndStartAgain();
     expect(Object.keys(localStorage)).toEqual(['gridfinity-data-cleared']);
   });

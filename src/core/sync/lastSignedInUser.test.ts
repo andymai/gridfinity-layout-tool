@@ -66,11 +66,9 @@ describe('persistLastSignedInUserId', () => {
     expect([accountOfLocalData(), accountOfPage()]).toEqual(['u1', null]);
     expect(isForgottenUser('u1')).toBe(true);
 
-    persistInFullStorage('u2');
-    expect(accountOfLocalData()).toBe('u2');
-    expect(localStorage.getItem('gflt-deleted-account')).toBe('u1');
     persistLastSignedInUserId('u2');
-    expect(localStorage.getItem('gflt-deleted-account')).toBeNull();
+    expect(accountOfLocalData()).toBe('u2');
+    expect(localStorage.getItem('gflt-deleted-synced-user')).toBeNull();
   });
 
   it('does not put the account back on a page whose data was cleared', () => {

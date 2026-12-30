@@ -31,10 +31,10 @@ export const LAST_SIGNED_IN_USER_KEY = 'gflt-last-signed-in-user';
 
 /**
  * Replaces that note after an account deletion. A page works for the account in
- * the other key, so this one has its own. It is the shorter key, so a full
- * storage has space for it.
+ * the other key, so this one has its own. Both keys have the same length, so one
+ * note can take the place of the other in a full storage.
  */
-export const DELETED_ACCOUNT_KEY = 'gflt-deleted-account';
+export const DELETED_ACCOUNT_KEY = 'gflt-deleted-synced-user';
 
 export const MADE_WITHOUT_DATABASE_KEY = 'gridfinity-made-without-database';
 

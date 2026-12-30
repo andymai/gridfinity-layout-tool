@@ -51,6 +51,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('after an account deletion', () => {
@@ -64,6 +65,18 @@ describe('after an account deletion', () => {
     const { clearAllAppData } = await import('@/core/storage');
     await clearAllAppData();
     expect((await signIn('ben')).questions).toBe(1);
+  });
+
+  it('asks one time also in a full storage', async () => {
+    const used = (): number => Object.entries(localStorage).flat().join('').length;
+    const limit = used();
+    const { setItem } = Storage.prototype;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (used() + key.length + value.length > limit) throw new DOMException('full');
+      setItem.call(this, key, value);
+    });
+    expect((await signIn('ben')).questions).toBe(1);
+    expect((await signIn('ben')).questions).toBe(0);
   });
 
   it('does not ask the same account when it signs in again', async () => {

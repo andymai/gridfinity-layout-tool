@@ -34,8 +34,8 @@ export function persistLastSignedInUserId(userId: string): void {
   if (deletedHere === userId) deletedHere = null;
   if (typeof localStorage === 'undefined' || isAppDataCleared()) return;
   try {
-    localStorage.setItem(LAST_SIGNED_IN_USER_KEY, userId);
     localStorage.removeItem(DELETED_ACCOUNT_KEY);
+    localStorage.setItem(LAST_SIGNED_IN_USER_KEY, userId);
     refused = null;
   } catch {
     // Private mode or quota. With no older note, the mismatch guard of the next
