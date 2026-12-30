@@ -13,3 +13,22 @@ it('says its text and closes', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   expect(onClose).toHaveBeenCalledOnce();
 });
+
+it.each([
+  [601, true],
+  [640, true],
+  [664, true],
+  [667, true],
+  [740, false],
+  [844, false],
+])('under two rows of buttons on a screen %i px high, is hidden: %s', (height, hidden) => {
+  render(
+    <HintCard closeLabel="Dismiss" onClose={vi.fn()}>
+      Drag to orbit
+    </HintCard>
+  );
+  const rule = /\[@media\(max-height:(\d+)px\)\]:\[:has\(\[data-second-row\]\)_&\]:hidden/;
+  const limit = rule.exec(screen.getByRole('status').className)?.[1];
+  expect(limit).toBeDefined();
+  expect(height <= Number(limit)).toBe(hidden);
+});
