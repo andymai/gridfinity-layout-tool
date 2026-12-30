@@ -1,0 +1,19 @@
+.claude/skills/software-factory/SKILL.md
+  s_8815bd0bc73bc0::t_a0a5227cae47f0 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c254235ab1ce3238c5c20344be91f3de496c96e9",
+  "prompts": {},
+  "sessions": {
+    "s_8815bd0bc73bc0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f8ff9e87-4395-41a8-8a73-914e9129ba6e",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
