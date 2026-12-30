@@ -18,6 +18,7 @@ export function WallThicknessSection() {
         onChange={handlers.handleChange}
         options={state.options}
         unit="mm"
+        evenStops
         tip={t('binDesigner.wallThickness.nozzleTip')}
       />
     </div>

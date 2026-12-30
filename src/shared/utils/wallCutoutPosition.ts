@@ -9,6 +9,7 @@
  */
 
 import type { BinParams, WallCutoutShape } from '@/shared/types/bin';
+import { plateThicknessMm } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
 
@@ -94,7 +95,7 @@ export function computeCutoutCenter(
 ): number {
   const halfSpan = wallSpan / 2;
   const halfCut = cutWidth / 2;
-  const margin = wallThickness; // auto-margin from corner for structural integrity
+  const margin = plateThicknessMm(wallThickness); // auto-margin from corner for structural integrity
 
   let anchor: number;
   switch (alignment) {
@@ -379,7 +380,7 @@ export function wallCutoutPathsActive(
   if (!walls.enabled || !walls.interior.enabled) return false;
   if (params.style !== 'standard' || isPartialMask(params.cellMask)) return false;
   // The run `planOuterCutoutTools` measures a side's drop against.
-  const run = cavity.wallHeight - params.wallThickness;
+  const run = cavity.wallHeight - plateThicknessMm(params.wallThickness);
   const opens = (cfg: BinParams['walls']['front'], span: number): boolean =>
     cfg.enabled && cutoutOpens(cfg, span, run);
   return (

@@ -25,7 +25,11 @@ import { translate, unwrap, clone, getKernelCapabilities } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 
 import type { BinParams } from '@/shared/types/bin';
-import { DEFAULT_PATTERN_SCALE } from '@/shared/types/bin';
+import {
+  DEFAULT_PATTERN_SCALE,
+  MAX_PLATE_THICKNESS_MM,
+  plateThicknessMm,
+} from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { PipelineContext } from './pipeline/types';
@@ -147,6 +151,8 @@ export function buildKumikoWallPatterns(ctx: PipelineContext): KumikoWallPattern
   // PR-1 scope: the wrap needs the rectangular perimeter; polygon footprints
   // and slotted walls fall back to solid walls for kumiko patterns.
   if (isPartialMask(params.cellMask)) return NONE;
+  // A thicker wall fills the rounded corner that the lattice wraps.
+  if (params.wallThickness > MAX_PLATE_THICKNESS_MM) return NONE;
   const slotFree = getSlotFreeWalls(params);
   if (!slotFree.front || !slotFree.back || !slotFree.left || !slotFree.right) return NONE;
   // The slot keep-out reaches the corner slabs, whose curved cutters do not
@@ -154,7 +160,8 @@ export function buildKumikoWallPatterns(ctx: PipelineContext): KumikoWallPattern
   if (resolveWallLabelSlots(params).enabled) return NONE;
 
   const wallThickness = params.wallThickness;
-  const bottomKeepOut = wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
+  const bottomKeepOut =
+    plateThicknessMm(wallThickness) + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
   const patternHeight = dim.interiorHeight - TOP_KEEP_OUT - bottomKeepOut;
   if (patternHeight < calculator.getMinPatternHeight()) return NONE;
 

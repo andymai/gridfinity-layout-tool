@@ -17,6 +17,7 @@
  */
 
 import type { BinParams } from '@/shared/types/bin';
+import { plateThicknessMm } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
@@ -329,7 +330,8 @@ export function planDividerPatterns(
   // and BOTTOM_SOLID_SKIRT is the band the lowest element row anchors to.
   // Re-fitted to the divider's own height, so a shortened divider keeps whole
   // elements instead of a sliced top row.
-  const bandZ0 = params.wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
+  const bandZ0 =
+    plateThicknessMm(params.wallThickness) + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
   const bandHeight = dividerHeight - TOP_KEEP_OUT - bandZ0;
   if (bandHeight <= 0) return null;
   const bandTop = bandZ0 + bandHeight;
@@ -346,7 +348,7 @@ export function planDividerPatterns(
   const interiorCutout =
     params.walls.enabled && params.walls.interior.enabled && !paths ? params.walls.interior : null;
   const pathCuts = paths ? planDividerPathCuts(params, cutoutFrame(params, dim)) : [];
-  const interiorCutHeight = dim.wallHeight - params.wallThickness;
+  const interiorCutHeight = dim.wallHeight - plateThicknessMm(params.wallThickness);
 
   // A rounded vertical corner at each junction widens it along the divider.
   const junction = border + interiorFilletCornerMm(params);

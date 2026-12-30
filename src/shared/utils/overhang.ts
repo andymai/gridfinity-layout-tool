@@ -13,6 +13,7 @@
  */
 
 import type { OverhangConfig, WallTaperConfig } from '@/shared/types/bin';
+import { plateThicknessMm } from '@/shared/types/bin';
 import type { WallTaperProfile } from '@/core/types';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 
@@ -184,8 +185,9 @@ export function taperBandLevels(
   // section there, the cavity comes out wider than the wall it sits in and cuts a
   // slot clean through (~1.9mm past a 1.2mm wall on a 30mm band). Chamfer is
   // linear, so its chord is already exact.
-  return taper.profile !== 'chamfer' && wallThickness > 1e-6 && wallThickness < band
-    ? [...curveLevels, wallThickness].sort((a, b) => a - b)
+  const floorZ = plateThicknessMm(wallThickness);
+  return taper.profile !== 'chamfer' && floorZ > 1e-6 && floorZ < band
+    ? [...curveLevels, floorZ].sort((a, b) => a - b)
     : curveLevels;
 }
 

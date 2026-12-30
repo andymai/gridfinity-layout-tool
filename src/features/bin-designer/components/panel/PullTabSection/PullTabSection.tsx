@@ -21,6 +21,7 @@ import {
 import type { PullTabPlan } from '@/shared/utils/pullTabPlan';
 import { pullTabCenterAxes, resolvePullTabCenter } from '@/shared/utils/pullTabCenterPlan';
 import { binDimensions } from '@/shared/utils/binDimensions';
+import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import type {
@@ -64,9 +65,10 @@ export function PullTabSection() {
   const reason = pullTabUnavailableReason(params);
   const { wallHeight } = binDimensions(params);
   const rim = wallHeight + (params.extraWallHeightMm ?? 0);
+  const floorMm = resolveBinFloorMm(params);
   const walls = resolvePullTabWalls(tab);
   const enabledParams = { ...params, pullTab: { ...tab, enabled: true } };
-  const plans = planPullTabs(enabledParams, rim, params.wallThickness);
+  const plans = planPullTabs(enabledParams, rim, floorMm);
   // The steppers show the longest wall's tab: the one the settings reach
   // unclamped, so a switch between mm and % keeps that tab's width. A shorter
   // wall's tab is narrower, which the axis hints report.
@@ -208,7 +210,9 @@ export function PullTabSection() {
               })}
             </Hint>
           )}
-          {field('thickness', params.wallThickness, 4)}
+          {/* The tab is as thick as a wall that is thicker than its own range. */}
+          {params.wallThickness < PULL_TAB_LIMITS.thickness[1] &&
+            field('thickness', params.wallThickness)}
           <ShapePicker
             value={tab.widthMode}
             ariaLabel={t('binDesigner.pullTab.widthUnit')}
@@ -256,7 +260,7 @@ export function PullTabSection() {
             info={t('binDesigner.pullTab.backRecessHint')}
           />
           <div className="flex gap-2">
-            {field('recessHeight', 1, Math.min(80, rim + tab.height - params.wallThickness - 2), 1)}
+            {field('recessHeight', 1, Math.min(80, rim + tab.height - floorMm - 2), 1)}
             {field(
               'recessDepth',
               0,

@@ -211,7 +211,7 @@ const shortcutsPanel: Shot = {
   async take(s) {
     await openEditor(s, WORKBENCH);
     await s.page.keyboard.press('?');
-    const dialog = s.page.getByRole('dialog', { name: label('help.title') });
+    const dialog = s.page.getByRole('dialog', { name: label('header.help') });
     await s.until(dialog);
     await s.still(pad(await s.box(dialog), DIALOG_MARGIN, DESKTOP));
   },
@@ -1562,7 +1562,7 @@ const helpToPalette: Shot = {
   async take(s) {
     await openEditor(s, WORKBENCH);
     await s.page.keyboard.press('?');
-    const help = s.page.getByRole('dialog', { name: label('help.title') });
+    const help = s.page.getByRole('dialog', { name: label('header.help') });
     await s.until(help);
     const h = await s.box(help);
     await s.page.keyboard.press('Escape');

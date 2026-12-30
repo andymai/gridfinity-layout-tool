@@ -2,7 +2,12 @@
 
 import { baseWallHeight, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams, WallPatternType } from '@/features/bin-designer/types';
-import { isSocketlessBase, isUndersideRelief } from '@/features/bin-designer/types/base';
+import {
+  isSocketlessBase,
+  isUndersideRelief,
+  MAX_PLATE_THICKNESS_MM,
+  plateThicknessMm,
+} from '@/features/bin-designer/types/base';
 import {
   DEFAULT_PATTERN_SCALE,
   DEFAULT_PATTERN_WEB_THICKNESS,
@@ -90,7 +95,8 @@ export function computeWallPatternReduction(
 
   // wallThickness clears the floor slab; the skirt is the solid band above it
   // that anchors the lowest element row. Mirrors wallPatterns.ts.
-  const bottomKeepOut = wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
+  const bottomKeepOut =
+    plateThicknessMm(wallThickness) + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
   const sides = resolveWallPatternSides(params.wallPattern);
   const free = getSlotFreeWalls(params);
   const lowFront = resolveLowFront(params);
@@ -122,9 +128,11 @@ export function computeWallPatternReduction(
     : 0;
 
   const wallOpenArea = isKumikoPattern(params.wallPattern.pattern)
-    ? spans.reduce((sum, { length, share }) => sum + length * share, 0) *
-      patternHeight *
-      coverageFraction
+    ? wallThickness > MAX_PLATE_THICKNESS_MM
+      ? 0
+      : spans.reduce((sum, { length, share }) => sum + length * share, 0) *
+        patternHeight *
+        coverageFraction
     : stampedWallOpenArea(params, spans, totalH, wallThickness);
   const dividersMm3 = fractionFits
     ? dividerPatternReduction(params, innerW, innerD, coverageFraction, lowFront)
@@ -147,7 +155,8 @@ function stampedWallOpenArea(
   wallThickness: number
 ): number {
   const hasLip = params.base.stackingLip;
-  const bottomKeepOut = wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
+  const bottomKeepOut =
+    plateThicknessMm(wallThickness) + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
   const bandHeight = stampBandTop(params, totalH) - bottomKeepOut;
 
   const { pattern, webThickness } = params.wallPattern;
@@ -251,7 +260,8 @@ function dividerPatternReduction(
 
   const dividerHeight = effectiveDividerHeight(params);
 
-  const bandBottom = params.wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
+  const bandBottom =
+    plateThicknessMm(params.wallThickness) + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
   const bandTop = dividerHeight - TOP_KEEP_OUT;
   const bandHeight = bandTop - bandBottom;
   if (bandHeight <= 0) return 0;

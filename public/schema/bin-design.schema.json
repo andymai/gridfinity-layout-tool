@@ -363,12 +363,12 @@
         "wallThickness": {
           "type": "number",
           "minimum": 0.4,
-          "maximum": 2.6,
+          "maximum": 8,
           "x-constant": {
             "minimum": "DESIGNER_CONSTRAINTS.MIN_WALL_THICKNESS",
             "maximum": "DESIGNER_CONSTRAINTS.MAX_WALL_THICKNESS"
           },
-          "description": "Outer wall thickness in mm. 0.4 is one wall line on a 0.4mm nozzle."
+          "description": "Outer wall thickness in mm. 0.4 is one wall line on a 0.4mm nozzle. The floor of a wall over 2.6 stays 2.6, and the bin takes no lid."
         },
         "base": {
           "$ref": "#/$defs/BaseConfig"

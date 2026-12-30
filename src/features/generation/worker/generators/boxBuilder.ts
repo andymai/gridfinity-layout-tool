@@ -9,6 +9,7 @@
  * - Z=wallHeight: top of box walls
  */
 
+import { plateThicknessMm } from '@/shared/types/bin';
 import {
   drawRoundedRectangle,
   unwrap,
@@ -31,6 +32,7 @@ import {
   capSectionRadius,
   safeSectionRect,
   sketch,
+  LIP_TAPER_WIDTH,
 } from './generatorTypes';
 import { getBoxCache, setBoxCache } from './shapeCache';
 import { buildCacheKey, quantize } from './cacheKeyUtils';
@@ -83,8 +85,7 @@ function fitsInside(
  * solids (bins with L/T/U-shaped footprints), so we compose the shell
  * explicitly as `outer ⊖ inner` where:
  *   - outer: footprint extruded floor-to-top (Z=0 to Z=totalHeight)
- *   - inner: inner-footprint extruded from Z=wallThickness (top of
- *     floor) up past Z=totalHeight so the cut opens the top cleanly.
+ *   - inner: inner-footprint extruded from the top of the floor up past Z=totalHeight so the cut opens the top cleanly.
  * Used for every non-rectangular bin; rectangles keep the existing
  * shell() path because it's well-tested there.
  */
@@ -93,7 +94,7 @@ function buildHollowPolygon(
   footprint: Drawing,
   innerFootprint: Drawing,
   totalHeight: number,
-  wallThickness: number,
+  floorMm: number,
   outerHoleDrawings: readonly Drawing[] = [],
   innerHoleDrawings: readonly Drawing[] = []
 ): Shape3D {
@@ -102,17 +103,10 @@ function buildHollowPolygon(
     subtractHolesFromSolid(scope, rawOuter, outerHoleDrawings, totalHeight)
   );
 
-  const rawInner = sketch(innerFootprint, 'XY', wallThickness).extrude(
-    totalHeight - wallThickness + COPLANAR_MARGIN
-  );
+  const cavityHeight = totalHeight - floorMm + COPLANAR_MARGIN;
+  const rawInner = sketch(innerFootprint, 'XY', floorMm).extrude(cavityHeight);
   const inner = scope.register(
-    subtractHolesFromSolid(
-      scope,
-      rawInner,
-      innerHoleDrawings,
-      totalHeight - wallThickness + COPLANAR_MARGIN,
-      wallThickness
-    )
+    subtractHolesFromSolid(scope, rawInner, innerHoleDrawings, cavityHeight, floorMm)
   );
 
   return unwrap(cut(outer, inner));
@@ -189,7 +183,7 @@ export function buildBinBox(
    */
   overhang?: ResolvedOverhang,
   /**
-   * Interior floor thickness (mm) when it exceeds `wallThickness`. Applied after
+   * Interior floor thickness (mm) when it exceeds what the wall gives it. Applied after
    * the body is built, so all five hollowing paths get it from one place.
    */
   floorThickness?: number,
@@ -204,6 +198,7 @@ export function buildBinBox(
     compartmentCavityDrawings !== undefined &&
     compartmentCavityDrawings.length > 1;
   const pitch = resolvePitch(gridUnitMm);
+  const plateMm = plateThicknessMm(wallThickness);
   const boxKey = buildCacheKey(
     'v3',
     ...(cavityOverride ? [JSON.stringify(cavityOverride)] : []),
@@ -218,7 +213,7 @@ export function buildBinBox(
     polygon ? hashMask(cellMask) : 'rect',
     useMultiCavity ? (compartmentCavityKey ?? 'comp') : 'none',
     ov ? overhangKey(ov) : '0',
-    ...(floorThickness !== undefined && floorThickness > wallThickness
+    ...(floorThickness !== undefined && floorThickness > plateMm
       ? [`floor${quantize(floorThickness)}`]
       : [])
   );
@@ -288,7 +283,7 @@ export function buildBinBox(
     ? buildMaskHoleDrawings(cellMask, gridUnitMm, CLEARANCE / 2 + wallThickness)
     : [];
 
-  const raisesFloor = !solid && floorThickness !== undefined && floorThickness > wallThickness;
+  const raisesFloor = !solid && floorThickness !== undefined && floorThickness > plateMm;
 
   return withScope((scope: DisposalScope) => {
     const rawBox = sketch(makeFootprint()).extrude(wallHeight);
@@ -310,13 +305,13 @@ export function buildBinBox(
      */
     const finish = (shape: Shape3D, taper?: ResolvedTaper | null): Shape3D => {
       if (!raisesFloor) return setBoxCache(boxKey, shape);
-      const slabBottom = Math.max(wallThickness - COPLANAR_MARGIN, wallThickness / 2);
+      const slabBottom = Math.max(plateMm - COPLANAR_MARGIN, plateMm / 2);
       const solidSlab = sketch(makeInnerFootprint(), 'XY', slabBottom).extrude(
         floorThickness - slabBottom
       );
       // A custom shape's inner footprint is its outer loop alone; the slab
       // would close each hole through the bin.
-      const holeFloor = wallThickness - 2 * COPLANAR_MARGIN;
+      const holeFloor = plateMm - 2 * COPLANAR_MARGIN;
       const rawSlab = scope.register(
         subtractHolesFromSolid(
           scope,
@@ -352,6 +347,24 @@ export function buildBinBox(
       // hands out.
       if (fused !== shape) scope.register(shape);
       return setBoxCache(boxKey, fused);
+    };
+
+    const cutCavity = (body: Shape3D): Shape3D => {
+      const cavity = scope.register(
+        sketch(makeInnerFootprint(), 'XY', plateMm).extrude(wallHeight - plateMm + COPLANAR_MARGIN)
+      );
+      return unwrap(cut(body as ValidSolid, cavity as ValidSolid));
+    };
+
+    // `shell()` gives the floor the thickness of the wall, and it returns no
+    // cavity at all once the wall is wider than the outer corner's radius.
+    const hollowRectangle = (body: Shape3D): Shape3D => {
+      if (wallThickness > plateMm) {
+        const hasRoom = Math.min(outerW, outerD) > 2 * wallThickness;
+        return hasRoom ? cutCavity(body) : unwrap(clone(body as ValidSolid));
+      }
+      const topFaces = faceFinder().parallelTo('Z').atDistance(wallHeight, [0, 0, 0]).findAll(body);
+      return unwrap(shell(body as ValidSolid, topFaces, wallThickness));
     };
 
     // The cache keeps `box` itself here, so the scope must not hold it.
@@ -441,7 +454,7 @@ export function buildBinBox(
               makeFootprint(),
               makeInnerFootprint(),
               wallHeight,
-              wallThickness,
+              plateMm,
               outerHoleDrawings,
               innerHoleDrawings
             );
@@ -453,13 +466,8 @@ export function buildBinBox(
           }
           scope.register(box);
         } else {
-          // Rectangular path — brepjs shell is reliable on convex perimeters.
-          const topFaces = faceFinder()
-            .parallelTo('Z')
-            .atDistance(wallHeight, [0, 0, 0])
-            .findAll(box);
-          hollowWalls = unwrap(shell(box as ValidSolid, topFaces, wallThickness));
-          scope.register(box); // consumed by shell
+          hollowWalls = hollowRectangle(box);
+          scope.register(box);
         }
 
         // Build interior solid block stopping at wallHeight - cutoutTopOffset
@@ -508,7 +516,7 @@ export function buildBinBox(
 
     if (useMultiCavity) {
       // Multi-cavity cut path: walls are the natural residue between cuts.
-      // Each compartment cavity is extruded from Z=wallThickness up past the
+      // Each compartment cavity is extruded from the floor's top up past the
       // top (COPLANAR_MARGIN clears the rim) and cut from the outer
       // extrusion. The resulting wall faces meet the cavity floor as part
       // of a single solid — no fuse seam, no non-manifold T-junction.
@@ -531,7 +539,7 @@ export function buildBinBox(
             )
           : null;
         const solidBase = lofts?.outer ?? box;
-        const cavityHeight = wallHeight - wallThickness + COPLANAR_MARGIN;
+        const cavityHeight = wallHeight - plateMm + COPLANAR_MARGIN;
         // Only compartments that can reach the tapered wall are clipped, and
         // they are clipped as one fused group rather than individually — on a
         // 12x12 grid that is 1 intersect instead of 44, worth ~4s.
@@ -544,9 +552,7 @@ export function buildBinBox(
         const plain: Shape3D[] = [];
         const needClip: Shape3D[] = [];
         for (const cavityDrawing of compartmentCavityDrawings) {
-          const prism = scope.register(
-            sketch(cavityDrawing, 'XY', wallThickness).extrude(cavityHeight)
-          );
+          const prism = scope.register(sketch(cavityDrawing, 'XY', plateMm).extrude(cavityHeight));
           if (lofts && !fitsInside(cavityDrawing, lofts.narrowestInner)) needClip.push(prism);
           else plain.push(prism);
         }
@@ -593,13 +599,8 @@ export function buildBinBox(
     }
 
     if (cavityOverride) {
-      const cavity = scope.register(
-        sketch(makeInnerFootprint(), 'XY', wallThickness).extrude(
-          wallHeight - wallThickness + COPLANAR_MARGIN
-        )
-      );
       scope.register(box);
-      return finish(unwrap(cut(box as ValidSolid, cavity as ValidSolid)));
+      return finish(cutCavity(box));
     }
 
     if (polygon) {
@@ -613,7 +614,7 @@ export function buildBinBox(
           makeFootprint(),
           makeInnerFootprint(),
           wallHeight,
-          wallThickness,
+          plateMm,
           outerHoleDrawings,
           innerHoleDrawings
         );
@@ -652,14 +653,13 @@ export function buildBinBox(
       }
     }
 
-    const topFaces = faceFinder().parallelTo('Z').atDistance(wallHeight, [0, 0, 0]).findAll(box);
     let result: Shape3D;
     try {
-      result = unwrap(shell(box as ValidSolid, topFaces, wallThickness));
+      result = hollowRectangle(box);
     } catch {
       return finish(box);
     }
-    scope.register(box); // consumed by shell
+    scope.register(box);
     return finish(result);
   });
 }
@@ -678,3 +678,42 @@ export function buildBinBox(
  * from zero overhang at Z_ANGLE_BOTTOM up to (LIP_TAPER_WIDTH −
  * wallThickness) overhang at Z_EXT — printable without supports.
  */
+
+/** The cut that makes the step of {@link lipSeatDropMm}, `dropMm` deep. */
+export function buildLipSeatRecess(
+  gridW: number,
+  gridD: number,
+  wallHeight: number,
+  dropMm: number,
+  gridUnitMm: GridUnitInput,
+  cellMask?: CellMask,
+  overhang?: ResolvedOverhang
+): Shape3D {
+  const bottom = wallHeight - dropMm;
+  const height = dropMm + COPLANAR_MARGIN;
+  return withScope((scope: DisposalScope) => {
+    if (isPartialMask(cellMask)) {
+      const plug = sketch(
+        buildMaskDrawingInset(cellMask, gridUnitMm, LIP_TAPER_WIDTH),
+        'XY',
+        bottom
+      ).extrude(height);
+      const holes = buildMaskHoleDrawings(cellMask, gridUnitMm, CLEARANCE / 2 + LIP_TAPER_WIDTH);
+      return subtractHolesFromSolid(scope, plug, holes, height, bottom);
+    }
+    const pitch = resolvePitch(gridUnitMm);
+    const exp = overhang && hasOverhang(overhang) ? overhangExpansion(overhang) : null;
+    const w = gridW * pitch.x - CLEARANCE + (exp?.addW ?? 0) - 2 * LIP_TAPER_WIDTH;
+    const d = gridD * pitch.y - CLEARANCE + (exp?.addD ?? 0) - 2 * LIP_TAPER_WIDTH;
+    const outline = drawRoundedRectangle(
+      w,
+      d,
+      capSectionRadius(w, d, BOX_CORNER_RADIUS - LIP_TAPER_WIDTH)
+    );
+    return sketch(
+      translateDrawing(outline, exp?.offsetX ?? 0, exp?.offsetY ?? 0),
+      'XY',
+      bottom
+    ).extrude(height);
+  });
+}

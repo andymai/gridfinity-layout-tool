@@ -10,6 +10,7 @@ import type { Side } from '../shared';
 import {
   DEFAULT_PATTERN_SCALE,
   DEFAULT_PATTERN_WEB_THICKNESS,
+  MAX_PLATE_THICKNESS_MM,
   MAX_WALL_LABEL_SLOT_PITCH_CELLS,
   PATTERN_WEB_THICKNESS_MAX,
   PATTERN_WEB_THICKNESS_MIN,
@@ -142,6 +143,8 @@ export function useWallsSection() {
     if (anySlotted) return t('binDesigner.walls.pattern.kumiko.notSlotted');
     if (resolveWallLabelSlots(params).enabled)
       return t('binDesigner.walls.pattern.kumiko.notLabelSlots');
+    if (params.wallThickness > MAX_PLATE_THICKNESS_MM)
+      return t('binDesigner.walls.pattern.kumiko.notThick', { max: MAX_PLATE_THICKNESS_MM });
     return undefined;
   }, [wallPattern.pattern, params, slotBlocked, t]);
 

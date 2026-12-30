@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { isOk } from '@/core/result';
+import type { DesignId } from '@/core/types';
 import { designId } from '@/core/types';
 import {
   listDesigns,
@@ -45,6 +46,7 @@ import { useToastStore } from '@/core/store/toast';
 import { showErrorToast } from '@/shared/hooks/useResultToast';
 import { useSettingsStore } from '@/core/store/settings';
 import { useLatestRef, useResponsive } from '@/shared/hooks';
+import { useFocusAfterDelete } from '@/shared/hooks/useFocusAfterDelete';
 import { ItemListShell } from '@/shared/components';
 import { DesignImportView } from '../DesignImportView';
 import { ImportBinDialog, useImportBinDesign } from '../ImportBinDialog';
@@ -103,6 +105,8 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   const selection = useDesignSelection();
   const itemRefs = useRef<Map<string, HTMLDivElement | HTMLLIElement>>(new Map());
   const gridRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const focusAfterDelete = useFocusAfterDelete(bodyRef, designs, focusedIndex);
 
   const viewMode = useSettingsStore((s) => s.settings.designListViewMode);
   const updateSetting = useSettingsStore((s) => s.updateSetting);
@@ -424,6 +428,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       const orphaned = branchesOf(designs, String(design.id)).length;
       const result = await deleteDesignWithUndo(design.id);
       if (isOk(result)) {
+        focusAfterDelete(design.id);
         setDesigns((prev) => prev.filter((d) => d.id !== design.id));
         if (designs.length === 1) setLoadAttempt((n) => n + 1);
         offerRestore(t('binDesigner.toast.designDeleted', { name: design.name }), [
@@ -447,7 +452,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
         });
       }
     },
-    [addToast, t, designs, listedAgain]
+    [addToast, t, designs, listedAgain, focusAfterDelete]
   );
 
   const handleSaveTags = useCallback(
@@ -521,7 +526,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     const ids = [...selection.selectedIds];
     // Track only the IDs that actually deleted, so a partial storage failure
     // doesn't drop a still-present design from the UI.
-    const deletedIds: string[] = [];
+    const deletedIds: DesignId[] = [];
     const restores: RestoreDesign[] = [];
     const failedIds: string[] = [];
     for (const id of ids) {
@@ -530,13 +535,14 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       const result = await deleteDesignWithUndo(design.id, new Set(ids.map(designId)));
       if (isOk(result)) {
         restores.push(listedAgain(result.value));
-        deletedIds.push(id);
+        deletedIds.push(design.id);
       } else {
         failedIds.push(id);
       }
     }
     if (deletedIds.length > 0) {
       const removed = new Set(deletedIds);
+      focusAfterDelete(deletedIds[0]);
       setDesigns((prev) => prev.filter((d) => !removed.has(d.id)));
       const { currentDesignId: openId } = useDesignerStore.getState();
       const isOpenListed = openId === null || designs.some((d) => d.id === openId);
@@ -554,7 +560,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       return;
     }
     selection.exit();
-  }, [selection, designs, addToast, t, listedAgain]);
+  }, [selection, designs, addToast, t, listedAgain, focusAfterDelete]);
 
   const selectedBins = designs.filter((d) => selection.isSelected(d.id) && isBinDesign(d));
   const handleCopySettings = (): void => {
@@ -585,7 +591,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   const handleKeyboardNav = useCallback(
     (e: React.KeyboardEvent) => {
       const totalItems = sortedDesigns.length;
-      if (totalItems === 0) return;
+      if (totalItems === 0 || e.defaultPrevented) return;
 
       const cols = getGridColumns();
       let newIndex = focusedIndex;
@@ -722,7 +728,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
 
       {/* Design list or import view */}
       <Dialog.Body scroll={false}>
-        <div className="flex min-h-0 flex-1 flex-col pt-3" aria-busy={loading}>
+        <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col pt-3" aria-busy={loading}>
           {showImport ? (
             <>
               <DesignImportView

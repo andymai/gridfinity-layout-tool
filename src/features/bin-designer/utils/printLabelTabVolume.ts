@@ -1,5 +1,6 @@
 /** Label-tab material for print estimates: plate, ramp, gussets and lip support per row. */
 
+import { plateThicknessMm } from '@/features/bin-designer/types/base';
 import type { BinParams, LabelTabSupport } from '@/features/bin-designer/types';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { lipSupportDepthMm } from '@/shared/generation/generatorConstants';
@@ -17,7 +18,7 @@ const BRACKET_GUSSET_SPACING_MM = 10;
 interface LabelTabGeom {
   readonly tabDepth: number;
   readonly gussetLeg: number;
-  readonly wallThickness: number;
+  readonly shelfThickness: number;
   readonly dividerThickness: number;
   readonly widthPercent: number;
   readonly inset: number;
@@ -51,12 +52,13 @@ export function computeLabelTabVolume(
   // Mirrors the bridge guard in `buildLabelTabsInScope`.
   if (tabDepth >= innerD) return 0;
 
-  // `gussetLeg` clamps at 0 so a tabDepth ≤ wallThickness yields shelf-only
+  const shelfThickness = plateThicknessMm(wallThickness);
+  // `gussetLeg` clamps at 0 so a tabDepth ≤ shelfThickness yields shelf-only
   // volume (no support), matching the builder's guard on degenerate geometry.
   const geom: LabelTabGeom = {
     tabDepth,
-    gussetLeg: Math.max(0, tabDepth - wallThickness),
-    wallThickness,
+    gussetLeg: Math.max(0, tabDepth - shelfThickness),
+    shelfThickness,
     dividerThickness: thickness,
     widthPercent,
     inset,
@@ -90,7 +92,7 @@ export function computeLabelTabVolume(
  */
 function tabContribution(geom: LabelTabGeom, tabWidth: number): number {
   if (tabWidth <= 0) return 0;
-  const shelf = geom.tabDepth * tabWidth * geom.wallThickness;
+  const shelf = geom.tabDepth * tabWidth * geom.shelfThickness;
   if (geom.gussetLeg <= 0) return shelf;
   const triangleArea = 0.5 * geom.tabDepth * geom.gussetLeg;
   const support =

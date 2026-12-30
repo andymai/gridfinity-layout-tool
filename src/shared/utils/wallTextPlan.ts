@@ -28,7 +28,12 @@ import type {
   WallTextFace,
   WallTextSide,
 } from '@/shared/types/bin';
-import { WALL_TEXT_SIDES, resolveWallTextStyle, wallTextFace } from '@/shared/types/bin';
+import {
+  WALL_TEXT_SIDES,
+  resolveWallTextStyle,
+  wallTextFace,
+  plateThicknessMm,
+} from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
   insideWallBounds,
@@ -153,7 +158,10 @@ function obstacleRects(
   const cutout = params.walls.enabled ? params.walls[side] : undefined;
   if (cutout?.enabled) {
     const cutWidth = resolveCutoutSpan(cutout, wallSpan);
-    const cutHeight = resolveCutoutDrop(cutout, wallHeight - params.wallThickness);
+    const cutHeight = resolveCutoutDrop(
+      cutout,
+      wallHeight - plateThicknessMm(params.wallThickness)
+    );
     if (cutWidth >= 0.1 && cutHeight >= 0.1) {
       const centerU = computeCutoutCenter(
         wallSpan,
@@ -398,7 +406,7 @@ function wallBounds(
   const bounds: Rect = {
     minU: -uLimit - minEnd,
     maxU: uLimit + maxEnd,
-    minZ: Math.max(params.wallThickness + BOTTOM_SOLID_SKIRT, floorZ),
+    minZ: Math.max(plateThicknessMm(params.wallThickness) + BOTTOM_SOLID_SKIRT, floorZ),
     maxZ: dim.wallHeight - TOP_KEEP_OUT,
   };
   return bounds.maxU > bounds.minU && bounds.maxZ > bounds.minZ ? bounds : null;

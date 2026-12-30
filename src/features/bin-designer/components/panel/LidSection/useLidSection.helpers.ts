@@ -1,3 +1,4 @@
+import { plateThicknessMm } from '@/features/bin-designer/types/base';
 import {
   isSlideLid,
   resolveCutoutLeanDeg,
@@ -176,7 +177,7 @@ function fillShortensPockets(params: BinParams, topOffset: number): boolean {
   const drawn = pockets.filter((c) => c.shape !== 'mesh');
   // Below the shell's own floor a drawn pocket is cut from a plane that floor
   // sits over, which seals it. A mesh imprint cuts the finished bin instead.
-  if (drawn.length > 0 && fill < params.wallThickness) return true;
+  if (drawn.length > 0 && fill < plateThicknessMm(params.wallThickness)) return true;
   const short = pockets.some(
     (c) => (c.shape === 'mesh' ? c.cutDepth : pocketReachMm(c)) > fill + 1e-6
   );

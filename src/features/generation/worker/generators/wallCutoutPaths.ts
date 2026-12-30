@@ -12,6 +12,7 @@
  */
 
 import type { BinParams } from '@/shared/types/bin';
+import { plateThicknessMm } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { dividersFit } from '@/shared/utils/compartmentGrid';
 import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
@@ -154,6 +155,7 @@ export function planOuterCutoutTools(
   hasLip: boolean
 ): OuterCutoutTool[] {
   const wallThickness = params.wallThickness;
+  const wallRun = wallHeight - plateThicknessMm(wallThickness);
   const tools: OuterCutoutTool[] = [];
   // The drop stays measured from the nominal wall top, but the cut has to
   // run on up through the collar to the real rim, or the collar bridges it.
@@ -172,10 +174,10 @@ export function planOuterCutoutTools(
 
   for (const side of sides) {
     const cfg = params.walls[side.key];
-    if (!cfg.enabled || !cutoutOpens(cfg, side.wallSpan, wallHeight - wallThickness)) continue;
+    if (!cfg.enabled || !cutoutOpens(cfg, side.wallSpan, wallRun)) continue;
 
     const cutWidth = resolveCutoutSpan(cfg, side.wallSpan);
-    const userCutHeight = resolveCutoutDrop(cfg, wallHeight - wallThickness);
+    const userCutHeight = resolveCutoutDrop(cfg, wallRun);
 
     const centerOffset = computeCutoutCenter(
       side.wallSpan,

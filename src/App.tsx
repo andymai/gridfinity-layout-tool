@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, Suspense } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { GlobalSettingsModal } from '@/shell/Modals/SettingsModal/GlobalSettingsModal';
 import { useProposalReviewRoute } from '@/shell/AskAi/useProposalReviewRoute';
@@ -278,8 +278,16 @@ export default function App() {
     hasRenderedInitialLayout = true;
   }, []);
 
+  const showsMobileLayout = isMobile && !isNonLayoutRoute;
+  if (isMobileHelpOpen && !showsMobileLayout) setIsMobileHelpOpen(false);
+  const openHelp = useCallback(() => {
+    if (showsMobileLayout) setIsMobileHelpOpen(true);
+    else setIsHelpOpen(true);
+  }, [showsMobileLayout]);
+
   useAppWindowEvents({
     setIsHelpOpen,
+    openHelp,
     setCommandPaletteOpen,
     setCommandPaletteInitialQuery,
     navigateToSupporters,
