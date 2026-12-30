@@ -15,7 +15,7 @@ import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { readCutouts } from '@/agent/reader/cutouts';
 import type { TracedOutline } from '@/agent/changes/pocketOutline';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
@@ -74,6 +74,9 @@ type Settings = Record<string, unknown>;
 // make, so the key's last part is enough for the rare case.
 const plain: Translate = (key, vars) =>
   `${key.split('.').pop() ?? key}${vars ? ` ${JSON.stringify(vars)}` : ''}`;
+
+/** The bed of a layout that sets none. */
+const DEFAULT_BED = { printBedSize: CONSTRAINTS.PRINT_BED_MM_DEFAULT, printBedDepth: undefined };
 
 const RULES = designRules({
   defaults: () => ({ ...DEFAULT_BIN_PARAMS }),
@@ -160,7 +163,7 @@ export function addToolSet(settings: Settings, spec: ToolSetSpec): Result<ToolSe
       setId,
       partId: () => `${setId}-${(part += 1)}`,
       names: partNames(spec),
-      maxWidthMm: setLimitOnBed(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
+      ...DEFAULT_BED,
       halfGridMode: false,
     });
   };
@@ -275,7 +278,7 @@ export function changePockets(
       return id;
     },
     toolSetNames: partNames,
-    maxSetWidthMm: () => setLimitOnBed(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
+    printBed: () => DEFAULT_BED,
     halfGridMode: () => false,
     nozzleMm: () => null,
     // This tool sends no board, so it never reaches the raised shapes.

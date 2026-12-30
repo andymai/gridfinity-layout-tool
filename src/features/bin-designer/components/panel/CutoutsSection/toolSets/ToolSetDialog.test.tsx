@@ -89,6 +89,22 @@ describe('ToolSetDialog', () => {
     expect(params.cutouts.map((c) => c.name)).toContain('AA battery');
   });
 
+  it('says how the tools of each family sit in the bin', () => {
+    render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
+    const shaped = /Each tool gets a pocket in its shape/;
+    expect(screen.getByText(shaped)).toBeInTheDocument();
+    for (const [family, depth] of [
+      ['Batteries', 25],
+      ['Drill bits', 20],
+    ]) {
+      fireEvent.click(screen.getByRole('radio', { name: String(family) }));
+      expect(screen.queryByText(shaped)).toBeNull();
+      expect(
+        screen.getByText(`Each one stands upright in a round hole, ${depth} mm deep.`)
+      ).toBeInTheDocument();
+    }
+  });
+
   it('cannot add a battery set with no batteries', () => {
     render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Batteries' }));
@@ -126,6 +142,17 @@ describe('ToolSetDialog', () => {
     render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Batteries' }));
     expect(screen.queryByText(/The bin grows/)).toBeNull();
+  });
+
+  it('names the size that the bin then has, beside a pocket too', () => {
+    const own = { ...POCKET, x: 7, y: 32 };
+    useDesignerStore.getState().setParams({ style: 'solid', width: 4, depth: 4, cutouts: [own] });
+    render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Batteries' }));
+    expect(screen.getByText(/The bin grows to 4 × 4 units, 5 units high/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add set' }));
+    const { params } = useDesignerStore.getState();
+    expect(params).toMatchObject({ width: 4, depth: 4, height: 5 });
   });
 
   it('cannot add a set with no sizes', () => {

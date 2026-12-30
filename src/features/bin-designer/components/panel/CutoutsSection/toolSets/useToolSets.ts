@@ -10,9 +10,10 @@ import { generateLayoutId, generateUUID } from '@/shared/utils/uuid';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout, type ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import {
-  openBin,
+  openBinCost,
   planToolSetPlacement,
   planToolSetRebuild,
+  type GrowRules,
   type ToolSetPlacement,
 } from './planToolSetPlacement';
 import { partsOf } from '@/features/bin-designer/utils/toolSetMembership';
@@ -42,8 +43,8 @@ function outerChain(cutouts: readonly Cutout[], setId: string): string[] {
 
 export function useToolSets(): ToolSetActions {
   const t = useTranslation();
-  const { printBedSize } = useLayoutPrintBed();
-  const maxWidthMm = setLimitOnBed(printBedSize);
+  const bed = useLayoutPrintBed();
+  const maxWidthMm = setLimitOnBed(bed.printBedSize);
   const {
     addCutout,
     replaceCutouts,
@@ -97,16 +98,17 @@ export function useToolSets(): ToolSetActions {
   const insertSet = useCallback(
     (spec: ToolSetSpec): Result<'added', ToolSetFailure> => {
       const { params, ui } = useDesignerStore.getState();
+      const rules: GrowRules = { ...bed, halfGridMode: ui.halfGridMode };
       const setId = generateLayoutId();
       const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
         setId,
         idFor: generateUUID,
         names: names(spec),
         maxWidthMm,
-        bin: openBin(params, params.cutouts),
+        binCost: openBinCost(params, params.cutouts, rules),
       });
       if (!set) return err('empty');
-      const plan = planToolSetPlacement(params, set, ui.halfGridMode);
+      const plan = planToolSetPlacement(params, set, rules);
       if (!plan) return err('noRoom');
       startTransaction();
       try {
@@ -118,12 +120,13 @@ export function useToolSets(): ToolSetActions {
       }
       return ok('added');
     },
-    [addCutout, resizeFor, startTransaction, commitTransaction, names, writeSpec, maxWidthMm]
+    [addCutout, resizeFor, startTransaction, commitTransaction, names, writeSpec, bed, maxWidthMm]
   );
 
   const rebuildSet = useCallback(
     (setId: string, spec: ToolSetSpec): Result<'updated', ToolSetFailure> => {
       const { params, ui } = useDesignerStore.getState();
+      const rules: GrowRules = { ...bed, halfGridMode: ui.halfGridMode };
       const parts = partsOf(params.cutouts, setId, params.cutoutToolSets);
       if (parts.some((c) => c.locked === true)) return err('locked');
       const oldIds = new Map(
@@ -134,13 +137,14 @@ export function useToolSets(): ToolSetActions {
         idFor: (part: ToolSetPart) => oldIds.get(part) ?? generateUUID(),
         names: names(spec),
         maxWidthMm,
-        bin: openBin(
+        binCost: openBinCost(
           params,
-          params.cutouts.filter((c) => !parts.includes(c))
+          params.cutouts.filter((c) => !parts.includes(c)),
+          rules
         ),
       });
       if (!set) return err('empty');
-      const placement = planToolSetRebuild(params, setId, set, ui.halfGridMode);
+      const placement = planToolSetRebuild(params, setId, set, rules);
       if (!placement) return err('noRoom');
 
       const chain = [...outerChain(parts.length > 0 ? parts : params.cutouts, setId), setId];
@@ -160,7 +164,16 @@ export function useToolSets(): ToolSetActions {
       }
       return ok('updated');
     },
-    [replaceCutouts, resizeFor, startTransaction, commitTransaction, names, writeSpec, maxWidthMm]
+    [
+      replaceCutouts,
+      resizeFor,
+      startTransaction,
+      commitTransaction,
+      names,
+      writeSpec,
+      bed,
+      maxWidthMm,
+    ]
   );
 
   return useMemo(() => ({ insertSet, rebuildSet }), [insertSet, rebuildSet]);

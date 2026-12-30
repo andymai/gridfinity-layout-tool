@@ -119,6 +119,28 @@ const circle = (id: string, x: number, y: number, width: number): Cutout => ({
   chamferWidth: 0.8,
 });
 
+const pocket = (id: string, x: number, y: number, width: number, depth: number): Cutout => ({
+  ...circle(id, x, y, width),
+  shape: 'rectangle',
+  depth,
+  chamferWidth: 0,
+});
+
+const openWith = (width: number, depth: number, cutouts: Cutout[] = []): void => {
+  useDesignerStore.getState().setParams({ width, depth, height: 6, cutouts });
+};
+
+/** No part of the set stands nearer to another pocket than a wall, both cut as wide as they get. */
+function expectClear(setId: string): void {
+  const inSet = (c: Cutout): boolean => c.parentGroups?.includes(setId) === true;
+  const boxesOf = (list: Cutout[]) => cutBoxes(list, (c) => c.chamferWidth ?? 0);
+  const others = boxesOf(params().cutouts.filter((c) => !inSet(c)));
+  expect(others.length).toBeGreaterThan(0);
+  for (const box of boxesOf(params().cutouts.filter(inSet))) {
+    expect(others.filter((other) => boxesOverlap(box, other, LEAST_WALL_MM))).toEqual([]);
+  }
+}
+
 describe('sets that stand upright', () => {
   beforeEach(() => {
     useDesignerStore.setState(useDesignerStore.getInitialState());
@@ -148,6 +170,13 @@ describe('sets that stand upright', () => {
     expectSound(8);
   });
 
+  it('keeps a bin longer than the bed that holds the set in one row', () => {
+    openWith(8, 1);
+    insert({ ...batteries(times('AA', 16)), labelSizeMm: 0 });
+    expect(params()).toMatchObject({ width: 8, depth: 1 });
+    expectSound(16);
+  });
+
   it.each([
     ['a 50 mm grid', { gridUnitMm: 50 }, 8, 2],
     ['a 30 mm grid', { gridUnitMm: 30 }, 5, 4],
@@ -163,6 +192,100 @@ describe('sets that stand upright', () => {
     useDesignerStore.getState().setParams({ cutouts: [circle('own', 3, 3, 30)] });
     insert(batteries(times('AA', 6)));
     expectSound(7);
+  });
+
+  describe('in a bin that has other pockets', () => {
+    const mixed = batteries([...times('AAA', 8), ...times('AA', 8)]);
+
+    it('keeps the bin when the floor behind a small circle is free', () => {
+      openWith(4, 4, [circle('own', 7, 32, 21.5)]);
+      const id = insert(mixed);
+      expect(params()).toMatchObject({ width: 4, depth: 4, height: 6 });
+      expectSound(17);
+      expectClear(id);
+    });
+
+    const keys = TOOL_FAMILIES.hexKey.presets.metric.at(0) ?? [];
+    const hexKeys: ToolSetSpec = { ...spec, family: 'hexKey', sizes: [...keys] };
+
+    it('keeps the bin when the floor behind a hex key set is free', () => {
+      openWith(4, 3);
+      insert(hexKeys);
+      useDesignerStore.getState().setParams({ depth: 4 });
+      const id = insert(mixed);
+      expect(params()).toMatchObject({ width: 4, depth: 4 });
+      expectClear(id);
+    });
+
+    it('grows by one column when hex keys in the middle leave no strip wide enough', () => {
+      openWith(4, 4);
+      insert(hexKeys);
+      const id = insert(mixed);
+      expect(params()).toMatchObject({ width: 5, depth: 4 });
+      expectClear(id);
+    });
+
+    it('goes behind a pocket that takes the whole front', () => {
+      openWith(3, 3, [pocket('own', 3, 3, 117, 50)]);
+      const id = insert(batteries(times('AA', 8)));
+      expect(params()).toMatchObject({ width: 3, depth: 3 });
+      expectSound(8);
+      expectClear(id);
+    });
+
+    it('takes another layout when only that one fits the free strip', () => {
+      const eight = batteries(times('AA', 8));
+      openWith(1, 1);
+      insert(eight);
+      const alone = holes(params().cutouts);
+      const rowsOf = (list: Hole[]): number => new Set(list.map((h) => h.y)).size;
+      openWith(3, 3, [pocket('own', 3, 3, 117, 75)]);
+      const id = insert(eight);
+      expect(params()).toMatchObject({ width: 3, depth: 3 });
+      expect(rowsOf(holes(params().cutouts))).toBeLessThan(rowsOf(alone));
+      expectSound(8);
+      expectClear(id);
+    });
+
+    it('grows a full bin by the fewest cells', () => {
+      openWith(2, 4, [pocket('own', 3, 3, 75, 159)]);
+      const id = insert(batteries(times('AA', 6)));
+      expect(params()).toMatchObject({ width: 2, depth: 5 });
+      expectSound(6);
+      expectClear(id);
+    });
+
+    it('takes more cells before it grows a bin past the bed', () => {
+      openWith(6, 2, [pocket('own', 3, 3, 243, 75)]);
+      const id = insert(batteries(times('AA', 3)));
+      expect(params()).toMatchObject({ width: 6, depth: 3 });
+      expectSound(3);
+      expectClear(id);
+    });
+
+    it('keeps the place of a set that an update leaves in its room', () => {
+      openWith(4, 4, [circle('own', 7, 32, 21.5)]);
+      const id = insert(mixed);
+      const before = holes(params().cutouts);
+      const { result } = renderHook(() => useToolSets());
+      act(() => expect(result.current.rebuildSet(id, mixed)).toEqual(ok('updated')));
+      expect(holes(params().cutouts)).toEqual(before);
+    });
+  });
+
+  it('takes more cells before it grows a bin that fits the bed only at an angle', () => {
+    openWith(1, 1);
+    insert(drills('metric', metric.at(-1) ?? []));
+    expect(Math.max(params().width, params().depth)).toBeLessThanOrEqual(6);
+  });
+
+  it('goes in the arm of a custom shape that has room for it', () => {
+    openWith(3, 3);
+    const cells = Array.from({ length: 36 }, (_, i) => (i % 6 < 2 || i < 12 ? 1 : 0));
+    useDesignerStore.getState().setParams({ cellMask: { cols: 6, rows: 6, cells } });
+    insert(batteries(times('AA', 4)));
+    expect(params()).toMatchObject({ width: 3, depth: 3 });
+    expectSound(4);
   });
 
   it('keeps the walls when an update makes the set larger', () => {

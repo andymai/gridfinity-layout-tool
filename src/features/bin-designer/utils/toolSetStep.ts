@@ -1,7 +1,10 @@
 import type { BinParams, ToolSetSpec } from '@/features/bin-designer/types';
-import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout, type ToolSetNames } from '@/shared/toolSets/generateToolSet';
-import { planToolSetPlacement } from '../components/panel/CutoutsSection/toolSets/planToolSetPlacement';
+import {
+  planToolSetPlacement,
+  type GrowRules,
+} from '../components/panel/CutoutsSection/toolSets/planToolSetPlacement';
 import { nextTopZIndexIn } from '../store/slices/cutoutSliceHelpers';
 import { releaseMovedParts, setsWithParts } from './toolSetMembership';
 
@@ -38,22 +41,20 @@ export function afterCutoutWrite(before: BinParams, after: BinParams): BinParams
 export function toolSetStep(
   design: BinParams,
   spec: ToolSetSpec,
-  options: {
+  options: GrowRules & {
     readonly setId: string;
     readonly partId: () => string;
     readonly names: ToolSetNames;
-    readonly maxWidthMm: number;
-    readonly halfGridMode: boolean;
   }
 ): ToolSetStep {
   const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
     setId: options.setId,
     idFor: () => options.partId(),
     names: options.names,
-    maxWidthMm: options.maxWidthMm,
+    maxWidthMm: setLimitOnBed(options.printBedSize),
   });
   if (!set) return { kind: 'empty' };
-  const plan = planToolSetPlacement(design, set, options.halfGridMode);
+  const plan = planToolSetPlacement(design, set, options);
   if (!plan) return { kind: 'noRoom' };
   if (plan.size !== null || plan.height !== null) {
     const fillHeld = design.cutoutConfig.fillReference === 'floor';

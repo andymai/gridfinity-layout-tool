@@ -1,5 +1,6 @@
 import { MAX_ARRAY_COUNT } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { ringBounds } from '@/shared/utils/cutoutOutline';
 import type { RoundSizeEntry } from './catalog';
 import type { LaidOutSet, LaidOutTool } from './generateToolSet';
 
@@ -10,35 +11,42 @@ const SPARE_MM = 0.05;
 /** Sets a label nearer to its own hole than to the hole in front of it. */
 const ROW_EXTRA_MM = 3;
 
-type Size = { readonly width: number; readonly depth: number };
+/** More than the cells of any bin. */
+const OFF_BED_COST = 1e6;
 
-/** The bin that a set goes in, for a set that can take more than one layout. */
-export interface OpenBin {
-  readonly cellMm: Size;
-  /** Null when something else is in the bin. */
-  readonly room: Size | null;
-}
+export type Size = { readonly width: number; readonly depth: number };
 
-const STANDARD_BIN: OpenBin = {
-  cellMm: { width: GRIDFINITY_SPEC.GRID_SIZE, depth: GRIDFINITY_SPEC.GRID_SIZE },
-  room: null,
-};
+/** What a set of a size costs the bin that it goes in: 0 when the bin holds it as it is. */
+export type BinCost = (set: Size) => number;
+
+/**
+ * For a set with no bin yet: the cells of the bin around it, and a square one
+ * before a long one. A set wider than the bed only when every layout is.
+ */
+const newBinCost =
+  (maxWidthMm: number): BinCost =>
+  ({ width, depth }) => {
+    const [cols, rows] = [width, depth].map((mm) =>
+      Math.ceil((mm + AROUND_SET_MM) / GRIDFINITY_SPEC.GRID_SIZE)
+    );
+    const offBed = width > maxWidthMm ? OFF_BED_COST : 0;
+    return offBed + cols * rows + Math.abs(cols - rows) / 2;
+  };
 
 export interface UprightContext {
   /** Kept between two holes: the wall and both holes' flare. */
   readonly gap: number;
   /** Kept between an engraved size and a hole. */
   readonly labelGap: number;
-  /** The holes' clearance on both sides, which the set's own size counts. */
-  readonly padMm: number;
+  readonly clearanceMm: number;
   readonly maxWidthMm: number;
-  readonly bin?: OpenBin;
+  readonly binCost?: BinCost;
   /** The engraved size of a key, or null when the sizes are not engraved. */
   readonly labelSize: ((key: string) => Size) | null;
   readonly cutDepth: number;
 }
 
-interface Layout extends Size {
+interface Layout {
   readonly tools: readonly LaidOutTool[];
   /** Places that the last, short rows leave open. */
   readonly spare: number;
@@ -54,34 +62,40 @@ const boxRing = (x: number, y: number, w: number, d: number): LaidOutTool['ring'
   [x, y + d],
 ];
 
-const cellsFor = (mm: number, cellMm: number): number => Math.ceil((mm + AROUND_SET_MM) / cellMm);
-/** Read off a whole bin, so rounding must not add a cell. */
-const cellsOf = (roomMm: number, cellMm: number): number =>
-  Math.round((roomMm + AROUND_SET_MM) / cellMm);
+/** The set as the generator measures it: its holes with their clearance, and its engraved sizes. */
+function sizeOf({ tools }: Layout, ctx: UprightContext): Size {
+  const pad = ctx.clearanceMm;
+  const b = ringBounds(
+    tools.flatMap(({ key, ring: [[x0, y0], , [x1, y1]], labelSpots }) => {
+      const text = ctx.labelSize?.(key);
+      const spot = text && labelSpots?.(text).at(0);
+      return [
+        ...boxRing(x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad),
+        ...(spot
+          ? boxRing(spot[0] - text.width / 2, spot[1] - text.depth / 2, text.width, text.depth)
+          : []),
+      ];
+    })
+  );
+  return { width: b.maxX - b.minX, depth: b.maxY - b.minY };
+}
 
 /**
  * The layout that the open bin holds as it is, else the one that grows it the
- * least: of equals, the one with the fullest rows, then the squarest. A set
- * wider than the bed only when every layout is. The placement measures the real
- * bin, so counting cells here only ranks the layouts.
+ * least: of equals, the one with the fullest rows, then the squarest.
  */
 function best(layouts: readonly Layout[], ctx: UprightContext): LaidOutSet | null {
-  const onBed = layouts.filter((l) => l.width + ctx.padMm <= ctx.maxWidthMm);
-  const pool = onBed.length > 0 ? onBed : layouts;
-  const { cellMm, room } = ctx.bin ?? STANDARD_BIN;
-  const cost = (l: Layout): number => {
-    const w = l.width + ctx.padMm;
-    const d = l.depth + ctx.padMm;
-    if (room && w <= room.width && d <= room.depth) return 0;
-    const cols = Math.max(cellsFor(w, cellMm.width), cellsOf(room?.width ?? 0, cellMm.width));
-    const rows = Math.max(cellsFor(d, cellMm.depth), cellsOf(room?.depth ?? 0, cellMm.depth));
-    return cols * rows + Math.abs(cols - rows) / 2;
-  };
-  const first = pool
-    .map((l) => ({ l, cost: cost(l), skew: Math.abs(l.width - l.depth) }))
-    .sort((a, b) => a.cost - b.cost || a.l.spare - b.l.spare || a.skew - b.skew)
+  const binCost = ctx.binCost ?? newBinCost(ctx.maxWidthMm);
+  const first = layouts
+    .map((layout) => {
+      const size = sizeOf(layout, ctx);
+      return { layout, cost: binCost(size), skew: Math.abs(size.width - size.depth) };
+    })
+    .sort((a, b) =>
+      a.cost === b.cost ? a.layout.spare - b.layout.spare || a.skew - b.skew : a.cost - b.cost
+    )
     .at(0);
-  return first ? { tools: first.l.tools, channel: null } : null;
+  return first ? { tools: first.layout.tools, channel: null } : null;
 }
 
 const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -110,7 +124,6 @@ export function layOutCells(
   const within = (width: number): Layout | null => {
     const tools: LaidOutTool[] = [];
     let y = 0;
-    let right = 0;
     let spare = 0;
     for (const { key, count, pitch, label, diameterMm: d } of blocks) {
       const fit = Math.floor((width - left + ctx.gap + SPARE_MM) / pitch);
@@ -135,11 +148,10 @@ export function layOutCells(
       });
       tools.push(rowsAt(key, cols, full, y0));
       if (rest > 0) tools.push(rowsAt(`${key}+`, rest, 1, y0 + full * pitch));
-      right = Math.max(right, left + cols * pitch - ctx.gap);
       y += band + ctx.gap;
       spare += rows * cols - count;
     }
-    return { tools, width: right, depth: y - ctx.gap, spare };
+    return { tools, spare };
   };
 
   const widths = new Set(
@@ -199,8 +211,7 @@ export function layOutDrillBits(
       });
       y = holeY + holeMm / 2;
     }
-    const spare = Math.ceil(bits.length / cols) * cols - bits.length;
-    return { tools, width: centres[cols - 1] + half(columns[cols - 1]), depth: y, spare };
+    return { tools, spare: Math.ceil(bits.length / cols) * cols - bits.length };
   };
 
   return best(upTo(bits.length).map(inColumns), ctx);

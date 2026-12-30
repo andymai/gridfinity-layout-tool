@@ -24,8 +24,13 @@ import { CellCounts } from './CellCounts';
 import { ToolSetPreview } from './ToolSetPreview';
 import { useToolSets, type ToolSetFailure } from './useToolSets';
 import { partsOf } from '@/features/bin-designer/utils/toolSetMembership';
-import { openBin, planToolSetPlacement, planToolSetRebuild } from './planToolSetPlacement';
-import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
+import {
+  onBed,
+  openBinCost,
+  planToolSetPlacement,
+  planToolSetRebuild,
+  type GrowRules,
+} from './planToolSetPlacement';
 
 export interface ToolSetDialogProps {
   /** The set to edit, or null to add a new one. */
@@ -79,7 +84,7 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
   const [editSetId] = useState(() => (existing !== undefined ? setId : null));
   const editing = editSetId !== null;
   const { insertSet, rebuildSet } = useToolSets();
-  const { printBedSize, printBedDepth } = useLayoutPrintBed();
+  const bed = useLayoutPrintBed();
   const params = useDesignerStore((s) => s.params);
   const halfGridMode = useDesignerStore((s) => s.ui.halfGridMode);
   const [failure, setFailure] = useState<ToolSetFailure | null>(null);
@@ -91,24 +96,26 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
     () => (editSetId === null ? [] : partsOf(params.cutouts, editSetId, params.cutoutToolSets)),
     [editSetId, params.cutouts, params.cutoutToolSets]
   );
+  const rules = useMemo((): GrowRules => ({ ...bed, halfGridMode }), [bed, halfGridMode]);
   const preview = useMemo(() => {
     return generateToolSet(spec, TOOL_FAMILIES[spec.family], {
       setId: 'preview',
       idFor: previewIdSequence(),
       names: PREVIEW_NAMES,
-      maxWidthMm: setLimitOnBed(printBedSize),
-      bin: openBin(
+      maxWidthMm: setLimitOnBed(rules.printBedSize),
+      binCost: openBinCost(
         params,
-        params.cutouts.filter((c) => !parts.includes(c))
+        params.cutouts.filter((c) => !parts.includes(c)),
+        rules
       ),
     });
-  }, [spec, printBedSize, params, parts]);
+  }, [spec, rules, params, parts]);
   const plan = useMemo(() => {
     if (!preview) return null;
     return editSetId !== null
-      ? planToolSetRebuild(params, editSetId, preview, halfGridMode)
-      : planToolSetPlacement(params, preview, halfGridMode);
-  }, [preview, editSetId, params, halfGridMode]);
+      ? planToolSetRebuild(params, editSetId, preview, rules)
+      : planToolSetPlacement(params, preview, rules);
+  }, [preview, editSetId, params, rules]);
   const locked = parts.some((c) => c.locked === true);
   const blocker = blockerOf(failure, locked, preview !== null && plan === null);
 
@@ -126,14 +133,11 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
 
   // Read off the bin the add or update would make, through the same bed-fit
   // test the export uses, so a bin that fits turned or on the diagonal is not
-  // reported. Asked with splitting on: with it off the fit keeps the bin whole
-  // and reports no split, which would hide that the bin overruns the bed.
+  // reported.
   const bedNote = useMemo((): 'pieces' | 'whole' | null => {
-    if (!plan) return null;
-    const planned = { ...params, ...grown, splitToFitBed: undefined };
-    if (!binNeedsSplit(planned, binBedFit(planned, printBedSize, printBedDepth))) return null;
+    if (!plan || onBed({ ...params, ...grown }, bed) !== 'overruns') return null;
     return params.splitToFitBed === false ? 'whole' : 'pieces';
-  }, [plan, grown, params, printBedSize, printBedDepth]);
+  }, [plan, grown, params, bed]);
 
   const update = (patch: Partial<ToolSetSpec>) => {
     setFailure(null);
@@ -183,7 +187,11 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
       <Dialog.Body>
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
-            <p className="text-sm text-content-secondary">{t('binDesigner.toolSets.intro')}</p>
+            <p className="text-sm text-content-secondary">
+              {upright
+                ? t('binDesigner.toolSets.introUpright', { depth: family.holeDepthMm })
+                : t('binDesigner.toolSets.intro')}
+            </p>
             <ExperimentalBadge />
           </div>
           {editing && (

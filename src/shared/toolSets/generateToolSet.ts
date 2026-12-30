@@ -74,7 +74,7 @@ interface GenerateOptions {
   readonly names: ToolSetNames;
   /** The widest a set may be to stay on the print bed, when the bed is known. */
   readonly maxWidthMm?: number;
-  readonly bin?: UprightContext['bin'];
+  readonly binCost?: UprightContext['binCost'];
 }
 
 /** What a family's layout knows of the set it lays out. */
@@ -441,9 +441,9 @@ function layOutUpright(
   if (entries.length === 0) return null;
   const ctx: UprightContext = {
     ...gaps,
-    padMm: 2 * spec.clearanceMm,
+    clearanceMm: spec.clearanceMm,
     maxWidthMm: opts.maxWidthMm ?? Infinity,
-    bin: opts.bin,
+    binCost: opts.binCost,
     labelSize: spec.labelSizeMm > 0 ? (key) => textElementFootprint(key, spec.labelSizeMm) : null,
     cutDepth: family.holeDepthMm,
   };

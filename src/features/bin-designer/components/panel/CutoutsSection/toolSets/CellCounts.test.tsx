@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { TOOL_SET_LIMITS } from '@/features/bin-designer/types';
@@ -26,5 +27,21 @@ describe('CellCounts', () => {
     rerender(<CellCounts sizes={[...sizes, 'C']} onChange={onChange} />);
     expect(screen.getByRole('button', { name: 'Increase D battery' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Decrease C battery' })).toBeEnabled();
+  });
+
+  it('says why a typed count came out lower, until there is room again', () => {
+    function Counts() {
+      const [sizes, setSizes] = useState(Array.from({ length: 8 }, () => 'AA'));
+      return <CellCounts sizes={sizes} onChange={setSizes} />;
+    }
+    render(<Counts />);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    const field = screen.getByRole('spinbutton', { name: 'AAA battery' });
+    fireEvent.change(field, { target: { value: '100' } });
+    fireEvent.blur(field);
+    expect(field).toHaveValue(maxSizes - 8);
+    expect(screen.getByRole('status')).toHaveTextContent('A set holds up to 100 batteries.');
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease AA battery' }));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });

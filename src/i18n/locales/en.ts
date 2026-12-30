@@ -4384,6 +4384,7 @@ const en: Record<string, string> = {
   'binDesigner.toolSets.editTitle': 'Edit tool set',
   'binDesigner.toolSets.intro':
     'Pick the sizes you have. Each tool gets a pocket in its shape, with its size engraved beside it.',
+  'binDesigner.toolSets.introUpright': 'Each one stands upright in a round hole, {depth} mm deep.',
   'binDesigner.toolSets.family.combinationWrench': 'Combination wrenches',
   'binDesigner.toolSets.family.hexKey': 'Hex keys',
   'binDesigner.toolSets.family.roundCell': 'Batteries',
@@ -4399,6 +4400,7 @@ const en: Record<string, string> = {
   'binDesigner.toolSets.fingerChannel': 'Finger channel',
   'binDesigner.toolSets.clearance': 'Fit clearance',
   'binDesigner.toolSets.noSizes': 'Pick at least one size.',
+  'binDesigner.toolSets.cellLimit': 'A set holds up to {n} batteries.',
   'binDesigner.toolSets.summary': 'The set takes {width} × {depth} mm.',
   'binDesigner.toolSets.fitNote': 'Sizes are typical, so print a fit test first.',
   'binDesigner.toolSets.rebuildWarning':
