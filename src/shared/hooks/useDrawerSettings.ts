@@ -381,13 +381,13 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   );
 
   const resetGridfinityStandard = useCallback(() => {
-    batch(() => {
+    changeDrawer(() => {
       setGridUnitMm(CONSTRAINTS.GRID_UNIT_MM_DEFAULT);
       // Standard Gridfinity is square — a lingering Y pitch must reset too.
       setGridUnitMmY(null);
       setHeightUnitMm(CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT);
     });
-  }, [setGridUnitMm, setGridUnitMmY, setHeightUnitMm]);
+  }, [setGridUnitMm, setGridUnitMmY, setHeightUnitMm, changeDrawer]);
 
   const handleGridUnitChange = useGridUnitChange();
 

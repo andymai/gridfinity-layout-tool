@@ -544,7 +544,7 @@ describe('useDrawerSettings', () => {
       expect(result.current.drawerFitSuggestion).toBeNull();
     });
 
-    it('drops an offer that no longer fits once undo restores a smaller measurement', () => {
+    it('offers the fit of the smaller measurement once undo restores it', () => {
       const { result } = renderHook(() => useDrawerSettings());
 
       act(() => result.current.handleMeasuredCommit(400, 300));
@@ -556,7 +556,9 @@ describe('useDrawerSettings', () => {
       act(() => useHistoryStore.getState().undo());
 
       expect(result.current.measuredMm).toEqual({ width: 400, depth: 300 });
-      expect(result.current.drawerFitSuggestion).toBeNull();
+      expect(result.current.drawerFitSuggestion).toEqual(
+        expect.objectContaining({ width: 9.5, depth: 7 })
+      );
     });
 
     it('offers no suggestion when the grid already fits', () => {
@@ -584,6 +586,39 @@ describe('useDrawerSettings', () => {
       // A different measurement offers a fit again.
       act(() => result.current.handleMeasuredCommit(500, 300));
       expect(result.current.drawerFitSuggestion).not.toBeNull();
+    });
+
+    it('keeps the offer, and a dismissal, when the panel closes and opens again', () => {
+      const closed = renderHook(() => useDrawerSettings());
+      act(() => closed.result.current.handleMeasuredCommit(500, 345));
+      act(() => closed.result.current.acceptDrawerFitSuggestion());
+      closed.unmount();
+      act(() => {
+        useHistoryStore.getState().undo();
+      });
+
+      const opened = renderHook(() => useDrawerSettings());
+      expect(opened.result.current.drawerFitSuggestion).toMatchObject({ width: 11.5, depth: 8 });
+      act(() => opened.result.current.dismissDrawerFitSuggestion());
+      opened.unmount();
+
+      const again = renderHook(() => useDrawerSettings());
+      act(() => again.result.current.handleMeasuredCommit(500, 345, 80));
+      expect(again.result.current.drawerFitSuggestion).toBeNull();
+    });
+
+    it('stays dismissed when undo goes back to the dismissed measurement', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+      act(() => result.current.handleMeasuredCommit(400, 300));
+      act(() => result.current.dismissDrawerFitSuggestion());
+      act(() => result.current.handleMeasuredCommit(500, 300));
+
+      act(() => {
+        useHistoryStore.getState().undo();
+      });
+
+      expect(result.current.measuredMm).toEqual({ width: 400, depth: 300 });
+      expect(result.current.drawerFitSuggestion).toBeNull();
     });
 
     it('drops the suggestion when the grid pitch changes (unit counts are stale)', () => {
@@ -706,6 +741,24 @@ describe('useDrawerSettings', () => {
       act(() => result.current.handleMeasuredCommit(434, 345));
 
       expect(margins()).toEqual([7, 7, 4.5, 4.5]);
+    });
+
+    it('fills the gap that a new grid pitch leaves, in one undo step', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+      act(() => result.current.handleMeasuredCommit(430, 345));
+
+      act(() => result.current.handleGridUnitChange(40, 41));
+      expect(margins()).toEqual([15, 15, 8.5, 8.5]);
+      act(() => result.current.handleMeasuredCommit(432, 345));
+      expect(margins()).toEqual([16, 16, 8.5, 8.5]);
+
+      act(() => result.current.resetGridfinityStandard());
+      expect(margins()).toEqual([6, 6, 4.5, 4.5]);
+      act(() => {
+        useHistoryStore.getState().undo();
+      });
+      expect(result.current.gridUnitMm).toBe(40);
+      expect(margins()).toEqual([16, 16, 8.5, 8.5]);
     });
 
     it('has no margins while they cannot fill the drawer', () => {
