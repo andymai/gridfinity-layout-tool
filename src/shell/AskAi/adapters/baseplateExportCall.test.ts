@@ -8,7 +8,10 @@ import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageS
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { baseplateAdapter } from './baseplateAdapter';
 
-beforeEach(() => resetAllStores());
+beforeEach(() => {
+  resetAllStores();
+  useBaseplatePageStore.setState(useBaseplatePageStore.getInitialState(), true);
+});
 
 describe('the baseplate export', () => {
   it('prepares open_export of the baseplate, and opens the window with its choices at its button', async () => {
@@ -72,6 +75,9 @@ describe('the baseplate export', () => {
       data: null,
       settled: { outcome: 'refused', reason: expect.stringContaining('larger than the reader') },
     });
+    await expect(baseplateAdapter.prepareChange?.(call)).resolves.toMatchObject({
+      settled: { reason: expect.stringMatching(/: A1 \(\d+ mm over\)\. /) },
+    });
     expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
   });
 
@@ -92,6 +98,62 @@ describe('the baseplate export', () => {
     ).resolves.toEqual(refused);
     expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
   });
+
+  it.each([
+    ['ready', 'stopped', 'reload the page'],
+    ['error', 'failed to load', 'reload the page'],
+    ['unsupported', 'cannot run', 'a reload does not help, and that another browser does'],
+  ] as const)(
+    'opens nothing with the engine status %s and no engine, at the card or at its button',
+    async (wasmStatus, problem, advice) => {
+      useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
+      const call = { id: 'toolu_e', name: 'open_export', input: { kind: 'baseplate' } };
+      const card = await baseplateAdapter.prepareChange?.(call);
+      if (card === undefined || card === null) throw new Error('not prepared');
+      useBaseplatePageStore.setState({ wasmStatus });
+      const refused = {
+        outcome: 'refused',
+        reason: expect.stringMatching(new RegExp(`${problem}.*${advice}`)),
+      };
+      await expect(baseplateAdapter.prepareChange?.(call)).resolves.toMatchObject({
+        data: null,
+        settled: refused,
+      });
+      await expect(
+        baseplateAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+      ).resolves.toEqual(refused);
+      expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
+    }
+  );
+
+  it('names the tool of another kind while the engine is stopped', async () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
+    useBaseplatePageStore.setState({ wasmStatus: 'ready' });
+    await expect(
+      baseplateAdapter.prepareChange?.({ id: 'x', name: 'open_export', input: { kind: 'layout' } })
+    ).resolves.toMatchObject({
+      settled: { reason: expect.stringContaining('layout planner is not on screen') },
+    });
+  });
+
+  it.each(['unloaded', 'loading'] as const)(
+    'opens the window while the engine status is %s',
+    async (wasmStatus) => {
+      useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
+      useBaseplatePageStore.setState({ wasmStatus });
+      const card = await baseplateAdapter.prepareChange?.({
+        id: 'toolu_e',
+        name: 'open_export',
+        input: { kind: 'baseplate' },
+      });
+      if (card === undefined || card === null) throw new Error('not prepared');
+      expect(card.settled).toBeUndefined();
+      await expect(
+        baseplateAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+      ).resolves.toMatchObject({ outcome: 'opened' });
+      expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(true);
+    }
+  );
 
   it('opens nothing after a Stop', async () => {
     useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });

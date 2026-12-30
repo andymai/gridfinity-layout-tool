@@ -709,6 +709,7 @@ export function useBaseplateGeneration(): void {
       generationEpochRef.current += 1;
       bridgeRef.current = null;
       initializedRef.current = false;
+      setWasmStatus('unloaded');
       if (acquired) bridgeManager.release();
       previewBridgeRef.current = null;
       if (acquiredPreview) bridgeManager.releasePreview();

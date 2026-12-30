@@ -116,8 +116,13 @@ const plate: BaseplateExportFacts = {
   split: true,
   splitChoice: true,
   stack: false,
-  overBed: 0,
+  overBed: [],
 };
+const overBed = (label: string, overWidthMm: number, overDepthMm = 0) => ({
+  label,
+  overWidthMm,
+  overDepthMm,
+});
 
 describe('prepareLayoutExport', () => {
   it('opens with STL and counts the bins that the ZIP holds and leaves out', () => {
@@ -171,12 +176,30 @@ describe('prepareBaseplateExport', () => {
   });
 
   it('refuses a split with pieces past the print bed, as the page keeps its export off', () => {
-    expect(reason(prepareBaseplateExport({ ...plate, overBed: 2 }, { kind: 'baseplate' }))).toBe(
-      "2 pieces of the plate's split are larger than the reader's print bed, so the baseplate page keeps its export off. Tell the reader to change the split on the baseplate page, or reset it."
+    const two = { ...plate, overBed: [overBed('A1', 80), overBed('B1', 3, 79.2)] };
+    expect(reason(prepareBaseplateExport(two, { kind: 'baseplate' }))).toBe(
+      "2 pieces of the plate's split are larger than the reader's print bed: A1 (80 mm over), B1 (80 mm over). The baseplate page keeps its export off until each piece fits. Offer to change the split, or tell the reader to reset it on the baseplate page."
     );
-    expect(
-      reason(prepareBaseplateExport({ ...plate, overBed: 1 }, { kind: 'baseplate' }))
-    ).toContain("One piece of the plate's split is larger");
+    const one = { ...plate, overBed: [overBed('A1', 79.5)] };
+    expect(reason(prepareBaseplateExport(one, { kind: 'baseplate' }))).toContain(
+      "One piece of the plate's split is larger than the reader's print bed: A1 (80 mm over). "
+    );
+  });
+
+  it('names five pieces past the print bed at most, and counts the others', () => {
+    const labels = ['A1', 'B1', 'C1', 'D1', 'E1', 'F1'];
+    const six = { ...plate, overBed: labels.map((label, i) => overBed(label, i + 1)) };
+    const text = reason(prepareBaseplateExport(six, { kind: 'baseplate' }));
+    expect(text).toContain("6 pieces of the plate's split are larger");
+    expect(text).toContain('E1 (5 mm over), and 1 more. ');
+    expect(text).not.toContain('F1');
+  });
+
+  it('keeps the whole refusal of many large pieces within the contract', () => {
+    const longest = Array.from({ length: 10_000 }, () => overBed('CV100', 99_999.5));
+    const prepared = prepareBaseplateExport({ ...plate, overBed: longest }, { kind: 'baseplate' });
+    expect(reason(prepared)).toMatch(/reset it on the baseplate page\.$/);
+    expect(reason(prepared).length).toBeLessThanOrEqual(400);
   });
 
   it('stacks the plates in STL and 3MF only, as the page does', () => {

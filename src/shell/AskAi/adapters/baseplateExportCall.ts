@@ -14,6 +14,7 @@ import {
 } from '@/features/baseplate/store/baseplatePageStore';
 import { layoutGenerationInput } from '@/features/baseplate/utils/layoutGenerationInput';
 import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
+import { engineRefusal } from '@/shell/AskAi/adapters/engineProblem';
 
 const OTHER_LAYOUT =
   'Nothing opened: the reader opened another layout before pressing the button. Call open_export again for the baseplate that is open now.';
@@ -41,16 +42,27 @@ export function baseplateExportFacts(): BaseplateExportFacts {
     split: tiling.isSplit,
     splitChoice: page.splitExport,
     stack: stored.stackPrint?.enabled === true,
-    overBed: tiling.bedOverages.length,
+    overBed: tiling.bedOverages,
   };
 }
 
+function pageRefusal(input: unknown): OpenExportData | null {
+  const page = useBaseplatePageStore.getState();
+  if (isPreviewShowing(page)) return { outcome: 'refused', reason: PREVIEW };
+  return engineRefusal(input, page.wasmStatus);
+}
+
+function prepareOnPage(input: unknown): PreparedExport {
+  if (!isRealLayoutId(useLayoutStore.getState().activeLayoutId)) {
+    return { kind: 'refused', data: { outcome: 'refused', reason: UNSAVED_LAYOUT } };
+  }
+  const refusal = pageRefusal(input);
+  if (refusal !== null) return { kind: 'refused', data: refusal };
+  return prepareBaseplateExport(baseplateExportFacts(), input);
+}
+
 export function prepareBaseplateExportCall(call: BrowserCall): PreparedCall {
-  const prepared: PreparedExport = !isRealLayoutId(useLayoutStore.getState().activeLayoutId)
-    ? { kind: 'refused', data: { outcome: 'refused', reason: UNSAVED_LAYOUT } }
-    : isPreviewShowing(useBaseplatePageStore.getState())
-      ? { kind: 'refused', data: { outcome: 'refused', reason: PREVIEW } }
-      : prepareBaseplateExport(baseplateExportFacts(), call.input);
+  const prepared = prepareOnPage(call.input);
   if (prepared.kind === 'refused') {
     return {
       id: call.id,
@@ -86,10 +98,7 @@ export function applyBaseplateExportCall(call: PreparedCall, signal?: AbortSigna
   ) {
     return { outcome: 'refused', reason: OTHER_LAYOUT };
   }
-  if (isPreviewShowing(useBaseplatePageStore.getState())) {
-    return { outcome: 'refused', reason: PREVIEW };
-  }
-  const prepared = prepareBaseplateExport(baseplateExportFacts(), data.input);
+  const prepared = prepareOnPage(data.input);
   if (prepared.kind === 'refused') return prepared.data;
   const planned = prepared.export;
   if (JSON.stringify(planned) !== JSON.stringify(data.export)) {

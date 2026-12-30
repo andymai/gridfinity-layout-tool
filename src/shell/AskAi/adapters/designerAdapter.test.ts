@@ -51,7 +51,7 @@ beforeEach(() => {
   startup.ended.clear();
   startup.over = false;
   resetAllStores();
-  useDesignerStore.setState({ params: firstParams });
+  useDesignerStore.setState({ params: firstParams, wasmStatus: 'unloaded' });
 });
 
 describe('designerPlace', () => {
@@ -759,6 +759,41 @@ describe('the export window', () => {
     ).resolves.toEqual(refused);
     expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
     useDesignPreviewStore.setState({ session: null });
+  });
+
+  it.each([
+    ['ready', 'stopped', 'reload the page'],
+    ['error', 'failed to load', 'reload the page'],
+    ['unsupported', 'cannot run', 'a reload does not help, and that another browser does'],
+  ] as const)(
+    'opens nothing with the engine status %s and no engine, at the card or at its button',
+    async (wasmStatus, problem, advice) => {
+      const card = await preparedExport();
+      useDesignerStore.setState({ wasmStatus });
+      const refused = {
+        outcome: 'refused',
+        reason: expect.stringMatching(new RegExp(`${problem}.*${advice}`)),
+      };
+      for (const kind of ['design', 'labelPlates']) {
+        await expect(
+          designerAdapter.prepareChange?.({ ...exportCall, input: { kind } })
+        ).resolves.toMatchObject({ data: null, settled: refused });
+      }
+      await expect(
+        designerAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+      ).resolves.toEqual(refused);
+      expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    }
+  );
+
+  it('opens the window while the engine loads', async () => {
+    useDesignerStore.setState({ wasmStatus: 'loading' });
+    const card = await preparedExport();
+    expect(card.settled).toBeUndefined();
+    await expect(
+      designerAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+    ).resolves.toMatchObject({ outcome: 'opened' });
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(true);
   });
 
   it('opens nothing after a Stop', async () => {
