@@ -1,7 +1,7 @@
 ---
 title: 'Генератор Gridfinity: bin і основи безкоштовно онлайн'
 description: Безкоштовний генератор Gridfinity. Створюйте bin і основи у браузері, переглядайте у 3D і експортуйте у STL, STEP або 3MF. Без облікового запису.
-lastmod: 2026-12-22
+lastmod: 2026-12-30
 keywords: генератор gridfinity, gridfinity bin generator, gridfinity baseplate generator, gridfinity STL, gridfinity онлайн, gridfinity безкоштовно
 schema: HowTo
 breadcrumbs:

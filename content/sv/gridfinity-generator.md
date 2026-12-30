@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-generator: gratis bins och bottenplattor online'
 description: Gratis Gridfinity-generator. Skapa bins och bottenplattor i din webbläsare, förhandsgranska i 3D och exportera som STL, STEP eller 3MF. Utan konto.
-lastmod: 2026-12-22
+lastmod: 2026-12-30
 keywords: gridfinity generator, gridfinity bin-generator, gridfinity bottenplatta-generator, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:

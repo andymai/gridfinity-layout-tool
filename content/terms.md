@@ -3,6 +3,7 @@ title: Terms of Service
 description: Terms of Service for Gridfinity Layout Tool. Understand your rights and responsibilities when using this app.
 keywords: terms of service, terms and conditions, gridfinity layout tool, user agreement
 schema: Article
+lastmod: 2026-12-30
 ---
 
 # Terms of Service

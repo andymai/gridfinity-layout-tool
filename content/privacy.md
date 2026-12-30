@@ -3,6 +3,7 @@ title: Privacy Policy
 description: Privacy Policy for Gridfinity Layout Tool. Layouts stay in your browser by default; sign-in is optional. Learn what we collect and how it's used.
 keywords: privacy policy, data collection, analytics, gridfinity layout tool
 schema: Article
+lastmod: 2026-12-30
 ---
 
 # Privacy Policy
