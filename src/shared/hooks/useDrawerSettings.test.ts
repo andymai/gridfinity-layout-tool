@@ -10,7 +10,7 @@ import {
   useLibraryStore,
 } from '@/core/store';
 import { useSettingsStore } from '@/core/store/settings';
-import { resetAllStores } from '@/test/testUtils';
+import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
@@ -596,15 +596,107 @@ describe('useDrawerSettings', () => {
       expect(result.current.drawerFitSuggestion).toBeNull();
     });
 
-    it('leaves baseplate padding alone when the fitted plate still fits the drawer', () => {
+    it('fills the gap around the grid with the baseplate, in one undo step', () => {
       const { result } = renderHook(() => useDrawerSettings());
-      const before = useLayoutStore.getState().layout.baseplateParams;
 
-      act(() => result.current.handleMeasuredCommit(400, 300));
+      act(() => result.current.handleMeasuredCommit(430, 345));
+
+      expect(result.current.drawer.width).toBe(10);
+      expect(result.current.drawerFitSuggestion).toBeNull();
+      expect(useLayoutStore.getState().layout.baseplateParams).toMatchObject({
+        paddingLeft: 5,
+        paddingRight: 5,
+        paddingFront: 4.5,
+        paddingBack: 4.5,
+      });
+      expect(result.current.plateFillsGap).toBe(true);
+
+      act(() => useHistoryStore.getState().undo());
+
+      expect(result.current.measuredMm).toBeUndefined();
+      expect(useLayoutStore.getState().layout.baseplateParams?.paddingLeft ?? 0).toBe(0);
+      expect(result.current.plateFillsGap).toBe(false);
+    });
+
+    it('fills the gap that the accepted fit leaves', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.handleMeasuredCommit(500, 345));
+      expect(result.current.plateFillsGap).toBe(false);
+      expect(result.current.fitFillsGap).toBe(true);
       act(() => result.current.acceptDrawerFitSuggestion());
 
-      expect(result.current.drawer.width).toBe(9.5);
-      expect(useLayoutStore.getState().layout.baseplateParams).toEqual(before);
+      // 11.5 units are 483mm of the 500mm drawer.
+      expect(result.current.drawer.width).toBe(11.5);
+      expect(useLayoutStore.getState().layout.baseplateParams).toMatchObject({
+        paddingLeft: 8.5,
+        paddingRight: 8.5,
+        paddingFront: 4.5,
+        paddingBack: 4.5,
+      });
+      expect(result.current.plateFillsGap).toBe(true);
+    });
+
+    it('follows a corrected size, and keeps the margins until the new fit is accepted', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+      act(() => result.current.handleMeasuredCommit(430, 345));
+
+      act(() => result.current.handleMeasuredCommit(500, 345));
+      expect(useLayoutStore.getState().layout.baseplateParams?.paddingLeft).toBe(5);
+      expect(result.current.plateFillsGap).toBe(false);
+      expect(result.current.fitFillsGap).toBe(true);
+
+      act(() => result.current.acceptDrawerFitSuggestion());
+      expect(useLayoutStore.getState().layout.baseplateParams).toMatchObject({
+        paddingLeft: 8.5,
+        paddingRight: 8.5,
+      });
+    });
+
+    it('trims a bin that was grown into a margin when the drawer turns out smaller', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+      act(() => result.current.handleMeasuredCommit(430, 345));
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.getState().importLayout({
+        ...layout,
+        bins: [
+          createTestBin({
+            layerId: layout.layers[0].id,
+            x: gridUnits(0),
+            y: gridUnits(0),
+            overhang: { left: mm(5), right: mm(0), front: mm(0), back: mm(0) },
+          }),
+        ],
+      });
+
+      act(() => result.current.handleMeasuredCommit(424, 345));
+
+      expect(useLayoutStore.getState().layout.baseplateParams?.paddingLeft).toBe(2);
+      expect(useLayoutStore.getState().layout.bins[0].overhang?.left).toBe(2);
+    });
+
+    it('leaves baseplate padding that was set by hand alone while the plate fits', () => {
+      const { layout } = useLayoutStore.getState();
+      const byHand = {
+        ...DEFAULT_BASEPLATE_PARAMS,
+        paddingLeft: mm(2),
+        paddingAnchor: 'custom' as const,
+      };
+      useLayoutStore.getState().importLayout({ ...layout, baseplateParams: byHand });
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.handleMeasuredCommit(500, 345));
+      expect(result.current.fitFillsGap).toBe(false);
+      act(() => result.current.acceptDrawerFitSuggestion());
+
+      expect(result.current.drawer.width).toBe(11.5);
+      expect(useLayoutStore.getState().layout.baseplateParams).toMatchObject({
+        paddingLeft: 2,
+        paddingRight: 0,
+        paddingFront: 0,
+        paddingBack: 0,
+      });
+      expect(result.current.plateFillsGap).toBe(false);
     });
   });
 
