@@ -8,6 +8,7 @@ import {
   sharpenOnServer,
   svgFromCleaned,
   svgFromShapes,
+  SlowTraceError,
   traceAll,
   traceTap,
   visibleShapes,
@@ -166,6 +167,38 @@ describe('traceAll', () => {
 
     expect(traced).toEqual(ok({ scene: found, canRefine: false }));
     expect(mockSegment).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the colour outlines when the model outlasts the limit', async () => {
+    vi.useFakeTimers();
+    try {
+      const found = scene([box(5, 5, 30, 40)]);
+      mockTrace.mockReturnValue(ok(found));
+      mockSegment.mockReturnValue(new Promise(() => {}));
+
+      const traced = traceAll(CANVAS, IMAGE, {}, undefined, 1000);
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(await traced).toEqual(ok({ scene: found, canRefine: false }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('throws when the model outlasts the limit and nothing else found an outline', async () => {
+    vi.useFakeTimers();
+    try {
+      mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      mockSegment.mockReturnValue(new Promise(() => {}));
+
+      const traced = traceAll(CANVAS, IMAGE, {}, undefined, 1000);
+      const caught = traced.catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(await caught).toBeInstanceOf(SlowTraceError);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('asks the model about at most a handful of tools', async () => {

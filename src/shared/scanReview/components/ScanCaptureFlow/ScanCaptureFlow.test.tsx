@@ -740,6 +740,7 @@ describe('ScanCaptureFlow', () => {
       vi.useFakeTimers();
       try {
         segmenter.stalls = true;
+        mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
         render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
         selectPhoto();
         await act(() => vi.advanceTimersByTimeAsync(10_000));
@@ -750,6 +751,21 @@ describe('ScanCaptureFlow', () => {
         vi.useRealTimers();
       }
     });
+  });
+
+  it('keeps the outlines found without the model when the model is too slow', async () => {
+    vi.useFakeTimers();
+    try {
+      segmenter.stalls = true;
+      mockTrace.mockReturnValue(ok(SIZED));
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+      await act(() => vi.advanceTimersByTimeAsync(61_000));
+      expect(screen.queryByText('scan.error.slow')).toBeNull();
+      expect(screen.getByRole('button', { name: 'scan.use' })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows the send button as busy until the outline is sent', async () => {
