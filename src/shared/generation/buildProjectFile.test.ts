@@ -7,6 +7,7 @@ import {
   footprintOf,
 } from './buildProjectFile';
 import { plateOrigin, LOGICAL_PLATE_GAP } from './platePacking';
+import type { BuildProjectFileOptions } from '@/shared/generation/buildProjectFile';
 import type { ThreeMFObject, ThreeMFPrintSettings } from '@/shared/generation/export';
 
 const BED = 256;
@@ -199,5 +200,79 @@ describe('buildLayoutProjectFile', () => {
   it('reports parts too large for the bed by name', async () => {
     const { result } = await filesOf([part('normal', 40), part('enormous', 400)]);
     expect(result.oversizeNames).toEqual(['enormous']);
+  });
+
+  describe('margin at the bed edge', () => {
+    const rect = (name: string, widthMm: number, depthMm: number): ThreeMFObject => {
+      const unit = part(name, 1);
+      const scale = [widthMm, depthMm, 1];
+      return { ...unit, vertices: unit.vertices.map((v, i) => v * scale[i % 3]) };
+    };
+
+    async function place(
+      parts: readonly ThreeMFObject[],
+      options: Partial<BuildProjectFileOptions> = {}
+    ) {
+      const result = await buildLayoutProjectFile(parts, { ...opts, ...options });
+      if (!result) throw new Error('expected a project file');
+      const model = strFromU8(unzipSync(new Uint8Array(result.data))['3D/3dmodel.model']);
+      const corners = [...model.matchAll(/<item objectid="\d+" transform="([^"]+)"/g)].map(
+        ([, transform]) => transform.split(' ').map(Number).slice(9, 11)
+      );
+      return { ...result, corners };
+    }
+
+    it('does not call a part that fits the bed too large', async () => {
+      const { oversizeNames, corners } = await place([part('A1', 252)]);
+      expect(oversizeNames).toEqual([]);
+      expect(corners).toEqual([[2, 2]]);
+    });
+
+    it('names only the part that is larger than the bed', async () => {
+      const { oversizeNames } = await place([part('A1', 252), part('B1', 300)]);
+      expect(oversizeNames).toEqual(['B1']);
+    });
+
+    it('stays 5 mm beside a part that is larger than the bed', async () => {
+      const { oversizeNames, corners } = await place([part('small', 40), part('B1', 300)]);
+      expect(oversizeNames).toEqual(['B1']);
+      expect(corners[0][0]).toBeCloseTo(plateOrigin(1, 2, BED, BED).x + 5);
+      expect(corners[0][1]).toBeCloseTo(5);
+    });
+
+    it('goes down to 0 for a part as large as the bed', async () => {
+      const { oversizeNames, corners } = await place([part('A1', BED)]);
+      expect(oversizeNames).toEqual([]);
+      expect(corners).toEqual([[0, 0]]);
+    });
+
+    it('lets a small part share the plate with a part that needs the room', async () => {
+      const { oversizeNames, plateCount, corners } = await place([
+        rect('A1', 252, 126),
+        rect('small', 40, 40),
+      ]);
+      expect(oversizeNames).toEqual([]);
+      expect(plateCount).toBe(1);
+      expect(corners).toEqual([
+        [2, 2],
+        [2, 132],
+      ]);
+    });
+
+    it('takes the room of a turned part only when parts can turn', async () => {
+      const parts = [rect('A1', 170, 250), part('small', 40)];
+      const bed = { bedWidthMm: 256, bedDepthMm: 180 };
+      const turned = await place(parts, { ...bed, quarterTurns: true });
+      expect(turned.oversizeNames).toEqual([]);
+      const fixed = await place(parts, bed);
+      expect(fixed.oversizeNames).toEqual(['A1']);
+    });
+
+    it('is the margin of the caller when the caller gives one', async () => {
+      const { oversizeNames, corners } = await place([part('small', 40)], { marginMm: 0 });
+      expect(oversizeNames).toEqual([]);
+      expect(corners).toEqual([[0, 0]]);
+      expect((await place([part('A1', 252)], { marginMm: 5 })).oversizeNames).toEqual(['A1']);
+    });
   });
 });
