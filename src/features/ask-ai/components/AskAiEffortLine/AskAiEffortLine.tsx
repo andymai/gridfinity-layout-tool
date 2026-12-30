@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import { CREDIT_PRICES } from '@/agent/contract/credits';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { missesDeep } from '../../hooks/useEffort';
+import { freeDeep, missesDeep } from '../../hooks/useEffort';
 import type { EffortNow } from '../../hooks/useEffort';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { sells } from '../../utils/effort';
@@ -22,19 +22,21 @@ export function AskAiEffortLine({
   const { price, usedUp, credits } = effort;
   const left = credits?.left ?? 0;
   const deep = missesDeep(effort);
+  const free = freeDeep(effort);
   const parts = [
+    free && t('askAi.credits.deepFree'),
     deep &&
       (credits?.open === false
         ? t('askAi.credits.deepClosed')
         : t('askAi.credits.deepNeeds', { price: CREDIT_PRICES.deep, left })),
     price > 0
       ? t('askAi.credits.price', { count: price, left })
-      : usedUp.standard && t('askAi.effort.quickOnly'),
+      : usedUp.standard && !free && t('askAi.effort.quickOnly'),
   ];
   return (
     <p id={id} className="mb-2 px-0.5 text-xs text-balance text-content-secondary">
       {parts.filter(Boolean).join(' ')}
-      {sells(credits) && (deep || usedUp.standard) && (
+      {sells(credits) && !free && (deep || usedUp.standard) && (
         <>
           {' '}
           <Button

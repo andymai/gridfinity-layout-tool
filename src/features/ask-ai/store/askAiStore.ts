@@ -55,6 +55,8 @@ export interface CreditStatus {
   readonly left: number;
   /** Credits pay for a question now. */
   readonly open: boolean;
+  /** The account has one free question on Deep: `now`, or after the reader signs in. */
+  readonly trial?: 'now' | 'signIn';
 }
 
 function creditsOf(status: unknown): CreditStatus | null {
@@ -62,7 +64,13 @@ function creditsOf(status: unknown): CreditStatus | null {
     credits?: Partial<Record<keyof CreditStatus, unknown>>;
   };
   if (typeof credits?.left !== 'number') return null;
-  return { onSale: credits.onSale === true, left: credits.left, open: credits.open === true };
+  const { trial } = credits;
+  return {
+    onSale: credits.onSale === true,
+    left: credits.left,
+    open: credits.open === true,
+    ...(trial === 'now' || trial === 'signIn' ? { trial } : {}),
+  };
 }
 
 // At the load of the module, because the designer rewrites its address after it opens a design.

@@ -4,14 +4,18 @@
  * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
  */
 
+import { randomUUID } from 'crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
 import {
   ANSWER_MS,
+  beginTrial,
+  endTrial,
   forgetCredits,
   giveBackAnswer,
   grantCredits,
+  hasTrial,
   HOLD_MS,
   holdCredits,
   readCredits,
@@ -247,6 +251,68 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       await forgetCredits(redis, USER);
       expect(await back('a')).toBeNull();
       expect(await settleCredits(redis, USER, 'a', 2, undefined, NOW)).toBe(0);
+      expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+    });
+  });
+
+  describe('the free question on Deep', () => {
+    const free = { key: `${USER}:free-ends`, limit: 1 };
+    const begin = (id: string, now = NOW): Promise<boolean> => beginTrial(redis, USER, id, now);
+    const has = (now = NOW): Promise<boolean> => hasTrial(redis, USER, now);
+
+    beforeEach(() => redis.del(free.key));
+
+    it('is there one time, and only one question can take it', async () => {
+      expect(await has()).toBe(true);
+      expect(await begin('a')).toBe(true);
+      expect(await has()).toBe(false);
+      expect(await begin('b')).toBe(false);
+      await endTrial(redis, USER, 'a', true);
+      expect(await has(NOW + HOLD_MS)).toBe(false);
+      expect(await begin('b', NOW + HOLD_MS)).toBe(false);
+    });
+
+    it('comes back when its question fails, also after it waited', async () => {
+      await begin('a');
+      await endTrial(redis, USER, 'a', false);
+      expect(await has()).toBe(true);
+      await begin('b');
+      await endTrial(redis, USER, 'b', true);
+      await endTrial(redis, USER, 'b', false);
+      expect(await has()).toBe(true);
+    });
+
+    it('comes back when nobody ends its question', async () => {
+      await begin('a');
+      expect(await has(NOW + HOLD_MS - 1)).toBe(false);
+      expect(await has(NOW + HOLD_MS)).toBe(true);
+      expect(await begin('b', NOW + HOLD_MS)).toBe(true);
+      await endTrial(redis, USER, 'a', false);
+      expect(await has(NOW + HOLD_MS)).toBe(false);
+    });
+
+    it('comes back from an end without an answer only as often as the limit allows', async () => {
+      await begin('a');
+      await endTrial(redis, USER, 'a', false, free);
+      expect(await begin('b')).toBe(true);
+      await endTrial(redis, USER, 'b', false, free);
+      expect(await has()).toBe(false);
+    });
+
+    it('stays apart from the credits', async () => {
+      await begin(randomUUID());
+      await buy();
+      expect(await left()).toBe(25);
+      expect(await hold('h', 2)).toBe(true);
+      expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(25);
+      expect(await left()).toBe(0);
+      expect(await has()).toBe(false);
+    });
+
+    it('leaves nothing for an account that is gone', async () => {
+      await begin('a');
+      await forgetCredits(redis, USER);
+      await endTrial(redis, USER, 'a', true);
       expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     });
   });

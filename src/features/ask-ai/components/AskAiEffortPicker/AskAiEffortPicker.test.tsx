@@ -64,6 +64,18 @@ describe('AskAiEffortPicker', () => {
     expect(button('Effort: Standard')).toBeInTheDocument();
   });
 
+  it('names the free question on Deep, and offers no credits while it is there', () => {
+    render(<Picker usedUp={{ ...NONE, deep: false }} credits={credits(0, { trial: 'now' })} />);
+    fireEvent.click(button());
+    fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+    expect(onPick).toHaveBeenCalledWith('deep');
+    expect(
+      screen.getByText('Your first question on Deep is free. After that, each one uses 2 credits.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buy 25 credits' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Get credits' })).toBeInTheDocument();
+  });
+
   it.each(['Escape', 'Tab'])('closes on %s and gives the focus back to its button', (key) => {
     render(<Picker />);
     fireEvent.click(button());

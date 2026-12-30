@@ -265,7 +265,9 @@ export async function askStatus(door: Door, req: VercelRequest): Promise<Record<
   if ((await doorAccess(door, req)) === 'closed') return { enabled: false, resting: false };
   const paced = !(await staffAccount(req));
   const more =
-    door === 'app' ? { ...(await quickStatus(req, paced)), ...(await creditStatus(req)) } : {};
+    door === 'app'
+      ? { ...(await quickStatus(req, paced)), ...(await creditStatus(req, paced)) }
+      : {};
   if (await resting(door, paced)) {
     return { enabled: true, resting: true, backAt: backAt(), ...more };
   }

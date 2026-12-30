@@ -69,7 +69,10 @@ function EffortChoice({
     standard: standardFree
       ? t('askAi.effort.standardHint', { limit: standardADay })
       : t('askAi.credits.standardHint', { count: CREDIT_PRICES.standard }),
-    deep: t('askAi.credits.deepHint', { count: CREDIT_PRICES.deep }),
+    deep:
+      credits?.trial === undefined
+        ? t('askAi.credits.deepHint', { count: CREDIT_PRICES.deep })
+        : t('askAi.credits.deepFirst', { price: CREDIT_PRICES.deep }),
   };
   // The dialog sits at the end of the page, so Tab past its last stop would leave the panel.
   const onKeyDown = (event: KeyboardEvent): void => {

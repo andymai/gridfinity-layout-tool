@@ -104,6 +104,17 @@ describe('Ask AI availability', () => {
     fetchMock.mockResolvedValue(Response.json({ enabled: true, quick, credits }));
     await checkAskAiAvailability();
     expect(useAskAiStore.getState().credits).toEqual(credits);
+    for (const [trial, kept] of [
+      ['now', { trial: 'now' }],
+      ['signIn', { trial: 'signIn' }],
+      ['later', {}],
+    ] as const) {
+      fetchMock.mockResolvedValue(
+        Response.json({ enabled: true, quick, credits: { ...credits, trial } })
+      );
+      await refreshAskAiStatus();
+      expect(useAskAiStore.getState().credits).toEqual({ ...credits, ...kept });
+    }
     for (const status of [
       { enabled: true, credits },
       { enabled: true, quick },

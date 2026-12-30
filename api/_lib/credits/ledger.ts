@@ -128,6 +128,26 @@ redis.call('HINCRBY', KEYS[1], 'balance', held)
 return tonumber(held)
 `;
 
+// `<id> <end>` while the free question runs, then `<id> used`.
+const BEGIN_TRIAL_LUA = `
+local trial = redis.call('HGET', KEYS[1], 'trial')
+if trial and (tonumber(string.match(trial, ' (%d+)$')) or math.huge) > tonumber(ARGV[1]) then return 0 end
+redis.call('HSET', KEYS[1], 'trial', ARGV[2] .. ' ' .. ARGV[3])
+return 1
+`;
+
+const END_TRIAL_LUA = `
+local trial = redis.call('HGET', KEYS[1], 'trial')
+if not trial or string.match(trial, '^%S+') ~= ARGV[1] then return end
+local back = ARGV[2] == '0'
+if KEYS[2] then
+  local ends = redis.call('INCR', KEYS[2])
+  redis.call('EXPIRE', KEYS[2], ARGV[4])
+  back = ends <= tonumber(ARGV[3])
+end
+if back then redis.call('HDEL', KEYS[1], 'trial') else redis.call('HSET', KEYS[1], 'trial', ARGV[1] .. ' used') end
+`;
+
 /**
  * Adds the credits of a payment, once. `no-account` says that the account was
  * deleted before its payment arrived, so the buyer gets nothing for the money.
@@ -234,6 +254,36 @@ export async function giveBackAnswer(
   const args = [`${ANSWER}${holdId}`, now, times.limit, BACK_SECONDS];
   const back = Number(await redis.eval(BACK_LUA, 2, userCreditsKey(userId), times.key, ...args));
   return back < 0 ? null : back;
+}
+
+/** Whether the account still has its one free question on Deep. */
+export async function hasTrial(redis: Redis, userId: string, now = Date.now()): Promise<boolean> {
+  const trial = await redis.hget(userCreditsKey(userId), 'trial');
+  return trial === null || Number(trial.split(' ')[1]) <= now;
+}
+
+/** Takes the free question for the question `id`. False: it runs already, or it is used. */
+export async function beginTrial(
+  redis: Redis,
+  userId: string,
+  id: string,
+  now = Date.now()
+): Promise<boolean> {
+  const args = [now, id, now + HOLD_MS];
+  return (await redis.eval(BEGIN_TRIAL_LUA, 1, userCreditsKey(userId), ...args)) === 1;
+}
+
+/** Marks the free question as used, or gives it back when the question `id` took it. */
+export async function endTrial(
+  redis: Redis,
+  userId: string,
+  id: string,
+  used: boolean,
+  free?: FreeEnds
+): Promise<void> {
+  const keys = [userCreditsKey(userId), ...(free ? [free.key] : [])];
+  const args = [id, used ? 1 : 0, ...(free ? [free.limit, FREE_ENDS_SECONDS] : [])];
+  await redis.eval(END_TRIAL_LUA, keys.length, ...keys, ...args);
 }
 
 /**

@@ -26,6 +26,7 @@
  *   appAsk:quickSpend:{YYYY-MM-DD}  → the same for the Quick level of Ask AI in the app
  *   askAi:paid:{YYYY-MM-DD}        → the same for the questions that credits pay for, in the app
  *   askAi:paidDrops:{payer}:{YYYY-MM-DD} → an account's paid questions that ended for free without an answer, 2-day TTL
+ *   askAi:deepTrials:{YYYY-MM-DD}   → free questions on Deep of all accounts, 2-day TTL
  *   askAi:creditsBack:{payer}:{YYYY-MM} → an account's bad answers that gave their credits back, 32-day TTL
  *   askAi:paidCondense:{payer}:{YYYY-MM-DD} → the chats that an account condensed from the money of paid questions, 2-day TTL
  *   docsAsk:title:{signature}       → a chat's first turn got its title call, 30-day TTL
@@ -38,7 +39,7 @@
  *   users:{uid}:meshes              → HASH of mesh file hash → JSON {sizeBytes,url} the account holds
  *   users:{uid}:proposals           → HASH of proposal id → JSON record of a change that an assistant proposed, 30-day TTL
  *   users:{uid}:meshUsage           → HASH {bytes,count}: running totals of users:{uid}:meshes
- *   users:{uid}:credits             → HASH {balance, hold:{id}, answer:{id}, credits:payment:{id}}: Ask AI credits, with no TTL because they never expire
+ *   users:{uid}:credits             → HASH {balance, hold:{id}, answer:{id}, trial, credits:payment:{id}}: Ask AI credits, with no TTL because they never expire
  *   credits:payment:{id}            → HASH {user,credits,given,refunded}: a Stripe payment that bought credits. `user` is empty after its account was deleted
  *   mesh:holders:{hash}             → SET of holder ids referencing a stored mesh file (refcount via SCARD)
  *   supporters:donors               → HASH of donorId → JSON {n,t,m} record (legacy: bare name)
@@ -234,6 +235,11 @@ export function askAiPaidSpendKey(day: string): string {
 /** The paid questions of an account in a UTC day that the reader ended before an answer. */
 export function askAiPaidDropsKey(payer: string, day: string): string {
   return `askAi:paidDrops:${payer}:${day}`;
+}
+
+/** The free questions on Deep of all accounts in a UTC day. */
+export function askAiDeepTrialsKey(day: string): string {
+  return `askAi:deepTrials:${day}`;
 }
 
 /** The bad answers of an account in a UTC month (`YYYY-MM`) that gave their credits back. */
