@@ -258,7 +258,16 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     id: 'opt-magnets',
     labelKey: 'binDesigner.base.magnetHoles',
     section: 'bd-base',
-    keywords: ['magnet', 'magnets', 'magnetic', 'magnet holes', 'hold down', 'mount'],
+    keywords: [
+      'magnet',
+      'magnets',
+      'magnetic',
+      'magnet holes',
+      'magnet size',
+      'magnet diameter',
+      'hold down',
+      'mount',
+    ],
   },
   {
     id: 'opt-screws',
@@ -371,6 +380,12 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     labelKey: 'binDesigner.wallThickness',
     section: 'bd-walls',
     keywords: ['wall thickness', 'thickness', 'wall width', 'perimeters'],
+  },
+  {
+    id: 'opt-open-side',
+    labelKey: 'binDesigner.wallCutouts.openSide',
+    section: 'bd-wall-cutouts',
+    keywords: ['open side', 'open front', 'remove wall', 'no wall', 'missing wall'],
   },
   // Floor
   {

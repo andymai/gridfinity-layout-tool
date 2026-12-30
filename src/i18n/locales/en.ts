@@ -1440,7 +1440,7 @@ const en: Record<string, string> = {
 
   // Help
   'help.title': 'Keyboard shortcuts',
-  'help.searchPlaceholder': 'Search shortcuts and features...',
+  'help.searchPlaceholder': 'Search settings and shortcuts...',
   'help.commandPaletteTip': 'Quick tip: Use the command palette for fast access to all actions',
   'help.readDocs': 'Read the docs',
   'help.goTo': 'Go to',
@@ -1451,6 +1451,13 @@ const en: Record<string, string> = {
   'help.kind.tip': 'Tip',
   'help.noResultsFor': 'No matches for "{query}"',
   'help.searchResultsAriaLabel': 'Search results',
+  'help.off.turnOnFirst': 'Turn on {name} first',
+  'help.off.setInterior': 'Set the interior to {name} first',
+  'help.off.addText': 'Put text on the bin first',
+  'help.off.onePiece': 'This bin prints in one piece',
+  'help.place.savedDesigns': 'Open, rename, copy or delete your bin designs.',
+  'help.place.binProperties': 'Click a bin on the grid to see its size, label, category and notes.',
+  'help.place.rename': 'Click the name of a layout in the header, or double-click a layer.',
   'help.target.printBedSize.title': 'Print bed size',
   'help.target.printBedSize.description':
     'Set the width and depth of your printer bed in millimeters. Bins larger than the bed are split for printing.',

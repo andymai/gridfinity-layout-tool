@@ -22,11 +22,16 @@ import {
   BlockedZonesSection,
   BinClearanceSection,
 } from './HelpModalSections';
-import { getAllHelpEntries } from './helpEntryAggregator';
+import { offSettingOf } from './offSettingOf';
+import { canOpen } from './useOpenHelpEntry';
+import { useSettingEntries } from './useSettingEntries';
 import { searchHelpEntries } from './helpSearch';
 import { HelpSearchResultRow } from './HelpSearchResultRow';
 import { useHelpRoute } from './useHelpRoute';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { shownOffSettings } from '@/features/bin-designer/search/controlAvailability';
+import type { HelpRoute } from '@/shared/help/helpEntry';
+import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import {
   trackHelpSearchEmpty,
@@ -84,17 +89,11 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
   const isSearching = trimmedQuery.length > 0;
   const currentRoute = useHelpRoute();
 
-  // Unified ranked search filtered to entries valid in the current mode.
-  // A bin-designer user never sees layout-planner entries, etc — the
-  // destination surfaces aren't mounted on the other route anyway.
-  const allEntries = useMemo(
-    () => getAllHelpEntries(currentRoute, askAiOn),
-    [currentRoute, askAiOn]
-  );
+  const allEntries = useSettingEntries(currentRoute, askAiOn);
   const rankedResults = useMemo(() => {
     if (!isSearching) return [];
-    return searchHelpEntries(allEntries, trimmedQuery, t);
-  }, [allEntries, trimmedQuery, isSearching, t]);
+    return searchHelpEntries(allEntries, trimmedQuery, t, currentRoute);
+  }, [allEntries, trimmedQuery, isSearching, t, currentRoute]);
 
   // Telemetry: fire on settled zero-result queries so we don't capture every
   // intermediate substring while the user is still typing (e.g. "x", "xy",
@@ -220,7 +219,7 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
 interface SearchResultsListProps {
   results: ReturnType<typeof searchHelpEntries>;
   query: string;
-  currentRoute: string;
+  currentRoute: HelpRoute;
   onJump: () => void;
   onAskAi?: () => void;
 }
@@ -233,6 +232,9 @@ function SearchResultsList({
   onAskAi,
 }: SearchResultsListProps) {
   const t = useTranslation();
+  const { isDesktop } = useResponsive();
+  // The dialog covers the panel, so what is off stays the same while it is open.
+  const [readOff] = useState(shownOffSettings);
   const openCommandPalette = () => {
     trackHelpCommandPaletteFallthrough(query, currentRoute);
     window.dispatchEvent(new CustomEvent('open-command-palette', { detail: { query } }));
@@ -268,6 +270,8 @@ function SearchResultsList({
         <li key={entry.id}>
           <HelpSearchResultRow
             entry={entry}
+            off={offSettingOf(entry, readOff)}
+            showJumpButton={canOpen(entry, currentRoute, isDesktop)}
             onJump={() => {
               trackHelpSearchJump(entry.id, query, index);
               onJump();

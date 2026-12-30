@@ -64,9 +64,9 @@ With the Places feature from [Labs](./labs) turned on, the palette also finds bi
 
 ## Search from the help dialog
 
-Press <kbd>?</kbd> or <kbd>/</kbd> to open <Ui k="help.title" />. Type in <Ui k="help.searchPlaceholder" /> to find a shortcut or a feature. No match? Click <Ui k="help.openCommandPaletteWithQuery" />, and the command palette opens with the same words.
+Press <kbd>?</kbd> or <kbd>/</kbd> to open <Ui k="help.title" />. Type in <Ui k="help.searchPlaceholder" /> to find a shortcut or a setting, in your own words. No match? Click <Ui k="help.openCommandPaletteWithQuery" />, and the command palette opens with the same words.
 
-<Screenshot id="settings-keyboard-help-search" alt="The question mark key opens Keyboard shortcuts. The search box gets align and finds no match. The pointer clicks Search all commands instead, and the command palette opens with align and the align commands." spec="Clip. Layout editor, desktop, the sample layout with two bins selected. Press ?, type align in the help search, and click Search all commands instead. Cut to the command palette." />
+<Screenshot id="settings-keyboard-help-search" alt="The question mark key opens Keyboard shortcuts. The search box gets match height and finds no match. The pointer clicks Search all commands instead, and the command palette opens with match height and the command Match height to tallest." spec="Clip. Layout editor, desktop, the sample layout with two bins selected. Press ?, type match height in the help search, and click Search all commands instead. Cut to the command palette." />
 
 ## Move through menus and panels
 

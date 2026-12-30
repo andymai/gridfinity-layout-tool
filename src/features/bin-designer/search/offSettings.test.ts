@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import type { BinParams } from '@/features/bin-designer/types';
+import type { TFunction } from '@/i18n';
+import {
+  isDesignerControlAvailable,
+  isDesignerOptionAvailable,
+  type ControlAvailabilityContext,
+  type OffSetting,
+} from './controlAvailability';
+import { DESIGNER_CONTROL_SEARCH, DESIGNER_OPTION_RECORDS } from './designerControlRegistry';
+import { offSettings } from './offSettings';
+
+const t: TFunction = (key, vars) => (vars ? `${key} ${Object.values(vars).join()}` : key);
+const ALL: ControlAvailabilityContext = {
+  style: 'standard',
+  hasText: true,
+  splitOptionsShown: true,
+  slideTrayEnabled: true,
+  lidEnabled: true,
+  scanAvailable: true,
+  toolSetAvailable: true,
+};
+const off = (
+  id: string,
+  over: Partial<BinParams> = {},
+  ctx: Partial<ControlAvailabilityContext> = {},
+  halfGridMode = false
+): OffSetting | null =>
+  offSettings(
+    { ...DEFAULT_BIN_PARAMS, ...over },
+    { ...ALL, ...ctx },
+    { nozzleSizeMm: 0.4, shapeEditorOpen: false, halfGridMode },
+    t
+  )(id);
+
+describe('offSettings', () => {
+  it('says nothing about a setting that works', () => {
+    for (const id of ['bd-dimensions', 'opt-magnets', 'bd-wall-cutouts', 'bd-lid', 'opt-font']) {
+      expect(off(id), id).toBeNull();
+    }
+  });
+
+  it('gives the reason that the panel shows at a locked control, which is where to go', () => {
+    expect(off('bd-knife-rest')).toEqual({ reason: 'binDesigner.knifeRest.needsSlots' });
+    const flat = { ...DEFAULT_BIN_PARAMS.base, style: 'flat' as const };
+    expect(off('opt-screws', { base: flat })?.reason).toBeTruthy();
+    expect(off('opt-screws', { base: flat })?.at).toBeUndefined();
+  });
+
+  it.each([
+    [
+      'bd-label-tabs',
+      { style: 'solid' },
+      'help.off.setInterior binDesigner.interior.standard.title',
+      'bd-interior',
+    ],
+    [
+      'opt-lid-attachment',
+      { lidEnabled: false },
+      'help.off.turnOnFirst binDesigner.lid.enable',
+      'bd-lid',
+    ],
+    ['opt-font', { hasText: false }, 'help.off.addText', 'bd-wall-text'],
+    ['opt-split-to-fit-bed', { splitOptionsShown: false }, 'help.off.onePiece', 'bd-print-fit'],
+  ] as const)('sends %s to the control to change first', (id, ctx, reason, at) => {
+    expect(off(id, {}, ctx)).toEqual({ reason, at });
+  });
+
+  it('names the switch for a detail that shows only while the switch is on', () => {
+    const label = { ...DEFAULT_BIN_PARAMS.label, enabled: false };
+    expect(off('opt-label-mode', { label })?.reason).toMatch(/^help\.off\.turnOnFirst/);
+    expect(off('opt-label-mode', { label: { ...label, enabled: true } })).toBeNull();
+    expect(off('opt-corner-holes')?.reason).toBe(
+      'help.off.turnOnFirst binDesigner.base.magnetHoles'
+    );
+  });
+
+  it('sends Open side, the taper and the half-unit edge to the switch that shows them', () => {
+    const walls = { ...DEFAULT_BIN_PARAMS.walls, enabled: true };
+    expect(off('opt-open-side')?.reason).toBe(
+      'help.off.turnOnFirst help.target.binDesigner.wallCutouts.title'
+    );
+    expect(off('opt-open-side', { walls })).toBeNull();
+
+    const overhang = { left: 2, right: 0, front: 0, back: 0, feet: false };
+    expect(off('opt-taper')?.reason).toBe('help.off.turnOnFirst binDesigner.overhang.title');
+    expect(off('opt-taper', { overhang })).toBeNull();
+
+    expect(off('opt-fractional-edge')?.reason).toBe('help.off.turnOnFirst binDesigner.halfBinMode');
+    expect(off('opt-fractional-edge', { width: 2.5 })).toBeNull();
+    expect(off('opt-fractional-edge', {}, {}, true)).toBeNull();
+  });
+
+  it('has a reason and a way in for every setting that the panel can leave out', () => {
+    const solidCannot = { ...DEFAULT_BIN_PARAMS, style: 'solid' as const };
+    const none: ControlAvailabilityContext = {
+      style: 'solid',
+      hasText: false,
+      splitOptionsShown: false,
+      slideTrayEnabled: true,
+      lidEnabled: false,
+      scanAvailable: true,
+      toolSetAvailable: true,
+    };
+    const sections = DESIGNER_CONTROL_SEARCH.map(({ controlId }) => controlId).filter(
+      (id) => !isDesignerControlAvailable(id, none)
+    );
+    const options = DESIGNER_OPTION_RECORDS.filter(
+      (option) => !isDesignerOptionAvailable(option, none)
+    ).map(({ id }) => id);
+    expect(sections.length + options.length).toBeGreaterThan(5);
+    for (const id of [...sections, ...options]) {
+      expect(off(id, solidCannot, none)?.at, id).toMatch(/^bd-/);
+    }
+  });
+});

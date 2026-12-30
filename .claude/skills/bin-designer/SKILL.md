@@ -68,6 +68,10 @@ the marker); blocked features surface it through `DependencyHint`. The
 changed dots come from `modifiedGroups` (unlisted params read as Shape), and
 the Shape warning dot from `needsSplit`.
 
+The Help window finds each control. Other words for it go in
+`src/shell/Modals/HelpModal/searchWords.json`, by help entry id and language. A
+control that hides or locks needs its reason in `search/offSettings.ts`.
+
 ### Panel idioms
 
 Each kind of control has one primitive: an on/off setting is a

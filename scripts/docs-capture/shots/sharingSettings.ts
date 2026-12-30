@@ -1575,7 +1575,7 @@ const helpToPalette: Shot = {
       await s.keys('?', '?');
       await s.ui.hold(0.4);
       await s.ui.click(search);
-      await s.type('align');
+      await s.type('match height');
       await s.ui.hold(1);
       await s.ui.click(
         s.page.getByRole('button', { name: label('help.openCommandPaletteWithQuery') }).first()

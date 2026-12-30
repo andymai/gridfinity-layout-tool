@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { showOffSettings } from '@/features/bin-designer/search/controlAvailability';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { HelpModal } from './HelpModal';
 import { resetAllStores } from '@/test/testUtils';
@@ -11,6 +12,7 @@ vi.mock('@/i18n', () => ({
     if (key === 'common.close') return 'Close';
     return key;
   },
+  useCurrentLocale: () => 'en',
 }));
 
 describe('HelpModal', () => {
@@ -129,5 +131,39 @@ describe('HelpModal', () => {
 
     fireEvent.keyDown(search, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a setting of another page', () => {
+    const row = (title: string): HTMLElement => {
+      const found = screen.getByText(title).closest<HTMLElement>('.rounded-lg');
+      if (!found) throw new Error(`no row for ${title}`);
+      return found;
+    };
+    const search = (value: string): void =>
+      void fireEvent.change(screen.getByPlaceholderText('help.searchPlaceholder'), {
+        target: { value },
+      });
+
+    it('shows with the way to it and a button', () => {
+      render(<HelpModal isOpen={true} onClose={vi.fn()} />);
+      search('hinge');
+      const attachment = within(row('binDesigner.lid.attachment'));
+      expect(
+        attachment.getByText('toolSwitcher.binDesigner › binDesigner.group.top')
+      ).toBeVisible();
+      expect(attachment.getByRole('button', { name: 'help.goTo' })).toBeEnabled();
+    });
+
+    it('says why it is off, where the open bin tells', () => {
+      const stop = showOffSettings(
+        () => (id) => (id === 'opt-lid-attachment' ? { reason: 'Turn on Lid first' } : null)
+      );
+      render(<HelpModal isOpen={true} onClose={vi.fn()} />);
+      search('hinge');
+      expect(
+        within(row('binDesigner.lid.attachment')).getByText('Turn on Lid first')
+      ).toBeVisible();
+      stop();
+    });
   });
 });

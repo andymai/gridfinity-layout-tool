@@ -3,10 +3,10 @@ import { IconButton, Input, XIcon } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { DocsLink } from '@/shared/components/DocsLink';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
-import { getAllHelpEntries } from '@/shell/Modals/HelpModal/helpEntryAggregator';
 import { searchHelpEntries } from '@/shell/Modals/HelpModal/helpSearch';
 import { HelpSearchResultRow } from '@/shell/Modals/HelpModal/HelpSearchResultRow';
 import { useHelpRoute } from '@/shell/Modals/HelpModal/useHelpRoute';
+import { useSettingEntries } from '@/shell/Modals/HelpModal/useSettingEntries';
 
 // Style constants to avoid recreating objects on each render
 const STYLES = {
@@ -71,10 +71,10 @@ export function MobileHelpModal({ isOpen, onClose }: MobileHelpModalProps) {
   }, [onClose]);
 
   const currentRoute = useHelpRoute();
-  const allEntries = useMemo(() => getAllHelpEntries(currentRoute), [currentRoute]);
+  const allEntries = useSettingEntries(currentRoute);
   const rankedResults = useMemo(
-    () => (isSearching ? searchHelpEntries(allEntries, trimmedQuery, t) : []),
-    [allEntries, trimmedQuery, isSearching, t]
+    () => (isSearching ? searchHelpEntries(allEntries, trimmedQuery, t, currentRoute) : []),
+    [allEntries, trimmedQuery, isSearching, t, currentRoute]
   );
 
   useEffect(() => {
