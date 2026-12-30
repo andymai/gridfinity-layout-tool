@@ -22,6 +22,7 @@ import { runsThisVersion } from '@/shared/pwa/workerVersion';
 import { getSmokeGateFlag } from '@/shared/pwa/featureFlag';
 import { isIosStandalonePwa } from '@/shared/pwa/iosBypass';
 import { saveEditsOrAsk } from '@/shared/pwa/saveBeforeReload';
+import { reloadLosesApp } from '@/shared/pwa/staleRecovery';
 import {
   startActivityTracking,
   isRecentlyActive,
@@ -101,6 +102,10 @@ function isSafeToReload(): boolean {
   const selection = useSelectionStore.getState();
   const view = useViewStore.getState();
   const layout = useLayoutStore.getState();
+
+  if (reloadLosesApp()) {
+    return false;
+  }
 
   // Don't reload during active interaction (drag, resize, draw, paint)
   if (interaction.interaction !== null) {
@@ -428,7 +433,9 @@ function restoreEphemeralState(): boolean {
  * click-to-update toast backed by a long-idle / tab-hidden safety net. It never
  * force-reloads while the user is mid-task. When the page already runs the version
  * of the waiting worker, that worker starts at once, with no toast and no reload.
- * The same waits apply when another tab applied the update.
+ * The same waits apply when another tab applied the update. While a stale recovery has
+ * dropped the offline files and there is no network, it does not reload, and a click on
+ * Reload shows an error toast instead.
  */
 export function usePWAUpdate(): void {
   const t = useTranslation();
@@ -488,8 +495,15 @@ export function usePWAUpdate(): void {
     const worker = currentController();
     if (reloadedForRef.current === worker) return;
     reloadedForRef.current = worker;
-    void saveEditsOrAsk().then(() => window.location.reload());
-  }, []);
+    void saveEditsOrAsk(reloadLosesApp).then(() => {
+      if (!reloadLosesApp()) {
+        window.location.reload();
+        return;
+      }
+      reloadedForRef.current = undefined;
+      addToast(tRef.current('errorBoundary.noServer'), 'error');
+    });
+  }, [addToast, tRef]);
 
   const reloadAtPause = useCallback(() => {
     if (takeoverRef.current || reloadedForRef.current === currentController()) return;
