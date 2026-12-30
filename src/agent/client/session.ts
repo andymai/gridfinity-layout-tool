@@ -1,7 +1,7 @@
 import {
   AUTO_COMPACT_FILL,
   AUTO_COMPACT_TURNS,
-  MAX_FOCUS_CHARS,
+  compactFields,
   askFields,
   canCondense,
   chatFields,
@@ -38,6 +38,7 @@ import {
   arrived,
   failed,
   feedbackToSend,
+  gaveNothing,
   noteRest,
   noteStart,
   photoField,
@@ -46,6 +47,7 @@ import {
   isDecided,
   keptTurn,
   lastSent,
+  loadingRequest,
   localExchange,
   noteEvent,
   noteMessage,
@@ -56,6 +58,7 @@ import {
   unavailableCall,
 } from './exchange';
 import type { PassedRequest } from './exchange';
+import { noteLevel } from './level';
 import { picturesField, takePictures } from './pictures';
 import type { HeldPictures } from './pictures';
 import { followReasoning } from './reasoning';
@@ -158,19 +161,10 @@ export function createSession(host: SessionHost): Session {
     abandonOpen();
     const before = chat();
     const { analytics } = host.settings();
-    const wanted = focus?.trim().slice(0, MAX_FOCUS_CHARS);
     state.compacting = true;
     changed();
     try {
-      const response = await post(
-        {
-          op: 'compact',
-          ...chatFields(before),
-          ...(wanted ? { focus: wanted } : {}),
-          analytics,
-        },
-        signal
-      );
+      const response = await post({ ...compactFields(before, focus), analytics }, signal);
       const body: unknown = await response.json().catch(() => null);
       if (started !== generation || chat() !== before) return 'ended';
       noteRest(state, body);
@@ -230,9 +224,7 @@ export function createSession(host: SessionHost): Session {
     request.calls = prepared;
     request.state = 'asking';
     changed();
-    if (prepared.length > 0 && prepared.every(isDecided)) {
-      void answerRequest(current, {});
-    }
+    if (prepared.length > 0 && prepared.every(isDecided)) void answerRequest(current, {});
   }
 
   /** Reads one response stream into the exchange: a whole turn, or the rest of one after a resume. */
@@ -249,6 +241,7 @@ export function createSession(host: SessionHost): Session {
     for await (const { event, data } of readEvents(body)) {
       const payload = data as Record<string, unknown>;
       if (!reasoning(event, payload)) continue;
+      noteLevel(current, event, payload, host.leveled);
       if (event === 'start') {
         current.traceId = typeof payload.traceId === 'string' ? payload.traceId : null;
         if (typeof payload.dropped === 'number' && payload.dropped > 0) {
@@ -260,7 +253,7 @@ export function createSession(host: SessionHost): Session {
         noteMessage(current, messages);
       } else if (event === 'notice' && typeof payload.code === 'string') {
         current.notice = STREAM_NOTICES.has(payload.code) ? (payload.code as NoticeCode) : null;
-        noteRest(state, payload);
+        noteRest(state, payload, current);
         if (payload.code === 'tooLong') overBudget = true;
       } else if (event === 'error') {
         current.status = 'error';
@@ -275,12 +268,7 @@ export function createSession(host: SessionHost): Session {
         }
       } else if (event === 'pending') {
         current.status = 'asking';
-        current.request = {
-          pending: payload.pending,
-          messages: [...messages],
-          calls: [],
-          state: 'loading',
-        };
+        current.request = loadingRequest(payload.pending, messages);
         void prepare(current, Array.isArray(payload.calls) ? payload.calls : []);
       } else if (event === 'done') {
         current.status = 'done';
@@ -324,7 +312,7 @@ export function createSession(host: SessionHost): Session {
     photo?: AskPhoto,
     askedAt?: AskedPart,
     origin?: AskOrigin,
-    retried = false
+    again?: 'retry' | 'moreEffort'
   ): Promise<boolean> {
     const text = question.trim();
     if (!text || controller) return false;
@@ -336,8 +324,10 @@ export function createSession(host: SessionHost): Session {
     // New chat during the compaction ends this question too.
     if (busy() || started !== generation) return false;
     const passed = pass();
+    const level = host.levelFor?.({ page, photo }, again === 'moreEffort');
     const current = push(text, page, command, photo);
-    noteStart(current, askedAt, origin, retried ? 'retried' : host.countQuestion?.());
+    if (level) current.asked = level;
+    noteStart(current, askedAt, origin, again ? 'retried' : host.countQuestion?.());
     const { analytics, locale } = host.settings();
     const before = chat();
     current.personal = askShares(before, state.exchanges, command, photo);
@@ -492,24 +482,38 @@ export function createSession(host: SessionHost): Session {
 
   async function retry(
     page: string,
-    refresh?: (command: AskCommand) => Promise<AskCommand | null>
-  ): Promise<void> {
+    refresh?: (command: AskCommand) => Promise<AskCommand | null>,
+    moreEffort = false
+  ): Promise<NoticeCode | null> {
     const last = lastSent(state.exchanges);
-    if (!last || controller) return;
+    if (!last || controller) return null;
     const sent = unanswered.get(last.id);
     if (sent) {
       last.retried = true;
       controller = new AbortController();
       await resume(last, sent, controller);
-      return;
+      return null;
     }
     // Its question asked again could propose the same changes again, or go without its photo.
-    if (last.applied || last.photoGone) return;
+    if (last.applied || last.photoGone) return null;
     const command = last.command && refresh ? await refresh(last.command) : last.command;
-    if (command === null || lastSent(state.exchanges) !== last || busy()) return;
-    if (last.stored) keep(withoutLastTurn(chat()));
+    if (command === null || lastSent(state.exchanges) !== last || busy()) return null;
+    const before = chat();
+    const without = last.stored ? withoutLastTurn(before) : before;
+    if (last.stored) keep(without);
     state.exchanges.splice(state.exchanges.indexOf(last), 1);
-    await ask(last.question, page, command, last.photo, last.askedAt, last.origin, true);
+    const { question, photo, askedAt, origin } = last;
+    const again = moreEffort ? 'moreEffort' : 'retry';
+    const took = await ask(question, page, command, photo, askedAt, origin, again);
+    // In a chat that changed meanwhile, the old turn no longer fits the signed ones.
+    if (!moreEffort || chat() !== without) return null;
+    const tried = took ? lastSent(state.exchanges) : undefined;
+    if (tried && !gaveNothing(tried)) return null;
+    keep(before);
+    if (tried) state.exchanges.splice(state.exchanges.indexOf(tried), 1);
+    state.exchanges.push(last);
+    changed();
+    return tried?.notice ?? null;
   }
 
   function open(next: Conversation): void {

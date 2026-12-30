@@ -22,6 +22,7 @@ import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
 import { keepChat } from './chatPlace';
+import { levelToAsk, noteAnswered } from './effort';
 import { nameChat } from './chatTitle';
 
 const CHAT_KEY = 'gridfinity:ask-ai';
@@ -174,6 +175,12 @@ export function chatSession(): Session {
     settings: chatSettings,
     countQuestion: () => countAskAiQuestion(),
     onScreen: () => bridge?.onScreen?.(),
+    levelFor: (asked, moreEffort) =>
+      levelToAsk(asked, moreEffort, {
+        chatId: chatSession().chatId(),
+        exchanges: [...state.earlier, ...state.exchanges],
+      }),
+    leveled: noteAnswered,
     prepareCalls: (calls, signal) =>
       bridge ? bridge.prepareCalls(calls, signal) : Promise.resolve(calls.map(unavailable)),
     apply: (call, signal) =>

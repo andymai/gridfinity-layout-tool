@@ -7,6 +7,8 @@ import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { AskAiAttachedPhoto } from '../AskAiAttachedPhoto';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
+import { AskAiEffortPicker } from '../AskAiEffortPicker';
+import type { AskAiEffortPickerProps } from '../AskAiEffortPicker';
 
 /** A command that the menu offers while the reader types after a slash. */
 export interface ComposerCommand {
@@ -32,6 +34,8 @@ export interface AskAiComposerProps {
   readonly fill?: number | null;
   /** Condenses the earlier messages now, from the meter's popover. */
   readonly onCompact?: () => void;
+  /** The effort for the next question. Without it, the server has no levels. */
+  readonly effort?: AskAiEffortPickerProps;
   /** The commands that match what follows a slash at the start of the field. */
   readonly commands?: readonly ComposerCommand[];
   /** Why the last command did not run. */
@@ -136,6 +140,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
       placeholder,
       fill = null,
       onCompact,
+      effort,
       commands = [],
       error = null,
       photo = null,
@@ -151,6 +156,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
     const t = useTranslation();
     const menuId = useId();
     const errorId = useId();
+    const usedUpId = useId();
     const picker = useRef<HTMLInputElement>(null);
     const field = useRef<HTMLTextAreaElement | null>(null);
     const setField = (el: HTMLTextAreaElement | null): void => {
@@ -178,6 +184,8 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
       return () => observer.disconnect();
     }, [value, touch]);
     const empty = !value.trim();
+    const standardUsedUp = effort?.usedUp.standard === true;
+    const describedBy = [standardUsedUp && usedUpId, error && errorId].filter(Boolean).join(' ');
     const showMeter = fill !== null && fill >= METER_FROM;
     const [highlight, setHighlight] = useState(0);
     // Escape closes the menu until the reader types again.
@@ -337,6 +345,11 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             ))}
           </ul>
         )}
+        {standardUsedUp && (
+          <p id={usedUpId} className="mb-2 px-0.5 text-xs text-balance text-content-secondary">
+            {t('askAi.effort.quickOnly')}
+          </p>
+        )}
         {(photo !== null || photoPreparing) && (
           <AskAiAttachedPhoto
             photo={photoPreparing ? null : photo}
@@ -387,7 +400,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             aria-autocomplete="list"
             aria-controls={menuOpen ? menuId : undefined}
             aria-activedescendant={activeId}
-            aria-describedby={error ? errorId : undefined}
+            aria-describedby={describedBy || undefined}
             className={cn(
               'min-h-0 flex-1 rounded-none border-0 bg-transparent px-0 hover:border-transparent',
               touch
@@ -459,8 +472,11 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             touch ? 'px-1 text-xs' : 'px-0.5 text-[11px]'
           )}
         >
-          {showMeter && <ChatMeter fill={fill} onCompact={onCompact} />}
-          <p className={cn(touch && !showMeter && 'text-center')}>{t('askAi.fine')}</p>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 empty:hidden">
+            {effort && <AskAiEffortPicker {...effort} />}
+            {showMeter && <ChatMeter fill={fill} onCompact={onCompact} />}
+          </div>
+          <p className="text-balance">{t('askAi.fine')}</p>
         </div>
       </form>
     );

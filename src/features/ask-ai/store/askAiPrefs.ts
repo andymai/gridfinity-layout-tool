@@ -9,27 +9,57 @@ const APPLIED_KEY = 'gridfinity:ask-ai-applied-once';
 // A yes under 'gridfinity:ask-ai-photos' was to a notice that sent a photo with one question only.
 const PHOTOS_KEY = 'gridfinity:ask-ai-photos-chat';
 const PLAN_OPENED_KEY = 'gridfinity:ask-ai-plan-opened-once';
+const EFFORT_KEY = 'gridfinity:ask-ai-effort';
+const CHAT_EFFORT_KEY = 'gridfinity:ask-ai-effort-chat';
 
-function read(store: () => Storage, key: string): boolean {
+/** The level of the model, as the Effort menu names it. */
+export type Effort = 'quick' | 'standard';
+
+/** The level of a chat, and how the chat got its first one. */
+export interface ChatEffort {
+  readonly on: Effort;
+  /** `picked`: the reader chose it before the first question. Absent for a chat that was opened again. */
+  readonly start?: Effort | 'picked';
+}
+
+function readText(store: () => Storage, key: string): string | null {
   try {
-    return store().getItem(key) === '1';
+    return store().getItem(key);
   } catch {
-    return false;
+    return null;
   }
 }
 
-function write(store: () => Storage, key: string, on: boolean): void {
+const read = (store: () => Storage, key: string): boolean => readText(store, key) === '1';
+
+function writeText(store: () => Storage, key: string, text: string | null): void {
   if (isAppDataCleared()) return;
   try {
-    if (on) store().setItem(key, '1');
+    if (text !== null) store().setItem(key, text);
     else store().removeItem(key);
   } catch {
     // A blocked store keeps the choice for this page only.
   }
 }
 
+const write = (store: () => Storage, key: string, on: boolean): void =>
+  writeText(store, key, on ? '1' : null);
+
 const local = (): Storage => globalThis.localStorage;
 const session = (): Storage => globalThis.sessionStorage;
+
+const isEffort = (value: unknown): value is Effort => value === 'quick' || value === 'standard';
+
+function readPicked(): Effort | null {
+  const value = readText(local, EFFORT_KEY);
+  return isEffort(value) ? value : null;
+}
+
+function readChatEffort(): ChatEffort | null {
+  const [on, start] = (readText(session, CHAT_EFFORT_KEY) ?? '').split(' ');
+  if (!isEffort(on)) return null;
+  return isEffort(start) || start === 'picked' ? { on, start } : { on };
+}
 
 interface AskAiPrefs {
   /** Reads of the reader's data go without a card, on this device. */
@@ -42,6 +72,10 @@ interface AskAiPrefs {
   readonly photosAllowed: boolean;
   /** The reader opened a plan once, so the plan card no longer explains the preview. */
   readonly openedPlanOnce: boolean;
+  /** The level that the reader picked on this device, for each new chat. */
+  readonly picked: Effort | null;
+  /** The level of this chat, from its first question on. */
+  readonly effort: ChatEffort | null;
   readonly allowReadsForChat: () => void;
   readonly allowReadsAlways: () => void;
   /** Back to a card for each read. */
@@ -51,14 +85,18 @@ interface AskAiPrefs {
   readonly markApplied: () => void;
   readonly allowPhotos: () => void;
   readonly markPlanOpened: () => void;
+  readonly pickEffort: (on: Effort) => void;
+  readonly setChatEffort: (effort: ChatEffort) => void;
 }
 
-export const useAskAiPrefs = create<AskAiPrefs>()((set) => ({
+export const useAskAiPrefs = create<AskAiPrefs>()((set, get) => ({
   readsAlways: read(local, ALWAYS_KEY),
   readsChat: read(session, CHAT_KEY),
   appliedOnce: read(local, APPLIED_KEY),
   photosAllowed: read(local, PHOTOS_KEY),
   openedPlanOnce: read(local, PLAN_OPENED_KEY),
+  picked: readPicked(),
+  effort: readChatEffort(),
   allowReadsForChat: () => {
     write(session, CHAT_KEY, true);
     set({ readsChat: true });
@@ -74,7 +112,8 @@ export const useAskAiPrefs = create<AskAiPrefs>()((set) => ({
   },
   newChat: () => {
     write(session, CHAT_KEY, false);
-    set({ readsChat: false });
+    writeText(session, CHAT_EFFORT_KEY, null);
+    set({ readsChat: false, effort: null });
   },
   markApplied: () => {
     write(local, APPLIED_KEY, true);
@@ -88,19 +127,29 @@ export const useAskAiPrefs = create<AskAiPrefs>()((set) => ({
     write(local, PLAN_OPENED_KEY, true);
     set({ openedPlanOnce: true });
   },
+  pickEffort: (on) => {
+    writeText(local, EFFORT_KEY, on);
+    set({ picked: on });
+    get().setChatEffort({ on, start: get().effort?.start ?? 'picked' });
+  },
+  setChatEffort: (effort) => {
+    writeText(session, CHAT_EFFORT_KEY, [effort.on, effort.start ?? ''].join(' ').trim());
+    set({ effort });
+  },
 }));
 
 // Always allow holds for the whole browser, so another tab's choice, or a
 // cleared store, reaches this tab too. For this chat stays with this tab.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    const keys = [ALWAYS_KEY, APPLIED_KEY, PHOTOS_KEY, PLAN_OPENED_KEY];
+    const keys = [ALWAYS_KEY, APPLIED_KEY, PHOTOS_KEY, PLAN_OPENED_KEY, EFFORT_KEY];
     if (event.key !== null && !keys.includes(event.key)) return;
     useAskAiPrefs.setState({
       readsAlways: read(local, ALWAYS_KEY),
       appliedOnce: read(local, APPLIED_KEY),
       photosAllowed: read(local, PHOTOS_KEY),
       openedPlanOnce: read(local, PLAN_OPENED_KEY),
+      picked: readPicked(),
     });
   });
 }
