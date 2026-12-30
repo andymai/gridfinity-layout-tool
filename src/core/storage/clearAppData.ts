@@ -179,12 +179,12 @@ export function finishClear(): Promise<boolean> {
 
 /** Together, so that one which fails keeps none of the others. */
 async function clearDatabases(): Promise<void> {
-  await allRemoved([
-    clearIndexedDB(),
-    deleteGeometryCaches(),
-    deleteDatabase(ASK_AI_HISTORY_DB_NAME),
-  ]);
+  await allRemoved([clearIndexedDB(), deleteGeometryCaches(), deleteChatHistory()]);
   settleClear();
+}
+
+export function deleteChatHistory(): Promise<void> {
+  return deleteDatabase(ASK_AI_HISTORY_DB_NAME);
 }
 
 /** The part of `clearStoredLayouts` that is not in localStorage. */

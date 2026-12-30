@@ -30,6 +30,7 @@ import {
 import type * as DataCleared from '@/core/storage/dataCleared';
 import { DATA_CLEAR_KEY } from '@/core/storage/storageKeys';
 import { queueLibraryWrite, saveOpenLayout, useLayoutStore, useLibraryStore } from '@/core/store';
+import { runClaim } from '@/core/sync/claim';
 import { enqueue, getAll } from '@/core/sync/outbox';
 import { unlessSignedOut } from '@/core/sync/session/pendingSignOut';
 import { useSessionStore } from '@/core/sync/session/useSession';
@@ -281,6 +282,13 @@ describe('runWipe', () => {
   });
 });
 
+async function makeDatabase(name: string): Promise<void> {
+  await new Promise<void>((resolve) => {
+    const request = indexedDB.open(name, 1);
+    request.onsuccess = () => resolve(request.result.close());
+  });
+}
+
 function takeDatabaseAway(): void {
   closeDatabase();
   eventDb.close();
@@ -295,6 +303,82 @@ function refuseNotesOfWipes(): void {
     setItem.call(this, key, value);
   });
 }
+
+describe('the Ask AI chats', () => {
+  const HISTORY = 'gridfinity-ask-ai-history-v1';
+  const OPEN_CHAT = 'gridfinity:ask-ai';
+  const KEPT = { isHistoryHere: true, openChat: 'before', isGoneInOtherTabs: false };
+  const GONE = { isHistoryHere: false, openChat: null, isGoneInOtherTabs: true };
+
+  const chats = async () => ({
+    isHistoryHere: (await indexedDB.databases()).some(({ name }) => name === HISTORY),
+    openChat: sessionStorage.getItem(OPEN_CHAT),
+    isGoneInOtherTabs: localStorage.getItem(DATA_CLEAR_KEY)?.split(' ')[1] !== '',
+  });
+  const signOut = (choice: 'keep' | 'wipe') => () =>
+    runSignOut({
+      adapters,
+      promptKeepLocal: () => Promise.resolve(choice),
+      onAnonymous: vi.fn(),
+    });
+  const discard = () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'u1');
+    const promptAccountMismatch = () => Promise.resolve('discard' as const);
+    return runClaim({ adapters, userId: 'u2', newAccountLabel: 'b@x', promptAccountMismatch });
+  };
+
+  beforeEach(async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    await startApp();
+    await makeDatabase(HISTORY);
+    sessionStorage.setItem(OPEN_CHAT, 'before');
+    localStorage.setItem(DATA_CLEAR_KEY, 'earlier  done');
+    _resetAppDataCleared();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
+  });
+
+  it.each([
+    ['go with "Wipe & sign out"', signOut('wipe'), 'wiped', GONE],
+    ['go with "Discard" at the next sign-in', discard, 'discarded', GONE],
+    ['stay with "Keep & sign out"', signOut('keep'), 'kept', KEPT],
+  ])('%s', async (_title, run, status, expected) => {
+    expect((await run()).status).toBe(status);
+    expect(await chats()).toEqual(expected);
+  });
+
+  it('stay when the wipe fails before it has removed an item', async () => {
+    const cutoutItems = { ...NOTHING, wipe: () => Promise.reject(new Error('no database')) };
+    await expect(
+      runWipe({ ...adapters, cutoutItems } as unknown as SyncAdapters)
+    ).rejects.toThrow();
+    expect(await chats()).toEqual(KEPT);
+  });
+
+  it('go at the next start after a wipe that stopped in the middle', async () => {
+    noteWipe();
+    await finishPendingWipe(adapters, vi.fn());
+    expect(await chats()).toEqual(GONE);
+  });
+
+  it('go at the first start with the database, which leaves a chat from after the wipe', async () => {
+    takeDatabaseAway();
+    await runWipe(adapters);
+    const signal = localStorage.getItem(DATA_CLEAR_KEY)?.split(' ')[1];
+    expect(sessionStorage.getItem(OPEN_CHAT)).toBeNull();
+    sessionStorage.setItem(OPEN_CHAT, 'since');
+    vi.unstubAllGlobals();
+    expect((await chats()).isHistoryHere).toBe(true);
+
+    _resetAppDataCleared();
+    await finishPendingWipe(adapters, vi.fn());
+    expect(await chats()).toEqual({ ...GONE, openChat: 'since' });
+    expect(localStorage.getItem(DATA_CLEAR_KEY)?.split(' ')[1]).toBe(signal);
+  });
+});
 
 describe('in a browser without IndexedDB', () => {
   beforeEach(async () => {
@@ -458,13 +542,6 @@ describe('a wipe that has no database to empty', () => {
       const names = (await indexedDB.databases()).map(({ name }) => name);
       return DELETED.filter((name) => names.includes(name));
     };
-
-    async function makeDatabase(name: string): Promise<void> {
-      await new Promise<void>((resolve) => {
-        const request = indexedDB.open(name, 1);
-        request.onsuccess = () => resolve(request.result.close());
-      });
-    }
 
     it.each(['with the database', 'without it'])(
       'leaves the next start with the database the same data, %s',

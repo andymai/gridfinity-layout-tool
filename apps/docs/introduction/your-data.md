@@ -211,7 +211,7 @@ In the app, Ask AI keeps up to your last 20 chats in this browser, so you can op
 
 A saved chat gets a short title after its first answer. To write the title, the server sends your first question and the start of that answer to Anthropic one more time. The title stays in this browser with the chat, and the server keeps no copy of it.
 
-To see the saved chats, click the title of the chat at the top of Ask AI, or type `/history`. In that list, you can delete one chat, or click <Ui k="askAi.history.clear" /> to delete them all. <Ui k="settings.storage.clearAllData" /> in Settings deletes them too, and it ends the chat in this tab. After 20 chats, each new chat replaces the chat with the oldest last answer.
+To see the saved chats, click the title of the chat at the top of Ask AI, or type `/history`. In that list, you can delete one chat, or click <Ui k="askAi.history.clear" /> to delete them all. <Ui k="settings.storage.clearAllData" /> in Settings deletes them too, and it ends the chat in this tab. So does <Ui k="syncDialog.signOut.wipe" /> when you sign out, and <Ui k="syncDialog.accountMismatch.discard" /> when the data belongs to a different account. After 20 chats, each new chat replaces the chat with the oldest last answer.
 
 In these docs, the chat stays in this browser tab, and it ends when you close the tab.
 
