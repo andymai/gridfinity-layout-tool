@@ -330,12 +330,21 @@ export async function getDesignVersionRecord(
  * silent by construction and cannot echo back to the server as a push.
  */
 export async function putRemoteDesignVersion(
-  version: DesignVersion
-): Promise<Result<void, StorageError>> {
+  version: DesignVersion,
+  staysOver: (stored: DesignVersion) => boolean
+): Promise<Result<'done' | 'kept-local', StorageError>> {
   try {
-    const db = await getDb();
-    await db.put(DESIGN_VERSIONS_STORE, version);
-    return ok(undefined);
+    const put = await runOnDb(async (db) => {
+      const tx = db.transaction(DESIGN_VERSIONS_STORE, 'readwrite');
+      const stored = (await tx.store.get(version.id)) as DesignVersion | undefined;
+      if (stored && staysOver(stored)) {
+        await tx.done;
+        return 'kept-local';
+      }
+      await Promise.all([tx.store.put(version), tx.done]);
+      return 'done';
+    });
+    return ok(put);
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));
   }

@@ -2,14 +2,23 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
+vi.mock('@/shared/generation/meshStore', async (importOriginal) => {
+  const actual = await importOriginal<typeof MeshStore>();
+  return { ...actual, putMeshFile: vi.fn(actual.putMeshFile) };
+});
 
 import { designAdapter } from './designAdapter';
 import { designVersionAdapter } from './designVersionAdapter';
 import { __resetForTests as resetVersionEvents } from './designVersionEvents';
 import { deleteDesignToRestore } from '@/features/bin-designer/storage/deletedDesign';
-import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
+import {
+  closeDesignerDb,
+  DESIGN_VERSIONS_STORE,
+  getDb,
+} from '@/features/bin-designer/storage/designerDb';
 import {
   createDesignVersion,
+  getDesignVersionRecord,
   listDesignVersions,
   deleteDesignVersion,
   renameDesignVersion,
@@ -22,6 +31,8 @@ import { designId } from '@/core/types';
 import type { AdapterChange } from '@/core/sync/adapters/types';
 import { MAX_VERSIONS_PER_DESIGN } from '@/features/bin-designer/types';
 import type { DesignVersionContent } from '@/features/bin-designer/types';
+import { putMeshFile } from '@/shared/generation/meshStore';
+import type * as MeshStore from '@/shared/generation/meshStore';
 
 const DESIGN = designId('design_adapter_test');
 
@@ -269,6 +280,117 @@ describe('designVersionAdapter', () => {
       await designVersionAdapter.applyRemoteDelete(saved.id);
 
       expect(expectOk(await listDesignVersions(DESIGN))).toEqual([]);
+    });
+  });
+
+  describe('applyRemote beside a change on this device', () => {
+    const pull = (
+      id: string,
+      modifiedAt: number,
+      onKeptLocal?: () => void,
+      params: unknown = DEFAULT_BIN_PARAMS
+    ): Promise<void> =>
+      designVersionAdapter.applyRemote(
+        {
+          id,
+          modifiedAt,
+          payload: {
+            designId: DESIGN,
+            name: 'remote',
+            content: { name: 'Router Bit Holder', params },
+            createdAt: new Date(modifiedAt).toISOString(),
+            origin: 'manual',
+          },
+        },
+        onKeptLocal
+      );
+    const storedName = async (id: string) =>
+      expectOk(await getDesignVersionRecord(id))?.name ?? null;
+
+    it('keeps a rename made while the pull waits for a mesh file', async () => {
+      const saved = await seedVersion();
+      const outline = [
+        { x: 0, y: 0 },
+        { x: 30, y: 0 },
+        { x: 0, y: 30 },
+      ];
+      const asset = {
+        name: 'wrench',
+        data: 'AAAA',
+        triangleCount: 4,
+        sizeMm: { x: 30, y: 30, z: 30 },
+        outlines: [outline],
+      };
+      const params = { ...DEFAULT_BIN_PARAMS, meshAssets: { m1: asset } };
+      let finishMesh = (): void => undefined;
+      vi.mocked(putMeshFile).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishMesh = () => resolve(null);
+          })
+      );
+      const onKeptLocal = vi.fn();
+      const pulledAt = Date.parse(saved.createdAt) + 1;
+
+      const pulling = pull(saved.id, pulledAt, onKeptLocal, params);
+      await vi.waitFor(() => expect(putMeshFile).toHaveBeenCalled());
+      await vi.waitFor(() => expect(Date.now()).toBeGreaterThan(pulledAt));
+      expectOk(await renameDesignVersion(saved.id, 'Mine'));
+      finishMesh();
+      await pulling;
+
+      expect(await storedName(saved.id)).toBe('Mine');
+      expect(onKeptLocal).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ['a newer version', 1],
+      ['a version with the same time', 0],
+    ])('takes %s', async (_label, later) => {
+      const saved = await seedVersion();
+      const renamed = expectOk(await renameDesignVersion(saved.id, 'Mine'));
+      const onKeptLocal = vi.fn();
+
+      await pull(saved.id, Date.parse(renamed.updatedAt ?? '') + later, onKeptLocal);
+
+      expect(await storedName(saved.id)).toBe('remote');
+      expect(onKeptLocal).not.toHaveBeenCalled();
+    });
+
+    it('replaces a later version that cannot be read', async () => {
+      const saved = await seedVersion();
+      const record = expectOk(await getDesignVersionRecord(saved.id));
+      await (await getDb()).put(DESIGN_VERSIONS_STORE, { ...record, content: '' });
+      const onKeptLocal = vi.fn();
+
+      await pull(saved.id, Date.parse(saved.createdAt) - 1, onKeptLocal);
+
+      expect(await storedName(saved.id)).toBe('remote');
+      expect(onKeptLocal).not.toHaveBeenCalled();
+    });
+
+    it('lets no save of another tab land between the compare and the write', async () => {
+      const saved = await seedVersion();
+      const record = expectOk(await getDesignVersionRecord(saved.id));
+      const pulledAt = Date.parse(saved.createdAt) + 1;
+      const updatedAt = new Date(pulledAt + 1).toISOString();
+      const db = await getDb();
+      const saves: Promise<unknown>[] = [];
+      const read = IDBObjectStore.prototype.get;
+      vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(function (
+        this: IDBObjectStore,
+        key
+      ) {
+        const request = read.call(this, key);
+        saves.push(db.put(DESIGN_VERSIONS_STORE, { ...record, name: 'other tab', updatedAt }));
+        return request;
+      });
+
+      await pull(saved.id, pulledAt);
+      await Promise.all(saves);
+
+      expect(saves).toHaveLength(1);
+      expect(await storedName(saved.id)).toBe('other tab');
     });
   });
 
