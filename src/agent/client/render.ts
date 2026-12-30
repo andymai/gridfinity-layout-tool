@@ -107,6 +107,11 @@ function uiChip(chips: ShowMe | null) {
 function createMarked(siteLinksOnly: boolean, chips: ShowMe | null, copyLabel: string): Marked {
   const instance = new Marked({
     gfm: true,
+    // marked sets `escaped` on the text after a <kbd>. Clear it, so that special
+    // characters in a key name show as text.
+    walkTokens(token) {
+      if (token.type === 'text') token.escaped = false;
+    },
     renderer: {
       html({ text }: Tokens.HTML | Tokens.Tag): string {
         return /^<\/?kbd>$/i.test(text.trim()) ? text.trim().toLowerCase() : escapeHtml(text);
