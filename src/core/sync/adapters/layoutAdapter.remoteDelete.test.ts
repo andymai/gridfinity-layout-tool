@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   isStoredCopy,
   noteStoredCopy,
+  noteStoredCopyDeleted,
   readOpenLayout,
   useLayoutStore,
   useLibraryStore,
@@ -157,6 +158,15 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
     expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
     expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual([OPEN, OTHER]);
     expect(loadLayoutAsyncMock).not.toHaveBeenCalled();
+    expect(saveLibraryMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps a layout that stays after another tab deleted its stored copy', async () => {
+    noteStoredCopyDeleted(OPEN as LayoutId);
+    await layoutAdapter.applyRemoteDelete(OPEN);
+
+    expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
+    expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual([OPEN, OTHER]);
     expect(saveLibraryMock).not.toHaveBeenCalled();
   });
 

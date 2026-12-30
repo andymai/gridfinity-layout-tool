@@ -167,6 +167,30 @@ describe('the open layout after another tab deletes it', () => {
     expect((await loadLayoutAsync(beta))?.name).toBe('Beta edited');
   });
 
+  it('asks before the tab closes after such a redo, until storage has the layout again', async () => {
+    const unloadIsBlocked = (): boolean => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    renderHook(() => useAutoSave());
+    await act(deleteAfterUndoThenRedo);
+    expect(unloadIsBlocked()).toBe(true);
+
+    const write = vi.spyOn(indexedDb, 'saveLayoutAndIndex').mockRejectedValue(new Error('full'));
+    await act(async () => {
+      expect(await saveEdits()).toBe(false);
+    });
+    expect(unloadIsBlocked()).toBe(true);
+
+    write.mockRestore();
+    await act(async () => {
+      expect(await saveEdits()).toBe(true);
+    });
+    expect(unloadIsBlocked()).toBe(false);
+    expect((await loadLayoutAsync(beta))?.name).toBe('Beta edited');
+  });
+
   it('opens again with the redone name after a switch to another layout', async () => {
     renderHook(() => useAutoSave());
     const { result } = renderHook(() => useLayoutSwitcher());
