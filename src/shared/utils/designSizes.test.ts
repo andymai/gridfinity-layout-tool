@@ -169,6 +169,14 @@ describe('designSizes', () => {
     expect(lipless.tops.dividers).toBeCloseTo(lipless.tops.wall, 6);
   });
 
+  it('gives no divider top when Auto dividers end inside the floor', () => {
+    const short = withBase(
+      { lowProfile: true },
+      { height: 2, heightUnitMm: 3, wallThickness: 2, compartments: twoCells }
+    );
+    expect(designSizes(short).tops.dividers).toBeNull();
+  });
+
   it('gives the box corner radius, less the wall inside', () => {
     const sizes = designSizes(DEFAULT_BIN_PARAMS);
     expect(sizes.outer.cornerRadius).toBeCloseTo(3.75, 6);

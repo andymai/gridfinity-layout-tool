@@ -59,6 +59,7 @@ import { allPairs, uncoveredPairs, type Axis } from '@/test/pairwise';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
 import { SOCKET_HEIGHT } from '@/features/generation/worker/generators/generatorConstants';
+import { compartmentInterior, dividerConstruction } from '@/shared/utils/compartmentCavities';
 /**
  * Tolerance (mm). Absorbs tessellation noise on the curved corner blends; the
  * defects this guards against measured 1.25mm, 2.8mm and
@@ -258,6 +259,7 @@ describe('nothing intrudes into the lid seating volume', () => {
     });
     const wallTop = auto.height * auto.heightUnitMm - SOCKET_HEIGHT;
     const params = { ...auto, compartments: { ...auto.compartments, dividerHeight: wallTop } };
+    expect(dividerConstruction(params, compartmentInterior(params))).toBe('cut');
     const bin = getGenerateBin()(params, undefined, false);
     const blindLid = generateLid({ ...params, compartments: ONE });
     if (!bin || !blindLid) throw new Error('expected the control pair to build');

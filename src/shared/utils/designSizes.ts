@@ -206,15 +206,15 @@ export function designSizes(params: BinParams): DesignSizes {
           interiorHeight: dims.interiorHeight,
           collarHeight: dims.collarHeight,
         };
-  const dividers =
+  const dividerHeight =
     interior !== null && buildsDividers(params) && compartmentsCanBeBuilt(params, interior)
-      ? floorZ +
-        resolveCompartmentDividerHeight(
+      ? resolveCompartmentDividerHeight(
           params.compartments.dividerHeight,
           interior.interiorHeight,
           dividersRiseIntoLip(params, interior)
         )
-      : null;
+      : 0;
+  const dividers = dividerHeight > resolveBinFloorMm(params) ? floorZ + dividerHeight : null;
   const layout =
     interior !== null && buildsLabelTabs(params) && !params.base.solid
       ? planLabelTabLayout(

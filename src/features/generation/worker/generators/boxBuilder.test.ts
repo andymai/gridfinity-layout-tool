@@ -154,6 +154,48 @@ describe('dividers lowered in a bin whose walls lean up to the rim', () => {
   }, 60000);
 });
 
+describe('dividers lowered in a bin whose walls barely clear its floor', () => {
+  it('keeps the floor at its full thickness', async () => {
+    const { measureVolume, unwrap } = await import('brepjs');
+    const { buildCompartmentCavityDrawings } =
+      await import('@/features/generation/worker/generators/compartmentCavities');
+    const wallHeight = 2.1;
+    const wall = 2;
+    const inner = 83.5 - 2 * wall;
+    const drawings = buildCompartmentCavityDrawings(
+      {
+        ...DEFAULT_BIN_PARAMS,
+        wallThickness: wall,
+        compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2 },
+      },
+      inner,
+      inner
+    );
+    const volume = (cavities?: typeof drawings, drop = 0): number =>
+      unwrap(
+        measureVolume(
+          buildCustomShape(
+            2,
+            2,
+            wallHeight,
+            wall,
+            false,
+            0,
+            42,
+            undefined,
+            cavities,
+            'halves',
+            undefined,
+            undefined,
+            undefined,
+            drop
+          )
+        )
+      );
+    expect(volume(drawings, 0.7)).toBeCloseTo(volume(), 1);
+  }, 60000);
+});
+
 describe('a custom shape that cannot be hollowed', () => {
   let brepjs: typeof Brepjs;
 

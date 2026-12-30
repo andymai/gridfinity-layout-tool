@@ -32,6 +32,7 @@ import {
   validateMask,
   MASK_CELLS_PER_UNIT,
 } from '@/shared/utils/cellMask';
+import { compartmentInterior, dividerConstruction } from '@/shared/utils/compartmentCavities';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { exportBin } from './binExporter';
 import { clearAllCaches } from './shapeCache';
@@ -180,7 +181,7 @@ describe('compartmentBuilder — partition export manifold-ness (issue #1753)', 
   it(
     'a spanning label shelf drops the divider and keeps the stacking lip above it',
     async () => {
-      const WALL_TOP_MM = 16;
+      const WALL_TOP_MM = 16.25;
       const exportTwoColumns = async (span: boolean): Promise<ArrayBuffer> => {
         clearAllCaches();
         const params = withCompartments(2, 1, [0, 1], {
@@ -191,7 +192,9 @@ describe('compartmentBuilder — partition export manifold-ness (issue #1753)', 
           base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
         });
         const compartments = { ...params.compartments, dividerHeight: WALL_TOP_MM };
-        return (await exportBin({ ...params, compartments }, 'stl')).data;
+        const full = { ...params, compartments };
+        expect(dividerConstruction(full, compartmentInterior(full))).toBe('cut');
+        return (await exportBin(full, 'stl')).data;
       };
       const perCompartment = await exportTwoColumns(false);
       const perRow = await exportTwoColumns(true);

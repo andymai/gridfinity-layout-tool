@@ -445,13 +445,17 @@ describe('wall cutout path on a bin shorter than its lip support', () => {
         cols: 3,
         rows: 1,
         cells: [0, 1, 2],
-        dividerHeight: 3,
+        dividerHeight: 3.25,
       },
     });
 
   beforeAll(async () => {
     await initBrepjs();
   }, 180_000);
+
+  it('cuts its dividers from the shell', () => {
+    expect(deriveDimensions(short(), true).compartmentsBakedIntoShell).toBe(true);
+  });
 
   it('cuts inside a clearance that rises from the floor and never folds back', () => {
     const params = short();

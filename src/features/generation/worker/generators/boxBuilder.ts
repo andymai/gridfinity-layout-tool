@@ -574,10 +574,9 @@ export function buildBinBox(
               ]
             : [...plain];
         if (lowersDividers) {
+          const drop = Math.min(dividerDropMm, wallHeight - plateMm);
           const slab = scope.register(
-            sketch(makeInnerFootprint(), 'XY', wallHeight - dividerDropMm).extrude(
-              dividerDropMm + COPLANAR_MARGIN
-            )
+            sketch(makeInnerFootprint(), 'XY', wallHeight - drop).extrude(drop + COPLANAR_MARGIN)
           );
           tools.push(
             lofts
