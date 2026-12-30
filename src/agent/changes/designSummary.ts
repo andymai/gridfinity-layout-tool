@@ -2,6 +2,9 @@ import { DESIGN_READER_LIMITS, otherItem } from '../contract/designReader';
 import type { MyDesignData, MyDesignsData, OtherItem } from '../contract/designReader';
 
 const LEFT_OUT = new Set(['meshAssets']);
+const UNUSED_FIELDS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['slotConfig', ['width', 'depth']],
+]);
 // JSON.parse makes `__proto__` an own key, and an assignment of it sets a prototype.
 const PROTOTYPE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
 const encoder = new TextEncoder();
@@ -58,8 +61,28 @@ export function settingsOf(params: unknown): Settings {
   if (params === null || typeof params !== 'object' || Array.isArray(params)) {
     return { settings: {}, cut };
   }
-  const kept = Object.fromEntries(Object.entries(params).filter(([key]) => !LEFT_OUT.has(key)));
+  const kept = Object.fromEntries(
+    Object.entries(params)
+      .filter(([key]) => !LEFT_OUT.has(key))
+      .map(([key, value]) => [key, withoutUnused(key, value)])
+  );
   return { settings: plain(kept, '', 0, cut) as Record<string, unknown>, cut };
+}
+
+function withoutUnused(key: string, value: unknown): unknown {
+  const unused = UNUSED_FIELDS.get(key);
+  const held = fields(value);
+  if (unused === undefined || held === null) return value;
+  return Object.fromEntries(Object.entries(held).filter(([field]) => !unused.includes(field)));
+}
+
+export function withUnusedFields(path: string, value: unknown, stored: unknown): unknown {
+  const unused = UNUSED_FIELDS.get(path);
+  const next = fields(value);
+  const held = fields(stored);
+  if (unused === undefined || next === null || held === null) return value;
+  const carried = Object.entries(held).filter(([field]) => unused.includes(field));
+  return { ...Object.fromEntries(carried), ...next };
 }
 
 // Over the byte budget, the largest settings go first, and each one that

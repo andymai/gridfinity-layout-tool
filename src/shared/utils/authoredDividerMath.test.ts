@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { deriveWallSegments, type CompartmentGrid } from './compartmentGeometry';
 import { authoredExposedSpan, computeAuthoredDividers } from './authoredDividerMath';
 
-// tab = tabEngagement(1.0, 0.25) = max(0.3, 1.0 - 0.25 - 0.3) = 0.45; half = 0.8
 const THK = 1.6;
 const SLOT_DEPTH = 1.0;
 const CLEAR = 0.25;
@@ -19,7 +18,7 @@ describe('computeAuthoredDividers', () => {
     // Vertical piece (numbered first, front-to-back reading order)
     expect(v.orientation).toBe('vertical');
     expect(v.label).toBe('divider-01');
-    expect(v.length).toBeCloseTo(100.9, 5); // 100 + 2*0.45
+    expect(v.length).toBeCloseTo(101.5, 5);
     expect(v.notchOffsets).toEqual([0]); // single central crossing
     expect(v.fromTop).toBe(true);
     expect(v.retention).toBe('wall');

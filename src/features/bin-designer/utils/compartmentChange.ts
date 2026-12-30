@@ -87,7 +87,7 @@ function groupProblem(grid: CompartmentConfig, places: Places, group: Compartmen
   const { firstColumn, lastColumn, firstRow, lastRow } = group;
   const { columns, rows } = places;
   if (lastColumn > columns || lastRow > rows) {
-    return `The grid has ${columns} columns and ${rows} rows here, and this group goes past them.`;
+    return `The last column here is ${columns} and the last row is ${rows}, and this group goes past them.`;
   }
   if (firstColumn > lastColumn || firstRow > lastRow) {
     return 'The last column and the last row of a group are the same or higher than the first.';
@@ -182,7 +182,7 @@ function withLists(
   const count = getCompartmentCount(grid);
   for (const [path, value] of lists) {
     if (Array.isArray(value) && value.length > count) {
-      const reason = `This call leaves ${count} compartments, so give at most ${count} entries, one for each.`;
+      const reason = `Give one entry for each compartment that this call leaves, so ${count} at most.`;
       return err({ path, reason });
     }
   }

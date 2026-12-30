@@ -193,8 +193,18 @@ describe('merges of a design change', () => {
   });
 
   it.each([
-    ['past the columns', [group([3, 4], [1, 1])], 'compartmentMerges.0', '3 columns and 2 rows'],
-    ['past the rows', [group([1, 1], [2, 3])], 'compartmentMerges.0', '3 columns and 2 rows'],
+    [
+      'past the columns',
+      [group([3, 4], [1, 1])],
+      'compartmentMerges.0',
+      'last column here is 3 and the last row is 2',
+    ],
+    [
+      'past the rows',
+      [group([1, 1], [2, 3])],
+      'compartmentMerges.0',
+      'last column here is 3 and the last row is 2',
+    ],
     ['backward', [group([2, 1], [1, 1])], 'compartmentMerges.0', 'the same or higher'],
     ['of one cell', [group([2, 2], [1, 1])], 'compartmentMerges.0', 'two or more'],
     [
@@ -250,7 +260,7 @@ describe('lists by compartment beside a new grid', () => {
     const set = [...grid(2, 1), { path: 'compartments.floorRaises', value: [1, 2, 3] }];
     expect(refusal(joined, { set })).toMatchObject({
       path: 'compartments.floorRaises',
-      reason: expect.stringContaining('2 compartments'),
+      reason: expect.stringContaining('2 at most'),
     });
   });
 

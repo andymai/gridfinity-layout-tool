@@ -35,6 +35,7 @@ import {
   resolvePartialStyle,
   SNAP_SCORE_WIDTH,
   tabEngagement,
+  wallTabEngagement,
 } from '@/shared/utils/slotMath';
 import type { DividerLockPlan } from '@/shared/utils/slotMath';
 import { authoredExposedSpan, computeAuthoredDividers } from '@/shared/utils/authoredDividerMath';
@@ -284,7 +285,7 @@ export function buildUniqueDividerPieces(
   // Wall pattern on removable pieces. Null when the option is off, so
   // every `pattern(...)` below is a pass-through in the default case.
   const patternCtx = resolvePiecePatternContext(params, innerW, innerD, dividerHeight, thickness);
-  const tabDepth = tabEngagement(slotDepth, clearance);
+  const tabDepth = wallTabEngagement(slotDepth, clearance);
   const columns = (positions: readonly number[], width: number): PieceObstruction[] =>
     positions.map((offset) => ({ offset, width }));
   const windowed = pieceWindowCutter(params, dividerHeight, thickness, notchDepth, fit);
@@ -299,27 +300,28 @@ export function buildUniqueDividerPieces(
   // keep-out notch rides on the same call, inert at an end that seats mid-cavity.
   const lock = getDividerLockPlan(thickness, clearance);
   const seatFit = resolvePieceSeatFit(params, hasLip);
-  const keepout = resolveKeepoutRelief(
-    params,
-    innerW,
-    innerD,
-    wallHeight,
-    hasLip,
-    seatZ,
-    dividerHeight,
-    tabDepth
-  );
   const relief = (
     piece: Shape3D,
     length: number,
-    corners: PieceCorners | null = bothEnds
+    corners: PieceCorners | null = bothEnds,
+    tab = tabDepth
   ): Shape3D => {
+    const keepout = resolveKeepoutRelief(
+      params,
+      innerW,
+      innerD,
+      wallHeight,
+      hasLip,
+      seatZ,
+      dividerHeight,
+      tab
+    );
     const necked = relieveTabSeats(
       piece,
       length,
       dividerHeight,
       thickness,
-      tabDepth,
+      tab,
       lock,
       seatFit,
       seat?.lockLift ?? 0,
@@ -416,6 +418,7 @@ export function buildUniqueDividerPieces(
         // is rounded, and that end goes to the wall: turned end for end, the
         // same piece serves the far wall.
         const wallEnd = pieceCorners(seat, true, false);
+        const shortWallTab = tabEngagement(slotDepth, clearance);
         addPiece(
           relief(
             pattern(buildDividerPiece(lengths.edge, thickness, dividerHeight, wallEnd), {
@@ -423,11 +426,12 @@ export function buildUniqueDividerPieces(
               // One end seats in a wall slot, the other in a receptacle, and
               // `calculateShortDividerLengths` builds this piece with the SHALLOWER
               // of the two at both ends — so mirror that rather than the deeper one.
-              tabEngagement: Math.min(tabDepth, tabEngagement(grooveDepth, clearance)),
+              tabEngagement: Math.min(shortWallTab, tabEngagement(grooveDepth, clearance)),
               corners: wallEnd,
             }),
             lengths.edge,
-            wallEnd
+            wallEnd,
+            shortWallTab
           ),
           `${axisLabel(shortAxis)}-compartment-edge`
         );
@@ -562,7 +566,7 @@ export function buildAuthoredDividerPieces(
   // Authored pieces shorten their length at abutting ends rather than carrying
   // a tab there, so holding the full tab depth at both ends is conservative —
   // a little extra solid margin, never a perforated tab.
-  const tabDepth = tabEngagement(slotDepth, clearance);
+  const tabDepth = wallTabEngagement(slotDepth, clearance);
   const lock = getDividerLockPlan(thickness, clearance);
   const seatFit = resolvePieceSeatFit(params, hasLip);
   const keepout = resolveKeepoutRelief(
