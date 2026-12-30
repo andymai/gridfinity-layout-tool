@@ -1,0 +1,116 @@
+api/_lib/designerValidation.ts
+  h_b755e1950659f4 11,183,217-219
+api/_lib/textureValidation.crossBoundary.test.ts
+  h_b755e1950659f4 1-32
+api/_lib/textureValidation.ts
+  h_b755e1950659f4 1-29
+docs/schemas/bin-design.md
+  h_b755e1950659f4 112,384-401
+docs/schemas/constraints.md
+  h_b755e1950659f4 293
+public/schema/bin-design.schema.json
+  h_b755e1950659f4 488-490,1673-1690
+scripts/schema/bounds.test.ts
+  h_b755e1950659f4 88,227
+src/agent/contract/openCopySettings.ts
+  h_b755e1950659f4 38
+src/features/bin-designer/README.md
+  h_b755e1950659f4 116
+src/features/bin-designer/batchExport/sizeSet.ts
+  h_b755e1950659f4 125
+src/features/bin-designer/constants/paramMigration.test.ts
+  h_b755e1950659f4 3188-3202
+src/features/bin-designer/constants/paramMigration.ts
+  h_b755e1950659f4 113,454,650,691-695
+src/features/bin-designer/constants/paramMigrationKeys.ts
+  h_b755e1950659f4 42
+src/features/bin-designer/types/binParams.ts
+  h_b755e1950659f4 16,133-134
+src/features/bin-designer/types/index.ts
+  h_b755e1950659f4 374
+src/features/bin-designer/types/texture.ts
+  h_b755e1950659f4 1-13
+src/features/bin-designer/utils/designRules.ts
+  h_b755e1950659f4 252
+src/features/bin-designer/utils/printEstimates.ts
+  h_b755e1950659f4 28-29,34,53,55,63,82,309,311-312,337,345,348-350
+src/features/bin-designer/utils/printFloorTextureVolume.test.ts
+  h_b755e1950659f4 1-35
+src/features/bin-designer/utils/printFloorTextureVolume.ts
+  h_b755e1950659f4 1-37
+src/features/bin-designer/utils/printPatternSavings.ts
+  h_b755e1950659f4 283-284,286-287,297,304,306-307,311,314-315,319-320,330-331,336,345-346
+src/features/bin-designer/utils/printScoopVolume.ts
+  h_b755e1950659f4 1-126
+src/features/bin-designer/utils/settingsSyncList.ts
+  h_b755e1950659f4 344-346
+src/features/generation/worker/generators/pipeline/cacheKeySweep.ts
+  h_b755e1950659f4 109
+src/features/generation/worker/generators/pipeline/wholeBinCacheKeys.test.ts
+  h_b755e1950659f4 60
+src/features/supporters/year/utils/designFeatures.ts
+  h_b755e1950659f4 65
+src/i18n/locales/cs.json
+  h_b755e1950659f4 481
+src/i18n/locales/de.json
+  h_b755e1950659f4 469
+src/i18n/locales/en.ts
+  h_b755e1950659f4 5260
+src/i18n/locales/es.json
+  h_b755e1950659f4 469
+src/i18n/locales/fr.json
+  h_b755e1950659f4 469
+src/i18n/locales/it.json
+  h_b755e1950659f4 469
+src/i18n/locales/ja.json
+  h_b755e1950659f4 457
+src/i18n/locales/ka.json
+  h_b755e1950659f4 4177
+src/i18n/locales/ko.json
+  h_b755e1950659f4 457
+src/i18n/locales/nb.json
+  h_b755e1950659f4 469
+src/i18n/locales/nl.json
+  h_b755e1950659f4 469
+src/i18n/locales/pl.json
+  h_b755e1950659f4 493
+src/i18n/locales/pt-BR.json
+  h_b755e1950659f4 469
+src/i18n/locales/sv.json
+  h_b755e1950659f4 469
+src/i18n/locales/uk.json
+  h_b755e1950659f4 493
+src/i18n/locales/zh-CN.json
+  h_b755e1950659f4 457
+src/shared/generation/generationMetrics.ts
+  h_b755e1950659f4 14,147
+src/shared/schema/binContentKeys.ts
+  h_b755e1950659f4 37,195-197
+src/shared/schema/binDesignKeys.ts
+  h_b755e1950659f4 109
+src/shared/schema/binSchemaKeys.ts
+  h_b755e1950659f4 50,104
+src/shared/types/bin.ts
+  h_b755e1950659f4 76-77,346-347
+src/shared/utils/designerPanelGroup.ts
+  h_b755e1950659f4 45
+src/shared/utils/floorTexturePlan.test.ts
+  h_b755e1950659f4 1-105
+src/shared/utils/floorTexturePlan.ts
+  h_b755e1950659f4 1-114
+src/shared/utils/textureRelief.test.ts
+  h_b755e1950659f4 1-187
+src/shared/utils/textureRelief.ts
+  h_b755e1950659f4 1-346
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "04cdc2426d82fe4aedb5fa058bd9c2cc1341db77",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
