@@ -36,11 +36,10 @@ export function ExportNotReadyNotice({ message, hint, actions = [] }: ExportBloc
       <p>{message}</p>
       {hint && <p className="mt-1 text-xs text-content-secondary">{hint}</p>}
       {actions.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {actions.map(({ label, onClick, primary, busy }) => (
             <Button
               key={label}
-              size="sm"
               variant={primary ? 'primary' : 'secondary'}
               className="pointer-coarse:min-h-[44px]"
               disabled={onClick === null}
