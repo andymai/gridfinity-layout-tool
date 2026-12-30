@@ -534,6 +534,7 @@ export function createSession(host: SessionHost): Session {
     if (!sending) return Promise.resolve(false);
     if (!sending.why) {
       target.feedback = value;
+      delete target.creditsBack;
       changed();
     }
     const { analytics } = host.settings();

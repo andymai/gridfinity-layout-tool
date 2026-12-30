@@ -40,12 +40,6 @@ vi.mock('./_lib/credits/ledger.js', () => ({
     return Promise.resolve(true);
   },
   // As slow as a network, so nothing settles in the tick in which the reader leaves.
-  answerCredits: async (...[, , id]: Parameters<typeof Ledger.answerCredits>) => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    const held = mocks.holds.get(id) ?? 0;
-    mocks.holds.delete(id);
-    return held;
-  },
   settleCredits: async (...[, , id, credits, free]: Parameters<typeof Ledger.settleCredits>) => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     const used = free === undefined ? credits : 0;

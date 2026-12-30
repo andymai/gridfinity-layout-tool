@@ -3,7 +3,6 @@ import type { VercelRequest } from '@vercel/node';
 import type { Redis } from 'ioredis';
 import {
   HOLD_MS,
-  answerCredits,
   giveBackAnswer,
   holdCredits,
   readCredits,
@@ -99,7 +98,6 @@ const paymentOf = (redis: Redis, userId: string, turn: PaidTurn): Paid => ({
       await waitCredits(redis, userId, turn.id, Date.now() + PENDING_TTL_MS + HOLD_MS);
       return turn.credits;
     }
-    if (end === 'used') return answerCredits(redis, userId, turn.id);
     const used = end === 'failed' ? 0 : turn.credits;
     const free = end === 'dropped' ? freeDrops(turn.by) : undefined;
     return settleCredits(redis, userId, turn.id, used, free);

@@ -37,12 +37,17 @@ beforeEach(() => {
 
 describe('AskAiCreditsOffer', () => {
   // First, because the page counts each place one time.
-  it('counts one time in each place that it showed', () => {
+  it('counts one time in each place that it showed, when it knows if the reader signed in', () => {
+    useSessionStore.setState({ status: 'unknown' });
+    render(<AskAiCreditsOffer tool="layout" from="menu" />);
+    expect(trackAskAiCreditsOffer).not.toHaveBeenCalled();
+    act(() => useSessionStore.setState({ status: 'anonymous' }));
+    act(() => useSessionStore.setState({ status: 'authenticated' }));
     for (const from of ['menu', 'rest', 'menu', 'rest'] as const) {
       render(<AskAiCreditsOffer tool="layout" from={from} />).unmount();
     }
     expect(vi.mocked(trackAskAiCreditsOffer).mock.calls).toEqual([
-      [{ tool: 'layout', from: 'menu', signed_in: true }],
+      [{ tool: 'layout', from: 'menu', signed_in: false }],
       [{ tool: 'layout', from: 'rest', signed_in: true }],
     ]);
   });

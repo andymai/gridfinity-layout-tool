@@ -86,21 +86,16 @@ vi.mock('./_lib/credits/ledger.js', () => ({
     const used = free && ends <= free.limit ? 0 : credits;
     mocks.balance += held - used;
     mocks.holds.delete(id);
+    if (used > 0) mocks.answers.set(id, used);
     return Promise.resolve(used);
   },
   waitCredits: mocks.waitCredits,
-  answerCredits: (...[, , id]: Parameters<typeof Ledger.answerCredits>) => {
-    const held = mocks.holds.get(id) ?? 0;
-    mocks.holds.delete(id);
-    if (held > 0) mocks.answers.set(id, held);
-    return Promise.resolve(held);
-  },
   giveBackAnswer: (...[, , id, times]: Parameters<typeof Ledger.giveBackAnswer>) => {
     const held = mocks.answers.get(id);
     if (held === undefined) return Promise.resolve(null);
-    const count = (mocks.redis.get(times.key) ?? 0) + 1;
-    mocks.redis.set(times.key, count);
-    if (count > times.limit) return Promise.resolve(0);
+    const count = mocks.redis.get(times.key) ?? 0;
+    if (count >= times.limit) return Promise.resolve(0);
+    mocks.redis.set(times.key, count + 1);
     mocks.answers.delete(id);
     mocks.balance += held;
     return Promise.resolve(held);
@@ -534,6 +529,17 @@ describe('a thumbs down', () => {
     });
     expect(traceOf(second)).toBe(traceOf(first));
     expect((await thumb(traceOf(second))).body).toEqual({ credits: 2 });
+  });
+
+  it('gives back what a question used without an answer', async () => {
+    mocks.runAgent.mockImplementation(() =>
+      Promise.resolve(result('Here is', { stopReason: 'refusal' }))
+    );
+    for (let i = 0; i < 3; i++) await askDeep();
+    const fourth = await askDeep();
+    expect(fourth.last?.data).toMatchObject({ paid: 2 });
+    expect((await thumb(traceOf(fourth))).body).toEqual({ credits: 2 });
+    expect(mocks.balance).toBe(25);
   });
 
   it('gives credits back 3 times a month, and then says that it does not', async () => {

@@ -1264,6 +1264,22 @@ describe('createSession', () => {
       }
     });
 
+    it('does not tell of the same credits again after another vote', async () => {
+      fetchMock.mockResolvedValueOnce(paidAnswer());
+      await session.ask('Q?', '/');
+      const current = state.exchanges[0];
+      if (!current) throw new Error('no exchange');
+      fetchMock.mockResolvedValueOnce(credits(2));
+      await session.sendFeedback(current, -1);
+      expect(current.creditsBack).toBe(2);
+      fetchMock.mockImplementation(() => Promise.resolve(new Response(null, { status: 204 })));
+      await session.sendFeedback(current, 1);
+      const again = session.sendFeedback(current, -1);
+      expect(current).not.toHaveProperty('creditsBack');
+      await again;
+      expect(current).not.toHaveProperty('creditsBack');
+    });
+
     it('tells of no credits when the server names none', async () => {
       fetchMock.mockResolvedValueOnce(paidAnswer());
       await session.ask('Q?', '/');

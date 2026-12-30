@@ -92,6 +92,16 @@ describe('the chat snapshot', () => {
     if (live) void chatSession().sendFeedback(live, 1);
     expect(chatSnapshot().earlier).not.toBe(earlier);
     expect(chatSnapshot().earlier[0]?.feedback).toBe(1);
+
+    // So do the credits that it gave back, which arrive after the thumb.
+    if (!live) throw new Error('no exchange');
+    live.paid = 2;
+    fetchMock.mockResolvedValueOnce(Response.json({ credits: 2 }));
+    const sent = chatSession().sendFeedback(live, -1);
+    expect(chatSnapshot().earlier[0]).toMatchObject({ feedback: -1 });
+    expect(chatSnapshot().earlier[0]).not.toHaveProperty('creditsBack');
+    await sent;
+    expect(chatSnapshot().earlier[0]).toMatchObject({ creditsBack: 2 });
   });
 });
 

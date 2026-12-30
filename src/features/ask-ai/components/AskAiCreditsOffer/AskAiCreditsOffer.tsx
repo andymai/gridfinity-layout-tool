@@ -30,15 +30,16 @@ export function AskAiCreditsOffer({
 }: AskAiCreditsOfferProps): JSX.Element {
   const t = useTranslation();
   const locale = useCurrentLocale();
-  const signedOut = useSessionStore((s) => s.status === 'anonymous');
+  const session = useSessionStore((s) => s.status);
+  const signedOut = session === 'anonymous';
   const had = useCredits()?.left ?? 0;
   const [leaving, setLeaving] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (counted.has(from)) return;
+    if (session === 'unknown' || counted.has(from)) return;
     counted.add(from);
-    trackAskAiCreditsOffer({ tool, from, signed_in: !signedOut });
-  }, [tool, from, signedOut]);
+    trackAskAiCreditsOffer({ tool, from, signed_in: session === 'authenticated' });
+  }, [tool, from, session]);
   // The browser can keep this page as it was, and show it again on Back.
   useEffect(() => {
     const back = (): void => setLeaving(false);

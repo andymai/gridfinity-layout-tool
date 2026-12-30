@@ -9,7 +9,6 @@ import { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
 import {
   ANSWER_MS,
-  answerCredits,
   forgetCredits,
   giveBackAnswer,
   grantCredits,
@@ -166,7 +165,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     const times = { key: `${USER}:credits-back`, limit: 2 };
     const answer = async (id: string, credits = 2): Promise<number> => {
       await hold(id, credits);
-      return answerCredits(redis, USER, id, NOW);
+      return settleCredits(redis, USER, id, credits, undefined, NOW);
     };
     const back = (id: string, now = NOW): Promise<number | null> =>
       giveBackAnswer(redis, USER, id, times, now);
@@ -186,19 +185,41 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     it('come back only as often as the month allows', async () => {
       await buy();
       for (const id of ['a', 'b', 'c']) await answer(id);
-      expect([await back('a'), await back('b'), await back('c')]).toEqual([2, 2, 0]);
-      expect(await left()).toBe(23);
+      expect([await back('a'), await back('b')]).toEqual([2, 2]);
       expect(await redis.ttl(times.key)).toBeGreaterThan(31 * 24 * 60 * 60);
+      // A refusal keeps the count no longer than the last credits that came back.
+      await redis.expire(times.key, 100);
+      expect(await back('c')).toBe(0);
+      expect(await left()).toBe(23);
+      expect(await redis.get(times.key)).toBe('2');
+      expect(await redis.ttl(times.key)).toBeLessThanOrEqual(100);
     });
 
     it('stay used after a day, and leave no trace of the answer', async () => {
       await buy();
       await answer('a');
+      const kept = (): Promise<number> => redis.hexists(userCreditsKey(USER), 'answer:a');
       expect(await back('a', NOW + ANSWER_MS)).toBeNull();
+      expect(await left(NOW + ANSWER_MS - 1)).toBe(23);
+      expect(await kept()).toBe(1);
       expect(await left(NOW + ANSWER_MS)).toBe(23);
+      expect(await kept()).toBe(0);
+      await answer('a');
       expect(await hold('b', 1, NOW + ANSWER_MS)).toBe(true);
-      expect(await redis.hexists(userCreditsKey(USER), 'answer:a')).toBe(0);
-      expect(await left(NOW + ANSWER_MS)).toBe(22);
+      expect(await kept()).toBe(0);
+    });
+
+    it('come back for a question that used them without an answer', async () => {
+      const free = { key: `${USER}:free-ends`, limit: 0 };
+      await redis.del(free.key);
+      await buy();
+      await hold('a', 2);
+      expect(await settleCredits(redis, USER, 'a', 2, free, NOW)).toBe(2);
+      expect(await back('a')).toBe(2);
+      await hold('b', 2);
+      await settleCredits(redis, USER, 'b', 0, undefined, NOW);
+      expect(await back('b')).toBeNull();
+      expect(await left()).toBe(25);
     });
 
     it('do not come back while the question runs or waits', async () => {
@@ -207,7 +228,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect(await back('a')).toBeNull();
       await waitCredits(redis, USER, 'a', NOW + HOLD_MS);
       expect(await back('a')).toBeNull();
-      expect(await answerCredits(redis, USER, 'a', NOW)).toBe(2);
+      expect(await settleCredits(redis, USER, 'a', 2, undefined, NOW)).toBe(2);
       expect(await back('a')).toBe(2);
     });
 
@@ -225,7 +246,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       await answer('a');
       await forgetCredits(redis, USER);
       expect(await back('a')).toBeNull();
-      expect(await answerCredits(redis, USER, 'a', NOW)).toBe(0);
+      expect(await settleCredits(redis, USER, 'a', 2, undefined, NOW)).toBe(0);
       expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     });
   });

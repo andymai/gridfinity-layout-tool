@@ -78,7 +78,9 @@ let earlierFrom: { readonly list: readonly Exchange[]; readonly thumbs: string }
 let earlierCopy: readonly Exchange[] = [];
 
 function copyEarlier(): readonly Exchange[] {
-  const thumbs = state.earlier.map((exchange) => exchange.feedback ?? 0).join();
+  const thumbs = state.earlier
+    .map(({ feedback, creditsBack }) => `${feedback ?? 0} ${creditsBack ?? ''}`)
+    .join();
   if (earlierFrom?.list !== state.earlier || earlierFrom.thumbs !== thumbs) {
     earlierFrom = { list: state.earlier, thumbs };
     earlierCopy = state.earlier.map(copyExchange);

@@ -102,10 +102,11 @@ local held = tonumber(string.match(hold, '^%d+'))
 local used = math.min(tonumber(ARGV[2]), held)
 if KEYS[2] then
   local ends = redis.call('INCR', KEYS[2])
-  redis.call('EXPIRE', KEYS[2], ARGV[4])
-  if ends <= tonumber(ARGV[3]) then used = 0 end
+  redis.call('EXPIRE', KEYS[2], ARGV[6])
+  if ends <= tonumber(ARGV[5]) then used = 0 end
 end
 if held > used then redis.call('HINCRBY', KEYS[1], 'balance', held - used) end
+if used > 0 then redis.call('HSET', KEYS[1], ARGV[3], used .. ' ' .. ARGV[4] .. ' used') end
 return used
 `;
 
@@ -116,22 +117,12 @@ if hold then
 end
 `;
 
-// The same form as a hold that waits, so a refund takes its part from here too.
-const ANSWER_LUA = `
-local hold = redis.call('HGET', KEYS[1], ARGV[1])
-if not hold then return 0 end
-redis.call('HDEL', KEYS[1], ARGV[1])
-local held = tonumber(string.match(hold, '^%d+'))
-if held > 0 then redis.call('HSET', KEYS[1], ARGV[2], held .. ' ' .. ARGV[3] .. ' used') end
-return held
-`;
-
 const BACK_LUA = `
 local held, ends = string.match(redis.call('HGET', KEYS[1], ARGV[1]) or '', '^(%d+) (%d+)')
 if not held or tonumber(held) == 0 or tonumber(ends) <= tonumber(ARGV[2]) then return -1 end
-local times = redis.call('INCR', KEYS[2])
+if tonumber(redis.call('GET', KEYS[2]) or '0') >= tonumber(ARGV[3]) then return 0 end
+redis.call('INCR', KEYS[2])
 redis.call('EXPIRE', KEYS[2], ARGV[4])
-if times > tonumber(ARGV[3]) then return 0 end
 redis.call('HDEL', KEYS[1], ARGV[1])
 redis.call('HINCRBY', KEYS[1], 'balance', held)
 return tonumber(held)
@@ -162,8 +153,13 @@ export async function forgetCredits(redis: Redis, userId: string): Promise<void>
 
 /** The credits that a question can use now. */
 export async function readCredits(redis: Redis, userId: string, now = Date.now()): Promise<number> {
-  const fields = await redis.hgetall(userCreditsKey(userId));
-  return Object.entries(fields).reduce((sum, [name, value]) => {
+  const key = userCreditsKey(userId);
+  const fields = Object.entries(await redis.hgetall(key));
+  const old = fields.filter(
+    ([name, value]) => name.startsWith(ANSWER) && Number(value.split(' ')[1]) <= now
+  );
+  if (old.length > 0) await redis.hdel(key, ...old.map(([name]) => name));
+  return fields.reduce((sum, [name, value]) => {
     if (name === 'balance') return sum + Number(value);
     const [held = 0, ends = Infinity] = value.split(' ').map(Number);
     const back = name.startsWith(HOLD) && !value.endsWith(' used') && ends <= now;
@@ -199,10 +195,14 @@ export async function settleCredits(
   userId: string,
   holdId: string,
   used: number,
-  free?: FreeEnds
+  free?: FreeEnds,
+  now = Date.now()
 ): Promise<number> {
   const keys = [userCreditsKey(userId), ...(free ? [free.key] : [])];
-  const args = [`${HOLD}${holdId}`, used, ...(free ? [free.limit, FREE_ENDS_SECONDS] : [])];
+  // The same form as a hold that waits, so a refund takes its part from the answer too.
+  const answer = [`${ANSWER}${holdId}`, now + ANSWER_MS];
+  const limit = free ? [free.limit, FREE_ENDS_SECONDS] : [];
+  const args = [`${HOLD}${holdId}`, used, ...answer, ...limit];
   return Number(await redis.eval(SETTLE_LUA, keys.length, ...keys, ...args));
 }
 
@@ -218,20 +218,6 @@ export async function waitCredits(
   until: number
 ): Promise<void> {
   await redis.eval(WAIT_LUA, 1, userCreditsKey(userId), `${HOLD}${holdId}`, until);
-}
-
-/**
- * Ends the hold of a question that got its answer, and gives the credits that it
- * used. For `ANSWER_MS`, `giveBackAnswer` can return them under the same id.
- */
-export async function answerCredits(
-  redis: Redis,
-  userId: string,
-  holdId: string,
-  now = Date.now()
-): Promise<number> {
-  const args = [`${HOLD}${holdId}`, `${ANSWER}${holdId}`, now + ANSWER_MS];
-  return Number(await redis.eval(ANSWER_LUA, 1, userCreditsKey(userId), ...args));
 }
 
 /**
