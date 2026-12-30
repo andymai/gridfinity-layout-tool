@@ -11,7 +11,9 @@ import { useBinPulseStore } from '@/core/store/binPulse';
 import { clearDesignOrigin, useDesignOriginStore } from '@/core/store/designOrigin';
 import { useLinkingStore } from '../store';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
-import * as CustomBinRegistry from '@/features/bin-designer/store/customBinRegistry';
+import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import { deleteDesignWithUndo } from '@/features/bin-designer/utils/undoableDelete';
+import type { RestoreDesign } from '@/features/bin-designer/utils/undoableDelete';
 import { noteFootprint } from '@/features/bin-designer/store/earlierFootprints';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import * as UseCustomBins from '@/features/bin-designer/hooks/useCustomBins';
@@ -36,14 +38,10 @@ vi.mock('@/shared/analytics/posthog/handoffEvents', () => ({ trackDesignHandoff:
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
   loadDesign: vi.fn(),
-  deleteDesign: vi.fn(),
   updateDesignParams: vi.fn(),
 }));
 
-vi.mock('@/features/bin-designer/store/customBinRegistry', async (importOriginal) => ({
-  ...(await importOriginal<typeof CustomBinRegistry>()),
-  removeRegistryEntry: vi.fn(),
-}));
+vi.mock('@/features/bin-designer/utils/undoableDelete', () => ({ deleteDesignWithUndo: vi.fn() }));
 
 vi.mock('@/shared/contexts/MutationsContext', () => ({
   useMutations: vi.fn(),
@@ -773,11 +771,22 @@ describe('useBinLinking', () => {
   });
 
   describe('deleteLinkedDesign', () => {
+    const restored: RestoreDesign = async () =>
+      ok({
+        id: designId('design-1'),
+        name: 'Vice',
+        params: DEFAULT_BIN_PARAMS,
+        thumbnail: null,
+        exportFileNameConfig: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      });
+
     it('unlinks bin and deletes design successfully', async () => {
       const { mockUpdateBin, mockAddToast } = setupStores([
         makeBin({ id: binId('bin-1'), linkedDesignId: designId('design-1') }),
       ]);
-      vi.mocked(DesignerStorage.deleteDesign).mockResolvedValue(ok(undefined));
+      vi.mocked(deleteDesignWithUndo).mockResolvedValue(ok(restored));
 
       const { result } = renderHook(() => useBinLinking());
 
@@ -791,23 +800,68 @@ describe('useBinLinking', () => {
       });
 
       expect(mockUpdateBin).toHaveBeenCalledWith('bin-1', { linkedDesignId: null });
-      expect(DesignerStorage.deleteDesign).toHaveBeenCalledWith('design-1');
-      expect(CustomBinRegistry.removeRegistryEntry).toHaveBeenCalledWith('design-1');
+      expect(deleteDesignWithUndo).toHaveBeenCalledWith('design-1');
       expect(mockAddToast).toHaveBeenCalledWith({
         message: expect.stringContaining('Test Design'),
         type: 'success',
-        duration: 3000,
+        duration: 10_000,
+        action: { label: 'Undo', onClick: expect.any(Function) },
       });
       expect(success!).toBe(true);
+    });
+
+    async function deleteThenUndo(
+      restore: typeof restored,
+      meanwhile: { bins: Bin[]; activeLayoutId?: string }
+    ): Promise<unknown[]> {
+      const { mockUpdateBin, mockAddToast } = setupStores([
+        makeBin({ id: binId('bin-1'), linkedDesignId: designId('design-1') }),
+      ]);
+      useLayoutStore.setState({ activeLayoutId: layoutId('desk') });
+      vi.mocked(deleteDesignWithUndo).mockResolvedValue(ok(restore));
+      const { result } = renderHook(() => useBinLinking());
+      await act(async () => {
+        await result.current.deleteLinkedDesign(binId('bin-1'), designId('design-1'), 'Vice');
+      });
+      mockUpdateBin.mockClear();
+      useLayoutStore.setState({
+        layout: makeLayout(meanwhile.bins),
+        activeLayoutId: layoutId(meanwhile.activeLayoutId ?? 'desk'),
+      });
+      await act(async () => {
+        await mockAddToast.mock.calls[0][0].action.onClick();
+      });
+      return mockUpdateBin.mock.calls;
+    }
+
+    it('links the bin to the design again after Undo', async () => {
+      const calls = await deleteThenUndo(restored, { bins: [makeBin()] });
+      expect(calls).toEqual([['bin-1', { linkedDesignId: 'design-1' }]]);
+    });
+
+    it.each<[string, Parameters<typeof deleteThenUndo>]>([
+      [
+        'got another design',
+        [restored, { bins: [makeBin({ linkedDesignId: designId('design-2') })] }],
+      ],
+      ['is gone', [restored, { bins: [] }]],
+      [
+        'is in a layout that is not open',
+        [restored, { bins: [makeBin()], activeLayoutId: 'attic' }],
+      ],
+      [
+        'has no design that came back',
+        [async () => err(storageUnavailable('indexedDB')), { bins: [makeBin()] }],
+      ],
+    ])('leaves a bin alone after Undo that %s', async (_, args) => {
+      expect(await deleteThenUndo(...args)).toEqual([]);
     });
 
     it('shows error toast if deletion fails', async () => {
       const { mockAddToast } = setupStores([
         makeBin({ id: binId('bin-1'), linkedDesignId: designId('design-1') }),
       ]);
-      vi.mocked(DesignerStorage.deleteDesign).mockResolvedValue(
-        err(storageUnavailable('indexedDB'))
-      );
+      vi.mocked(deleteDesignWithUndo).mockResolvedValue(err(storageUnavailable('indexedDB')));
 
       const { result } = renderHook(() => useBinLinking());
 
@@ -831,9 +885,7 @@ describe('useBinLinking', () => {
       const { mockUpdateBin } = setupStores([
         makeBin({ id: binId('bin-1'), linkedDesignId: designId('design-1') }),
       ]);
-      vi.mocked(DesignerStorage.deleteDesign).mockResolvedValue(
-        err(storageUnavailable('indexedDB'))
-      );
+      vi.mocked(deleteDesignWithUndo).mockResolvedValue(err(storageUnavailable('indexedDB')));
 
       const { result } = renderHook(() => useBinLinking());
 
@@ -904,7 +956,7 @@ describe('useBinLinking', () => {
         expect.objectContaining({ fractionalEdgeX: 'start', fractionalEdgeManualX: false })
       );
       expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
-      expect(CustomBinRegistry.loadRegistry()).toMatchObject([
+      expect(loadRegistry()).toMatchObject([
         { id: 'design-1', width: 1.5, fractionalEdgeX: 'start' },
       ]);
     });

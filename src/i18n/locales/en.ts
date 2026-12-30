@@ -1134,7 +1134,7 @@ const en: Record<string, string> = {
   'layouts.copyName': '{name} (copy)',
   'layouts.importedName': '{name} (imported)',
   'layouts.confirmDelete.title': 'Delete layout',
-  'layouts.confirmDelete.message': 'Delete "{name}"? This cannot be undone.',
+  'layouts.confirmDelete.message': 'Delete "{name}"?',
   'layouts.confirmDelete.confirm': 'Delete layout',
   'layouts.import.layers_one': '{count} layer',
   'layouts.import.layers_other': '{count} layers',
@@ -5637,8 +5637,8 @@ const en: Record<string, string> = {
   'binDesigner.bulk.export': 'Export',
   'binDesigner.bulk.tag': 'Tag',
   'binDesigner.bulk.deleteTitle': 'Delete designs',
-  'binDesigner.bulk.deleteConfirm_one': 'Delete {count} selected design? This can’t be undone.',
-  'binDesigner.bulk.deleteConfirm_other': 'Delete {count} selected designs? This can’t be undone.',
+  'binDesigner.bulk.deleteConfirm_one': 'Delete {count} selected design?',
+  'binDesigner.bulk.deleteConfirm_other': 'Delete {count} selected designs?',
   'binDesigner.bulk.tagTitle_one': 'Add tags to {count} design',
   'binDesigner.bulk.tagTitle_other': 'Add tags to {count} designs',
   'binDesigner.bulk.tagApply': 'Add tags',
@@ -6962,7 +6962,7 @@ const en: Record<string, string> = {
     'This will remove the link between this bin and the 3D model. The bin design will not be deleted.',
   'designLinking.confirm.deleteTitle': 'Delete bin design',
   'designLinking.confirm.deleteMessage':
-    'This will permanently delete the 3D model "{name}" and unlink it from this bin. This cannot be undone.',
+    'This will delete the 3D model "{name}" and unlink it from this bin.',
 
   // Link existing design dialog
   'designLinking.linkDialog.title': 'Link existing design',

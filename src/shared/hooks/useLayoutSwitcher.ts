@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import {
+  baseOf,
   isStoredCopy,
   leaveWithinWrite,
   noteOpenLayoutSaved,
@@ -18,16 +19,22 @@ import {
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutId } from '@/core/types';
+import { isBaseplatePath } from '@/shared/hooks/useBaseplateRouting';
+import { isDesignerPath } from '@/shared/hooks/useDesignerRouting';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { isErr } from '@/core/result';
 import {
   createLayoutEntry,
+  deleteLayoutToRestore,
   deleteLayoutWithEntry,
   duplicateLayoutEntry as duplicateLayoutStorage,
   loadLayoutResult,
+  restoreLayout,
   saveLibraryOverStored,
   switchActiveLayout,
 } from '@/core/storage';
+import type { DeleteResult, LayoutCopy } from '@/core/storage';
+import { offerRestore } from '@/shared/utils/offerRestore';
 import { leavingPreview, PREVIEW_KEPT, previewEdited } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { createLayoutWithSettings, DEFAULT_LAYOUT_NAME, isRealLayoutId } from '@/core/constants';
@@ -45,6 +52,7 @@ import type {
 import {
   ok,
   err,
+  map,
   OK,
   layoutLastEntity,
   layoutInvalidOperation,
@@ -83,6 +91,24 @@ const withEntry = (library: LayoutLibrary, base: LayoutEntry | undefined): Layou
  * reload opens, and the caller reports the first one.
  */
 const keepActive = (library: LayoutLibrary): Promise<unknown> => saveLibraryOverStored(library);
+
+/** The copy is null when storage holds no layout that Undo could bring back. */
+async function deleteWithCopy(
+  id: LayoutId,
+  library: LayoutLibrary
+): Promise<Result<DeleteResult & { copy: LayoutCopy | null }, StorageError>> {
+  const open = readOpenLayout();
+  const unsaved =
+    open.id === id && !isStoredCopy(open) ? { layout: open.layout, base: baseOf(open) } : undefined;
+  const kept = await deleteLayoutToRestore(id, library, () => true, unsaved);
+  if (isErr(kept)) return kept;
+  if (kept.value === null) {
+    return map(await deleteLayoutWithEntry(id, library), (gone) => ({ ...gone, copy: null }));
+  }
+  const isActive = library.activeLayoutId === id;
+  const newActiveId = isActive ? kept.value.library.activeLayoutId : undefined;
+  return ok({ ...kept.value, newActiveId });
+}
 
 // Module scope, not a ref: the keyboard, the header, the layout manager and the
 // mobile panel each own a hook instance, and a second request from any of them
@@ -344,11 +370,32 @@ export function useLayoutSwitcher() {
       }
 
       try {
-        const result = await writeLibrary((library) => deleteLayoutWithEntry(id, library));
+        const wasOpen = useLayoutStore.getState().activeLayoutId === id;
+        const result = await writeLibrary((library) => deleteWithCopy(id, library));
 
         if (isErr(result)) {
           addToast(t('toast.layoutDeleteFailed'), 'error');
           return result;
+        }
+
+        const { copy } = result.value;
+        if (copy === null) {
+          addToast(t('toast.layoutDeleted'), 'success');
+        } else {
+          const deletedAt = Date.now();
+          const restore = async (): Promise<
+            Result<unknown, StorageError | LayoutLibraryLimitError>
+          > => {
+            const back = await writeLibrary(async (library) =>
+              map(await restoreLayout(copy, library, deletedAt), (restored) => ({
+                library: restored,
+              }))
+            );
+            const isElsewhere = isDesignerPath() || isBaseplatePath();
+            if (!isErr(back) && wasOpen && !isElsewhere) await switchLayout(id);
+            return back;
+          };
+          offerRestore(t('toast.layoutDeleted'), [restore]);
         }
 
         // An edited preview stays open: the deleted layout is only the one behind it.
@@ -364,14 +411,13 @@ export function useLayoutSwitcher() {
         // Track quality signal (deleted = negative signal for ML)
         mlTracking.trackQuality('deleted');
 
-        addToast(t('toast.layoutDeleted'), 'success');
         return OK;
       } catch (error) {
         addToast(t('toast.layoutDeleteFailed'), 'error');
         return err(fromUnknown(error));
       }
     },
-    [openStored, addToast, t]
+    [openStored, switchLayout, addToast, t]
   );
 
   const duplicateLayout = useCallback(

@@ -447,6 +447,29 @@ describe('ToastContainer', () => {
       expect(useToastStore.getState().toasts).toHaveLength(0);
     });
 
+    it('pauses the timer while the keyboard is on a button of the toast', () => {
+      useToastStore.getState().addToast({
+        message: 'Deleted',
+        type: 'success',
+        duration: 2000,
+        action: { label: 'Undo', onClick: vi.fn() },
+      });
+      render(<ToastContainer />);
+      const undo = screen.getByRole('button', { name: 'Undo' });
+
+      act(() => undo.focus());
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(useToastStore.getState().toasts).toHaveLength(1);
+
+      act(() => undo.blur());
+      act(() => {
+        vi.advanceTimersByTime(2200);
+      });
+      expect(useToastStore.getState().toasts).toHaveLength(0);
+    });
+
     it('stays paused under the mouse while a finger taps the toast', () => {
       useToastStore.getState().addToast({ message: 'Hovered', type: 'info', duration: 2000 });
 

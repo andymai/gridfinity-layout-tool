@@ -16,6 +16,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { err, ok, storageUnavailable } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { INITIAL_TOAST_STATE, useToastStore } from '@/core/store/toast';
+import type { Toast } from '@/core/store/toast';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { designId } from '@/core/types';
 import { loadRegistry, upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
@@ -28,9 +29,11 @@ import {
 import { useAutoSave } from '@/features/bin-designer/hooks/useAutoSave';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import { exportDesignJSON } from '@/features/bin-designer/utils/designJson';
+import { deleteDesignWithUndo } from '@/features/bin-designer/utils/undoableDelete';
 import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage');
+vi.mock('@/features/bin-designer/utils/undoableDelete', () => ({ deleteDesignWithUndo: vi.fn() }));
 
 const mockDesigns: SavedDesign[] = [
   {
@@ -53,6 +56,11 @@ const mockDesigns: SavedDesign[] = [
   },
 ];
 
+const pressUndo = (toast: Toast): Promise<void> =>
+  act(async () => {
+    await Promise.resolve(toast.action?.onClick());
+  });
+
 describe('DesignListDialog', () => {
   const onClose = vi.fn();
 
@@ -71,7 +79,9 @@ describe('DesignListDialog', () => {
     vi.mocked(DesignerStorage.loadDesign).mockImplementation((id) =>
       Promise.resolve(ok({ ...mockDesigns[0], id }))
     );
-    vi.mocked(DesignerStorage.deleteDesign).mockResolvedValue(ok(undefined));
+    vi.mocked(deleteDesignWithUndo).mockImplementation(async (id) =>
+      ok(async () => ok({ ...mockDesigns[id === 'design-1' ? 0 : 1], updatedAt: 'later' }))
+    );
     vi.mocked(DesignerStorage.duplicateDesign).mockResolvedValue(
       ok({ ...mockDesigns[0], id: designId('design-3'), name: 'Copy of Tool Holder' })
     );
@@ -333,8 +343,8 @@ describe('DesignListDialog', () => {
     unregister();
   });
 
-  it('deletes a design with two-click confirmation', async () => {
-    const DesignerStorage = await import('@/features/bin-designer/storage/DesignerStorage');
+  it('deletes a design with two-click confirmation, and lists it again after Undo', async () => {
+    useToastStore.setState(INITIAL_TOAST_STATE);
     render(<DesignListDialog open={true} onClose={onClose} />);
 
     await waitFor(() => {
@@ -359,8 +369,14 @@ describe('DesignListDialog', () => {
     fireEvent.click(deleteButton);
 
     await waitFor(() => {
-      expect(DesignerStorage.deleteDesign).toHaveBeenCalledWith('design-2');
+      expect(screen.queryByText('Screw Bin')).not.toBeInTheDocument();
     });
+    expect(deleteDesignWithUndo).toHaveBeenCalledWith('design-2');
+    const [toast] = useToastStore.getState().toasts;
+    expect(toast).toMatchObject({ message: 'Deleted "Screw Bin"', duration: 10_000 });
+
+    await pressUndo(toast);
+    expect(await screen.findByText('Screw Bin')).toBeInTheDocument();
   });
 
   it('starts inline rename via overflow menu', async () => {
@@ -614,26 +630,35 @@ describe('DesignListDialog', () => {
       useToastStore.setState(INITIAL_TOAST_STATE);
     });
 
+    const failToDelete = (failing: string): void => {
+      vi.mocked(deleteDesignWithUndo).mockImplementation(async (id) => {
+        if (failing.includes(id)) return err(storageUnavailable('indexedDB'));
+        return ok(async () => ok(mockDesigns[1]));
+      });
+    };
+
     it('keeps the one design that a bulk delete could not remove, still selected', async () => {
-      const { deleteDesign } = await import('@/features/bin-designer/storage/DesignerStorage');
-      vi.mocked(deleteDesign).mockImplementation((id) =>
-        Promise.resolve(id === 'design-1' ? err(storageUnavailable('indexedDB')) : ok(undefined))
-      );
+      failToDelete('design-1');
       await selectBoth();
       deleteSelected();
 
       await waitFor(() => {
         expect(screen.queryByText('Screw Bin')).not.toBeInTheDocument();
       });
-      expect(toasts()).toEqual([{ type: 'error', message: 'Could not delete 1 design' }]);
+      expect(toasts()).toEqual([
+        { type: 'success', message: 'Deleted 1 design' },
+        { type: 'error', message: 'Could not delete 1 design' },
+      ]);
       expect(savedRows()).toHaveLength(1);
       expect(screen.getByText('Tool Holder')).toBeInTheDocument();
       expect(screen.getByText('1 selected')).toBeInTheDocument();
+
+      await pressUndo(useToastStore.getState().toasts[0]);
+      expect(await screen.findByText('Screw Bin')).toBeInTheDocument();
     });
 
     it('keeps the whole selection when a bulk delete removes nothing', async () => {
-      const { deleteDesign } = await import('@/features/bin-designer/storage/DesignerStorage');
-      vi.mocked(deleteDesign).mockResolvedValue(err(storageUnavailable('indexedDB')));
+      failToDelete('design-1 design-2');
       await selectBoth();
       deleteSelected();
 
@@ -644,7 +669,7 @@ describe('DesignListDialog', () => {
       expect(screen.getByText('2 selected')).toBeInTheDocument();
     });
 
-    it('still ends the selection after a bulk delete that removes every design', async () => {
+    it('ends the selection after a bulk delete that removes every design, and one Undo lists them all', async () => {
       await selectBoth();
       deleteSelected();
 
@@ -652,6 +677,10 @@ describe('DesignListDialog', () => {
         expect(toasts()).toEqual([{ type: 'success', message: 'Deleted 2 designs' }]);
       });
       expect(screen.queryByText(/ selected$/)).not.toBeInTheDocument();
+
+      await pressUndo(useToastStore.getState().toasts[0]);
+      expect(await screen.findByText('Tool Holder')).toBeInTheDocument();
+      expect(savedRows()).toHaveLength(2);
     });
 
     it('says that the tags of one design were not saved', async () => {

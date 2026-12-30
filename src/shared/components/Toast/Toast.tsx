@@ -161,6 +161,8 @@ function ToastItem({ toast, position, onRemove }: ToastItemProps) {
       onPointerLeave={(event) => {
         if (event.pointerType !== 'touch') setIsPaused(false);
       }}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
     >
       {/* Icon */}
       <div className="flex-shrink-0 mt-0.5">
