@@ -1,0 +1,19 @@
+api/docs-ask.stop.test.ts
+  s_625d00a9d2af8f::t_642417c7789157 100,112,181-184,186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bef3cf29dae38a85f8bf0845eddef41436d554a6",
+  "prompts": {},
+  "sessions": {
+    "s_625d00a9d2af8f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97093da2-2641-4f2e-a63b-48ac87fb4013",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
