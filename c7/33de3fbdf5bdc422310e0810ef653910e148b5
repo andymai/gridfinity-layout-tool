@@ -1,0 +1,23 @@
+api/_lib/docsAsk/failure.test.ts
+  s_a61b0ed2723243::t_96959a713c738d 8,11,58-68
+api/_lib/docsAsk/failure.ts
+  s_a61b0ed2723243::t_96959a713c738d 27-29,31-34,37
+api/docs-ask.paid.test.ts
+  s_a61b0ed2723243::t_96959a713c738d 181-182,425
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c733de3fbdf5bdc422310e0810ef653910e148b5",
+  "prompts": {},
+  "sessions": {
+    "s_a61b0ed2723243": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5842ac3-e1a9-48e2-9646-ee6c6f63d3a9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
