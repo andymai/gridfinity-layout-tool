@@ -365,6 +365,8 @@ export function DialogRoot({
         onKeyDown={handleContentKeyDown}
         className={cn(
           contentVariants({ size, height, position, fullScreen, mobilePresentation }),
+          // Only a script puts the focus here, and a ring around the window marks no control.
+          'outline-none!',
           className
         )}
       >

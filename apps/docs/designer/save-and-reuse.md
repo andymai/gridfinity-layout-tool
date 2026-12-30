@@ -40,7 +40,7 @@ You never need to press save. The bin designer keeps the open design in your lib
 
 You can open one bin in two browser tabs. When one tab saves a change to the settings of the bin, the other tab shows it and starts its undo history again. A new name shows there when you open the bin again. If both tabs have changes, the last save stays in the design. The other copy goes to the [versions](#keep-named-versions) as <Ui k="layoutConflict.snapshotLabel" />, and a message tells you. The same happens when [sync](../sharing/accounts-and-sync) brings a change from another device while the bin here has a change that is not saved yet.
 
-To open the library, click the button next to the design name. Its tooltip reads <Ui k="binDesigner.openDesignList" />, and on a wide screen the button reads <Ui k="binDesigner.designs" />. On a phone, tap the design name. The <Ui k="binDesigner.savedDesigns" /> list opens. Click a design to open it, or click <Ui k="binDesigner.newDesign" /> to start a new bin. The current design stays in the library.
+To open the library, click the button next to the design name. Its tooltip reads <Ui k="binDesigner.openDesignList" />, and on a wide screen the button reads <Ui k="binDesigner.designs" />. On a tablet or a phone, tap the design name. The <Ui k="binDesigner.savedDesigns" /> list opens. Click a design to open it, or click <Ui k="binDesigner.newDesign" /> to start a new bin. The current design stays in the library.
 
 Each design has a menu. To open it, click the ⋮ button of the design. On a wide screen, the button shows only when you point to the design or focus it with the keyboard. On a narrow screen, such as a phone, it always shows. The menu has these actions:
 
@@ -72,7 +72,7 @@ To go back to the start settings in the open bin, click <Ui k="binDesigner.reset
 
 A **version** is a named checkpoint of one design. Undo history ends when you reload the page, but a version stays until you delete it. Save one before you try a risky change.
 
-1. Click <Ui k="binDesigner.versions.open" /> in the header.
+1. Click <Ui k="binDesigner.versions.open" /> in the header. In a window narrower than 1100 px, on a tablet and on a phone, it is in the <Ui k="header.moreLinks" /> menu.
 2. Click <Ui k="binDesigner.versions.save" />.
 3. Type a name, for example the clearance that you test, and click <Ui k="binDesigner.versions.confirmSave" />.
 

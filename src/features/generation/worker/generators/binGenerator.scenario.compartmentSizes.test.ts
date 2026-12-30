@@ -8,6 +8,8 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { isOk } from '@/core/result';
 import { planCompartmentSizes } from '@/features/bin-designer/utils/compartmentSizePlan';
 import type { BinParams } from '@/shared/types/bin';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import { UNEVEN_MERGED_BIN } from '@/test/mergedBin';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -70,6 +72,26 @@ describe.each([
       const depths = openings(mesh, 1, x, 14.3);
       expect(depths).toHaveLength(2);
       expect(depths[0]).toBeCloseTo(27, 1);
+    }
+  }, 60_000);
+});
+
+describe('a merge of four bins on uneven grid lines', () => {
+  it('stands each divider where the wall between the bins was', () => {
+    const params = UNEVEN_MERGED_BIN;
+    const mesh = getGenerateBin()(params, undefined, true);
+    assertWatertight(mesh, 'merged bins');
+    const { innerW, innerD } = dividedInterior(params);
+    const wallAt = (axis: 0 | 1, across: number): number => {
+      const faces = crossings(mesh, axis, across, 14.3);
+      expect(faces).toHaveLength(6);
+      expect(faces[3] - faces[2]).toBeCloseTo(params.compartments.thickness, 2);
+      return (faces[2] + faces[3]) / 2;
+    };
+    expect(wallAt(0, -100.3)).toBeCloseTo(innerW * (5 / 12 - 0.5), 2);
+    expect(wallAt(0, 80.7)).toBeCloseTo(innerW * (3.5 / 12 - 0.5), 2);
+    for (const x of [-200.3, -70.7, 150.9]) {
+      expect(wallAt(1, x)).toBeCloseTo(innerD * (3.5 / 9.5 - 0.5), 2);
     }
   }, 60_000);
 });

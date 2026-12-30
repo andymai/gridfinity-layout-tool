@@ -10,21 +10,21 @@
  * Reads layoutId from the URL query param to load the correct layout.
  */
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { useViewStore } from '@/core/store/view';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
-import type { TFunction } from '@/i18n';
 import { trackEvent, trackExportOpened } from '@/shared/analytics/posthog';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
+import { HeaderExportButton } from '@/shared/components/HeaderExportButton';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
-import { Button, IconButton, Spinner, cn, isMacPlatform } from '@/design-system';
+import { IconButton, cn, isMacPlatform } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { useBaseplateFirstRun } from '../../hooks/useBaseplateFirstRun';
 import { BaseplateQuickstartCard } from './BaseplateQuickstartCard';
@@ -39,10 +39,7 @@ import { useBaseplateGeneration } from '../../hooks/useBaseplateGeneration';
 import { useBaseplateLibraryInit } from '../../hooks/useBaseplateLibraryInit';
 import { useBaseplateAutoSave } from '../../hooks/useBaseplateAutoSave';
 import { useBaseplateExport } from '../../hooks/useBaseplateExport';
-import type { BaseplateExportBlock } from '@/features/baseplate/hooks/useBaseplateExport';
-import type { PieceBedOverage } from '@/features/baseplate/types/tiling';
-import { bedOverageValues } from '@/features/baseplate/utils/bedOverageValues';
-import { reloadApp } from '@/shared/pwa/staleRecovery';
+import { usePlateNotReady } from '@/features/baseplate/hooks/usePlateNotReady';
 import { useBaseplateUndo } from '../../hooks/useBaseplateUndo';
 import { useEndPreviewOnRestore } from '../../hooks/useEndPreviewOnRestore';
 import { useLetGoOfPart } from '../../hooks/useLetGoOfPart';
@@ -85,31 +82,6 @@ const FORMAT_EXTENSIONS: Record<ExportFileFormat, string> = {
   '3mf': '.3mf',
 };
 
-function exportBlockText(
-  block: BaseplateExportBlock,
-  overages: readonly PieceBedOverage[],
-  t: TFunction
-): string {
-  switch (block) {
-    case 'preview':
-      return t('baseplate.previewBlocksExport');
-    case 'unsupported':
-      return t('baseplate.wasmUnsupported');
-    case 'failed':
-      return t('baseplate.wasmLoadFailed');
-    case 'stopped':
-      return t('export.engineStopped');
-    case 'overBed':
-      return t('baseplate.splitOverBed', bedOverageValues(overages));
-    case 'buildFailed':
-      return t('baseplate.generationFailed');
-    case 'loading':
-      return t('layoutExport.engineNotReady');
-    case 'building':
-      return t('export.stillBuilding');
-  }
-}
-
 interface BaseplatePageProps extends AskAiSlots {
   shapeEditor?: ShapeEditorSlot;
 }
@@ -147,7 +119,6 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
 
   const { isExporting, canExport, blockedBy, exportProgress, downloadBaseplate } =
     useBaseplateExport();
-  const reasonId = useId();
   // A preview from Ask AI belongs to this page: leaving it, or another layout, ends it.
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   useEndPreviewOnRestore();
@@ -179,8 +150,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const setExportFileNameConfig = useBaseplatePageStore((s) => s.setExportFileNameConfig);
   const tiling = useBaseplatePageStore((s) => s.tiling);
 
-  const shownBlock = isExporting ? null : blockedBy;
-  const blockText = shownBlock && exportBlockText(shownBlock, tiling?.bedOverages ?? [], t);
+  const notReady = usePlateNotReady(blockedBy);
 
   const splitExport = useBaseplatePageStore((s) => s.splitExport);
   const setSplitExport = useBaseplatePageStore((s) => s.setSplitExport);
@@ -344,37 +314,11 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
 
           {!isMobile && <BaseplateSelector />}
 
-          <span className="inline-flex" title={blockText ?? undefined}>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setExportDialogOpen(true)}
-              disabled={!canExport || isExporting}
-              className="flex h-8 items-center gap-1.5 px-2 text-sm font-normal text-content-secondary hover:text-content"
-              title={blockText ? undefined : t('common.export')}
-              aria-label={t('common.export')}
-              aria-describedby={blockText ? reasonId : undefined}
-            >
-              {isExporting ? (
-                <Spinner size="sm" className="motion-reduce:animate-none" />
-              ) : (
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-              )}
-              <span className="hidden lg:inline">{t('common.export')}</span>
-            </Button>
-            {blockText && (
-              <span id={reasonId} className="sr-only">
-                {blockText}
-              </span>
-            )}
-          </span>
+          <HeaderExportButton
+            label={t('common.export')}
+            onClick={() => setExportDialogOpen(true)}
+            busy={isExporting}
+          />
         </div>
 
         <div className={cn(HEADER_FIT_ROW, PHONE_ACTIONS)}>
@@ -523,15 +467,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
             )}
           </>
         }
-        noMeshWarning={blockText}
-        noMeshAction={
-          shownBlock === 'stopped' || shownBlock === 'failed'
-            ? {
-                label: t('pwaUpdate.reload'),
-                onClick: () => void reloadApp('baseplate_export', { dropWasmCache: true }),
-              }
-            : null
-        }
+        notReady={notReady}
         sectionTitle={t('baseplate.export.threeDModel')}
         sectionDescription={t('baseplate.export.threeDModelDescription')}
         exported={exportSuccess !== null}

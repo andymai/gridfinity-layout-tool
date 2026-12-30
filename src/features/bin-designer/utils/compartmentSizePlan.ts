@@ -144,6 +144,20 @@ function finestGrid(innerMm: number, thickness: number): number {
   return 1;
 }
 
+export function gridsForWalls(
+  walls: readonly number[],
+  innerMm: number,
+  thickness: number
+): readonly AxisGrid[] {
+  const grids: AxisGrid[] = [];
+  const most = finestGrid(innerMm, thickness);
+  for (let count = walls.length + 1; count <= most; count++) {
+    const grid = gridOf(count, walls, innerMm);
+    if (grid) grids.push(grid);
+  }
+  return grids;
+}
+
 /** The coarsest grid whose lines already stand at the walls, or else the coarsest that can reach them. */
 function axisGrid(sizes: readonly number[], innerMm: number, thickness: number): AxisGrid | null {
   let edge = 0;
@@ -152,12 +166,7 @@ function axisGrid(sizes: readonly number[], innerMm: number, thickness: number):
     edge += mm + thickness;
     return at;
   });
-  const most = finestGrid(innerMm, thickness);
-  const grids: AxisGrid[] = [];
-  for (let count = sizes.length; count <= most; count++) {
-    const grid = gridOf(count, walls, innerMm);
-    if (grid) grids.push(grid);
-  }
+  const grids = gridsForWalls(walls, innerMm, thickness);
   return grids.find((grid) => grid.offsets.every((offset) => offset === 0)) ?? grids.at(0) ?? null;
 }
 

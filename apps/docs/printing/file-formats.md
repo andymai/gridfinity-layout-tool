@@ -119,7 +119,7 @@ The dialog shows about how long the export takes and how big the download is. Is
 
 Do you need the same bin in many sizes? Export the open design at each size in one download. Each bin keeps all the settings of the design, for example half sockets and a lightweight floor.
 
-1. In the bin designer, click the export button.
+1. In the bin designer, click <Ui k="common.export" /> in the header.
 2. At the top of the dialog, click <Ui k="binDesigner.sizeSet.several" />.
 3. Set a range for each size with <Ui k="binDesigner.sizeSet.from" />, <Ui k="binDesigner.sizeSet.to" /> and <Ui k="binDesigner.sizeSet.step" />. Width and depth go in steps of half a unit. Height goes in height units.
 4. Click a square in the grid to add or remove that width and depth.

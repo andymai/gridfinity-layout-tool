@@ -72,7 +72,7 @@ Click a card to open its design page, with 3D views, the dimensions and the post
 
 Did a bin turn out well? Publish it, and the next maker with the same tool can print it.
 
-1. Open your design in the bin designer, and click <Ui k="community.publishButton" /> in the header. In a window narrower than 1920 px, the button shows only a picture of people. On a phone, it is in the <Ui k="header.moreLinks" /> menu.
+1. Open your design in the bin designer, and click <Ui k="community.publishButton" /> in the header. In a window narrower than 1920 px, the button shows only a picture of people. In a window narrower than 1100 px, on a tablet and on a phone, it is in the <Ui k="header.moreLinks" /> menu.
 2. Type a <Ui k="community.publish.form.nameLabel" /> and a <Ui k="community.publish.form.descriptionLabel" />. The server checks both (see the table below).
 3. Pick a <Ui k="community.publish.form.categoryLabel" />.
 4. Check <Ui k="community.publish.identity.label" />. It shows on all your published designs.

@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { planMergedBin } from './mergeBins';
 import { createTestBin, createTestLayout, expectOk, expectErr } from '@/test/testUtils';
+import { UNEVEN_MERGED_BIN } from '@/test/mergedBin';
 import type { Bin } from '@/core/types';
+import { validateParamsCompartments } from '@/features/bin-designer';
+import { compartmentInterior, dividerBounds } from '@/shared/utils/compartmentCavities';
+import { validateDesignerShare } from '../../../../api/_lib/designerValidation.js';
 import { binId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 
 function bin(
@@ -420,6 +424,89 @@ describe('planMergedBin', () => {
 
       expect(plan.params.height).toBe(9);
       expect(plan.warnings.raisedHeightBinIds).toEqual([binId('a'), binId('b')]);
+    });
+  });
+
+  describe('bins on uneven grid lines', () => {
+    const column = [bin('front', 0, 0, 1, 6), bin('back', 0, 6, 1, 7)];
+    const four = [
+      bin('a', 0, 0, 5, 3.5, { label: 'A' }),
+      bin('b', 5, 0, 7, 3.5, { label: 'B' }),
+      bin('c', 0, 3.5, 3.5, 6, { label: 'C' }),
+      bin('d', 3.5, 3.5, 8.5, 6, { label: 'D' }),
+    ];
+
+    it.each([
+      ['two bins in a column', column, 1, 11, 1],
+      ['four bins on 12 x 9.5 units', four, 12, 11, 4],
+    ])('gives each of %s its share of the inside', (_, bins, cols, rows, moved) => {
+      const { params } = expectOk(planMergedBin(bins, layout));
+      const { compartments } = params;
+      expect(compartments).toMatchObject({ cols, rows });
+      expect(compartments.dividerOverrides).toHaveLength(moved);
+
+      const interior = compartmentInterior(params);
+      const { innerW, innerD } = interior;
+      const walls = dividerBounds(params, interior, { z0: 1, z1: 2 });
+      const share = (from: number, size: number, full: number, inner: number): number =>
+        (size / full) * inner -
+        ((from > 0 ? 1 : 0) + (from + size < full ? 1 : 0)) * (compartments.thickness / 2);
+      const opening = (boxes: typeof walls, x: number, y: number, inner: number): number => {
+        const beside = boxes.filter(({ y0, y1 }) => y0 < y && y1 > y);
+        const from = Math.max(-inner / 2, ...beside.map(({ x1 }) => x1).filter((x1) => x1 < x));
+        const to = Math.min(inner / 2, ...beside.map(({ x0 }) => x0).filter((x0) => x0 > x));
+        return to - from;
+      };
+      const turned = walls.map(({ x0, y0, x1, y1 }) => ({ x0: y0, y0: x0, x1: y1, y1: x1 }));
+      for (const { x, y, width, depth } of bins) {
+        const cx = ((x + width / 2) / params.width - 0.5) * innerW;
+        const cy = ((y + depth / 2) / params.depth - 0.5) * innerD;
+        const missedX = opening(walls, cx, cy, innerW) - share(x, width, params.width, innerW);
+        const missedY = opening(turned, cy, cx, innerD) - share(y, depth, params.depth, innerD);
+        expect(Math.max(Math.abs(missedX), Math.abs(missedY))).toBeLessThan(0.01);
+      }
+
+      expectOk(validateParamsCompartments(params));
+      expect(validateDesignerShare({ type: 'designer', version: 1, params }, 2000)).toMatchObject({
+        valid: true,
+      });
+    });
+
+    it('gives the bin that the kernel test builds', () => {
+      const bins = four.map((b) => ({ ...b, label: '' }));
+      expect(expectOk(planMergedBin(bins, layout)).params).toEqual(UNEVEN_MERGED_BIN);
+    });
+
+    it('gives all pieces of one dividing line the same shift', () => {
+      const { compartments } = expectOk(planMergedBin(four, layout)).params;
+      const overrides = compartments.dividerOverrides ?? [];
+      const pairs = overrides.map((o) => `${o.compartmentA}|${o.compartmentB}`);
+      expect(pairs.sort()).toEqual(['0|2', '0|3', '1|3', '2|3']);
+      expect(overrides.every((o) => o.offsetStart === o.offsetEnd)).toBe(true);
+      const backOfFrontRow = overrides.filter((o) => o.compartmentA < 2);
+      expect(new Set(backOfFrontRow.map((o) => o.offsetStart)).size).toBe(1);
+    });
+
+    it('counts the compartments that lose their label tab, and keeps their captions', () => {
+      const plan = expectOk(planMergedBin(four, layout));
+      expect(plan.warnings.withoutLabelTabCount).toBe(2);
+      expect(plan.params.compartments.compartmentTexts).toEqual(['A', 'B', 'C', 'D']);
+      const plain = expectOk(planMergedBin(column, layout));
+      expect(plain.warnings.withoutLabelTabCount).toBe(0);
+    });
+
+    it('gives the real place of each wall for the plan', () => {
+      const plan = expectOk(planMergedBin(four, layout));
+      const { cells, cols } = plan.params.compartments;
+      expect(plan.columnLines[cells.indexOf(1)]).toBe(5);
+      expect(plan.columnLines[cells.indexOf(3) % cols]).toBe(3.5);
+      expect(plan.rowLines[Math.floor(cells.indexOf(2) / cols)]).toBe(3.5);
+      expect(plan.rowLines.at(-1)).toBe(9.5);
+    });
+
+    it('refuses walls that no grid can hold, with that reason', () => {
+      const wide = [bin('a', 0, 0, 0.5, 1), bin('b', 0.5, 0, 0.5, 1), bin('c', 1, 0, 49, 1)];
+      expect(expectErr(planMergedBin(wide, layout))).toEqual({ kind: 'no-grid', max: 12 });
     });
   });
 

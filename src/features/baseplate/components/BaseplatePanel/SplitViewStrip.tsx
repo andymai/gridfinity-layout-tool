@@ -32,7 +32,7 @@ import { PLATE_CONTROL } from './plateControls';
 import { BedRoomNote } from '@/features/baseplate/components/BaseplatePanel/BedRoomNote';
 import type { FractionalEdge, SplitOverride } from '@/core/types';
 import type { TightPiece } from '@/features/baseplate/utils/bedRoom';
-import { bedOverageValues } from '@/features/baseplate/utils/bedOverageValues';
+import { bedOverageText } from '@/features/baseplate/utils/bedOverageText';
 import { colToLetter } from '../../utils/splitPlanner';
 import {
   chunksToSeams,
@@ -326,7 +326,7 @@ export function SplitViewStrip({
           role="alert"
           className="mx-4 mb-2 rounded bg-danger/10 px-2.5 py-1.5 text-label text-danger"
         >
-          {t('baseplate.splitOverBed', bedOverageValues(tiling.bedOverages))}
+          {bedOverageText(t, tiling.bedOverages, tiling.isSplit)}
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Button, IconButton, Menu } from '@/design-system';
+import { Button, Menu } from '@/design-system';
 import { ChevronDownIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import { useCopySettings } from '@/features/bin-designer/hooks/useCopySettings';
@@ -9,8 +9,8 @@ import { CopySettingsHint } from './CopySettingsHint';
 import { CopySettingsIcon } from './CopySettingsIcon';
 
 interface CopySettingsMenuProps {
-  /** header = labeled on wide screens; icon = the tablet header; row = the settings panel. */
-  readonly variant: 'header' | 'icon' | 'row';
+  /** header = labeled on wide screens; row = the settings panel. */
+  readonly variant: 'header' | 'row';
 }
 
 export function CopySettingsMenu({ variant }: CopySettingsMenuProps) {
@@ -44,11 +44,7 @@ export function CopySettingsMenu({ variant }: CopySettingsMenuProps) {
 
   return (
     <div className="relative">
-      {variant === 'icon' ? (
-        <IconButton {...trigger}>
-          <CopySettingsIcon />
-        </IconButton>
-      ) : variant === 'header' ? (
+      {variant === 'header' ? (
         <Button
           {...trigger}
           className="px-2 py-1.5 text-sm font-normal rounded-md transition-all text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content flex items-center gap-1.5"
@@ -68,12 +64,7 @@ export function CopySettingsMenu({ variant }: CopySettingsMenuProps) {
           <ChevronDownIcon size="sm" />
         </Button>
       )}
-      {variant !== 'row' && !previewActive && (
-        <CopySettingsHint
-          align={variant === 'icon' ? 'end' : 'start'}
-          onCopy={() => toOthers('hint')}
-        />
-      )}
+      {variant !== 'row' && !previewActive && <CopySettingsHint onCopy={() => toOthers('hint')} />}
       <Menu.Root
         open={menu.open}
         onClose={() => setMenu((m) => ({ ...m, open: false }))}
