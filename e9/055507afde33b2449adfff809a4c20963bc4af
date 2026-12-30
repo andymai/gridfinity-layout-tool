@@ -1,0 +1,89 @@
+src/i18n/locales/nb.json
+  s_37f74829e5f60b::t_01dcafc39e0c15 6130-6135
+src/features/bin-designer/utils/controlLocks.ts
+  s_37f74829e5f60b::t_126141c63cac8b 28-29,545-568,701
+src/features/bin-designer/components/panel/LabelTabsSection/CompartmentTextInput.tsx
+  s_37f74829e5f60b::t_95b70afc9f88ae 237
+src/features/bin-designer/components/panel/LowFrontSection/useLowFrontSection.ts
+  s_37f74829e5f60b::t_9154131d7b3ace 31-33,58,60,79,85
+src/i18n/locales/uk.json
+  s_37f74829e5f60b::t_2401fe374daf3f 6508-6513
+src/i18n/locales/ka.json
+  s_37f74829e5f60b::t_1429a2a0105ea7 2990-2995
+src/i18n/locales/ja.json
+  s_37f74829e5f60b::t_9c4e87c26874c0 5941-5946
+src/features/bin-designer/components/BentoWorkspace/BentoDock.test.tsx
+  s_37f74829e5f60b::t_2ed82a4cdd6f78 148-158
+src/i18n/locales/it.json
+  s_37f74829e5f60b::t_f7cb227f98f965 6130-6135
+src/features/bin-designer/components/panel/LowFrontSection/useFrontLabel.ts
+  s_37f74829e5f60b::t_49d3633a476bce 1-115
+src/i18n/locales/cs.json
+  s_37f74829e5f60b::t_44a5352823684f 6321-6326
+src/features/bin-designer/components/panel/LowFrontSection/FrontLabelControls.tsx
+  s_37f74829e5f60b::t_3f51ff6b14d4ba 1-80
+apps/docs/designer/walls.md
+  s_37f74829e5f60b::t_05b8a239b11deb 140-141
+src/agent/contract/lockedControls.ts
+  s_37f74829e5f60b::t_c3dbcc0ad5415d 45
+src/features/bin-designer/components/panel/WallsSection/useWallsSection.ts
+  s_37f74829e5f60b::t_a2505ab65dc51d 8,261,263-265
+src/i18n/locales/nl.json
+  s_37f74829e5f60b::t_8a29b579716209 6130-6135
+src/i18n/locales/zh-CN.json
+  s_37f74829e5f60b::t_f05138627bbbad 5941-5946
+src/features/bin-designer/components/BentoWorkspace/BentoDock.tsx
+  s_37f74829e5f60b::t_0703b0c07f8b62 12,85,88-90,263
+src/i18n/locales/sv.json
+  s_37f74829e5f60b::t_89805c863a351c 6130-6135
+src/features/bin-designer/store/slices/paramSlice/compartmentActions.ts
+  s_c4158cbd2efeeb::t_503c50474251cb 169
+  s_37f74829e5f60b::t_45d13f8afcdf57 6,160-164,166-167
+  s_37f74829e5f60b::t_795471251dbf97 168
+src/i18n/locales/ko.json
+  s_37f74829e5f60b::t_4fdf0b10ec8f5d 5941-5946
+src/features/bin-designer/utils/controlLocks.test.ts
+  s_37f74829e5f60b::t_03a375d90497da 265-274
+src/features/bin-designer/components/panel/LowFrontSection/FrontLabelControls.test.tsx
+  s_37f74829e5f60b::t_2f1dcec6520d13 1-134
+src/i18n/locales/en.ts
+  s_37f74829e5f60b::t_94ab31e7269cfe 3746-3752
+src/i18n/locales/fr.json
+  s_37f74829e5f60b::t_49a00a13fe2c8c 6130-6135
+src/i18n/locales/pt-BR.json
+  s_37f74829e5f60b::t_fa32d780867388 6130-6135
+src/i18n/locales/pl.json
+  s_37f74829e5f60b::t_a7d0a549d641e6 6508-6513
+src/features/bin-designer/components/panel/LowFrontSection/LowFrontSection.tsx
+  s_37f74829e5f60b::t_b321665c483517 15,60,62,81
+src/shared/utils/lowFrontLabelPlan.ts
+  s_37f74829e5f60b::t_144d0d0fd6ce7e 195-207
+src/i18n/locales/de.json
+  s_37f74829e5f60b::t_ac8ef652a6649d 6130-6135
+src/i18n/locales/es.json
+  s_37f74829e5f60b::t_fc5004a0b1726b 6130-6135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e9055507afde33b2449adfff809a4c20963bc4af",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_c4158cbd2efeeb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3102d69-4a09-4b98-9aef-078146199ae4",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
