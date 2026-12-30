@@ -124,20 +124,22 @@ const CUTOUT_PROPERTIES = [
   'binDesigner.cutoutEditor.inspectorTitle',
 ];
 
-/** They show with a cutout selected, so a jump goes to the section that opens the cutouts. */
-const cutoutEntries = (): HelpEntry[] =>
+const cutoutEntries = (desktop: boolean): HelpEntry[] =>
   [
-    ['place/center-in-bin', 'binDesigner.cutouts.centerInBin'],
-    ['place/cut-depth', 'binDesigner.cutouts.cutDepth'],
-  ].map(([id, titleKey]) => ({
-    id,
-    kind: 'feature',
-    titleKey,
-    descriptionKey: titleKey,
-    routes: ['designer'],
-    place: CUTOUT_PROPERTIES,
-    target: { surface: 'binDesigner', controlId: 'bd-interior' },
-  }));
+    { id: 'place/center-in-bin', titleKey: 'binDesigner.cutouts.centerInBin', opens: desktop },
+    { id: 'place/cut-depth', titleKey: 'binDesigner.cutouts.cutDepth', opens: true },
+  ].map(({ id, titleKey, opens }): HelpEntry => {
+    const entry = {
+      id,
+      titleKey,
+      descriptionKey: titleKey,
+      routes: ['designer'],
+      place: CUTOUT_PROPERTIES,
+    } as const;
+    return opens
+      ? { ...entry, kind: 'feature', target: { surface: 'binDesigner', controlId: 'bd-interior' } }
+      : { ...entry, kind: 'tip' };
+  });
 
 /** Controls that no jump reaches, because they show with a selection or outside a panel. */
 const PLACES: readonly (Omit<HelpEntry, 'kind' | 'descriptionKey'> & {
@@ -206,7 +208,6 @@ export interface SettingEntryFacts {
   readonly askAiSetting: boolean;
   /** The labs switch of the sliding tray, whose section shows only while it is on. */
   readonly slideTray: boolean;
-  /** "Add a tool set" shows on a desktop only. */
   readonly desktop: boolean;
 }
 
@@ -232,7 +233,7 @@ export function settingEntries({
   return [
     ...help,
     ...placeEntries(),
-    ...cutoutEntries(),
+    ...cutoutEntries(desktop),
     ...designerEntries(known),
     ...plateEntries(),
     ...settingsWindowEntries(askAiSetting),

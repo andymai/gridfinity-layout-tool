@@ -181,6 +181,27 @@ describe('HelpModal', () => {
       expect(attachment.getByRole('button', { name: 'help.goTo' })).toBeEnabled();
     });
 
+    describe('off a desktop', () => {
+      afterEach(() => {
+        vi.unstubAllGlobals();
+        window.history.replaceState(null, '', '/');
+      });
+
+      it.each([390, 820])('has the button too, at %i px', (width) => {
+        window.history.replaceState(null, '', '/baseplate');
+        vi.stubGlobal('innerWidth', width);
+        render(<HelpModal isOpen={true} onClose={vi.fn()} />);
+        search('hinge');
+        const attachment = within(row('binDesigner.lid.attachment'));
+        expect(attachment.getByRole('button', { name: 'help.goTo' })).toBeEnabled();
+
+        search('binDesigner.cutouts.centerInBin');
+        const center = within(row('binDesigner.cutouts.centerInBin'));
+        expect(center.queryByRole('button')).not.toBeInTheDocument();
+        expect(center.getByText(/^toolSwitcher\.binDesigner › /)).toBeVisible();
+      });
+    });
+
     it('says why it is off, where the open bin tells', () => {
       const stop = showOffSettings(
         () => (id) => (id === 'opt-lid-attachment' ? { reason: 'Turn on Lid first' } : null)

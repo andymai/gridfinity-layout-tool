@@ -16,11 +16,6 @@ import { useOpenHelpEntry } from './useOpenHelpEntry';
 interface HelpSearchResultRowProps {
   entry: HelpEntry;
   onJump: () => void;
-  /**
-   * Whether to render the Go-to deep-link button on feature entries.
-   * Defaults to true; mobile suppresses it until mobile surfaces expose
-   * data-help-target attributes (planned follow-up).
-   */
   showJumpButton?: boolean;
   /** Set when the open design cannot use this setting now. */
   off?: OffSetting | null;
