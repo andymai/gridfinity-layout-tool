@@ -34,6 +34,20 @@ The Layout Tool sets no filament in its files, so the choice is yours. Two filam
 
 Other stiff filaments work too. If you print with another filament, match the values in Settings to it, so that the estimates stay close.
 
+## Settings to start with
+
+Your slicer's normal 0.2 mm profile is a good start for a bin or a baseplate. Check these values:
+
+| Setting      | Start with                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| Nozzle       | 0.4 mm                                                                                          |
+| Layer height | 0.2 mm                                                                                          |
+| Infill       | 15%                                                                                             |
+| Supports     | Off                                                                                             |
+| Brim         | Off. Turn it on if [a corner lifts from the bed](./troubleshooting#a-corner-lifts-from-the-bed) |
+
+The app's [estimates](./estimates#what-the-estimates-assume) start with the same nozzle, layer height and infill. A few parts can need supports, such as a lid with a [fused stack grid](../designer/lids), so look at the slice preview first.
+
 ## Map multi-color zones to filaments
 
 A multi-color 3MF gives each color zone its own filament number. The body is filament 1. The other zones take filament 2, 3 and up, in order.
