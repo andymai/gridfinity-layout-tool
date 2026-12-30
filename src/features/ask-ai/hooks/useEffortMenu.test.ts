@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Exchange } from '@/agent/client/session';
 import { resetAllStores } from '@/test/testUtils';
+import { useAskAiPrefs } from '../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
 import type * as store from '../store/askAiStore';
 import type { CreditStatus } from '../store/askAiStore';
@@ -20,7 +21,11 @@ const effort = (of: CreditStatus | null): EffortNow => ({
   price: 0,
   usedUp: { quick: false, standard: false, deep: true },
   standardFree: true,
+  standardRest: null,
+  quickForFree: false,
   standardADay: 15,
+  quickADay: 50,
+  left: null,
   credits: of,
 });
 
@@ -42,11 +47,26 @@ describe('useEffortMenu', () => {
     expect(refreshAskAiStatus).toHaveBeenCalledTimes(1);
   });
 
-  it('reads no balance for a reader whom credits do not concern', () => {
+  it('reads the free questions that are left also for a reader whom credits do not concern', () => {
     const { result } = renderHook(() => useEffortMenu(effort(null), undefined));
     act(() => result.current.onOpenAt('choice'));
     expect(result.current.openAt).toBe('choice');
+    expect(refreshAskAiStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads nothing while the server has no levels', () => {
+    const { result } = renderHook(() => useEffortMenu(null, undefined));
+    act(() => result.current.onOpenAt('choice'));
+    act(() => result.current.onUseQuick());
     expect(refreshAskAiStatus).not.toHaveBeenCalled();
+    expect(useAskAiPrefs.getState().quickFreeUntil).toBeNull();
+  });
+
+  it('takes Quick for free until Standard has free questions again', () => {
+    const used = { ...effort(credits), standardRest: { own: true, limit: 15, backAt: 2000 } };
+    const { result } = renderHook(() => useEffortMenu(used, undefined));
+    act(() => result.current.onUseQuick());
+    expect(useAskAiPrefs.getState().quickFreeUntil).toBe(2000);
   });
 
   it.each([

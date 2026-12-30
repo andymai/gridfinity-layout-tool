@@ -85,7 +85,7 @@ If an answer on <Ui k="askAi.effort.quick" /> isn't good enough, click <Ui k="as
 
 ## Buy credits
 
-You can use Ask AI without credits. They pay for <Ui k="askAi.effort.deep" />, and for <Ui k="askAi.effort.standard" /> when you have no free questions left that day.
+You can use Ask AI without credits. They pay for <Ui k="askAi.effort.deep" />, and for <Ui k="askAi.effort.standard" /> when you have no free questions left that day. To keep your credits then, click <Ui k="askAi.free.useQuick" /> above the question field. <Ui k="askAi.effort.quick" /> answers until your free questions are back.
 
 Your account's first question on <Ui k="askAi.effort.deep" /> is free. Sign in, and pick <Ui k="askAi.effort.deep" />. All makers share a small number of these free questions each day. When they are gone, the menu shows the price, and you can try again the next day.
 
@@ -249,7 +249,9 @@ Ask AI keeps your last chats on this device, and it gives each chat a short titl
 
 ## Limits
 
-Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of free questions on <Ui k="askAi.effort.quick" />, and another on <Ui k="askAi.effort.standard" />. When <Ui k="askAi.effort.standard" /> reaches a limit, <Ui k="askAi.effort.quick" /> still answers. When no free question is left, Ask AI tells you why, and at what time it takes questions again. Until then, the panel has a link to search these docs.
+Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of free questions on <Ui k="askAi.effort.quick" />, and another on <Ui k="askAi.effort.standard" />. The <Ui k="askAi.effort.label" /> menu shows how many you have left. From the last 3 on, the panel also counts them down above the question field. While you are signed out, all makers on your network share one count. With an account you have your own, up to a limit for each network.
+
+When <Ui k="askAi.effort.standard" /> reaches a limit, <Ui k="askAi.effort.quick" /> still answers, and the other way round. The panel then tells you whether you used your own questions or the free questions of all makers are used up, and when they are back. When no free question is left on either level, Ask AI tells you why, and at what time it takes questions again. Until then, the panel has a link to search these docs.
 
 ## Hide Ask AI
 

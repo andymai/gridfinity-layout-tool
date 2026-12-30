@@ -1,4 +1,13 @@
-import type { Rest } from './sessionTypes';
+import type { FreeLeft, Rest } from './sessionTypes';
+
+/** Reads the free questions left from the status or an answer. Null: the server names none. */
+export function leftOf(value: unknown): FreeLeft | null {
+  const { standard, quick, until, network } = (value ?? {}) as Record<string, unknown>;
+  const ends = typeof until === 'string' ? Date.parse(until) : Number.NaN;
+  if (typeof standard !== 'number' || typeof quick !== 'number') return null;
+  if (!Number.isFinite(ends)) return null;
+  return { standard, quick, until: ends, ...(network === true ? { network } : {}) };
+}
 
 /**
  * Reads a rest from a refusal, a stream notice or the status answer. Null: the

@@ -1,3 +1,4 @@
+import { leftOf } from './rest';
 import type { AnswerLevel, AskLevel, Exchange, SessionHost } from './sessionTypes';
 
 const isLevel = (value: unknown): value is AnswerLevel['on'] =>
@@ -20,14 +21,19 @@ export const levelFields = (asked: AskLevel | undefined): Record<string, unknown
         ...(asked.credits === undefined ? {} : { credits: asked.credits }),
       };
 
-/** Keeps the level that an event names and the credits of its answer, and tells the host when the level changed. */
+/**
+ * Keeps the level that an event names and the credits of its answer, and tells the host when the
+ * level changed and what the reader has left.
+ */
 export function noteLevel(
   target: Exchange,
   event: string,
   payload: Record<string, unknown>,
-  leveled: SessionHost['leveled']
+  host: Pick<SessionHost, 'leveled' | 'counted'>
 ): void {
   if (event !== 'start' && event !== 'pending' && event !== 'done') return;
+  const left = leftOf(payload.left);
+  if (left !== null) host.counted?.(left);
   if (event === 'done' && typeof payload.paid === 'number') target.paid = payload.paid;
   const from = event === 'pending' ? (payload.pending as { level?: unknown } | undefined) : payload;
   const level = levelOf(from?.level);
@@ -35,7 +41,7 @@ export function noteLevel(
   const before = target.level;
   target.level = level;
   if (before?.on === level.on && before.stepUp === level.stepUp) return;
-  if (target.asked) leveled?.(target.asked, level);
+  if (target.asked) host.leveled?.(target.asked, level);
 }
 
 /** Keeps what the server says of the credits of an answer that got a thumbs down. */

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { resetAllStores } from '@/test/testUtils';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
-import { useAskAiStore } from '../../store/askAiStore';
+import { refreshAskAiStatus, useAskAiStore } from '../../store/askAiStore';
 import { chatSession } from '../../utils/askAiChat';
 import { AskAiPanel } from './AskAiPanel';
 
@@ -11,15 +11,15 @@ import { AskAiPanel } from './AskAiPanel';
 vi.mock('../../utils/chatTitle', () => ({ nameChat: () => Promise.resolve() }));
 
 const BACK_AT = '2100-01-01T00:00:00.000Z';
-const QUICK = { share: 100, open: true, standardADay: 15 };
+const QUICK = { share: 100, open: true, standardADay: 15, quickADay: 50, left: null };
 const posts: Record<string, unknown>[] = [];
 let answers: Response[] = [];
 let status: Record<string, unknown> = {};
 
-const answer = (level: unknown, text: string): Response =>
+const answer = (level: unknown, text: string, left?: Record<string, unknown>): Response =>
   new Response(
     [
-      ['start', { traceId: '00000000-0000-4000-8000-000000000001', level }],
+      ['start', { traceId: '00000000-0000-4000-8000-000000000001', level, left }],
       ['message', { content: [{ type: 'text', text }] }],
       ['text', { text }],
       [
@@ -47,7 +47,8 @@ function show(adapter?: Partial<AskAiAdapter>) {
 }
 const ask = () => act(() => chatSession().ask('How wide is it?', 'app/layout'));
 const effort = (name: string) => screen.queryByRole('button', { name: `Effort: ${name}` });
-const USED_UP = 'Standard is used up for today. Quick still answers.';
+const USED_UP =
+  /^The free questions on Standard are used up for everyone\. .* Quick still answers\.$/;
 
 beforeEach(() => {
   resetAllStores();
@@ -73,7 +74,7 @@ beforeEach(() => {
     quick: QUICK,
     credits: null,
   });
-  useAskAiPrefs.setState({ picked: null, effort: null });
+  useAskAiPrefs.setState({ picked: null, effort: null, quickFreeUntil: null });
 });
 
 describe('the effort in the panel', () => {
@@ -134,6 +135,116 @@ describe('the effort in the panel', () => {
     answers = [answer({ on: 'quick' }, 'It is 6 wide.')];
     await ask();
     expect(screen.queryByRole('button', { name: 'Try with more effort' })).not.toBeInTheDocument();
+  });
+
+  describe('the last free questions', () => {
+    it('keeps the question field and Stop until the very last free answer ends', async () => {
+      const own = { own: true, limit: 15, backAt: Date.parse(BACK_AT) };
+      const left = { standard: 0, quick: 1, until: Date.parse(BACK_AT) };
+      useAskAiStore.setState({ resting: true, rest: own, quick: { ...QUICK, left } });
+      show();
+      // The server counts the question before it answers, so each status from now on names no free one.
+      const none = { standard: 0, quick: 0, until: BACK_AT };
+      status = { enabled: true, resting: false, limited: true, limit: 65, backAt: BACK_AT };
+      status.quick = { ...QUICK, open: false, left: none };
+      let send = (_text: string): void => undefined;
+      let end = (): void => undefined;
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          send = (text) => controller.enqueue(new TextEncoder().encode(text));
+          end = () => controller.close();
+        },
+      });
+      answers = [new Response(body, { headers: { 'content-type': 'text/event-stream' } })];
+      const whole = await answer({ on: 'quick' }, 'It is 6 wide.', none).text();
+      const first = whole.indexOf('event: message');
+      let asked: Promise<unknown> = Promise.resolve();
+      act(() => {
+        asked = chatSession().ask('How wide is it?', 'app/layout');
+      });
+      await act(async () => {
+        send(whole.slice(0, first));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      const field = () => screen.queryByRole('textbox', { name: 'Your question' });
+      expect(field()).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
+      // The Effort menu reads the status when it opens, also during an answer.
+      await act(() => refreshAskAiStatus());
+      expect(field()).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
+      await act(async () => {
+        send(whole.slice(first));
+        end();
+        await asked;
+      });
+      expect(await screen.findByText(/Each maker can ask 65 questions a day/)).toBeInTheDocument();
+      expect(field()).not.toBeInTheDocument();
+    });
+
+    const standard = { on: 'standard' } as const;
+    const left = (onStandard: number) => ({ standard: onStandard, quick: 50, until: BACK_AT });
+    const limited = { limited: true, limit: 15, backAt: BACK_AT };
+    const own = /^You used your 15 free questions on Standard\. They are back at .*\./;
+    beforeEach(() => useAskAiPrefs.setState({ picked: 'standard' }));
+
+    it('counts down, and says that they are used up before the next question goes', async () => {
+      show();
+      answers = [answer(standard, 'One.', left(4)), answer(standard, 'Two.', left(3))];
+      await ask();
+      expect(screen.queryByText(/free questions? left/)).not.toBeInTheDocument();
+      await ask();
+      expect(screen.getByText('3 free questions left on Standard today.')).toBeInTheDocument();
+      answers = [answer(standard, 'Three.', left(1)), answer(standard, 'Four.', left(0))];
+      await ask();
+      expect(screen.getByText('1 free question left on Standard today.')).toBeInTheDocument();
+      status = { ...status, ...limited };
+      await ask();
+      expect(await screen.findByText(own)).toHaveTextContent(/Quick still answers\.$/);
+      expect(effort('Quick')).toBeInTheDocument();
+
+      answers = [answer({ on: 'quick' }, 'Five.', left(0))];
+      await ask();
+      // The line said it before the question, so the answer does not say it again.
+      expect(screen.queryByText(/^Quick answered this/)).not.toBeInTheDocument();
+    });
+
+    it('says under the answer that Quick stood in, when the panel could not know it before', async () => {
+      show();
+      status = { ...status, ...limited };
+      answers = [answer({ on: 'quick' }, 'It is 6 wide.', left(0))];
+      await ask();
+      expect(
+        screen.getByText('Quick answered this, because Standard is used up.')
+      ).toBeInTheDocument();
+      expect(await screen.findByText(own)).toBeInTheDocument();
+    });
+
+    it('uses credits only after the price shows, and offers Quick for free beside it', async () => {
+      const credits = { onSale: true, left: 25, open: true };
+      useAskAiStore.setState({
+        resting: true,
+        rest: { own: true, limit: 15, backAt: Date.parse(BACK_AT) },
+        credits,
+      });
+      status = { ...status, ...limited, credits };
+      show();
+      expect(screen.getByText(/^This question uses 1 credit\. You have 25 left\./)).toBeVisible();
+      fireEvent.click(screen.getByRole('button', { name: 'Use Quick for free' }));
+      expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveFocus();
+      expect(effort('Quick')).toBeInTheDocument();
+      expect(screen.getByText(own)).toBeInTheDocument();
+      answers = [answer({ on: 'quick' }, 'It is 6 wide.', left(0))];
+      await ask();
+      expect(posts[0]).toMatchObject({ level: 'standard' });
+      expect(posts[0]).not.toHaveProperty('credits');
+      expect(posts[0]).not.toHaveProperty('told');
+
+      // The way back is the menu, as for each other level.
+      fireEvent.click(effort('Quick') as HTMLElement);
+      fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
+      expect(screen.getByText(/^This question uses 1 credit\./)).toBeInTheDocument();
+    });
   });
 
   it('asks again on Standard, and keeps the first answer when Standard has no room', async () => {
@@ -237,7 +348,9 @@ describe('the effort in the panel', () => {
       ];
       await ask();
       expect(
-        await screen.findByText('This question uses 1 credit. You have 5 left.')
+        await screen.findByText(
+          /^The free questions on Quick and Standard are used up\. .* This question uses 1 credit\. You have 5 left\.$/
+        )
       ).toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: 'Your question' })).toBeEnabled();
     });

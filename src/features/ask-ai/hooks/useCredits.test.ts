@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { Exchange } from '@/agent/client/session';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
 import type * as store from '../store/askAiStore';
@@ -14,7 +14,7 @@ const credits = { onSale: true, left: 3, open: true };
 
 beforeEach(() => {
   vi.mocked(refreshAskAiStatus).mockClear();
-  useAskAiStore.setState({ credits });
+  useAskAiStore.setState({ credits, quick: null, resting: false });
 });
 
 describe('the balance', () => {
@@ -44,6 +44,41 @@ describe('the balance', () => {
     expect(refreshAskAiStatus).not.toHaveBeenCalled();
     rerender({ last: exchange({ id: 2, notice: 'dailyLimit' }) });
     expect(refreshAskAiStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('is read again at the end of the answer that used the last free question', () => {
+    const quick = { share: 50, open: true, standardADay: 15, quickADay: 50 };
+    const left = (standard: number, onQuick: number) => ({
+      quick: { ...quick, left: { standard, quick: onQuick, until: Date.now() + 60_000 } },
+    });
+    useAskAiStore.setState({ credits: null, ...left(1, 50) });
+    const { rerender } = show(exchange({}));
+    expect(refreshAskAiStatus).not.toHaveBeenCalled();
+    rerender({ last: exchange({ id: 2, status: 'streaming' }) });
+    act(() => useAskAiStore.setState(left(0, 50)));
+    // The status may close the question field, and with it the way to stop this answer.
+    expect(refreshAskAiStatus).not.toHaveBeenCalled();
+    rerender({ last: exchange({ id: 2 }) });
+    expect(refreshAskAiStatus).toHaveBeenCalledTimes(1);
+    act(() => useAskAiStore.setState({ resting: true }));
+    rerender({ last: exchange({ id: 3 }) });
+    expect(refreshAskAiStatus).toHaveBeenCalledTimes(1);
+    rerender({ last: exchange({ id: 4, status: 'streaming' }) });
+    act(() => useAskAiStore.setState(left(0, 0)));
+    rerender({ last: exchange({ id: 4 }) });
+    expect(refreshAskAiStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it('is read again after a failed answer, whose question can have come back', () => {
+    const left = { standard: 2, quick: 50, until: Date.now() + 60_000 };
+    useAskAiStore.setState({
+      credits: null,
+      quick: { share: 50, open: true, standardADay: 15, quickADay: 50, left },
+    });
+    const { rerender } = show(exchange({ status: 'error' }));
+    expect(refreshAskAiStatus).toHaveBeenCalledTimes(1);
+    rerender({ last: exchange({ id: 2, notice: 'resting' }) });
+    expect(refreshAskAiStatus).toHaveBeenCalledTimes(2);
   });
 
   it('is not read for a reader whom credits do not concern', () => {
