@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`wall cutout paths > a bin shorter than its lip support 1`] = `4404`;
+exports[`wall cutout paths > a bin shorter than its lip support 1`] = `4388`;
 
 exports[`wall cutout paths > a raised floor beside a lowered divider 1`] = `5124`;
 
@@ -12,7 +12,7 @@ exports[`wall cutout paths > bento, front and left (#5100) 1`] = `6724`;
 
 exports[`wall cutout paths > every wall 1`] = `5224`;
 
-exports[`wall cutout paths > funnel profile with rounded shoulders 1`] = `5062`;
+exports[`wall cutout paths > funnel profile with rounded shoulders 1`] = `5066`;
 
 exports[`wall cutout paths > grid, front and back 1`] = `5216`;
 
@@ -20,7 +20,7 @@ exports[`wall cutout paths > half-grid width 1`] = `5132`;
 
 exports[`wall cutout paths > label tabs on the dividers it crosses 1`] = `5700`;
 
-exports[`wall cutout paths > label tabs on the dividers it lowers 1`] = `5544`;
+exports[`wall cutout paths > label tabs on the dividers it lowers 1`] = `5552`;
 
 exports[`wall cutout paths > leaning divider 1`] = `5220`;
 
@@ -34,7 +34,7 @@ exports[`wall cutout paths > patterned dividers 1`] = `6608`;
 
 exports[`wall cutout paths > scoop profile through a bento 1`] = `5292`;
 
-exports[`wall cutout paths > scoop ramps and an interior fillet 1`] = `18492`;
+exports[`wall cutout paths > scoop ramps and an interior fillet 1`] = `18508`;
 
 exports[`wall cutout paths > tapered overhang 1`] = `5300`;
 

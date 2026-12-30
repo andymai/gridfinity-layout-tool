@@ -137,20 +137,6 @@ export interface CompartmentConfig {
    * when empty (fingerprint rule above).
    */
   readonly stash?: StashedCompartment[];
-  /**
-   * Optional global height (mm) for the interior divider walls. `'auto'` or
-   * omitted means full interior height (below the lip taper) — the historical
-   * behavior. A numeric value produces partial-height dividers that rise from
-   * the floor and are truncated flat; it is clamped to
-   * `[MIN_COMPARTMENT_DIVIDER_HEIGHT, interior height]` at generation.
-   *
-   * A numeric value below the full interior height always forces the additive
-   * divider-wall path (the cut-based multi-cavity shell can't express a divider
-   * that stops short of the rim). This differs from `dividerOverrides`, which
-   * only fall back to the additive path for some layouts; a partial height
-   * always does. A numeric value that clamps up to the full interior height is
-   * treated as full and keeps the cut-path.
-   */
   readonly dividerHeight?: number | 'auto';
   /**
    * Bento mode: leftover grid merges into one pocket per connected region
