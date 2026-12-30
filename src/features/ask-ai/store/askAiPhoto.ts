@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import type { AskPhoto } from '@/agent/client/session';
 import { readyPhoto } from '../utils/askAiPhoto';
+import { NO_PHOTO_LENGTH } from '../utils/photoLength';
+import type { PhotoLength } from '../utils/photoLength';
 
 interface TakenPhoto {
   readonly photo: AskPhoto;
-  readonly length: string;
+  readonly length: PhotoLength;
   readonly pick: number;
 }
 
@@ -12,8 +14,8 @@ interface AskAiPhotoState {
   /** The photo for the next question, in memory only: never in sessionStorage or localStorage. */
   readonly photo: AskPhoto | null;
   readonly preparing: boolean;
-  /** The length of the longest tool in the photo, as the reader typed it. */
-  readonly length: string;
+  /** The length of the longest tool in the photo. */
+  readonly length: PhotoLength;
   /** The photo has a scale already, from the review of its scan. */
   readonly scaled: boolean;
   /** Why the last file that the reader picked cannot go. */
@@ -24,7 +26,7 @@ interface AskAiPhotoState {
    */
   readonly attach: (file: Blob, ready?: (photo: AskPhoto) => Promise<boolean>) => Promise<void>;
   readonly remove: () => void;
-  readonly setLength: (length: string) => void;
+  readonly setLength: (length: PhotoLength) => void;
   /** Takes the photo out of the composer for a question, with the pick it was. */
   readonly take: () => TakenPhoto | null;
   /** Puts a taken photo back, unless the reader picked or removed a photo since. */
@@ -37,7 +39,7 @@ let picks = 0;
 export const useAskAiPhoto = create<AskAiPhotoState>()((set, get) => ({
   photo: null,
   preparing: false,
-  length: '',
+  length: NO_PHOTO_LENGTH,
   scaled: false,
   problem: null,
   attach: async (file, ready) => {
@@ -51,11 +53,11 @@ export const useAskAiPhoto = create<AskAiPhotoState>()((set, get) => ({
     }
     // The photo goes on with no extra when the extra fails.
     const scaled = (await ready?.(photo).catch(() => false)) ?? false;
-    if (pick === picks) set({ preparing: false, photo, length: '', scaled });
+    if (pick === picks) set({ preparing: false, photo, length: NO_PHOTO_LENGTH, scaled });
   },
   remove: () => {
     picks++;
-    set({ photo: null, preparing: false, length: '', problem: null });
+    set({ photo: null, preparing: false, length: NO_PHOTO_LENGTH, problem: null });
   },
   setLength: (length) => set({ length }),
   take: () => {

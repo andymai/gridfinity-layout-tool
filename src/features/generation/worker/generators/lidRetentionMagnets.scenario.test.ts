@@ -15,12 +15,15 @@ import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
 import {
   assertStructurallyValid,
   boundingBox,
+  columnCrossings,
   verticalSolidSpans,
   triangleArea,
   triangleNormalZ,
 } from './__kernel-tests__/meshAssertions';
 import { BOX_CORNER_RADIUS } from './generatorConstants';
+import { retentionMagnetInset } from './retentionMagnetGeometry';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types';
 import type { BinParams, LidConfig } from '@/features/bin-designer/types';
 import type { MeshData } from '@/features/generation/bridge/types';
 
@@ -397,6 +400,56 @@ describe('magnetic-retention lid geometry', () => {
       makeParams({ attachment: 'clickRails' }, { width: 2, depth: 2, height: 1 })
     );
     expect(blocked.triangleCount).toBe(plain.triangleCount);
+  });
+});
+
+describe('the magnet catch of a hinged lid', () => {
+  const BIN = { width: 2, depth: 2, height: 6 };
+
+  /** The hole in one front corner, probed from its middle toward the inside of the bin. */
+  function hole(
+    mesh: MeshData,
+    face: 'top' | 'bottom',
+    at: number
+  ): { width: number; deep: number } {
+    const surface = (r: number): number => {
+      const hits = columnCrossings(mesh, -at + r, -at + 0.013);
+      const z = face === 'top' ? hits.at(-1) : hits[0];
+      if (z === undefined) throw new Error(`no surface at ${r} mm from the magnet`);
+      return z;
+    };
+    const middle = surface(0.017);
+    const edge = Array.from({ length: 200 }, (_, i) => 0.05 * i + 0.017).find(
+      (r) => Math.abs(surface(r) - middle) > 0.3
+    );
+    if (edge === undefined) throw new Error('no hole edge found');
+    return { width: edge * 2, deep: Math.abs(surface(edge + 0.1) - middle) };
+  }
+
+  it.each([
+    { diameter: 6.5, depth: 2 },
+    { diameter: 8.5, depth: 3 },
+  ])('cuts a $diameter mm hole, $depth mm deep, in the lid and in the bin', async (magnet) => {
+    const { generateLid } = await import('./lidOrchestrator');
+    const params = makeParams(
+      {
+        attachment: 'hinge',
+        hinge: { ...DEFAULT_LID_HINGE_CONFIG, side: 'back', catchMode: 'magnets' },
+        retentionMagnet: { ...magnet, clearance: 0.5, edgeMagnets: 0 },
+      },
+      BIN
+    );
+    const lid = generateLid(params);
+    if (lid === null) throw new Error('expected a lid mesh');
+    const bin = getGenerateBin()(params);
+    assertStructurallyValid(lid, 'hinged lid with magnets');
+    assertStructurallyValid(bin, 'bin of a hinged lid with magnets');
+
+    const at = (BIN.width * params.gridUnitMm) / 2 - retentionMagnetInset(magnet.diameter, 0.5);
+    for (const found of [hole(lid, 'bottom', at), hole(bin, 'top', at)]) {
+      expect(Math.abs(found.width - magnet.diameter)).toBeLessThan(0.2);
+      expect(found.deep).toBeCloseTo(magnet.depth, 1);
+    }
   });
 });
 

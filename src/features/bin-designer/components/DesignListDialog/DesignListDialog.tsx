@@ -11,7 +11,6 @@ import type { MouseEvent as ReactMouseEvent } from 'react';
 import { isOk } from '@/core/result';
 import {
   listDesigns,
-  deleteDesign,
   duplicateDesign,
   createVariant,
   saveDesign,
@@ -36,7 +35,7 @@ import { DesignItemsView } from './DesignItemsView';
 import { filterAndSortDesigns, SORT_OPTIONS, SORT_OPTION_KEYS } from './designListSort';
 import { groupByLineage, branchesOf } from './designLineage';
 import type { SortOption } from './designListSort';
-import { removeRegistryEntry, renameRegistryEntry } from '../../store/customBinRegistry';
+import { renameRegistryEntry } from '../../store/customBinRegistry';
 import { useDesignerStore } from '../../store';
 import { designItem, inDesignOrder, settleDesignSaves } from '../../hooks/designSaveGate';
 import type { ItemKind } from '@/shared/types/item';
@@ -49,6 +48,7 @@ import { ItemListShell } from '@/shared/components';
 import { DesignImportView } from '../DesignImportView';
 import { ImportBinDialog, useImportBinDesign } from '../ImportBinDialog';
 import type { SavedDesign, BinParams } from '../../types';
+import { useNewDesign } from '../../hooks/useNewDesign';
 import { useThumbnailRegeneration } from '../../hooks/useThumbnailRegeneration';
 import { useTranslation } from '@/i18n';
 import { AlertTriangleIcon, Button, Dialog, EmptyState } from '@/design-system';
@@ -56,7 +56,11 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog/ConfirmDialog';
 import type { ViewMode } from '@/shared/components/ViewModeToggle';
 import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { isBinDesign } from '@/features/bin-designer/utils/designKind';
+import { resetOpenBin } from '@/features/bin-designer/utils/resetOpenBin';
 import { storeOpenDesign } from '@/features/bin-designer/utils/storeOpenDesign';
+import { deleteDesignWithUndo } from '@/features/bin-designer/utils/undoableDelete';
+import type { RestoreDesign } from '@/features/bin-designer/utils/undoableDelete';
+import { offerRestore } from '@/shared/utils/offerRestore';
 import { navigateToPlaceInLayout } from '@/features/bin-designer/hooks/usePlaceBinInLayout';
 
 interface DesignListDialogProps {
@@ -111,10 +115,9 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
 
   const loadDesign = useDesignerStore((s) => s.loadDesign);
   const openRef = useLatestRef(open);
-  const newDesign = useDesignerStore((s) => s.newDesign);
   const currentDesignId = useDesignerStore((s) => s.currentDesignId);
   const binOpen = useDesignerStore((s) => s.itemKind === 'bin');
-  const { navigateToDesign, syncUrlToDesign, designIdFromUrl } = useDesignerRouting();
+  const { navigateToDesign, designIdFromUrl } = useDesignerRouting();
   const addToast = useToastStore((s) => s.addToast);
 
   const handleImportedBinSaved = useCallback(
@@ -287,23 +290,12 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   // unsaved-changes gate for a bin and a workshop, so the kind rides state.
   const [pendingNewKind, setPendingNewKind] = useState<ItemKind>('bin');
 
+  const startNewDesign = useNewDesign();
   const createNewDesign = useCallback(
     async (kind: ItemKind) => {
-      const openDesignId = useDesignerStore.getState().currentDesignId;
-      // Replacing the editor drops the open design's only in-memory copy.
-      const saved = await settleDesignSaves();
-      // Dismissed or moved on while the saves landed: no longer asked for.
-      if (!openRef.current || useDesignerStore.getState().currentDesignId !== openDesignId) return;
-      if (!saved) {
-        addToast({ message: t('header.saveFailed'), type: 'error', duration: 4000 });
-        return;
-      }
-      newDesign(kind === 'bin' ? undefined : kind);
-      syncUrlToDesign(null);
-      addToast({ message: t('binDesigner.newDesignCreated'), type: 'success', duration: 2000 });
-      onClose();
+      if (await startNewDesign(kind, () => openRef.current)) onClose();
     },
-    [newDesign, syncUrlToDesign, addToast, onClose, t, openRef]
+    [startNewDesign, onClose, openRef]
   );
 
   const handleNewDesign = useCallback(
@@ -411,19 +403,29 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     [addToast, t, navigateToDesign, onClose]
   );
 
+  const listedAgain = useCallback(
+    (restore: RestoreDesign): RestoreDesign =>
+      async () => {
+        const back = await restore();
+        if (isOk(back)) {
+          const { value } = back;
+          setDesigns((prev) => [value, ...prev.filter((d) => d.id !== value.id)]);
+        }
+        return back;
+      },
+    []
+  );
+
   const handleDelete = useCallback(
     async (design: SavedDesign) => {
       // Counted BEFORE the delete, while the branches are still in the list.
       const orphaned = branchesOf(designs, String(design.id)).length;
-      const result = await deleteDesign(design.id);
+      const result = await deleteDesignWithUndo(design.id);
       if (isOk(result)) {
         setDesigns((prev) => prev.filter((d) => d.id !== design.id));
-        removeRegistryEntry(design.id);
-        addToast({
-          message: t('binDesigner.toast.designDeleted', { name: design.name }),
-          type: 'success',
-          duration: 2000,
-        });
+        offerRestore(t('binDesigner.toast.designDeleted', { name: design.name }), [
+          listedAgain(result.value),
+        ]);
         // Branches are independent designs, so they survive. Saying so is the
         // difference between "my branches are safe" and "they vanished with the
         // row they were nested under", which is what the indent implies.
@@ -442,7 +444,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
         });
       }
     },
-    [addToast, t, designs]
+    [addToast, t, designs, listedAgain]
   );
 
   const handleSaveTags = useCallback(
@@ -517,13 +519,14 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     // Track only the IDs that actually deleted, so a partial storage failure
     // doesn't drop a still-present design from the UI.
     const deletedIds: string[] = [];
+    const restores: RestoreDesign[] = [];
     const failedIds: string[] = [];
     for (const id of ids) {
       const design = designs.find((d) => d.id === id);
       if (!design) continue;
-      const result = await deleteDesign(design.id);
+      const result = await deleteDesignWithUndo(design.id);
       if (isOk(result)) {
-        removeRegistryEntry(design.id);
+        restores.push(listedAgain(result.value));
         deletedIds.push(id);
       } else {
         failedIds.push(id);
@@ -532,6 +535,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     if (deletedIds.length > 0) {
       const removed = new Set(deletedIds);
       setDesigns((prev) => prev.filter((d) => !removed.has(d.id)));
+      offerRestore(t('binDesigner.bulk.toastDeleted', { count: deletedIds.length }), restores);
     }
     setShowBulkDeleteConfirm(false);
     if (failedIds.length > 0) {
@@ -543,15 +547,8 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       });
       return;
     }
-    if (deletedIds.length > 0) {
-      addToast({
-        message: t('binDesigner.bulk.toastDeleted', { count: deletedIds.length }),
-        type: 'success',
-        duration: 2000,
-      });
-    }
     selection.exit();
-  }, [selection, designs, addToast, t]);
+  }, [selection, designs, addToast, t, listedAgain]);
 
   const selectedBins = designs.filter((d) => selection.isSelected(d.id) && isBinDesign(d));
   const handleCopySettings = (): void => {
@@ -566,6 +563,10 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     useDesignerStore
       .getState()
       .openSettingsSync([], { sourceId: design.id, ticked: null }, 'library_menu');
+  };
+  const handleReset = (): void => {
+    onClose();
+    resetOpenBin(t);
   };
 
   const getGridColumns = useCallback(() => {
@@ -694,6 +695,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     onDuplicate: (design: SavedDesign) => void handleDuplicate(design),
     onCreateVariant: (design: SavedDesign) => void handleCreateVariant(design),
     onCopySettings: handleCopySettingsOf,
+    onReset: handleReset,
     onDelete: (design: SavedDesign) => void handleDelete(design),
     onFocus: setFocusedIndex,
     onToggleSelect: selection.toggle,

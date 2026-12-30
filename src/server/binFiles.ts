@@ -2,7 +2,7 @@
 /**
  * A bin's print file, made on the server as the designer's download makes it,
  * with Split off and the default print settings, and a layout's baseplate as
- * the baseplate page's download makes it. Bundled for api/ by
+ * the baseplate page's one file per piece makes it. Bundled for api/ by
  * scripts/build-bin-files-server.ts; Vitest aliases the bundle to this file.
  *
  * The kernel and the fonts load from files: the worker's loader fetches Vite
@@ -308,8 +308,8 @@ export function makeLayoutFile(
 }
 
 /**
- * The layout's baseplate, as the baseplate page's download gives it: one file,
- * or a ZIP of the pieces for the layout's print bed with the print guide.
+ * The layout's baseplate, as the baseplate page gives it with one file per piece:
+ * one file, or a ZIP of the pieces for the layout's print bed with the print guide.
  */
 export function makeBaseplateFile(layout: Layout, format: BinFileFormat): Promise<BinFile> {
   return queued(() => makeBaseplateFileNow(layout, format));

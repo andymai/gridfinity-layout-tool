@@ -58,5 +58,12 @@ export function useLidHinge() {
     [hinge, updateLid]
   );
 
-  return { hinge, pinLengths: hingePinLengths(params), setSide, setCatch, setFit };
+  return {
+    hinge,
+    magnet: params.lid.retentionMagnet,
+    pinLengths: hingePinLengths(params),
+    setSide,
+    setCatch,
+    setFit,
+  };
 }

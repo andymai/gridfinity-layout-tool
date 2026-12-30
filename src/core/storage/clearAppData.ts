@@ -17,6 +17,7 @@
  *   without it, the next person to sign in gets them in their account
  */
 
+import { openDB, type IDBPDatabase } from 'idb';
 import { clearAllData as clearIndexedDB } from './backends/indexedDB';
 import { clearEmailContact, pruneAnalyticsData } from '@/shared/analytics/posthog';
 import { clearLabelSizesCache } from '@/shared/analytics/labelSizesCache';
@@ -29,6 +30,7 @@ import {
   LIBRARY_STORAGE_KEY,
   ACTIVE_ID_STORAGE_KEY,
   LAST_SIGNED_IN_USER_KEY,
+  DELETED_ACCOUNT_KEY,
   PENDING_CLEAR_KEY,
   PENDING_SIGN_OUT_KEY,
   PENDING_WIPE_KEY_PREFIX,
@@ -50,16 +52,18 @@ import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from 
 import { clearEventLog } from './backends/eventDb';
 import { isClearPending, leaveDatabasesToClear, settleClear } from './pendingWipe';
 import { createLogger } from '@/core/logger';
+import { flatMap, isErr, ok, storageUnavailable, tryCatchAsync } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 
 const log = createLogger('ClearAppData');
 
-/** While a page still has the database open, the browser deletes it when that page goes. */
-function deleteDatabase(name: string): Promise<void> {
-  if (isDatabaseMissing()) return Promise.resolve();
-  return new Promise<void>((resolve, reject) => {
+/** False while a page still has the database open: the browser deletes it when that page goes. */
+function deleteDatabase(name: string): Promise<boolean> {
+  if (isDatabaseMissing()) return Promise.resolve(true);
+  return new Promise<boolean>((resolve, reject) => {
     const request = indexedDB.deleteDatabase(name);
-    request.onsuccess = request.onblocked = () => resolve();
+    request.onsuccess = request.onblocked = ({ type }: Event) => resolve(type === 'success');
     request.onerror = () => reject(request.error ?? new Error(`${name} was not deleted`));
   });
 }
@@ -68,7 +72,7 @@ function deleteDatabase(name: string): Promise<void> {
  * Waits for all of them, then fails if one did. The end of a clear blocks every
  * removal that has not started by then.
  */
-async function allRemoved(removals: readonly Promise<void>[]): Promise<void> {
+async function allRemoved(removals: readonly Promise<unknown>[]): Promise<void> {
   const results = await Promise.allSettled(removals);
   const failed = results.find((result) => result.status === 'rejected');
   if (failed) throw failed.reason;
@@ -95,6 +99,7 @@ function removeLocalStorageKeys(matches: (key: string) => boolean): void {
 const PRESERVED_KEYS = new Set([
   SETTINGS_STORAGE_KEY,
   LAST_SIGNED_IN_USER_KEY,
+  DELETED_ACCOUNT_KEY,
   PENDING_SIGN_OUT_KEY,
   PENDING_CLEAR_KEY,
   DATA_CLEAR_KEY,
@@ -182,9 +187,36 @@ async function clearDatabases(): Promise<void> {
   await allRemoved([
     clearIndexedDB(),
     deleteGeometryCaches(),
-    deleteDatabase(ASK_AI_HISTORY_DB_NAME),
+    deleteChatHistory().then(throwIfFailed),
   ]);
   settleClear();
+}
+
+/** A tab that the browser froze can hold back the deletion, so the chats go first. */
+export async function deleteChatHistory(): Promise<Result<void, StorageError>> {
+  const failed = (cause: unknown) => storageUnavailable('indexedDB', cause);
+  const emptied = await tryCatchAsync(() => emptyStores(ASK_AI_HISTORY_DB_NAME), failed);
+  const deleted = await tryCatchAsync(() => deleteDatabase(ASK_AI_HISTORY_DB_NAME), failed);
+  return flatMap(deleted, (isGone) => (isGone ? ok(undefined) : emptied));
+}
+
+/** For a clear, which a thrown error ends. The start page shows the browser's own reason. */
+export function throwIfFailed(result: Result<void, StorageError>): void {
+  if (isErr(result)) throw result.error.cause;
+}
+
+async function emptyStores(name: string): Promise<void> {
+  // WebKit can run this callback after the abort, and then gives it no database.
+  const db = await openDB(name, undefined, {
+    upgrade: (made: IDBPDatabase | undefined, _old, _new, tx) => void (made && tx.abort()),
+  });
+  try {
+    const stores = [...db.objectStoreNames];
+    const tx = db.transaction(stores, 'readwrite');
+    await Promise.all([...stores.map((store) => tx.objectStore(store).clear()), tx.done]);
+  } finally {
+    db.close();
+  }
 }
 
 /** The part of `clearStoredLayouts` that is not in localStorage. */

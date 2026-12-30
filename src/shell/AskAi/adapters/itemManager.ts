@@ -15,19 +15,11 @@ import { selectBaseplate } from '@/features/baseplate/utils/selectBaseplate';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { useDesignerStore } from '@/features/bin-designer';
 import {
-  deleteDesignToRestore,
-  restoreDesign,
-} from '@/features/bin-designer/storage/deletedDesign';
-import {
   duplicateDesign,
   listDesigns,
   loadDesign,
-  updateVariantOverrides,
 } from '@/features/bin-designer/storage/DesignerStorage';
-import {
-  registerDesign,
-  removeRegistryEntry,
-} from '@/features/bin-designer/store/customBinRegistry';
+import { deleteWithRestore } from '@/features/bin-designer/utils/undoableDelete';
 import { isBaseplatePath } from '@/shared/hooks/useBaseplateRouting';
 import {
   buildDesignerUrl,
@@ -154,36 +146,14 @@ export const itemManager: ItemManager = {
       )
     );
   },
-  deleteDesign: async (id, modified, stays) => {
-    const deleted = await deleteDesignToRestore(
+  deleteDesign: (id, modified, stays) =>
+    deleteWithRestore(
       designId(id),
       ({ updatedAt }) =>
         stays() &&
         Date.parse(updatedAt) === modified &&
         useDesignerStore.getState().currentDesignId !== id
-    );
-    if (isErr(deleted)) return deleted;
-    const copy = deleted.value;
-    if (copy === null) return ok(null);
-    removeRegistryEntry(designId(id));
-    return ok(async () => {
-      const back = await restoreDesign(copy);
-      if (isErr(back)) return back;
-      const { variantOf, overrides = {} } = back.value;
-      if (variantOf !== undefined) {
-        const rebuilt = await updateVariantOverrides(designId(id), overrides);
-        // With no parent to follow, a variant keeps the params that it has.
-        const orphaned =
-          isErr(rebuilt) &&
-          (rebuilt.error.code === 'STORAGE_NOT_FOUND' ||
-            rebuilt.error.code === 'STORAGE_CORRUPTED');
-        if (isErr(rebuilt) && !orphaned) return rebuilt;
-      }
-      const current = await loadDesign(designId(id));
-      if (isOk(current)) registerDesign(current.value);
-      return back;
-    });
-  },
+    ),
   chooseBaseplate: async (id, mutations, stays) => {
     const { activeLayoutId, layout } = useLayoutStore.getState();
     const { activeBaseplateId: usedNow, baseplateParams } = layout;
