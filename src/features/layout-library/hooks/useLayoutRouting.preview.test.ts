@@ -199,6 +199,19 @@ describe('Back while a preview is open', () => {
     expectOwn(alpha, 'alpha');
   });
 
+  it('keeps the bin link of an older address when Back gives it the new name', async () => {
+    window.history.replaceState(null, '', `/l/${beta}/beta?bin=b1#note`);
+    renderHook(() => useLayoutRouting());
+    window.history.pushState({ layoutId: beta }, '', `/l/${beta}/beta`);
+    await act(async () => {
+      expectOk(await renameLibraryLayout(beta, 'Gamma', { setName: layoutCommands.setName }));
+    });
+    await press(-1);
+    expectOwn(beta, 'gamma');
+    expect(window.location.search).toBe('?bin=b1');
+    expect(window.location.hash).toBe('#note');
+  });
+
   it('goes to the layout before the next preview after a kept preview is discarded', async () => {
     routeWithPreview({});
     editPlan();

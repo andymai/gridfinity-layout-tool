@@ -343,7 +343,11 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
       if (!layoutId) return;
       if (layoutId === useLayoutStore.getState().activeLayoutId) {
         const entry = getEntry(toLayoutId(layoutId));
-        if (entry && getCanonicalRedirect(layoutId, entry.name)) setLayoutURL(layoutId, entry.name);
+        const redirect = entry ? getCanonicalRedirect(layoutId, entry.name) : null;
+        if (redirect) {
+          const { search, hash } = window.location;
+          window.history.replaceState(window.history.state, '', redirect + search + hash);
+        }
         return;
       }
 
