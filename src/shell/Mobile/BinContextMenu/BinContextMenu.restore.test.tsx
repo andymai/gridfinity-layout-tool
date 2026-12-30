@@ -11,7 +11,7 @@ import {
   createTestLayout,
   resetAllStores,
 } from '@/test/testUtils';
-import { BinContextMenu } from './BinContextMenu';
+import { BinContextMenu } from '@/shell/Mobile/BinContextMenu/BinContextMenu';
 
 const L1 = layerId('layer1');
 const L2 = layerId('layer2');
