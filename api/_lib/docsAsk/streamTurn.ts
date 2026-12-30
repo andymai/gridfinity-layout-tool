@@ -23,6 +23,7 @@ import type { PanelSent, PreparedChat } from './prepare.js';
 import { DISCUSSIONS_URL } from './prompt.js';
 import { writeEvent } from './replies.js';
 import { SIZE_BUDGET_TOKENS, roundTokens } from './size.js';
+import { spareFor } from './spare.js';
 import type { Door } from './tools.js';
 import { sendAskRefusal, sendAskTrace } from './traces.js';
 import type { NoticeCode } from './traces.js';
@@ -132,6 +133,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     (settling ??= turn.paid?.settle(paidEnd(result, seen())).catch(logSettleError));
   const deep = turn.level?.on === 'deep';
   try {
+    const spare = turn.paid === undefined ? await spareFor(turn.door, turn.paced) : null;
     result = await runAgent({
       client: new Anthropic(),
       corpus: source.corpus,
@@ -147,6 +149,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         writeEvent(res, event.type, event);
       },
       budget: roundBudget(turn.paid?.credits ? 'paid' : turn.door, turn.paced),
+      ...(spare === null ? {} : { spare }),
       ...(deep ? { model: DEEP_MODEL } : {}),
       ...(turn.level === undefined || deep
         ? {}

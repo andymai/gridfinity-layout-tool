@@ -1557,6 +1557,11 @@ const en: Record<string, string> = {
     'Expand the bin body outward on any side by a few millimeters so it fills a drawer snugly. Advanced — leave at zero for standard Gridfinity fit.',
   'help.target.binDesigner.overhang.keywords':
     'overhang|drawer fit|expand|outward|oversize|snug|fill drawer|clearance|tolerance',
+  'help.target.binDesigner.lowFront.title': 'Low front',
+  'help.target.binDesigner.lowFront.description':
+    'Lower one wall to a short front so your hand reaches the parts, as in a parts bin on a workshop shelf.',
+  'help.target.binDesigner.lowFront.keywords':
+    'low front|open front|angled front|parts bin|picking bin|hopper|sloped sides|easy access|small parts',
   'help.target.binDesigner.slant.title': 'Slant',
   'help.target.binDesigner.slant.description':
     'Lean the bin toward one side so tall items such as pens fit a drawer too shallow to stand them upright.',
@@ -2466,6 +2471,7 @@ const en: Record<string, string> = {
   'binDesigner.pullTab.noOverhang': 'Turn off overhang to use a straight pull-tab wall.',
   'binDesigner.pullTab.noRoom':
     'The tabs leave no room inside a bin this small. Pick fewer walls or a thinner tab.',
+  'binDesigner.pullTab.lowFront': 'A bin with a low front has no pull tab.',
   'binDesigner.pullTab.needsPlainWall':
     'Needs an unbroken wall: no cutouts, handles, patterns or label slots.',
   'binDesigner.base.rimFillet': 'Round top rim',
@@ -2941,6 +2947,8 @@ const en: Record<string, string> = {
     'A grip raised above the wall, to pull the bin out of a snug drawer.',
   'binDesigner.featureTip.overhang':
     'Grow the walls past the grid to fill the gap at the edge of a drawer.',
+  'binDesigner.featureTip.lowFront':
+    'Lower one wall so your hand reaches the parts, like a parts bin on a workshop shelf.',
   'binDesigner.featureTip.slant': 'Lean the bin so tall things like pens fit a shallow drawer.',
   'binDesigner.featureTip.wallPattern':
     'Cut a pattern through the walls to save filament and see what is inside.',
@@ -3718,6 +3726,15 @@ const en: Record<string, string> = {
   'binDesigner.printFit.slantTooLarge':
     'This slanted bin is too big for your {width} \u00d7 {depth} mm print bed.',
   'binDesigner.lowFront.title': 'Low front',
+  'binDesigner.lowFront.aboutDetail':
+    'The walls beside it and the dividers slope up from the low wall. Label tabs stay only on walls that keep their full height.',
+  'binDesigner.lowFront.side': 'Faces',
+  'binDesigner.lowFront.height': 'Front height',
+  'binDesigner.lowFront.angle': 'Wall slope',
+  'binDesigner.lowFront.steepened': 'This bin is shallow, so the walls slope at {angle}°.',
+  'binDesigner.lowFront.stacking': 'A bin on top has no support at the low front.',
+  'binDesigner.lowFront.stackingDetail':
+    'The stacking lip stays on the other three sides, so a bin of the same size still fits on top. A shallower bin set to the back keeps the front open.',
   'binDesigner.lowFront.unavailable': 'Unavailable with {feature}.',
   'binDesigner.slant.title': 'Slant',
   'binDesigner.slant.hint':

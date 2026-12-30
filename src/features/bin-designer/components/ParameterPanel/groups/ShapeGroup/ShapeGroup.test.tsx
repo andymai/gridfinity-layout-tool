@@ -32,6 +32,7 @@ describe('ShapeGroup', () => {
       'bd-slant',
       'bd-walls',
       'bd-wall-cutouts',
+      'bd-low-front',
       'bd-handles',
       'bd-pull-tab',
     ];

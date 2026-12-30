@@ -206,7 +206,7 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
 
         trackToolConverted('baseplate', {
           format,
-          split: pieces.length > 1,
+          split: splitEnabled && tiling?.isSplit === true,
           piece_count: pieces.length,
         });
 
@@ -257,6 +257,7 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
       baseplateParams,
       printBedSize,
       printBedDepth,
+      tiling,
       exportFileNameConfig,
       setExportProgress,
     ]

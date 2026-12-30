@@ -28,6 +28,8 @@ export interface Generation {
   readonly latencySeconds: number;
   readonly firstTokenSeconds: number | null;
   readonly stopReason: string | null;
+  /** The spare account paid for it. */
+  readonly spare?: true;
   readonly text: string;
   /** A round's output is capped at MAX_TOKENS, so its inputs stay far below the event size limit. */
   readonly toolCalls: readonly ToolCall[];
@@ -179,6 +181,7 @@ export function sendAskTrace(trace: AskTrace): void {
       $ai_latency: g.latencySeconds,
       ...(g.firstTokenSeconds === null ? {} : { $ai_time_to_first_token: g.firstTokenSeconds }),
       docs_ask_stop_reason: g.stopReason,
+      ...(g.spare ? { docs_ask_spare: true } : {}),
       docs_ask_tool_calls: g.toolCalls.map((call) => call.name),
     });
   }

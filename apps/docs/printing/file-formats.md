@@ -70,6 +70,8 @@ You can't export STEP in these cases:
 | Workshop builds                         | 3MF, STL, STEP | See [Workshop](../cutouts/workshop).                                                                                          |
 | Cutout fit test                         | 3MF, STL, STEP | No STEP for an outline print or for imported mesh cutouts                                                                     |
 
+A baseplate in one piece that comes with keys or clips for its outer edges exports as a ZIP.
+
 ## Choose the format in the export dialog
 
 1. Click <Ui k="common.export" />.
