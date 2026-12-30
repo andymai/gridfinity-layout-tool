@@ -265,6 +265,73 @@ describe('exportLayoutFiles', () => {
     );
   });
 
+  describe('bins whose floor text finds no room', () => {
+    const id = designId('d1');
+    const LABELS = ['Screws', 'M3', 'Washers', 'Washers'];
+    const files = async (params: Partial<BinParams>, own: Partial<LayoutExportBridge> = {}) => {
+      const base = request(id);
+      const design = base.loaded[0].design;
+      if (!design?.params) throw new Error('No design');
+      const omits = ({ surfaceText, width }: BinParams) =>
+        surfaceText?.floorText === 'M3' ? {} : { floorTextOmitted: true as const, width };
+      const piece = { data: oneTriangleStl(), label: 'bin' };
+      return exportLayoutFiles({
+        ...base,
+        loaded: [{ id, design: { ...design, params: { ...design.params, ...params } } }],
+        layout: createTestLayout({
+          name: 'Desk',
+          bins: LABELS.map((label, i) =>
+            createTestBin({ linkedDesignId: id, label, x: gridUnits(i) })
+          ),
+        }),
+        bridge: bridge({
+          exportBin: async (p: BinParams) => ({ ...(await stl()), ...omits(p) }),
+          exportCombined: async (p: BinParams) => ({
+            pieces: [piece],
+            format: 'stl',
+            ...omits(p),
+          }),
+          exportSplitBin: async (p: BinParams) => ({
+            pieces: [{ ...piece, label: 'A1', col: 0, row: 0 }],
+            ...omits(p),
+          }),
+          ...own,
+        }),
+      });
+    };
+    const follows = { surfaceText: { floorText: 'Own', floorTextFromBin: true } } as const;
+    const lines = async (result: Awaited<ReturnType<typeof exportLayoutFiles>>) =>
+      strFromU8((await zipFiles(result))['print-list.txt'])
+        .split('\n')
+        .filter((line) => line.includes('bins/'));
+
+    it.each([
+      ['whole', follows],
+      ['with a lid', { ...follows, lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } }],
+      ['cut for the print bed', { ...follows, width: 8 }],
+    ])('names them by their labels, and marks their lines: %s', async (_name, params) => {
+      const result = await files(params);
+      expect(result).toMatchObject({ kind: 'zip', floorTextOmitted: ['Screws', 'Washers'] });
+      const list = await lines(result);
+      expect(list).toHaveLength(3);
+      for (const line of list) {
+        expect(line.endsWith('(no room for the floor text)')).toBe(!line.includes('(M3)'));
+      }
+    });
+
+    it('names the design when its own text is on every bin', async () => {
+      expect(await files({ surfaceText: { floorText: 'Own' } })).toMatchObject({
+        floorTextOmitted: ['Box'],
+      });
+    });
+
+    it('names none when every text fits', async () => {
+      const result = await files(follows, { exportBin: stl });
+      expect(result).toMatchObject({ kind: 'zip', floorTextOmitted: [] });
+      expect((await lines(result)).join()).not.toContain('floor text');
+    });
+  });
+
   it('gives nothing when no part and no baseplate come out', async () => {
     const id = designId('d1');
     const failing = bridge({ exportBaseplate: vi.fn(async () => Promise.reject(new Error('x'))) });

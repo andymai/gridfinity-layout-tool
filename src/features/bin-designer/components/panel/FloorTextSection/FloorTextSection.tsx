@@ -3,6 +3,7 @@
  * clear stretch of floor; this section only edits the caption and its style.
  */
 
+import { cn } from '@/design-system/cn';
 import type { TextMode } from '@/features/bin-designer/types';
 import { FeatureTip } from '../../FeatureTip';
 import { FeatureToggle } from '../FeatureToggle';
@@ -29,14 +30,22 @@ export function FloorTextSection() {
       }
       primaryControls={
         <>
-          <CompartmentTextInput
-            multiline
-            committedValue={state.text}
-            compartmentId={0}
-            placeholder={t('binDesigner.walls.text.placeholder')}
-            ariaLabel={t('binDesigner.floor.text.fieldAria')}
-            onCommit={handlers.commitText}
-          />
+          <div>
+            <CompartmentTextInput
+              multiline
+              committedValue={state.text}
+              compartmentId={0}
+              placeholder={t('binDesigner.walls.text.placeholder')}
+              ariaLabel={t('binDesigner.floor.text.fieldAria')}
+              onCommit={handlers.commitText}
+            />
+            <p
+              role="status"
+              className={cn('text-label leading-relaxed text-warning', state.noRoom && 'mt-1')}
+            >
+              {state.noRoom && t('binDesigner.floor.text.noRoom')}
+            </p>
+          </div>
           <FeatureToggle
             label={t('binDesigner.floor.text.fromBin')}
             checked={state.fromBin}

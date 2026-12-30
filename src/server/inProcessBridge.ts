@@ -10,6 +10,7 @@ import {
 } from '@/features/generation/worker/generators/baseplateGenerator';
 import { exportMargin } from '@/features/generation/worker/generators/baseplateMargin';
 import { exportCombinedPieces } from '@/features/generation/worker/generators/combinedExport';
+import { floorTextReport } from '@/features/generation/worker/generators/floorTextReport';
 import { exportLabelPlates } from '@/features/generation/worker/generators/labelPlateBuilder';
 import { exportSplitBin } from '@/features/generation/worker/generators/splitBinBuilder';
 import type { LayoutExportBridge } from '@/shell/layoutExport/exportLayoutFiles';
@@ -25,11 +26,11 @@ export function inProcessBridge(ensureFonts: EnsureFonts): LayoutExportBridge {
   return {
     exportBin: async (params, format) => {
       await designFonts(params);
-      return { ...(await exportBin(params, format)), format };
+      return { ...(await exportBin(params, format)), format, ...floorTextReport(params) };
     },
     exportCombined: async (params, format, options) => {
       await designFonts(params);
-      return exportCombinedPieces({
+      const result = await exportCombinedPieces({
         params,
         format,
         tolerance: options?.tolerance,
@@ -38,10 +39,11 @@ export function inProcessBridge(ensureFonts: EnsureFonts): LayoutExportBridge {
         bedFit: options?.bedFit,
         only: options?.only,
       });
+      return { ...result, ...floorTextReport(params) };
     },
     exportSplitBin: async (params, cutPlanesX, cutPlanesY, options) => {
       await designFonts(params);
-      return exportSplitBin(
+      const result = await exportSplitBin(
         params,
         cutPlanesX,
         cutPlanesY,
@@ -50,6 +52,7 @@ export function inProcessBridge(ensureFonts: EnsureFonts): LayoutExportBridge {
         options?.splitConnectorConfig,
         options?.format
       );
+      return { ...result, ...floorTextReport(params) };
     },
     exportLabelPlates: async (plates, options, format) => {
       await ensureFonts([options.textDefaults.font]);

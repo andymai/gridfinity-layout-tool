@@ -155,6 +155,8 @@ For floor text, open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k=
 
 One design for many bins? Under the text box, turn on <Ui k="binDesigner.floor.text.fromBin" />. Each linked bin then prints its own <Ui k="inspector.binLabel" /> on its floor, so three bins of one design can say M3, M4 and M5. A bin with no label prints the text in the box. If the box is empty when you turn this on, the name of the design goes in it. A long label prints in smaller letters, so it stays clear of the walls and the dividers.
 
+Text that finds no room, even in the smallest letters, is left out. The section says so for the text in the box. For a label, the message after the export names the bins, and the print list in the ZIP marks them. Use a shorter label, fewer compartments or a larger bin.
+
 The bin designer shows the text in the box, because only the layout knows the labels. To print them, export from the layout: the ZIP, or <Ui k="common.export" /> under <Ui k="designLinking.inspector.linkedDesign" /> in the inspector.
 
 For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group. Then open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k="binDesigner.lid.section.text" /> after the wall text, and type the text. Open its style row and pick a point in <Ui k="binDesigner.type.anchor" /> to move the text on the lid, for example to its top-left corner. A full stack grid covers the lid top, so lid text needs a flat top, a tray, or <Ui k="binDesigner.lid.stackLipOnly" />. See [Lids](./lids).

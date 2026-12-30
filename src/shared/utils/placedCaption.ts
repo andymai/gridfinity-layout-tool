@@ -151,6 +151,11 @@ export function withPlacedLabel(params: BinParams, binLabel: string): BinParams 
   return withPlacedFloorText(withPlacedTabCaption(params, binLabel), binLabel);
 }
 
+/** What a note about the floor text calls a placed bin: the label that it prints there, else its design. */
+export function floorTextBinName(params: BinParams, binLabel: string, designName: string): string {
+  return (floorFollowsBin(params) && placementCaption(binLabel)) || designName;
+}
+
 export function takesPlacedLabel(params: BinParams): boolean {
   return (
     (tabCarriesCaption(params) && blankCaptionSlot(params) !== null) || floorFollowsBin(params)

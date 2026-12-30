@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FloorTextSection } from './FloorTextSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { resolveFloorTextStyle } from '@/features/bin-designer/types';
+import { errorPayload } from '@/features/bin-designer/utils/generationPayload';
 import en from '@/i18n/locales/en';
 
 describe('FloorTextSection', () => {
@@ -12,6 +13,7 @@ describe('FloorTextSection', () => {
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, surfaceText: { floorText: 'Screws' } },
       ui: { ...DEFAULT_UI_STATE },
+      generation: { ...useDesignerStore.getInitialState().generation },
     });
   });
 
@@ -66,13 +68,21 @@ describe('FloorTextSection', () => {
   it('lets the text follow the bin, and says what a bin with no label prints', () => {
     render(<FloorTextSection />);
     expect(followsBin()).not.toBeChecked();
-    expect(screen.queryByText('A bin with no label prints the text above.')).toBeNull();
+    expect(
+      screen.queryByText(
+        'Bins placed with this design print their label from the layout, or the text above if none.'
+      )
+    ).toBeNull();
     fireEvent.click(followsBin());
     expect(useDesignerStore.getState().params.surfaceText).toEqual({
       floorText: 'Screws',
       floorTextFromBin: true,
     });
-    expect(screen.getByText('A bin with no label prints the text above.')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Bins placed with this design print their label from the layout, or the text above if none.'
+      )
+    ).toBeVisible();
   });
 
   it('stays open with no text of its own, and one click turns both off', () => {
@@ -86,6 +96,24 @@ describe('FloorTextSection', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Floor text' }));
     expect(useDesignerStore.getState().params.surfaceText).toBeUndefined();
     expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('says that the text finds no room on this floor, as long as there is a text', () => {
+    const line = 'No room on the floor for this text. The bin prints without it.';
+    render(<FloorTextSection />);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+    const { generation } = useDesignerStore.getState();
+    const mesh = { ...errorPayload(''), error: null, floorTextOmitted: true as const };
+    act(() => useDesignerStore.setState({ generation: { ...generation, mesh } }));
+    expect(screen.getByRole('status')).toHaveTextContent(line);
+
+    act(() =>
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, surfaceText: { floorTextFromBin: true } },
+      })
+    );
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('is disabled on a slotted bin', () => {

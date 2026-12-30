@@ -152,6 +152,7 @@ export interface MeshResultResponse extends HeapReading {
   readonly labelTextOverflow?: LabelTextOverflow[];
   /** See {@link TypeStem}. */
   readonly typeStem?: TypeStem;
+  readonly floorTextOmitted?: true;
   /**
    * Fine-grained timing breakdown. The worker always emits one — overhead
    * is a handful of `performance.now()` calls — but the field is `?` so
@@ -169,6 +170,7 @@ export interface ExportResultResponse extends HeapReading {
   readonly fileName: string;
   /** Face groups for provenance coloring (reserved for future use). */
   readonly faceGroups?: readonly FaceGroupData[];
+  readonly floorTextOmitted?: true;
 }
 
 export interface BaseplateExportResultResponse extends HeapReading {
@@ -205,6 +207,7 @@ export interface CombinedExportResultResponse extends HeapReading {
   /** Face groups for the lid piece, so its own lip can be painted. */
   readonly lidFaceGroups?: readonly FaceGroupData[];
   readonly labelTextOverflow?: readonly LabelTextOverflow[];
+  readonly floorTextOmitted?: true;
   /**
    * The parts the worker did not build because the kernel ran out of memory
    * after the bin. The worker refuses every later request.
@@ -227,6 +230,7 @@ export interface SplitExportResultResponse extends HeapReading {
   readonly requestId: string;
   readonly pieces: readonly SplitExportPiece[];
   readonly labelTextOverflow?: readonly LabelTextOverflow[];
+  readonly floorTextOmitted?: true;
 }
 
 /** A single piece of a fit-test card. A whole card is one piece, label ''. */

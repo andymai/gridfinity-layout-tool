@@ -490,10 +490,10 @@ describe('makeLayoutFile', () => {
     'gives each bin its own label on a floor that follows it, and one file for two alike',
     async () => {
       const surfaceText = { floorText: 'Own', floorTextFromBin: true } as const;
-      const labels = ['M3', 'M4', 'M3', ''];
+      const labels = ['M3', 'M4', 'M3', '', 'Phillips pan head stainless steel'];
       const layout = createTestLayout({
         name: 'Desk drawer',
-        drawer: { width: gridUnits(4), depth: gridUnits(1), height: heightUnits(6) },
+        drawer: { width: gridUnits(5), depth: gridUnits(1), height: heightUnits(6) },
         bins: labels.map((label, i) =>
           createTestBin({ x: gridUnits(i), y: gridUnits(0), linkedDesignId: designId('d1'), label })
         ),
@@ -508,11 +508,13 @@ describe('makeLayoutFile', () => {
         expect(more).toEqual([]);
         return found;
       };
-      expect(bins).toHaveLength(3);
+      expect(bins).toHaveLength(4);
       const [m3, m4] = [named('(M3) x2'), named('(M4)')];
       expect(Buffer.from(entries[m3]).equals(Buffer.from(entries[m4]))).toBe(false);
       const list = strFromU8(entries['print-list.txt']);
       for (const name of bins) expect(list).toContain(name);
+      const blank = list.split('\n').filter((line) => line.includes('no room for the floor text'));
+      expect(blank).toEqual([expect.stringContaining('(Phillips')]);
     },
     TIMEOUT
   );

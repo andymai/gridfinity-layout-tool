@@ -11,6 +11,7 @@ export function useFloorTextSection() {
   const t = useTranslation();
   const {
     params,
+    floorTextOmitted,
     setFloorText,
     setFloorTextFromBin,
     clearFloorText,
@@ -19,6 +20,7 @@ export function useFloorTextSection() {
   } = useDesignerStore(
     useShallow((s) => ({
       params: s.params,
+      floorTextOmitted: s.generation.mesh?.floorTextOmitted === true,
       setFloorText: s.setFloorText,
       setFloorTextFromBin: s.setFloorTextFromBin,
       clearFloorText: s.clearFloorText,
@@ -63,6 +65,7 @@ export function useFloorTextSection() {
     state: {
       text,
       hasText,
+      noRoom: floorTextOmitted && text.trim() !== '',
       fromBin,
       isOpen,
       floorStyle,
