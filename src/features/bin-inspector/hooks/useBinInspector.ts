@@ -18,6 +18,7 @@ import { useMutations } from '@/shared/contexts';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { useBinBedCapacity } from '@/shared/hooks/useBinBedCapacity';
 import { useBinOverhangSpan } from '@/shared/hooks/useBinOverhangSpan';
+import { useBinRemoval } from '@/shared/hooks/useBinRemoval';
 import { lowestBinHeight } from '@/shared/utils/lowestBinHeight';
 import { maxClearanceHeight } from '@/shared/utils/restingStack';
 import { maxPlaceableHeight } from '@/shared/utils/validationPlacement';
@@ -75,7 +76,8 @@ export function useBinInspector(): UseBinInspectorReturn {
   const layout = useLayoutStore((state) => state.layout);
   const bedCapacityFor = useBinBedCapacity();
   const overhangSpanFor = useBinOverhangSpan();
-  const { updateBin, deleteBins, moveBinsToStaging } = useMutations();
+  const { updateBin, moveBinsToStaging } = useMutations();
+  const removeBins = useBinRemoval();
 
   const selectedBins = useMemo(
     () => layout.bins.filter((b) => selectedBinIds.includes(b.id)),
@@ -361,22 +363,10 @@ export function useBinInspector(): UseBinInspectorReturn {
   const confirmDeleteAction = useCallback(() => {
     if (selectedBins.length === 0) return;
 
-    const allBins = useLayoutStore.getState().layout.bins;
-    const deleteIds = expandPairIds(new Set(selectedBins.map((b) => b.id)), allBins);
-    // Track deletion BEFORE executing (need bin data)
-    mlTracking.trackBinsDeletion(
-      allBins.filter((b) => deleteIds.has(b.id)),
-      'inspector'
-    );
-
-    batch(() => {
-      deleteBins([...deleteIds]);
-    });
-
-    // Selection cleanup handled by CQRS selectionPruning subscriber
+    removeBins(selectedBinIds, 'inspector');
     setDeleteConfirmState(null);
     closeMobilePanel();
-  }, [selectedBins, deleteBins, closeMobilePanel]);
+  }, [selectedBins, selectedBinIds, removeBins, closeMobilePanel]);
 
   const cancelDelete = useCallback(() => {
     setDeleteConfirmState(null);

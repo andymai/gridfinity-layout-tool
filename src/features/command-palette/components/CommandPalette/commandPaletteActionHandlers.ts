@@ -26,6 +26,7 @@ import {
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { CONSTRAINTS } from '@/core/constants';
 import { trackEvent } from '@/shared/analytics/posthog';
+import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { useBinDefaultEntry } from '@/shared/utils/binDefaultEntry';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -39,6 +40,7 @@ import { isBinLocked } from '@/shared/utils/binLocation';
 import { expandPairIds } from '@/shared/utils/binPairs';
 import { turnBin } from '@/shared/utils/turnBin';
 import { useAlignBins } from '@/shared/hooks/useAlignBins';
+import { useBinRemoval } from '@/shared/hooks/useBinRemoval';
 import { useSelectionActions } from '@/shared/hooks/useSelectionActions';
 import { useExpandToFit } from '@/shared/hooks/useExpandToFit';
 import { useExtendToMargin } from '@/shared/hooks/useExtendToMargin';
@@ -157,6 +159,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
   const { expandToFit, canExpand } = useExpandToFit();
   const { edgeBins, setExtended } = useExtendToMargin();
   const restoreFromStash = useRestoreFromStash();
+  const removeBins = useBinRemoval();
 
   return useMemo(() => {
     const hasBinsSelected = selectedBinIds.length > 0;
@@ -270,14 +273,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
     const edit: Record<string, ActionHandler> = {
       undo: canUndo ? () => undo() : null,
       redo: canRedo ? () => redo() : null,
-      'delete-selected': hasBinsSelected
-        ? () => {
-            batch(() => {
-              deleteBins(withPartners());
-            });
-            // Selection cleanup handled by CQRS selectionPruning subscriber
-          }
-        : null,
+      'delete-selected': hasBinsSelected ? () => removeBins(selectedBinIds, 'bulk') : null,
       'duplicate-selected': hasBinsSelected
         ? () => {
             batch(() => {
@@ -435,6 +431,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       'clear-staging':
         stagingBins.length > 0
           ? () => {
+              mlTracking.trackBinsDeletion(stagingBins, 'bulk');
               batch(() => {
                 deleteBins(stagingBins.map((bin) => bin.id));
               });
@@ -512,6 +509,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
     updateBin,
     moveBinsToStaging,
     restoreFromStash,
+    removeBins,
     addLayer,
     fillLayerGaps,
     fillLayer,
