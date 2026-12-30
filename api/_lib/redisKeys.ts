@@ -25,6 +25,8 @@
  *   appAsk:spend:{YYYY-MM-DD}       → the same for Ask AI in the app, which has its own cap
  *   appAsk:quickSpend:{YYYY-MM-DD}  → the same for the Quick level of Ask AI in the app
  *   askAi:paid:{YYYY-MM-DD}        → the same for the questions that credits pay for, in the app
+ *   askAi:spare:{YYYY-MM-DD}       → the same for the app's answers on the spare Anthropic account
+ *   askAi:spareOut                 → the spare account has no credit or no access, 1-hour TTL
  *   askAi:paidDrops:{payer}:{YYYY-MM-DD} → an account's paid questions that ended for free without an answer, 2-day TTL
  *   askAi:deepTrials:{YYYY-MM-DD}   → free questions on Deep of all accounts, 2-day TTL
  *   askAi:deepTrials:{YYYY-MM-DD}:{address} → the same for one address
@@ -231,6 +233,15 @@ export function appAskQuickSpendKey(day: string): string {
 /** What the questions that credits pay for cost. It is not a part of the month's spend. */
 export function askAiPaidSpendKey(day: string): string {
   return `askAi:paid:${day}`;
+}
+
+/** What answers on the spare Anthropic account cost. It is not a part of the month's spend. */
+export function askAiSpareSpendKey(day: string): string {
+  return `askAi:spare:${day}`;
+}
+
+export function askAiSpareOutKey(): string {
+  return 'askAi:spareOut';
 }
 
 /** The paid questions of an account in a UTC day that the reader ended before an answer. */

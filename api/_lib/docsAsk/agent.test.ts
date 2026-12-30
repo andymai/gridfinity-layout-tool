@@ -14,6 +14,7 @@ import type {
   RoundBudget,
 } from './agent.js';
 import type { AskCorpus } from './corpus.js';
+import type { TurnLevel } from './levels.js';
 import { LAST_ROUND_NOTE, SYSTEM_PROMPT } from './prompt.js';
 import { LAST_ROUND_EXTRA_TOKENS, estimateTokens, requestTokens } from './size.js';
 import { costUsd } from './spend.js';
@@ -767,6 +768,181 @@ describe('runAgent', () => {
       // No round ran, so the level is the one that the reader asked for.
       expect((await empty.run).level).toEqual({ on: 'quick' });
       expect(empty.events.at(-1)).toMatchObject({ type: 'notice', code: 'resting' });
+    });
+  });
+
+  describe('with a spare account', () => {
+    const noCredit = new Anthropic.APIError(
+      400,
+      {
+        type: 'error',
+        error: { type: 'invalid_request_error', message: 'Your credit balance is too low' },
+      },
+      undefined,
+      new Headers()
+    );
+    const cutoutRound: Round = {
+      events: [],
+      content: [{ type: 'tool_use', id: 'toolu_cut', name: 'propose_cutout_changes', input: {} }],
+      stopReason: 'tool_use',
+    };
+    const takeStepUp = () => Promise.resolve(() => Promise.resolve());
+
+    function withSpare(
+      script: { own?: Parameters<typeof scripted>[0]; spare?: Parameters<typeof scripted>[0] },
+      {
+        ownOpen = true,
+        quickOpen = true,
+        start,
+      }: { ownOpen?: boolean; quickOpen?: boolean; start?: TurnLevel } = {}
+    ) {
+      const own = scripted(script.own ?? []);
+      const other = scripted(script.spare ?? []);
+      const events: AgentEvent[] = [];
+      const budgets = {
+        own: budget(() => ownOpen),
+        spare: budget(),
+        quick: budget(() => quickOpen),
+      };
+      const failed = vi.fn(async (_error: unknown) => {});
+      const run = runAgent({
+        ...options(own.client, events, budgets.own),
+        spare: { client: other.client, budget: budgets.spare, failed },
+        ...(start === undefined ? {} : { quick: { budget: budgets.quick, start, takeStepUp } }),
+      });
+      return { run, own: own.calls, spare: other.calls, events, budgets, failed };
+    }
+
+    it('leaves it alone while the own account has money', async () => {
+      const { run, spare, budgets } = withSpare({ own: [answerRound] });
+      expect((await run).generations[0]).not.toHaveProperty('spare');
+      expect(spare).toHaveLength(0);
+      expect(budgets.spare.reserve).not.toHaveBeenCalled();
+    });
+
+    it('answers on Standard from it once the own money is used up, and before Quick', async () => {
+      const { run, own, spare, budgets } = withSpare(
+        { spare: [toolRound, answerRound] },
+        { ownOpen: false, start: { on: 'standard' } }
+      );
+      const result = await run;
+      expect(own).toHaveLength(0);
+      expect(spare.map((call) => call.model)).toEqual([MODEL, MODEL]);
+      expect(result.level).toEqual({ on: 'standard' });
+      expect(result.answer).toBe('Layers stack bins.');
+      expect(result.generations.map((generation) => generation.spare)).toEqual([true, true]);
+      expect(budgets.spare.charge).toHaveBeenCalledTimes(2);
+      expect(budgets.own.charge).not.toHaveBeenCalled();
+      expect(budgets.quick.reserve).not.toHaveBeenCalled();
+    });
+
+    it('answers from it when the own account has no credit left', async () => {
+      const { run, budgets, failed } = withSpare({ own: [noCredit], spare: [answerRound] });
+      expect((await run).answer).toBe('Layers stack bins.');
+      expect(budgets.own.charge).not.toHaveBeenCalled();
+      expect(failed).not.toHaveBeenCalled();
+    });
+
+    it('lets Quick answer when it has no credit either', async () => {
+      const { run, own, events, budgets, failed } = withSpare(
+        { own: [answerRound], spare: [noCredit] },
+        { ownOpen: false, start: { on: 'standard' } }
+      );
+      expect((await run).level).toEqual({ on: 'quick' });
+      expect(own.map((call) => call.model)).toEqual([QUICK_MODEL]);
+      expect(failed).toHaveBeenCalledExactlyOnceWith(noCredit);
+      expect(budgets.spare.charge).not.toHaveBeenCalled();
+      expect(events.some((event) => event.type === 'notice')).toBe(false);
+    });
+
+    it('keeps what Quick showed when it refuses the step up', async () => {
+      const { run, events } = withSpare(
+        { own: [cutoutRound, answerRound], spare: [noCredit] },
+        { ownOpen: false, start: { on: 'quick' } }
+      );
+      expect((await run).level).toEqual({ on: 'quick' });
+      expect(events.some((event) => event.type === 'redo')).toBe(false);
+    });
+
+    it('takes back the round of Quick once, before its own first event', async () => {
+      const { run, events } = withSpare(
+        { own: [cutoutRound], spare: [answerRound] },
+        { ownOpen: false, start: { on: 'quick' } }
+      );
+      expect((await run).level).toEqual({ on: 'standard', stepUp: 'cutouts' });
+      expect(events.filter((event) => event.type === 'redo')).toHaveLength(1);
+      expect(events.findIndex((event) => event.type === 'redo')).toBeLessThan(
+        events.findIndex((event) => event.type === 'thinking')
+      );
+    });
+
+    const busy = new Anthropic.APIError(
+      429,
+      { type: 'error', error: { type: 'rate_limit_error', message: 'Slow down' } },
+      undefined,
+      new Headers()
+    );
+    const reset = new Anthropic.APIConnectionError({ message: 'reset' });
+
+    it.each([busy, reset])('lets Quick answer when it is not reached: %s', async (error) => {
+      const { run, failed } = withSpare(
+        { own: [answerRound], spare: [error] },
+        { ownOpen: false, start: { on: 'standard' } }
+      );
+      expect((await run).level).toEqual({ on: 'quick' });
+      expect(failed).toHaveBeenCalledExactlyOnceWith(error);
+    });
+
+    it.each([undefined, { on: 'standard', stepUp: 'asked' } as const])(
+      'names no rest until tomorrow for a call that can work again, with no Quick to answer: %o',
+      async (start) => {
+        const { run, events } = withSpare({ spare: [busy] }, { ownOpen: false, start });
+        await expect(run).rejects.toThrow('Slow down');
+        expect(events.some((event) => event.type === 'notice')).toBe(false);
+        const empty = withSpare({ spare: [noCredit] }, { ownOpen: false, start });
+        await empty.run;
+        expect(empty.events.at(-1)).toMatchObject({ type: 'notice', code: 'resting' });
+      }
+    );
+
+    it('shows an error to try again, and no rest, when Quick has no money either', async () => {
+      const { run, events } = withSpare(
+        { spare: [busy] },
+        { ownOpen: false, quickOpen: false, start: { on: 'standard' } }
+      );
+      await expect(run).rejects.toThrow('Slow down');
+      expect(events.some((event) => event.type === 'notice')).toBe(false);
+    });
+
+    it('counts a stream that only kept the connection open as one that showed nothing', async () => {
+      const open = {
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'thinking_delta', thinking: '' },
+      };
+      const quiet = { events: [open], dropped: reset };
+      const first = withSpare(
+        { own: [answerRound], spare: [quiet] },
+        { ownOpen: false, start: { on: 'standard' } }
+      );
+      expect((await first.run).level).toEqual({ on: 'quick' });
+      const stepped = withSpare(
+        { own: [cutoutRound, answerRound], spare: [quiet] },
+        { ownOpen: false, start: { on: 'quick' } }
+      );
+      expect((await stepped.run).level).toEqual({ on: 'quick' });
+      expect(stepped.events.some((event) => event.type === 'redo')).toBe(false);
+    });
+
+    it('fails as before when a stream of it breaks after the reader saw some of it', async () => {
+      const dropped = {
+        events: answerRound.events,
+        dropped: new Anthropic.APIConnectionError({ message: 'reset' }),
+      };
+      const { run, budgets, failed } = withSpare({ spare: [dropped] }, { ownOpen: false });
+      await expect(run).rejects.toThrow('reset');
+      expect(budgets.spare.charge).toHaveBeenCalledTimes(1);
+      expect(failed).not.toHaveBeenCalled();
     });
   });
 

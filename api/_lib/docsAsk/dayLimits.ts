@@ -11,6 +11,7 @@ import { quickShare } from './levels.js';
 import type { FreeLevel, Level, TakeStepUp, TurnLevel } from './levels.js';
 import { creditStatus } from './paid.js';
 import type { Paid, Payer } from './paid.js';
+import { standardRests } from './spare.js';
 import { backAt, spendDay } from './spend.js';
 import type { Door } from './tools.js';
 
@@ -179,12 +180,14 @@ export async function openLevels(
   asked: LevelAsk | null,
   paced: boolean
 ): Promise<FreeLevel[]> {
-  if (asked === null) return (await resting(door, paced)) ? [] : ['standard'];
+  if (asked === null) return (await standardRests(door, paced)) ? [] : ['standard'];
   if (asked.wanted === 'deep') return [];
   const other: FreeLevel = asked.wanted === 'quick' ? 'standard' : 'quick';
   const levels = asked.stepUp ? [asked.wanted] : [asked.wanted, other];
   const rest = await Promise.all(
-    levels.map((level) => resting(level === 'quick' ? 'quick' : 'app', paced))
+    levels.map((level) =>
+      level === 'quick' ? resting('quick', paced) : standardRests('app', paced)
+    )
   );
   return levels.filter((_, index) => !rest[index]);
 }
@@ -252,7 +255,7 @@ export async function askStatus(door: Door, req: VercelRequest): Promise<Record<
     door === 'app'
       ? { ...(await quickStatus(req, paced)), ...(await creditStatus(req, paced)) }
       : {};
-  if (await resting(door, paced)) {
+  if (await standardRests(door, paced)) {
     return { enabled: true, resting: true, backAt: backAt(), ...more };
   }
   if (door === 'app' && (await dayFull(req))) {
