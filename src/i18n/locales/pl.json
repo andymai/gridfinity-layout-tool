@@ -4127,6 +4127,7 @@
   "drawerDims.suggestionDismiss": "Odrzuć sugestię",
   "drawerSizePrompt.title": "Jak duża jest Twoja szuflada?",
   "drawerSizePrompt.help": "Zmierz wnętrze. Siatka się do niego dopasuje.",
+  "drawerSizePrompt.optional": "Opcjonalnie",
   "drawerSizePrompt.set": "Ustaw rozmiar",
   "drawerSizePrompt.skip": "Pomiń",
   "drawerDims.suggestionHalfNote": "Włącza tryb półsiatki.",

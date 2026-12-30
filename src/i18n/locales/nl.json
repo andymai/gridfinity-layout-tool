@@ -3921,6 +3921,7 @@
   "drawerDims.suggestionDismiss": "Suggestie negeren",
   "drawerSizePrompt.title": "Hoe groot is je lade?",
   "drawerSizePrompt.help": "Meet de binnenkant. Het raster past zich eraan aan.",
+  "drawerSizePrompt.optional": "Optioneel",
   "drawerSizePrompt.set": "Maat instellen",
   "drawerSizePrompt.skip": "Overslaan",
   "drawerDims.suggestionHalfNote": "Schakelt half-rastermodus in.",

@@ -5694,6 +5694,7 @@
   "drawerDims.suggestionDismiss": "შეთავაზების დახურვა",
   "drawerSizePrompt.title": "რა ზომისაა თქვენი უჯრა?",
   "drawerSizePrompt.help": "გაზომეთ შიგნიდან. ბადე მას მოერგება.",
+  "drawerSizePrompt.optional": "არასავალდებულო",
   "drawerSizePrompt.set": "ზომის დაყენება",
   "drawerSizePrompt.skip": "გამოტოვება",
   "drawerShape.toggle": "უჯრის ინდივიდუალური ფორმა",

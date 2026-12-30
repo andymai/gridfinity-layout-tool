@@ -4,7 +4,7 @@ import { useTranslation } from '@/i18n';
 import { formatLength, formatReadout } from '@/shared/utils/lengthUnit';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
 
-const SYMBOL_KEYS = {
+export const UNIT_SYMBOL_KEYS = {
   mm: 'units.symbol.mm',
   cm: 'units.symbol.cm',
   in: 'units.symbol.in',
@@ -37,11 +37,11 @@ export function setMeasureUnit(unit: LengthUnit): void {
 export function useMeasureUnit(): MeasureUnit {
   const unit = useSettingsStore((state) => state.settings.measureUnit);
   const t = useTranslation();
-  const symbol = t(SYMBOL_KEYS[unit]);
+  const symbol = t(UNIT_SYMBOL_KEYS[unit]);
   const format = useCallback((mm: number) => formatLength(mm, unit), [unit]);
   const withUnit = (label: string): string =>
     t('common.labelWithUnit', { label: label, unit: symbol });
-  const mmSymbol = t(SYMBOL_KEYS.mm);
+  const mmSymbol = t(UNIT_SYMBOL_KEYS.mm);
   const readoutValue = useCallback((mm: number): string => formatReadout(mm, unit), [unit]);
   const readout = useCallback(
     (...mm: readonly number[]): string =>

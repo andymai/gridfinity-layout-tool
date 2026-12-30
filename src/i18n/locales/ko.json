@@ -3818,6 +3818,7 @@
   "drawerDims.suggestionDismiss": "제안 닫기",
   "drawerSizePrompt.title": "서랍 크기가 얼마나 되나요?",
   "drawerSizePrompt.help": "안쪽을 재세요. 그리드가 거기에 맞춰집니다.",
+  "drawerSizePrompt.optional": "선택 사항",
   "drawerSizePrompt.set": "크기 설정",
   "drawerSizePrompt.skip": "건너뛰기",
   "drawerDims.suggestionHalfNote": "하프 그리드 모드를 켭니다.",

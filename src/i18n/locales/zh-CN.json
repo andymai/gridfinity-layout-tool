@@ -3818,6 +3818,7 @@
   "drawerDims.suggestionDismiss": "忽略建议",
   "drawerSizePrompt.title": "你的抽屉有多大？",
   "drawerSizePrompt.help": "测量内部尺寸，网格会适配它。",
+  "drawerSizePrompt.optional": "可选",
   "drawerSizePrompt.set": "设置尺寸",
   "drawerSizePrompt.skip": "跳过",
   "drawerDims.suggestionHalfNote": "会开启半网格模式。",

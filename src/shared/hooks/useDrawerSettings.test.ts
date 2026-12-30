@@ -1007,6 +1007,45 @@ describe('useDrawerSettings', () => {
       expect(result.current.measuredMm).toBeUndefined();
     });
 
+    it('takes a height that is not a whole number of units, in the same undo step', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+      const before = result.current.drawer.height;
+
+      act(() => result.current.fitDrawerToMeasurement(330, 500, 100));
+
+      expect(result.current.drawer).toEqual({ width: 7, depth: 11, height: 14.28 });
+      expect(result.current.measuredMm).toEqual({ width: 330, depth: 500, height: 100 });
+      expect(result.current.drawerHeightDisplayMm).toBe(100);
+
+      act(() => useHistoryStore.getState().undo());
+
+      expect(result.current.drawer).toEqual({ width: 10, depth: 8, height: before });
+      expect(result.current.measuredMm).toBeUndefined();
+    });
+
+    it('lowers a layer that is above a shallow drawer, and undo takes it back', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+      const layerHeight = () => useLayoutStore.getState().layout.layers[0].height;
+      const before = layerHeight();
+      expect(before).toBeGreaterThan(2);
+
+      act(() => result.current.fitDrawerToMeasurement(330, 500, 15));
+      expect(layerHeight()).toBe(2);
+
+      act(() => useHistoryStore.getState().undo());
+      expect(layerHeight()).toBe(before);
+      expect(result.current.measuredMm).toBeUndefined();
+    });
+
+    it('keeps the drawer height without a measured one', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+      const before = result.current.drawer.height;
+
+      act(() => result.current.fitDrawerToMeasurement(330, 500));
+
+      expect(result.current.drawer.height).toBe(before);
+    });
+
     it('offers the tighter half-unit fit after the whole-unit one lands', () => {
       const { result } = renderHook(() => useDrawerSettings());
 

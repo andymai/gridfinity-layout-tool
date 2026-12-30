@@ -3921,6 +3921,7 @@
   "drawerDims.suggestionDismiss": "Ignorer la suggestion",
   "drawerSizePrompt.title": "Quelle est la taille de votre tiroir ?",
   "drawerSizePrompt.help": "Mesurez l'intérieur. La grille s'y adaptera.",
+  "drawerSizePrompt.optional": "Facultatif",
   "drawerSizePrompt.set": "Définir la taille",
   "drawerSizePrompt.skip": "Passer",
   "drawerDims.suggestionHalfNote": "Active le mode demi-grille.",

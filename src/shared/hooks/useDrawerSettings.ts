@@ -56,7 +56,7 @@ export interface UseDrawerSettingsReturn {
   fitFillsGap: boolean;
   drawerNoFit: DrawerNoFit | null;
   handleMeasuredCommit: (widthMm: number, depthMm: number, heightMm?: number) => void;
-  fitDrawerToMeasurement: (widthMm: number, depthMm: number) => boolean;
+  fitDrawerToMeasurement: (widthMm: number, depthMm: number, heightMm?: number) => boolean;
   acceptDrawerFitSuggestion: () => void;
   dismissDrawerFitSuggestion: () => void;
   clearMeasurement: () => void;
@@ -210,8 +210,14 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   const addToast = useToastStore((state) => state.addToast);
 
   // Mutations (supports collaborative mode)
-  const { setGridUnitMm, setGridUnitMmY, setHeightUnitMm, setPrintBedSize, updateDrawer } =
-    useMutations();
+  const {
+    setGridUnitMm,
+    setGridUnitMmY,
+    setHeightUnitMm,
+    setPrintBedSize,
+    updateDrawer,
+    updateLayer,
+  } = useMutations();
   const drawerChange = useDrawerChange();
   const { changeDrawer } = drawerChange;
 
@@ -226,6 +232,7 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     clearMeasurement,
   } = useDrawerFitSuggestion({
     updateDrawer,
+    updateLayer,
     drawerChange,
     layout,
     halfGridMode,

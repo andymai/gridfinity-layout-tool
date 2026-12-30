@@ -4127,6 +4127,7 @@
   "drawerDims.suggestionDismiss": "Відхилити пропозицію",
   "drawerSizePrompt.title": "Якого розміру ваша шухляда?",
   "drawerSizePrompt.help": "Виміряйте внутрішній розмір. Сітка підлаштується під нього.",
+  "drawerSizePrompt.optional": "Необов’язково",
   "drawerSizePrompt.set": "Задати розмір",
   "drawerSizePrompt.skip": "Пропустити",
   "drawerDims.suggestionHalfNote": "Вмикає напівсітковий режим.",

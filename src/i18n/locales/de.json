@@ -3921,6 +3921,7 @@
   "drawerDims.suggestionDismiss": "Vorschlag verwerfen",
   "drawerSizePrompt.title": "Wie groß ist deine Schublade?",
   "drawerSizePrompt.help": "Miss die Innenmaße. Das Raster passt sich an.",
+  "drawerSizePrompt.optional": "Optional",
   "drawerSizePrompt.set": "Größe festlegen",
   "drawerSizePrompt.skip": "Überspringen",
   "drawerDims.suggestionHalfNote": "Aktiviert den Halb-Raster-Modus.",

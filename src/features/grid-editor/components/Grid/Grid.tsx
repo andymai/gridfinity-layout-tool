@@ -92,7 +92,7 @@ export function Grid({
     (state) => state.placement !== null && state.placement.request.layoutId === activeLayoutId
   );
   const newDesignDraw = useInteractionStore((state) => state.newDesignDraw);
-  const { arm: drawerSizeArm, markPromptDone } = useDrawerSizePrompt(shouldShowDrawTutorial);
+  const { asksForSize, markPromptDone } = useDrawerSizePrompt(shouldShowDrawTutorial);
   const drawerSizeAskedRef = useRef<{ layoutId: typeof activeLayoutId } | null>(null);
   const handleDrawerSizeShown = useCallback(() => {
     drawerSizeAskedRef.current = { layoutId: useLayoutStore.getState().activeLayoutId };
@@ -470,11 +470,10 @@ export function Grid({
                   {isEmpty &&
                     !isInteracting &&
                     !placing &&
-                    drawerSizeArm !== 'pending' &&
                     drawer.width * cellSize > 200 &&
                     drawer.depth * cellSize > 150 && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-[5]">
-                        {drawerSizeArm === 'ask' ? (
+                        {asksForSize ? (
                           <Suspense fallback={null}>
                             <LazyDrawerSizeAsk
                               key={activeLayoutId}

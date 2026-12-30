@@ -3921,6 +3921,7 @@
   "drawerDims.suggestionDismiss": "Avvis forslag",
   "drawerSizePrompt.title": "Hvor stor er skuffen din?",
   "drawerSizePrompt.help": "Mål innsiden. Rutenettet tilpasses den.",
+  "drawerSizePrompt.optional": "Valgfritt",
   "drawerSizePrompt.set": "Angi størrelse",
   "drawerSizePrompt.skip": "Hopp over",
   "drawerDims.suggestionHalfNote": "Slår på halv-rutemodus.",

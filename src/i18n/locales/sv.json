@@ -3921,6 +3921,7 @@
   "drawerDims.suggestionDismiss": "Avfärda förslag",
   "drawerSizePrompt.title": "Hur stor är din låda?",
   "drawerSizePrompt.help": "Mät insidan. Rutnätet anpassas efter den.",
+  "drawerSizePrompt.optional": "Valfritt",
   "drawerSizePrompt.set": "Ange storlek",
   "drawerSizePrompt.skip": "Hoppa över",
   "drawerDims.suggestionHalfNote": "Aktiverar halvrutsläge.",

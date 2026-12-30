@@ -4024,6 +4024,7 @@
   "drawerDims.suggestionDismiss": "Zavřít návrh",
   "drawerSizePrompt.title": "Jak velká je vaše zásuvka?",
   "drawerSizePrompt.help": "Změřte vnitřek. Mřížka se mu přizpůsobí.",
+  "drawerSizePrompt.optional": "Nepovinné",
   "drawerSizePrompt.set": "Nastavit velikost",
   "drawerSizePrompt.skip": "Přeskočit",
   "drawerDims.suggestionHalfNote": "Zapne režim poloviční mřížky.",
