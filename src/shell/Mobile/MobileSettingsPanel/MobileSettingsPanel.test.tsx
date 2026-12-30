@@ -4,6 +4,7 @@ import { useSessionStore } from '@/core/sync/session/useSession';
 import { MobileSettingsPanel } from './MobileSettingsPanel';
 
 const mockUpdateSetting = vi.hoisted(() => vi.fn());
+const mockDrawer = vi.hoisted((): { overrides: Record<string, unknown> } => ({ overrides: {} }));
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -85,6 +86,7 @@ vi.mock('@/shared/hooks/useDrawerSettings', () => ({
     handleGridUnitChange: vi.fn(),
     setHeightUnitMm: vi.fn(),
     setPrintBedSize: vi.fn(),
+    ...mockDrawer.overrides,
   }),
 }));
 
@@ -120,6 +122,31 @@ describe('MobileSettingsPanel', () => {
     render(<MobileSettingsPanel />);
     expect(screen.getByText('sidebar.gridUnit')).toBeInTheDocument();
     expect(screen.getByText('sidebar.heightUnit')).toBeInTheDocument();
+  });
+
+  it('ties the drawer size labels to their fields', () => {
+    render(<MobileSettingsPanel />);
+    const control = (text: string) =>
+      screen.getByText<HTMLLabelElement>(text, { selector: 'label' }).control;
+    const field = (name: string) => screen.getByRole('spinbutton', { name });
+    expect(control('common.widthUnits')).toBe(field('sidebar.drawerWidthAria'));
+    expect(control('common.depthUnits')).toBe(field('sidebar.drawerDepthAria'));
+  });
+
+  it('asks for the side of a half column', () => {
+    const handleFractionalEdgeChange = vi.fn();
+    mockDrawer.overrides = {
+      drawer: { width: 6.5, depth: 4, height: 6 },
+      hasFractionalWidth: true,
+      handleFractionalEdgeChange,
+    };
+    onTestFinished(() => {
+      mockDrawer.overrides = {};
+    });
+    render(<MobileSettingsPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'sidebar.right' }));
+    expect(handleFractionalEdgeChange).toHaveBeenCalledWith('x', 'end');
+    expect(screen.queryByRole('button', { name: 'sidebar.top' })).not.toBeInTheDocument();
   });
 
   it('renders privacy and terms links', () => {
