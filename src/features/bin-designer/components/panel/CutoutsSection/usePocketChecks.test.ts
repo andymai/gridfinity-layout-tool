@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { CHECK_LIMITS } from '@/agent/contract';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { useCutoutSelection } from '@/features/bin-designer/store';
 import type { Cutout } from '@/features/bin-designer/types';
@@ -68,6 +69,17 @@ describe('usePocketChecks', () => {
     expect(result.current.view?.issues).toContainEqual(
       expect.objectContaining({ kind: 'apart', ids: ['a', 'b'] })
     );
+  });
+
+  it.each([0, 1])('checks as many copies as /check, and %d more', (more) => {
+    const cutouts = Array.from({ length: CHECK_LIMITS.POCKET_COPIES + more }, (_, i) =>
+      pocket(`p${i}`, { x: i * 21, cutDepth: 20.5 })
+    );
+    const { result } = renderHook(() =>
+      usePocketChecks(cutouts, PARAMS, BOARD, true, vi.fn(), vi.fn())
+    );
+    expect(result.current.issueInstanceIds.size > 0).toBe(more === 0);
+    expect(result.current.view?.tooMany ?? false).toBe(more > 0);
   });
 
   it('checks nothing when switched off', () => {

@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from 'react';
+import { CHECK_LIMITS } from '@/agent/contract/checks';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { useCutoutSelection } from '@/features/bin-designer/store';
+import { cutoutCopies } from '@/features/bin-designer/utils/binDesignChecks';
 import { groupChain, sameChain } from '@/features/bin-designer/utils/cutoutHierarchy';
 import { checkSpacing } from './cutoutSpacing';
 import { checkPockets, type PocketIssue } from './pocketChecks';
@@ -26,12 +28,16 @@ export function usePocketChecks(
   selectIds: (ids: readonly string[], additive: boolean) => void,
   onUpdate: (id: string, patch: Partial<Cutout>) => void
 ): PocketChecks {
+  const tooMany = useMemo(
+    () => enabled && cutoutCopies(cutouts) > CHECK_LIMITS.POCKET_COPIES,
+    [enabled, cutouts]
+  );
   const issues = useMemo(
     (): PocketIssue[] =>
-      enabled
+      enabled && !tooMany
         ? [...checkPockets(cutouts, params, board), ...checkSpacing(cutouts, params, board)]
         : [],
-    [enabled, cutouts, params, board]
+    [enabled, tooMany, cutouts, params, board]
   );
   const issueInstanceIds = useMemo(
     () => new Set(issues.flatMap((issue) => issue.instanceIds)),
@@ -58,8 +64,9 @@ export function usePocketChecks(
     [onUpdate]
   );
   const view = useMemo(
-    () => (issues.length > 0 ? { issues, cutouts, onSelect, onFix } : undefined),
-    [issues, cutouts, onSelect, onFix]
+    () =>
+      issues.length > 0 || tooMany ? { issues, tooMany, cutouts, onSelect, onFix } : undefined,
+    [issues, tooMany, cutouts, onSelect, onFix]
   );
   return { view, issueInstanceIds };
 }

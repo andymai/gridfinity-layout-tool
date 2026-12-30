@@ -132,6 +132,13 @@ describe('PocketIssueList', () => {
     expect(rows()).toHaveLength(6);
   });
 
+  it('says when a design has too many pockets to check', () => {
+    render(
+      <PocketIssueList issues={[]} tooMany cutouts={CUTOUTS} onSelect={vi.fn()} onFix={vi.fn()} />
+    );
+    expect(screen.getByText('Too many pockets to check')).toBeInTheDocument();
+  });
+
   it('shows nothing when every pocket passes', () => {
     const { container } = render(
       <PocketIssueList issues={[]} cutouts={CUTOUTS} onSelect={vi.fn()} onFix={vi.fn()} />

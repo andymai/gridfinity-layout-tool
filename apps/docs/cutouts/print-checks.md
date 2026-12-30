@@ -51,6 +51,8 @@ Select a warning to select its cutouts on the board. Two warnings come with a fi
 
 The checks skip cutouts that you drew to overlap, such as a cutout and its finger access.
 
+The checks run on 400 cutouts at most, and each copy of a repeat counts as one. Above that number, the list shows only <Ui k="askAi.finding.pocketsTooMany" />.
+
 A [group](./arranging#group-cutouts) that combines with <Ui k="binDesigner.cutouts.pathfinder.subtract" />, <Ui k="binDesigner.cutouts.pathfinder.intersect" /> or <Ui k="binDesigner.cutouts.pathfinder.exclude" /> is measured as the one opening that it cuts. A shape that cuts nothing, such as the front shape of <Ui k="binDesigner.cutouts.pathfinder.subtract" />, gets no warning.
 
 When cutouts [keep apart](./arranging#keep-cutouts-apart), the list also shows each one that is closer than the gap to another cutout. On a rectangular bin, it also shows each one that is closer than the gap to a wall.
