@@ -10,5 +10,11 @@ function derivedKey(purpose: string): string | null {
 // other, where its tools and its context differ.
 export const turnKey = (door: Door): string | null =>
   derivedKey(door === 'app' ? 'app-ask turn signature' : 'docs-ask turn signature');
+/** Names the account that pays for a turn, in an envelope that the browser holds. */
+export function payerTag(userId: string): string | null {
+  const key = derivedKey('app-ask payer');
+  return key && createHmac('sha256', key).update(userId).digest('hex');
+}
+
 export const pendingKey = (door: Door): string | null =>
   derivedKey(door === 'app' ? 'app-ask pending signature' : 'docs-ask pending signature');

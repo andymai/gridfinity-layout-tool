@@ -20,12 +20,17 @@ export type Effort = NonNullable<Anthropic.Beta.BetaOutputConfig['effort']>;
 
 export const MODEL = 'claude-sonnet-5-6';
 export const QUICK_MODEL = 'claude-haiku-5-5';
+export const DEEP_MODEL = 'claude-opus-5-6';
 /**
- * Answers a question that MODEL's safety classifiers decline. The API's own
- * choice can be Sonnet 5, which takes no system message inside the chat, and
- * each question carries one.
+ * Answers a question that the model's safety classifiers decline. The API's
+ * own choice for MODEL can be Sonnet 5, which takes no system message inside
+ * the chat, and each question carries one. A Deep question stays on an Opus,
+ * because the reader paid for one.
  */
-const FALLBACK_MODEL = 'claude-sonnet-5-5';
+const FALLBACK_MODELS: Readonly<Partial<Record<string, string>>> = {
+  [MODEL]: 'claude-sonnet-5-5',
+  [DEEP_MODEL]: 'claude-opus-5-5',
+};
 export const EFFORT: Effort = 'medium';
 
 /**
@@ -96,7 +101,7 @@ export interface AgentOptions {
   /** Filled as rounds finish, so a failed answer still reports what it spent. */
   readonly progress: AgentProgress;
   readonly signal: AbortSignal;
-  /** The eval compares models and effort levels; production uses MODEL and doorEffort. */
+  /** Deep has its own model, and the eval compares models and effort levels. */
   readonly model?: string;
   readonly effort?: Effort;
   /** Tools that the reader's browser runs. A call to one ends the request until the reader answers. */
@@ -198,18 +203,19 @@ export function requestParams(
   model: string = MODEL,
   effort: Effort = EFFORT
 ): Anthropic.Beta.MessageCreateParamsStreaming {
+  const fallback = FALLBACK_MODELS[model];
   return {
     model,
     max_tokens: MAX_TOKENS,
     stream: true,
-    // The API checks the list against the asked model before it runs, so the
-    // list holds only for MODEL, not for the models that the eval compares.
+    // The API checks the list against the asked model before it runs, so each
+    // model has its own, and the other models that the eval compares have none.
     // QUICK_MODEL has no server-side fallback: Standard does its round again.
     ...(model === QUICK_MODEL
       ? { betas: [THINKING_BETA] }
       : {
           betas: [THINKING_BETA, FALLBACK_BETA],
-          fallbacks: model === MODEL ? [{ model: FALLBACK_MODEL }] : ('default' as const),
+          fallbacks: fallback === undefined ? ('default' as const) : [{ model: fallback }],
         }),
     thinking: {
       type: 'adaptive',

@@ -2331,6 +2331,7 @@
   "binDesigner.sizeSet.cut_other": "{count}個のビンはプリントベッドに合わせて分割されます。",
   "binDesigner.sizeSet.exported_other": "{count}個のビンをエクスポートしました",
   "binDesigner.sizeSet.failed_other": "{count}サイズを作成できませんでした：{sizes}",
+  "binDesigner.sizeSet.designChanged": "デザインが変更されたため、何もダウンロードされませんでした。もう一度エクスポートしてください。",
   "binDesigner.selectDesign": "{name}を選択",
   "binDesigner.sendToComputer.action": "パソコンに送る",
   "binDesigner.sendToComputer.noLink": "このデザインはリンクに収まりません。デザインファイルは「エクスポート」ウィンドウにあります。",

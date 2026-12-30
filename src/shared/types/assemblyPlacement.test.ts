@@ -44,6 +44,16 @@ describe('assemblyRiseMm', () => {
     expect(assemblyRiseMm(structureWith([lifted]), 10)).toBe(10);
   });
 
+  it('measures a part on a cutter from the seat of the cutter', () => {
+    const child = part('post', 'p', { seatZ: 5 });
+    const cutter = part('cutter', 'c', { seatZ: 10 }, { children: [child] });
+    expect(assemblyRiseMm(structureWith([cutter]), 10)).toBe(65);
+  });
+
+  it('is just socket and floor when every part is sunk below the floor', () => {
+    expect(assemblyRiseMm(structureWith([part('post', 'p', { seatZ: -100 })]), 10)).toBe(10);
+  });
+
   it('adds the wedge lift from the tilted base extent', () => {
     const post = part('post', 'p', {}, {
       params: { diameter: 8, height: 40 },

@@ -31,6 +31,7 @@ export interface LoadedDesignData {
   readonly envelope?: unknown;
   readonly structure?: unknown;
   readonly exportFileNameConfig?: unknown;
+  readonly createdAt?: string;
   /** ISO time of the last save. */
   readonly updatedAt?: string;
 }

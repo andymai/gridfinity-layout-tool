@@ -76,6 +76,8 @@ export interface DispatchWakeInput {
   readonly waitingSince: readonly string[];
   /** When each worker run that names no task next frees the queue or its slot. */
   readonly unnamedRunReleases: readonly number[];
+  /** An old PR stops a queued ticket. Main can start to fail, or an event can be lost, so the dispatcher looks again. */
+  readonly oldPullStops: boolean;
   readonly workerCapReached: boolean;
   readonly intakeCapReached: boolean;
 }
@@ -83,7 +85,8 @@ export interface DispatchWakeInput {
 /**
  * The next time that the dispatcher has work that no event starts. A label or
  * a comment starts the dispatcher by itself, so this covers only the clocks:
- * the intake grace, a stale label, an unnamed run, a wait, a daily cap, and a 👍 on a new task.
+ * the intake grace, a stale label, an unnamed run, a wait, a daily cap, a 👍 on a new task,
+ * and an old PR that stops new tickets.
  */
 export function dispatchWakeAt(input: DispatchWakeInput, config: FactoryConfig): number | null {
   const now = input.now.getTime();
@@ -109,5 +112,6 @@ export function dispatchWakeAt(input: DispatchWakeInput, config: FactoryConfig):
   }
   times.push(...input.waitingSince.map((since) => Date.parse(since) + RETRY_AFTER_MS));
   times.push(...input.unnamedRunReleases);
+  if (input.oldPullStops) times.push(now + HELD_POLL_MS);
   return times.length === 0 ? null : Math.min(...times);
 }

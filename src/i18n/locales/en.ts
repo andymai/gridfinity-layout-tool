@@ -5621,6 +5621,8 @@ const en: Record<string, string> = {
   'binDesigner.sizeSet.exported_other': 'Exported {count} bins',
   'binDesigner.sizeSet.failed_one': '{count} size could not be built: {sizes}',
   'binDesigner.sizeSet.failed_other': '{count} sizes could not be built: {sizes}',
+  'binDesigner.sizeSet.designChanged':
+    'The design changed, so nothing was downloaded. Export it again.',
   'binDesigner.selectDesign': 'Select {name}',
   'binDesigner.bulk.selected_one': '{count} selected',
   'binDesigner.bulk.selected_other': '{count} selected',

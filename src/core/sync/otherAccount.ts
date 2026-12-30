@@ -1,8 +1,9 @@
+import { accountGeneration } from '@/core/sync/accountGeneration';
 import { ACCOUNT_MISMATCH_CODE, SYNC_ACCOUNT_HEADER } from '@/core/sync/payloadKey';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
 
-let asking: Promise<void> | null = null;
+let askingFor: number | null = null;
 
 export function accountHeader(account: string | null): Record<string, string> {
   return account === null ? {} : { [SYNC_ACCOUNT_HEADER]: account };
@@ -21,13 +22,16 @@ export async function isForOtherAccount(res: Response): Promise<boolean> {
 
 export function askWhoIsSignedIn(): void {
   useSyncStatusStore.getState().reportOffline('Another account is signed in');
-  asking ??= useSessionStore
+  const generation = accountGeneration();
+  if (askingFor === generation) return;
+  askingFor = generation;
+  void useSessionStore
     .getState()
     .refresh()
     .catch(() => {
       // The next refused request asks again.
     })
     .finally(() => {
-      asking = null;
+      if (askingFor === generation) askingFor = null;
     });
 }

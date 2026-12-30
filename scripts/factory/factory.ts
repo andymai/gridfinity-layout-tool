@@ -53,6 +53,8 @@ import {
   shouldAutoQueue,
   startOfUtcDay,
   takeoverReason,
+  ticketStop,
+  ticketWorkers,
   hasDeployMarker,
   protectedPaths,
   type AgentResult,
@@ -75,7 +77,6 @@ import {
   reviewFindings,
   tailOfLog,
   type FailedJob,
-  type ReviewComment,
 } from './gate.core.ts';
 import {
   MAX_TRIAGE_ATTEMPTS,
@@ -111,6 +112,7 @@ import {
   listComments,
   listIssues,
   listPulls,
+  listReviewThreads,
   mainFailingChecks,
   note,
   parseJson,
@@ -122,6 +124,7 @@ import {
   scheduleWake,
   swapLabel,
   type PullDetail,
+  type PullState,
 } from './github.ts';
 
 const WORKER_WORKFLOW = 'factory-worker.yml';
@@ -219,6 +222,9 @@ function applyPlan(issue: number, plan: LabelPlan): void {
   if (plan.comment !== null) postComment(issue, plan.comment);
 }
 
+const agentPulls = (state: 'open' | 'closed'): PullState[] =>
+  listPulls(state).filter((pr) => isAgentPr(pr, repo()));
+
 function settleClosedPulls(config: FactoryConfig): void {
   const tasks = [
     ...listIssues(config, LABEL.prOpen),
@@ -226,8 +232,6 @@ function settleClosedPulls(config: FactoryConfig): void {
     ...listIssues(config, LABEL.failed),
   ].filter((t) => !t.isPullRequest);
   if (tasks.length === 0) return;
-  const agentPulls = (state: 'open' | 'closed') =>
-    listPulls(state).filter((pr) => isAgentPr(pr, repo()));
   const needsPulls = tasks.some((t) => t.state === 'open');
   const open = new Set(
     needsPulls ? agentPulls('open').map((pr) => parseFactoryBranch(pr.headRef)) : []
@@ -483,6 +487,7 @@ function dispatchWake(config: FactoryConfig): number | null {
   );
   const today = startOfUtcDay(now);
   const runs = workerRuns(config);
+  const hasTicket = issues.some((i) => !i.isPullRequest && i.labels.includes(LABEL.queued));
   return dispatchWakeAt(
     {
       now,
@@ -492,6 +497,7 @@ function dispatchWake(config: FactoryConfig): number | null {
         .filter((issue) => issue.labels.includes(LABEL.waiting))
         .map((issue) => labeledTimes(issue.number, LABEL.waiting).at(-1) ?? issue.createdAt),
       unnamedRunReleases: unnamedRunReleases(runs, now, config),
+      oldPullStops: hasTicket && oldPullStop(ticketWorkers(runs, [], now), config) !== null,
       workerCapReached: runsSince(runs, today) >= config.dailyCap,
       intakeCapReached:
         runsSince(runsOf(INTAKE_WORKFLOW, config.intakeDailyCap), today) >= config.intakeDailyCap,
@@ -513,6 +519,27 @@ function queuedTasks(config: FactoryConfig, justQueued: readonly IssueSummary[])
     }
     return waitsFor.length === 0;
   });
+}
+
+/** Reads the PRs again for each ticket, because the wait for a grace period can take minutes. */
+function oldPullStop(building: number, config: FactoryConfig): string | null {
+  const open = listIssues(config);
+  const pulls = agentPulls('open').map((pr) => ({
+    ...pr,
+    task: open.find((i) => i.number === parseFactoryBranch(pr.headRef)) ?? null,
+  }));
+  const stop = (mainFails: boolean): string | null =>
+    ticketStop(pulls, building, mainFails, new Date(), config);
+  return stop(false) === null ? null : stop(mainIsRed());
+}
+
+function mainIsRed(): boolean {
+  try {
+    return mainFailingChecks(REQUIRED_CHECKS).length > 0;
+  } catch (error) {
+    note(`Could not read main's CI: ${error instanceof Error ? error.message : String(error)}`);
+    return false;
+  }
 }
 
 async function dispatchWork(config: FactoryConfig): Promise<void> {
@@ -565,7 +592,8 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
   }
 
   let waited = false;
-  let started = 0;
+  const started: number[] = [];
+  let latest = runs;
   while (slots > 0) {
     const pick = pickNext(
       // After the wait the label list is current, and an old copy could undo a pause.
@@ -573,6 +601,14 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
       new Date(),
       config
     );
+    const stop =
+      pick.next === null && pick.waitMs === null
+        ? null
+        : oldPullStop(ticketWorkers(latest, started, now), config);
+    if (stop !== null) {
+      note(stop);
+      return;
+    }
     if (pick.next === null && pick.waitMs !== null && !waited) {
       note(`The next task leaves its grace period in ${Math.ceil(pick.waitMs / 1000)} s. Waiting.`);
       await sleep(pick.waitMs + 5_000);
@@ -580,10 +616,11 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
       const fresh = workerRuns(config);
       if (heldTargets(fresh, new Date(), config) === 'all') return;
       slots = Math.min(slots, freeWorkerSlots(fresh, new Date(), config));
+      latest = fresh;
       continue;
     }
     if (pick.next === null) {
-      if (started === 0) note('No task is ready.');
+      if (started.length === 0) note('No task is ready.');
       return;
     }
 
@@ -598,7 +635,7 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
     note(`Started the worker on #${issue}.`);
     taken.add(issue);
     slots--;
-    started++;
+    started.push(issue);
     await awaitWorkerListed(issue, config);
   }
 }
@@ -641,10 +678,6 @@ function failedJobs(sha: string): FailedJob[] {
   });
 }
 
-/**
- * Only Greptile's own review of the head commit, and text from maintainers. A
- * comment from anyone else on a public PR must not steer the worker.
- */
 /** GitHub computes this on request, so a first read can be null. */
 async function mergesCleanly(pr: number): Promise<boolean> {
   for (let attempt = 0; attempt < 10; attempt++) {
@@ -681,21 +714,9 @@ async function writeFixBrief(
       : 'none';
 
   const conversation = listComments(pr);
-  const inline = ghLines<ReviewComment>(
-    `repos/${repo()}/pulls/${pr}/comments?per_page=100`,
-    '.[] | {author: .user.login, originalCommitId: .original_commit_id, inReplyTo: (.in_reply_to_id // null), path, line: (.line // .original_line), body}'
+  const maintainerComments = conversation.filter((c) =>
+    config.maintainers.includes(normalizeLogin(c.author))
   );
-  const isMaintainer = (login: string): boolean =>
-    config.maintainers.includes(normalizeLogin(login));
-  const maintainerComments = [
-    ...conversation.filter((c) => isMaintainer(c.author)),
-    ...inline
-      .filter((c) => isMaintainer(c.author))
-      .map((c) => ({
-        author: `${c.author} on ${c.path}${c.line === null ? '' : `:${c.line}`}`,
-        body: c.body,
-      })),
-  ];
 
   writeFileSync(
     join(dir, 'brief.md'),
@@ -706,9 +727,14 @@ async function writeFixBrief(
       mainSha,
       headSha: target.headSha,
       greptileSummary: greptileSummary(conversation, target.headSha),
-      findings: reviewFindings(inline, target.headSha),
+      findings: reviewFindings(listReviewThreads(pr), target.headSha, (login) =>
+        isTrustedAuthor(login, config)
+      ),
       failedJobs: failedJobs(target.headSha),
       maintainerComments,
+      earlierRounds: conversation
+        .filter((c) => c.author === config.bot && /^Fix round \d+: /.test(c.body))
+        .map((c) => c.body.trim()),
       taskBrief: buildBrief(detail, config),
       merge,
       mainFailing: mainFailingChecks(REQUIRED_CHECKS),

@@ -408,6 +408,38 @@ describe('exportLabelList', () => {
     expect(result.failedLines).toEqual([{ index: 1, name: 'M4, M4 nut' }]);
   });
 
+  it.each([
+    ['printed labels', printed, 'stl', 'M4'],
+    ['swappable labels', swappable, '3mf', 'M4, M4 nut'],
+  ] as const)(
+    'gives the error of each failed line, with %s',
+    async (_name, params, format, name) => {
+      const boom = new Error('boom');
+      const b = bridge({
+        exportCombined: vi.fn(async ({ compartments }: BinParams) => {
+          if (compartments.compartmentTexts?.[0] === 'M4') throw boom;
+          return combined();
+        }),
+        exportLabelPlates: vi.fn(async (specs) => ({
+          ...(await plateResult()),
+          ...(specs[0].text === 'M4' ? { data: new ArrayBuffer(4) } : {}),
+        })),
+      });
+      const result = await exportLabelList(request(params, { bridge: b, format }));
+      expect(result).toMatchObject({ kind: 'zip', failedLines: [{ index: 1, name }] });
+      expect(result).toHaveProperty('errors', [
+        format === 'stl' ? boom : new Error('Invalid STL: buffer too small (4 bytes)'),
+      ]);
+    }
+  );
+
+  it('gives the error of every line when none comes out', async () => {
+    const boom = new Error('boom');
+    const b = bridge({ exportCombined: vi.fn(async () => Promise.reject(boom)) });
+    const result = await exportLabelList(request(printed, { bridge: b }));
+    expect(result).toHaveProperty('errors', [boom, boom, boom]);
+  });
+
   it('reports nothing when every line fails', async () => {
     const b = bridge({ exportCombined: vi.fn(async () => Promise.reject(new Error('boom'))) });
     const result = await exportLabelList(request(printed, { bridge: b }));

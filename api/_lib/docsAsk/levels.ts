@@ -1,8 +1,13 @@
 import { z } from 'zod';
 
-/** Quick answers on a small model, Standard on the door's own. The names are the reader's words in the Effort menu. */
-export const levelField = z.enum(['quick', 'standard']);
+/**
+ * Quick answers on a small model, Standard on the door's own, and Deep on a
+ * larger one, for credits only. The names are the reader's words in the Effort menu.
+ */
+export const levelField = z.enum(['quick', 'standard', 'deep']);
 export type Level = z.infer<typeof levelField>;
+/** The levels that each asker has some free questions on. */
+export type FreeLevel = Exclude<Level, 'deep'>;
 
 /**
  * Why Standard took a question over from Quick: the app refused its change, it

@@ -24,6 +24,9 @@
  *   docsAsk:spend:{YYYY-MM-DD}      → USD that Ask AI spent on one UTC day, 2-day TTL
  *   appAsk:spend:{YYYY-MM-DD}       → the same for Ask AI in the app, which has its own cap
  *   appAsk:quickSpend:{YYYY-MM-DD}  → the same for the Quick level of Ask AI in the app
+ *   askAi:paid:{YYYY-MM-DD}        → the same for the questions that credits pay for, in the app
+ *   askAi:paidDrops:{payer}:{YYYY-MM-DD} → an account's paid questions that ended for free without an answer, 2-day TTL
+ *   askAi:paidCondense:{payer}:{YYYY-MM-DD} → the chats that an account condensed from the money of paid questions, 2-day TTL
  *   docsAsk:title:{signature}       → a chat's first turn got its title call, 30-day TTL
  *   identity:{saltedHash}           → OAuth identity → user id (see userIdentityKey)
  *   users:{uid}:sessions            → SET of session tokens owned by a user
@@ -220,6 +223,21 @@ export function appAskSpendKey(day: string): string {
 /** The app door's Quick level has a budget of its own, so Standard cannot spend it. */
 export function appAskQuickSpendKey(day: string): string {
   return `appAsk:quickSpend:${day}`;
+}
+
+/** What the questions that credits pay for cost. It is not a part of the month's spend. */
+export function askAiPaidSpendKey(day: string): string {
+  return `askAi:paid:${day}`;
+}
+
+/** The paid questions of an account in a UTC day that the reader ended before an answer. */
+export function askAiPaidDropsKey(payer: string, day: string): string {
+  return `askAi:paidDrops:${payer}:${day}`;
+}
+
+/** The chats that an account condensed in a UTC day from the money of paid questions. */
+export function askAiPaidCondenseKey(payer: string, day: string): string {
+  return `askAi:paidCondense:${payer}:${day}`;
 }
 
 /** All of Ask AI's spend in a UTC month (`YYYY-MM`), which the day's share reads. */
