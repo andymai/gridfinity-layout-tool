@@ -25,9 +25,10 @@ describe('a round on a level', () => {
     return {
       ran,
       giveBack,
-      run: ({ on }: TurnLevel) => {
+      run: ({ on }: TurnLevel, started?: () => void) => {
         ran.push(on);
         const answer = answers[on];
+        if (answer !== null) started?.();
         return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
       },
       gaveUp: () => gaveUp,

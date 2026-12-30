@@ -600,6 +600,8 @@ describe('runAgent', () => {
       });
       expect((await run).level).toEqual({ on: 'quick' });
       expect(events.at(-1)).toEqual({ type: 'notice', code: 'refusal' });
+      // The round of Quick stays, so the panel keeps what it showed of it.
+      expect(events.some((event) => event.type === 'redo')).toBe(false);
     });
 
     it('rests only when neither budget takes the round', async () => {

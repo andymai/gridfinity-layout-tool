@@ -32,8 +32,11 @@ interface Round<T> {
 }
 
 export interface LevelRunner<T> {
-  /** One round on a level. Null when the level's budget refuses it. */
-  readonly run: (level: TurnLevel) => Promise<T | null>;
+  /**
+   * One round on a level. Null when the level's budget refuses it. `started`
+   * runs when the budget takes the round, before its first event.
+   */
+  readonly run: (level: TurnLevel, started?: () => void) => Promise<T | null>;
   /** Why a finished round of Quick must run again on Standard, or null. */
   readonly gaveUp: (result: T) => StepUp | null;
   /** With none left, the turn stays on Quick. */
@@ -53,8 +56,8 @@ export interface LevelRunner<T> {
  * One that the reader moved to Standard ends there: Quick answered it before.
  */
 export async function levelRound<T>(level: TurnLevel, runner: LevelRunner<T>): Promise<Round<T>> {
-  const on = async (next: TurnLevel): Promise<Round<T>> => ({
-    result: await runner.run(next),
+  const on = async (next: TurnLevel, started?: () => void): Promise<Round<T>> => ({
+    result: await runner.run(next, started),
     level: next,
   });
   if (level.on === 'standard') {
@@ -74,10 +77,11 @@ export async function levelRound<T>(level: TurnLevel, runner: LevelRunner<T>): P
   const stepUp = runner.gaveUp(quick);
   const giveBack = stepUp === null ? null : await runner.takeStepUp();
   if (stepUp === null || giveBack === null) return { result: quick, level };
-  runner.redo(quick);
+  const finished = quick;
   let kept = false;
   try {
-    const ran = await on({ on: 'standard', stepUp });
+    // Not sooner: without money for Standard, the reader keeps what Quick showed.
+    const ran = await on({ on: 'standard', stepUp }, () => runner.redo(finished));
     if (ran.result !== null) return ran;
     kept = true;
     await giveBack();

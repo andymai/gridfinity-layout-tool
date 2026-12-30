@@ -349,12 +349,12 @@ async function roundWithRetries(
   messages: MessageParam[],
   lastRound: boolean,
   inputTokens: number,
-  level: TurnLevel,
+  started: () => void,
   shown = { visible: false }
 ): Promise<RoundResult | null> {
   for (let attempt = 0; ; attempt++) {
     if (!(await options.budget.reserve(inputTokens))) return null;
-    options.progress.level = level;
+    if (attempt === 0) started();
     try {
       return await streamRound(options, messages, lastRound, shown, inputTokens);
     } catch (error) {
@@ -412,13 +412,17 @@ function leveledRound(
   const { quick } = options;
   const shown = { visible: false };
   return levelRound(level, {
-    run: (next) => {
+    run: (next, started) => {
+      const begin = (): void => {
+        options.progress.level = next;
+        started?.();
+      };
       if (next.on === 'standard') {
-        return roundWithRetries(options, messages, lastRound, size, next);
+        return roundWithRetries(options, messages, lastRound, size, begin);
       }
       if (quick === undefined) return Promise.resolve(null);
       const onQuick = { ...options, model: QUICK_MODEL, budget: quick.budget };
-      return roundWithRetries(onQuick, messages, lastRound, size, next, shown);
+      return roundWithRetries(onQuick, messages, lastRound, size, begin, shown);
     },
     gaveUp: ({ message }) => {
       if (message.stop_reason === 'refusal') return 'declined';
