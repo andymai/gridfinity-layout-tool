@@ -177,10 +177,20 @@ export const designVersionAdapter: DesignVersionAdapter = {
 
   onMissing: forgetHeldMeshes,
 
-  async applyRemote(item: SyncableItem<DesignVersionPayload>): Promise<void> {
+  async applyRemote(
+    item: SyncableItem<DesignVersionPayload>,
+    onKeptLocal?: () => void
+  ): Promise<void> {
     const session = meshCloudSession();
-    const stored = await putRemoteDesignVersion(await fromItem(item));
-    if (!isOk(stored)) throw syncPersistError('putRemoteDesignVersion', item.id, stored.error);
+    const put = await putRemoteDesignVersion(
+      await fromItem(item),
+      (stored) => toMs(stored) > item.modifiedAt && readContent(stored) !== null
+    );
+    if (!isOk(put)) throw syncPersistError('putRemoteDesignVersion', item.id, put.error);
+    if (put.value === 'kept-local') {
+      onKeptLocal?.();
+      return;
+    }
     const { content } = item.payload;
     if (typeof content === 'object' && content !== null) {
       void fetchMeshFiles(holderMeshHashes(content), session);
