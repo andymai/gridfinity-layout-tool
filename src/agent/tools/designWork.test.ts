@@ -36,7 +36,8 @@ const fits = (count: number, tray = combs) => ({
 });
 const design = (input: unknown) => runDesignBin(designBinInput.parse(input), context);
 
-describe('the pocket work of one design call', { timeout: 30_000 }, () => {
+// The full run on main counts coverage, which makes the pocket search several times slower.
+describe('the pocket work of one design call', { timeout: 120_000 }, () => {
   it('runs fit steps up to the limit, and refuses one more', async () => {
     const under = await design(fits(9));
     expect(under.isError, under.content.slice(0, 200)).toBe(false);
