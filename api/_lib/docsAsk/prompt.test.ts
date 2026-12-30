@@ -323,6 +323,19 @@ describe('contextMessage on the app door', () => {
     );
   });
 
+  it('says that the name of a part before a question is only where the reader clicked', () => {
+    const app = stablePrompt(corpus, 'app').join('\n\n');
+    const from = app.indexOf('A question asked at a part:');
+    expect(from).toBeGreaterThan(-1);
+    const rule = app.slice(from, app.indexOf('\n\n', from));
+    expect(rule).toContain('the app added them');
+    expect(rule).toContain('only where the reader clicked');
+    expect(rule).toContain('in the bin designer or on the baseplate page');
+    expect(rule).toContain('about the whole bin, plate or drawer');
+    expect(rule).toContain('leave the part out, also out of names and titles');
+    expect(stablePrompt(corpus, 'docs').join('\n\n')).not.toContain('A question asked at a part:');
+  });
+
   it('offers concrete other versions after a decline, never an empty reason', () => {
     const app = promptText(corpus, 'app/layout', 'en', 'app');
     const from = app.indexOf('A change that the reader did not apply:');

@@ -1,9 +1,11 @@
-import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
+import type { BaseplateScreen, SelectedPlatePart } from '@/agent/contract/baseplateScreen';
 import type { CheckFinding, OnScreen } from '@/agent/contract';
 import { DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreenLimits';
 import { isPreviewShowing } from '@/features/baseplate/store/baseplatePageStore';
 import type { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
+import type { PlatePart } from '@/features/baseplate/utils/plateParts';
 import type { PlateWarning } from '@/features/baseplate/utils/plateWarnings';
+import { roundMm } from '@/shared/utils/computeAnchoredPaddings';
 
 type PageState = ReturnType<typeof useBaseplatePageStore.getState>;
 
@@ -35,6 +37,16 @@ export function plateWarningFinding(warning: PlateWarning): CheckFinding {
         mm: Math.max(0, Math.round(warning.maxMm * 10) / 10),
       };
   }
+}
+
+export function selectedPlatePartOf(part: PlatePart): SelectedPlatePart {
+  if (part.kind === 'padding') {
+    return { kind: 'padding', side: part.side, sizeMm: [roundMm(part.sizeMm[0])] };
+  }
+  const sizeMm: [number, number] = [roundMm(part.sizeMm[0]), roundMm(part.sizeMm[1])];
+  return part.kind === 'grid'
+    ? { kind: 'grid', sizeMm }
+    : { kind: 'piece', label: part.label, sizeMm };
 }
 
 const ENGINE_FAILURES: Partial<Record<PageState['wasmStatus'], string>> = {

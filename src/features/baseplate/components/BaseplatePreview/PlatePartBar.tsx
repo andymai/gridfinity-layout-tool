@@ -80,7 +80,7 @@ export function PlatePartBar({ handle, part, away, viewCube }: PlatePartBarProps
         ask
           ? (text) => {
               trackViewToolUsed('baseplate', 'part_ask');
-              ask({ way: 'part', text, send: true });
+              ask({ way: 'part', text, send: true, part: { session: 0, key: part.key } });
             }
           : undefined
       }
