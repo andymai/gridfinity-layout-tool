@@ -28,7 +28,7 @@ export function MobileLayersPanel() {
   );
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" data-help-target="layers-panel">
       <TabBar tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
       <div className="flex-1 overflow-y-auto">
         {activeTab === 'layers' ? <LayersTab /> : <ToolsTab />}

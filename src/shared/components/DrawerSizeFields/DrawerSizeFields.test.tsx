@@ -170,23 +170,20 @@ describe('DrawerSizeFields help targets', () => {
   const target = (container: HTMLElement, id: string) =>
     container.querySelector<HTMLElement>(`[data-help-target="${id}"]`);
 
-  it('marks the size fields and the half-grid switch for help jumps on the desktop', () => {
-    const { container } = render(<Panel variant="desktop" />);
-    const sizes = target(container, 'drawer-size');
-    const halfGrid = target(container, 'half-bin-mode');
-    if (!sizes || !halfGrid) throw new Error('a help target is missing');
+  it.each<Variant>(['desktop', 'mobile'])(
+    'marks the size fields and the half-grid switch for help jumps (%s)',
+    (variant) => {
+      const { container } = render(<Panel variant={variant} />);
+      const sizes = target(container, 'drawer-size');
+      const halfGrid = target(container, 'half-bin-mode');
+      if (!sizes || !halfGrid) throw new Error('a help target is missing');
 
-    expect(within(sizes).getAllByRole('spinbutton')).toEqual([
-      field(WIDTH),
-      field(DEPTH),
-      field(HEIGHT),
-    ]);
-    expect(within(halfGrid).getByRole('switch')).toBeInTheDocument();
-  });
-
-  it('marks nothing on a phone, where the help jumps have no panel to open', () => {
-    const { container } = render(<Panel variant="mobile" />);
-
-    expect(container.querySelector('[data-help-target]')).toBeNull();
-  });
+      expect(within(sizes).getAllByRole('spinbutton')).toEqual([
+        field(WIDTH),
+        field(DEPTH),
+        field(HEIGHT),
+      ]);
+      expect(within(halfGrid).getByRole('switch')).toBeInTheDocument();
+    }
+  );
 });

@@ -83,7 +83,7 @@ export function MobileSettingsPanel() {
         </SubHeader>
 
         <div className="space-y-3">
-          <div>
+          <div data-help-target="grid-unit">
             <SettingsRow label={t('sidebar.gridUnit')} unit="mm" variant="mobile">
               <GridUnitInput
                 x={gridUnitMm}
@@ -99,7 +99,7 @@ export function MobileSettingsPanel() {
             </p>
           </div>
 
-          <div>
+          <div data-help-target="height-unit">
             <SettingsRow label={t('sidebar.heightUnit')} unit="mm" variant="mobile">
               <DeferredNumberInput
                 value={heightUnitMm}
@@ -146,14 +146,16 @@ export function MobileSettingsPanel() {
             />
           </SettingsRow>
 
-          <SettingsRow label={t('settings.printBedSizeLabel')} unit="mm" variant="mobile">
-            <PrintBedInput
-              width={printBedSize}
-              depth={printBedDepth}
-              onChange={setPrintBedSize}
-              variant="mobile"
-            />
-          </SettingsRow>
+          <div data-help-target="print-bed-size">
+            <SettingsRow label={t('settings.printBedSizeLabel')} unit="mm" variant="mobile">
+              <PrintBedInput
+                width={printBedSize}
+                depth={printBedDepth}
+                onChange={setPrintBedSize}
+                variant="mobile"
+              />
+            </SettingsRow>
+          </div>
 
           <AppSplitModeControl />
 
