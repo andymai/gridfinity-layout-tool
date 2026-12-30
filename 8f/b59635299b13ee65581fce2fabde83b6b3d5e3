@@ -1,0 +1,151 @@
+api/_lib/docsAsk/paid.ts
+  s_56cdbfe7709b88::t_208fefbba8fd22 4,16
+apps/docs/.vitepress/theme/askAi/useAskAi.ts
+  s_56cdbfe7709b88::t_b7951ba408c0e5 30
+scripts/doc-budget.json
+  s_56cdbfe7709b88::t_c47c759fc324b8 54
+scripts/user-docs-label-allowlist.json
+  s_56cdbfe7709b88::t_813bc177cfeeb4 249-251
+src/agent/client/condense.test.ts
+  s_56cdbfe7709b88::t_8d41ae41d800d7 1-13
+src/agent/client/condense.ts
+  s_56cdbfe7709b88::t_b2292951192090 5,10-12,17-26
+src/agent/client/exchange.ts
+  s_56cdbfe7709b88::t_c0bc59882a6ef0 105-106,108,116
+src/agent/client/level.ts
+  s_56cdbfe7709b88::t_cb7a905719cf69 4,17-21
+src/agent/client/session.test.ts
+  s_56cdbfe7709b88::t_a1917908ee75ae 643-661
+src/agent/client/session.ts
+  s_56cdbfe7709b88::t_c6146282d0bfc6 7,320-321,323
+src/agent/client/sessionTypes.ts
+  s_56cdbfe7709b88::t_3ecbd25ee4f12f 116-117,140-142,151
+src/agent/contract/credits.ts
+  s_56cdbfe7709b88::t_f15058133bf705 1-2
+src/agent/contract/index.ts
+  s_56cdbfe7709b88::t_2f0eb2c811e443 1
+src/features/ask-ai/README.md
+  s_56cdbfe7709b88::t_6646c9dfdad75d 11-12,20
+src/features/ask-ai/components/AskAiComposer/AskAiComposer.tsx
+  s_56cdbfe7709b88::t_51336c5f495a09 7,11,161,189-190,350-355
+src/features/ask-ai/components/AskAiCreditsOffer/AskAiCreditsOffer.test.tsx
+  s_56cdbfe7709b88::t_76d154863b957d 1-81
+src/features/ask-ai/components/AskAiCreditsOffer/AskAiCreditsOffer.tsx
+  s_56cdbfe7709b88::t_8adfc632f7a140 1-109
+src/features/ask-ai/components/AskAiCreditsOffer/index.ts
+  s_56cdbfe7709b88::t_4ee203fcaeeea6 1
+src/features/ask-ai/components/AskAiEffortLine/AskAiEffortLine.test.tsx
+  s_56cdbfe7709b88::t_a2af4ddefdd73e 1-75
+src/features/ask-ai/components/AskAiEffortLine/AskAiEffortLine.tsx
+  s_56cdbfe7709b88::t_754f94cb59d70b 1-53
+src/features/ask-ai/components/AskAiEffortLine/index.ts
+  s_56cdbfe7709b88::t_8ad46a5d47f55c 1
+src/features/ask-ai/components/AskAiEffortPicker/AskAiEffortPicker.tsx
+  s_56cdbfe7709b88::t_25cd8b61d4d6ba 1,3,8,10-11,14-16,18-22,26-27,31-44,47-55,65,67-74,77-78,82-83,86,93,95-99,101-122,129-130,136,138,142,152,154,161,167
+src/features/ask-ai/components/AskAiEffortPicker/index.ts
+  s_56cdbfe7709b88::t_cb015e1da9611a 2
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.effort.test.tsx
+  s_56cdbfe7709b88::t_cf9b3772996362 68-75,162-244
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_56cdbfe7709b88::t_8f5f3d66e50f42 26,109,219-221,563-565,621,667-668
+src/features/ask-ai/components/AskAiRest/AskAiRest.test.tsx
+  s_56cdbfe7709b88::t_db96f0b441e677 1-2,4-5,15-29,31,40,49-51,56,58,66,72,77,82
+src/features/ask-ai/components/AskAiRest/AskAiRest.tsx
+  s_56cdbfe7709b88::t_e7508157d71cb0 7-16,20,22,30,54-58
+src/features/ask-ai/hooks/useCredits.test.ts
+  s_56cdbfe7709b88::t_2fc4e195a2cd77 1-58
+src/features/ask-ai/hooks/useCredits.ts
+  s_56cdbfe7709b88::t_be434259d8097a 1-26
+src/features/ask-ai/hooks/useCreditsReturn.test.ts
+  s_56cdbfe7709b88::t_6349be427b6107 1-78
+src/features/ask-ai/hooks/useCreditsReturn.ts
+  s_56cdbfe7709b88::t_2c505576a4cd75 1-56
+src/features/ask-ai/hooks/useEffort.test.ts
+  s_56cdbfe7709b88::t_14ed75786e3a78 8,13-14,41,51,53,79-104
+src/features/ask-ai/hooks/useEffort.ts
+  s_56cdbfe7709b88::t_a858c6cbeba1e9 1,8,11-13,15-19,21-23,28-35,53-79
+src/features/ask-ai/hooks/useEffortMenu.ts
+  s_56cdbfe7709b88::t_8bcff3a4846315 1-25
+src/features/ask-ai/hooks/useRest.test.ts
+  s_56cdbfe7709b88::t_fe7fef0ad77fa0 15,71-84
+src/features/ask-ai/hooks/useRest.ts
+  s_56cdbfe7709b88::t_9fd4193334f202 4-5,15,21-22,29,42
+src/features/ask-ai/store/askAiPrefs.test.ts
+  s_56cdbfe7709b88::t_52f26659850b5d 39-49,52
+src/features/ask-ai/store/askAiPrefs.ts
+  s_56cdbfe7709b88::t_ef7d0f4dfa436b 15-18,24,53,55,57,62-63,78,90,134-137
+src/features/ask-ai/store/askAiStore.ts
+  s_56cdbfe7709b88::t_8ac99ecb3ba49f 10-11,51-69,91-94,133-134,214-221,229,245-248,264-265
+src/features/ask-ai/store/creditsReturn.ts
+  s_56cdbfe7709b88::t_37974351c176ff 1-65
+src/features/ask-ai/utils/buyCredits.ts
+  s_56cdbfe7709b88::t_ceab5dbaeffd70 1-47
+src/features/ask-ai/utils/effort.test.ts
+  s_56cdbfe7709b88::t_0139b0ce5bc255 6-15,41,83,112-176,198-200
+src/features/ask-ai/utils/effort.ts
+  s_56cdbfe7709b88::t_e4573d0f1c4bad 3,5,7,12,21,28,33-35,47-86,99-101,112-113,120
+src/i18n/locales/cs.json
+  s_56cdbfe7709b88::t_eb36e169e7ef38 6699,6706-6735,6767
+src/i18n/locales/de.json
+  s_56cdbfe7709b88::t_62e4ccd2f120e3 6486,6493-6515,6547
+src/i18n/locales/en.ts
+  s_56cdbfe7709b88::t_043e07cbb34a5f 7992,7999-8024,8060
+src/i18n/locales/es.json
+  s_56cdbfe7709b88::t_f3b1b207921ee7 6486,6493-6515,6547
+src/i18n/locales/fr.json
+  s_56cdbfe7709b88::t_94f59863094d0e 6486,6493-6515,6547
+src/i18n/locales/it.json
+  s_56cdbfe7709b88::t_89c34a7c76ec8b 6486,6493-6515,6547
+src/i18n/locales/ja.json
+  s_56cdbfe7709b88::t_29f9d7e5be9f01 6275,6282-6297,6329
+src/i18n/locales/ka.json
+  s_56cdbfe7709b88::t_8755cecdb7498e 6486,6493-6515,6547
+src/i18n/locales/ko.json
+  s_56cdbfe7709b88::t_793e21398c45bd 6275,6282-6297,6329
+src/i18n/locales/nb.json
+  s_56cdbfe7709b88::t_1eafa3b9529e1a 6486,6493-6515,6547
+src/i18n/locales/nl.json
+  s_56cdbfe7709b88::t_a2da09fd15fd45 6486,6493-6515,6547
+src/i18n/locales/pl.json
+  s_56cdbfe7709b88::t_9e38b134f2b03b 6908,6915-6951,6983
+src/i18n/locales/pt-BR.json
+  s_56cdbfe7709b88::t_ab9e3831cdcc3a 6486,6493-6515,6547
+src/i18n/locales/sv.json
+  s_56cdbfe7709b88::t_97ed91e9d9c9c2 6486,6493-6515,6547
+src/i18n/locales/uk.json
+  s_56cdbfe7709b88::t_35c54a0a0fa4cc 6908,6915-6951,6983
+src/i18n/locales/zh-CN.json
+  s_56cdbfe7709b88::t_586f3b25129ec8 6275,6282-6297,6329
+src/shared/analytics/posthog/events.ts
+  s_56cdbfe7709b88::t_7ac0dc113a5228 187,192-200
+src/shared/utils/communityReturnPath.test.ts
+  s_56cdbfe7709b88::t_a9e8002c0f2aa0 7,75-90
+src/shared/utils/communityReturnPath.ts
+  s_56cdbfe7709b88::t_ea5c097ad52347 4-5,10,30-32,38,104-112
+src/shell/Tablet/TabletPanelOverlay/TabletPanelOverlay.test.tsx
+  s_56cdbfe7709b88::t_9ed037c74f0b7c 6,77-78,82-85,87-90
+src/features/ask-ai/store/askAiStore.test.ts
+  s_56cdbfe7709b88::t_31aa0737c3ac88 93-110
+src/features/ask-ai/store/creditsReturn.test.ts
+  s_56cdbfe7709b88::t_2f1add48faf45b 1-61
+src/features/ask-ai/utils/buyCredits.test.ts
+  s_56cdbfe7709b88::t_4c1bfd3e03fd4f 1-77
+src/features/ask-ai/components/AskAiEffortPicker/AskAiEffortPicker.test.tsx
+  s_56cdbfe7709b88::t_93e1162c7f0d84 2,4,6,8,11-17,19-20,25-28,30-33,38,46-50,76,96-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8fb59635299b13ee65581fce2fabde83b6b3d5e3",
+  "prompts": {},
+  "sessions": {
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
