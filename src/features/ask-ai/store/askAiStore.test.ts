@@ -152,6 +152,32 @@ describe('Ask AI availability', () => {
     expect(useAskAiStore.getState().credits?.left).toBe(0);
   });
 
+  it('asks again when the account changes before the first answer', async () => {
+    const quick = { share: 50, open: true, standardADay: 15 };
+    const answers: ((response: Response) => void)[] = [];
+    fetchMock.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    useSessionStore.setState({ status: 'authenticated', user: { userId: 'a' } as SessionUser });
+    const checked = checkAskAiAvailability();
+    act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
+    expect(answers).toHaveLength(2);
+    const status = (left: number) =>
+      Response.json({ enabled: true, quick, credits: { onSale: true, left, open: true } });
+    answers[0]?.(status(3));
+    await checked;
+    expect(useAskAiStore.getState()).toMatchObject({ available: true, credits: null });
+    answers[1]?.(status(0));
+    await vi.waitFor(() => expect(useAskAiStore.getState().quick).toEqual(quick));
+    expect(useAskAiStore.getState().credits?.left).toBe(0);
+  });
+
+  it('asks nothing for another account while the server has no levels', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(Response.json({ enabled: true })));
+    useSessionStore.setState({ status: 'authenticated', user: { userId: 'a' } as SessionUser });
+    await checkAskAiAvailability();
+    act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('stays off while the door is closed, and refuses to open', async () => {
     serverDoor(false);
     await checkAskAiAvailability();
