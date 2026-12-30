@@ -10,19 +10,24 @@ const HOLD = 'hold:';
 const EARLY_REFUND_SECONDS = 30 * 24 * 60 * 60;
 
 // Moves the balance to what the payment gives after its refunds. The buyer can
-// have used some of the credits already, so the balance ends at zero.
+// have used some of the credits already, so the balance ends at zero. The
+// account keeps a mark of each payment in it: a person who deletes the account
+// and signs in again gets the same id, and an old refund must not take from the
+// new balance.
 const BALANCE_LUA = `
 local bought = tonumber(redis.call('HGET', KEYS[1], 'credits'))
 local refunded = tonumber(redis.call('HGET', KEYS[1], 'refunded') or '0')
 local given = bought - math.floor(bought * refunded + 0.5)
 local change = given - tonumber(redis.call('HGET', KEYS[1], 'given') or '0')
 redis.call('HSET', KEYS[1], 'given', given)
+if redis.call('HEXISTS', KEYS[2], KEYS[1]) == 0 then return 0 end
 change = math.max(change, -tonumber(redis.call('HGET', KEYS[2], 'balance') or '0'))
 if change ~= 0 then redis.call('HINCRBY', KEYS[2], 'balance', change) end
 return change
 `;
 
 const GRANT_LUA = `
+if redis.call('HEXISTS', KEYS[1], 'user') == 0 then redis.call('HSET', KEYS[2], KEYS[1], 1) end
 redis.call('HSET', KEYS[1], 'user', ARGV[1], 'credits', ARGV[2])
 redis.call('PERSIST', KEYS[1])
 ${BALANCE_LUA}`;

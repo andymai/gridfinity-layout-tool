@@ -4,12 +4,16 @@ import webhook from './stripe-webhook.js';
 
 const mocks = vi.hoisted(() => ({
   getRedis: vi.fn(),
+  checkRateLimit: vi.fn(),
   grantCredits: vi.fn(),
   takeBackCredits: vi.fn(),
   captureServerEvent: vi.fn(),
 }));
 
-vi.mock('./_lib/rateLimit.js', () => ({ getRedis: mocks.getRedis }));
+vi.mock('./_lib/rateLimit.js', () => ({
+  getRedis: mocks.getRedis,
+  checkRateLimit: mocks.checkRateLimit,
+}));
 vi.mock('./_lib/credits/ledger.js', () => ({
   grantCredits: mocks.grantCredits,
   takeBackCredits: mocks.takeBackCredits,
@@ -38,6 +42,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv('STRIPE_WEBHOOK_SECRET', SECRET);
   mocks.getRedis.mockReturnValue({});
+  mocks.checkRateLimit.mockResolvedValue({ allowed: true });
   mocks.grantCredits.mockResolvedValue(true);
   mocks.takeBackCredits.mockResolvedValue(10);
 });
@@ -92,6 +97,13 @@ describe('the Stripe webhook', () => {
       expect(await send('checkout.session.completed', sale)).toBe(status);
     }
   );
+
+  it('caps the signed requests that write, so that Stripe sends the others again', async () => {
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
+    expect(await send('checkout.session.completed', sale)).toBe(429);
+    expect(mocks.checkRateLimit).toHaveBeenCalledExactlyOnceWith('stripe', 'stripe.webhook');
+    expect(mocks.grantCredits).not.toHaveBeenCalled();
+  });
 
   it('refuses another method', async () => {
     expect((await webhook.fetch(new Request('https://example.test/api'))).status).toBe(405);
