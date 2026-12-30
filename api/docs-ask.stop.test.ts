@@ -9,6 +9,7 @@ import type { AddressInfo } from 'node:net';
 import type { VercelResponse } from '@vercel/node';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Ledger from './_lib/credits/ledger.js';
+import { costUsd } from './_lib/docsAsk/spend.js';
 import handler from './docs-ask.js';
 
 const mocks = vi.hoisted(() => ({
@@ -47,7 +48,10 @@ vi.mock('./_lib/credits/ledger.js', () => ({
     return used;
   },
 }));
-vi.mock('./_lib/docsAsk/pace.js', () => ({ askRests: () => Promise.resolve(false) }));
+vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  askRests: () => Promise.resolve(false),
+}));
 vi.mock('./_lib/docsAsk/spend.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   reserveSpend: () => Promise.resolve(true),
@@ -77,21 +81,47 @@ async function listen(listener: RequestListener): Promise<string> {
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
 
-/** A model that starts an answer and goes on until its caller leaves. */
-async function endlessModel() {
+type Send = (type: string, data: object) => void;
+const TEXT = 'Layers stack bins. '.repeat(20);
+
+/** Hidden thinking, as the API streams it: the summary comes only at its end. */
+const thinks = (send: Send): void => {
+  send('content_block_start', {
+    index: 0,
+    content_block: { type: 'thinking', thinking: '', signature: '' },
+  });
+  send('content_block_delta', { index: 0, delta: { type: 'thinking_delta', thinking: '' } });
+};
+const writes = (send: Send): void => {
+  send('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
+  send('content_block_delta', { index: 0, delta: { type: 'text_delta', text: TEXT } });
+};
+const callsTool = (send: Send): void => {
+  const content_block = { type: 'tool_use', id: 'toolu_1', name: 'read_page', input: {} };
+  send('content_block_start', { index: 0, content_block });
+  const delta = { type: 'input_json_delta', partial_json: '{"page":"none"}' };
+  send('content_block_delta', { index: 0, delta });
+  send('content_block_stop', { index: 0 });
+  const usage = { input_tokens: 1000, output_tokens: 40 };
+  send('message_delta', { delta: { stop_reason: 'tool_use', stop_sequence: null }, usage });
+  send('message_stop', {});
+};
+
+/** A model whose last round goes on until its caller leaves. */
+async function endlessModel(rounds: readonly ((send: Send) => void)[] = [writes]) {
   const model = { url: '', calls: 0, left: Promise.withResolvers<undefined>() };
   model.url = await listen((_req, res) => {
-    model.calls++;
-    res.on('close', () => model.left.resolve(undefined));
+    const round = rounds[model.calls++];
+    const last = model.calls === rounds.length;
+    if (last) res.on('close', () => model.left.resolve(undefined));
     res.writeHead(200, { 'content-type': 'text/event-stream' });
-    const send = (type: string, data: object) =>
+    const send: Send = (type, data) =>
       res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
     const usage = { input_tokens: 1000, output_tokens: 1 };
     const message = { id: 'msg_1', type: 'message', role: 'assistant', content: [], usage };
     send('message_start', { message: { ...message, model: 'claude-opus-5-6' } });
-    send('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
-    const text = 'Layers stack bins. '.repeat(20);
-    send('content_block_delta', { index: 0, delta: { type: 'text_delta', text } });
+    round?.(send);
+    if (!last) res.end();
   });
   return model;
 }
@@ -113,7 +143,7 @@ const endpoint = (closed: () => void = () => undefined) =>
     });
   });
 
-const question = JSON.stringify({
+const question = {
   op: 'ask',
   door: 'app',
   sessionId: 'abc12345-tab',
@@ -124,7 +154,26 @@ const question = JSON.stringify({
   analytics: true,
   level: 'deep',
   credits: 2,
-});
+};
+
+/** Asks, and presses Stop as soon as `event` shows. */
+async function stopAt(event: string): Promise<void> {
+  const reader = new AbortController();
+  const response = await network(await endpoint(), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(question),
+    signal: reader.signal,
+  });
+  const body = response.body?.pipeThrough(new TextDecoderStream()).getReader();
+  let shown = '';
+  for (let part = await body?.read(); part?.value !== undefined; part = await body?.read()) {
+    shown += part.value;
+    if (shown.includes(`event: ${event}`)) break;
+  }
+  expect(shown).toContain(`event: ${event}`);
+  reader.abort();
+}
 
 /** The host ends the function when the reader leaves, except for the work that `waitUntil` holds. */
 async function hostEnds(): Promise<void> {
@@ -170,21 +219,7 @@ describe('a reader who leaves', () => {
   it('ends the model call, and the host still settles the turn and sends its trace', async () => {
     const model = await endlessModel();
     vi.stubEnv('ANTHROPIC_BASE_URL', model.url);
-    const reader = new AbortController();
-    const response = await network(await endpoint(), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: question,
-      signal: reader.signal,
-    });
-    const body = response.body?.pipeThrough(new TextDecoderStream()).getReader();
-    let shown = '';
-    for (let part = await body?.read(); part?.value !== undefined; part = await body?.read()) {
-      shown += part.value;
-      if (shown.includes('event: text')) break;
-    }
-    expect(shown).toContain('event: text');
-    reader.abort();
+    await stopAt('text');
     await model.left.promise;
     await hostEnds();
 
@@ -201,6 +236,34 @@ describe('a reader who leaves', () => {
     ]);
   });
 
+  it.each([
+    { when: 'before the first word', rounds: [thinks], at: 'thinking', left: 25 },
+    { when: 'in the middle of an answer', rounds: [writes], at: 'text', left: 23 },
+    { when: 'after a tool round', rounds: [callsTool, thinks], at: 'thinking', left: 25 },
+    { when: 'in the answer after a tool round', rounds: [callsTool, writes], at: 'text', left: 23 },
+  ])(
+    'pays the flat price or nothing for a stop $when, and the cap takes what was used',
+    async ({ rounds, at, left }) => {
+      const model = await endlessModel(rounds);
+      vi.stubEnv('ANTHROPIC_BASE_URL', model.url);
+      await stopAt(at);
+      await model.left.promise;
+      await hostEnds();
+
+      expect(mocks.balance).toBe(left);
+      const input = { input_tokens: 1000 };
+      const [stopped, ...finished] = mocks.charges.toReversed();
+      expect(finished).toEqual(
+        rounds.slice(1).map(() => costUsd('claude-opus-5-6', { ...input, output_tokens: 40 }))
+      );
+      const shown = at === 'text' ? TEXT.length / 4 : 0;
+      expect(stopped).toBeGreaterThan(
+        costUsd('claude-opus-5-6', { ...input, output_tokens: shown })
+      );
+      expect(stopped).toBeLessThan(0.05);
+    }
+  );
+
   it('asks no model and charges nothing when the reader left before the answer began', async () => {
     const model = await endlessModel();
     vi.stubEnv('ANTHROPIC_BASE_URL', model.url);
@@ -211,7 +274,7 @@ describe('a reader who leaves', () => {
     const request = network(await endpoint(() => closed.resolve(undefined)), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: question,
+      body: JSON.stringify(question),
       signal: reader.signal,
     });
     await vi.waitFor(() => expect(mocks.kept).toHaveLength(1));
