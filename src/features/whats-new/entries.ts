@@ -14,6 +14,15 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'company-operator',
+    date: '2026-12-30',
+    kind: 'improved',
+    title: { en: 'The terms and privacy policy now name the company behind the app' },
+    body: {
+      en: 'Collective Context, LLC now operates the Gridfinity Layout Tool. It is the company of Andy Aragon, who still develops the app. The app is still free and open source, and it collects the same data as before. Both pages also have a new address for questions, legal@gridfinitylayouttool.com, and the privacy policy says where your email goes.',
+    },
+  },
+  {
     id: 'magnet-clearance',
     date: '2026-12-25',
     kind: 'improved',
