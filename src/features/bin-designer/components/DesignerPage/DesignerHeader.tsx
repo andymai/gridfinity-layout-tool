@@ -87,13 +87,6 @@ export function DesignerHeader({
   const variant = useVariantContext(isDesktop ? null : currentDesignId);
   const isBin = useDesignerStore((s) => s.itemKind === 'bin');
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
-  const canExport = useDesignerStore(
-    (s) =>
-      s.generation.mesh !== null &&
-      s.generation.mesh.error === null &&
-      s.generation.mesh.vertices !== null &&
-      s.generation.mesh.normals !== null
-  );
   const { canUndo, canRedo } = useDesignerStore(
     useShallow((s) => ({
       canUndo: s.history.past.length > 0,
@@ -103,10 +96,9 @@ export function DesignerHeader({
   const undo = useDesignerStore((s) => s.undo);
   const redo = useDesignerStore((s) => s.redo);
   const { canPublish, openPublish } = useCommunityPublishEntry();
-  // Export and publish capture the live scene, which a design preview covers.
+  // Publish captures the live scene, which a design preview covers.
   const previewActive = useDesignPreviewActive();
   const previewBlocked = t('binDesigner.preview.applyOrDiscardFirst');
-  const exportDisabled = !canExport || previewActive;
   const publishHint = previewActive ? previewBlocked : t('community.publish.form.preparingPreview');
 
   // A tablet header has no room for these two either: the name would shrink to a letter.
@@ -129,13 +121,7 @@ export function DesignerHeader({
     <>
       {newItem}
       {isBin && (
-        <Menu.Item
-          onClick={() => setExportDialogOpen(true)}
-          disabled={exportDisabled}
-          title={previewActive ? previewBlocked : undefined}
-        >
-          {t('common.export')}
-        </Menu.Item>
+        <Menu.Item onClick={() => setExportDialogOpen(true)}>{t('common.export')}</Menu.Item>
       )}
       <Menu.Item
         onClick={openPublish}
@@ -261,9 +247,6 @@ export function DesignerHeader({
               <HeaderExportButton
                 label={t('binDesigner.exportBinAsStl')}
                 onClick={() => setExportDialogOpen(true)}
-                disabled={exportDisabled}
-                title={previewActive ? previewBlocked : undefined}
-                describedBy={previewActive ? 'design-preview-blocked-hint' : undefined}
               />
             )}
 
@@ -410,9 +393,6 @@ export function DesignerHeader({
                   <HeaderExportButton
                     label={t('binDesigner.exportBinAsStl')}
                     onClick={() => setExportDialogOpen(true)}
-                    disabled={exportDisabled}
-                    title={previewActive ? previewBlocked : undefined}
-                    describedBy={previewActive ? 'design-preview-blocked-hint' : undefined}
                   />
                 )}
 

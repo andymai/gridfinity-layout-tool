@@ -158,9 +158,11 @@ Reload the page. Does the message say that the browser can't run the 3D engine? 
 
 The 3D engine builds the plate inside your browser. An old browser, or a security setting that turns off WebAssembly, stops the engine.
 
-### The Export button is gray
+### The export dialog gives no file yet
 
-Point at the button with the mouse. A tooltip gives the reason. On a touch screen, look for a warning under the split map: a piece that doesn't fit the print bed turns the export off. No warning, and the plate is on screen? Then reload the page, because the 3D engine can stop. Your plate stays.
+Read the message at the top of the dialog. It names what is missing, and its button fixes it where a click can. For example, <Ui k="baseplate.export.splitForBed" /> cuts a plate with a piece that is too large for your print bed, and <Ui k="pwaUpdate.reload" /> starts a stopped 3D engine again. Your plate stays.
+
+Does the download button say <Ui k="export.preparing" />? Then wait. It turns on when the plate is built.
 
 ### The bins are too tight in the plate
 

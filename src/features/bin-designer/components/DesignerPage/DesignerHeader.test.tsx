@@ -248,15 +248,6 @@ describe('DesignerHeader', () => {
         'true'
       );
     });
-
-    it('disables the phone menu export until the mesh is ready', () => {
-      render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
-      openMenu();
-      expect(screen.getByRole('menuitem', { name: 'Export' })).toHaveAttribute(
-        'aria-disabled',
-        'true'
-      );
-    });
   });
 
   describe.each(['importedMesh', 'assembly', 'toolRack'] as const)(
@@ -438,6 +429,33 @@ describe('DesignerHeader', () => {
     });
   });
 
+  describe('Export without a file yet', () => {
+    const exportOpen = (): boolean => useDesignerStore.getState().ui.exportDialogOpen;
+
+    beforeEach(() => {
+      useDesignerStore.setState((state) => ({
+        generation: { ...DEFAULT_GENERATION_STATE, mesh: null },
+        ui: { ...state.ui, exportDialogOpen: false },
+      }));
+    });
+
+    it.each([
+      ['a computer', { isDesktop: true, isMobile: false }],
+      ['a tablet', { isDesktop: false, isMobile: false }],
+    ])('opens the window on %s, which says what is missing', (_, device) => {
+      render(<DesignerHeader {...device} nameEditor={createMockNameEditor()} />);
+      fireEvent.click(screen.getByLabelText('Export bin as STL'));
+      expect(exportOpen()).toBe(true);
+    });
+
+    it('opens the window from the phone menu', () => {
+      render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Export' }));
+      expect(exportOpen()).toBe(true);
+    });
+  });
+
   describe('while a design preview shows', () => {
     const BLOCKED = 'Apply or discard the preview first';
 
@@ -461,32 +479,23 @@ describe('DesignerHeader', () => {
 
     afterEach(() => useDesignPreviewStore.setState({ session: null }));
 
-    it('disables export and publish on desktop and says why', () => {
+    it('turns publish off on desktop and says why', () => {
       render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
 
-      const exportButton = screen.getByLabelText('Export bin as STL');
-      expect(exportButton).toBeDisabled();
-      expect(exportButton).toHaveAttribute('title', BLOCKED);
-      expect(exportButton).toHaveAccessibleDescription(BLOCKED);
       const publish = screen.getByLabelText(PUBLISH_LABEL);
       expect(publish).toBeDisabled();
       expect(publish).toHaveAccessibleDescription(BLOCKED);
     });
 
-    it('disables them on a tablet and in the phone menu', () => {
+    it('turns publish and reset off on a tablet and in the phone menu', () => {
       const tablet = render(
         <DesignerHeader isDesktop={false} isMobile={false} nameEditor={createMockNameEditor()} />
       );
-      expect(screen.getByLabelText('Export bin as STL')).toBeDisabled();
       expect(screen.getByLabelText(PUBLISH_LABEL)).toBeDisabled();
       tablet.unmount();
 
       render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
       fireEvent.click(screen.getByRole('button', { name: 'More links' }));
-      expect(screen.getByRole('menuitem', { name: 'Export' })).toHaveAttribute(
-        'aria-disabled',
-        'true'
-      );
       expect(screen.getByRole('menuitem', { name: PUBLISH_TEXT })).toHaveAttribute(
         'aria-disabled',
         'true'

@@ -15,6 +15,7 @@ import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
 import type { ExportFileFormat, ExportFileNameConfig, FileNameStyle } from '@/shared/types/bin';
 import { SchemaDocsLink } from '@/shared/components/SchemaDocsLink';
+import { ExportNotReadyNotice, type ExportNotReady } from './ExportNotReadyNotice';
 import { MobileHandoffBanner } from './MobileHandoffBanner';
 
 /** Ordered format options for the selector */
@@ -121,9 +122,8 @@ export interface ExportDialogProps {
     onClick: () => void;
   } | null;
 
-  /** Warning when no mesh is available */
-  noMeshWarning?: string | null;
-  noMeshAction?: { label: string; onClick: () => void } | null;
+  /** Why the download is off. Shown only while `canExport` is false. */
+  notReady?: ExportNotReady | null;
 
   title?: string;
   /** Section header text */
@@ -170,8 +170,7 @@ export function ExportDialog({
   estimatesDisclaimer,
   secondaryDownload,
   sourceDownload,
-  noMeshWarning,
-  noMeshAction,
+  notReady,
   title,
   sectionTitle,
   sectionDescription,
@@ -226,6 +225,10 @@ export function ExportDialog({
       ? Math.round((exportProgress.current / exportProgress.total) * 100)
       : undefined;
 
+  const missing = canExport || isExporting ? null : notReady;
+  const waiting = missing === 'waiting';
+  const blocked = missing === 'waiting' ? null : missing;
+
   const resolvedDownloadLabel =
     downloadLabel ??
     (isExporting
@@ -257,6 +260,7 @@ export function ExportDialog({
           successContent
         ) : (
           <div className="pb-[var(--space-2xl)]">
+            {blocked && <ExportNotReadyNotice {...blocked} />}
             {sectionTitle && (
               <h3 className="mb-1 text-sm font-semibold text-content">{sectionTitle}</h3>
             )}
@@ -423,9 +427,9 @@ export function ExportDialog({
               fullWidth
               onClick={onDownload}
               disabled={!canExport}
-              loading={isExporting}
+              loading={isExporting || waiting}
             >
-              {resolvedDownloadLabel}
+              {waiting ? t('export.preparing') : resolvedDownloadLabel}
             </Button>
 
             {/* Secondary Download Button */}
@@ -440,17 +444,6 @@ export function ExportDialog({
               >
                 {secondaryDownload.label}
               </Button>
-            )}
-
-            {noMeshWarning && !canExport && (
-              <div className="mt-2 flex flex-col items-center gap-2">
-                <p className="text-center text-xs text-warning">{noMeshWarning}</p>
-                {noMeshAction && (
-                  <Button variant="secondary" size="sm" onClick={noMeshAction.onClick}>
-                    {noMeshAction.label}
-                  </Button>
-                )}
-              </div>
             )}
 
             {sourceDownload && (

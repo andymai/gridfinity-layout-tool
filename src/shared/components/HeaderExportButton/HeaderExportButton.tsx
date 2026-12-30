@@ -6,35 +6,23 @@ interface HeaderExportButtonProps {
   /** Names what the button exports. It must hold the visible word. */
   label: string;
   onClick: () => void;
-  disabled?: boolean;
   busy?: boolean;
-  /** Why the button is off, in place of the hint. */
-  title?: string;
-  describedBy?: string;
 }
 
 /**
  * The one export button of the three tool headers. Its word stays at every
- * width: touch devices get no tooltip, and a bare icon went unseen.
+ * width: touch devices get no tooltip, and a bare icon went unseen. It is never
+ * off either: the window that it opens says what is missing.
  */
-export function HeaderExportButton({
-  label,
-  onClick,
-  disabled,
-  busy,
-  title,
-  describedBy,
-}: HeaderExportButtonProps) {
+export function HeaderExportButton({ label, onClick, busy }: HeaderExportButtonProps) {
   const t = useTranslation();
   return (
     <Button
       variant="contrast"
       onClick={onClick}
-      disabled={disabled}
       className="h-8 shrink-0 whitespace-nowrap px-3 py-0"
-      title={title ?? t('header.exportHint')}
+      title={t('header.exportHint')}
       aria-label={label}
-      aria-describedby={describedBy}
       leftIcon={
         busy ? (
           <Spinner size="sm" className="motion-reduce:animate-none" />

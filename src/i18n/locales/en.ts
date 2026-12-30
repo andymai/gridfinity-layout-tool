@@ -619,7 +619,7 @@ const en: Record<string, string> = {
   'layoutExport.noLinkedBins':
     "No bins here are linked to a saved design yet, so there's no geometry to export. Open a bin and choose a design to link it.",
   'layoutExport.noLinkedBinsCreate':
-    "No bins here are linked to a saved design yet, so there's no geometry to export. Create the missing designs, or open a bin and choose one.",
+    'Your bins have no design to print yet. Create the missing designs, or open a bin and choose one.',
   'layoutExport.createDesigns': 'Create the missing designs',
   'layoutExport.createDesignsHint': 'Bins of the same size share one plain design.',
   'layoutExport.designsLinked_one': 'Linked the bins to {count} design.',
@@ -2289,7 +2289,8 @@ const en: Record<string, string> = {
   'export.downloadAnyway': 'Download anyway',
   'export.exporting': 'Exporting...',
   'export.engineStopped': 'The 3D engine stopped. Reload the page to start it again.',
-  'export.stillBuilding': 'The 3D model is still being built.',
+  'export.preparing': 'Getting the 3D model ready...',
+  'export.previewFirst': "This change isn't applied yet. Apply it to export it.",
   'export.progressLabel': 'Exporting piece {current} of {total}',
   'export.complete': 'Export complete',
   'export.support.downloading': '{fileName} is downloading',
@@ -2320,6 +2321,7 @@ const en: Record<string, string> = {
   'baseplate.export.bedLoads_one': 'Prints in {count} build-plate load.',
   'baseplate.export.bedLoads_other': 'Prints in {count} build-plate loads.',
   'baseplate.export.enableSplit': 'Split into pieces',
+  'baseplate.export.splitForBed': 'Split to fit the bed',
   'baseplate.export.printerQuestion': 'Which printer do you have?',
   'baseplate.export.marginsOnly': 'Download margin strips only',
   'baseplate.export.threeDModel': '3D model',
@@ -5177,7 +5179,6 @@ const en: Record<string, string> = {
     'Export timed out: this design may be too complex. Try lowering the height or turning off the wall pattern, then export again.',
   'binDesigner.export.error.outOfMemory':
     'The geometry engine ran out of memory: this design is too large to export at full quality. Try lowering the height, making the wall pattern bolder, or turning it off, then export again.',
-  'binDesigner.generateAMeshFirstToEnableExport': 'Generate a mesh first to enable export',
   'binDesigner.gridSize': 'Grid size',
   'binDesigner.gridUnit': 'Grid unit',
   'binDesigner.gridUnitTooltip': 'Size of one grid cell in mm (standard Gridfinity = 42mm)',
@@ -5371,6 +5372,7 @@ const en: Record<string, string> = {
   'binDesigner.retry': 'Retry',
   'binDesigner.retryLoading': 'Retry loading',
   'binDesigner.revertToWorking': 'Revert',
+  'binDesigner.export.buildFailed': "The last change can't be built, so there is no file yet.",
   'binDesigner.findCause.start': 'Find the cause',
   'binDesigner.findCause.startHint': 'Builds the bin again with one feature off at a time',
   'binDesigner.findCause.running': 'Checking {done} of {total}',
@@ -5805,11 +5807,9 @@ const en: Record<string, string> = {
   'baseplate.splitCustom': 'Custom split',
   'baseplate.splitEditHint': 'Click a line to add or remove a split',
   'baseplate.splitResetAuto': 'Reset to automatic',
-  'baseplate.previewBlocksExport': 'Apply or discard the preview first.',
   'baseplate.splitSeamVertical': 'Vertical split at column {position}',
   'baseplate.splitSeamHorizontal': 'Horizontal split at row {position}',
-  'baseplate.splitOverBed':
-    "{pieces} won't fit the print bed (over by {mm}mm). Export is disabled.",
+  'baseplate.splitOverBed': "{pieces} won't fit the print bed (over by {mm}mm).",
   'baseplate.magnetDepthInfo': '2mm for typical 6\u00d72mm magnets',
   'baseplate.magnetCrushRibs': 'Crush ribs',
   'baseplate.magnetCrushRibsDetail':

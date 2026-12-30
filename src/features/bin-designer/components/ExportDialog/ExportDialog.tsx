@@ -43,6 +43,7 @@ import {
   blockedByDesignPreview,
   useDesignPreviewActive,
 } from '@/features/bin-designer/store/designPreview';
+import { useExportNotReady } from '../../hooks/useExportNotReady';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { designId } from '@/core/types';
 import type { DesignId } from '@/core/types';
@@ -116,6 +117,7 @@ export function ExportDialog() {
   );
   const { canPublish, openPublish } = useCommunityPublishEntry();
   const previewActive = useDesignPreviewActive();
+  const notReady = useExportNotReady();
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
   const chooseSplit = useDesignerStore((s) => s.chooseExportSplit);
   const setExportFileNameConfig = useDesignerStore((s) => s.setExportFileNameConfig);
@@ -544,23 +546,21 @@ export function ExportDialog() {
       }
       formatStates={formatStates}
       warningBanner={
-        previewActive
-          ? { message: t('binDesigner.preview.applyOrDiscardFirst') }
-          : keptWhole
+        keptWhole
+          ? {
+              message: t('binDesigner.printFit.keptWhole', {
+                width: printBedSize,
+                depth: printBedDepth ?? printBedSize,
+              }),
+            }
+          : slantFitsDiagonally || (fitsDiagonally && !offerSplit)
             ? {
-                message: t('binDesigner.printFit.keptWhole', {
+                message: t('binDesigner.printFit.fitsDiagonally', {
                   width: printBedSize,
                   depth: printBedDepth ?? printBedSize,
                 }),
               }
-            : slantFitsDiagonally || (fitsDiagonally && !offerSplit)
-              ? {
-                  message: t('binDesigner.printFit.fitsDiagonally', {
-                    width: printBedSize,
-                    depth: printBedDepth ?? printBedSize,
-                  }),
-                }
-              : null
+            : null
       }
       extras={
         showMeshFault ||
@@ -672,7 +672,7 @@ export function ExportDialog() {
         infill: printSettings.infillPercent,
         layerHeight: printSettings.layerHeightMm,
       })}
-      noMeshWarning={t('binDesigner.generateAMeshFirstToEnableExport')}
+      notReady={notReady}
       sourceDownload={{
         label: t('binDesigner.downloadDesignJson'),
         hint: t('binDesigner.export.jsonHint'),

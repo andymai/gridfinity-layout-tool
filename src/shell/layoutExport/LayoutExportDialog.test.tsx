@@ -59,6 +59,10 @@ function lastProps(): Record<string, unknown> {
   return calls[calls.length - 1][0] as Record<string, unknown>;
 }
 
+type Offer = { label: string; busy: boolean; onClick: () => Promise<void> };
+type Notice = { message: string; actions?: Offer[] };
+const notice = (): Notice | null => lastProps().notReady as Notice | null;
+
 describe('LayoutExportDialog', () => {
   beforeEach(() => {
     exportDialogProps.mockClear();
@@ -108,9 +112,10 @@ describe('LayoutExportDialog', () => {
 
     render(<LayoutExportDialog open onClose={vi.fn()} />);
 
-    expect(lastProps().noMeshWarning).toBe(
-      "No bins here are linked to a saved design yet, so there's no geometry to export. Create the missing designs, or open a bin and choose one."
+    expect(notice()?.message).toBe(
+      'Your bins have no design to print yet. Create the missing designs, or open a bin and choose one.'
     );
+    expect(lastProps().warningBanner).toBeNull();
     expect(lastProps().canExport).toBe(false);
   });
 
@@ -122,9 +127,9 @@ describe('LayoutExportDialog', () => {
 
     render(<LayoutExportDialog open onClose={vi.fn()} />);
 
-    expect(lastProps().noMeshWarning).toBe(
-      'This layout has no bins yet. Draw one on the grid to get started.'
-    );
+    expect(notice()).toEqual({
+      message: 'This layout has no bins yet. Draw one on the grid to get started.',
+    });
   });
 
   it('shows no warning and allows export once a bin is linked', () => {
@@ -136,13 +141,15 @@ describe('LayoutExportDialog', () => {
 
     render(<LayoutExportDialog open onClose={vi.fn()} />);
 
-    expect(lastProps().noMeshWarning).toBeNull();
+    expect(notice()).toBeNull();
     expect(lastProps().canExport).toBe(true);
   });
 
   describe('the missing designs', () => {
-    type Banner = { action?: { label: string; busy: boolean; onClick: () => Promise<void> } };
+    type Banner = { message: string; action?: Offer };
     const banner = (): Banner | null => lastProps().warningBanner as Banner | null;
+    /** The offer sits in the banner beside bins that export, and in the notice when none do. */
+    const offer = (): Offer | undefined => banner()?.action ?? notice()?.actions?.[0];
     const toasts = (): string[] => useToastStore.getState().toasts.map(({ message }) => message);
 
     function renderBins(linked: number, unlinked: number): void {
@@ -155,7 +162,7 @@ describe('LayoutExportDialog', () => {
       useLayoutStore.setState({ layout: createTestLayout({ bins }) });
       render(<LayoutExportDialog open onClose={vi.fn()} />);
     }
-    const create = (): Promise<void> => act(async () => banner()?.action?.onClick());
+    const create = (): Promise<void> => act(async () => offer()?.onClick());
 
     it('offers to create them, and says what it linked', async () => {
       createBinDesigns.mockResolvedValue({ kind: 'linked', designs: 2, bins: 3, left: 0 });
@@ -202,19 +209,21 @@ describe('LayoutExportDialog', () => {
       render(<LayoutExportDialog open onClose={vi.fn()} />);
       await create();
       expect(toasts()).toEqual(['2 bins still have no design. Open each one and choose a design.']);
-      expect(banner()).toMatchObject({ message: expect.stringContaining('(2 of 2)') as string });
-      expect(banner()?.action).toBeUndefined();
+      expect(notice()?.message).toBe(
+        "No bins here are linked to a saved design yet, so there's no geometry to export. Open a bin and choose a design to link it."
+      );
+      expect(offer()).toBeUndefined();
     });
 
     it('offers them only while a bin can have one, as the layout is now', () => {
       heights(0.5);
       render(<LayoutExportDialog open onClose={vi.fn()} />);
-      expect(banner()).not.toBeNull();
-      expect(banner()?.action).toBeUndefined();
+      expect(notice()).not.toBeNull();
+      expect(offer()).toBeUndefined();
       act(() => heights(3));
-      expect(banner()?.action).toBeDefined();
+      expect(offer()).toBeDefined();
       act(() => heights(0.5));
-      expect(banner()?.action).toBeUndefined();
+      expect(offer()).toBeUndefined();
     });
 
     it('does not offer them in a shared room, whose other members would not get them', () => {
@@ -229,9 +238,8 @@ describe('LayoutExportDialog', () => {
         },
       }));
       renderBins(0, 1);
-      expect(banner()).not.toBeNull();
-      expect(banner()?.action).toBeUndefined();
-      expect(lastProps().noMeshWarning).toBe(
+      expect(offer()).toBeUndefined();
+      expect(notice()?.message).toBe(
         "No bins here are linked to a saved design yet, so there's no geometry to export. Open a bin and choose a design to link it."
       );
     });
@@ -243,7 +251,7 @@ describe('LayoutExportDialog', () => {
       expect(toasts()).toEqual([
         'Could not save the designs on this device, so nothing changed. Try again.',
       ]);
-      expect(banner()?.action).toBeDefined();
+      expect(offer()).toBeDefined();
       createBinDesigns.mockRejectedValue(new Error('disk'));
       await create();
       expect(toasts()).toHaveLength(2);

@@ -10,14 +10,13 @@
  * Reads layoutId from the URL query param to load the correct layout.
  */
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { useViewStore } from '@/core/store/view';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
-import type { TFunction } from '@/i18n';
 import { trackEvent, trackExportOpened } from '@/shared/analytics/posthog';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
@@ -40,10 +39,7 @@ import { useBaseplateGeneration } from '../../hooks/useBaseplateGeneration';
 import { useBaseplateLibraryInit } from '../../hooks/useBaseplateLibraryInit';
 import { useBaseplateAutoSave } from '../../hooks/useBaseplateAutoSave';
 import { useBaseplateExport } from '../../hooks/useBaseplateExport';
-import type { BaseplateExportBlock } from '@/features/baseplate/hooks/useBaseplateExport';
-import type { PieceBedOverage } from '@/features/baseplate/types/tiling';
-import { bedOverageValues } from '@/features/baseplate/utils/bedOverageValues';
-import { reloadApp } from '@/shared/pwa/staleRecovery';
+import { usePlateNotReady } from '@/features/baseplate/hooks/usePlateNotReady';
 import { useBaseplateUndo } from '../../hooks/useBaseplateUndo';
 import { useEndPreviewOnRestore } from '../../hooks/useEndPreviewOnRestore';
 import { useLetGoOfPart } from '../../hooks/useLetGoOfPart';
@@ -86,31 +82,6 @@ const FORMAT_EXTENSIONS: Record<ExportFileFormat, string> = {
   '3mf': '.3mf',
 };
 
-function exportBlockText(
-  block: BaseplateExportBlock,
-  overages: readonly PieceBedOverage[],
-  t: TFunction
-): string {
-  switch (block) {
-    case 'preview':
-      return t('baseplate.previewBlocksExport');
-    case 'unsupported':
-      return t('baseplate.wasmUnsupported');
-    case 'failed':
-      return t('baseplate.wasmLoadFailed');
-    case 'stopped':
-      return t('export.engineStopped');
-    case 'overBed':
-      return t('baseplate.splitOverBed', bedOverageValues(overages));
-    case 'buildFailed':
-      return t('baseplate.generationFailed');
-    case 'loading':
-      return t('layoutExport.engineNotReady');
-    case 'building':
-      return t('export.stillBuilding');
-  }
-}
-
 interface BaseplatePageProps extends AskAiSlots {
   shapeEditor?: ShapeEditorSlot;
 }
@@ -148,7 +119,6 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
 
   const { isExporting, canExport, blockedBy, exportProgress, downloadBaseplate } =
     useBaseplateExport();
-  const reasonId = useId();
   // A preview from Ask AI belongs to this page: leaving it, or another layout, ends it.
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   useEndPreviewOnRestore();
@@ -180,8 +150,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const setExportFileNameConfig = useBaseplatePageStore((s) => s.setExportFileNameConfig);
   const tiling = useBaseplatePageStore((s) => s.tiling);
 
-  const shownBlock = isExporting ? null : blockedBy;
-  const blockText = shownBlock && exportBlockText(shownBlock, tiling?.bedOverages ?? [], t);
+  const notReady = usePlateNotReady(blockedBy);
 
   const splitExport = useBaseplatePageStore((s) => s.splitExport);
   const setSplitExport = useBaseplatePageStore((s) => s.setSplitExport);
@@ -345,21 +314,11 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
 
           {!isMobile && <BaseplateSelector />}
 
-          <span className="inline-flex" title={blockText ?? undefined}>
-            <HeaderExportButton
-              label={t('common.export')}
-              onClick={() => setExportDialogOpen(true)}
-              disabled={!canExport || isExporting}
-              busy={isExporting}
-              title={blockText ?? undefined}
-              describedBy={blockText ? reasonId : undefined}
-            />
-            {blockText && (
-              <span id={reasonId} className="sr-only">
-                {blockText}
-              </span>
-            )}
-          </span>
+          <HeaderExportButton
+            label={t('common.export')}
+            onClick={() => setExportDialogOpen(true)}
+            busy={isExporting}
+          />
         </div>
 
         <div className={cn(HEADER_FIT_ROW, PHONE_ACTIONS)}>
@@ -508,15 +467,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
             )}
           </>
         }
-        noMeshWarning={blockText}
-        noMeshAction={
-          shownBlock === 'stopped' || shownBlock === 'failed'
-            ? {
-                label: t('pwaUpdate.reload'),
-                onClick: () => void reloadApp('baseplate_export', { dropWasmCache: true }),
-              }
-            : null
-        }
+        notReady={notReady}
         sectionTitle={t('baseplate.export.threeDModel')}
         sectionDescription={t('baseplate.export.threeDModelDescription')}
         exported={exportSuccess !== null}

@@ -432,7 +432,9 @@ describe('ExportDialog', () => {
 
     expect(screen.queryByRole('button', { name: 'Download anyway' })).toBeNull();
     expect(screen.getByRole('button', { name: /download stl/i })).toBeDisabled();
-    expect(screen.getByText('Apply or discard the preview first')).toBeInTheDocument();
+    expect(
+      screen.getByText("This change isn't applied yet. Apply it to export it.")
+    ).toBeInTheDocument();
     useDesignPreviewStore.setState({ session: null });
   });
 
