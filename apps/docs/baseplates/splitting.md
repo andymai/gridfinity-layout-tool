@@ -59,7 +59,7 @@ If a piece of your plan is bigger than the bed, the map shows a warning and you 
 
 ## Lock the pieces together
 
-By default, <Ui k="baseplate.connectors.label" /> shows <Ui k="baseplate.connectors.none" />, and the pieces sit loose next to each other. To join them, pick a style under <Ui k="baseplate.connectors.label" /> in the <Ui k="baseplate.sectionBase" /> section. Connectors appear there only when the plate splits.
+By default, <Ui k="baseplate.connectors.label" /> shows <Ui k="baseplate.connectors.none" />, and the pieces sit loose next to each other. To join them, pick a style under <Ui k="baseplate.connectors.label" /> in the <Ui k="baseplate.sectionBase" /> section. On a plate that prints in one piece, <Ui k="baseplate.connectors.label" /> is off, because there is nothing to join. It turns on when the plate splits.
 
 | Style                                           | How it joins                                   |
 | ----------------------------------------------- | ---------------------------------------------- |

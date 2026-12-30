@@ -20,8 +20,6 @@
     "baseplate.connectorStyle.dovetailKey",
     "baseplate.connectorStyle.puzzle",
     "baseplate.connectorStyle.snapClip",
-    "baseplate.connectors.label",
-    "askAi.setting.group.connectors",
     "baseplate.connectors.none",
     "baseplate.gridDimensions",
     "baseplate.gridUnitTooltip",

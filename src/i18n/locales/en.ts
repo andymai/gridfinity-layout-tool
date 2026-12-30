@@ -4944,6 +4944,7 @@ const en: Record<string, string> = {
   'binDesigner.wallCutouts.linked': 'Linked',
   'binDesigner.wallCutouts.independent': 'Independent',
   'binDesigner.wallCutouts.openSide': 'Open side',
+  'binDesigner.wallCutouts.openSideNeedsWall': 'Pick a wall first',
   'binDesigner.wallCutouts.summary': '{sides}: {span} × {height}',
   'binDesigner.wallCutouts.shape.uShape': 'U-shape',
   'binDesigner.wallCutouts.shape.scoop': 'Scoop',
@@ -5936,6 +5937,8 @@ const en: Record<string, string> = {
   'baseplate.exportBridge.action': 'Place bins in this drawer',
   'baseplate.connectors.label': 'Connectors',
   'baseplate.connectors.none': 'None',
+  'baseplate.connectors.onePiece':
+    'This plate prints in one piece. A larger plate splits, and connectors join its pieces.',
   'baseplate.connectors.noRoom': 'A key or clip needs a seam longer than one cell.',
   'baseplate.connectors.snapClipNoStack': "Can't be vertically stacked",
   'baseplate.connectors.snapClipTooThin':
