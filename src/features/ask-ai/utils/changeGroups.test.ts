@@ -279,6 +279,68 @@ describe('changeGroups', () => {
     ]);
   });
 
+  describe('changed bins with equal lines', () => {
+    const resized = (bins: readonly { label: string; width: number; depth: number }[]) =>
+      changeGroups(
+        {
+          summary: 'Resize',
+          ops: bins.map(({ width, depth }, i) => ({
+            op: 'updateBin',
+            bin: { id: `r${i}` },
+            set: { width, depth },
+          })),
+        },
+        createTestLayout({ bins: bins.map(({ label }, i) => bin(`r${i}`, i, label)) }),
+        null,
+        english,
+        'en'
+      );
+
+    it('shows one line with a count for each name and values, and the heading counts bins', () => {
+      const screws = Array.from({ length: 10 }, () => ({ label: 'Screws', width: 1, depth: 1 }));
+      const large = Array.from({ length: 5 }, () => ({
+        label: 'Large screws',
+        width: 1,
+        depth: 2,
+      }));
+      expect(resized([...screws, ...large])).toEqual([
+        {
+          kind: 'update',
+          count: 15,
+          items: [
+            { name: 'Screws × 10', values: 'size 1 × 1' },
+            { name: 'Large screws × 5', values: 'size 1 × 2' },
+          ],
+        },
+      ]);
+    });
+
+    it('keeps different values apart, in the order of the first bin of each line', () => {
+      expect(
+        resized([
+          { label: 'Screws', width: 2, depth: 1 },
+          { label: 'Glue', width: 1, depth: 2 },
+          { label: 'Screws', width: 1, depth: 2 },
+          { label: '', width: 1, depth: 2 },
+          { label: 'Glue', width: 1, depth: 2 },
+          { label: 'Screws', width: 2, depth: 1 },
+          { label: '', width: 1, depth: 2 },
+        ])
+      ).toEqual([
+        {
+          kind: 'update',
+          count: 7,
+          items: [
+            { name: 'Screws × 2', values: 'size 2 × 1' },
+            { name: 'Glue × 2', values: 'size 1 × 2' },
+            { name: 'Screws', values: 'size 1 × 2' },
+            { name: 'a bin × 2', values: 'size 1 × 2' },
+          ],
+        },
+      ]);
+    });
+  });
+
   describe('with a drawer margin', () => {
     const padded: Layout = {
       ...layout,
