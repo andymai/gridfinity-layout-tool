@@ -49,6 +49,13 @@ function structureWith(parts: unknown[]): Record<string, unknown> {
   return { ...DEFAULT_ASSEMBLY_STRUCTURE, parts };
 }
 
+const repeat = (count: number) => ({ count, dx: 1, dy: 0 });
+
+function nestedArrays(depth: number, count: number): Record<string, unknown> {
+  const children = depth > 1 ? [nestedArrays(depth - 1, count)] : [];
+  return post(`d${depth}`, { array: repeat(count), children });
+}
+
 describe('assembly defaults', () => {
   it('returns a fresh, schema-valid, empty structure per call', () => {
     const a = assemblyDescriptor.defaults();
@@ -226,6 +233,35 @@ describe('assembly schema', () => {
     expect(assemblySchema.safeParse(structureWith([chain(MAX_ASSEMBLY_DEPTH + 1)])).success).toBe(
       false
     );
+  });
+});
+
+describe('assembly copy cap', () => {
+  it('accepts a full build with a full array and a twin for each part', () => {
+    const parts = Array.from({ length: MAX_ASSEMBLY_PARTS }, (_, i) =>
+      post(`p${i}`, { array: repeat(64), mirror: true })
+    );
+    expect(assemblySchema.safeParse(structureWith(parts)).success).toBe(true);
+  });
+
+  it('caps the copies that nested arrays place', () => {
+    expect(assemblySchema.safeParse(structureWith([nestedArrays(2, 64)])).success).toBe(true);
+    expect(assemblySchema.safeParse(structureWith([nestedArrays(4, 32)])).success).toBe(false);
+  });
+
+  it('migrates a build past the cap with each part and its outermost arrays', () => {
+    const raw = structureWith([post('plain', { children: [nestedArrays(4, 32)] }), post('last')]);
+    const { parts } = assemblyDescriptor.migrate(raw, envelope);
+    expect(parts.map((p) => p.id)).toEqual(['plain', 'last']);
+    const chain: AssemblyPartNode[] = [];
+    for (let node = parts[0]?.children[0]; node; node = node.children[0]) chain.push(node);
+    expect(chain.map((n) => n.id)).toEqual(['d4', 'd3', 'd2', 'd1']);
+    expect(chain.map((n) => n.array?.count)).toEqual([32, undefined, undefined, undefined]);
+  });
+
+  it('migrates nested arrays within the cap as they are', () => {
+    const raw = structureWith([nestedArrays(2, 64)]);
+    expect(assemblyDescriptor.migrate(raw, envelope)).toEqual(raw);
   });
 });
 

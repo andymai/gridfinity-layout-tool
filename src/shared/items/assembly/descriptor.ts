@@ -16,6 +16,7 @@ import type {
   PartTransform,
 } from '@/shared/types/assembly';
 import { ASSEMBLY_PART_TYPES } from '@/shared/types/assembly';
+import { countPlacedCopies, MAX_ASSEMBLY_COPIES } from '@/shared/types/assemblyPlacement';
 import { isRecord } from '@/shared/utils/isRecord';
 import { generateUUID } from '@/shared/utils/uuid';
 
@@ -298,6 +299,9 @@ export const assemblySchema: z.ZodType<AssemblyStructure> = z
   })
   .refine((s) => treeDepth(s.parts) <= MAX_ASSEMBLY_DEPTH, {
     message: `parts stack at most ${MAX_ASSEMBLY_DEPTH} deep`,
+  })
+  .refine((s) => countPlacedCopies(s.parts) <= MAX_ASSEMBLY_COPIES, {
+    message: `an assembly places at most ${MAX_ASSEMBLY_COPIES} copies`,
   });
 
 export const DEFAULT_ASSEMBLY_STRUCTURE: AssemblyStructure = {
@@ -469,10 +473,20 @@ function normalizePartNode(raw: unknown, depth: number): AssemblyPartNode | null
   return parsed.success ? parsed.data : null;
 }
 
+/** Keep one array on each branch: a build within the part cap then fits `MAX_ASSEMBLY_COPIES`. */
+function keepOutermostArrays(nodes: AssemblyPartNode[], inArray = false): AssemblyPartNode[] {
+  return nodes.map(({ array, ...node }) => ({
+    ...node,
+    ...(array && !inArray ? { array } : {}),
+    children: keepOutermostArrays(node.children, inArray || array !== undefined),
+  }));
+}
+
 /**
  * Trim an over-cap build instead of losing it: keep the first
- * `MAX_ASSEMBLY_PARTS` nodes in tree order and drop children below
- * `MAX_ASSEMBLY_DEPTH`, so the final parse cannot fail on the caps.
+ * `MAX_ASSEMBLY_PARTS` nodes in tree order, drop children below
+ * `MAX_ASSEMBLY_DEPTH`, and drop nested arrays past `MAX_ASSEMBLY_COPIES`,
+ * so the final parse cannot fail on the caps.
  */
 function capParts(parts: AssemblyPartNode[]): AssemblyPartNode[] {
   let budget = MAX_ASSEMBLY_PARTS;
@@ -488,7 +502,8 @@ function capParts(parts: AssemblyPartNode[]): AssemblyPartNode[] {
     }
     return kept;
   };
-  return prune(parts, 1);
+  const kept = prune(parts, 1);
+  return countPlacedCopies(kept) <= MAX_ASSEMBLY_COPIES ? kept : keepOutermostArrays(kept);
 }
 
 function assemblyDefaults(): AssemblyStructure {
