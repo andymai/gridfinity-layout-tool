@@ -1,6 +1,7 @@
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Layout } from '@/core/types';
+import { isZipDownload } from '@/features/baseplate/utils/exportedParts';
 import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
@@ -46,7 +47,7 @@ export function baseplateDownload(
   format: ExportFileFormat
 ): { readonly blob: Blob; readonly fileName: string } {
   const { pieces, guideText, assemblyImage, baseNameNoExt, extension } = result;
-  if (pieces.length === 1 && guideText === '') {
+  if (!isZipDownload(pieces.length, guideText !== '')) {
     return {
       blob: new Blob([pieces[0].data], { type: FORMAT_MIME_TYPES[format] }),
       fileName: `${baseNameNoExt}${extension}`,
