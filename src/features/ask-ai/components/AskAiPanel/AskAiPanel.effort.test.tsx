@@ -112,7 +112,10 @@ describe('the effort in the panel', () => {
   });
 
   it('goes on with Quick when Standard is used up, and says so', async () => {
-    useAskAiStore.setState({ resting: true, rest: { own: false, backAt: Date.parse(BACK_AT) } });
+    useAskAiStore.setState({
+      resting: true,
+      rest: { own: false, limit: null, backAt: Date.parse(BACK_AT) },
+    });
     useAskAiPrefs.setState({ picked: 'standard' });
     status = { enabled: true, resting: true, backAt: BACK_AT, quick: QUICK };
     show();

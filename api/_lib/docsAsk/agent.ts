@@ -10,7 +10,7 @@ import { backAt, costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation, ToolCall } from './traces.js';
-import { PROPOSE_CUTOUT_CHANGES } from '../agent/index.js';
+import { PROPOSE_CUTOUT_CHANGES, PROPOSE_DESIGN_CHANGES } from '../agent/index.js';
 import type { PlanView } from '../agent/index.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
@@ -131,6 +131,8 @@ export interface AgentProgress {
   readonly generations: Generation[];
   readonly steps: string[];
   readonly links: string[];
+  /** The level of the last round that started, for a question with `quick`. */
+  level?: TurnLevel;
 }
 
 export interface BrowserCall {
@@ -147,7 +149,7 @@ export interface AgentResult {
   readonly stopReason: string | null;
   /** The browser calls that the turn waits for, and the rounds it used, or null when it ended. */
   readonly pending: { readonly calls: readonly BrowserCall[]; readonly rounds: number } | null;
-  /** The level that the turn ended on, for a question with `quick`. */
+  /** The level that answered last, for a question with `quick`. */
   readonly level?: TurnLevel;
 }
 
@@ -346,11 +348,13 @@ async function roundWithRetries(
   options: AgentOptions,
   messages: MessageParam[],
   lastRound: boolean,
-  inputTokens: number
+  inputTokens: number,
+  started: () => void,
+  shown = { visible: false }
 ): Promise<RoundResult | null> {
-  const shown = { visible: false };
   for (let attempt = 0; ; attempt++) {
     if (!(await options.budget.reserve(inputTokens))) return null;
+    if (attempt === 0) started();
     try {
       return await streamRound(options, messages, lastRound, shown, inputTokens);
     } catch (error) {
@@ -388,6 +392,15 @@ function echoContent(content: readonly ContentBlock[]): ContentBlock[] {
   );
 }
 
+/** A call that plans pockets: its own tool, or a design change that also adds or packs them. */
+function changesCutouts(block: ContentBlock): boolean {
+  if (block.type !== 'tool_use') return false;
+  if (block.name === PROPOSE_CUTOUT_CHANGES) return true;
+  if (block.name !== PROPOSE_DESIGN_CHANGES) return false;
+  const input = Object(block.input) as { pockets?: unknown; pack?: unknown };
+  return input.pockets !== undefined || input.pack !== undefined;
+}
+
 /** A round on the turn's level, with Standard behind Quick (`levelRound`). */
 function leveledRound(
   options: AgentOptions,
@@ -397,23 +410,27 @@ function leveledRound(
   size: number
 ): ReturnType<typeof levelRound<RoundResult>> {
   const { quick } = options;
+  const shown = { visible: false };
   return levelRound(level, {
-    run: (on) => {
-      if (on === 'standard') return roundWithRetries(options, messages, lastRound, size);
+    run: (next, started) => {
+      const begin = (): void => {
+        options.progress.level = next;
+        started?.();
+      };
+      if (next.on === 'standard') {
+        return roundWithRetries(options, messages, lastRound, size, begin);
+      }
       if (quick === undefined) return Promise.resolve(null);
       const onQuick = { ...options, model: QUICK_MODEL, budget: quick.budget };
-      return roundWithRetries(onQuick, messages, lastRound, size);
+      return roundWithRetries(onQuick, messages, lastRound, size, begin, shown);
     },
     gaveUp: ({ message }) => {
       if (message.stop_reason === 'refusal') return 'declined';
-      return message.content.some(
-        (block) => block.type === 'tool_use' && block.name === PROPOSE_CUTOUT_CHANGES
-      )
-        ? 'cutouts'
-        : null;
+      return message.content.some(changesCutouts) ? 'cutouts' : null;
     },
     takeStepUp: () => quick?.takeStepUp() ?? Promise.resolve(null),
-    canRedo: (error) => !options.signal.aborted && refusedBeforeStart(error, false),
+    // The reader saw nothing of the round, so Standard repeats nothing.
+    canRedo: () => !options.signal.aborted && !shown.visible,
     redo: ({ message }) => {
       const steps = message.content.flatMap((block) =>
         block.type === 'tool_use' ? [block.id] : []
@@ -448,7 +465,8 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   let answer = '';
   let stopReason: string | null = null;
   let level: TurnLevel = options.quick?.start ?? { on: 'standard' };
-  const leveled = (): Pick<AgentResult, 'level'> => (options.quick === undefined ? {} : { level });
+  const leveled = (): Pick<AgentResult, 'level'> =>
+    options.quick === undefined ? {} : { level: options.progress.level ?? options.quick.start };
 
   // What the API reported for the last round, plus the results sent after it:
   // the estimate alone can count a chat lower than the API does.
@@ -470,6 +488,8 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       options.send({ type: 'notice', code: 'resting', backAt: backAt() });
       break;
     }
+    // Standard can start, fail and have no money for its retry; the round of Quick then counts.
+    options.progress.level = level;
     const { message } = result;
     const content = echoContent(message.content);
     const calls = content.filter(

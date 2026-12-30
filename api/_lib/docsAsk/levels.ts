@@ -32,14 +32,17 @@ interface Round<T> {
 }
 
 export interface LevelRunner<T> {
-  /** One round on a level. Null when the level's budget refuses it. */
-  readonly run: (on: Level) => Promise<T | null>;
+  /**
+   * One round on a level. Null when the level's budget refuses it. `started`
+   * runs when the budget takes the round, before its first event.
+   */
+  readonly run: (level: TurnLevel, started?: () => void) => Promise<T | null>;
   /** Why a finished round of Quick must run again on Standard, or null. */
   readonly gaveUp: (result: T) => StepUp | null;
   /** With none left, the turn stays on Quick. */
   readonly takeStepUp: TakeStepUp;
   /** Whether a failed round of Quick can still run on Standard. */
-  readonly canRedo: (error: unknown) => boolean;
+  readonly canRedo: () => boolean;
   /** Standard now tries a round that Quick finished. */
   readonly redo: (result: T) => void;
   /** Nothing of a finished round of Quick goes on, but it was billed. Runs also when Standard then fails. */
@@ -53,29 +56,33 @@ export interface LevelRunner<T> {
  * One that the reader moved to Standard ends there: Quick answered it before.
  */
 export async function levelRound<T>(level: TurnLevel, runner: LevelRunner<T>): Promise<Round<T>> {
+  const on = async (next: TurnLevel, started?: () => void): Promise<Round<T>> => ({
+    result: await runner.run(next, started),
+    level: next,
+  });
   if (level.on === 'standard') {
-    const result = await runner.run('standard');
-    if (result !== null || level.stepUp === 'asked') return { result, level };
-    return { result: await runner.run('quick'), level: { on: 'quick' } };
+    const ran = await on(level);
+    return ran.result !== null || level.stepUp === 'asked' ? ran : on({ on: 'quick' });
   }
   let quick: T | null;
   try {
-    quick = await runner.run('quick');
+    quick = await runner.run(level);
   } catch (error) {
-    if (!runner.canRedo(error)) throw error;
-    const result = await runner.run('standard');
-    if (result === null) throw error;
-    return { result, level: { on: 'standard', stepUp: 'failed' } };
+    if (!runner.canRedo()) throw error;
+    const ran = await on({ on: 'standard', stepUp: 'failed' });
+    if (ran.result === null) throw error;
+    return ran;
   }
-  if (quick === null) return { result: await runner.run('standard'), level: { on: 'standard' } };
+  if (quick === null) return on({ on: 'standard' });
   const stepUp = runner.gaveUp(quick);
   const giveBack = stepUp === null ? null : await runner.takeStepUp();
   if (stepUp === null || giveBack === null) return { result: quick, level };
-  runner.redo(quick);
+  const finished = quick;
   let kept = false;
   try {
-    const result = await runner.run('standard');
-    if (result !== null) return { result, level: { on: 'standard', stepUp } };
+    // Not sooner: without money for Standard, the reader keeps what Quick showed.
+    const ran = await on({ on: 'standard', stepUp }, () => runner.redo(finished));
+    if (ran.result !== null) return ran;
     kept = true;
     await giveBack();
     return { result: quick, level };

@@ -232,7 +232,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     photo: turn.photo !== undefined,
     photoScale: photoScaleOf(sent, turn.earlier.results),
     onScreen: turn.onScreen,
-    level: result?.level ?? turn.level,
+    level: turn.level && (progress.level ?? turn.level),
     staff: turn.staff,
     earlier: turn.earlier.trace,
     waitsFor: error === null ? result?.pending?.calls.map((call) => call.name) : undefined,
