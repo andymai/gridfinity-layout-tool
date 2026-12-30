@@ -60,9 +60,9 @@ Delete token: random secret, hashed server-side, required for mutations.
    CDN URL; otherwise the meshes travel inline, inside the 512KB.
 6. **Restored design ids are derived, not generated** - hashed from (share id, source design
    id) so re-opening a link updates them. A design changed since
-   (`src/core/storage/restoredDesigns.ts` keeps the `updatedAt` of each restore) stays, and the
-   link's design goes to the id plus `_sent`, or `_sent2` when that copy changed too.
-   A sign-in replaces an unchanged one with the account's.
+   (`src/core/storage/restoredDesigns.ts` keeps the `updatedAt` of each restore) stays. If its
+   content differs or it has an export name, the link's gets the id plus `_sent` (then `_sent2`).
+   Sign-in replaces an unchanged one with the account's.
 7. **A failed auto-sync upload retries** - `utils/shareUploads.ts` sends it again after
    `UPLOAD_RETRY_DELAYS_MS` when `isRetryable` allows the error. A newer upload or
    `keepShareLayout` cancels the retry, and it sends only while the upload's `current()`
@@ -78,7 +78,9 @@ Delete token: random secret, hashed server-side, required for mutations.
    of another person.
 9. **Save and discard replace the share link in the address** - otherwise a reload opens it again.
    A return to the planner reads the address again (`returnToLink`), but not for a link that
-   this tab closed (`closePreviewLink`, in sessionStorage).
+   this tab closed (`closePreviewLink`, in sessionStorage). Both act on the layout
+   that the person saw: a different link that opened before their queue turn stays open. When an
+   own layout opened first, a save stores nothing and says so.
 10. **A pasted link that changes only the hash does not load the page again** - so the importer
     also opens `#share=`, `#plan=` and `#layout=` links on `hashchange`, but not on one
     that comes from another page, which `returnToLink` handles. The latest link wins,

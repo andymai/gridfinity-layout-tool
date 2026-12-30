@@ -14,6 +14,7 @@ import { load } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
 
 interface Workflow {
+  on?: { pull_request_target?: { types?: string[]; branches?: string[] } };
   'run-name'?: string;
   concurrency?: { group?: string };
   jobs: Record<
@@ -79,6 +80,23 @@ describe('the worker runs that heldTargets reads', () => {
           e.FACTORY_BASE_REF === '${{ github.event.repository.default_branch }}'
       )
     ).toBe(true);
+  });
+});
+
+describe('the events that let new tickets start again after an old PR', () => {
+  const dispatcher = workflow('factory-dispatch.yml');
+
+  it('start the dispatcher when a PR into main closes or gets a label', () => {
+    expect(dispatcher.on?.pull_request_target).toEqual({
+      types: ['closed', 'labeled'],
+      branches: ['main'],
+    });
+  });
+
+  it('are not lost to a comment on a PR, which gets its own concurrency group', () => {
+    expect(dispatcher.concurrency?.group).toBe(
+      "factory-dispatch${{ github.event.issue.pull_request && format('-skip-{0}', github.run_id) || '' }}"
+    );
   });
 });
 

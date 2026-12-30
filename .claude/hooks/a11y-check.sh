@@ -15,8 +15,18 @@ COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
 # Skip if --no-verify flag is present
 [[ "$COMMAND" == *"--no-verify"* ]] && exit 0
 
+# A merge of main stages every file that main changed. main is protected, so a
+# file that is the same there went through its own PR: skip it. A merge of any
+# other branch skips nothing. The added lines below still compare with HEAD, so
+# each file that stays gets the full check.
+BASE=()
+MERGE_HEAD=$(git rev-parse -q --verify MERGE_HEAD 2>/dev/null)
+if [[ -n "$MERGE_HEAD" ]] && git merge-base --is-ancestor "$MERGE_HEAD" refs/remotes/origin/main 2>/dev/null; then
+  BASE=("$MERGE_HEAD")
+fi
+
 # Get staged TSX files (excluding tests)
-STAGED=$(git diff --cached --name-only --diff-filter=d 2>/dev/null | grep '\.tsx$' | grep -v '\.test\.')
+STAGED=$(git diff --cached --name-only --diff-filter=d "${BASE[@]}" 2>/dev/null | grep '\.tsx$' | grep -v '\.test\.')
 
 # No staged TSX files - allow
 [[ -z "$STAGED" ]] && exit 0

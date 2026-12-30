@@ -4692,6 +4692,10 @@ const en: Record<string, string> = {
   'binDesigner.exportBridge.message':
     'Planning a whole drawer? Put this bin in your layout and choose its place.',
   'binDesigner.exportBridge.action': 'Place this bin in a layout',
+  'binDesigner.layoutExportOffer.message':
+    'Printing the whole drawer? One ZIP holds the bins of this layout and its baseplate.',
+  'binDesigner.layoutExportOffer.action_one': 'Download the {count} bin of this layout',
+  'binDesigner.layoutExportOffer.action_other': 'Download all {count} bins of this layout',
   'binDesigner.cutoutDesktopOnly':
     'The cutout editor is available on desktop. Please switch to a wider screen to use this feature.',
   'binDesigner.walls.pattern.label': 'Wall pattern',
@@ -5617,6 +5621,8 @@ const en: Record<string, string> = {
   'binDesigner.sizeSet.exported_other': 'Exported {count} bins',
   'binDesigner.sizeSet.failed_one': '{count} size could not be built: {sizes}',
   'binDesigner.sizeSet.failed_other': '{count} sizes could not be built: {sizes}',
+  'binDesigner.sizeSet.designChanged':
+    'The design changed, so nothing was downloaded. Export it again.',
   'binDesigner.selectDesign': 'Select {name}',
   'binDesigner.bulk.selected_one': '{count} selected',
   'binDesigner.bulk.selected_other': '{count} selected',

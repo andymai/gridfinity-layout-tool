@@ -360,32 +360,34 @@ function sentContent({
   return { name, params, kind, envelope, structure };
 }
 
-/**
- * Writes over the design of the last open only while the person did not change
- * it. A changed one stays, also a changed copy, and the next copy takes its place.
- */
 async function saveRestoredDesign(
   port: DesignStorePort,
   input: SaveDesignInput & { readonly id: DesignId }
 ): Promise<DesignId | null> {
   const last = lastRestored(input.id);
   for (let copy = last?.copy ?? 0; ; copy += 1) {
-    const found = { isChanged: false };
+    const found = { isAsRestored: true, isAsSent: true };
     const result = await port.saveDesign({
       ...input,
       id: restoredCopyId(input.id, copy),
       mayReplace: (stored) => {
-        const isAsRestored = copy === last?.copy && stored.updatedAt === last.updatedAt;
         // A new export file name does not move `updatedAt`.
-        found.isChanged =
-          Boolean(stored.exportFileNameConfig) ||
-          !(isAsRestored || sameJson(sentContent(stored), sentContent(input)));
-        return !found.isChanged;
+        const hasFileName = Boolean(stored.exportFileNameConfig);
+        found.isAsSent = !hasFileName && sameJson(sentContent(stored), sentContent(input));
+        const isNeverSavedAgain =
+          stored.createdAt !== undefined && stored.createdAt === stored.updatedAt;
+        found.isAsRestored = last
+          ? !hasFileName && copy === last.copy && stored.updatedAt === last.updatedAt
+          : found.isAsSent && isNeverSavedAgain;
+        return found.isAsRestored;
       },
     });
     if (!isOk(result)) return null;
-    if (found.isChanged) continue;
-    noteRestored(input.id, { copy, updatedAt: result.value.updatedAt });
+    if (found.isAsRestored) {
+      noteRestored(input.id, { copy, updatedAt: result.value.updatedAt });
+    } else if (!found.isAsSent) {
+      continue;
+    }
     return result.value.id;
   }
 }

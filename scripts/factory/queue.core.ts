@@ -394,6 +394,68 @@ export function freeWorkerSlots(
   );
 }
 
+export const KEEP_WORKER_AFTER_MS = 60 * 60_000;
+export const STOP_TICKETS_AFTER_MS = 2 * 60 * 60_000;
+
+export interface AgentPull {
+  readonly number: number;
+  readonly createdAt: string;
+  readonly labels: readonly string[];
+  /** Null when no open issue has its number. */
+  readonly task: IssueSummary | null;
+}
+
+/**
+ * Live runs that build a new ticket. An unnamed run can be one, so it counts.
+ * GitHub can list a run late, so a ticket that this dispatch started counts
+ * until a run of it from after `since` shows.
+ */
+export function ticketWorkers(
+  runs: readonly WorkerRun[],
+  started: readonly number[],
+  since: Date
+): number {
+  const recent = runs.filter((run) => Date.parse(run.createdAt) >= since.getTime());
+  const late = started.filter((n) => !recent.some((run) => run.displayTitle.endsWith(` #${n}`)));
+  const live = runs.filter((run) => isLive(run) && !/, fix #\d+$/.test(run.displayTitle));
+  return live.length + late.length;
+}
+
+/**
+ * The factory cannot move these now, so if they counted, one of them would stop
+ * the queue. A fix round does not push when its task is not open.
+ */
+const isStuck = ({ labels, task }: AgentPull): boolean =>
+  [LABEL.handoff, LABEL.waiting].some((l) => labels.includes(l)) ||
+  task === null ||
+  isHeldBack(task);
+
+/**
+ * Why no new ticket may start now, or null when one may. `building` is the count
+ * of `ticketWorkers`. While main fails a required check, no PR can merge, so an
+ * old one must not stop the ticket that repairs main.
+ */
+export function ticketStop(
+  pulls: readonly AgentPull[],
+  building: number,
+  mainFails: boolean,
+  now: Date,
+  config: FactoryConfig
+): string | null {
+  const oldest = pulls
+    .filter((pr) => !isStuck(pr))
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+    .at(0);
+  if (oldest === undefined) return null;
+  const age = now.getTime() - Date.parse(oldest.createdAt);
+  const why = `No new ticket starts, because PR #${oldest.number} is open for ${Math.floor(age / 60_000)} minutes`;
+  if (age > STOP_TICKETS_AFTER_MS && !mainFails) return `${why} and must finish first.`;
+  const keepsWorker = age > KEEP_WORKER_AFTER_MS && config.maxWorkers > 1;
+  return keepsWorker && building >= config.maxWorkers - 1
+    ? `${why}, so one worker stays free for a fix round.`
+    : null;
+}
+
 export function isEligibleForWork(issue: IssueSummary, config: FactoryConfig): boolean {
   return (
     issue.state === 'open' &&

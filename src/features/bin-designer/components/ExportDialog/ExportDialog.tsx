@@ -16,6 +16,8 @@ import { useLayoutStore } from '@/core/store/layout';
 import { BinExportBridge } from '@/features/bin-designer/components/BinExportBridge';
 import { useAddToLayout } from '@/features/bin-designer/hooks/useAddToLayout';
 import { claimPlaceBinOffer } from '@/features/bin-designer/utils/placeBinOffer';
+import { LayoutExportOffer } from '@/features/bin-designer/components/LayoutExportOffer';
+import { claimLayoutExportOffer } from '@/features/bin-designer/utils/layoutExportOffer';
 import { useExport } from '@/features/bin-designer/hooks/useExport';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { slantedBinFitsOnlyDiagonally } from '@/shared/utils/slantPlan';
@@ -43,6 +45,7 @@ import {
 } from '@/features/bin-designer/store/designPreview';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { designId } from '@/core/types';
+import type { DesignId } from '@/core/types';
 import { isOk } from '@/core/result';
 import { getSTLFileSize, estimate3MFFileSize } from '@/shared/generation/export';
 import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
@@ -151,6 +154,7 @@ export function ExportDialog() {
   const { placeable, needsName, suggestedName, add: addToLayout } = useAddToLayout();
   const [exportSuccess, setExportSuccess] = useState<{
     readonly placeBin: boolean;
+    readonly layoutExport: ReturnType<typeof claimLayoutExportOffer>;
     readonly support: boolean;
   } | null>(null);
   const [severalSizes, setSeveralSizes] = useState(false);
@@ -159,6 +163,7 @@ export function ExportDialog() {
   // With plates, the dialog finishes only once both files are taken, so the
   // first download never takes away the button for the other.
   const taken = useRef({ bin: false, plates: false });
+  const downloadedDesign = useRef<DesignId | null>(null);
   // Bumped on every open and close: a download that settles after its dialog
   // closed must not steer the next one.
   const session = useRef(0);
@@ -269,6 +274,7 @@ export function ExportDialog() {
     if (!justOpened) return;
     session.current++;
     taken.current = { bin: false, plates: false };
+    downloadedDesign.current = null;
     setExportSuccess(null);
     const format = exportFileNameConfig.format;
     if (isMultiColor && (format === 'stl' || format === 'step')) {
@@ -363,8 +369,9 @@ export function ExportDialog() {
       if (placeBin) {
         trackEvent('designer_planner_bridge', { action: 'shown', surface: 'success_view' });
       }
-      if (placeBin || support) {
-        setExportSuccess({ placeBin, support });
+      const layoutExport = claimLayoutExportOffer(downloadedDesign.current);
+      if (placeBin || layoutExport !== null || support) {
+        setExportSuccess({ placeBin, layoutExport, support });
         return;
       }
       if (toastComplete) {
@@ -378,9 +385,9 @@ export function ExportDialog() {
 
   const dismissDialog = useCallback(() => {
     const binOnly = taken.current.bin && !taken.current.plates;
-    const placeOnly = exportSuccess !== null && !exportSuccess.support;
+    const cardOnly = exportSuccess !== null && !exportSuccess.support;
     closeDialog();
-    if (binOnly || placeOnly) void offerPublish();
+    if (binOnly || cardOnly) void offerPublish();
   }, [closeDialog, exportSuccess, offerPublish]);
 
   const placeBinInLayout = useCallback(() => {
@@ -410,6 +417,7 @@ export function ExportDialog() {
     // resolution alone does not imply success since the hook returns false
     // on caught failures and on engine-warmup queueing.
     const started = session.current;
+    const startedDesignId = useDesignerStore.getState().currentDesignId;
     const succeeded = listExport
       ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
           labelList: true,
@@ -441,6 +449,8 @@ export function ExportDialog() {
     }
 
     taken.current.bin = true;
+    const finishedId = startedDesignId ?? useDesignerStore.getState().currentDesignId;
+    if (parts !== 'lid' && finishedId !== null) downloadedDesign.current = designId(finishedId);
     if (!listExport && plates.length > 0 && !taken.current.plates) {
       if (!useSplitExport) {
         addToast({ message: t('export.complete'), type: 'success', duration: 3000 });
@@ -679,7 +689,15 @@ export function ExportDialog() {
           source="bin_designer_export"
           showSupport={exportSuccess?.support ?? false}
           nextStep={
-            exportSuccess?.placeBin ? <BinExportBridge onPlaceBin={placeBinInLayout} /> : null
+            exportSuccess?.placeBin ? (
+              <BinExportBridge onPlaceBin={placeBinInLayout} />
+            ) : exportSuccess?.layoutExport ? (
+              <LayoutExportOffer
+                downloads={exportSuccess.layoutExport}
+                format={activeFormat}
+                onLeave={closeDialog}
+              />
+            ) : null
           }
         />
       }

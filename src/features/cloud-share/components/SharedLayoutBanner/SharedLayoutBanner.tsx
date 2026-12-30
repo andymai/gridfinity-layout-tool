@@ -20,7 +20,7 @@ import { setLayoutURL } from '@/shared/utils/url';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackPlanLinkSaved } from '@/shared/analytics/posthog';
-import { closePreviewLink } from '@/features/cloud-share/utils/linkAtStart';
+import { closePreviewLink, isSamePreview } from '@/features/cloud-share/utils/linkAtStart';
 import { linkNoLipDesigns } from '@/features/cloud-share/utils/planNoLipDesigns';
 
 /** The toasts of a phone start at the top of the screen, where this bar is. */
@@ -105,11 +105,15 @@ export function SharedLayoutBanner() {
     const fromPlan = preview?.source === 'plan';
     const noLipBins = fromPlan ? (preview.noLipBins ?? []) : [];
     const forkedName = sharedLayoutOriginalName || layout.name;
+    const seen = useLayoutStore.getState().layout;
     setSaving(true);
 
     const outcome = await queueLibraryWrite(async (library) => {
-      if (useSharedPreviewStore.getState().sharedPreview !== preview) return null;
-      let edited = useLayoutStore.getState().layout;
+      const { sharedPreview: open } = useSharedPreviewStore.getState();
+      if (open === null) return null;
+      const isStillOpen = isSamePreview(open, preview);
+      const latest = () => (open === preview ? useLayoutStore.getState().layout : seen);
+      let edited = latest();
       let noLipFailed = 0;
       let keptLip = 0;
       if (noLipBins.length > 0) {
@@ -119,7 +123,7 @@ export function SharedLayoutBanner() {
             noLipBins,
             ({ width, depth, height }) =>
               t('share.banner.noLipDesignName', { width, depth, height }),
-            () => useLayoutStore.getState().layout
+            latest
           );
           edited = linked.layout;
           noLipFailed = linked.failed;
@@ -135,20 +139,26 @@ export function SharedLayoutBanner() {
       const created = await createLayoutEntry(savedLayout, library, {
         name: savedLayout.name,
         forkedFrom: { name: forkedName },
-        activate: true,
+        activate: isStillOpen,
       });
-      if (isOk(created)) {
+      if (isOk(created) && isStillOpen) {
         const savedId = toLayoutId(created.value.layoutId);
         importLayout(savedLayout, savedId, 'init');
         setLibrary(created.value.library);
         replaceShareInURL(preview, savedId, savedLayout.name);
         clearSharedLayoutPreview();
+      } else if (isOk(created)) {
+        setLibrary(created.value.library);
+        closePreviewLink(preview);
       }
       return { created, savedLayout, noLipFailed, keptLip };
     });
 
     setSaving(false);
-    if (outcome === null) return;
+    if (outcome === null) {
+      addToast(t('toast.layoutSaveFailed'), 'error');
+      return;
+    }
     const { created, savedLayout, noLipFailed, keptLip } = outcome;
     if (isErr(created)) {
       showErrorToast(created.error);
@@ -166,6 +176,8 @@ export function SharedLayoutBanner() {
     try {
       // Restore the user's previous layout
       const started = await queueLibraryWrite(async () => {
+        const { sharedPreview: open } = useSharedPreviewStore.getState();
+        if (!isSamePreview(open, sharedPreview)) return null;
         const result = await initializeLayoutLibrary();
         if (isOk(result)) {
           const { library: restoredLibrary, activeLayout: restored } = result.value;
@@ -174,6 +186,10 @@ export function SharedLayoutBanner() {
         }
         return result;
       });
+      if (started === null) {
+        closePreviewLink(sharedPreview);
+        return;
+      }
       if (isErr(started)) {
         showErrorToast(started.error);
         return;

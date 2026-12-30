@@ -50,7 +50,7 @@ export {
   sizeAcross,
 } from './resizeSteps';
 
-export { resizeLimitBreached } from './resizeLimits';
+export { atLeastMinHeight, resizeLimitBreached } from './resizeLimits';
 export type { ResizeLimit } from './resizeLimits';
 
 // Complex geometry detection

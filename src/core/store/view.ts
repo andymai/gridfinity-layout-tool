@@ -69,7 +69,6 @@ interface ViewState {
   printModalOpen: boolean;
   whatsNewOpen: boolean;
   layoutExportOpen: boolean;
-  /** The format that Ask AI's card chose: the layout export window opens with it. */
   layoutExportFormat: ExportFileFormat | null;
   labelsOpen: boolean;
   showLayoutManager: boolean;
