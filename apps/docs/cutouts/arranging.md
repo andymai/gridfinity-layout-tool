@@ -105,15 +105,15 @@ To repeat a group, select the whole group and use <Ui k="binDesigner.cutouts.sec
 
 ## Align and distribute
 
-Select two or more cutouts, and a toolbar opens under the editor header. A group moves as one item.
+Select two or more cutouts, and a toolbar opens under the editor header. A group moves and counts as one item. Inside an opened group, each shape is an item.
 
-| Buttons                                                                                                                          | What they do                                                                                                        |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| <Ui k="binDesigner.cutouts.alignLeft" />, <Ui k="binDesigner.cutouts.alignCenterH" />, <Ui k="binDesigner.cutouts.alignRight" /> | Line up the selection on its left edges, centers or right edges.                                                    |
-| <Ui k="binDesigner.cutouts.alignTop" />, <Ui k="binDesigner.cutouts.alignCenterV" />, <Ui k="binDesigner.cutouts.alignBottom" /> | Line up the selection on its top edges, centers or bottom edges.                                                    |
-| <Ui k="binDesigner.cutouts.distributeH" />, <Ui k="binDesigner.cutouts.distributeV" />                                           | Make the spaces equal. They need three or more cutouts.                                                             |
-| <Ui k="binDesigner.cutouts.spaceCentersH" />, <Ui k="binDesigner.cutouts.spaceCentersV" />                                       | Make the distances between the centers equal, also for cutouts of different sizes. They need three or more cutouts. |
-| <Ui k="binDesigner.cutouts.centerInBin" />, <Ui k="binDesigner.cutouts.centerH" />, <Ui k="binDesigner.cutouts.centerV" />       | Center the selection in the bin.                                                                                    |
+| Buttons                                                                                                                          | What they do                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| <Ui k="binDesigner.cutouts.alignLeft" />, <Ui k="binDesigner.cutouts.alignCenterH" />, <Ui k="binDesigner.cutouts.alignRight" /> | Line up the selection on its left edges, centers or right edges.                                                  |
+| <Ui k="binDesigner.cutouts.alignTop" />, <Ui k="binDesigner.cutouts.alignCenterV" />, <Ui k="binDesigner.cutouts.alignBottom" /> | Line up the selection on its top edges, centers or bottom edges.                                                  |
+| <Ui k="binDesigner.cutouts.distributeH" />, <Ui k="binDesigner.cutouts.distributeV" />                                           | Make the spaces equal. They need three or more items.                                                             |
+| <Ui k="binDesigner.cutouts.spaceCentersH" />, <Ui k="binDesigner.cutouts.spaceCentersV" />                                       | Make the distances between the centers equal, also for cutouts of different sizes. They need three or more items. |
+| <Ui k="binDesigner.cutouts.centerInBin" />, <Ui k="binDesigner.cutouts.centerH" />, <Ui k="binDesigner.cutouts.centerV" />       | Center the selection in the bin.                                                                                  |
 
 <Screenshot id="cutouts-arranging-align" alt="Dragging a box across three circles selects them, and a toolbar opens under the editor header. Clicking Align bottom lines them up, and Distribute horizontally makes the spaces equal." spec="Cut editor at 1680 x 620, 4x2 bin, three circles of 16, 19 and 23 mm at uneven positions. Drag a selection box across them, then click Align bottom and Distribute horizontally in the toolbar." />
 

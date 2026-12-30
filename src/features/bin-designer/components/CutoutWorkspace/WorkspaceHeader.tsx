@@ -33,7 +33,7 @@ import {
   centerInBin,
   type CenterAxis,
 } from '../panel/CutoutsSection/geometry';
-import { expandSelectionToGroups } from '../panel/CutoutsSection/cutoutGroups';
+import { expandSelectionToGroups, toArrangeUnits } from '../panel/CutoutsSection/cutoutGroups';
 import {
   alignSelection,
   distributeSelection,
@@ -405,8 +405,7 @@ export function WorkspaceHeader({
 
   const renderMultiSelectToolbar = () => {
     if (selection.size < 2) return null;
-    // Spacing moves the shapes between the outer two, so it needs a third.
-    const tooFewToSpace = selection.size < 3;
+    const tooFewToSpace = toArrangeUnits(arrangeTargets, groupContext).length < 3;
     // Half of a 1920 px window is a 960 px editor. The narrow buttons and
     // dividers keep the toolbar on one row there, with Group and with Ungroup.
     const divider = <Separator className="mx-0.5" />;

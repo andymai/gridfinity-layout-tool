@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { createStore } from 'zustand/vanilla';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
 import type { CursorPosition } from './useCutoutWorkspacePointer';
 import { WorkspaceHeader } from './WorkspaceHeader';
 
@@ -70,7 +70,14 @@ describe('WorkspaceHeader', () => {
     hidden: false,
   });
 
+  const mockGroupContext = (groupContext: readonly string[]) =>
+    vi
+      .mocked(useCutoutSelection)
+      .mockImplementation(((selector: (state: unknown) => unknown) =>
+        selector({ groupContext, setGroupContext: vi.fn() })) as never);
+
   beforeEach(() => {
+    mockGroupContext([]);
     // The header's only other selector reads an action; `cutoutGroupNames` is
     // absent on a design that has never named a group.
     vi.mocked(useDesignerStore).mockImplementation(((selector: (state: unknown) => unknown) =>
@@ -284,5 +291,38 @@ describe('WorkspaceHeader', () => {
     );
     expect(screen.queryByText('binDesigner.cutouts.group')).not.toBeInTheDocument();
     expect(screen.getByText('binDesigner.cutouts.ungroup')).toBeInTheDocument();
+  });
+
+  it.each([
+    { name: 'a group of two with one loose shape', groups: ['g1', 'g1', null], enabled: false },
+    { name: 'a group of three', groups: ['g1', 'g1', 'g1'], enabled: false },
+    { name: 'a group with two loose shapes', groups: ['g1', 'g1', null, null], enabled: true },
+    { name: 'three loose shapes', groups: [null, null, null], enabled: true },
+    {
+      name: 'three shapes of an opened group',
+      groups: ['g1', 'g1', 'g1'],
+      context: ['g1'],
+      enabled: true,
+    },
+    {
+      name: 'two shapes of an opened group',
+      groups: ['g1', 'g1'],
+      context: ['g1'],
+      enabled: false,
+    },
+  ])('sets the spacing buttons for $name (on: $enabled)', ({ groups, context = [], enabled }) => {
+    mockGroupContext(context);
+    const cutouts = groups.map((groupId, i) => member(`c${i}`, groupId));
+    render(
+      <WorkspaceHeader
+        {...defaultProps}
+        cutouts={cutouts}
+        selection={new Set(cutouts.map((c) => c.id))}
+      />
+    );
+    for (const key of ['distributeH', 'distributeV', 'spaceCentersH', 'spaceCentersV']) {
+      const button = screen.getByRole('button', { name: `binDesigner.cutouts.${key}` });
+      expect(button.hasAttribute('disabled')).toBe(!enabled);
+    }
   });
 });
