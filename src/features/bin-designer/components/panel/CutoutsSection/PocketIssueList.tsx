@@ -11,6 +11,8 @@ import { MIN_FLOOR_MM, type PocketIssue } from './pocketChecks';
 
 export interface PocketChecksView {
   readonly issues: readonly PocketIssue[];
+  /** More copies than the checks run on, so `issues` is empty. */
+  readonly tooMany?: boolean;
   readonly cutouts: readonly Cutout[];
   readonly onSelect: (ids: readonly string[]) => void;
   readonly onFix: (issue: PocketIssue) => void;
@@ -24,6 +26,7 @@ const SHOWN = 6;
 
 export function PocketIssueList({
   issues,
+  tooMany = false,
   cutouts,
   onSelect,
   onFix,
@@ -31,6 +34,13 @@ export function PocketIssueList({
 }: PocketIssueListProps) {
   const t = useTranslation();
   const [expanded, setExpanded] = useState(false);
+  if (tooMany) {
+    return (
+      <Alert intent="warning" icon={<AlertTriangleIcon size="xs" className="mt-0.5" />}>
+        <p className="leading-snug text-warning">{t('askAi.finding.pocketsTooMany')}</p>
+      </Alert>
+    );
+  }
   if (issues.length === 0) return null;
 
   const byId = new Map(cutouts.map((c) => [c.id, c]));

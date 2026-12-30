@@ -7,7 +7,9 @@ import { pathCutoutCut, pathHoleCuts } from './pathCutoutOutline';
 import { trapezoidOutline } from './cutoutTrapezoid';
 import { counterClockwise, runsPair, sweptOutline } from './sweptOutline';
 import type { OutlinePoint } from './sweptOutline';
+import { spendCrossings, spendWork } from './workBudget';
 
+const OPENING_POINT_WORK = 1500;
 /** Far enough past any bin to stand in for an unbounded half-plane (mm). */
 const FAR_MM = 1e5;
 
@@ -124,6 +126,8 @@ export function surfaceOpening(cutout: Cutout, depth: number): MultiPolygon | nu
   if (!s) return null;
 
   const lean = (resolveCutoutLeanDeg(cutout) * Math.PI) / 180;
+  if (lean !== 0) spendWork([s.rim, ...s.islands].flat().length * OPENING_POINT_WORK);
+  if (s.islands.length > 0) spendCrossings([s.rim, ...s.islands]);
   if (lean !== 0 && s.islands.length === 0) return surfaceEdgeOpening(cutout, depth, lean);
   let region: MultiPolygon;
   if (lean === 0) {

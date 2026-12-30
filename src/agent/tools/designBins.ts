@@ -1,4 +1,5 @@
 import type { BinDrawing } from '@/features/bin-designer/domain';
+import { CHECK_LIMITS } from '../contract/checks';
 import type { DesignBinsData, DesignBinsInput } from '../contract/designBins';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 import { runDesignBin } from './designBin';
@@ -14,8 +15,10 @@ export async function runDesignBins(
   const results: DesignBinsData['results'] = [];
   const drawings: BinDrawing[] = [];
   const parts: string[] = [];
+  // The designs of one call share its budget.
+  const work = { left: CHECK_LIMITS.CALL_WORK };
   for (const [at, design] of input.designs.entries()) {
-    const run = await runDesignBin(design, context);
+    const run = await runDesignBin(design, context, work);
     const made = !run.isError && run.data !== undefined;
     results.push({
       name: design.name,
