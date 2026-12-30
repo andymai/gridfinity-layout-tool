@@ -16,7 +16,6 @@ on:
         options:
           - factory-dispatch.yml
           - factory-gate.yml
-          - factory-risk.yml
       at:
         description: When to start it, in UTC, such as 2026-12-10T01:00:00Z.
         required: true

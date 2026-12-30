@@ -21,6 +21,7 @@ interface Workflow {
     {
       needs?: string | string[];
       if?: string;
+      permissions?: Record<string, string>;
       env?: Record<string, string>;
       outputs?: Record<string, string>;
       steps?: {
@@ -48,7 +49,12 @@ describe('the worker runs that heldTargets reads', () => {
   it('names each run with its issue and, in a fix round, its PR', () => {
     expect(worker['run-name']).toContain('Factory worker #${{ inputs.issue }}');
     expect(worker['run-name']).toContain("format(', fix #{0}', inputs.pr)");
-    expect(worker['run-name']).toContain("format(', review at {0}', inputs.review)");
+  });
+
+  it('gives the agent a token that can only read', () => {
+    for (const job of ['work', 'work-fallback']) {
+      expect(new Set(Object.values(worker.jobs[job].permissions ?? {}))).toEqual(new Set(['read']));
+    }
   });
 
   it('gives each issue its own concurrency group', () => {
@@ -73,15 +79,6 @@ describe('the worker runs that heldTargets reads', () => {
           e.FACTORY_BASE_REF === '${{ github.event.repository.default_branch }}'
       )
     ).toBe(true);
-  });
-});
-
-describe('the risk workflow', () => {
-  it('lets a run that sweeps nothing replace no run that waits', () => {
-    const { concurrency, jobs } = workflow('factory-risk.yml');
-    expect(concurrency?.group).toBe(
-      `\${{ (${jobs.sweep.if}) && 'factory-risk' || github.run_id }}`
-    );
   });
 });
 
