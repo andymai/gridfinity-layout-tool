@@ -1,15 +1,11 @@
 /**
- * brepjs cut-solid builders for the three divider/cutout blend cases.
- *
  *   Case 1 — `buildEndTrimCut`: divider ends within cutout span;
  *           trim end to match the cutout profile.
  *   Case 2 — `buildRampCut`: divider just outside the cutout edge;
  *           ~45° wedge ramps from cutout-bottom up to full wall height.
- *   Case 3 — `buildParallelTrimCut`: divider runs parallel to a wall
- *           with a cutout; flat horizontal trim across the overlap.
  */
 
-import { box, draw, translate, rotate } from 'brepjs';
+import { draw, translate, rotate } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { WallCutoutShape } from '@/shared/types/bin';
 import { sketch } from './meshUtils';
@@ -130,45 +126,4 @@ export function buildRampCut(
   const positioned = translate(shape, [wallEnd, divider.posAlongPerp, 0]);
   shape.delete();
   return positioned;
-}
-
-/**
- * Case 3: Flat horizontal trim for parallel divider visible through cutout.
- *
- * When a divider runs parallel to a wall with a cutout, and the divider's
- * span overlaps the cutout's horizontal span, trim the divider top down to
- * the cutout bottom height within the overlapping region.
- */
-export function buildParallelTrimCut(
-  divider: DividerInfo,
-  cutout: OuterWallCutoutInfo
-): Shape3D | null {
-  // Compute overlap between divider span and cutout span (both in global coords)
-  const overlapStart = Math.max(divider.spanStart, cutout.cutLeft);
-  const overlapEnd = Math.min(divider.spanEnd, cutout.cutRight);
-  const overlapWidth = overlapEnd - overlapStart;
-  if (overlapWidth < MIN_DIM) return null;
-
-  const trimHeight = cutout.userCutHeight;
-  if (trimHeight < MIN_DIM) return null;
-
-  const overlapCenter = (overlapStart + overlapEnd) / 2;
-  const boxThickness = divider.thickness + 2 * COPLANAR_MARGIN;
-  const boxHeight = trimHeight + COPLANAR_MARGIN; // extend above wall top
-
-  const isHorizontalDivider = divider.axis === 'horizontal';
-
-  if (isHorizontalDivider) {
-    // Horizontal divider runs along X, parallel to front/back wall.
-    // cutout.spanAxis === 'x', so overlap is along X.
-    return box(overlapWidth, boxThickness, boxHeight, {
-      at: [overlapCenter, divider.posAlongPerp, cutout.cutBottom + boxHeight / 2],
-    });
-  }
-
-  // Vertical divider runs along Y, parallel to left/right wall.
-  // cutout.spanAxis === 'y', so overlap is along Y.
-  return box(boxThickness, overlapWidth, boxHeight, {
-    at: [divider.posAlongPerp, overlapCenter, cutout.cutBottom + boxHeight / 2],
-  });
 }
