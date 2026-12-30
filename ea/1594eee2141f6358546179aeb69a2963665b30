@@ -1,11 +1,11 @@
 src/shared/plan/planDesignLinks.test.ts
   s_c6f74ba3ee2837::t_9be67e847a9aae 18-24,77-94
-  s_c6f74ba3ee2837::t_8f3e38bde6060d 95-96
-src/core/cqrs/changeSet/simulate.test.ts
-  s_c6f74ba3ee2837::t_a2f2f47932085e 578-584,612-618
-  s_aa4b7d0016c241::t_ec42e0a744a7c6 619-620
+  s_c6f74ba3ee2837::t_24553b7cf2237d 95-96
 src/shared/plan/planDesignLinks.ts
   s_c6f74ba3ee2837::t_9be67e847a9aae 5,27,39-40,45,47
+src/core/cqrs/changeSet/simulate.test.ts
+  s_c6f74ba3ee2837::t_a2f2f47932085e 578-584,612-618
+  s_2081e8468b72cd::t_5cb5770517d434 619-620
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -13,10 +13,10 @@ src/shared/plan/planDesignLinks.ts
   "base_commit_sha": "ea1594eee2141f6358546179aeb69a2963665b30",
   "prompts": {},
   "sessions": {
-    "s_aa4b7d0016c241": {
+    "s_2081e8468b72cd": {
       "agent_id": {
         "tool": "claude",
-        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
