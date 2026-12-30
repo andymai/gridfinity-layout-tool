@@ -96,8 +96,8 @@ describe('what stands inside an 8 mm wall', () => {
   });
 });
 
-describe('a honeycomb wall', () => {
-  it.each([2.6, 6, 8])('is open through to the outer face at %s mm', (wallThickness) => {
+describe('a honeycomb bin', () => {
+  it.each([2.6, 6, 8])('is open through to all four outer faces at %s mm', (wallThickness) => {
     const mesh = generateBin(
       params({
         height: 6,
@@ -107,40 +107,50 @@ describe('a honeycomb wall', () => {
       undefined,
       true
     );
-    const justInside = -OUTER_HALF + 0.05;
-    const holed = [-12, -8, -4, 0, 4, 8, 12].filter(
-      (x) => verticalSolidSpans(mesh, x, justInside).length > 1
-    );
-    expect(holed.length).toBeGreaterThan(3);
+    const justInside = OUTER_HALF - 0.05;
+    const along = [-12, -8, -4, 0, 4, 8, 12];
+    const holed = (at: (u: number) => [number, number]): number =>
+      along.filter((u) => verticalSolidSpans(mesh, ...at(u)).length > 1).length;
+    expect({
+      front: holed((u) => [u, -justInside]) > 3,
+      back: holed((u) => [u, justInside]) > 3,
+      left: holed((u) => [-justInside, u]) > 3,
+      right: holed((u) => [justInside, u]) > 3,
+    }).toEqual({ front: true, back: true, left: true, right: true });
   });
 });
 
-describe('a honeycomb wall in front of a close divider', () => {
-  it('leaves the divider whole', () => {
-    const grid = {
-      width: 1.5,
-      depth: 1.5,
-      height: 6,
-      wallThickness: 8,
-      compartments: {
-        ...DEFAULT_BIN_PARAMS.compartments,
-        cols: 1,
-        rows: 5,
-        cells: [0, 1, 2, 3, 4],
-      },
-    };
-    const sides = { front: true, back: false, left: false, right: false };
-    const wallPattern = { ...DEFAULT_BIN_PARAMS.wallPattern, pattern: 'honeycomb' as const, sides };
+describe('a honeycomb wall beside a close divider', () => {
+  const sides = { front: false, back: false, left: false, right: false };
+  const innerFace = (1.5 * 42 - 0.5) / 2 - 8;
+  const close = innerFace - 8.9;
+  const cells = [0, 1, 2, 3, 4];
+
+  it.each([
+    { side: 'front', cols: 1, rows: 5, at: (u: number): [number, number] => [u, -close] },
+    { side: 'back', cols: 1, rows: 5, at: (u: number): [number, number] => [u, close] },
+    { side: 'left', cols: 5, rows: 1, at: (u: number): [number, number] => [-close, u] },
+    { side: 'right', cols: 5, rows: 1, at: (u: number): [number, number] => [close, u] },
+  ])('leaves the divider at the $side whole', ({ side, cols, rows, at }) => {
     const spansAcross = (enabled: boolean): number[] => {
       const mesh = generateBin(
-        params({ ...grid, wallPattern: { ...wallPattern, enabled } }),
+        params({
+          width: 1.5,
+          depth: 1.5,
+          height: 6,
+          wallThickness: 8,
+          compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols, rows, cells },
+          wallPattern: {
+            ...DEFAULT_BIN_PARAMS.wallPattern,
+            pattern: 'honeycomb',
+            sides: { ...sides, [side]: true },
+            enabled,
+          },
+        }),
         undefined,
         true
       );
-      const innerFace = -(1.5 * 42 - 0.5) / 2 + 8;
-      return [-9, -6, -3, 0, 3, 6, 9].map(
-        (x) => verticalSolidSpans(mesh, x, innerFace + 8.9).length
-      );
+      return [-9, -6, -3, 0, 3, 6, 9].map((u) => verticalSolidSpans(mesh, ...at(u)).length);
     };
     expect(spansAcross(true)).toEqual(spansAcross(false));
   });

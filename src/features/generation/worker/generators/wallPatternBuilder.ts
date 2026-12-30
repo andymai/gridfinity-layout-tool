@@ -71,6 +71,7 @@ import {
   type RampZoneClipParams,
   type WallPatternClips,
 } from './wallPatternTypes';
+import type { WallPatternDescriptor } from './wallPatterns';
 import { buildClippedWallPattern } from './wallPatternCompound';
 import { lowFrontKey } from './lowFrontBuilder';
 import { lowFrontWallBox, resolveLowFront } from '@/shared/utils/lowFrontPlan';
@@ -99,6 +100,12 @@ function stampReachMm(wallThickness: number): {
   const plate = plateThicknessMm(wallThickness);
   return { outward: wallThickness + plate, inward: 2 * plate };
 }
+
+/** The turn of a side wall points its prisms into the bin; the front and the back point out. */
+const reachBehindWall = (
+  { side }: WallPatternDescriptor,
+  { outward, inward }: ReturnType<typeof stampReachMm>
+): number => (side === 'left' || side === 'right' ? outward : inward);
 
 /**
  * Build the extruded 2D element stamped at each pattern center.
@@ -629,7 +636,13 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
     let shape = getFeatureCache(WALL_PATTERN_CLIPPED_CACHE, clippedKey);
     const clippedCacheHit = shape !== null;
     if (!shape) {
-      const built = buildClippedWallPattern(shapeTemplate, wall, reach.inward, baseKey, clips);
+      const built = buildClippedWallPattern(
+        shapeTemplate,
+        wall,
+        reachBehindWall(wall, reach),
+        baseKey,
+        clips
+      );
       if (built) {
         setFeatureCache(WALL_PATTERN_CLIPPED_CACHE, clippedKey, built);
         shape = unwrap(clone(built));
