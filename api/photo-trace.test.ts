@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { jpegFile } from '../src/shared/photo/testing/photoFixtures.js';
 import type * as DayLimits from './_lib/docsAsk/dayLimits.js';
 import type * as TraceModule from './_lib/photoTrace/trace.js';
+import { traceCeilingUsd } from './_lib/photoTrace/trace.js';
 import handler from './photo-trace.js';
 
 const mocks = vi.hoisted(() => ({
@@ -17,15 +18,16 @@ const mocks = vi.hoisted(() => ({
   roundBudget: vi.fn(),
   tracePhoto: vi.fn(),
   capture: vi.fn(),
+  clientIp: vi.fn(),
 }));
 
-vi.mock('@anthropic-ai/sdk', () => ({ default: class {} }));
+vi.mock('@anthropic-ai/sdk', () => ({ default: vi.fn(function Fake() {}) }));
 vi.mock('./_lib/photoTrace/access.js', () => ({ photoTraceAccess: mocks.access }));
 vi.mock('./_lib/docsAsk/access.js', () => ({ staffAccount: mocks.staffAccount }));
 vi.mock('./_lib/docsAsk/origin.js', () => ({ originAllowed: mocks.originAllowed }));
 vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
-  getClientIP: () => '203.0.113.1',
+  getClientIP: mocks.clientIp,
   getRedis: () => null,
 }));
 vi.mock('./_lib/docsAsk/dayLimits.js', async (importOriginal) => ({
@@ -69,13 +71,13 @@ const CALL = {
 const found = { ok: true, trace: { tools: [TOOL], scale: null }, call: CALL };
 const empty = { ok: true, trace: { tools: [], scale: null }, call: CALL };
 
-function call(over: { method?: string; body?: unknown; type?: string } = {}) {
+function call(over: { method?: string; body?: unknown; type?: string; length?: number } = {}) {
   const body = 'body' in over ? over.body : { photo: PHOTO };
   const req = {
     method: over.method ?? 'POST',
     headers: {
       'content-type': over.type ?? 'application/json',
-      'content-length': String(JSON.stringify(body ?? '').length),
+      'content-length': String(over.length ?? JSON.stringify(body ?? '').length),
     },
     body,
     query: {},
@@ -120,6 +122,7 @@ describe('/api/photo-trace', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.access.mockResolvedValue('everyone');
+    mocks.clientIp.mockReturnValue('203.0.113.1');
     mocks.staffAccount.mockResolvedValue(false);
     mocks.originAllowed.mockReturnValue(true);
     mocks.checkRateLimit.mockResolvedValue({ allowed: true });
@@ -200,6 +203,7 @@ describe('/api/photo-trace', () => {
     expect(reply.body).toMatchObject({ traceId: 'paid-trace-id', credits: 1 });
     const accounts = mocks.tracePhoto.mock.calls[0]?.[0] as { budget: unknown }[];
     expect(accounts.map((account) => account.budget)).toEqual([{ pool: 'paid' }]);
+    expect(mocks.roundBudget).toHaveBeenCalledWith('paid', true, traceCeilingUsd);
     expect(mocks.spareFor).not.toHaveBeenCalled();
     expect(settle).toHaveBeenCalledWith('used');
   });
@@ -246,9 +250,12 @@ describe('/api/photo-trace', () => {
     expect(settle).toHaveBeenCalledTimes(2);
   });
 
-  it('holds a charged call with no usable reply to the same daily count as an empty photo', async () => {
+  it.each([
+    ['with no usable reply', { ok: false, reason: 'failed', call: CALL }],
+    ['that broke', { ok: false, reason: 'failed', charged: true }],
+  ])('holds a charged call %s to the same daily count as an empty photo', async (_name, traced) => {
     const giveBack = freeAdmit();
-    mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'failed', call: CALL });
+    mocks.tracePhoto.mockResolvedValue(traced);
     mocks.checkRateLimit.mockImplementation((_ip: string, bucket: string) =>
       Promise.resolve({ allowed: bucket !== 'app.photoTraceEmpty' })
     );
@@ -258,6 +265,43 @@ describe('/api/photo-trace', () => {
     const settle = paidAdmit();
     expect((await call({ body: { photo: PHOTO, credits: 1 } })).status).toBe(502);
     expect(settle).toHaveBeenCalledWith('dropped');
+  });
+
+  it("counts the give-backs on the address group, as the asker's day does", async () => {
+    freeAdmit();
+    mocks.tracePhoto.mockResolvedValue(empty);
+    mocks.clientIp.mockReturnValue('2001:db8:1:2:aaaa:bbbb:cccc:dddd');
+    await call();
+    const first = mocks.checkRateLimit.mock.calls.find(
+      ([, bucket]) => bucket === 'app.photoTraceEmpty'
+    );
+    mocks.checkRateLimit.mockClear();
+    mocks.clientIp.mockReturnValue('2001:db8:1:2:1111:2222:3333:4444');
+    await call();
+    const second = mocks.checkRateLimit.mock.calls.find(
+      ([, bucket]) => bucket === 'app.photoTraceEmpty'
+    );
+    expect(first?.[0]).toBe(second?.[0]);
+  });
+
+  it('keeps a good trace when the credits do not settle', async () => {
+    const settle = paidAdmit();
+    settle.mockRejectedValue(new Error('redis timeout'));
+    const reply = await call({ body: { photo: PHOTO, credits: 1 } });
+    expect(reply).toMatchObject({ status: 200, body: { tools: [TOOL], credits: 0 } });
+  });
+
+  it('gives the question back when an account cannot be set up', async () => {
+    const giveBack = freeAdmit();
+    mocks.spareFor.mockRejectedValue(new Error('redis down'));
+    expect((await call()).status).toBe(500);
+    expect(giveBack).toHaveBeenCalledTimes(1);
+    expect(mocks.tracePhoto).not.toHaveBeenCalled();
+  });
+
+  it('refuses a body past the size of one photo', async () => {
+    expect((await call({ length: 3 * 1024 * 1024 })).status).toBe(413);
+    expect(mocks.admit).not.toHaveBeenCalled();
   });
 
   it('rests when no money is free and nobody pays', async () => {

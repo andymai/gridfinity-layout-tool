@@ -98,8 +98,9 @@ describe('tracePhoto', () => {
   it('counts the photo by its pixels, and reserves every output token', () => {
     const tokens = traceInputTokens(photo);
     expect(tokens).toBeGreaterThan((1568 * 1176) / 750);
-    expect(traceCeilingUsd(tokens)).toBeGreaterThan(traceCeilingUsd(0));
-    expect(traceCeilingUsd(0)).toBeGreaterThan(0);
+    // Sonnet 5.6: $2 a million tokens in, $10 a million out.
+    expect(traceCeilingUsd(0)).toBeCloseTo((TRACE_MAX_TOKENS * 10) / 1_000_000);
+    expect(traceCeilingUsd(tokens)).toBeCloseTo((tokens * 2 + TRACE_MAX_TOKENS * 10) / 1_000_000);
   });
 
   it('charges a reply that is no trace, and fails', async () => {
@@ -130,13 +131,17 @@ describe('tracePhoto', () => {
     expect(await tracePhoto([{ client: broken.client, budget: spend }], photo)).toEqual({
       ok: false,
       reason: 'failed',
+      charged: true,
     });
     expect(spend.charge).toHaveBeenCalledWith(traceCeilingUsd(traceInputTokens(photo)));
     expect(spend.release).toHaveBeenCalledTimes(1);
 
     const turnedAway = client(refused(400));
     const none = budget();
-    await tracePhoto([{ client: turnedAway.client, budget: none }], photo);
+    expect(await tracePhoto([{ client: turnedAway.client, budget: none }], photo)).toEqual({
+      ok: false,
+      reason: 'failed',
+    });
     expect(none.charge).not.toHaveBeenCalled();
   });
 
