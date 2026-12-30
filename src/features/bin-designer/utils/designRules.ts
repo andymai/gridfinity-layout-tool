@@ -27,6 +27,7 @@ import type {
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { validateMask } from '@/shared/utils/cellMask';
+import { sameJson } from '@/shared/utils/stableJson';
 import {
   GRID_PITCH_MM_MAX,
   GRID_PITCH_MM_MIN,
