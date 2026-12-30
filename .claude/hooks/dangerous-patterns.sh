@@ -22,13 +22,20 @@ COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
 # Skip if --no-verify flag is present
 [[ "$COMMAND" == *"--no-verify"* ]] && exit 0
 
+# A merge stages every file that the other parent changed. A file that is the
+# same as in that parent passed this check in its own commits, so skip it. The
+# added lines below still compare with HEAD, so any other file gets the full check.
+BASE=()
+MERGE_HEAD=$(git rev-parse -q --verify MERGE_HEAD 2>/dev/null)
+[[ -n "$MERGE_HEAD" ]] && BASE=("$MERGE_HEAD")
+
 # Get staged TS/TSX files (excluding tests), safely handling spaces
 TS_FILES=()
 while IFS= read -r -d '' file; do
   [[ "$file" =~ \.(ts|tsx)$ ]] || continue
   [[ "$file" =~ \.test\. ]] && continue
   TS_FILES+=("$file")
-done < <(git diff --cached --name-only -z --diff-filter=d 2>/dev/null)
+done < <(git diff --cached --name-only -z --diff-filter=d "${BASE[@]}" 2>/dev/null)
 
 # No staged files - allow
 [[ ${#TS_FILES[@]} -eq 0 ]] && exit 0
