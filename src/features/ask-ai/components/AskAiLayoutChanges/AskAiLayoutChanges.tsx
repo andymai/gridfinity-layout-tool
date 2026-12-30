@@ -5,7 +5,7 @@ import type { PreparedCall } from '@/agent/client/session';
 import { proposeChangesInput } from '@/agent/contract';
 import type { ChangeChecks } from '@/agent/contract';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
-import type { Layout } from '@/core/types';
+import type { LayerId, Layout } from '@/core/types';
 import { cn } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
@@ -72,7 +72,7 @@ const PREVIEWING = {
 function besideLine(
   changes: PlaceChanges,
   before: Layout,
-  activeLayerId: string,
+  activeLayerId: LayerId,
   t: TFunction
 ): string | null {
   if (changes.bins.length + changes.leaving.length === 0) return null;
@@ -83,7 +83,7 @@ function behindLine(
   changes: PlaceChanges,
   before: Layout,
   after: Layout,
-  activeLayerId: string,
+  activeLayerId: LayerId,
   t: TFunction
 ): string | null {
   const live = new Set<string>(before.layers.map((layer) => layer.id));
