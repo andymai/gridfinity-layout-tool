@@ -15,10 +15,25 @@ export const PACK_CREDITS = 25;
 const PACK = 'ask-ai-credits';
 
 const RETURN_PATHS = { layout: '/', designer: '/designer', baseplate: '/baseplate' } as const;
-export type ReturnTool = keyof typeof RETURN_PATHS;
 
-export const isReturnTool = (value: unknown): value is ReturnTool =>
-  typeof value === 'string' && Object.hasOwn(RETURN_PATHS, value);
+/** Where a buyer comes from, which is where Stripe sends them back. Never a whole address. */
+export const buyerPlace = z.object({
+  tool: z.enum(['layout', 'designer', 'baseplate']),
+  /** The open design, by the `id` of the designer's address. */
+  design: z
+    .string()
+    .regex(/^[\w-]{1,64}$/)
+    .optional(),
+});
+export type BuyerPlace = z.infer<typeof buyerPlace>;
+
+/** The panel opens again on both ways back, and `credits` tells it which one it was. */
+function returnUrl({ tool, design }: BuyerPlace, credits: 'bought' | 'cancelled'): string {
+  const url = new URL(RETURN_PATHS[tool], getBaseUrl());
+  if (tool === 'designer' && design !== undefined) url.searchParams.set('id', design);
+  url.searchParams.set('credits', credits);
+  return url.href;
+}
 
 function stripeKeys(): { readonly secret: string; readonly price: string } | null {
   const secret = process.env.STRIPE_SECRET_KEY;
@@ -39,10 +54,9 @@ const stripeError = z.object({
 });
 
 /** Starts a payment and gives the address of Stripe's page for it. */
-export async function createCheckout(userId: string, tool: ReturnTool): Promise<string> {
+export async function createCheckout(userId: string, from: BuyerPlace): Promise<string> {
   const keys = stripeKeys();
   if (keys === null) throw new Error('Stripe is not configured');
-  const back = `${getBaseUrl()}${RETURN_PATHS[tool]}`;
   const response = await fetch(CHECKOUT_URL, {
     method: 'POST',
     headers: {
@@ -58,8 +72,8 @@ export async function createCheckout(userId: string, tool: ReturnTool): Promise<
       client_reference_id: userId,
       'metadata[pack]': PACK,
       'metadata[credits]': String(PACK_CREDITS),
-      success_url: `${back}?credits=bought`,
-      cancel_url: back,
+      success_url: returnUrl(from, 'bought'),
+      cancel_url: returnUrl(from, 'cancelled'),
     }),
     signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
   });

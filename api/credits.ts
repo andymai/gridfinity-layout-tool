@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { readCredits } from './_lib/credits/ledger.js';
-import { createCheckout, isReturnTool, onSale, PACK_CREDITS } from './_lib/credits/stripe.js';
+import { buyerPlace, createCheckout, onSale, PACK_CREDITS } from './_lib/credits/stripe.js';
 import { logger } from './_lib/logger.js';
 import { requireMethod } from './_lib/method.js';
 import { checkRateLimit, getRedis } from './_lib/rateLimit.js';
@@ -9,7 +9,7 @@ import { ErrorCode, rateLimited, sendError, serviceUnavailable } from './_lib/sh
 
 /**
  * GET: whether Ask AI credits are on sale, and the credits of the signed-in account.
- * POST `{ tool }`: starts a payment, and answers with the address of Stripe's page.
+ * POST `{ tool, design? }`: starts a payment, and answers with the address of Stripe's page.
  *
  * The credits come from `stripe-webhook.ts`, never from the page that a buyer returns to.
  */
@@ -49,8 +49,8 @@ async function buy(req: VercelRequest, res: VercelResponse): Promise<void> {
     serviceUnavailable(res, 'Credits are not on sale.');
     return;
   }
-  const { tool } = (req.body ?? {}) as { tool?: unknown };
-  if (!isReturnTool(tool)) {
+  const from = buyerPlace.safeParse(req.body);
+  if (!from.success) {
     sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Unknown tool.');
     return;
   }
@@ -60,7 +60,7 @@ async function buy(req: VercelRequest, res: VercelResponse): Promise<void> {
     return;
   }
   try {
-    res.status(200).json({ url: await createCheckout(session.userId, tool) });
+    res.status(200).json({ url: await createCheckout(session.userId, from.data) });
   } catch (error) {
     logger.error('credits checkout failed', { error: String(error) });
     sendError(res, 502, ErrorCode.SERVER_ERROR, 'The payment page did not open.');
