@@ -29,7 +29,6 @@ import {
 } from './compartments';
 import {
   renumberCompartments,
-  renumberMergedCompartments,
   withoutCompartmentData,
   withSlot,
 } from '@/shared/utils/compartmentRemap';
@@ -187,12 +186,12 @@ function mergeBackgroundRuns(
 function rebuild(
   config: CompartmentConfig,
   newCells: number[],
-  renumber: typeof renumberCompartments = renumberCompartments
+  edit: 'merge' | 'other' = 'other'
 ): { config: CompartmentConfig; remap: Map<number, number> } {
   const merged = config.mergeBackground
     ? mergeBackgroundRuns(config, newCells)
     : { cells: newCells, backgroundIds: [] };
-  return renumber(config, merged.cells, merged.backgroundIds);
+  return renumberCompartments(config, merged.cells, merged.backgroundIds, edit);
 }
 
 function addDrawnUnitCell(config: CompartmentConfig, id: number): CompartmentConfig {
@@ -460,7 +459,7 @@ export function mergeCompartments(
   const cells = [...next.cells];
   for (const i of indices) cells[i] = target;
 
-  const { config: rebuilt, remap } = rebuild(next, cells, renumberMergedCompartments);
+  const { config: rebuilt, remap } = rebuild(next, cells, 'merge');
   const newId = remap.get(target);
   if (newId === undefined) return null;
   return { config: rebuilt, id: newId };

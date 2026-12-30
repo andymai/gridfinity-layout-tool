@@ -13,7 +13,7 @@
  */
 
 import type { CompartmentConfig, DividerOverride } from '../types';
-import { renumberCompartments, renumberMergedCompartments } from '@/shared/utils/compartmentRemap';
+import { renumberCompartments } from '@/shared/utils/compartmentRemap';
 import {
   getCompartmentIds,
   getCellsForCompartment,
@@ -414,7 +414,7 @@ export function mergeCells(
   // selection being connected says nothing about what it leaves behind.
   if (!allCompartmentsContiguous(config.cols, newCells)) return null;
 
-  return renumberMergedCompartments(config, newCells).config;
+  return renumberCompartments(config, newCells, config.backgroundIds, 'merge').config;
 }
 
 /**

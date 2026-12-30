@@ -396,29 +396,36 @@ export function carrySlotFields(
 export function renumberCompartments(
   config: CompartmentConfig,
   newCells: number[],
-  backgroundIds: readonly number[] | undefined = config.backgroundIds
+  backgroundIds: readonly number[] | undefined = config.backgroundIds,
+  edit: 'merge' | 'other' = 'other'
 ): { config: CompartmentConfig; remap: Map<number, number> } {
   const { cells, remap } = normalizeIdsWithRemap(newCells);
-  return renumberWith(
-    config,
-    { cells, remap },
-    backgroundIds,
-    remapDividerOverrides(config.dividerOverrides, remap)
-  );
-}
-
-export function renumberMergedCompartments(
-  config: CompartmentConfig,
-  newCells: number[],
-  backgroundIds: readonly number[] | undefined = config.backgroundIds
-): { config: CompartmentConfig; remap: Map<number, number> } {
-  const { cells, remap } = normalizeIdsWithRemap(newCells);
-  return renumberWith(
-    config,
-    { cells, remap },
-    backgroundIds,
-    mergedDividerOverrides(config, cells)
-  );
+  const grid = { ...withoutCompartmentData(config), cells };
+  const walls =
+    edit === 'merge'
+      ? mergedDividerOverrides(config, cells)
+      : remapDividerOverrides(config.dividerOverrides, remap);
+  const tilts =
+    config.dividerOverrides &&
+    walls.filter(
+      ({ compartmentA: a, compartmentB: b }) =>
+        compartmentsAreAdjacent(grid, a, b) &&
+        // An L can meet its neighbour on two walls, and the tilt would go to both.
+        isRectangularCompartment(grid, a) &&
+        isRectangularCompartment(grid, b)
+    );
+  const carried: { [K in CompartmentDataField]: CompartmentConfig[K] } = {
+    ...remapSlotFields(config, remap),
+    dividerOverrides: tilts && tilts.length > 0 ? tilts : undefined,
+    drawnUnitCells: remapDrawnUnitCells(config.drawnUnitCells, remap, cells),
+    backgroundIds: remapBackgroundIds(backgroundIds, remap),
+  };
+  const next: Record<string, unknown> = { ...grid };
+  for (const field of DATA_FIELDS) {
+    const value = carried[field];
+    if (value !== undefined) next[field] = value;
+  }
+  return { remap, config: next as unknown as CompartmentConfig };
 }
 
 function mergedDividerOverrides(
@@ -450,32 +457,4 @@ function mergedDividerOverrides(
     (wall): wall is DividerOverride =>
       wall !== null && Boolean(wall.offsetStart || wall.offsetEnd || wall.rakeDeg)
   );
-}
-
-function renumberWith(
-  config: CompartmentConfig,
-  { cells, remap }: ReturnType<typeof normalizeIdsWithRemap>,
-  backgroundIds: readonly number[] | undefined,
-  dividerOverrides: readonly DividerOverride[]
-): { config: CompartmentConfig; remap: Map<number, number> } {
-  const grid = { ...withoutCompartmentData(config), cells };
-  const tilts = dividerOverrides.filter(
-    ({ compartmentA: a, compartmentB: b }) =>
-      compartmentsAreAdjacent(grid, a, b) &&
-      // An L can meet its neighbour on two walls, and the tilt would go to both.
-      isRectangularCompartment(grid, a) &&
-      isRectangularCompartment(grid, b)
-  );
-  const carried: { [K in CompartmentDataField]: CompartmentConfig[K] } = {
-    ...remapSlotFields(config, remap),
-    dividerOverrides: tilts.length > 0 ? tilts : undefined,
-    drawnUnitCells: remapDrawnUnitCells(config.drawnUnitCells, remap, cells),
-    backgroundIds: remapBackgroundIds(backgroundIds, remap),
-  };
-  const next: Record<string, unknown> = { ...grid };
-  for (const field of DATA_FIELDS) {
-    const value = carried[field];
-    if (value !== undefined) next[field] = value;
-  }
-  return { remap, config: next as unknown as CompartmentConfig };
 }
