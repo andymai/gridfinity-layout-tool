@@ -138,6 +138,26 @@ describe('DesignerStore - workshop assembly actions', () => {
     expect(findAssemblyPart(assembly().parts, id)?.array).toBeUndefined();
   });
 
+  it('refuses an edit that takes the build past the copy cap', () => {
+    const outer = store().addAssemblyPart('block', null);
+    const middle = store().addAssemblyPart('post', outer);
+    const inner = store().addAssemblyPart('post', middle);
+    if (!outer || !middle || !inner) throw new Error('unreachable');
+    store().setAssemblyPartArray(outer, { count: 64, dx: 1, dy: 0 });
+    store().setAssemblyPartArray(middle, { count: 64, dx: 1, dy: 0 });
+    store().setAssemblyPartArray(inner, { count: 6, dx: 1, dy: 0 });
+    const before = assembly().parts;
+    const historyLen = store().history.past.length;
+    store().setAssemblyPartArray(inner, { count: 7, dx: 1, dy: 0 });
+    store().setAssemblyPartMirror(outer, true);
+    expect(store().addAssemblyPart('post', middle)).toBeNull();
+    expect(store().duplicateAssemblyPart(outer)).toBeNull();
+    expect(assembly().parts).toBe(before);
+    expect(store().history.past).toHaveLength(historyLen);
+    store().setAssemblyPartArray(inner, { count: 5, dx: 1, dy: 0 });
+    expect(findAssemblyPart(assembly().parts, inner)?.array?.count).toBe(5);
+  });
+
   it('toggles mirror and the assembly axis with undo coverage', () => {
     const id = store().addAssemblyPart('fin', null);
     if (!id) throw new Error('unreachable');

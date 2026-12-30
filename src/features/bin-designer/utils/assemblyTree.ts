@@ -6,6 +6,7 @@
  */
 import type { AssemblyPartNode } from '@/shared/types/assembly';
 import { MAX_ASSEMBLY_DEPTH, MAX_ASSEMBLY_PARTS } from '@/shared/items/assembly/descriptor';
+import { countPlacedCopies, MAX_ASSEMBLY_COPIES } from '@/shared/types/assemblyPlacement';
 import { generateUUID } from '@/shared/utils/uuid';
 
 export function findAssemblyPart(
@@ -51,6 +52,10 @@ function mapNodes(
   return next.some((n, i) => n !== nodes[i]) ? next : nodes;
 }
 
+function withinCopyCap(parts: AssemblyPartNode[]): AssemblyPartNode[] | null {
+  return countPlacedCopies(parts) <= MAX_ASSEMBLY_COPIES ? parts : null;
+}
+
 export function withAssemblyPartAdded(
   parts: AssemblyPartNode[],
   parentId: string | null,
@@ -60,14 +65,14 @@ export function withAssemblyPartAdded(
   const parentDepth = parentId === null ? 0 : depthOf(parts, parentId, 1);
   if (parentId !== null && parentDepth === 0) return null;
   if (parentDepth + subtreeDepth(node) > MAX_ASSEMBLY_DEPTH) return null;
-  if (parentId === null) return [...parts, node];
+  if (parentId === null) return withinCopyCap([...parts, node]);
   const attach = (nodes: AssemblyPartNode[]): AssemblyPartNode[] =>
     mapNodes(nodes, (n) => {
       if (n.id === parentId) return { ...n, children: [...n.children, node] };
       const children = attach(n.children);
       return children === n.children ? n : { ...n, children };
     });
-  return attach(parts);
+  return withinCopyCap(attach(parts));
 }
 
 export function withAssemblyPartRemoved(
@@ -103,13 +108,13 @@ export function withAssemblyPartUpdated(
       return children === n.children ? n : { ...n, children };
     });
   const next = walk(parts);
-  return hit.found ? next : null;
+  return hit.found ? withinCopyCap(next) : null;
 }
 
 /**
  * Detach a subtree and seat it under a new parent (null = the base floor).
  * Fails on a missing node, a parent inside the moved subtree, or a result
- * that would exceed the depth cap; the part count is unchanged by design.
+ * that would exceed the depth or copy cap; the part count is unchanged by design.
  */
 export function withAssemblyPartReparented(
   parts: AssemblyPartNode[],

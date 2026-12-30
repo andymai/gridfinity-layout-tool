@@ -5,7 +5,14 @@ import {
   DEFAULT_ASSEMBLY_STRUCTURE,
   DEFAULT_PART_TRANSFORM,
 } from '@/shared/items/assembly/descriptor';
-import { assemblyHeightUnits, assemblyOverhangMm, assemblyRiseMm } from './assemblyPlacement';
+import {
+  assemblyHeightUnits,
+  assemblyOverhangMm,
+  assemblyRiseMm,
+  countPlacedCopies,
+  MAX_ASSEMBLY_COPIES,
+  resolvePlacedParts,
+} from './assemblyPlacement';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 
 function part(
@@ -26,6 +33,36 @@ const structureWith = (parts: AssemblyPartNode[]): AssemblyStructure => ({
 });
 
 const EXTENT = { w: 168, d: 84 };
+
+const repeat = (count: number) => ({ array: { count, dx: 1, dy: 0 } });
+
+describe('placed copies', () => {
+  const leaves = [64, 64, 64, 63].map((count, i) => part('post', `leaf${i}`, {}, repeat(count)));
+  const atCap = part('block', 'root', {}, { ...repeat(64), mirror: true, children: leaves });
+
+  it('counts what resolvePlacedParts places', () => {
+    const nestedMirror = part('post', 'child', {}, { ...repeat(3), mirror: true });
+    const root = part('block', 'b', {}, { ...repeat(2), mirror: true, children: [nestedMirror] });
+    for (const parts of [[], [root, part('post', 'p')], [atCap]]) {
+      expect(resolvePlacedParts(structureWith(parts), EXTENT)).toHaveLength(
+        countPlacedCopies(parts)
+      );
+    }
+    expect(countPlacedCopies([atCap])).toBe(MAX_ASSEMBLY_COPIES);
+  });
+
+  it('stops placing at the copy cap', () => {
+    const last = part('post', 'last');
+    const chain = [1, 2, 3, 4].reduce<AssemblyPartNode[]>(
+      (children, i) => [part('post', `p${i}`, {}, { ...repeat(32), children })],
+      []
+    );
+    for (const parts of [[atCap, last], chain]) {
+      expect(countPlacedCopies(parts)).toBeGreaterThan(MAX_ASSEMBLY_COPIES);
+      expect(resolvePlacedParts(structureWith(parts), EXTENT).length).toBe(MAX_ASSEMBLY_COPIES);
+    }
+  });
+});
 
 describe('assemblyRiseMm', () => {
   it('is the tallest part top plus socket and floor', () => {
