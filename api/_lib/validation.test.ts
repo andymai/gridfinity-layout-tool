@@ -568,10 +568,11 @@ describe('validateShareLayout', () => {
     }
   );
 
-  it('keeps the limit of 50 units for a layer and a drawer', () => {
+  it(`keeps the limit of ${SHARE_CONSTRAINTS.GRID_MAX} units for a layer and a drawer`, () => {
     const layout = createValidLayout();
-    const layers = [{ ...layout.layers[0], height: 51 }];
-    const drawer = { ...layout.drawer, height: 51 };
+    const height = SHARE_CONSTRAINTS.GRID_MAX + 1;
+    const layers = [{ ...layout.layers[0], height }];
+    const drawer = { ...layout.drawer, height };
     expect(validateShareLayout({ ...layout, layers }, 1000).valid).toBe(false);
     expect(validateShareLayout({ ...layout, drawer }, 1000).valid).toBe(false);
   });
