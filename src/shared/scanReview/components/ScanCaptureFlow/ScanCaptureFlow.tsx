@@ -37,7 +37,6 @@ import {
   usePointedTool,
   shownPaperChoice,
   svgFromShapes,
-  SlowTraceError,
   traceAll,
   traceTap,
   visibleShapes,
@@ -165,6 +164,10 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
         const options = cardOptions(cardSize);
         const traced = await traceAll(canvas, image, options, undefined, MODEL_LIMIT_MS);
         const input = { canvas, image, foundByItself: true, options };
+        if (!isOk(traced) && traced.error === 'slow') {
+          setStatus({ kind: 'error', messageKey: 'scan.error.slow' });
+          return;
+        }
         if (!isOk(traced)) {
           // The server can still look, or be offered, or say why it does not.
           if (!(await serverTraceInPlay())) {
@@ -180,14 +183,10 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
         setStatus(reviewOf(photo, scene, traced.value.canRefine));
         startSharpen({ ...input, hints: scene.shapes, reference: scene.reference });
       } catch (error) {
-        if (error instanceof SlowTraceError) {
-          setStatus({ kind: 'error', messageKey: 'scan.error.slow' });
-          return;
-        }
         captureException(error instanceof Error ? error : new Error(String(error)), {
           source: 'scan-capture-trace',
         });
-        setStatus({ kind: 'error', messageKey: 'scan.error.decode' });
+        setStatus({ kind: 'error', messageKey: 'scan.error.trace' });
       }
     },
     [cardSize, startSharpen, resetSharpen, setSheet]

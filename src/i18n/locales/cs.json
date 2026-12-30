@@ -5263,6 +5263,7 @@
   "scan.error.noObject": "Nepodařilo se najít jasný obrys. Použij jednoduché, kontrastní pozadí a vyfoť znovu.",
   "scan.error.send": "Obrys se nepodařilo odeslat. Zkontroluj připojení a zkus to znovu.",
   "scan.error.slow": "Hledání nástroje trvalo příliš dlouho. Zkontroluj připojení a zkus to znovu.",
+  "scan.error.trace": "Fotku se nepodařilo obkreslit. Zkus to prosím znovu.",
   "scan.finished.body": "Tuto kartu můžeš zavřít.",
   "scan.finished.title": "Vše hotovo!",
   "scan.gridDetail": "{count} značek · shoda do {rms} mm",

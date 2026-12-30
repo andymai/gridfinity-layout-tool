@@ -5113,6 +5113,7 @@
   "scan.error.noObject": "Es wurde keine klare Kontur gefunden. Verwende einen schlichten, kontrastreichen Hintergrund und nimm erneut auf.",
   "scan.error.send": "Die Kontur konnte nicht gesendet werden. Prüfe deine Verbindung und versuche es erneut.",
   "scan.error.slow": "Die Erkennung des Werkzeugs hat zu lange gedauert. Prüfe deine Verbindung und versuche es erneut.",
+  "scan.error.trace": "Dieses Foto konnte nicht nachgezeichnet werden. Bitte versuche es erneut.",
   "scan.finished.body": "Du kannst diesen Tab schließen.",
   "scan.finished.title": "Alles erledigt!",
   "scan.gridDetail": "{count} Marker · Passung stimmt auf {rms} mm",

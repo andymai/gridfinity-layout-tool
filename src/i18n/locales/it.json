@@ -5113,6 +5113,7 @@
   "scan.error.noObject": "Impossibile trovare un contorno chiaro. Usa uno sfondo semplice e ad alto contrasto e riscatta.",
   "scan.error.send": "Impossibile inviare il contorno. Controlla la connessione e riprova.",
   "scan.error.slow": "La ricerca del tuo utensile ha richiesto troppo tempo. Controlla la connessione e riprova.",
+  "scan.error.trace": "Impossibile tracciare quella foto. Riprova.",
   "scan.finished.body": "Puoi chiudere questa scheda.",
   "scan.finished.title": "Tutto pronto!",
   "scan.gridDetail": "{count} marcatori · adattamento entro {rms} mm",

@@ -4964,6 +4964,7 @@
   "scan.error.noObject": "明確な輪郭が見つかりませんでした。無地でコントラストの高い背景で撮り直してください。",
   "scan.error.send": "輪郭を送信できませんでした。接続を確認してもう一度お試しください。",
   "scan.error.slow": "工具の検出に時間がかかりすぎました。接続を確認してもう一度お試しください。",
+  "scan.error.trace": "その写真をトレースできませんでした。もう一度お試しください。",
   "scan.finished.body": "このタブを閉じても大丈夫です。",
   "scan.finished.title": "完了しました！",
   "scan.gridDetail": "マーカー {count} 個 · 誤差 {rms} mm 以内",

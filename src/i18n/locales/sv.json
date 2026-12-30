@@ -5113,6 +5113,7 @@
   "scan.error.noObject": "Ingen tydlig kontur hittades. Använd en enfärgad bakgrund med god kontrast och ta om fotot.",
   "scan.error.send": "Det gick inte att skicka konturen. Kontrollera anslutningen och försök igen.",
   "scan.error.slow": "Det tog för lång tid att hitta verktyget. Kontrollera anslutningen och försök igen.",
+  "scan.error.trace": "Det gick inte att kalkera fotot. Försök igen.",
   "scan.finished.body": "Du kan stänga den här fliken.",
   "scan.finished.title": "Klart!",
   "scan.gridDetail": "{count} markörer · passning inom {rms} mm",

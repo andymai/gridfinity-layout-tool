@@ -65,13 +65,12 @@ export interface TracedScene {
  * The GPU trace service sharpens the result afterwards, beside it
  * (`sharpenOnServer`), so the reader never waits on the server.
  */
-/** Thrown by `traceAll` when the tracer's model did not answer in `limitMs` and no outline exists without it. */
-export class SlowTraceError extends Error {}
+class SlowModel extends Error {}
 
 /**
- * `limitMs` bounds each wait for the tracer's model, which downloads on first
- * use. Past it, the outlines found without the model stand. With none,
- * `SlowTraceError` is thrown.
+ * `limitMs` bounds the whole wait for the tracer's model, which downloads on
+ * first use. Past it, the outlines found without the model stand. With none,
+ * the error is `slow`.
  */
 export async function traceAll(
   canvas: HTMLCanvasElement,
@@ -79,11 +78,12 @@ export async function traceAll(
   options: SceneTraceOptions,
   reference?: SceneReference | null,
   limitMs?: number
-): Promise<Result<TracedScene, 'noObject'>> {
+): Promise<Result<TracedScene, 'noObject' | 'slow'>> {
+  const deadline = limitMs === undefined ? undefined : Date.now() + limitMs;
   const segment = async (seed: { x: number; y: number }): Promise<SoftMask> => {
-    if (limitMs === undefined) return segmentAt(canvas, seed);
-    const soft = await within(segmentAt(canvas, seed), limitMs);
-    if (soft === SLOW) throw new SlowTraceError();
+    if (deadline === undefined) return segmentAt(canvas, seed);
+    const soft = await within(segmentAt(canvas, seed), Math.max(0, deadline - Date.now()));
+    if (soft === SLOW) throw new SlowModel();
     return soft;
   };
   const found = reference === undefined ? detectReference(image, options) : reference;
@@ -110,8 +110,7 @@ export async function traceAll(
       }
       return ok({ scene: traced.value, canRefine: true });
     } catch (caught) {
-      if (caught instanceof SlowTraceError) throw caught;
-      return err('noObject');
+      return err(caught instanceof SlowModel ? 'slow' : 'noObject');
     }
   }
   let scene = classical.value;

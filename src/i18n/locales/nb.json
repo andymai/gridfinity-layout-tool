@@ -5113,6 +5113,7 @@
   "scan.error.noObject": "Fant ikke et tydelig omriss. Bruk en nøytral bakgrunn med god kontrast og ta bildet på nytt.",
   "scan.error.send": "Kunne ikke sende omrisset. Sjekk tilkoblingen og prøv igjen.",
   "scan.error.slow": "Det tok for lang tid å finne verktøyet. Sjekk tilkoblingen og prøv igjen.",
+  "scan.error.trace": "Kunne ikke tegne av bildet. Prøv igjen.",
   "scan.finished.body": "Du kan lukke denne fanen.",
   "scan.finished.title": "Ferdig!",
   "scan.gridDetail": "{count} markører · tilpasning innenfor {rms} mm",

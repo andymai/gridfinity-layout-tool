@@ -5113,6 +5113,7 @@
   "scan.error.noObject": "Não foi encontrado um contorno nítido. Use um fundo liso e com bom contraste e refaça a foto.",
   "scan.error.send": "Não foi possível enviar o contorno. Verifique sua conexão e tente novamente.",
   "scan.error.slow": "Localizar sua ferramenta demorou demais. Verifique sua conexão e tente novamente.",
+  "scan.error.trace": "Não foi possível traçar essa foto. Tente novamente.",
   "scan.finished.body": "Você pode fechar esta aba.",
   "scan.finished.title": "Tudo pronto!",
   "scan.gridDetail": "{count} marcadores · ajuste dentro de {rms} mm",

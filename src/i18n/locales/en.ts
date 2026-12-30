@@ -2060,6 +2060,7 @@ const en: Record<string, string> = {
     'Couldn’t find a clear outline. Use a plain, high-contrast background and retake.',
   'scan.error.send': 'Couldn’t send the outline. Check your connection and try again.',
   'scan.error.slow': 'Finding your tool took too long. Check your connection and try again.',
+  'scan.error.trace': 'Couldn’t trace this photo. Please try again.',
   'scan.error.expired': 'This scan link expired. Start a new scan from your computer.',
   'scan.error.expiredAssistant': 'This scan link expired. Ask your assistant for a new one.',
   'scan.error.full': 'This scan takes no more photos. Ask your assistant for a new scan link.',

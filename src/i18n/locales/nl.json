@@ -5113,6 +5113,7 @@
   "scan.error.noObject": "Geen duidelijke omtrek gevonden. Gebruik een effen achtergrond met veel contrast en maak de foto opnieuw.",
   "scan.error.send": "Kon de omtrek niet verzenden. Controleer je verbinding en probeer het opnieuw.",
   "scan.error.slow": "Het zoeken naar je gereedschap duurde te lang. Controleer je verbinding en probeer het opnieuw.",
+  "scan.error.trace": "Kon die foto niet overtrekken. Probeer het opnieuw.",
   "scan.finished.body": "Je kunt dit tabblad sluiten.",
   "scan.finished.title": "Helemaal klaar!",
   "scan.gridDetail": "{count} markers · passing binnen {rms} mm",

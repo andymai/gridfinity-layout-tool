@@ -12,7 +12,7 @@ import {
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 
 // A request that the network holds would keep the send button busy with no end.
-const UPLOAD_LIMIT_MS = 30_000;
+const UPLOAD_LIMIT_MS = 60_000;
 
 interface ScanPageProps {
   readonly token: string;

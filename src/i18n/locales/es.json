@@ -5113,6 +5113,7 @@
   "scan.error.noObject": "No se encontró un contorno claro. Usa un fondo liso y con buen contraste y repite la foto.",
   "scan.error.send": "No se pudo enviar el contorno. Comprueba tu conexión e inténtalo de nuevo.",
   "scan.error.slow": "Buscar tu herramienta tardó demasiado. Comprueba tu conexión e inténtalo de nuevo.",
+  "scan.error.trace": "No se pudo trazar esa foto. Inténtalo de nuevo.",
   "scan.finished.body": "Puedes cerrar esta pestaña.",
   "scan.finished.title": "¡Todo listo!",
   "scan.gridDetail": "{count} marcadores · ajuste con {rms} mm de desviación",

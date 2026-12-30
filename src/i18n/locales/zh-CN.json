@@ -4964,6 +4964,7 @@
   "scan.error.noObject": "无法找到清晰的轮廓。请使用纯色、高对比度的背景并重拍。",
   "scan.error.send": "无法发送轮廓。请检查你的网络连接并重试。",
   "scan.error.slow": "寻找工具用时过长。请检查你的网络连接并重试。",
+  "scan.error.trace": "无法描摹该照片。请重试。",
   "scan.finished.body": "你可以关闭此标签页了。",
   "scan.finished.title": "全部就绪！",
   "scan.gridDetail": "{count} 个标记 · 拟合误差在 {rms} 毫米以内",

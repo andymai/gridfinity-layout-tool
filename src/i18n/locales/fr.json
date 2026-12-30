@@ -5113,6 +5113,7 @@
   "scan.error.noObject": "Aucun contour net trouvé. Utilisez un fond uni et contrasté, puis reprenez la photo.",
   "scan.error.send": "Impossible d’envoyer le contour. Vérifiez votre connexion et réessayez.",
   "scan.error.slow": "La recherche de votre outil a pris trop de temps. Vérifiez votre connexion et réessayez.",
+  "scan.error.trace": "Impossible de tracer cette photo. Veuillez réessayer.",
   "scan.finished.body": "Vous pouvez fermer cet onglet.",
   "scan.finished.title": "C’est fait !",
   "scan.gridDetail": "{count} repères · ajustement à {rms} mm près",
