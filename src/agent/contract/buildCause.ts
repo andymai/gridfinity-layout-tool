@@ -16,6 +16,7 @@ export const BUILD_FEATURE_NAMES = {
   lid: 'Lid',
   slide: 'Sliding tray',
   slant: 'Slant',
+  lowFront: 'Low front',
   overhang: 'Overhang',
   interiorFillet: 'Interior fillet',
   wallPattern: 'Wall pattern',

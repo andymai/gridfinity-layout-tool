@@ -262,6 +262,7 @@ const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
   floorPattern: 'binDesigner.base.floorPattern',
   overhang: 'binDesigner.overhang.title',
   slant: 'binDesigner.slant.title',
+  lowFront: 'binDesigner.lowFront.title',
   splitConnectors: 'binDesigner.splitConnectors',
   splitToFitBed: 'binDesigner.splitToFitBed',
 };

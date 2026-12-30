@@ -21,6 +21,7 @@ const ON: Record<BuildFeatureId, Partial<BinParams>> = {
   lid: { lid: { ...base.lid, enabled: true } },
   slide: { slide: { ...base.slide, enabled: true } },
   slant: { slant: { angleDeg: 10, side: 'front' } },
+  lowFront: { lowFront: { side: 'front', heightMm: 5, angleDeg: 45 } },
   overhang: { overhang: { left: 4, right: 0, front: 0, back: 0 } },
   interiorFillet: { interiorFilletMm: 2 },
   wallPattern: { wallPattern: { ...base.wallPattern, enabled: true } },

@@ -121,6 +121,10 @@ import screwHolesDark from './clips/screwHoles.dark.mp4';
 import screwHolesDarkPoster from './clips/screwHoles.dark.webp';
 import screwHolesLight from './clips/screwHoles.light.mp4';
 import screwHolesLightPoster from './clips/screwHoles.light.webp';
+import lowFrontDark from './clips/lowFront.dark.mp4';
+import lowFrontDarkPoster from './clips/lowFront.dark.webp';
+import lowFrontLight from './clips/lowFront.light.mp4';
+import lowFrontLightPoster from './clips/lowFront.light.webp';
 import slantDark from './clips/slant.dark.mp4';
 import slantDarkPoster from './clips/slant.dark.webp';
 import slantLight from './clips/slant.light.mp4';
@@ -165,6 +169,7 @@ export type FeatureTipId =
   | 'labelTabs'
   | 'handles'
   | 'wallCutouts'
+  | 'lowFront'
   | 'pullTab'
   | 'overhang'
   | 'slant'
@@ -287,6 +292,13 @@ export const FEATURE_TIPS: Readonly<Record<FeatureTipId, FeatureTipEntry>> = {
     clips: {
       light: { video: overhangLight, poster: overhangLightPoster },
       dark: { video: overhangDark, poster: overhangDarkPoster },
+    },
+  },
+  lowFront: {
+    captionKey: 'binDesigner.featureTip.lowFront',
+    clips: {
+      light: { video: lowFrontLight, poster: lowFrontLightPoster },
+      dark: { video: lowFrontDark, poster: lowFrontDarkPoster },
     },
   },
   slant: {

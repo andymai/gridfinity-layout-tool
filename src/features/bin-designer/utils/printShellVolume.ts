@@ -53,6 +53,16 @@ function lippedOpening(height: number, wall: number): TaperProfile {
   ];
 }
 
+/** How far the opening of a bin with a lip stands in from its outline, `below` mm under the lip's peak. */
+export function shellInsetAt(below: number, height: number, wall: number): number {
+  const profile = lippedOpening(height, wall);
+  const next = profile.findIndex(([depth]) => depth > below);
+  if (next < 1) return wall;
+  const [from, insetFrom] = profile[next - 1];
+  const [to, insetTo] = profile[next];
+  return insetFrom + ((insetTo - insetFrom) * (below - from)) / (to - from);
+}
+
 /**
  * The body (mm³): a flat bin's whole shell, and what stands on the feet or the
  * skirt of any other bin. It is the outline less the opening above the floor, so

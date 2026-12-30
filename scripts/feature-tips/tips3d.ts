@@ -343,6 +343,26 @@ function zones(
   };
 }
 
+// The yellow, deep and narrow bin that people know from a workshop wall.
+const HOPPER = {
+  width: 2,
+  depth: 4,
+  height: 7,
+  featureColors: zones('#fbbf24', { base: CLOUD }),
+};
+
+const lowFront = sweepTip({
+  id: 'lowFront',
+  color: CLOUD,
+  base: HOPPER,
+  at: (heightMm) => ({ ...HOPPER, lowFront: { side: 'front', heightMm, angleDeg: 45 } }),
+  from: 36,
+  to: 13,
+  step: 0.5,
+  camera: { ...CLIP_CAMERA, az: -62, el: 32 },
+  zoned: true,
+});
+
 const wallPattern = sweepTip({
   id: 'wallPattern',
   color: CLOUD,
@@ -851,6 +871,7 @@ export const TIPS_3D: readonly Tip[] = [
   lids,
   handles,
   wallCutouts,
+  lowFront,
   labelTabs,
   overhang,
   slant,

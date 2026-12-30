@@ -125,14 +125,14 @@ In a window narrower than 1100 px, the buttons to copy settings, to publish and 
 
 The panel also starts with a <Ui k="binDesigner.settingsSync.action" /> button. The bin designer panel puts its settings in six groups. Click a group to open it or close it.
 
-| Group                                   | What you set there                                                                    |
-| --------------------------------------- | ------------------------------------------------------------------------------------- |
-| <Ui k="binDesigner.group.shape" />      | Size, units, footprint, slant, walls, wall cutouts, handles, pull tab, bed and nozzle |
-| <Ui k="binDesigner.group.top" />        | Stacking lip and lid                                                                  |
-| <Ui k="binDesigner.group.interior" />   | Compartments, dividers, label tabs, label slots, finger scoop and more                |
-| <Ui k="binDesigner.group.base" />       | Feet, magnets, screws, drainage holes and the floor pattern                           |
-| <Ui k="binDesigner.group.text" />       | Wall, lid and floor text, and the shared look of all text                             |
-| <Ui k="binDesigner.group.appearance" /> | Wall patterns and colors                                                              |
+| Group                                   | What you set there                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| <Ui k="binDesigner.group.shape" />      | Size, units, footprint, slant, walls, wall cutouts, low front, handles, pull tab, bed and nozzle |
+| <Ui k="binDesigner.group.top" />        | Stacking lip and lid                                                                             |
+| <Ui k="binDesigner.group.interior" />   | Compartments, dividers, label tabs, label slots, finger scoop and more                           |
+| <Ui k="binDesigner.group.base" />       | Feet, magnets, screws, drainage holes and the floor pattern                                      |
+| <Ui k="binDesigner.group.text" />       | Wall, lid and floor text, and the shared look of all text                                        |
+| <Ui k="binDesigner.group.appearance" /> | Wall patterns and colors                                                                         |
 
 One group is open at a time. Click a heading to open its group, and the group that was open closes. When you search for a setting, its group opens for you.
 
