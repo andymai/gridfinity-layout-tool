@@ -1,23 +1,21 @@
 import type { MobilePanel } from '@/core/store';
+import type { TFunction } from '@/i18n';
 
-/**
- * Get the title for a mobile panel
- */
-export function getPanelTitle(panel: NonNullable<MobilePanel>): string {
+export function getPanelTitle(panel: NonNullable<MobilePanel>, t: TFunction): string {
   switch (panel) {
     case 'layers':
-      return 'Layers & bins';
+      return t('mobile.panel.layersAndBins');
     case 'inspector':
-      return 'Bin properties';
+      return t('rightPanel.binProperties');
     case 'categories':
-      return 'Categories';
+      return t('common.categories');
     case 'print':
-      return 'Bin list';
+      return t('rightPanel.binList');
     case 'settings':
-      return 'Settings';
+      return t('settings.title');
     case 'layouts':
-      return 'My Layouts';
+      return t('mobile.panel.myLayouts');
     case 'participants':
-      return 'Collaborators';
+      return t('mobile.panel.collaborators');
   }
 }

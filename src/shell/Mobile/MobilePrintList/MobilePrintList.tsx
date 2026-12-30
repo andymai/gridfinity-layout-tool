@@ -174,7 +174,6 @@ export function MobilePrintList() {
                         {t('print.row.labelPlates', { count: row.labelPlateCount ?? 0 })}
                       </div>
                     )}
-                    <RowWarnings row={row} className="text-xs text-warning mt-0.5" />
                     <div className="mt-0.5 -mr-1.5">
                       <PrintedMark
                         printed={row.printedCount ?? 0}
@@ -184,6 +183,8 @@ export function MobilePrintList() {
                     </div>
                   </div>
                 </div>
+
+                <RowWarnings row={row} className="text-xs text-warning mt-1 break-words" />
 
                 {/* Expandable split preview */}
                 {isExpanded && row.needsSplit && (
