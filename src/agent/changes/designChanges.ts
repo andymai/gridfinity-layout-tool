@@ -200,7 +200,8 @@ function unknownSetting(path: string, rules: DesignRules): string {
   const start = `${reason} ${path.slice(0, path.lastIndexOf('.'))} takes `;
   const whole = `${start}${keys.join(', ')}.`;
   if (whole.length <= REASON_MAX) return whole;
-  return `${whole.slice(0, whole.lastIndexOf(', ', REASON_MAX - 3))}, …`;
+  const cut = whole.lastIndexOf(', ', REASON_MAX - 3);
+  return cut > start.length ? `${whole.slice(0, cut)}, …` : reason;
 }
 
 /** The first part of `path` that holds a plain value, which nothing can go inside. */

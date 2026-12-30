@@ -160,6 +160,11 @@ describe('prepareDesignChanges', () => {
     const long = reason(() => ({ nearest: ['width'], keys: new Array<string>(500).fill('key') }));
     expect(long).toMatch(/ Nearest: width\. label takes key(, key)+, …$/);
     expect(long.length).toBeLessThanOrEqual(400);
+
+    const deep = `label.${'a'.repeat(100)}`;
+    const wide = ['b', 'c'].map((letter) => letter.repeat(120));
+    const none = reason(() => ({ nearest: wide, keys: ['enabled', 'width'] }), deep);
+    expect(none).toBe(`${deep} is not a bin design setting. Nearest: ${wide.join(', ')}.`);
   });
 
   it("refuses the lid's cutouts, set at their path or through the whole lid", () => {
