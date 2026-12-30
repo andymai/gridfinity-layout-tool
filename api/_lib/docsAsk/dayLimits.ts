@@ -7,7 +7,7 @@ import { readOptionalSession } from '../session.js';
 import { doorAccess, isStaff, staffAccount } from './access.js';
 import { resting } from './budget.js';
 import { quickShare } from './levels.js';
-import type { Level, TurnLevel } from './levels.js';
+import type { Level, TakeStepUp, TurnLevel } from './levels.js';
 import { backAt, spendDay } from './spend.js';
 import type { Door } from './tools.js';
 
@@ -144,10 +144,12 @@ export async function takeQuestion(
 /**
  * Counts a step up that no press of the reader asked for. The browser reports
  * a refused change, so without a count a client could move each question of
- * Quick to Standard. False also when the count fails: Quick then goes on.
+ * Quick to Standard. Null also when the count fails: Quick then goes on.
  */
-export const takeStepUp = async (req: VercelRequest): Promise<boolean> =>
-  (await takeQuestion(req, 'stepUp').catch(() => null)) !== null;
+export async function takeStepUp(req: VercelRequest): ReturnType<TakeStepUp> {
+  const giveBack = await takeQuestion(req, 'stepUp').catch(() => null);
+  return giveBack && (() => giveBack().catch(() => undefined));
+}
 
 /** The asker's day is full. A read only, for the panel's first status. */
 async function dayFull(req: VercelRequest, kind: Level = 'standard'): Promise<boolean> {
@@ -205,14 +207,20 @@ export interface Admitted {
   readonly giveBack: () => Promise<void>;
 }
 
-/** Counts the question on the first of the levels with room in the asker's day. Null: none has room. */
+/**
+ * Counts the question on the first of the levels with room in the asker's day.
+ * A step up that the reader asked for uses a question on Standard once the free
+ * ones are gone. Null: none has room.
+ */
 export async function admit(
   req: VercelRequest,
   asked: LevelAsk | null,
   levels: readonly Level[]
 ): Promise<Admitted | null> {
+  const stepUp = asked?.stepUp === true;
   for (const on of levels) {
-    const giveBack = await takeQuestion(req, asked?.stepUp ? 'stepUp' : on);
+    const giveBack =
+      (stepUp ? await takeQuestion(req, 'stepUp') : null) ?? (await takeQuestion(req, on));
     if (giveBack === null) continue;
     if (asked === null) return { giveBack };
     return { level: asked.stepUp ? { on, stepUp: 'asked' } : { on }, giveBack };
@@ -228,11 +236,11 @@ export const questionsADay = (asked: LevelAsk | null): number =>
 async function quickStatus(
   req: VercelRequest,
   paced: boolean
-): Promise<{ quick?: { share: number; open: boolean } }> {
+): Promise<{ quick?: { share: number; open: boolean; standardADay: number } }> {
   const share = quickShare();
   if (share === null) return {};
   const full = (await resting('quick', paced)) || (await dayFull(req, 'quick'));
-  return { quick: { share, open: !full } };
+  return { quick: { share, open: !full, standardADay: dailyQuestions() } };
 }
 
 /** What the status request answers: whether the door is open, and whether it takes a question now. */

@@ -71,6 +71,23 @@ describe('change outcomes', () => {
     ]);
   });
 
+  it('sends how the chat started and the level that proposed the change with each outcome', () => {
+    const effort = { started: 'quick', level: 'standard' } as const;
+    const call = prepared('leveled');
+    callsPrepared([{ id: call.id, name: PROPOSE_CHANGES, input: {} }], [call], effort);
+    changeShown(call.id);
+    callsAnswered([call], [shared(call, { outcome: 'applied' })]);
+    changeUndone(call.id);
+    expect(sent()).toEqual(
+      ['shown', 'applied', 'undone'].map((outcome) => ({
+        tool: PROPOSE_CHANGES,
+        outcome,
+        reason: null,
+        ...effort,
+      }))
+    );
+  });
+
   it('counts a card once, and only when it is on screen', () => {
     const call = prepared('closed-panel');
     callsPrepared([{ id: call.id, name: PROPOSE_CHANGES, input: {} }], [call]);

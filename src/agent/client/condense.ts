@@ -1,4 +1,5 @@
 import { isLive, photoField, sendable } from './exchange';
+import { levelFields } from './level';
 import { isSummary, isTurn, sizeOf } from './history';
 import type { ChatSize, Condensed, Conversation } from './history';
 import type { Exchange, SessionState } from './sessionTypes';
@@ -13,7 +14,7 @@ export const AUTO_COMPACT_FILL = 0.9;
  */
 export const AUTO_COMPACT_TURNS = 40;
 /** The server's MAX_FOCUS_CHARS: the longest focus that a compaction sends. */
-export const MAX_FOCUS_CHARS = 200;
+const MAX_FOCUS_CHARS = 200;
 
 /** The chat's summary as the server signed it, for a request body. */
 function summaryField(chat: Conversation): Record<string, unknown> {
@@ -38,7 +39,14 @@ export const askFields = (chat: Conversation, asked: Exchange, locale: string) =
   locale,
   ...(asked.command === undefined ? {} : { command: asked.command }),
   ...photoField(asked.photo),
+  ...levelFields(asked.asked),
 });
+
+/** The chat for a compaction, which can keep a focus. */
+export function compactFields(chat: Conversation, focus: string | undefined) {
+  const wanted = focus?.trim().slice(0, MAX_FOCUS_CHARS);
+  return { op: 'compact', ...chatFields(chat), ...(wanted ? { focus: wanted } : {}) };
+}
 
 const encoder = new TextEncoder();
 

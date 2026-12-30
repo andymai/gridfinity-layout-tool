@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { levelRound, quickShare } from './levels.js';
-import type { Level, StepUp } from './levels.js';
+import type { Level, StepUp, TakeStepUp } from './levels.js';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -21,15 +21,17 @@ describe('a round on a level', () => {
   /** Each level gives its answer, refuses for money (null), or fails. */
   function runner(answers: Record<Level, string | null | Error>, gaveUp: StepUp | null = null) {
     const ran: Level[] = [];
+    const giveBack = vi.fn(() => Promise.resolve());
     return {
       ran,
+      giveBack,
       run: (on: Level) => {
         ran.push(on);
         const answer = answers[on];
         return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
       },
       gaveUp: () => gaveUp,
-      takeStepUp: vi.fn(() => Promise.resolve(true)),
+      takeStepUp: vi.fn<TakeStepUp>(() => Promise.resolve(giveBack)),
       canRedo: (error: unknown) => (error as Error).message === 'before the start',
       redo: vi.fn(),
       drop: vi.fn(),
@@ -54,6 +56,7 @@ describe('a round on a level', () => {
     });
     expect(quick.redo).toHaveBeenCalledWith('q');
     expect(quick.drop).toHaveBeenCalledWith('q');
+    expect(quick.giveBack).not.toHaveBeenCalled();
   });
 
   it('hands over the billed round of Quick also when Standard then fails', async () => {
@@ -65,7 +68,7 @@ describe('a round on a level', () => {
 
   it('keeps what Quick made when the asker has no step up left, and takes none without a reason', async () => {
     const quick = runner({ quick: 'q', standard: 's' }, 'cutouts');
-    quick.takeStepUp.mockResolvedValue(false);
+    quick.takeStepUp.mockResolvedValue(null);
     expect(await levelRound({ on: 'quick' }, quick)).toEqual({
       result: 'q',
       level: { on: 'quick' },
@@ -78,13 +81,21 @@ describe('a round on a level', () => {
     expect(fine.takeStepUp).not.toHaveBeenCalled();
   });
 
-  it('keeps what Quick made when Standard has no money', async () => {
+  it('keeps what Quick made when Standard has no money, and gives the step up back', async () => {
     const quick = runner({ quick: 'q', standard: null }, 'cutouts');
     expect(await levelRound({ on: 'quick' }, quick)).toEqual({
       result: 'q',
       level: { on: 'quick' },
     });
     expect(quick.drop).not.toHaveBeenCalled();
+    expect(quick.giveBack).toHaveBeenCalledOnce();
+  });
+
+  it('ends a question that the reader moved to Standard when Standard has no money', async () => {
+    const asked = { on: 'standard', stepUp: 'asked' } as const;
+    const standard = runner({ quick: 'q', standard: null });
+    expect(await levelRound(asked, standard)).toEqual({ result: null, level: asked });
+    expect(standard.ran).toEqual(['standard']);
   });
 
   it('hands a round to the other level when its own has no money', async () => {

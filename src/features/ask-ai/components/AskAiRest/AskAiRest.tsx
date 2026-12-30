@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { JSX } from 'react';
 import type { Rest } from '@/agent/client/sessionTypes';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { DOCS_URL, KOFI_URL } from '@/shared/constants/links';
-import { creditsOfferOn } from '../../utils/creditsOffer';
-import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
 
 /**
  * What the panel shows in place of the question field while Ask AI takes no
@@ -14,7 +12,6 @@ import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
 export function AskAiRest({ rest }: { readonly rest: Rest | null }): JSX.Element {
   const t = useTranslation();
   const locale = useCurrentLocale();
-  const [offer] = useState(creditsOfferOn);
   const block = useRef<HTMLDivElement>(null);
   // The question field left with the keyboard focus in it. Without this, the next Tab starts at the top of the page.
   useEffect(() => {
@@ -27,23 +24,21 @@ export function AskAiRest({ rest }: { readonly rest: Rest | null }): JSX.Element
   const time =
     backAt === null ? null : new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(backAt);
   return (
-    <div className="flex flex-col gap-1.5 px-4 py-3 text-sm text-content-secondary">
-      <div ref={block} role="status" tabIndex={-1} className="flex flex-col gap-1.5 outline-none!">
-        <p className="font-medium text-content">
-          {t(own ? 'askAi.notice.dailyLimit' : 'askAi.notice.resting')}
+    <div
+      ref={block}
+      role="status"
+      tabIndex={-1}
+      className="flex flex-col gap-1.5 px-4 py-3 text-sm text-content-secondary outline-none!"
+    >
+      <p className="font-medium text-content">
+        {t(own ? 'askAi.notice.dailyLimit' : 'askAi.notice.resting')}
+      </p>
+      {(limit !== null || time !== null) && (
+        <p>
+          {limit !== null && t('askAi.rest.ownCount', { count: limit })}
+          {limit !== null && time !== null && ' '}
+          {time !== null && t(own ? 'askAi.rest.ownBack' : 'askAi.rest.back', { time })}
         </p>
-        {(limit !== null || time !== null) && (
-          <p>
-            {limit !== null && t('askAi.rest.ownCount', { count: limit })}
-            {limit !== null && time !== null && ' '}
-            {time !== null && t(own ? 'askAi.rest.ownBack' : 'askAi.rest.back', { time })}
-          </p>
-        )}
-      </div>
-      {offer && (
-        <div className="my-1 rounded-lg border border-stroke-subtle bg-surface p-3">
-          <AskAiCreditsOffer source="rest" />
-        </div>
       )}
       <p>
         <a

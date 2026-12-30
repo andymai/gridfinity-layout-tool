@@ -8,9 +8,12 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 - `utils/browserCalls.ts`: runs the browser calls. `propose_changes` runs `prepareChanges` on the open layout, and Apply runs the set again before `layout.applyChangeSet`, so one Undo reverts it. A read without an id gives the preview on screen (`SHARED_PREVIEW_ID`) with `preview: true`. `prepareChanges` refuses a shared layout, but changes an open, unsaved plan in place (`plan: true`), and Save keeps the plan with those changes.
 - `utils/changePreview.ts` and `utils/changeGroups.ts`: the change card's map and its summary by kind.
 - `store/askAiDecisions.ts`: what became of each change card, for the row that stays.
+- `utils/effort.ts`: the level (Quick or Standard) of the next question. A chat keeps its level in sessionStorage, and the picked one stays on the device (`store/askAiPrefs.ts`). `hooks/useEffort.ts` gives it to the menu, `components/AskAiEffortPicker`. All of it shows only when the status request reports `quick`.
+- `utils/changeOutcomes.ts`: the event `ask_ai_change`. `started` is how the chat got its first level, and `level` proposed the change.
 - `adapter.ts`: what each tool gives the panel (its place, its open design), from one adapter per tool in `src/shell/AskAi/adapters`.
 
 ## Gotchas
 
 - `src/shell/AskAi/AskAiShell` renders the panel once into one element; each tool's `askAiDock` slot moves it in (`DockSlot.tsx`), so a tool switch keeps its state.
+- With Quick on, `resting` in the store tells of Standard only. Read `useRest` instead.
 - The answer HTML comes from `render.ts`, which escapes the model's HTML. Keep every new element in it a real button or link: one click listener on the container handles them.

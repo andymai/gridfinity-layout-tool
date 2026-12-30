@@ -264,6 +264,7 @@ describe('the day limits of Ask AI', () => {
       expect(await ask('standard', true)).toEqual({ on: 'standard', stepUp: 'asked' });
       expect(await ask('standard')).toEqual({ on: 'standard' });
       // Standard is used up for this reader, so Quick answers; then Quick is used up too.
+      expect(await ask('standard', true)).toBeUndefined();
       expect(await ask('standard')).toEqual({ on: 'quick' });
       expect(await ask('quick')).toBeUndefined();
       expect(await ask('standard', true)).toBeUndefined();
@@ -272,14 +273,22 @@ describe('the day limits of Ask AI', () => {
     });
 
     it('counts a step up that the reader did not ask for in the same day, and fails to none', async () => {
-      expect(await takeStepUp(reader)).toBe(true);
-      expect(await takeStepUp(reader)).toBe(false);
+      const giveBack = await takeStepUp(reader);
+      expect(await takeStepUp(reader)).toBeNull();
+      await giveBack?.();
+      expect(await takeStepUp(reader)).not.toBeNull();
+      // One that the reader presses for then takes a question on Standard.
       const pressed = wants('standard', true);
+      expect((await admit(reader, pressed, ['standard']))?.level).toEqual({
+        on: 'standard',
+        stepUp: 'asked',
+      });
+      expect(await admit(reader, wants('standard'), ['standard'])).toBeNull();
       expect(await admit(reader, pressed, ['standard'])).toBeNull();
-      expect(await takeStepUp(from('2.2.2.2'))).toBe(true);
+      expect(await takeStepUp(from('2.2.2.2'))).not.toBeNull();
       vi.stubEnv('VERCEL_ENV', 'production');
       mocks.getRedis.mockReturnValue(null);
-      expect(await takeStepUp(from('3.3.3.3'))).toBe(false);
+      expect(await takeStepUp(from('3.3.3.3'))).toBeNull();
     });
 
     it('gives a question back to the level that took it', async () => {
@@ -304,7 +313,7 @@ describe('the day limits of Ask AI', () => {
       expect(await askStatus('app', reader)).toMatchObject({
         limited: true,
         limit: 1,
-        quick: { share: 50, open: true },
+        quick: { share: 50, open: true, standardADay: 1 },
       });
       await takeQuestion(reader, 'quick');
       await takeQuestion(reader, 'quick');

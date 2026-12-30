@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getRedis } from '../rateLimit.js';
 import { ErrorCode, sendError, serviceUnavailable } from '../shared.js';
-import { openPool, resting } from './budget.js';
+import { openPool } from './budget.js';
 import { clientToolsFor } from './clientTools.js';
 import type { ClientResult } from './clientTools.js';
 import { rests } from './dayLimits.js';
@@ -16,6 +16,7 @@ import {
 import { pendingKey, turnKey } from './keys.js';
 import { quickShare } from './levels.js';
 import type { TurnLevel } from './levels.js';
+import type { AskPool } from './spend.js';
 import { claimNonce, pendingCheck } from './pending.js';
 import { resumedPhoto } from './photo.js';
 import { picturesById } from './picture.js';
@@ -29,14 +30,18 @@ const refusedChange = (result: ClientResult): boolean =>
   result.status === 'shared' &&
   (result.data as { readonly outcome?: unknown } | null)?.outcome === 'refused';
 
-/** The level that a waiting turn goes on with. A change of Quick that the app refused goes to Standard. */
+/**
+ * The level that a waiting turn goes on with. A change of Quick that the app
+ * refused goes to Standard, while Standard has money.
+ */
 async function resumedLevel(
   level: TurnLevel | undefined,
   results: readonly ClientResult[],
+  pool: AskPool,
   takeStepUp: Asker['takeStepUp']
 ): Promise<TurnLevel | undefined> {
-  if (level?.on !== 'quick' || !results.some(refusedChange) || !(await takeStepUp())) return level;
-  return { on: 'standard', stepUp: 'refused' };
+  if (level?.on !== 'quick' || pool !== 'app' || !results.some(refusedChange)) return level;
+  return (await takeStepUp()) === null ? level : { on: 'standard', stepUp: 'refused' };
 }
 
 /**
@@ -82,11 +87,8 @@ export async function handleResume(
   if (photo === null || pictures === null)
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
   const waited = quickShare() === null ? undefined : pending.level;
-  const rest =
-    waited === undefined
-      ? await resting(door, who.paced)
-      : (await openPool(door, who.paced)) === null;
-  if (rest) return rests(res);
+  const pool = await openPool(door, who.paced);
+  if (pool === null || (pool === 'quick' && waited === undefined)) return rests(res);
   const chat = await prepareFor(door, sessionId, summary, turns, pending.locale);
   if (!chat.ok) return repeated(res);
   const { source, run } = chat;
@@ -113,7 +115,7 @@ export async function handleResume(
   if (claim === 'used')
     return res.status(409).json({ error: 'This request already ran.', code: 'USED' });
   // After the claim, so an envelope that comes twice counts one time.
-  const level = await resumedLevel(waited, results, who.takeStepUp);
+  const level = await resumedLevel(waited, results, pool, who.takeStepUp);
   return streamTurn(res, {
     door,
     sessionId,

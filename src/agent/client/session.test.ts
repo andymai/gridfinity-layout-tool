@@ -184,6 +184,23 @@ describe('createSession', () => {
     expect(state.exchanges[0]).toMatchObject({ status: 'done', text: '', notice: 'unfinished' });
   });
 
+  it('takes back the reasoning of a round that another level does again, and keeps the rounds before it', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000001' }],
+        ['thinking', { text: 'Read the design.' }],
+        ['message', { content: [call] }],
+        ['thinking', { text: 'Move the pocket.' }],
+        ['redo', { steps: [] }],
+        ['thinking', { text: 'Grow the bin.' }],
+        ['message', { content: [{ type: 'text', text: 'A larger bin.' }] }],
+        ['done', {}],
+      ])
+    );
+    await session.ask('Q?', '/');
+    expect(state.exchanges[0]?.thinking).toBe('Read the design.\n\nGrow the bin.');
+  });
+
   // The server passes on the empty deltas that the API sends while the model thinks.
   it('adds no blank lines to the reasoning for a round whose thinking has no text', async () => {
     fetchMock.mockResolvedValueOnce(
@@ -576,6 +593,74 @@ describe('createSession', () => {
     expect(JSON.parse(storage.getItem(KEY) ?? '{}')).toEqual({
       sessionId: 'session-0001',
       turns: [],
+    });
+  });
+
+  describe('with levels', () => {
+    const quick = { level: 'quick', start: 'quick' } as const;
+    const levelFor = vi.fn((_asked: unknown, more: boolean) =>
+      more ? ({ level: 'standard', stepUp: true, start: 'quick' } as const) : quick
+    );
+    const leveled = vi.fn();
+    const onLevel = (level: unknown, text: string): Response =>
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000003', level }],
+        ['message', { content: [{ type: 'text', text }] }],
+        [
+          'done',
+          {
+            level,
+            turn: { question: 'Q?', page: '/', locale: 'en', signature: 'b'.repeat(64) },
+          },
+        ],
+      ]);
+    const refusal = (): Response =>
+      new Response(JSON.stringify({ code: 'RESTING', backAt: '2027-01-02T00:00:00.000Z' }), {
+        status: 503,
+      });
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      session = start({
+        levelFor,
+        leveled,
+        settings: () => ({ analytics: true, locale: 'en' }),
+      });
+      fetchMock.mockResolvedValueOnce(onLevel({ on: 'quick' }, 'Fast.'));
+    });
+
+    it('asks on the level of the host, and keeps the level that answered through a reload', async () => {
+      await session.ask('Q?', '/');
+      expect(bodyOf(0)).toMatchObject({ level: 'quick', client: { start: 'quick' } });
+      expect(bodyOf(0)).not.toHaveProperty('stepUp');
+      expect(state.exchanges[0]).toMatchObject({ asked: quick, level: { on: 'quick' } });
+      expect(leveled).toHaveBeenLastCalledWith(quick, { on: 'quick' });
+      state.exchanges = [];
+      session.restore();
+      expect(state.exchanges[0]?.level).toEqual({ on: 'quick' });
+    });
+
+    it('asks again with more effort, in place of the first answer', async () => {
+      await session.ask('Q?', '/');
+      fetchMock.mockResolvedValueOnce(onLevel({ on: 'standard', stepUp: 'asked' }, 'Deeper.'));
+      expect(await session.retry('/', undefined, true)).toBeNull();
+      expect(bodyOf(1)).toMatchObject({ level: 'standard', stepUp: true, turns: [] });
+      expect(state.exchanges.map((e) => e.text)).toEqual(['Deeper.']);
+      expect(state.exchanges[0]?.level).toEqual({ on: 'standard', stepUp: 'asked' });
+    });
+
+    it('puts the first answer back when the try with more effort gets none', async () => {
+      await session.ask('Q?', '/');
+      const kept = storage.getItem(KEY);
+      fetchMock.mockResolvedValueOnce(refusal());
+      expect(await session.retry('/', undefined, true)).toBe('resting');
+      expect(state.exchanges.map((e) => e.text)).toEqual(['Fast.']);
+      expect(storage.getItem(KEY)).toBe(kept);
+      // Quick still answers, so the panel goes on.
+      expect(state.resting).toBe(false);
+      fetchMock.mockResolvedValueOnce(onLevel({ on: 'quick' }, 'Next.'));
+      await session.ask('Then?', '/');
+      expect(bodyOf(2).turns).toHaveLength(1);
     });
   });
 

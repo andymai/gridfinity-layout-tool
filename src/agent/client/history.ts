@@ -1,4 +1,7 @@
 import type { PlanView } from '@/agent/contract';
+import { levelOf } from './level';
+import type { AnswerLevel } from './sessionTypes';
+
 /** A finished turn as the server signed it, sent back so that a follow-up keeps its context. */
 export interface StoredTurn {
   readonly question: string;
@@ -23,6 +26,8 @@ export interface StoredTurn {
    * a dropped turn later moved out of the chain. Kept in this tab only; never sent back.
    */
   readonly personal?: true;
+  /** The level that answered. Kept in this tab only; never sent back. */
+  readonly level?: AnswerLevel;
   /** The server's signature formula, sent back as it came. */
   readonly v?: number;
   /** The server's compact copy, sent back as it came. */
@@ -142,6 +147,7 @@ export function isTurn(value: unknown): value is StoredTurn {
     (value.traceId === undefined || typeof value.traceId === 'string') &&
     (value.plans === undefined || isRecord(value.plans)) &&
     (value.personal === undefined || value.personal === true) &&
+    (value.level === undefined || levelOf(value.level) !== null) &&
     (value.v === undefined || isNumber(value.v)) &&
     (value.compact === undefined || value.compact === true) &&
     (value.tokens === undefined || isNumber(value.tokens))
@@ -247,12 +253,13 @@ export function condensed(conversation: Conversation, next: Condensed): Conversa
   const cut = Math.max(0, conversation.turns.length - next.turns.length);
   const gone = conversation.turns.slice(0, cut);
   const kept = next.turns.map((turn, i) => {
-    const { traceId, plans, personal } = conversation.turns[cut + i] ?? {};
+    const { traceId, plans, personal, level } = conversation.turns[cut + i] ?? {};
     return {
       ...turn,
       ...(traceId ? { traceId } : {}),
       ...(plans ? { plans } : {}),
       ...(personal ? { personal } : {}),
+      ...(level ? { level } : {}),
     };
   });
   const shared = conversation.summary?.shared === true || gone.some(sharedData);

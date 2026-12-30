@@ -1,62 +1,77 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useAskAiPrefs } from '../../store/askAiPrefs';
+import type { Effort } from '../../store/askAiPrefs';
 import { AskAiEffortPicker } from './AskAiEffortPicker';
+import type { AskAiEffortPickerProps } from './AskAiEffortPicker';
 
-vi.mock('@/shared/analytics/posthog/trackEvent', () => ({
-  trackEvent: vi.fn(),
-  getDeviceType: () => 'desktop',
-}));
+const onPick = vi.fn();
 
-const picker = (): HTMLElement => screen.getByRole('button', { name: 'Effort: Standard' });
+function Picker({ usedUp }: Partial<Pick<AskAiEffortPickerProps, 'usedUp'>>) {
+  const [open, setOpen] = useState(false);
+  const [on, setOn] = useState<Effort>('quick');
+  return (
+    <AskAiEffortPicker
+      on={on}
+      usedUp={usedUp ?? { quick: false, standard: false }}
+      standardADay={15}
+      open={open}
+      onOpenChange={setOpen}
+      onPick={(effort) => {
+        onPick(effort);
+        setOn(effort);
+      }}
+    />
+  );
+}
 
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 0, 2) });
-  sessionStorage.clear();
-  useAskAiPrefs.setState({ creditsWanted: false });
-});
-afterEach(() => {
-  vi.useRealTimers();
-});
+const button = (name = 'Effort: Quick'): HTMLElement => screen.getByRole('button', { name });
 
 describe('AskAiEffortPicker', () => {
-  it('opens on Standard, which is free, with the focus in the dialog', () => {
-    render(<AskAiEffortPicker />);
-    fireEvent.click(picker());
+  it('opens on the level of the chat, with the focus in the dialog, and explains each one', () => {
+    render(<Picker />);
+    expect(button()).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button());
+    expect(button()).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('dialog', { name: 'Effort' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Standard' })).toHaveFocus();
-    expect(screen.getByText('Free. Good for most questions.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Buy 25 credits' })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Quick' })).toHaveFocus();
+    expect(screen.getByText('Free. Fast, and good for simple questions.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
+    expect(onPick).toHaveBeenCalledWith('standard');
+    expect(
+      screen.getByText('Free, 15 a day. Better for changes and harder questions.')
+    ).toBeInTheDocument();
+    expect(button('Effort: Standard')).toBeInTheDocument();
   });
 
-  it('shows the offer for Deep, and keeps Standard after it closes', () => {
-    render(<AskAiEffortPicker />);
-    fireEvent.click(picker());
-    fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
-    expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByRole('radio', { name: 'Deep' }), { key: 'Escape' });
+  it.each(['Escape', 'Tab'])('closes on %s and gives the focus back to its button', (key) => {
+    render(<Picker />);
+    fireEvent.click(button());
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Quick' }), { key });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(picker()).toHaveFocus();
-    fireEvent.click(picker());
-    expect(screen.getByRole('radio', { name: 'Standard' })).toBeChecked();
+    expect(button()).toHaveFocus();
+  });
+
+  it('says why a level cannot be picked', () => {
+    onPick.mockClear();
+    render(<Picker usedUp={{ quick: false, standard: true }} />);
+    fireEvent.click(button());
+    const standard = screen.getByRole('radio', { name: 'Standard' });
+    expect(standard).toBeDisabled();
+    expect(standard).toHaveAttribute('title', 'Used up for today');
+    fireEvent.click(standard);
+    expect(onPick).not.toHaveBeenCalled();
   });
 
   it('sends no question of the form around it', () => {
     const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
     render(
       <form onSubmit={onSubmit}>
-        <AskAiEffortPicker />
+        <Picker />
       </form>
     );
-    fireEvent.click(picker());
-    fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Buy 25 credits' }));
+    fireEvent.click(button());
+    fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
     expect(onSubmit).not.toHaveBeenCalled();
-  });
-
-  it('is gone after the offer ends', () => {
-    vi.setSystemTime(Date.UTC(2027, 0, 16));
-    const { container } = render(<AskAiEffortPicker />);
-    expect(container).toBeEmptyDOMElement();
   });
 });

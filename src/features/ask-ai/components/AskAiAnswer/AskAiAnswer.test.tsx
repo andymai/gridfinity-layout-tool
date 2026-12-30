@@ -44,6 +44,49 @@ const props = {
   onOpenPlan: vi.fn(),
 };
 
+describe('the effort of an answer', () => {
+  const effort = { onMoreEffort: vi.fn(), onShowEffort: vi.fn() };
+  const more = () => screen.queryByRole('button', { name: 'Try with more effort' });
+  const needed = () => screen.queryByRole('button', { name: 'This one needed more effort.' });
+
+  it('offers more effort under the newest answer of Quick only', () => {
+    const quick = exchange({ level: { on: 'quick' } });
+    const { rerender } = render(<AskAiAnswer {...props} {...effort} exchange={quick} />);
+    fireEvent.click(more() as HTMLElement);
+    expect(effort.onMoreEffort).toHaveBeenCalledOnce();
+    expect(needed()).not.toBeInTheDocument();
+    for (const [last, shown] of [
+      [false, quick],
+      [true, exchange({ level: { on: 'standard' } })],
+      [true, exchange()],
+      [true, exchange({ level: { on: 'quick' }, applied: true })],
+      [true, exchange({ level: { on: 'quick' }, status: 'stopped' })],
+    ] as const) {
+      rerender(<AskAiAnswer {...props} {...effort} last={last} exchange={shown} />);
+      expect(more()).not.toBeInTheDocument();
+    }
+    rerender(<AskAiAnswer {...props} exchange={quick} />);
+    expect(more()).not.toBeInTheDocument();
+  });
+
+  it('says that Standard took over, and opens the menu that explains it', () => {
+    const { rerender } = render(
+      <AskAiAnswer
+        {...props}
+        {...effort}
+        exchange={exchange({ level: { on: 'standard', stepUp: 'refused' } })}
+      />
+    );
+    fireEvent.click(needed() as HTMLElement);
+    expect(effort.onShowEffort).toHaveBeenCalledOnce();
+    for (const stepUp of ['asked', 'failed'] as const) {
+      const other = exchange({ level: { on: 'standard', stepUp } });
+      rerender(<AskAiAnswer {...props} {...effort} exchange={other} />);
+      expect(needed()).not.toBeInTheDocument();
+    }
+  });
+});
+
 describe('AskAiAnswer', () => {
   it('keeps a change that a new question passed, in place of the stop notice', () => {
     const passed = {

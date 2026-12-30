@@ -29,6 +29,7 @@ export function traceFields(
       shown: earlier.filter((item) => item.status === 'done').length,
       stored: earlier.filter((item) => item.stored).length,
       ...target.origin,
+      ...(target.asked?.start === undefined ? {} : { start: target.asked.start }),
     },
   };
 }

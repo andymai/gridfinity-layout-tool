@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { AskAiRest } from './AskAiRest';
@@ -8,13 +8,6 @@ vi.mock('@/shared/analytics/posthog', () => ({ trackEvent: vi.fn() }));
 const BACK = Date.parse('2026-12-09T00:00:00Z');
 // The clock time of the test machine's zone: a UTC midnight is at a whole or part hour there.
 const TIME = String.raw`\d{1,2}:\d{2}\s[AP]M`;
-
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 0, 2) });
-});
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('AskAiRest', () => {
   it("says that all makers used today's share of the monthly budget, and when it is back", () => {
@@ -71,7 +64,7 @@ describe('AskAiRest', () => {
     const docs = screen.getByRole('link', { name: 'Search the docs' });
     expect(docs).toHaveAttribute('href', '/docs');
     expect(docs).toHaveAttribute('target', '_blank');
-    expect(screen.getByText(/Supporters pay for Ask AI\./)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Supporters pay for Ask AI.');
     const kofi = screen.getByRole('link', { name: 'Support on Ko-fi' });
     expect(kofi).toHaveAttribute('href', expect.stringContaining('ko-fi.com'));
     expect(kofi).toHaveAttribute('target', '_blank');
@@ -79,22 +72,5 @@ describe('AskAiRest', () => {
     expect(trackEvent).not.toHaveBeenCalled();
     fireEvent.click(kofi);
     expect(trackEvent).toHaveBeenCalledWith('kofi_clicked', { source: 'ask_ai_rest' });
-  });
-
-  it('offers credits for both kinds of rest, outside the status and above the Ko-fi link', () => {
-    const { rerender } = render(<AskAiRest rest={null} />);
-    const buy = screen.getByRole('button', { name: 'Buy 25 credits' });
-    expect(screen.getByRole('status')).not.toContainElement(buy);
-    const kofi = screen.getByRole('link', { name: 'Support on Ko-fi' });
-    expect(buy.compareDocumentPosition(kofi)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    rerender(<AskAiRest rest={{ own: true, limit: 15, backAt: BACK }} />);
-    expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeInTheDocument();
-  });
-
-  it('makes no offer after it ends', () => {
-    vi.setSystemTime(Date.UTC(2027, 0, 16));
-    render(<AskAiRest rest={null} />);
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Support on Ko-fi' })).toBeInTheDocument();
   });
 });

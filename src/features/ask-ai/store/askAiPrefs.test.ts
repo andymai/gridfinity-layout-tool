@@ -10,11 +10,40 @@ beforeEach(() => {
     appliedOnce: false,
     photosAllowed: false,
     openedPlanOnce: false,
-    creditsWanted: false,
+    picked: null,
+    effort: null,
   });
 });
 
 describe('useAskAiPrefs', () => {
+  it('remembers a picked effort on this device, and the effort of a chat until New chat', async () => {
+    useAskAiPrefs.getState().setChatEffort({ on: 'quick', start: 'quick' });
+    useAskAiPrefs.getState().pickEffort('standard');
+    // The chat started on Quick, whatever the reader picks later.
+    expect(useAskAiPrefs.getState()).toMatchObject({
+      picked: 'standard',
+      effort: { on: 'standard', start: 'quick' },
+    });
+    vi.resetModules();
+    const reloaded = (await import('./askAiPrefs')).useAskAiPrefs;
+    expect(reloaded.getState()).toMatchObject({
+      picked: 'standard',
+      effort: { on: 'standard', start: 'quick' },
+    });
+    reloaded.getState().newChat();
+    expect(reloaded.getState()).toMatchObject({ picked: 'standard', effort: null });
+    reloaded.getState().pickEffort('quick');
+    expect(reloaded.getState().effort).toEqual({ on: 'quick', start: 'picked' });
+  });
+
+  it('reads no effort from a stored value that it does not know', async () => {
+    localStorage.setItem('gridfinity:ask-ai-effort', 'deep');
+    sessionStorage.setItem('gridfinity:ask-ai-effort-chat', 'deep picked');
+    vi.resetModules();
+    const fresh = (await import('./askAiPrefs')).useAskAiPrefs;
+    expect(fresh.getState()).toMatchObject({ picked: null, effort: null });
+  });
+
   it('lets reads go for this chat until New chat, and always until the reader asks again', () => {
     const prefs = useAskAiPrefs.getState();
     prefs.allowReadsForChat();
@@ -69,7 +98,6 @@ describe('useAskAiPrefs', () => {
     fresh.useAskAiPrefs.getState().allowPhotos();
     fresh.useAskAiPrefs.getState().markApplied();
     fresh.useAskAiPrefs.getState().markPlanOpened();
-    fresh.useAskAiPrefs.getState().markCreditsWanted();
 
     expect(sessionStorage).toHaveLength(0);
     expect(localStorage).toHaveLength(0);
@@ -86,11 +114,5 @@ describe('useAskAiPrefs', () => {
     useAskAiPrefs.getState().markPlanOpened();
     expect(useAskAiPrefs.getState().openedPlanOnce).toBe(true);
     expect(localStorage.getItem('gridfinity:ask-ai-plan-opened-once')).toBe('1');
-  });
-
-  it('remembers on this device that the reader wants credits', () => {
-    useAskAiPrefs.getState().markCreditsWanted();
-    expect(useAskAiPrefs.getState().creditsWanted).toBe(true);
-    expect(localStorage.getItem('gridfinity:ask-ai-credits-wanted')).toBe('1');
   });
 });

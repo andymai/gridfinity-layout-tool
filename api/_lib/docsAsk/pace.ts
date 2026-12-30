@@ -16,6 +16,8 @@ export const DEFAULT_MONTHLY_BUDGET_USD = 300;
 const BUSY_DAY_SHARES = 2;
 /** Kept for Quick on each day left in the month, so a busy Standard cannot end Quick before the month does. */
 const QUICK_KEPT_USD = 3;
+/** The most that it keeps on each day, as a part of the month's budget, so a small budget still opens Standard. */
+const QUICK_KEPT_PART = 0.01;
 const MONTH_TTL_SECONDS = 40 * 24 * 60 * 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -77,7 +79,8 @@ function overCap(spent: Spent, pool: AskPool, paced: boolean, now: Date): boolea
   if (pool === 'quick') return month >= budget;
   const doors = day.app + day.docs;
   const left = daysLeftInMonth(now);
-  const kept = quickShare() === null ? 0 : QUICK_KEPT_USD * left;
+  const kept =
+    quickShare() === null ? 0 : Math.min(QUICK_KEPT_USD, QUICK_KEPT_PART * budget) * left;
   return doors >= dayShareUsd(budget - kept, month - doors - day.quick, left);
 }
 

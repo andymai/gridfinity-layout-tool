@@ -141,6 +141,15 @@ describe('the paced spend of Ask AI', () => {
       expect(await askRests(fakeRedis(busy(14, 0)).redis, 'app', true, NOW)).toBe(false);
     });
 
+    it('leaves money for the doors on the first day of a month with a small budget', async () => {
+      const first = new Date('2026-12-01T10:00:00Z');
+      for (const budget of ['5', '50', '90']) {
+        vi.stubEnv('ASK_AI_MONTHLY_BUDGET_USD', budget);
+        expect(await askRests(fakeRedis({}).redis, 'app', true, first)).toBe(false);
+        expect(await askRests(fakeRedis({}).redis, 'docs', true, first)).toBe(false);
+      }
+    });
+
     it("counts Quick's spend in the month, and not in the day's share of the doors", async () => {
       const day = fakeRedis({
         ...busy(13.9, 0),

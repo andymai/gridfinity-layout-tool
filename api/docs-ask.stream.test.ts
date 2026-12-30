@@ -31,6 +31,8 @@ const mocks = vi.hoisted(() => {
     held,
     sessions: new Map<string, string>(),
     counts: new Map<string, number>(),
+    /** The pools with no money left. */
+    rests: new Set<string>(),
     set: (key: string) => {
       if (held.has(key)) return Promise.resolve(null);
       held.add(key);
@@ -103,7 +105,7 @@ vi.mock('./_lib/docsAsk/agent.js', async (importOriginal) => ({
 
 vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Pace>()),
-  askRests: () => Promise.resolve(false),
+  askRests: (_redis: unknown, pool: string) => Promise.resolve(mocks.rests.has(pool)),
   reserveAskSpend: mocks.reserveAskSpend,
   releaseAskSpend: () => Promise.resolve(),
   addAskSpend: () => Promise.resolve(),
@@ -237,6 +239,7 @@ describe('docs-ask streaming', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.counts.clear();
+    mocks.rests.clear();
     vi.stubEnv('DOCS_ASSISTANT_ENABLED', 'true');
     vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
     vi.stubEnv('VERCEL_ENV', 'preview');
@@ -810,12 +813,17 @@ describe('docs-ask streaming', () => {
             results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk', outcome } }],
             turns: [],
           });
+        // Standard has no money: Quick goes on, and the step up stays for later.
+        mocks.rests.add('app');
+        await resume('quick', 'refused');
+        mocks.rests.clear();
+        expect(quickOf(0)?.start).toEqual({ on: 'quick' });
         expect((await resume('quick', 'refused')).status).toBe(200);
         await resume('quick', 'applied');
         await resume('standard', 'refused');
         // A client could report a refusal for each question, so a step up has a count.
         await resume('quick', 'refused');
-        expect([0, 1, 2, 3].map((call) => quickOf(call)?.start)).toEqual([
+        expect([1, 2, 3, 4].map((call) => quickOf(call)?.start)).toEqual([
           { on: 'standard', stepUp: 'refused' },
           { on: 'quick' },
           { on: 'standard' },
@@ -832,8 +840,8 @@ describe('docs-ask streaming', () => {
           results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } }],
           turns: [],
         });
-        expect(mocks.runAgent).toHaveBeenCalledTimes(5);
-        expect(quickOf(4)).toBeUndefined();
+        expect(mocks.runAgent).toHaveBeenCalledTimes(6);
+        expect(quickOf(5)).toBeUndefined();
       });
     });
 

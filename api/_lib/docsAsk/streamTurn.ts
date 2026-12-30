@@ -12,7 +12,7 @@ import { failureCode, failureDetail } from './failure.js';
 import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
-import type { TurnLevel } from './levels.js';
+import type { TakeStepUp, TurnLevel } from './levels.js';
 import { nextTrace, pendingSignature } from './pending.js';
 import { noteOf } from './photo.js';
 import type { SentPhoto } from './photo.js';
@@ -36,8 +36,7 @@ export interface TurnRequest {
   readonly staff: boolean;
   /** The day's share of the monthly budget applies; a staff account is not paced. */
   readonly paced: boolean;
-  /** Counts a step up from Quick in the asker's day. False: none is left today. */
-  readonly takeStepUp: () => Promise<boolean>;
+  readonly takeStepUp: TakeStepUp;
   readonly question: string;
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
