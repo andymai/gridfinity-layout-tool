@@ -25,12 +25,13 @@ export function photoLengthMm({ text, unit }: PhotoLength): number | null | unde
 }
 
 /** The length as the field shows it in the unit of now, which is also what gets checked and sent. */
-export function photoLengthIn({ text, unit }: PhotoLength, shown: LengthUnit): PhotoLength {
-  const mm = toMm(parseTypedNumber(text), unit);
-  if (unit === shown || !Number.isFinite(mm)) return { text, unit: shown };
+export function photoLengthIn(length: PhotoLength, shown: LengthUnit): PhotoLength {
+  const mm = toMm(parseTypedNumber(length.text), length.unit);
+  if (length.unit === shown || !Number.isFinite(mm)) return { ...length, unit: shown };
   const fine = { text: formatLength(mm, shown), unit: shown };
   // 1 mm is 0.039 in, which is less than 1 mm. Rounded as the range is, it stays in the range.
-  return photoLengthMm(fine) === null ? { ...fine, text: formatReadout(mm, shown) } : fine;
+  const leftRange = photoLengthMm(length) !== null && photoLengthMm(fine) === null;
+  return leftRange ? { ...fine, text: formatReadout(mm, shown) } : fine;
 }
 
 export const photoLengthRange = (

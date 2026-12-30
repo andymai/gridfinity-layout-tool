@@ -66,6 +66,10 @@ describe('photoLengthIn', () => {
     expect(photoLengthMm(photoLengthIn({ text: String(mm), unit: 'mm' }, shown))).not.toBeNull();
   });
 
+  it.each(['0.9', '1001'])('keeps %s mm out of the range in inches', (text) => {
+    expect(photoLengthMm(photoLengthIn({ text, unit: 'mm' }, 'in'))).toBeNull();
+  });
+
   it('takes a length that rounds into the range as the field shows it', () => {
     const shown = photoLengthIn({ text: '1000.004', unit: 'mm' }, 'in');
     expect(shown.text).toBe(photoLengthRange('in').max);
