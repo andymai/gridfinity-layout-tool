@@ -43,11 +43,18 @@ export interface TraceCall {
 
 export type Traced =
   | { readonly ok: true; readonly trace: ModelTrace; readonly call: TraceCall }
-  /** `call` is there when a call ran and was charged, but its reply was no trace. */
-  | { readonly ok: false; readonly reason: 'resting' | 'failed'; readonly call?: TraceCall };
+  | {
+      readonly ok: false;
+      readonly reason: 'resting' | 'failed';
+      /** A call that ran and was charged, but whose reply was no trace. */
+      readonly call?: TraceCall;
+      /** A call broke with no reply, and its ceiling was charged. */
+      readonly charged?: true;
+    };
 
 export async function tracePhoto(accounts: readonly Account[], photo: SentPhoto): Promise<Traced> {
   const inputTokens = traceInputTokens(photo);
+  let charged = false;
   const run = async (
     account: Account
   ): Promise<{ message: Anthropic.Message; call: TraceCall }> => {
@@ -80,6 +87,7 @@ export async function tracePhoto(accounts: readonly Account[], photo: SentPhoto)
       // A call that ended with no answer from the API may still be billed.
       if (!refusedBeforeStart(caught, false)) {
         await account.budget.charge(traceCeilingUsd(inputTokens));
+        charged = true;
       }
       throw caught;
     }
@@ -111,6 +119,6 @@ export async function tracePhoto(accounts: readonly Account[], photo: SentPhoto)
     return { ok: false, reason: 'failed', call };
   } catch (caught) {
     logger.error('Photo trace failed', { error: failureDetail(caught) });
-    return { ok: false, reason: 'failed' };
+    return { ok: false, reason: 'failed', ...(charged ? { charged } : {}) };
   }
 }

@@ -4,6 +4,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import { bodyBytes } from './_lib/bodyBytes.js';
 import { staffAccount } from './_lib/docsAsk/access.js';
+import { addressGroup } from './_lib/docsAsk/address.js';
 import { roundBudget } from './_lib/docsAsk/budget.js';
 import { admit, openLevels, questionsADay, rests } from './_lib/docsAsk/dayLimits.js';
 import type { Admitted } from './_lib/docsAsk/dayLimits.js';
@@ -50,25 +51,34 @@ async function accountsFor(admitted: Admitted, paced: boolean): Promise<Account[
   return spare === null ? [own] : [spare, own];
 }
 
-/** `unusable`: a call ran and was charged, and its reply was no trace. A photo can cause it. */
+/** `unusable`: a call was charged and left no trace. A photo can cause it, so it has a daily count. */
+// The hold ends by itself after 15 minutes, and its credits go back. The trace is still good.
+const logSettleError = (caught: unknown): number => {
+  logger.error('Photo trace credits settle failed', { error: String(caught) });
+  return 0;
+};
+
 type End = 'used' | 'empty' | 'unusable' | 'failed';
 
 const endOf = (traced: Traced): End => {
-  if (!traced.ok) return traced.call === undefined ? 'failed' : 'unusable';
+  if (!traced.ok) return traced.call || traced.charged ? 'unusable' : 'failed';
   return traced.trace.tools.length === 0 ? 'empty' : 'used';
 };
 
-/** Ends the payment, and gives the credits that the trace used. */
 async function settle(req: VercelRequest, admitted: Admitted, end: End): Promise<number> {
   if (admitted.paid !== undefined) {
     // A trace that cost a call and left no tool ends like a question that the reader dropped:
     // free a few times a day.
-    return admitted.paid.settle(end === 'used' ? 'used' : end === 'failed' ? 'failed' : 'dropped');
+    return admitted.paid
+      .settle(end === 'used' ? 'used' : end === 'failed' ? 'failed' : 'dropped')
+      .catch(logSettleError);
   }
   if (end === 'used') return 0;
   // A photo that left no tool still cost a call, so only a few a day give the question back.
   const back =
-    end === 'failed' || (await checkRateLimit(getClientIP(req), 'app.photoTraceEmpty')).allowed;
+    end === 'failed' ||
+    // By the group that the asker's day counts on, so a new address of one /64 is no new count.
+    (await checkRateLimit(addressGroup(getClientIP(req)), 'app.photoTraceEmpty')).allowed;
   if (back) await admitted.giveBack?.();
   return 0;
 }
@@ -103,7 +113,7 @@ function sendTrace(
     ...shared,
     $ai_span_name: 'photo-trace',
     $ai_latency: call.latencySeconds,
-    $ai_is_error: seen.end === 'failed' || seen.end === 'unusable',
+    $ai_is_error: seen.end === 'unusable',
     photo_trace_end: seen.end,
     photo_trace_tools: seen.tools,
     photo_trace_scale: seen.scale,

@@ -121,7 +121,6 @@ function readScale(raw: unknown): TracedScale | null {
 export function readModelTrace(raw: unknown): ModelTrace | null {
   if (!isRecord(raw) || !Array.isArray(raw.tools)) return null;
   const tools: TracedTool[] = [];
-  // The model can send any number of entries, so the loop stops at the cap, not at the end.
   for (const entry of raw.tools.slice(0, TRACE_MAX_TOOLS * 4)) {
     const tool = readTool(entry);
     if (tool !== null) tools.push(tool);
