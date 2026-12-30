@@ -201,6 +201,23 @@ export type ProposeDesignChangesInput = z.infer<typeof proposeDesignChangesInput
 
 const count = z.number().int().min(0).max(100_000);
 
+export const MOVED_SETTING_LIMITS = { SETTINGS: 12, PATH: 120, TEXT: 40 } as const;
+
+export const movedValue = z.union([
+  z.number(),
+  z.boolean(),
+  z.null(),
+  z.string().max(MOVED_SETTING_LIMITS.TEXT),
+]);
+const movedSetting = z
+  .object({
+    path: z.string().max(MOVED_SETTING_LIMITS.PATH),
+    from: movedValue.optional(),
+    to: movedValue.optional(),
+  })
+  .strict();
+type MovedSetting = z.infer<typeof movedSetting>;
+
 /** What the browser sends back for design changes that the reader saw. */
 export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
   z
@@ -220,6 +237,8 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       /** The pockets that the same Apply added, changed and removed, when the call had pockets. */
       pockets: z.object({ added: count, changed: count, removed: count }).strict().optional(),
       packed: packedSize.optional(),
+      alsoChanged: z.array(movedSetting).max(MOVED_SETTING_LIMITS.SETTINGS).optional(),
+      moreChanged: count.optional(),
       ...designApplied,
     })
     .strict(),
@@ -250,6 +269,17 @@ function formatPacked(packed: PackedSize | undefined): string {
   return from === to
     ? ` It packed every pocket, and the bin kept its size of ${to} grid units.`
     : ` It packed every pocket, and the bin went from ${from} to ${to} grid units.`;
+}
+
+function formatMoved(moved: readonly MovedSetting[] = [], more = 0): string {
+  if (moved.length === 0) return '';
+  const list = moved.map(({ path, from, to }) =>
+    from === undefined || to === undefined
+      ? JSON.stringify(path)
+      : `${JSON.stringify(path)} from ${JSON.stringify(from)} to ${JSON.stringify(to)}`
+  );
+  const rest = more === 0 ? '' : `, and ${more} more ${more === 1 ? 'setting' : 'settings'}`;
+  return ` These settings, which the call did not name, changed with it: ${list.join(', ')}${rest}.`;
 }
 
 export function formatProposeDesignChanges(
@@ -304,5 +334,5 @@ export function formatProposeDesignChanges(
   if (data.replaced === true) {
     return `The reader put the proposed design (${JSON.stringify(summary)}) into the open design instead of making a new design. Its settings and pockets replaced those of the open design, which keeps its name and id, and the result has no new design id. One Undo in the bin designer reverts it.${pockets}${linked}${findings}`;
   }
-  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${pockets}${linked}${findings}`;
+  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${formatMoved(data.alsoChanged, data.moreChanged)}${pockets}${linked}${findings}`;
 }
