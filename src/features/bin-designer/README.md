@@ -314,6 +314,9 @@ with `pnpm run validate:json`.
   the boolean stage runs every cut AFTER every fuse, so a cut target would eat the shelf) and
   `buildCompartmentWalls` on the additive path. Row-spanning tabs come from `label.span`, and
   in socket mode from any grid whose columns are too narrow to host a plate.
+- **A divider's ends come from `dividerRuns`, not the grid**: a straight divider that ends at
+  a straight one, shifted as a whole, ends where that one stands. Other joints keep their
+  grid ends and get connecting walls from `dividerJogs` where needed.
 - **Label tab spans follow the divider, not the grid line (#3225)**: a `dividerOverride`
   translates a divider off `-innerW/2 + col * cellW`, so that expression is not the
   compartment edge. The worker shelf (`labelTabBuilder`), the socket plate fit
