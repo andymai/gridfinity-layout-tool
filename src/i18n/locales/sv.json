@@ -138,6 +138,7 @@
   "baseplate.connectors.none": "None",
   "baseplate.connectors.noRoom": "En nyckel eller ett clips behöver en fog som är längre än en cell.",
   "baseplate.connectors.onePiece": "Den här plattan skrivs ut i ett stycke. En större delas, och kopplingar håller ihop delarna.",
+  "baseplate.connectors.onlyMargins": "Bara marginalerna skrivs ut separat. Deras koppling finns under Utfyllnad.",
   "baseplate.connectors.snapClipNoStack": "Kan inte staplas vertikalt",
   "baseplate.connectors.snapClipTooThin": "En lågprofilplatta är för tunn för clips. Slå på magneter eller massiv botten.",
   "baseplate.cornerRadius": "Hörnradie",

@@ -138,6 +138,7 @@
   "baseplate.connectors.none": "None",
   "baseplate.connectors.noRoom": "En nøkkel eller klips trenger en skjøt som er lengre enn én celle.",
   "baseplate.connectors.onePiece": "Denne platen skrives ut i ett stykke. En større plate deles, og koblinger holder delene sammen.",
+  "baseplate.connectors.onlyMargins": "Bare margene skrives ut for seg. Koblingen deres finner du under Polstring.",
   "baseplate.connectors.snapClipNoStack": "Kan ikke stables vertikalt",
   "baseplate.connectors.snapClipTooThin": "En lavprofilplate er for tynn for klips. Slå på magneter eller massiv bunn.",
   "baseplate.cornerRadius": "Hjørneradius",

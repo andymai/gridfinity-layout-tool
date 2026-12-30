@@ -144,6 +144,7 @@
   "baseplate.connectors.none": "None",
   "baseplate.connectors.noRoom": "Ключу чи кліпсі потрібен стик, довший за одну клітинку.",
   "baseplate.connectors.onePiece": "Ця плита друкується цілою. Більша плита ділиться, а з’єднувачі скріплюють її частини.",
+  "baseplate.connectors.onlyMargins": "Окремо друкуються лише поля. Їхній з’єднувач — у розділі «Відступи».",
   "baseplate.connectors.snapClipNoStack": "Не можна штабелювати вертикально",
   "baseplate.connectors.snapClipTooThin": "Низькопрофільна плита надто тонка для защіпок. Увімкніть магніти чи суцільне дно.",
   "baseplate.cornerRadius": "Радіус кута",

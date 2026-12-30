@@ -144,6 +144,7 @@
   "baseplate.connectors.none": "Brak",
   "baseplate.connectors.noRoom": "Klucz lub zatrzask wymaga szwu dłuższego niż jedna komórka.",
   "baseplate.connectors.onePiece": "Ta płyta drukuje się w jednym kawałku. Większa dzieli się na części, a łączniki je łączą.",
+  "baseplate.connectors.onlyMargins": "Osobno drukują się tylko marginesy. Ich łącznik ustawisz w sekcji Margines.",
   "baseplate.connectors.snapClipNoStack": "Nie można sztaplować pionowo",
   "baseplate.connectors.snapClipTooThin": "Niskoprofilowa płyta jest za cienka na zatrzaski. Włącz magnesy lub litą podłogę.",
   "baseplate.cornerRadius": "Promień narożnika",

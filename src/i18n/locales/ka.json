@@ -4688,6 +4688,7 @@
   "baseplate.connectors.none": "არცერთი",
   "baseplate.connectors.noRoom": "სოლს ან კლიპს ერთ უჯრედზე გრძელი ნაკერი სჭირდება.",
   "baseplate.connectors.onePiece": "ეს ფირფიტა ერთ ნაწილად იბეჭდება. უფრო დიდი იყოფა და შემაერთებლები მის ნაწილებს აერთებს.",
+  "baseplate.connectors.onlyMargins": "ცალკე მხოლოდ ველები იბეჭდება. მათი შემაერთებელი „შევსების“ ქვეშაა.",
   "baseplate.connectors.snapClipNoStack": "ვერტიკალურად ვერ დალაგდება",
   "baseplate.connectors.snapClipTooThin": "დაბალპროფილიანი ფირფიტა ჩამკეტებისთვის ძალიან თხელია. ჩართეთ მაგნიტები ან მთლიანი ძირი.",
   "baseplate.connectorStyle.dovetail": "მერცხლის კუდი",

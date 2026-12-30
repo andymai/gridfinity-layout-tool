@@ -4,7 +4,12 @@ import type { BaseplateConnectorStyle } from '@/shared/types/bin';
 import type { BaseplateTiling } from '../types/tiling';
 import { marginSeamsHaveKeyRoom, splitSeamsHaveNoRoom } from './connectorKeys';
 
-export type ConnectorLock = 'onePiece' | 'snapClipNoStack' | 'snapClipTooThin' | 'noRoom';
+export type ConnectorLock =
+  | 'onePiece'
+  | 'onlyMargins'
+  | 'snapClipNoStack'
+  | 'snapClipTooThin'
+  | 'noRoom';
 
 export type ConnectorLocks = Readonly<Partial<Record<BaseplateConnectorStyle, ConnectorLock>>>;
 
@@ -15,17 +20,17 @@ export interface ConnectorLockInput {
   readonly snapClipFits: boolean;
 }
 
-const IN_ONE_PIECE: ConnectorLocks = {
-  dovetail: 'onePiece',
-  puzzle: 'onePiece',
-  dovetailKey: 'onePiece',
-  snapClip: 'onePiece',
-};
+const everyStyle = (lock: ConnectorLock): ConnectorLocks => ({
+  dovetail: lock,
+  puzzle: lock,
+  dovetailKey: lock,
+  snapClip: lock,
+});
 
 /** Why each connector style that this plate can't use is off. */
 export function connectorLocks(input: ConnectorLockInput): ConnectorLocks {
   const { stored, tiling, stackActive, snapClipFits } = input;
-  if (!tiling.isSplit) return IN_ONE_PIECE;
+  if (!tiling.isSplit) return everyStyle(tiling.margins.length > 0 ? 'onlyMargins' : 'onePiece');
 
   // No split seam has a cell boundary, so a seated key or clip has nowhere to
   // sit there. Dovetail and Puzzle still put one connector at each seam's

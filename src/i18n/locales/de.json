@@ -138,6 +138,7 @@
   "baseplate.connectors.none": "None",
   "baseplate.connectors.noRoom": "Ein Schlüssel oder Clip braucht eine Naht, die länger als eine Zelle ist.",
   "baseplate.connectors.onePiece": "Diese Platte wird am Stück gedruckt. Verbinder halten die Teile größerer Platten zusammen.",
+  "baseplate.connectors.onlyMargins": "Nur die Ränder werden separat gedruckt. Ihr Verbinder steht unter „Polsterung“.",
   "baseplate.connectors.snapClipNoStack": "Nicht vertikal stapelbar",
   "baseplate.connectors.snapClipTooThin": "Eine flache Platte ist für Clips zu dünn. Schalte Magnete oder einen massiven Boden ein.",
   "baseplate.cornerRadius": "Eckenradius",

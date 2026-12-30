@@ -138,6 +138,7 @@
   "baseplate.connectors.none": "Nessuno",
   "baseplate.connectors.noRoom": "Una chiave o una clip richiede un giunto più lungo di una cella.",
   "baseplate.connectors.onePiece": "Questa piastra si stampa in un pezzo. I connettori uniscono i pezzi delle piastre più grandi.",
+  "baseplate.connectors.onlyMargins": "Solo i margini si stampano a parte. Il loro connettore è sotto Margine.",
   "baseplate.connectors.snapClipNoStack": "Non può essere impilato verticalmente",
   "baseplate.connectors.snapClipTooThin": "Una piastra a basso profilo è troppo sottile per le clip. Attiva i magneti o un fondo pieno.",
   "baseplate.cornerRadius": "Raggio angolo",

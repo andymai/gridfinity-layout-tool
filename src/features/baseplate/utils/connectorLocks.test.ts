@@ -40,6 +40,18 @@ describe('connectorLocks', () => {
     expect(everyConnectorLock({ ...locks, dovetailKey: undefined })).toBeUndefined();
   });
 
+  it.each([true, undefined])(
+    'does not say one piece when only the margins detach (their connector: %s)',
+    (detachMarginConnector) => {
+      const padding = { paddingFront: mm(12), paddingBack: mm(12) };
+      const connector = { connectorNubs: true, connectorStyle: 'dovetailKey' } as const;
+      const rails = { detachMargins: true, detachMarginConnector };
+      const locks = locksOf(4, 4, { ...padding, ...connector, ...rails });
+      expect(everyConnectorLock(locks)).toBe('onlyMargins');
+      expect(everyConnectorLock(locksOf(4, 4, { ...padding, ...connector }))).toBe('onePiece');
+    }
+  );
+
   it('offers every style on a split plate', () => {
     const locks = locksOf(10, 8);
     expect(locks).toEqual({});

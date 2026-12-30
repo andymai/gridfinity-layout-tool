@@ -141,6 +141,7 @@
   "baseplate.connectors.none": "Žádné",
   "baseplate.connectors.noRoom": "Klíč nebo klip potřebuje šev delší než jednu buňku.",
   "baseplate.connectors.onePiece": "Tato deska se tiskne vcelku. Větší deska se rozdělí a spojky spojí její díly.",
+  "baseplate.connectors.onlyMargins": "Samostatně se tisknou jen okraje. Jejich spojku nastavíš v části Odsazení.",
   "baseplate.connectors.snapClipNoStack": "Nelze svisle stohovat",
   "baseplate.connectors.snapClipTooThin": "Nízkoprofilová deska je na klipy příliš tenká. Zapněte magnety nebo plné dno.",
   "baseplate.cornerRadius": "Poloměr rohu",

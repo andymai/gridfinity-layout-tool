@@ -138,6 +138,7 @@
   "baseplate.connectors.none": "None",
   "baseplate.connectors.noRoom": "Una llave o un clip necesita una unión de más de una celda.",
   "baseplate.connectors.onePiece": "Esta placa se imprime en una pieza. Los conectores unen las piezas de placas más grandes.",
+  "baseplate.connectors.onlyMargins": "Solo los márgenes se imprimen por separado. Su conector está en Relleno.",
   "baseplate.connectors.snapClipNoStack": "No se puede apilar verticalmente",
   "baseplate.connectors.snapClipTooThin": "Una placa de perfil bajo es demasiado delgada para los clips. Activa los imanes o una base sólida.",
   "baseplate.cornerRadius": "Radio de esquina",

@@ -116,6 +116,7 @@ function formatConnectorFitOffset(value: number): string {
 
 const CONNECTOR_LOCK_REASON = {
   onePiece: 'baseplate.connectors.onePiece',
+  onlyMargins: 'baseplate.connectors.onlyMargins',
   snapClipNoStack: 'baseplate.connectors.snapClipNoStack',
   snapClipTooThin: 'baseplate.connectors.snapClipTooThin',
   noRoom: 'baseplate.connectors.noRoom',

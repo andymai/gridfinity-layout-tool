@@ -5939,6 +5939,8 @@ const en: Record<string, string> = {
   'baseplate.connectors.none': 'None',
   'baseplate.connectors.onePiece':
     'This plate prints in one piece. A larger plate splits, and connectors join its pieces.',
+  'baseplate.connectors.onlyMargins':
+    'Only the margins print as separate pieces. Their connector is under Padding.',
   'baseplate.connectors.noRoom': 'A key or clip needs a seam longer than one cell.',
   'baseplate.connectors.snapClipNoStack': "Can't be vertically stacked",
   'baseplate.connectors.snapClipTooThin':

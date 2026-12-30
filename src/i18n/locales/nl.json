@@ -138,6 +138,7 @@
   "baseplate.connectors.none": "None",
   "baseplate.connectors.noRoom": "Een sleutel of clip heeft een naad nodig die langer is dan één cel.",
   "baseplate.connectors.onePiece": "Deze plaat wordt in één stuk geprint. Connectoren koppelen de stukken van grotere platen.",
+  "baseplate.connectors.onlyMargins": "Alleen de marges worden los geprint. Hun verbinding staat onder Vulling.",
   "baseplate.connectors.snapClipNoStack": "Kan niet verticaal worden gestapeld",
   "baseplate.connectors.snapClipTooThin": "Een laagprofielplaat is te dun voor clips. Zet magneten of een massieve bodem aan.",
   "baseplate.cornerRadius": "Hoekradius",

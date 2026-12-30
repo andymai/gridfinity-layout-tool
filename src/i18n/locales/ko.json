@@ -135,6 +135,7 @@
   "baseplate.connectors.none": "없음",
   "baseplate.connectors.noRoom": "키나 클립에는 한 칸보다 긴 이음매가 필요합니다.",
   "baseplate.connectors.onePiece": "이 플레이트는 한 조각으로 인쇄됩니다. 더 큰 플레이트는 분할되고 커넥터가 조각을 연결합니다.",
+  "baseplate.connectors.onlyMargins": "여백만 따로 인쇄됩니다. 여백의 커넥터는 '여백'에서 설정합니다.",
   "baseplate.connectors.snapClipNoStack": "수직으로 적층할 수 없습니다",
   "baseplate.connectors.snapClipTooThin": "로우 프로파일 플레이트는 클립에 비해 너무 얇습니다. 자석 또는 솔리드 바닥을 켜세요.",
   "baseplate.cornerRadius": "모서리 반지름",

@@ -138,6 +138,7 @@
   "baseplate.connectors.none": "None",
   "baseplate.connectors.noRoom": "Une clé ou un clip demande une jointure de plus d'une cellule.",
   "baseplate.connectors.onePiece": "Cette plaque s'imprime en une pièce. Les connecteurs relient les pièces des plaques plus grandes.",
+  "baseplate.connectors.onlyMargins": "Seules les marges s'impriment à part. Leur connecteur se règle sous Marge.",
   "baseplate.connectors.snapClipNoStack": "Empilage vertical impossible",
   "baseplate.connectors.snapClipTooThin": "Une plaque à profil bas est trop fine pour les clips. Activez les aimants ou un fond plein.",
   "baseplate.cornerRadius": "Rayon de coin",

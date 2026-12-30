@@ -135,6 +135,7 @@
   "baseplate.connectors.none": "None",
   "baseplate.connectors.noRoom": "キーやクリップには、1セルより長い継ぎ目が必要です。",
   "baseplate.connectors.onePiece": "このプレートは一体で印刷されます。大きいプレートは分割され、コネクタがパーツをつなぎます。",
+  "baseplate.connectors.onlyMargins": "別パーツになるのは余白だけです。そのコネクタは「余白」で設定します。",
   "baseplate.connectors.snapClipNoStack": "縦積みできません",
   "baseplate.connectors.snapClipTooThin": "ロープロファイルのプレートはクリップには薄すぎます。マグネットかソリッド底面をオンにしてください。",
   "baseplate.cornerRadius": "角の半径",
