@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { CHECK_LIMITS } from '@/agent/contract/checks';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { useCutoutSelection } from '@/features/bin-designer/store';
-import { cutoutCopies } from '@/features/bin-designer/utils/binDesignChecks';
+import { pocketCopies } from '@/features/bin-designer/utils/binDesignChecks';
 import { groupChain, sameChain } from '@/features/bin-designer/utils/cutoutHierarchy';
 import { checkSpacing } from './cutoutSpacing';
 import { checkPockets, type PocketIssue } from './pocketChecks';
@@ -29,12 +29,13 @@ export function usePocketChecks(
   onUpdate: (id: string, patch: Partial<Cutout>) => void
 ): PocketChecks {
   const tooMany = useMemo(
-    () => enabled && cutoutCopies(cutouts) > CHECK_LIMITS.POCKET_COPIES,
-    [enabled, cutouts]
+    () =>
+      enabled && pocketCopies({ ...params, cutouts: [...cutouts] }) > CHECK_LIMITS.POCKET_COPIES,
+    [enabled, cutouts, params]
   );
   const issues = useMemo(
     (): PocketIssue[] =>
-      enabled && !tooMany
+      enabled && params.base.solid && !tooMany
         ? [...checkPockets(cutouts, params, board), ...checkSpacing(cutouts, params, board)]
         : [],
     [enabled, tooMany, cutouts, params, board]

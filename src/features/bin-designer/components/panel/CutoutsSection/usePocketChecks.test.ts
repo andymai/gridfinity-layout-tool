@@ -82,6 +82,14 @@ describe('usePocketChecks', () => {
     expect(result.current.view?.tooMany ?? false).toBe(more > 0);
   });
 
+  it('checks nothing on a floor that is not solid', () => {
+    const params = { ...PARAMS, base: { ...PARAMS.base, solid: false } };
+    const { result } = renderHook(() =>
+      usePocketChecks([pocket('a'), pocket('b', { x: 41 })], params, BOARD, true, vi.fn(), vi.fn())
+    );
+    expect(result.current.view).toBeUndefined();
+  });
+
   it('checks nothing when switched off', () => {
     const { result } = renderHook(() =>
       usePocketChecks([pocket('a'), pocket('b', { x: 41 })], PARAMS, BOARD, false, vi.fn(), vi.fn())

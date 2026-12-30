@@ -1,7 +1,7 @@
 import { CHECK_LIMITS } from '@/agent/contract';
 import type { MemberedFinding } from '@/agent/contract';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
-import type { BinParams, Cutout } from '../types';
+import type { BinParams } from '../types';
 import { checkDesignOnBedMembers } from './designChecks';
 import { pocketFindingMembers } from './pocketFindings';
 
@@ -28,16 +28,13 @@ export function checkBinDesignMembers(
   ];
 }
 
-export function pocketCopies(params: BinParams): number {
-  return params.base.solid ? cutoutCopies(params.cutouts) : 0;
-}
-
 // A link is input from anyone, and the pair check grows with the square of the copies.
 /** An upper bound of the copies that the pocket checks place: a group repeats each member. */
-export function cutoutCopies(cutouts: readonly Cutout[]): number {
+export function pocketCopies(params: BinParams): number {
+  if (!params.base.solid) return 0;
   const groups = new Map<string, { members: number; repeat: number }>();
   let copies = 0;
-  for (const cutout of cutouts) {
+  for (const cutout of params.cutouts) {
     if (cutout.hidden === true) continue;
     const repeat = cutout.array ? arrayInstanceCount(cutout.array) : 1;
     if (cutout.groupId === null) {
