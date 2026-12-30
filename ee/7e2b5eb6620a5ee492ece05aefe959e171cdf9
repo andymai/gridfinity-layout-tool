@@ -1,0 +1,26 @@
+src/features/bin-designer/README.md
+  s_8e2b026472031f::t_b6e980cf89f0f0 797
+src/features/bin-designer/components/panel/CutoutsSection/usePocketChecks.test.ts
+  s_8e2b026472031f::t_b6e980cf89f0f0 85-92
+src/features/bin-designer/components/panel/CutoutsSection/usePocketChecks.ts
+  s_8e2b026472031f::t_b6e980cf89f0f0 5,32-33
+  s_8e2b026472031f::t_96074f9b69df8b 34,38
+src/features/bin-designer/utils/binDesignChecks.ts
+  s_8e2b026472031f::t_b6e980cf89f0f0 4,33-34,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee7e2b5eb6620a5ee492ece05aefe959e171cdf9",
+  "prompts": {},
+  "sessions": {
+    "s_8e2b026472031f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "23f16f25-8645-44ed-8462-e5d83974f2d9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
