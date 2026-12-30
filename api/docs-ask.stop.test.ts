@@ -146,7 +146,7 @@ beforeEach(() => {
   mocks.holds.clear();
   traces = [];
   vi.stubGlobal('fetch', (url: string | URL | Request, init?: RequestInit) => {
-    const sent = typeof url === 'string' && url.startsWith('https://us.i.posthog.com');
+    const sent = url === 'https://us.i.posthog.com/i/v0/e/';
     if (!sent || typeof init?.body !== 'string') return network(url, init);
     traces.push(JSON.parse(init.body) as (typeof traces)[number]);
     return Promise.resolve(new Response('{}'));
