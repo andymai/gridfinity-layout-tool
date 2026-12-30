@@ -35,6 +35,23 @@ describe('checkDesignOnBed', () => {
     });
   });
 
+  it('gives a size that is not on a step with its value and its nearest step', () => {
+    const found = (sizes: Partial<typeof params>) =>
+      checkDesignOnBed({ ...params, ...sizes }, 400, 400);
+    const odd = { code: 'sizeOutOfRange', severity: 'problem' };
+    expect(found({ width: 1.72, depth: 6.6 })).toEqual([
+      { ...odd, key: 'width', value: 1.72, nearestStep: 1.5 },
+      { ...odd, key: 'depth', value: 6.6, nearestStep: 6.5 },
+    ]);
+    expect(found({ height: 4.37505 })).toEqual([
+      { ...odd, key: 'height', value: 4.37505, nearestStep: 4.38 },
+    ]);
+    expect(found({ height: NaN })).toContainEqual({ ...odd, key: 'height' });
+    expect(found({ width: 60.3 }).filter(({ key }) => key === 'width')).toEqual([
+      { ...odd, key: 'width' },
+    ]);
+  });
+
   it('gives each finding no members, so a comparison keys it by its code and key', () => {
     const wide = { ...params, width: 60 };
     expect(checkDesignOnBedMembers(wide, 256, 256)).toEqual(

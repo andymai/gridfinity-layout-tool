@@ -6787,6 +6787,7 @@
   "askAi.finding.binOverCeiling": "Fack högre än den uppmätta lådan",
   "askAi.finding.binHeightNonStandard": "Höjden kan inte staplas med standardlådor",
   "askAi.finding.binSlantSteep": "Snedställningen är för brant för utskrift",
+  "askAi.finding.sizeOffStep": "{size} är {value}. Närmaste steg är {step}.",
   "askAi.finding.sizeOutOfRange": "Inställning utanför intervallet",
   "askAi.finding.featureUnavailable": "Funktionen är inte tillåten",
   "askAi.finding.lidIssue": "Problem med locket",

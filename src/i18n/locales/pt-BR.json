@@ -6787,6 +6787,7 @@
   "askAi.finding.binOverCeiling": "Bin mais alto que a gaveta medida",
   "askAi.finding.binHeightNonStandard": "A altura não empilha com bins padrão",
   "askAi.finding.binSlantSteep": "Inclinação íngreme demais para imprimir",
+  "askAi.finding.sizeOffStep": "{size}: {value}. O passo mais próximo é {step}.",
   "askAi.finding.sizeOutOfRange": "Configuração fora do intervalo",
   "askAi.finding.featureUnavailable": "Recurso não permitido",
   "askAi.finding.lidIssue": "Problema na tampa",

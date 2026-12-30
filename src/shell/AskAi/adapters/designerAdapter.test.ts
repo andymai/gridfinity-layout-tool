@@ -16,7 +16,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { CheckUnavailable, designOrItsSave, designShown } from '@/features/ask-ai/adapter';
 import { designerAdapter, designerPlace } from './designerAdapter';
 import { markWritten } from './appliedBuild';
-import { checkDesignFindings } from './designCheck';
+import { changeChecksOf, checkDesignFindings } from './designCheck';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 
 type Place = Parameters<typeof designerPlace>[0];
@@ -473,6 +473,15 @@ describe('checkDesignFindings', () => {
     expect(
       await checkDesignFindings({ ...params, width: 8, depth: 8, splitToFitBed: false })
     ).toContainEqual(expect.objectContaining({ code: 'partOverBed', severity: 'problem' }));
+  });
+
+  it('does not mark an odd width that the design had as added', async () => {
+    const before = { ...useDesignerStore.getState().params, width: 6.6 };
+    expect(await changeChecksOf({ ...before, height: 8 }, before)).toMatchObject({
+      findings: expect.arrayContaining([
+        expect.objectContaining({ key: 'width', value: 6.6, nearestStep: 6.5, added: false }),
+      ]),
+    });
   });
 
   it('names the setting that is out of range', async () => {

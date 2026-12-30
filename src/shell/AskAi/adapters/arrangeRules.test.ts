@@ -493,6 +493,41 @@ describe('arrangeRules', () => {
     expect(prepareCutoutChanges(grown.params, input, rules)).toMatchObject({ kind: 'preview' });
   });
 
+  it('centers a pocket on a bin with an odd width, and shrinks such a bin around its pockets', () => {
+    useDesignerStore.getState().setParams({ width: 6.6, depth: 4, cutouts: [pocket('a', 5, 5)] });
+    const ask = (path: string, value: unknown) =>
+      prepareCutoutChanges(
+        params(),
+        { summary: 'Pockets', set: [{ path, value }] },
+        cutoutRules(DESIGN_RULES)
+      );
+    expect(ask('center.1', { ids: ['a'], axis: 'both' })).toMatchObject({
+      kind: 'preview',
+      params: { width: 6.6 },
+      rows: [{ kind: 'change', id: 'a' }],
+    });
+    expect(ask('fit.1', {})).toMatchObject({
+      kind: 'preview',
+      room: [
+        { path: 'width', value: 1 },
+        { path: 'depth', value: 1 },
+      ],
+    });
+  });
+
+  it('names no room with another odd width, which the designer would refuse', () => {
+    useDesignerStore.getState().setParams({ width: 6.6, cutouts: [] });
+    const wide = { shape: 'rectangle', x: 2, y: 5, width: 290, depth: 8 };
+    const refused = prepareCutoutChanges(
+      params(),
+      { summary: 'Add a tray', set: [{ path: 'new.1', value: wide }] },
+      cutoutRules(DESIGN_RULES)
+    );
+    if (refused.kind !== 'refused' || refused.data.outcome !== 'refused') throw new Error('fits');
+    expect(refused.data.reason).toMatch(/At 7\.6 x 2 .* Width must be in 0\.5 unit increments/);
+    expect(refused.data.room).toBeUndefined();
+  });
+
   it('tells a pocket that the floor could hold to move, and names no room', () => {
     useDesignerStore.getState().setParams({ cutouts: [] });
     const rules = cutoutRules(DESIGN_RULES);

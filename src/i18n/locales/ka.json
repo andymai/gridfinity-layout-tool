@@ -6787,6 +6787,7 @@
   "askAi.finding.binOverCeiling": "ყუთი გაზომილ უჯრაზე მაღალია",
   "askAi.finding.binHeightNonStandard": "სიმაღლე სტანდარტულ ყუთებთან ვერ დაეწყობა",
   "askAi.finding.binSlantSteep": "დახრილობა ბეჭდვისთვის ზედმეტად ციცაბოა",
+  "askAi.finding.sizeOffStep": "{size} არის {value}. უახლოესი ბიჯია {step}.",
   "askAi.finding.sizeOutOfRange": "პარამეტრი დიაპაზონის გარეთ",
   "askAi.finding.featureUnavailable": "ფუნქცია დაუშვებელია",
   "askAi.finding.lidIssue": "სახურავის პრობლემა",
