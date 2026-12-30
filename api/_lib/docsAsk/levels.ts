@@ -33,6 +33,8 @@ export interface LevelRunner<T> {
   readonly run: (on: Level) => Promise<T | null>;
   /** Why a finished round of Quick must run again on Standard, or null. */
   readonly gaveUp: (result: T) => StepUp | null;
+  /** Counts a step up. False: the asker has none left today, so the turn stays on Quick. */
+  readonly takeStepUp: () => Promise<boolean>;
   /** Whether a failed round of Quick can still run on Standard. */
   readonly canRedo: (error: unknown) => boolean;
   /** Standard now tries a round that Quick finished. */
@@ -63,7 +65,7 @@ export async function levelRound<T>(level: TurnLevel, runner: LevelRunner<T>): P
   }
   if (quick === null) return { result: await runner.run('standard'), level: { on: 'standard' } };
   const stepUp = runner.gaveUp(quick);
-  if (stepUp === null) return { result: quick, level };
+  if (stepUp === null || !(await runner.takeStepUp())) return { result: quick, level };
   runner.redo(quick);
   let kept = false;
   try {

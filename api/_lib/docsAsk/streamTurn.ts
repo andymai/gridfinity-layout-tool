@@ -26,7 +26,7 @@ import { sendAskTrace } from './traces.js';
 
 export type Messages = Parameters<typeof runAgent>[0]['messages'];
 export type Chat = Extract<PreparedChat, { ok: true }>;
-export type Asker = Pick<TurnRequest, 'staff' | 'paced'>;
+export type Asker = Pick<TurnRequest, 'staff' | 'paced' | 'takeStepUp'>;
 
 export interface TurnRequest {
   readonly door: Door;
@@ -36,6 +36,8 @@ export interface TurnRequest {
   readonly staff: boolean;
   /** The day's share of the monthly budget applies; a staff account is not paced. */
   readonly paced: boolean;
+  /** Counts a step up from Quick in the asker's day. False: none is left today. */
+  readonly takeStepUp: () => Promise<boolean>;
   readonly question: string;
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
@@ -121,6 +123,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
             quick: {
               budget: roundBudget('quick', turn.paced, quickReserveUsd),
               start: turn.level,
+              takeStepUp: turn.takeStepUp,
             },
           }),
       progress,

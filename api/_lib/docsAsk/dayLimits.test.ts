@@ -25,6 +25,7 @@ import {
   questionsADay,
   restBody,
   takeQuestion,
+  takeStepUp,
 } from './dayLimits.js';
 import { backAt } from './spend.js';
 
@@ -268,6 +269,17 @@ describe('the day limits of Ask AI', () => {
       expect(await ask('standard', true)).toBeUndefined();
       expect(questionsADay(wants('quick'))).toBe(3);
       expect(questionsADay(wants('standard', true))).toBe(1);
+    });
+
+    it('counts a step up that the reader did not ask for in the same day, and fails to none', async () => {
+      expect(await takeStepUp(reader)).toBe(true);
+      expect(await takeStepUp(reader)).toBe(false);
+      const pressed = wants('standard', true);
+      expect(await admit(reader, pressed, ['standard'])).toBeNull();
+      expect(await takeStepUp(from('2.2.2.2'))).toBe(true);
+      vi.stubEnv('VERCEL_ENV', 'production');
+      mocks.getRedis.mockReturnValue(null);
+      expect(await takeStepUp(from('3.3.3.3'))).toBe(false);
     });
 
     it('gives a question back to the level that took it', async () => {

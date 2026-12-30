@@ -141,6 +141,14 @@ export async function takeQuestion(
   return null;
 }
 
+/**
+ * Counts a step up that no press of the reader asked for. The browser reports
+ * a refused change, so without a count a client could move each question of
+ * Quick to Standard. False also when the count fails: Quick then goes on.
+ */
+export const takeStepUp = async (req: VercelRequest): Promise<boolean> =>
+  (await takeQuestion(req, 'stepUp').catch(() => null)) !== null;
+
 /** The asker's day is full. A read only, for the panel's first status. */
 async function dayFull(req: VercelRequest, kind: Level = 'standard'): Promise<boolean> {
   const redis = getRedis();

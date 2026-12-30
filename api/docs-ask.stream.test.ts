@@ -781,7 +781,8 @@ describe('docs-ask streaming', () => {
         expect([0, 1, 2].map(quickOf)).toEqual([undefined, undefined, undefined]);
       });
 
-      it('goes on with Standard after the app refused a change of Quick, and only then', async () => {
+      it('goes on with Standard after the app refused a change of Quick, and only while the day has a step up', async () => {
+        vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
         const signKey = createHmac('sha256', 'salt')
           .update('app-ask pending signature')
           .digest('hex');
@@ -812,10 +813,13 @@ describe('docs-ask streaming', () => {
         expect((await resume('quick', 'refused')).status).toBe(200);
         await resume('quick', 'applied');
         await resume('standard', 'refused');
-        expect([0, 1, 2].map((call) => quickOf(call)?.start)).toEqual([
+        // A client could report a refusal for each question, so a step up has a count.
+        await resume('quick', 'refused');
+        expect([0, 1, 2, 3].map((call) => quickOf(call)?.start)).toEqual([
           { on: 'standard', stepUp: 'refused' },
           { on: 'quick' },
           { on: 'standard' },
+          { on: 'quick' },
         ]);
         // Quick was turned off while the turn waited: Standard alone goes on.
         const waiting = envelope('quick');
@@ -828,8 +832,8 @@ describe('docs-ask streaming', () => {
           results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } }],
           turns: [],
         });
-        expect(mocks.runAgent).toHaveBeenCalledTimes(4);
-        expect(quickOf(3)).toBeUndefined();
+        expect(mocks.runAgent).toHaveBeenCalledTimes(5);
+        expect(quickOf(4)).toBeUndefined();
       });
     });
 

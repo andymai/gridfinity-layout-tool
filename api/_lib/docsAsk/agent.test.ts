@@ -489,6 +489,7 @@ describe('runAgent', () => {
       content: [readCall, cutoutCall],
       stopReason: 'tool_use',
     };
+    const takeStepUp = () => Promise.resolve(true);
     function onQuick(
       rounds: Parameters<typeof scripted>[0],
       open = { quick: true, standard: true }
@@ -499,7 +500,7 @@ describe('runAgent', () => {
       const quick = budget(() => open.quick);
       const run = runAgent({
         ...options(client, events, standard),
-        quick: { budget: quick, start: { on: 'quick' } },
+        quick: { budget: quick, start: { on: 'quick' }, takeStepUp },
       });
       return { run, calls, events, standard, quick };
     }
@@ -543,7 +544,7 @@ describe('runAgent', () => {
       await expect(
         runAgent({
           ...options(client, [], budget(), progress),
-          quick: { budget: budget(), start: { on: 'quick' } },
+          quick: { budget: budget(), start: { on: 'quick' }, takeStepUp },
         })
       ).rejects.toThrow();
       expect(progress.generations).toHaveLength(1);

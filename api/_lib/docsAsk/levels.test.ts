@@ -29,6 +29,7 @@ describe('a round on a level', () => {
         return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
       },
       gaveUp: () => gaveUp,
+      takeStepUp: vi.fn(() => Promise.resolve(true)),
       canRedo: (error: unknown) => (error as Error).message === 'before the start',
       redo: vi.fn(),
       drop: vi.fn(),
@@ -60,6 +61,21 @@ describe('a round on a level', () => {
     const quick = runner({ quick: 'q', standard: failure }, 'cutouts');
     await expect(levelRound({ on: 'quick' }, quick)).rejects.toBe(failure);
     expect(quick.drop).toHaveBeenCalledWith('q');
+  });
+
+  it('keeps what Quick made when the asker has no step up left, and takes none without a reason', async () => {
+    const quick = runner({ quick: 'q', standard: 's' }, 'cutouts');
+    quick.takeStepUp.mockResolvedValue(false);
+    expect(await levelRound({ on: 'quick' }, quick)).toEqual({
+      result: 'q',
+      level: { on: 'quick' },
+    });
+    expect(quick.ran).toEqual(['quick']);
+    expect(quick.redo).not.toHaveBeenCalled();
+    expect(quick.drop).not.toHaveBeenCalled();
+    const fine = runner({ quick: 'q', standard: 's' });
+    await levelRound({ on: 'quick' }, fine);
+    expect(fine.takeStepUp).not.toHaveBeenCalled();
   });
 
   it('keeps what Quick made when Standard has no money', async () => {
