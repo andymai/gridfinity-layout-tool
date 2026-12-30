@@ -57,7 +57,7 @@ export const PLACEMENT_REASON_MESSAGE: Record<ValidationReason, string> = {
 };
 
 export type ValidationSuccess = { valid: true; errors: readonly []; layout: Layout };
-export type ValidationFailure = { valid: false; errors: string[] };
+export type ValidationFailure = { valid: false; errors: string[]; problem?: 'bin-too-tall' };
 export type ImportValidationResult = ValidationSuccess | ValidationFailure;
 
 const UNIT_RANGES = [
@@ -145,6 +145,7 @@ export function validateImport(data: unknown): ImportValidationResult {
   // Validate each bin using type guard
   // First pass: validate structure and collect valid bins
   const validatedBins: Bin[] = [];
+  let problem: ValidationFailure['problem'];
   bins.forEach((bin, i) => {
     if (!isValidBin(bin)) {
       errors.push(`Bin ${i} is invalid: must have id, layerId, x, y, width, depth, height`);
@@ -156,6 +157,11 @@ export function validateImport(data: unknown): ImportValidationResult {
     }
     if (isOversized(bin)) {
       errors.push(`Bin ${i} is larger than ${CONSTRAINTS.GRID_MAX} grid units`);
+      return;
+    }
+    if (bin.height > CONSTRAINTS.MAX_STORED_BIN_HEIGHT) {
+      errors.push(`Bin ${i} is taller than ${CONSTRAINTS.MAX_STORED_BIN_HEIGHT} height units`);
+      problem = 'bin-too-tall';
       return;
     }
 
@@ -256,7 +262,7 @@ export function validateImport(data: unknown): ImportValidationResult {
   });
 
   if (errors.length > 0) {
-    return { valid: false, errors };
+    return { valid: false, errors, ...(problem ? { problem } : {}) };
   }
 
   // Never trust a stored outline: crop it to the current drawer extent (an

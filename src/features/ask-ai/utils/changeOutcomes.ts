@@ -5,12 +5,9 @@ import { trackAskAiChange } from '@/shared/analytics/posthog/events';
 import type { AskAiChangeReason } from '@/shared/analytics/posthog/events';
 import { undoStepOf } from '../store/askAiDecisions';
 import type { ChangeEffort } from './effort';
-import { CHANGE_REFUSALS, CHANGE_TOOLS, PREPARE_FAILED } from './changeRefusals';
-
-type ChangeTool = (typeof CHANGE_TOOLS)[number];
-
-const isChangeTool = (name: string): name is ChangeTool =>
-  (CHANGE_TOOLS as readonly string[]).includes(name);
+import { isPrepareFailure } from '@/agent/contract/prepareFailure';
+import { CHANGE_REFUSALS, isChangeTool } from './changeRefusals';
+import type { ChangeTool } from './changeRefusals';
 
 /** The change calls that wait for an answer. */
 interface Waiting {
@@ -47,7 +44,7 @@ function reasonOf(tool: ChangeTool, call: PreparedCall, data: unknown): AskAiCha
   const [mixed, several] = CHANGE_REFUSALS[tool];
   if (call.settled === mixed) return 'mixed';
   if (call.settled === several) return 'several';
-  return isRefused(data) && data.reason === PREPARE_FAILED ? 'app_error' : 'rejected';
+  return isRefused(data) && isPrepareFailure(data.reason) ? 'app_error' : 'rejected';
 }
 
 export function callsPrepared(

@@ -172,6 +172,20 @@ describe('ImportView', () => {
       expect(screen.getByText('• Invalid bins array')).toBeInTheDocument();
     });
 
+    it('translates the refusal of a bin that is too tall', () => {
+      vi.mocked(validation.validateImport).mockReturnValue({
+        valid: false,
+        errors: ['English text of the check'],
+        problem: 'bin-too-tall',
+      });
+
+      render(<ImportView onImport={mockOnImport} onCancel={mockOnCancel} />);
+      fireEvent.change(screen.getByLabelText('Layout JSON'), { target: { value: '{}' } });
+
+      expect(screen.getByText('• A bin in the layout is too tall.')).toBeInTheDocument();
+      expect(screen.queryByText(/English text/)).not.toBeInTheDocument();
+    });
+
     it('enables Import button when valid', () => {
       vi.mocked(validation.validateImport).mockImplementation((data: unknown) => ({
         valid: true as const,

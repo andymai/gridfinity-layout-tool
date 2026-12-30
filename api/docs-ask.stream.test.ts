@@ -20,6 +20,7 @@ import { pendingSignature } from './_lib/docsAsk/pending.js';
 import { SYSTEM_PROMPT } from './_lib/docsAsk/prompt.js';
 import { SIZE_BUDGET_TOKENS } from './_lib/docsAsk/size.js';
 import { photoTokens } from './_lib/docsAsk/photo.js';
+import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '../src/agent/contract/prepareFailure.js';
 import { jpegFile, pngFile } from '../src/shared/photo/testing/photoFixtures.js';
 
 const mocks = vi.hoisted(() => {
@@ -81,7 +82,13 @@ vi.mock('./_lib/docsAsk/clientTools.js', async (importOriginal) => {
       {
         ...layoutTool,
         kind: 'change' as const,
-        output: z.object({ name: z.string(), outcome: z.string().optional() }).strict(),
+        output: z
+          .object({
+            name: z.string(),
+            outcome: z.string().optional(),
+            reason: z.string().optional(),
+          })
+          .strict(),
       },
     ],
     ...(look === undefined ? [] : [['see_preview', look] as const]),
@@ -761,6 +768,36 @@ describe('docs-ask streaming', () => {
       const quickOf = (call: number) =>
         (mocks.runAgent.mock.calls[call]?.[0] as AgentOptions | undefined)?.quick;
 
+      const signKey = createHmac('sha256', 'salt')
+        .update('app-ask pending signature')
+        .digest('hex');
+      const envelope = (on: 'quick' | 'standard') => {
+        const fields = {
+          question: 'Add a bin for M3 screws.',
+          page: 'app/layout',
+          locale: 'en',
+          messages: [[{ ...browserCall, name: 'propose_changes' }]],
+          results: [],
+          rounds: 1,
+          tokens: 1_000,
+          level: { on },
+          issuedAt: Date.now(),
+          nonce: crypto.randomUUID(),
+        };
+        return { ...fields, signature: pendingSignature(signKey, fields, SESSION) };
+      };
+      const resume = (on: 'quick' | 'standard', outcome: string, reason?: string) =>
+        post({
+          op: 'resume',
+          door: 'app',
+          sessionId: SESSION,
+          pending: envelope(on),
+          results: [
+            { callId: 'toolu_b', status: 'shared', data: { name: 'Desk', outcome, reason } },
+          ],
+          turns: [],
+        });
+
       beforeEach(() => {
         vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
         vi.stubEnv('ASK_AI_QUICK_SHARE', '50');
@@ -786,33 +823,6 @@ describe('docs-ask streaming', () => {
 
       it('goes on with Standard after the app refused a change of Quick, and only while the day has a step up', async () => {
         vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
-        const signKey = createHmac('sha256', 'salt')
-          .update('app-ask pending signature')
-          .digest('hex');
-        const envelope = (on: 'quick' | 'standard') => {
-          const fields = {
-            question: 'Add a bin for M3 screws.',
-            page: 'app/layout',
-            locale: 'en',
-            messages: [[{ ...browserCall, name: 'propose_changes' }]],
-            results: [],
-            rounds: 1,
-            tokens: 1_000,
-            level: { on },
-            issuedAt: Date.now(),
-            nonce: crypto.randomUUID(),
-          };
-          return { ...fields, signature: pendingSignature(signKey, fields, SESSION) };
-        };
-        const resume = (on: 'quick' | 'standard', outcome: string) =>
-          post({
-            op: 'resume',
-            door: 'app',
-            sessionId: SESSION,
-            pending: envelope(on),
-            results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk', outcome } }],
-            turns: [],
-          });
         // Standard has no money: Quick goes on, and the step up stays for later.
         mocks.rests.add('app');
         await resume('quick', 'refused');
@@ -842,6 +852,18 @@ describe('docs-ask streaming', () => {
         });
         expect(mocks.runAgent).toHaveBeenCalledTimes(6);
         expect(quickOf(5)).toBeUndefined();
+      });
+
+      it('stays on Quick, and keeps the step up, when the app had an error with the change', async () => {
+        vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
+        await resume('quick', 'refused', PREPARE_FAILED);
+        await resume('quick', 'refused', PREPARE_FAILED_GENERAL);
+        await resume('quick', 'refused', 'The bin overlaps another bin.');
+        expect([0, 1, 2].map((call) => quickOf(call)?.start)).toEqual([
+          { on: 'quick' },
+          { on: 'quick' },
+          { on: 'standard', stepUp: 'refused' },
+        ]);
       });
     });
 

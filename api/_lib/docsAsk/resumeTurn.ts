@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { isPrepareFailure } from '../agent/index.js';
 import { getRedis } from '../rateLimit.js';
 import { ErrorCode, sendError, serviceUnavailable } from '../shared.js';
 import { openPool } from './budget.js';
@@ -27,9 +28,12 @@ import { messageTokens } from './size.js';
 import { streamTurn } from './streamTurn.js';
 import type { Asker } from './streamTurn.js';
 
-const refusedChange = (result: ClientResult): boolean =>
-  result.status === 'shared' &&
-  (result.data as { readonly outcome?: unknown } | null)?.outcome === 'refused';
+/** An error of the app is not a bad change of the model, so a stronger model would not help. */
+function refusedChange(result: ClientResult): boolean {
+  if (result.status !== 'shared') return false;
+  const data = result.data as { readonly outcome?: unknown; readonly reason?: unknown } | null;
+  return data?.outcome === 'refused' && !isPrepareFailure(data.reason);
+}
 
 /**
  * The level that a waiting turn goes on with. A change of Quick that the app

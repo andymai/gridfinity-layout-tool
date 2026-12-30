@@ -1084,6 +1084,7 @@ const en: Record<string, string> = {
   'share.problem.unsupported':
     'This browser cannot open the link. Update the browser and try again.',
   'share.problem.not-loaded': 'The link could not load. Open the link again.',
+  'share.problem.bin-too-tall': 'A bin in the layout is too tall.',
   'share.anyoneWithLinkCan': 'Anyone with link can',
   'share.anyoneWithLinkCanEdit': 'Anyone with link can edit',
   'share.anyoneWithLinkCanView': 'Anyone with link can view',
@@ -5432,6 +5433,8 @@ const en: Record<string, string> = {
   'binDesigner.versions.deleteWarning': 'Delete “{name}”? This cannot be undone.',
   'binDesigner.versions.saved': 'Saved “{name}”.',
   'binDesigner.versions.deleted': 'Deleted “{name}”.',
+  'binDesigner.versions.changedElsewhere':
+    '“{name}” also changed in another window or on another device. That copy is in the version history as “{version}”.',
   'binDesigner.versions.evicted':
     'Oldest unpinned version “{name}” was removed to make room. Pin a version to keep it.',
   'binDesigner.versions.evictedAutomatic':

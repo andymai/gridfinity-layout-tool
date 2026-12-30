@@ -12,7 +12,7 @@ import {
 } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
-import { lazyAdapter } from './lazyAdapter';
+import { lazyAdapter, loadReporter } from './lazyAdapter';
 import { hasRoom } from './layoutRoom';
 import { lazyCalls } from './lazyCalls';
 import { followStores } from './situationSource';
@@ -35,11 +35,13 @@ const isExport = (name: string): boolean => name === 'open_export';
 // reads them only once they are loaded.
 let layoutChecks: typeof LayoutChecks | null = null;
 let loadingChecks: Promise<typeof LayoutChecks> | null = null;
+const reportChecks = loadReporter('app/layout');
 function loadLayoutChecks(): Promise<typeof LayoutChecks> {
   loadingChecks ??= import('./layoutCheck').then(
     (module) => (layoutChecks = module),
     (error: unknown) => {
       loadingChecks = null;
+      reportChecks(error);
       throw error;
     }
   );
@@ -78,7 +80,11 @@ const layoutAdapter: AskAiAdapter = {
     const { checkLayoutOnScreen } = await loadLayoutChecks();
     return checkLayoutOnScreen(layout);
   },
-  loadLayoutCheck: async () => (await loadLayoutChecks()).checkLayoutChange,
+  loadLayoutCheck: () =>
+    loadLayoutChecks().then(
+      (module) => module.checkLayoutChange,
+      () => undefined
+    ),
   prepareChange: async (call) =>
     isExport(call.name) ? (await import('./layoutExportCall')).prepareLayoutExportCall(call) : null,
   applyChange: async (call, _mutations, signal) =>

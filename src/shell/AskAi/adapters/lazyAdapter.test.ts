@@ -1,6 +1,15 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
+import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 import { lazyAdapter } from './lazyAdapter';
+
+const captured = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
+  ...(await importOriginal<typeof EventsErrors>()),
+  captureException: captured,
+}));
+
+beforeEach(() => captured.mockClear());
 
 function situated(first: AskAiSituation) {
   const listeners = new Set<() => void>();
@@ -36,12 +45,32 @@ describe('lazyAdapter', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('reports code that does not load once, however often a use loads it again', async () => {
+    const error = new Error('offline');
+    const real = { place: () => 'app/designer/shape', openDesign: () => null };
+    const load = vi
+      .fn<() => Promise<typeof real>>()
+      .mockRejectedValueOnce(error)
+      .mockRejectedValueOnce(new Error('offline again'))
+      .mockResolvedValueOnce(real);
+    const adapter = lazyAdapter(load, 'app/designer');
+    await adapter.ready?.();
+    await expect(adapter.check?.()).rejects.toThrow();
+    await adapter.ready?.();
+    expect(adapter.loaded?.()).toBe(real);
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(captured.mock.calls).toEqual([
+      [error, { source: 'ask_ai_load_tool', tool: 'app/designer' }],
+    ]);
+  });
+
   it("gives the tool's own adapter once its code loads, for its changes", async () => {
     const real = { place: () => 'app/designer/shape', openDesign: () => null };
     const adapter = lazyAdapter(() => Promise.resolve(real), 'app/designer');
     expect(adapter.loaded?.()).toBeNull();
     await adapter.ready?.();
     expect(adapter.loaded?.()).toBe(real);
+    expect(captured).not.toHaveBeenCalled();
   });
 
   it("gives no screen hint until its code loads, then the tool's own", async () => {

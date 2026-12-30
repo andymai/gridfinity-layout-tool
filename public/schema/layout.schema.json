@@ -502,8 +502,10 @@
         "height": {
           "type": "number",
           "minimum": 1,
+          "maximum": 700,
           "x-constant": {
-            "minimum": "CONSTRAINTS.MIN_STORED_BIN_HEIGHT"
+            "minimum": "CONSTRAINTS.MIN_STORED_BIN_HEIGHT",
+            "maximum": "CONSTRAINTS.MAX_STORED_BIN_HEIGHT"
           },
           "description": "Height in height units. A height below 2 is meant for a bin linked to a design of that height, such as a spacer. The bin rests on the tallest lower-layer bin under it, or the plate, and its stack should fit under the drawer top."
         },

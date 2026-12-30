@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import type { DesignerState, SavedDesign } from '../types';
 import { reconcilePublishedId } from '../sync/publishedIdReconcile';
+import { noteStoredBase } from '@/features/bin-designer/storage/storedBase';
 import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_GENERATION_STATE,
@@ -80,6 +81,7 @@ export const useDesignerStore = create<DesignerState>()(
         });
       },
       loadDesign: (design: SavedDesign) => {
+        noteStoredBase(design);
         persistenceSlice.loadDesign(design);
         set((state) => {
           state.ui.depthPromptIds = [];

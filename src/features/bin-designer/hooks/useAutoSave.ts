@@ -9,10 +9,15 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { isOk } from '@/core/result';
+import { loadDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
+import { isSameBase, storedBaseOf } from '@/features/bin-designer/storage/storedBase';
 import {
-  updateDesignParams,
-  setActiveDesignId,
-} from '@/features/bin-designer/storage/DesignerStorage';
+  isDesignPreviewActive,
+  useDesignPreviewActive,
+} from '@/features/bin-designer/store/designPreview';
+import { onOtherTabDesign } from '@/features/bin-designer/sync/designTabs';
+import { isBinDesign } from '@/features/bin-designer/utils/designKind';
+import { writeOpenDesign } from '@/features/bin-designer/hooks/writeOpenDesign';
 import { useDesignerStore } from '../store';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
 import { registerDesign } from '../store/customBinRegistry';
@@ -20,6 +25,7 @@ import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import {
   designItem,
   holdUnsavedEdit,
+  inDesignOrder,
   registerOpenDesignFlush,
   takeUnsavedEdit,
   trackDesignWrite,
@@ -29,6 +35,7 @@ import {
   registerOpenDesignStoredCheck,
 } from '@/features/bin-designer/hooks/openDesignSaveState';
 import { designId as toDesignId } from '@/core/types';
+import type { DesignId } from '@/core/types';
 import type { BinParams, ExportFileNameConfig, GenerationStatus } from '../types';
 
 const AUTO_SAVE_DELAY_MS = 1000;
@@ -76,6 +83,14 @@ function waitForGenerationComplete(
     };
     check();
   });
+}
+
+async function loadAfterWrites(id: DesignId): ReturnType<typeof loadDesign> {
+  for (;;) {
+    const { designName } = useDesignerStore.getState();
+    const stored = await inDesignOrder(designItem(id), () => loadDesign(id));
+    if (useDesignerStore.getState().designName === designName) return stored;
+  }
 }
 
 /**
@@ -142,6 +157,37 @@ export function useAutoSave(): void {
     );
   };
 
+  const previewActive = useDesignPreviewActive();
+  const isBehind = useRef(false);
+  const catchUp = useCallback(async (): Promise<void> => {
+    const { currentDesignId, params: shown, itemKind: kind } = useDesignerStore.getState();
+    const id = currentDesignId === null ? null : toDesignId(currentDesignId);
+    if (!id || kind !== 'bin' || !storedBaseOf(id)) return;
+    const isUnedited = (): boolean => {
+      const state = useDesignerStore.getState();
+      return (
+        !isDesignPreviewActive() &&
+        state.currentDesignId === id &&
+        state.params === shown &&
+        lastSavedParams.current === shown &&
+        lastSavedConfig.current === state.exportFileNameConfig &&
+        inFlight.current === null
+      );
+    };
+    isBehind.current = !isUnedited();
+    if (isBehind.current) return;
+    const stored = await loadAfterWrites(id);
+    if (!isOk(stored) || !isBinDesign(stored.value)) return;
+    isBehind.current = !isUnedited();
+    const base = storedBaseOf(id);
+    if (isBehind.current || !base || isSameBase(stored.value, base)) return;
+    useDesignerStore.getState().loadDesign(stored.value);
+    const { params: loaded, exportFileNameConfig: config } = useDesignerStore.getState();
+    lastSavedParams.current = loaded;
+    lastSavedConfig.current = config;
+    refreshOpenDesignSaveState();
+  }, []);
+
   // The write itself plus the bookkeeping every consumer downstream depends on
   // (registry entry for the planner palette, `design-saved` for linked bins).
   // Deliberately un-abortable: once we've decided to persist, dropping the
@@ -158,7 +204,7 @@ export function useAutoSave(): void {
         inFlight.current = { params: paramsToSave, config: configToSave };
         let result;
         try {
-          result = await updateDesignParams(
+          result = await writeOpenDesign(
             toDesignId(designId),
             paramsToSave,
             thumbnail,
@@ -211,6 +257,7 @@ export function useAutoSave(): void {
             height: paramsToSave.height,
           },
         });
+        if (isBehind.current) void catchUp();
         return 'saved';
       })();
       // Kept so a flush that finds this write already under way can report its
@@ -224,7 +271,7 @@ export function useAutoSave(): void {
       );
       return write;
     },
-    []
+    [catchUp]
   );
 
   // No thumbnail: the canvas is gone or already shows another design. Storage
@@ -367,6 +414,13 @@ export function useAutoSave(): void {
       }
     };
   }, [itemKind, params, exportFileNameConfig, currentDesignId, performSave, flushUnsaved]);
+
+  useEffect(() => {
+    void catchUp();
+    return onOtherTabDesign((id) => {
+      if (id === useDesignerStore.getState().currentDesignId) void catchUp();
+    });
+  }, [catchUp, previewActive]);
 
   useEffect(
     () =>

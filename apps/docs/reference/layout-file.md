@@ -62,21 +62,21 @@ The file is one JSON object. These are its top-level fields:
 
 Each bin has these fields:
 
-| Field             | Required | Unit         | What it holds                                                               |
-| ----------------- | -------- | ------------ | --------------------------------------------------------------------------- |
-| `id`              | Yes      |              | Any text that no other bin in the file uses                                 |
-| `layerId`         | Yes      |              | The `id` of a layer, or `__staging__` for the stash                         |
-| `x`, `y`          | Yes      | Grid units   | Position of the front-left corner, in steps of 0.5                          |
-| `width`, `depth`  | Yes      | Grid units   | Size, 0.5 to 50, in steps of 0.5                                            |
-| `height`          | Yes      | Height units | Height, 2 or more. A bin linked to a lower design, like a spacer, can be 1. |
-| `category`        | No       |              | The `id` of a category in the same file                                     |
-| `label`           | No       |              | Bin label, up to 24 characters                                              |
-| `notes`           | No       |              | A note, up to 256 characters                                                |
-| `clearanceHeight` | No       | Height units | Empty space above the bin for tall contents                                 |
-| `linkedDesignId`  | No       |              | The `id` of an entry in `linkedDesigns`                                     |
-| `cellMask`        | No       |              | The cells of a custom shape, copied from the linked design                  |
-| `locked`          | No       |              | `true` stops changes to the bin size                                        |
-| `items`           | No       |              | Up to 100 things that the bin holds, each with an `id` and a `name`         |
+| Field             | Required | Unit         | What it holds                                                              |
+| ----------------- | -------- | ------------ | -------------------------------------------------------------------------- |
+| `id`              | Yes      |              | Any text that no other bin in the file uses                                |
+| `layerId`         | Yes      |              | The `id` of a layer, or `__staging__` for the stash                        |
+| `x`, `y`          | Yes      | Grid units   | Position of the front-left corner, in steps of 0.5                         |
+| `width`, `depth`  | Yes      | Grid units   | Size, 0.5 to 50, in steps of 0.5                                           |
+| `height`          | Yes      | Height units | Height, 2 to 700. A bin linked to a lower design, like a spacer, can be 1. |
+| `category`        | No       |              | The `id` of a category in the same file                                    |
+| `label`           | No       |              | Bin label, up to 24 characters                                             |
+| `notes`           | No       |              | A note, up to 256 characters                                               |
+| `clearanceHeight` | No       | Height units | Empty space above the bin for tall contents                                |
+| `linkedDesignId`  | No       |              | The `id` of an entry in `linkedDesigns`                                    |
+| `cellMask`        | No       |              | The cells of a custom shape, copied from the linked design                 |
+| `locked`          | No       |              | `true` stops changes to the bin size                                       |
+| `items`           | No       |              | Up to 100 things that the bin holds, each with an `id` and a `name`        |
 
 The full field list, with every baseplate and drawer outline field, is in the [layout JSON reference](https://gridfinitylayouttool.com/schema).
 

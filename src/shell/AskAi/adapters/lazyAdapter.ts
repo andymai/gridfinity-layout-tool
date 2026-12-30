@@ -1,4 +1,21 @@
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
+
+/**
+ * Reports a tool's code that does not load. Each use while the code is missing
+ * loads it again, so only the first failure of a tool goes out.
+ */
+export function loadReporter(tool: string): (error: unknown) => void {
+  let reported = false;
+  return (error) => {
+    if (reported) return;
+    reported = true;
+    captureException(error instanceof Error ? error : new Error(String(error)), {
+      source: 'ask_ai_load_tool',
+      tool,
+    });
+  };
+}
 
 /**
  * An adapter whose code loads apart from the main chunk. Until it loads, it
@@ -10,6 +27,7 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
   let loaded: AskAiAdapter | null = null;
   let loading: Promise<void> | null = null;
   const onLoad = new Set<() => void>();
+  const report = loadReporter(place);
   const ready = (): Promise<void> => {
     if (loaded !== null) return Promise.resolve();
     loading ??= load().then(
@@ -19,8 +37,9 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
         onLoad.clear();
         for (const run of waiting) run();
       },
-      () => {
+      (error: unknown) => {
         loading = null;
+        report(error);
       }
     );
     return loading;

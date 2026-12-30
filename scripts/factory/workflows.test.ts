@@ -169,6 +169,78 @@ describe('the worker step that installs subprocess isolation', () => {
   });
 });
 
+describe('the worker step that stops services before the agent', () => {
+  const NAME = 'Stop services that the agent does not need';
+  const { work, 'work-fallback': workFallback } = workflow('factory-worker.yml').jobs;
+  const run = work?.steps?.find((step) => step.name === NAME)?.run;
+
+  /** Runs the step with only stand-ins on the PATH. `answers` starts the one command that still works. */
+  function runStep({ unit = '', status = 0, answers = 'none' }) {
+    const dir = mkdtempSync(join(tmpdir(), 'factory-services-'));
+    const reply = (name: string) => `case "${name} $*" in "$ANSWERS"*) exit 0 ;; esac\nexit 1`;
+    try {
+      for (const [tool, body] of [
+        ['id', 'echo runner'],
+        ['tee', ':'],
+        ['sudo', `[ "$1" = -n ] || exec "$@"\n${reply('sudo')}`],
+        [
+          'systemctl',
+          `[ "$1 $2" = "stop $UNIT" ] && exit "$STATUS"\n[ "$1" = stop ] && exit 0\n${reply('systemctl')}`,
+        ],
+        ['docker', reply('docker')],
+        ['bash', reply('bash')],
+      ]) {
+        writeFileSync(join(dir, tool), `#!/bin/sh\n${body}\n`);
+        chmodSync(join(dir, tool), 0o755);
+      }
+      const result = spawnSync('/bin/bash', ['-e', '-c', run ?? 'exit 99'], {
+        env: { PATH: dir, UNIT: unit, STATUS: String(status), ANSWERS: answers },
+        encoding: 'utf8',
+      });
+      return { status: result.status, output: result.stdout };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it.each([
+    ['work', work],
+    ['work-fallback', workFallback],
+  ])('comes directly before the agent in %s', (_name, job) => {
+    const names = (job?.steps ?? []).map((step) => step.name);
+    expect(names.filter((name) => name === NAME)).toHaveLength(1);
+    expect(names.indexOf(NAME)).toBe(names.indexOf('Run the agent') - 1);
+  });
+
+  it('goes on when each service stops', () => {
+    expect(runStep({})).toEqual({ status: 0, output: '' });
+  });
+
+  it.each(['docker.socket', 'sshd-unix-local.socket', 'user@runner.service'])(
+    'goes on when the image does not have %s',
+    (unit) => {
+      expect(runStep({ unit, status: 5 })).toEqual({ status: 0, output: '' });
+    }
+  );
+
+  it('fails when a unit does not stop', () => {
+    expect(runStep({ unit: 'ssh.service', status: 1 }).status).toBe(1);
+  });
+
+  it.each([
+    'sudo -n true',
+    'docker info',
+    'systemctl --user show-environment',
+    'systemctl is-active',
+    'bash -c',
+  ])('fails when "%s" still answers', (answers) => {
+    const { status, output } = runStep({ answers });
+    expect(status).toBe(1);
+    expect(output).toContain(`::error::`);
+    expect(output).toContain(answers);
+  });
+});
+
 describe('the fallback account', () => {
   const ROOT = join(import.meta.dirname, '../..');
   const LIMITED = [

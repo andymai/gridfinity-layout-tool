@@ -1,14 +1,81 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
-import type { AssemblyStructure } from '@/shared/types/assembly';
+import { CONSTRAINTS } from '@/core/constants';
+import { MAX_ASSEMBLY_DEPTH } from '@/shared/items/assembly/descriptor';
+import { MAX_IMPORTED_MESH_SIDE_UNITS } from '@/shared/items/importedMesh/descriptor';
+import { ASSEMBLY_PART_TYPES, type AssemblyStructure } from '@/shared/types/assembly';
+import { partSeatHeight } from '@/shared/types/assemblyPlacement';
 import { findAssemblyPart } from '@/features/bin-designer/utils/assemblyTree';
+import { designFootprint } from '@/features/bin-designer/utils/designKind';
 import { _resetWorkshopClipboard } from '@/features/bin-designer/store/slices/paramSlice/assemblyActions';
+import { resetAllStores } from '@/test/testUtils';
 
 function assembly(): AssemblyStructure {
   const structure = useDesignerStore.getState().structure;
   if (structure?.kind !== 'assembly') throw new Error('expected an assembly structure');
   return structure;
 }
+
+describe('the tallest Workshop build', () => {
+  beforeEach(() => {
+    resetAllStores();
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+    useDesignerStore.getState().newDesign('assembly');
+  });
+
+  const store = () => useDesignerStore.getState();
+
+  const partOf = (id: string) => {
+    const node = findAssemblyPart(assembly().parts, id);
+    if (!node) throw new Error('expected a part');
+    return node;
+  };
+
+  const buildHeight = (): number => {
+    const { envelope } = store();
+    if (!envelope) throw new Error('expected an envelope');
+    return designFootprint({ envelope, structure: assembly() }).height;
+  };
+
+  const stretchToTheLimit = (id: string): void => {
+    for (const key of Object.keys(partOf(id).params)) {
+      for (let step = 1024; step >= 1; step /= 2) {
+        const before = partOf(id);
+        const value: unknown = Object.entries(before.params).find(([name]) => name === key)?.[1];
+        if (typeof value !== 'number') break;
+        store().updateAssemblyPartParams(id, { [key]: value + step });
+        if (partSeatHeight(partOf(id)) < partSeatHeight(before)) {
+          store().updateAssemblyPartParams(id, { [key]: value });
+        }
+      }
+    }
+  };
+
+  it.each(ASSEMBLY_PART_TYPES)('made of %s parts stays in the height limit of a layout', (type) => {
+    store().updateEnvelope({
+      width: MAX_IMPORTED_MESH_SIDE_UNITS,
+      depth: MAX_IMPORTED_MESH_SIDE_UNITS,
+    });
+    store().updateAssemblyBase({ floorThickness: 1e6 });
+    let depth = 0;
+    let parent: string | null = null;
+    for (;;) {
+      const id = store().addAssemblyPart(type, parent, { seatZ: 1e6 });
+      if (id === null) break;
+      stretchToTheLimit(id);
+      parent = id;
+      depth += 1;
+    }
+    expect(depth).toBe(MAX_ASSEMBLY_DEPTH);
+
+    const heights = Array.from({ length: 21 }, (_, angleDeg) => {
+      store().updateAssemblyBase({ wedge: { angleDeg, lowEdge: 'front' } });
+      return buildHeight();
+    });
+    expect(Math.max(...heights)).toBeLessThanOrEqual(CONSTRAINTS.MAX_STORED_BIN_HEIGHT);
+    if (type === 'riser') expect(Math.max(...heights)).toBeGreaterThan(640);
+  });
+});
 
 describe('DesignerStore - workshop assembly actions', () => {
   beforeEach(() => {

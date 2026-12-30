@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { SHARED_PREVIEW_ID, STAGING_ID } from '@/core/constants';
 import { useHalfGridModeStore, useLayoutStore } from '@/core/store';
@@ -8,10 +8,20 @@ import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtil
 import type { PreparedCall } from '@/agent/client/session';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 import { loadDesignRenamer } from '@/features/ask-ai/adapter';
+import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 import { designRenamer } from './designRename';
 import { useAskAiAdapter } from './index';
 
-beforeEach(() => resetAllStores());
+const captured = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
+  ...(await importOriginal<typeof EventsErrors>()),
+  captureException: captured,
+}));
+
+beforeEach(() => {
+  resetAllStores();
+  captured.mockClear();
+});
 
 describe('the layout situation', () => {
   it('names an empty layout, bins in the stash, and a layout that has no checks', () => {
@@ -230,5 +240,46 @@ describe('the layout editor hint', () => {
     store.setState({ layout: createTestLayout({ bins: [] }) });
     expect(layout.onScreen?.()).toBeUndefined();
     expect(layout.layoutScreen?.()).toEqual({ findings: [] });
+  });
+});
+
+describe('the layout checks that do not load', () => {
+  afterEach(() => {
+    vi.doUnmock('./layoutCheck');
+    vi.resetModules();
+  });
+
+  it('are reported once, by the adapter, and a card of a layout change says that they failed', async () => {
+    // A fresh adapter module, so no earlier test has loaded its checks.
+    vi.resetModules();
+    vi.doMock('./layoutCheck', () => {
+      throw new Error('Failed to fetch dynamically imported module');
+    });
+    const { adapterOf } = await import('./index');
+    const { useLayoutStore: store } = await import('@/core/store');
+    const { prepareCalls } = await import('@/features/ask-ai/utils/browserCalls');
+    store.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
+    const layout = adapterOf('layout');
+
+    await layout.ready?.();
+    const ops = [
+      { op: 'addBin', layer: { id: 'layer1' }, x: 0, y: 0, width: 1, depth: 1, height: 3 },
+    ];
+    const [card] = await prepareCalls(
+      [{ id: 'c', name: 'propose_changes', input: { summary: 'Add a bin', ops } }],
+      (key) => key,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      layout.loadLayoutCheck
+    );
+    await expect(layout.check?.()).rejects.toThrow();
+
+    expect(card).toMatchObject({ unavailable: false, data: { checksFailed: true } });
+    expect(card).not.toHaveProperty('settled');
+    expect(captured.mock.calls).toEqual([
+      [expect.any(Error), { source: 'ask_ai_load_tool', tool: 'app/layout' }],
+    ]);
   });
 });

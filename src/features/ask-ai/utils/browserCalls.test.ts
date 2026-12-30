@@ -12,7 +12,18 @@ import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/de
 import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { designId } from '@/core/types';
 import type { Exchange } from '@/agent/client/session';
+import {
+  createBinDesignsData,
+  manageItemData,
+  proposeAppearanceChangesData,
+  proposeBaseplateChangesData,
+  proposeChangesData,
+  renameItemData,
+  sendReportData,
+} from '@/agent/contract';
 import type { ChangeFinding, ReadPhotoOutlinesData } from '@/agent/contract';
+import { prepareChanges } from '@/agent/reader/changes';
+import { runReaderTool } from '@/agent/reader/readers';
 import { registerPlateSplit } from '../adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import { newestPhoto } from './askAiPhoto';
@@ -31,7 +42,13 @@ import type { BrowserCall } from '@/agent/client/session';
 import { downscalePhoto } from '@/shared/photo';
 import { originalOf } from './askAiPhoto';
 import { readPhotoOutlines } from './photoTrace';
-import { PREPARE_FAILED } from './changeRefusals';
+import { prepareAppearanceCall } from './appearanceCalls';
+import { prepareBaseplateCall } from './baseplateCalls';
+import { prepareBinDesignsCall } from './binDesignCalls';
+import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '@/agent/contract/prepareFailure';
+import { prepareManageCall } from './manageCalls';
+import { prepareRenameCall } from './renameCalls';
+import { prepareReportCall } from './reportCalls';
 import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 
 vi.mock('./photoTrace', () => ({ readPhotoOutlines: vi.fn() }));
@@ -43,6 +60,15 @@ vi.mock(import('@/shared/photo'), async (original) => ({
   ...(await original()),
   downscalePhoto: vi.fn(),
 }));
+// The real code, with spies that a test can make throw.
+vi.mock('@/agent/reader/changes', { spy: true });
+vi.mock('@/agent/reader/readers', { spy: true });
+vi.mock('./appearanceCalls', { spy: true });
+vi.mock('./baseplateCalls', { spy: true });
+vi.mock('./binDesignCalls', { spy: true });
+vi.mock('./manageCalls', { spy: true });
+vi.mock('./renameCalls', { spy: true });
+vi.mock('./reportCalls', { spy: true });
 const captured = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
   ...(await importOriginal<typeof EventsErrors>()),
@@ -89,6 +115,7 @@ const openPreview = (layout: Layout, source?: 'plan'): void => {
 
 beforeEach(() => {
   resetAllStores();
+  captured.mockClear();
   const layout = createTestLayout({ name: 'Desk', bins: [pliers] });
   useLayoutStore.setState({ layout, activeLayoutId: layoutId('desk') });
   useLibraryStore.setState({
@@ -1224,5 +1251,234 @@ describe('the layout picture', () => {
     const take = vi.fn((_signal?: AbortSignal) => Promise.resolve(shown));
     await grid(take, stop.signal);
     expect(take).toHaveBeenCalledWith(stop.signal);
+  });
+});
+
+describe('a tool that throws', () => {
+  const error = new Error('broken');
+  const boom = (): never => {
+    throw error;
+  };
+  const reported = (tool: string) => [error, { source: 'ask_ai_prepare_change', tool }];
+  const openTray = (): OpenDesign => ({
+    id: null,
+    name: 'Tray',
+    params: { width: 1, depth: 1, height: 6 },
+  });
+
+  /** The parts of the screen that a call can reach, by name. */
+  interface Screen {
+    readonly design?: () => OpenDesign | null;
+    readonly change?: () => Promise<never>;
+    readonly check?: () => Promise<LayoutChangeCheck | undefined>;
+    readonly seeLayout?: () => Promise<LayoutShot>;
+  }
+  const prepare = (
+    calls: readonly BrowserCall[],
+    { design = openTray, change, check, seeLayout }: Screen = {},
+    signal?: AbortSignal
+  ) =>
+    prepareCalls(
+      calls,
+      t,
+      design,
+      change,
+      undefined,
+      undefined,
+      check,
+      undefined,
+      undefined,
+      undefined,
+      signal,
+      seeLayout
+    );
+
+  describe.each([
+    ['propose_changes', () => vi.mocked(prepareChanges), proposeChangesData, { change: null }],
+    [
+      'propose_appearance_changes',
+      () => vi.mocked(prepareAppearanceCall),
+      proposeAppearanceChangesData,
+      { path: null },
+    ],
+    [
+      'propose_baseplate_changes',
+      () => vi.mocked(prepareBaseplateCall),
+      proposeBaseplateChangesData,
+      { path: null },
+    ],
+    ['rename_item', () => vi.mocked(prepareRenameCall), renameItemData, {}],
+    ['manage_item', () => vi.mocked(prepareManageCall), manageItemData, {}],
+    ['create_bin_designs', () => vi.mocked(prepareBinDesignsCall), createBinDesignsData, {}],
+    ['send_report', () => vi.mocked(prepareReportCall), sendReportData, {}],
+  ] as const)('%s', (name, preparer, schema, extra) => {
+    const change = { id: 'c', name, input: addAt(3) };
+
+    it('goes back as a refusal, and the read beside it still answers', async () => {
+      preparer().mockImplementationOnce(boom);
+      const [refused, read] = await prepare([
+        change,
+        { id: 'd', name: 'read_my_design', input: {} },
+      ]);
+      expect(refused).toEqual({
+        id: 'c',
+        kind: 'change',
+        title: 'Add M3',
+        preview: null,
+        data: null,
+        unavailable: false,
+        settled: { outcome: 'refused', ...extra, reason: PREPARE_FAILED_GENERAL },
+      });
+      expect(schema.safeParse(refused.settled).success).toBe(true);
+      expect(read).toMatchObject({ id: 'd', unavailable: false, data: { design: { open: true } } });
+      expect(captured.mock.calls).toEqual([reported(name)]);
+    });
+
+    it('reports nothing when it stops because the reader stopped the answer', async () => {
+      const stop = new AbortController();
+      preparer().mockImplementationOnce(() => {
+        stop.abort();
+        return boom();
+      });
+      await prepare([change], {}, stop.signal);
+      expect(captured).not.toHaveBeenCalled();
+    });
+  });
+
+  // Each case calls `fails` in the work of its tool, so one list also covers the reader's Stop.
+  const quiet: [
+    what: string,
+    name: string,
+    input: unknown,
+    expected: Record<string, unknown>,
+    screen: (fails: () => never) => Screen,
+  ][] = [
+    [
+      'an export',
+      'open_export',
+      { kind: 'design' },
+      { unavailable: true, data: { tool: 'export', export: null } },
+      (fails) => ({ change: async () => fails() }),
+    ],
+    [
+      'a copy of settings',
+      'open_copy_settings',
+      { toIds: ['a'] },
+      { unavailable: true, data: { tool: 'copySettings', copy: null } },
+      (fails) => ({ change: async () => fails() }),
+    ],
+    [
+      'the read of a photo',
+      'read_photo_outlines',
+      {},
+      { unavailable: true, data: null },
+      (fails) => {
+        vi.mocked(readPhotoOutlines).mockImplementationOnce(fails);
+        return {};
+      },
+    ],
+    [
+      'the search for the cause of a failed build',
+      'find_build_cause',
+      {},
+      { unavailable: true, data: null },
+      (fails) => ({ design: () => ({ ...openTray(), findCause: async () => fails() }) }),
+    ],
+    [
+      'the picture of the preview',
+      'see_preview',
+      {},
+      { unavailable: true, data: null },
+      (fails) => ({ design: () => ({ ...openTray(), seePreview: async () => fails() }) }),
+    ],
+    [
+      'the picture of the layout',
+      'see_layout',
+      {},
+      { unavailable: true, data: null },
+      (fails) => ({ seeLayout: async () => fails() }),
+    ],
+    [
+      'a read of the saved data',
+      'read_my_layout',
+      {},
+      { unavailable: true, data: null },
+      (fails) => {
+        vi.mocked(runReaderTool).mockImplementationOnce(fails);
+        return {};
+      },
+    ],
+    [
+      'the names of the linked designs',
+      'propose_changes',
+      { summary: 'Link', ops: [{ op: 'updateBin', bin: { id: 'a' }, set: { design: 'tray' } }] },
+      { kind: 'change', unavailable: false, data: expect.not.objectContaining({ designs: {} }) },
+      (fails) => {
+        registerDesignStorePort({
+          listDesignSummaries: async () => fails(),
+        } as unknown as DesignStorePort);
+        registerLinkedSlantResolver(() => ({ width: 2, depth: 2, height: 3 }));
+        return {};
+      },
+    ],
+    [
+      'the load of the layout checks',
+      'propose_changes',
+      addAt(3),
+      { kind: 'change', unavailable: false, data: expect.objectContaining({ checksFailed: true }) },
+      (fails) => ({ check: async () => fails() }),
+    ],
+    [
+      'a layout check',
+      'propose_changes',
+      addAt(3),
+      { kind: 'change', unavailable: false, data: expect.objectContaining({ checksFailed: true }) },
+      (fails) => ({ check: () => Promise.resolve(fails) }),
+    ],
+  ];
+
+  describe.each(quiet)('%s', (_what, name, input, expected, screen) => {
+    afterEach(() => {
+      resetDesignStorePort();
+      registerLinkedSlantResolver(null);
+    });
+
+    it('is reported once, and gives what it gave before', async () => {
+      const [call] = await prepare([{ id: 'c', name, input }], screen(boom));
+      expect(call).toMatchObject(expected);
+      expect(call).not.toHaveProperty('settled');
+      expect(captured.mock.calls).toEqual([reported(name)]);
+    });
+
+    it('is not reported after the reader stopped the answer', async () => {
+      const stop = new AbortController();
+      const stopped = vi.fn((): never => {
+        stop.abort();
+        return boom();
+      });
+      await prepare([{ id: 'c', name, input }], screen(stopped), stop.signal);
+      expect(stopped).toHaveBeenCalledTimes(1);
+      expect(captured).not.toHaveBeenCalled();
+    });
+  });
+
+  it('says that the checks failed, with no second report, when the tool could not load them', async () => {
+    const [call] = await prepare([{ id: 'c', name: 'propose_changes', input: addAt(3) }], {
+      check: () => Promise.resolve(undefined),
+    });
+    expect(call.data).toMatchObject({ checksFailed: true });
+    expect(captured).not.toHaveBeenCalled();
+  });
+
+  it('reports a layout check that throws at Apply only', async () => {
+    const check = vi.fn<LayoutChangeCheck>(() => ({ findings: [] }));
+    const [call] = await prepare([{ id: 'c', name: 'propose_changes', input: addAt(3) }], {
+      check: () => Promise.resolve(check),
+    });
+    expect(captured).not.toHaveBeenCalled();
+    check.mockImplementation(boom);
+    const mutations = { applyChangeSet: () => ok({ refs: {} }) } as unknown as Mutations;
+    expect(await applyChange(call, mutations)).toMatchObject({ checksFailed: true });
+    expect(captured.mock.calls).toEqual([reported('propose_changes')]);
   });
 });
