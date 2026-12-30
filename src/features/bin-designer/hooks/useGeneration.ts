@@ -360,6 +360,7 @@ export function useGeneration(): void {
   // Initialize bridge on mount via BridgeManager (ref-counted singleton)
   useEffect(() => {
     let cancelled = false;
+    let acquired = false;
     let acquiredPreview = false;
     setWasmStatus('loading');
 
@@ -406,6 +407,7 @@ export function useGeneration(): void {
           bridgeManager.release();
           return;
         }
+        acquired = true;
         bridgeRef.current = bridge;
         setWasmStatus('ready');
         // Mark ready as soon as the exact bridge is up — deliberately before the
@@ -471,7 +473,7 @@ export function useGeneration(): void {
       bridgeRef.current = null;
       previewBridgeRef.current = null;
       initializedRef.current = false;
-      bridgeManager.release();
+      if (acquired) bridgeManager.release();
       if (acquiredPreview) bridgeManager.releasePreview();
       // A build cut off here ends as a cancel, which leaves the status alone;
       // anything that waits for the editor to be idle would wait for good.

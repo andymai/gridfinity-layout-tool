@@ -18,6 +18,8 @@ import {
 const engine = vi.hoisted(() => {
   const state = {
     landExact: (): void => {},
+    failLoad: (): void => {},
+    release: vi.fn(),
     landDraft: (_available: boolean): void => {},
     exactBuilds: [] as unknown[],
     draftBuilds: [] as unknown[],
@@ -62,14 +64,15 @@ vi.mock('@/shared/generation/bridge', async (importOriginal) => {
     ...actual,
     bridgeManager: {
       acquire: () =>
-        new Promise((resolve) => {
+        new Promise((resolve, reject) => {
           engine.landExact = () => resolve(exact);
+          engine.failLoad = () => reject(new Error('Engine load failed'));
         }),
       acquirePreview: () =>
         new Promise((resolve) => {
           engine.landDraft = (available) => resolve(available ? draft : null);
         }),
-      release: () => {},
+      release: () => engine.release(),
       releasePreview: () => {},
     },
     workerPoolManager: { acquire: () => Promise.resolve(null), release: () => {} },
@@ -120,6 +123,48 @@ describe('useBaseplateGeneration first load', () => {
     engine.finishExact = false;
     engine.failExact = false;
     engine.lateDrafts = [];
+    engine.release.mockReset();
+  });
+
+  describe('giving the engine back', () => {
+    it('releases once when the page closes while the engine loads', async () => {
+      const visit = renderHook(() => useBaseplateGeneration());
+      visit.unmount();
+      expect(engine.release).not.toHaveBeenCalled();
+
+      await land(() => engine.landExact());
+
+      expect(engine.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not release when the page closes after a failed load', async () => {
+      const visit = renderHook(() => useBaseplateGeneration());
+      await land(() => engine.failLoad());
+      expect(page().wasmStatus).toBe('error');
+
+      visit.unmount();
+
+      expect(engine.release).not.toHaveBeenCalled();
+    });
+
+    it('does not release when the load fails after the page closed', async () => {
+      const visit = renderHook(() => useBaseplateGeneration());
+      visit.unmount();
+
+      await land(() => engine.failLoad());
+
+      expect(engine.release).not.toHaveBeenCalled();
+    });
+
+    it('releases once when the page closes after the engine loaded', async () => {
+      const visit = renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      expect(engine.release).not.toHaveBeenCalled();
+
+      visit.unmount();
+
+      expect(engine.release).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('paints a split pop-out plate before any kernel is up', () => {

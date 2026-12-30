@@ -231,6 +231,56 @@ describe('useGeneration', () => {
     expect(mockRelease).toHaveBeenCalledTimes(1);
   });
 
+  it('releases once when the page closes while the engine loads', async () => {
+    let landEngine: (bridge: GenerationBridge) => void = () => {};
+    mockAcquire.mockReturnValue(
+      new Promise((resolve) => {
+        landEngine = resolve;
+      })
+    );
+    const { unmount } = renderHook(() => useGeneration());
+    unmount();
+    expect(mockRelease).not.toHaveBeenCalled();
+
+    await act(async () => {
+      landEngine(mockBridge);
+      await vi.advanceTimersByTimeAsync(1);
+    });
+
+    expect(mockRelease).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not release when the page closes after a failed load', async () => {
+    mockAcquire.mockRejectedValue(new Error('Engine load failed'));
+    const { unmount } = renderHook(() => useGeneration());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(useDesignerStore.getState().wasmStatus).toBe('error');
+
+    unmount();
+
+    expect(mockRelease).not.toHaveBeenCalled();
+  });
+
+  it('does not release when the load fails after the page closed', async () => {
+    let failLoad: (error: Error) => void = () => {};
+    mockAcquire.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        failLoad = reject;
+      })
+    );
+    const { unmount } = renderHook(() => useGeneration());
+    unmount();
+
+    await act(async () => {
+      failLoad(new Error('Engine load failed'));
+      await vi.advanceTimersByTimeAsync(1);
+    });
+
+    expect(mockRelease).not.toHaveBeenCalled();
+  });
+
   it('does not leave the status at generating when it unmounts mid-build', async () => {
     const { unmount } = renderHook(() => useGeneration());
     await act(async () => {
