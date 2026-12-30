@@ -3,6 +3,7 @@ import type { Redis } from 'ioredis';
 import { docsAskResumeKey } from '../redisKeys.js';
 import type { ClientResult } from './clientTools.js';
 import type { AskCommand, OnScreen } from '../agent/index.js';
+import type { TurnLevel } from './levels.js';
 import { signedPhoto } from './photo.js';
 import type { PhotoNote } from './photo.js';
 
@@ -31,6 +32,8 @@ export interface PendingFields {
   /** The turn's photo, as its hash and size: each resume must send the same image again. */
   readonly photo?: PhotoNote;
   readonly onScreen?: OnScreen;
+  /** Signed, so a browser cannot move a question of Quick to Standard. */
+  readonly level?: TurnLevel;
   /** The trace of the question so far, over each request that it took. */
   readonly trace?: PendingTrace;
 }
@@ -106,6 +109,9 @@ export function pendingSignature(key: string, pending: PendingFields, head: stri
         // A list, so the key order of the object that the panel sends back does not matter.
         ...(pending.trace === undefined ? [] : [{ trace: signedTrace(pending.trace) }]),
         ...(pending.onScreen === undefined ? [] : [{ onScreen: pending.onScreen }]),
+        ...(pending.level === undefined
+          ? []
+          : [{ level: [pending.level.on, pending.level.stepUp ?? null] }]),
       ])
     )
     .digest('hex');

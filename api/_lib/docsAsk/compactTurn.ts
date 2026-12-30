@@ -4,7 +4,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
 import { ErrorCode, rateLimited, sendError, serviceUnavailable } from '../shared.js';
 import { changesOn, doorOf } from './access.js';
-import { resting, roundBudget } from './budget.js';
+import { openPool, roundBudget } from './budget.js';
 import { condenseChat, keptTurns } from './condense.js';
 import { rests } from './dayLimits.js';
 import { MAX_CHAT_TURNS, checkChain, compactRequestSchema } from './history.js';
@@ -49,7 +49,8 @@ export async function handleCompact(
   const originKey = turnKey(origin.door);
   if (key === null || originKey === null)
     return serviceUnavailable(res, 'Ask AI is not available.');
-  if (await resting(door, who.paced)) return rests(res);
+  const pool = await openPool(door, who.paced);
+  if (pool === null) return rests(res);
   const chain = checkChain(originKey, origin.sessionId, summary, turns);
   if (chain.repeated) return repeated(res);
   if (chain.dropped > 0 && chain.turns.length === 0 && chain.summary === undefined) {
@@ -85,7 +86,7 @@ export async function handleCompact(
     keep,
     previous: chain.summary,
     focus: body.data.focus || undefined,
-    budget: roundBudget(door, who.paced),
+    budget: roundBudget(pool, who.paced),
     signal: AbortSignal.timeout(SUMMARY_DEADLINE_MS),
   });
   if (!result.ok) {

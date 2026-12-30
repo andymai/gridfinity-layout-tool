@@ -29,6 +29,7 @@ import {
   LIBRARY_STORAGE_KEY,
   ACTIVE_ID_STORAGE_KEY,
   LAST_SIGNED_IN_USER_KEY,
+  PENDING_CLEAR_KEY,
   PENDING_SIGN_OUT_KEY,
   PENDING_WIPE_KEY_PREFIX,
   DATA_CLEAR_KEY,
@@ -47,6 +48,7 @@ import {
 import { clearSharedWithMe } from './SharedWithMeService';
 import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
 import { clearEventLog } from './backends/eventDb';
+import { isClearPending, leaveDatabasesToClear, settleClear } from './pendingWipe';
 import { createLogger } from '@/core/logger';
 import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 
@@ -94,6 +96,7 @@ const PRESERVED_KEYS = new Set([
   SETTINGS_STORAGE_KEY,
   LAST_SIGNED_IN_USER_KEY,
   PENDING_SIGN_OUT_KEY,
+  PENDING_CLEAR_KEY,
   DATA_CLEAR_KEY,
 ]);
 
@@ -139,6 +142,7 @@ export async function runDataClear(
 /**
  * Clear all app data except settings.
  * Awaits IndexedDB clearing before returning so callers can safely reload.
+ * Without a database, the first start that has one empties it.
  */
 export async function clearAllAppData(): Promise<void> {
   await runDataClear(clearEverything, { everything: true });
@@ -160,12 +164,27 @@ async function clearEverything(): Promise<void> {
 
   clearChatSession();
 
-  // Together, so that one which fails keeps none of the others.
+  // Not before the keys go: a full storage takes no note.
+  if (isDatabaseMissing()) leaveDatabasesToClear();
+  else await clearDatabases();
+}
+
+/**
+ * Finishes a "Clear all data" that ran without the database, and keeps what
+ * localStorage holds since. Resolves with false when another tab did it.
+ */
+export function finishClear(): Promise<boolean> {
+  return runDataClear(clearDatabases, { isWanted: isClearPending });
+}
+
+/** Together, so that one which fails keeps none of the others. */
+async function clearDatabases(): Promise<void> {
   await allRemoved([
     clearIndexedDB(),
     deleteGeometryCaches(),
     deleteDatabase(ASK_AI_HISTORY_DB_NAME),
   ]);
+  settleClear();
 }
 
 /** The part of `clearStoredLayouts` that is not in localStorage. */
