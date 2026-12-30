@@ -536,6 +536,10 @@ export function lowFrontUnavailable(params: BinParams, t: TFunction): Lock {
   return t('binDesigner.lowFront.unavailable', { feature: t(label) });
 }
 
+/** A low front that is on stays live, so it can be turned off. */
+export const lowFrontLock = (params: BinParams, t: TFunction): Lock =>
+  params.lowFront === undefined ? lowFrontUnavailable(params, t) : undefined;
+
 // ── Lid and split ────────────────────────────────────────────────────
 
 /**
@@ -667,6 +671,7 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
     add('overhang.taper', overhangTaperLock(params, t));
   }
   add('slant', slantLock(params, t));
+  add('lowFront', lowFrontLock(params, t));
 
   add('lid.enabled', lidLock(params, t));
   // The lid's controls follow the stored flag, so they show under a locked lid too.

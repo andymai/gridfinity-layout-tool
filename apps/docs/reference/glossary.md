@@ -126,6 +126,8 @@ The drawing below names the parts of a bin, cut through the middle.
 
 **Linked bin**: a bin in a layout that uses a saved design. The layout shows and exports the shape of that design. See [Saved designs and linked bins](../concepts/saved-designs).
 
+**Low front**: a bin with one short wall, and side walls that slope up from it, so your hand reaches the parts. See [Walls](../designer/walls#lower-the-front-wall).
+
 **Low-profile base**: a base 1.1 mm shorter in its straight middle band, so each bin has 1.1 mm more room inside. Standard bins still fit a low-profile plate. See [Baseplate basics](../baseplates/basics).
 
 ## M

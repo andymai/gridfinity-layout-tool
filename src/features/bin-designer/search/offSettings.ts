@@ -25,6 +25,7 @@ const LOCK_OF: Readonly<Partial<Record<string, LockedControl>>> = {
   'bd-handles': 'handles.enabled',
   'bd-pull-tab': 'pullTab.enabled',
   'bd-slant': 'slant',
+  'bd-low-front': 'lowFront',
   'bd-wall-text': 'surfaceText.walls',
   'bd-lid-text': 'surfaceText.lidText',
   'bd-floor-text': 'surfaceText.floorText',

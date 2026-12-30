@@ -25,6 +25,7 @@ export const DESIGNER_SETTINGS: readonly DesignerSettingEntry[] = [
   { controlId: 'bd-slant', group: 'shape' },
   { controlId: 'bd-walls', group: 'shape' },
   { controlId: 'bd-wall-cutouts', group: 'shape' },
+  { controlId: 'bd-low-front', group: 'shape' },
   { controlId: 'bd-handles', group: 'shape' },
   { controlId: 'bd-pull-tab', group: 'shape' },
   { controlId: 'bd-print-fit', group: 'shape' },
