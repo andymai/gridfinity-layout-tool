@@ -25,6 +25,8 @@ import { resolveSlideGeometry, slideInputFromDims } from '@/shared/utils/slideGe
 import type { SlideGeometry, SlideRejection } from '@/shared/utils/slideGeometry';
 import { lowFrontBlocker } from '@/shared/utils/lowFrontPlan';
 import type { LowFrontBlocker } from '@/shared/utils/lowFrontPlan';
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
+import type { LowFrontLabelProblem } from '@/shared/utils/lowFrontLabelPlan';
 import { resolveSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import type { SlantBlocker } from '@/shared/utils/slantPlan';
 import { slottedHasDividers } from '@/shared/utils/slotMath';
@@ -540,6 +542,30 @@ export function lowFrontUnavailable(params: BinParams, t: TFunction): Lock {
 export const lowFrontLock = (params: BinParams, t: TFunction): Lock =>
   params.lowFront === undefined ? lowFrontUnavailable(params, t) : undefined;
 
+export function lowFrontLabelProblemText(problem: LowFrontLabelProblem, t: TFunction): string {
+  switch (problem) {
+    case 'tooShort':
+      return t('binDesigner.settingsSync.tooShort');
+    case 'tooNarrow':
+      return t('binDesigner.lowFront.label.tooNarrow');
+    case 'taper':
+      return t('binDesigner.lowFront.unavailable', {
+        feature: t('binDesigner.overhang.taper.title'),
+      });
+  }
+}
+
+/** A label that is on stays live, so it can be turned off. */
+export function lowFrontLabelLock(params: BinParams, t: TFunction): Lock {
+  const { lowFront } = params;
+  if (!lowFront || lowFront.label || lowFrontBlocker(params) !== null) return undefined;
+  const { problem } = planLowFrontLabel({
+    ...params,
+    lowFront: { ...lowFront, label: { plates: 'wide' } },
+  });
+  return problem === null ? undefined : lowFrontLabelProblemText(problem, t);
+}
+
 // ── Lid and split ────────────────────────────────────────────────────
 
 /**
@@ -672,6 +698,7 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   }
   add('slant', slantLock(params, t));
   add('lowFront', lowFrontLock(params, t));
+  add('lowFront.label', lowFrontLabelLock(params, t));
 
   add('lid.enabled', lidLock(params, t));
   // The lid's controls follow the stored flag, so they show under a locked lid too.

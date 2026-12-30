@@ -3743,6 +3743,13 @@ const en: Record<string, string> = {
   'binDesigner.lowFront.stackingDetail':
     'The stacking lip stays on the other three sides, so a bin of the same size still fits on top. A shallower bin set to the back keeps the front open.',
   'binDesigner.lowFront.unavailable': 'Unavailable with {feature}.',
+  'binDesigner.lowFront.label.title': 'Front label',
+  'binDesigner.lowFront.label.aboutDetail':
+    'Label plates print apart and drop into the low front from the top. The front must be at least {min} mm high to hold them.',
+  'binDesigner.lowFront.label.plates': 'Label size',
+  'binDesigner.lowFront.label.wide': 'One wide plate',
+  'binDesigner.lowFront.label.cells': 'One per cell',
+  'binDesigner.lowFront.label.tooNarrow': 'This front is too narrow for the plate.',
   'binDesigner.slant.title': 'Slant',
   'binDesigner.slant.hint':
     'Leans the bin toward one side so tall items fit a shallow drawer, while its base stays flat on the grid. Bins in a row lean on each other.',

@@ -5,6 +5,7 @@ import { useSettingsStore } from '@/core/store';
 import { WALL_THICKNESS_OPTIONS, fitsPatternSize } from '@/features/bin-designer/constants';
 import { useTranslation } from '@/i18n';
 import { getFeatureStatus } from '@/shared/constraints';
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
 import type { WallPatternType, WallPatternSides } from '@/features/bin-designer/types';
 import type { Side } from '../shared';
 import {
@@ -257,9 +258,11 @@ export function useWallsSection() {
   );
 
   // The plate list and download live with the sockets when label tabs are in
-  // socket mode; otherwise the slots are the only thing that needs plates.
+  // socket mode, and with the front label when a low front holds plates.
   const labelSlotPlatesHere =
-    !(params.label.enabled && params.label.mode === 'socket') && labelSlotCount > 0;
+    !(params.label.enabled && params.label.mode === 'socket') &&
+    labelSlotCount > 0 &&
+    planLowFrontLabel(params).plates.length === 0;
 
   return {
     state: {
