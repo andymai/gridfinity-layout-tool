@@ -1,0 +1,19 @@
+scripts/docs-ask-eval/golden.ts
+  s_537211833f6b8a::t_265b3ed7d8113f 1022,1151,1162,1201,1211,1234,1324
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e44bb40600d12e250803ecc9740d66ef13904757",
+  "prompts": {},
+  "sessions": {
+    "s_537211833f6b8a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a5ae83f-87d2-458a-9d22-f2ba1d1fdb4d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
