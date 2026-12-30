@@ -5,11 +5,18 @@ import {
   importLayoutJSON,
   exportPrintListTSV,
   getStorageUsage,
+  createLayoutEntry,
+  deleteLayoutWithEntry,
+  initializeLayoutLibrary,
+  reconcileLibraryAsync,
+  saveLayoutWithMetadata,
 } from '@/core/storage';
-import type { Layout } from '@/core/types';
+import { resetStorageBackendCache } from '@/core/storage/backend';
+import * as indexedDBBackend from '@/core/storage/backends/indexedDB';
+import type { Layout, LayoutId } from '@/core/types';
 import { binId, gridUnits, heightUnits } from '@/core/types';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
-import { createTestBin } from '@/test/testUtils';
+import { createTestBin, expectOk } from '@/test/testUtils';
 
 const localStorageMock = (() => {
   let store: Record<string, string> = {};
@@ -389,6 +396,94 @@ describe('storage', () => {
       expect(lines[1]).toContain('Notes with newlines');
       // Should still have correct number of columns (7 base columns)
       expect(lines[1].split('\t')).toHaveLength(7);
+    });
+  });
+
+  describe('a layout that was made without the database', () => {
+    const newPage = (): void => {
+      indexedDBBackend.closeDatabase();
+      resetStorageBackendCache();
+    };
+
+    const loseList = async (): Promise<void> => {
+      const db = await indexedDBBackend.openLayoutDatabase();
+      await db.delete('library', 'index');
+    };
+
+    const namesAtStart = async (): Promise<string[]> => {
+      const { library } = expectOk(await initializeLayoutLibrary());
+      return library.entries.map(({ name }) => name);
+    };
+
+    const makeWithoutDatabase = async (name: string): Promise<LayoutId> => {
+      newPage();
+      vi.stubGlobal('indexedDB', undefined);
+      const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
+      const { activeLayoutId } = library;
+      await saveLayoutWithMetadata(activeLayoutId, { ...activeLayout, name }, library);
+      vi.unstubAllGlobals();
+      return activeLayoutId;
+    };
+
+    beforeEach(async () => {
+      newPage();
+      await indexedDBBackend.clearAllData();
+      const { library } = expectOk(await initializeLayoutLibrary());
+      const kept = expectOk(
+        await createLayoutEntry({ ...defaultLayout, name: 'Kept' }, library)
+      ).library;
+      expectOk(await deleteLayoutWithEntry(library.activeLayoutId, kept));
+    });
+
+    afterEach(async () => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+      await indexedDBBackend.clearAllData();
+      newPage();
+    });
+
+    it.each([
+      ['holds the list', () => Promise.resolve()],
+      ['lost the list', loseList],
+    ])(
+      'stays out when it was deleted before a second tab writes and storage %s',
+      async (_, lose) => {
+        const made = await makeWithoutDatabase('Made');
+        const update = indexedDBBackend.updateLibraryIndex;
+        vi.spyOn(indexedDBBackend, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
+          const { library } = expectOk(await initializeLayoutLibrary());
+          expect(library.entries.map(({ name }) => name)).toEqual(['Kept', 'Made']);
+          expectOk(await deleteLayoutWithEntry(made, library));
+          await lose();
+          return update(next);
+        });
+
+        expect(await namesAtStart()).toEqual(['Kept']);
+        expect(await namesAtStart()).toEqual(['Kept']);
+      }
+    );
+
+    it('is listed when it can be read again after a start that made the lost list', async () => {
+      const key = `gridfinity-layout-${await makeWithoutDatabase('Made')}`;
+      const content = localStorage.getItem(key) ?? '';
+      await loseList();
+      localStorage.setItem(key, '{');
+      const { library } = expectOk(await initializeLayoutLibrary());
+      expect(library.entries.map(({ name }) => name)).toEqual(['Kept']);
+      await reconcileLibraryAsync(library);
+
+      localStorage.setItem(key, content);
+      expect(await namesAtStart()).toEqual(['Kept', 'Made']);
+    });
+
+    it('is listed at the next start when the first start could not write the list', async () => {
+      await makeWithoutDatabase('Made');
+      vi.spyOn(indexedDBBackend, 'updateLibraryIndex').mockRejectedValueOnce(new Error('closed'));
+      const { library } = expectOk(await initializeLayoutLibrary());
+      expect(library.entries.map(({ name }) => name)).toEqual(['Kept']);
+      await reconcileLibraryAsync(library);
+
+      expect(await namesAtStart()).toEqual(['Kept', 'Made']);
     });
   });
 

@@ -607,11 +607,13 @@ function madeWithoutDatabase(): UnlistedLayout[] {
 
 async function listMadeWithoutDatabase(): Promise<LayoutLibrary | null> {
   const made = madeWithoutDatabase();
-  const library = libraryOf(made);
-  if (!library || isDatabaseMissing()) return null;
-  const written = await updateStoredLibrary((stored, unlisted) =>
-    stored ? withUnlisted(stored, made) : withUnlisted(library, unlisted)
-  );
+  if (!libraryOf(made) || isDatabaseMissing()) return null;
+  const written = await updateStoredLibrary((stored, unlisted, removed) => {
+    const kept = made.filter(({ id }) => !removed?.has(id));
+    if (stored) return withUnlisted(stored, kept);
+    const library = libraryOf(kept) ?? libraryOf(unlisted);
+    return library && withUnlisted(library, unlisted);
+  });
   if (isErr(written)) return null;
   backend.deleteSync(MADE_WITHOUT_DATABASE_KEY);
   return written.value;
