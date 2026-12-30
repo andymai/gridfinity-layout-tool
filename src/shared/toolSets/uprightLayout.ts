@@ -19,16 +19,20 @@ export type Size = { readonly width: number; readonly depth: number };
 /** What a set of a size costs the bin that it goes in: 0 when the bin holds it as it is. */
 export type BinCost = (set: Size) => number;
 
+const STANDARD_CELL: Size = {
+  width: GRIDFINITY_SPEC.GRID_SIZE,
+  depth: GRIDFINITY_SPEC.GRID_SIZE,
+};
+
 /**
  * For a set with no bin yet: the cells of the bin around it, and a square one
  * before a long one. A set wider than the bed only when every layout is.
  */
 const newBinCost =
-  (maxWidthMm: number): BinCost =>
+  (maxWidthMm: number, cellMm: Size): BinCost =>
   ({ width, depth }) => {
-    const [cols, rows] = [width, depth].map((mm) =>
-      Math.ceil((mm + AROUND_SET_MM) / GRIDFINITY_SPEC.GRID_SIZE)
-    );
+    const cols = Math.ceil((width + AROUND_SET_MM) / cellMm.width);
+    const rows = Math.ceil((depth + AROUND_SET_MM) / cellMm.depth);
     const offBed = width > maxWidthMm ? OFF_BED_COST : 0;
     return offBed + cols * rows + Math.abs(cols - rows) / 2;
   };
@@ -41,6 +45,8 @@ export interface UprightContext {
   readonly clearanceMm: number;
   readonly maxWidthMm: number;
   readonly binCost?: BinCost;
+  /** The grid cell to count by when there is no `binCost`. */
+  readonly cellMm?: Size;
   /** The engraved size of a key, or null when the sizes are not engraved. */
   readonly labelSize: ((key: string) => Size) | null;
   readonly cutDepth: number;
@@ -85,7 +91,7 @@ function sizeOf({ tools }: Layout, ctx: UprightContext): Size {
  * least: of equals, the one with the fullest rows, then the squarest.
  */
 function best(layouts: readonly Layout[], ctx: UprightContext): LaidOutSet | null {
-  const binCost = ctx.binCost ?? newBinCost(ctx.maxWidthMm);
+  const binCost = ctx.binCost ?? newBinCost(ctx.maxWidthMm, ctx.cellMm ?? STANDARD_CELL);
   const first = layouts
     .map((layout) => {
       const size = sizeOf(layout, ctx);

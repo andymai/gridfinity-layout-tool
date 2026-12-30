@@ -75,6 +75,7 @@ interface GenerateOptions {
   /** The widest a set may be to stay on the print bed, when the bed is known. */
   readonly maxWidthMm?: number;
   readonly binCost?: UprightContext['binCost'];
+  readonly cellMm?: UprightContext['cellMm'];
 }
 
 /** What a family's layout knows of the set it lays out. */
@@ -444,6 +445,7 @@ function layOutUpright(
     clearanceMm: spec.clearanceMm,
     maxWidthMm: opts.maxWidthMm ?? Infinity,
     binCost: opts.binCost,
+    cellMm: opts.cellMm,
     labelSize: spec.labelSizeMm > 0 ? (key) => textElementFootprint(key, spec.labelSizeMm) : null,
     cutDepth: family.holeDepthMm,
   };
