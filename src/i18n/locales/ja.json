@@ -6610,7 +6610,7 @@
   "askAi.change.previewingBehind": "Ask AI を閉じると、これらの変更を 3D で確認できます。",
   "askAi.change.closeToSee": "Ask AI を閉じると、これらの変更を確認できます。",
   "askAi.change.closeToSeeLayers": "Ask AI を閉じると、これらの変更をレイヤーごとに確認できます。",
-  "askAi.change.closeToSeeNewLayer": "Ask AI を閉じると、変更をレイヤーごとに確認できます。新しいレイヤーは、変更を適用した後にのみ表示されます。",
+  "askAi.change.newLayerAfterApply": "新しいレイヤーは、変更を適用した後にのみ表示されます。",
   "askAi.change.building": "ビンデザイナーがプレビューを作成しています。",
   "askAi.change.buildFailed": "プレビューを作成できませんでした: {reason}",
   "askAi.change.newDesign": "新しいデザイン:「{name}」",

@@ -6840,7 +6840,7 @@
   "askAi.change.previewingBehind": "Sluit Ask AI om deze wijzigingen in 3D te zien.",
   "askAi.change.closeToSee": "Sluit Ask AI om deze wijzigingen te zien.",
   "askAi.change.closeToSeeLayers": "Sluit Ask AI om deze wijzigingen te zien, één layer tegelijk.",
-  "askAi.change.closeToSeeNewLayer": "Sluit Ask AI om de wijzigingen te zien, één layer tegelijk. Een nieuwe layer verschijnt pas nadat je de wijziging hebt toegepast.",
+  "askAi.change.newLayerAfterApply": "Een nieuwe layer verschijnt pas nadat je de wijziging hebt toegepast.",
   "askAi.change.building": "De bakontwerper bouwt het voorbeeld.",
   "askAi.change.buildFailed": "Het voorbeeld is niet gebouwd: {reason}",
   "askAi.change.newDesign": "Nieuw ontwerp: ‘{name}’",

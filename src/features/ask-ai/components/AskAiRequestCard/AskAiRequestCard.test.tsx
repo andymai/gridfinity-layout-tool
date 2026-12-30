@@ -900,6 +900,7 @@ describe('AskAiRequestCard', () => {
 
   describe('the line about the preview', () => {
     const BEHIND = 'Close Ask AI to see these changes.';
+    const AFTER_APPLY = 'A new layer shows only after you apply the change.';
     const bin = { op: 'addBin', x: 0, y: 0, width: 1, depth: 1, height: 3 };
     const layoutChange = (...ops: object[]): ReaderRequest =>
       request([
@@ -941,8 +942,19 @@ describe('AskAiRequestCard', () => {
         active: 'layer1',
         beside:
           'The grid shows the changes of one layer at a time. It shows a new layer only after you apply the change.',
-        behind:
-          'Close Ask AI to see the changes, one layer at a time. A new layer shows only after you apply the change.',
+        behind: AFTER_APPLY,
+      },
+      {
+        name: 'a new layer and an open one',
+        ops: [
+          { ...bin, layer: { id: 'layer1' } },
+          { op: 'addLayer', ref: 'top' },
+          { ...bin, layer: { ref: 'top' } },
+        ],
+        active: 'layer1',
+        beside:
+          'The grid shows the changes of one layer at a time. It shows a new layer only after you apply the change.',
+        behind: `Close Ask AI to see these changes, one layer at a time. ${AFTER_APPLY}`,
       },
     ])(
       'tells where a layout change on $name shows, beside the chat and behind it',

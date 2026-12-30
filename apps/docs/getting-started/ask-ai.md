@@ -148,7 +148,7 @@ When Ask AI proposes a new design while a design is open in the bin designer, th
 
 <Screenshot id="getting-started-ask-ai-change" alt="Ask AI shows a Proposed change card that adds two bins. On the grid, dashed outlines mark the two new bins in the free corner of the drawer." spec="Layout editor, desktop 1440 px, the Workbench sample layout, Ask AI open. Ask for a glue bin and a pencil bin in the free corner. Crop to the grid and the Ask AI column while the card waits." />
 
-On a phone, Ask AI covers the tool, so close Ask AI to see a proposed change. In the layout editor, open Ask AI again to answer the card.
+On a phone, Ask AI covers the tool. Close Ask AI to see a proposed change on the grid or the 3D model, or a new theme, accent color or background. To answer a card for the layout or for settings, open Ask AI again.
 
 While a card waits for your answer, the tool shows the change:
 

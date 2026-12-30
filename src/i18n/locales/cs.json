@@ -7072,7 +7072,7 @@
   "askAi.change.previewingBehind": "Zavři Ask AI a uvidíš tyto změny ve 3D.",
   "askAi.change.closeToSee": "Zavři Ask AI a uvidíš tyto změny.",
   "askAi.change.closeToSeeLayers": "Zavři Ask AI a uvidíš tyto změny, vždy po jedné vrstvě.",
-  "askAi.change.closeToSeeNewLayer": "Zavři Ask AI a uvidíš změny, vždy po jedné vrstvě. Nová vrstva se ukáže až po použití změny.",
+  "askAi.change.newLayerAfterApply": "Nová vrstva se ukáže až po použití změny.",
   "askAi.change.building": "Návrhář binů sestavuje náhled.",
   "askAi.change.buildFailed": "Náhled se nesestavil: {reason}",
   "askAi.change.newDesign": "Nový návrh: „{name}“",

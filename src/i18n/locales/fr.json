@@ -6840,7 +6840,7 @@
   "askAi.change.previewingBehind": "Fermez Ask AI pour voir ces modifications en 3D.",
   "askAi.change.closeToSee": "Fermez Ask AI pour voir ces modifications.",
   "askAi.change.closeToSeeLayers": "Fermez Ask AI pour voir ces modifications, un layer à la fois.",
-  "askAi.change.closeToSeeNewLayer": "Fermez Ask AI pour voir les modifications, un layer à la fois. Un nouveau layer ne s'affiche qu'après l'application de la modification.",
+  "askAi.change.newLayerAfterApply": "Un nouveau layer ne s'affiche qu'après l'application de la modification.",
   "askAi.change.building": "Le concepteur de bacs construit l'aperçu.",
   "askAi.change.buildFailed": "L'aperçu ne s'est pas construit : {reason}",
   "askAi.change.newDesign": "Nouveau design : « {name} »",

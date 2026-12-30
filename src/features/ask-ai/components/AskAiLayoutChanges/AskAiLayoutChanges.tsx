@@ -5,6 +5,7 @@ import type { PreparedCall } from '@/agent/client/session';
 import { proposeChangesInput } from '@/agent/contract';
 import type { ChangeChecks } from '@/agent/contract';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
+import type { Layout } from '@/core/types';
 import { cn } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
@@ -13,7 +14,7 @@ import type { TFunction } from '@/i18n';
 import { changeGroups } from '../../utils/changeGroups';
 import type { ChangeGroup } from '../../utils/changeGroups';
 import { gridReach, halfUnitTitles, placeChanges, previewChanges } from '../../utils/changePreview';
-import type { ChangePreview, GridReach } from '../../utils/changePreview';
+import type { ChangePreview, GridReach, PlaceChanges } from '@/features/ask-ai/utils/changePreview';
 import { unitList } from '../../utils/listFormat';
 import { cardLayout, runChangeCheck } from '../../utils/browserCalls';
 import type { ChangeCallData } from '../../utils/browserCalls';
@@ -62,11 +63,16 @@ const PREVIEWING = {
   newLayer: 'askAi.change.previewingNewLayer',
 } as const satisfies Record<GridReach, string>;
 
-const PREVIEWING_BEHIND = {
-  open: 'askAi.change.closeToSee',
-  layers: 'askAi.change.closeToSeeLayers',
-  newLayer: 'askAi.change.closeToSeeNewLayer',
-} as const satisfies Record<GridReach, string>;
+function behindLine(changes: PlaceChanges, before: Layout, reach: GridReach, t: TFunction): string {
+  if (reach === 'open') return t('askAi.change.closeToSee');
+  const layers = t('askAi.change.closeToSeeLayers');
+  if (reach === 'layers') return layers;
+  const afterApply = t('askAi.change.newLayerAfterApply');
+  const showsSome =
+    changes.leaving.length > 0 ||
+    changes.bins.some((bin) => before.layers.some((layer) => layer.id === bin.layerId));
+  return showsSome ? `${layers} ${afterApply}` : afterApply;
+}
 
 function GroupRow({
   group,
@@ -403,7 +409,9 @@ export function AskAiLayoutChanges({
         )}
         {previewing && onGrid !== null && onGrid.bins.length + onGrid.leaving.length > 0 && (
           <p className="text-xs text-content-tertiary">
-            {t((behind ? PREVIEWING_BEHIND : PREVIEWING)[gridReach(onGrid, layout, activeLayerId)])}
+            {behind
+              ? behindLine(onGrid, layout, gridReach(onGrid, layout, activeLayerId), t)
+              : t(PREVIEWING[gridReach(onGrid, layout, activeLayerId)])}
           </p>
         )}
         {preview.kind === 'refused' && (

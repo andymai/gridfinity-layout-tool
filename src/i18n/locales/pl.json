@@ -7300,7 +7300,7 @@
   "askAi.change.previewingBehind": "Zamknij Ask AI, aby zobaczyć te zmiany w 3D.",
   "askAi.change.closeToSee": "Zamknij Ask AI, aby zobaczyć te zmiany.",
   "askAi.change.closeToSeeLayers": "Zamknij Ask AI, aby zobaczyć te zmiany, po jednej warstwie naraz.",
-  "askAi.change.closeToSeeNewLayer": "Zamknij Ask AI, aby zobaczyć zmiany, po jednej warstwie naraz. Nowa warstwa pojawi się dopiero po zastosowaniu zmiany.",
+  "askAi.change.newLayerAfterApply": "Nowa warstwa pojawi się dopiero po zastosowaniu zmiany.",
   "askAi.change.building": "Projektant binów buduje podgląd.",
   "askAi.change.buildFailed": "Podgląd się nie zbudował: {reason}",
   "askAi.change.newDesign": "Nowy projekt: „{name}”",

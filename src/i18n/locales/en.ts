@@ -8443,8 +8443,7 @@ const en: Record<string, string> = {
   'askAi.change.previewingBehind': 'Close Ask AI to see these changes in 3D.',
   'askAi.change.closeToSee': 'Close Ask AI to see these changes.',
   'askAi.change.closeToSeeLayers': 'Close Ask AI to see these changes, one layer at a time.',
-  'askAi.change.closeToSeeNewLayer':
-    'Close Ask AI to see the changes, one layer at a time. A new layer shows only after you apply the change.',
+  'askAi.change.newLayerAfterApply': 'A new layer shows only after you apply the change.',
   'askAi.change.building': 'The bin designer builds the preview.',
   'askAi.change.buildFailed': 'The preview did not build: {reason}',
   'askAi.change.newDesign': 'New design: “{name}”',
