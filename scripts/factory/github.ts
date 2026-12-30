@@ -337,6 +337,7 @@ export function listIssues(
 }
 
 export interface PullState extends PullSummary {
+  readonly createdAt: string;
   readonly merged: boolean;
 }
 
@@ -347,7 +348,7 @@ export interface PullState extends PullSummary {
 export function listPulls(state: 'open' | 'closed'): PullState[] {
   const path = `repos/${repo()}/pulls?state=${state}&sort=updated&direction=desc&per_page=100`;
   const fields =
-    '{number, author: .user.login, headRef: .head.ref, headSha: .head.sha, headRepo: (.head.repo.full_name // null), labels: [.labels[].name], merged: (.merged_at != null)}';
+    '{number, author: .user.login, headRef: .head.ref, headSha: .head.sha, headRepo: (.head.repo.full_name // null), labels: [.labels[].name], createdAt: .created_at, merged: (.merged_at != null)}';
   return state === 'open'
     ? ghLines<PullState>(path, `.[] | ${fields}`)
     : (ghJson([path, '--jq', `[.[] | ${fields}]`]) as PullState[]);
