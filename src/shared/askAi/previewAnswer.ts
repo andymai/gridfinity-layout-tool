@@ -7,6 +7,8 @@ export interface PreviewAnswer {
   /** Null while the card takes no answer, as when one is on its way. */
   readonly apply: (() => void) | null;
   readonly discard: (() => void) | null;
+  /** Puts the cursor in the chat's field. Null while the chat is closed. */
+  readonly focusChat: (() => void) | null;
 }
 
 /** Null while no card with an answer to give owns the preview. */

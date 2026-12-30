@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { offerPreviewAnswer, usePreviewAnswer } from './previewAnswer';
 
-const answer = (applyLabel: string) => ({ applyLabel, apply: null, discard: null });
+const answer = (applyLabel: string) => ({
+  applyLabel,
+  apply: null,
+  discard: null,
+  focusChat: null,
+});
 
 describe('offerPreviewAnswer', () => {
   beforeEach(() => usePreviewAnswer.setState({ answer: null }));

@@ -91,14 +91,18 @@ describe('DesignPreviewLayer', () => {
     render(<DesignPreviewLayer />);
     expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
     act(() =>
-      usePreviewAnswer.setState({ answer: { applyLabel: 'Apply', apply: vi.fn(), discard: null } })
+      usePreviewAnswer.setState({
+        answer: { applyLabel: 'Apply', apply: vi.fn(), discard: null, focusChat: null },
+      })
     );
     expect(screen.getAllByText('Preview, not applied yet')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
   });
 
   it.each(['applied', 'leaving'] as const)('says nothing once the change is %s', (phase) => {
-    usePreviewAnswer.setState({ answer: { applyLabel: 'Apply', apply: vi.fn(), discard: null } });
+    usePreviewAnswer.setState({
+      answer: { applyLabel: 'Apply', apply: vi.fn(), discard: null, focusChat: null },
+    });
     useDesignPreviewStore.setState({ session: session({ phase }) });
     render(<DesignPreviewLayer />);
     expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();

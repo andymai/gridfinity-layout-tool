@@ -6771,6 +6771,7 @@
   "askAi.passed.failed": "De app kon deze wijziging niet toepassen. Probeer het opnieuw.",
   "askAi.change.openDesigner": "Open het ontwerp in {tool} en vraag het daarna opnieuw.",
   "askAi.change.previewingDesign": "De bakontwerper toont deze wijzigingen totdat je kiest.",
+  "askAi.change.previewingBehind": "Sluit Ask AI om deze wijzigingen in 3D te zien.",
   "askAi.change.building": "De bakontwerper bouwt het voorbeeld.",
   "askAi.change.buildFailed": "Het voorbeeld is niet gebouwd: {reason}",
   "askAi.change.newDesign": "Nieuw ontwerp: ‘{name}’",

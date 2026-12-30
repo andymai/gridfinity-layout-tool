@@ -45,6 +45,8 @@ export interface AskAiRequestCardProps {
    * the room keeps, and a baseplate change on the baseplate page, which shows it.
    */
   readonly toolMode?: AskAiMode | null;
+  /** On a phone the chat covers the tool that shows the change. */
+  readonly coversTool?: boolean;
   readonly loadingText?: string;
   /** Points a row at its control, while the tool of the change is on screen. */
   readonly links?: ControlLinks;
@@ -62,6 +64,7 @@ export function AskAiRequestCard({
   request,
   onAnswer,
   toolMode = 'layout',
+  coversTool = false,
   loadingText,
   links,
 }: AskAiRequestCardProps) {
@@ -191,6 +194,7 @@ export function AskAiRequestCard({
             key={call.id}
             call={call}
             previewing={inTool && asking}
+            behind={coversTool}
             links={cardToolOf(call) === toolMode ? links : undefined}
           />
         ) : isBaseplateCall(call) ? (
@@ -198,6 +202,7 @@ export function AskAiRequestCard({
             key={call.id}
             call={call}
             previewing={inTool && asking}
+            behind={coversTool}
             links={
               cardToolOf(call) === toolMode && layoutOf(call) === activeLayoutId ? links : undefined
             }

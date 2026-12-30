@@ -6,8 +6,10 @@ import { offerPreviewAnswer } from '@/shared/askAi/previewAnswer';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import type { OpenTool } from '../../hooks/useAskAiChat';
+import { useApplyMessage } from '../../hooks/useApplyMessage';
 import { useChangePreview } from '../../hooks/useChangePreview';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
+import { useAskAiStore } from '../../store/askAiStore';
 import { readsAllowed, useAskAiPrefs } from '../../store/askAiPrefs';
 import { useReadsAnswers } from '../../store/readsAnswers';
 import { chatSession, liveExchange } from '../../utils/askAiChat';
@@ -25,6 +27,11 @@ export interface AskAiChangePreviewProps {
 }
 
 const NONE: readonly Exchange[] = [];
+
+function focusField(): void {
+  const { focusQuestion, way } = useAskAiStore.getState();
+  focusQuestion(way);
+}
 
 /**
  * Shows the change of the card that waits, in the tool on screen, and gives the
@@ -76,8 +83,11 @@ export function AskAiChangePreview({
       applyLabel,
       apply: canApply ? () => send(true) : null,
       discard: asking ? () => send(false) : null,
+      focusChat: panelOpen ? focusField : null,
     });
-  }, [offers, exchangeId, callId, mode, applyLabel, canApply, asking, sharesReads]);
+  }, [offers, exchangeId, callId, mode, applyLabel, canApply, asking, sharesReads, panelOpen]);
+
+  useApplyMessage(mode, panelOpen);
 
   useEffect(() => {
     if (asking && callId !== '') changeShown(callId);

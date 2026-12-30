@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { lastSent } from '@/agent/client/session';
 import { useSettingsStore } from '@/core/store/settings';
 import type { AskAiAdapter } from '../adapter';
+import { reportApply } from '../store/applyReport';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
@@ -94,17 +95,24 @@ export function useChatBridge(
         }
         return prepared;
       },
-      apply: (call, signal) =>
-        applyCall(call, {
-          adapter,
-          mutations,
-          t,
-          locale,
-          signal,
-          openTool,
-          sendReport,
-          layouts: () => layouts.current,
-        }),
+      apply: async (call, signal) => {
+        let result: unknown = null;
+        try {
+          result = await applyCall(call, {
+            adapter,
+            mutations,
+            t,
+            locale,
+            signal,
+            openTool,
+            sendReport,
+            layouts: () => layouts.current,
+          });
+          return result;
+        } finally {
+          if (!signal.aborted) reportApply(call, result, t);
+        }
+      },
       answered: callsAnswered,
       stillFor: ({ data }) => passedElsewhere(data, mode ?? null) === null,
       declinedLabel: (call) =>

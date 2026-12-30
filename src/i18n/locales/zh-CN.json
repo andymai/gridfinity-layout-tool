@@ -6542,6 +6542,7 @@
   "askAi.passed.failed": "应用未能应用此更改。请重试。",
   "askAi.change.openDesigner": "请在{tool}中打开该设计，然后再问一次。",
   "askAi.change.previewingDesign": "在你选择之前，收纳盒设计器会显示这些更改。",
+  "askAi.change.previewingBehind": "关闭 Ask AI，即可在 3D 视图中查看这些更改。",
   "askAi.change.building": "收纳盒设计器正在生成预览。",
   "askAi.change.buildFailed": "预览未能生成：{reason}",
   "askAi.change.newDesign": "新设计：“{name}”",

@@ -117,9 +117,11 @@ it.each([
 
 it('takes the answer to a previewed change in the place of the tools, also beside the cut panel on a phone', () => {
   const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
-  usePreviewAnswer.setState({ answer: { applyLabel: 'Apply', apply: vi.fn(), discard: vi.fn() } });
+  usePreviewAnswer.setState({
+    answer: { applyLabel: 'Apply', apply: vi.fn(), discard: vi.fn(), focusChat: null },
+  });
   showPlate();
-  expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull();
+  expect(screen.queryByRole('button', { name: "Don't apply" })).toBeNull();
   act(() => useBaseplatePageStore.getState().setPreviewParams(DEFAULT_BASEPLATE_PARAMS));
   expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
   expect(screen.queryByRole('toolbar', { name: '3D tools' })).toBeNull();

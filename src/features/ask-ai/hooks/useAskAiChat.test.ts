@@ -21,6 +21,7 @@ import type { ChatBridge, ChatSnapshot, ReportDelivery } from '../utils/askAiCha
 import type * as AskAiChat from '../utils/askAiChat';
 import { createLayoutEntry } from '@/core/storage';
 import { changeOwnerOf, registerBinDesignMaker, registerItemManager } from '../adapter';
+import { useApplyReport } from '../store/applyReport';
 import { undoStepOf, useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { readPhotoOutlines } from '../utils/photoTrace';
@@ -93,6 +94,17 @@ const managed = async (id: string, input: unknown): Promise<unknown> => {
 };
 
 describe('the chat bridge', () => {
+  it('reports an Apply that threw, but not one that the reader ended', async () => {
+    renderHook(() => useChatBridge());
+    const { apply } = held.bridge as ChatBridge;
+    const design = { ...addBin, data: { tool: 'design', input: {} } };
+    useApplyReport.setState({ report: null });
+    await expect(apply(design, AbortSignal.abort())).rejects.toThrow();
+    expect(useApplyReport.getState().report).toBeNull();
+    await expect(apply(design, live)).rejects.toThrow('The bin designer is not open.');
+    expect(useApplyReport.getState().report).toMatchObject({ type: 'error', undoes: false });
+  });
+
   describe('with a card that makes designs', () => {
     const applied = async (afterLinks: () => void): Promise<void> => {
       registerBinDesignMaker(() =>

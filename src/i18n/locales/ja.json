@@ -6542,6 +6542,7 @@
   "askAi.passed.failed": "この変更を適用できませんでした。もう一度お試しください。",
   "askAi.change.openDesigner": "{tool}でデザインを開いてから、もう一度質問してください。",
   "askAi.change.previewingDesign": "選択するまで、ビンデザイナーにこれらの変更が表示されます。",
+  "askAi.change.previewingBehind": "Ask AI を閉じると、これらの変更を 3D で確認できます。",
   "askAi.change.building": "ビンデザイナーがプレビューを作成しています。",
   "askAi.change.buildFailed": "プレビューを作成できませんでした: {reason}",
   "askAi.change.newDesign": "新しいデザイン:「{name}」",

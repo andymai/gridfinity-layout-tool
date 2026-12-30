@@ -7229,6 +7229,7 @@
   "askAi.passed.failed": "Застосунок не зміг застосувати цю зміну. Спробуйте ще раз.",
   "askAi.change.openDesigner": "Відкрийте дизайн у {tool}, а потім запитайте ще раз.",
   "askAi.change.previewingDesign": "Конструктор бінів показує ці зміни, доки ви не виберете.",
+  "askAi.change.previewingBehind": "Закрийте Ask AI, щоб побачити ці зміни в 3D.",
   "askAi.change.building": "Конструктор бінів будує попередній перегляд.",
   "askAi.change.buildFailed": "Попередній перегляд не побудувався: {reason}",
   "askAi.change.newDesign": "Новий дизайн: «{name}»",

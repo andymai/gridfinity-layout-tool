@@ -1,28 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { useSettingsStore } from '@/core/store';
+import { layoutId } from '@/core/types';
+import type { DesignId } from '@/core/types';
+import { useLayoutStore, useSettingsStore } from '@/core/store';
+import { useToastStore } from '@/core/store/toast';
 import { useAskAiDecisions } from '@/features/ask-ai/store/askAiDecisions';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { chatSession, chatSnapshot } from '@/features/ask-ai/utils/askAiChat';
 import { useDesignerStore } from '@/features/bin-designer';
 import { DesignPreviewLayer } from '@/features/bin-designer/components/DesignPreviewLayer';
 import type { buildDesignPreview } from '@/features/bin-designer/utils/designPreviewBuild';
+import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
 import { _resetDesignPreview } from '@/features/bin-designer/utils/designPreview';
-import { resetAllStores } from '@/test/testUtils';
+import { ProposalBar } from '@/shared/components/preview/bars/ProposalBar';
+import { ToastContainer } from '@/shared/components/Toast';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { AskAiMount } from './AskAiMount';
 
+const MESH = vi.hoisted(() => ({
+  vertices: new Float32Array(9),
+  normals: new Float32Array(9),
+  indices: new Uint32Array([0, 1, 2]),
+  edgeVertices: new Float32Array(0),
+  error: null,
+  timingMs: 1,
+}));
 vi.mock('@/features/bin-designer/utils/designPreviewBuild', () => ({
   buildDesignPreview: ({ onBuilt }: Parameters<typeof buildDesignPreview>[0]) => {
-    const mesh = {
-      vertices: new Float32Array(9),
-      normals: new Float32Array(9),
-      indices: new Uint32Array([0, 1, 2]),
-      edgeVertices: new Float32Array(0),
-      error: null,
-      timingMs: 1,
-    };
-    onBuilt(mesh, { isDraft: false, splitPieceMeshes: [] });
+    onBuilt(MESH, { isDraft: false, splitPieceMeshes: [] });
     return Promise.resolve();
   },
 }));
@@ -45,17 +51,20 @@ const said = (text: string) =>
       },
     ],
   ]);
-const proposed = (id = 'toolu_d', value = 6) => {
-  const call = {
-    id,
-    name: 'propose_design_changes',
-    input: { summary: 'Make it taller', target: 'open', set: [{ path: 'height', value }] },
-  };
+const proposed = (
+  id = 'toolu_d',
+  value = 6,
+  input: object = { summary: 'Make it taller', target: 'open', set: [{ path: 'height', value }] },
+  name = 'propose_design_changes'
+) => {
+  const call = { id, name, input };
   return sse([
     ['message', { content: [{ type: 'tool_use', ...call }] }],
     ['pending', { calls: [call], pending: { nonce: 'n' } }],
   ]);
 };
+
+const BEHIND = 'Close Ask AI to see these changes in 3D.';
 
 const answers: Response[] = [];
 const sent: Record<string, unknown>[] = [];
@@ -66,16 +75,17 @@ const press = (name: string) => {
 const height = () => useDesignerStore.getState().params.height;
 const undoSteps = () => useDesignerStore.getState().history.past.length;
 
-async function propose(): Promise<void> {
+async function propose(first = proposed()): Promise<void> {
   render(
     <>
       <AskAiMount variant="phone" mode="designer" />
       <DesignPreviewLayer />
+      <ToastContainer />
     </>
   );
   act(() => useAskAiStore.getState().setOpen(true));
   await screen.findByRole('textbox', { name: 'Your question' });
-  answers.push(proposed());
+  answers.push(first);
   await act(() => chatSession().ask('Make it taller', 'app/designer'));
   act(() => useAskAiStore.getState().setOpen(false));
   await waitFor(() => expect(bar()).toBeInTheDocument());
@@ -100,6 +110,15 @@ beforeEach(() => {
   useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Screw bin' });
   useDesignerStore.getState().setParams({ width: 2, depth: 1, height: 3 });
   useDesignerStore.setState({ history: { past: [], future: [] } });
+});
+
+describe('the card on a phone, where the chat covers the model', () => {
+  it('says that closing Ask AI shows the change', async () => {
+    await propose();
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByText(BEHIND)).toBeInTheDocument();
+    expect(screen.queryByText(/shows these changes until you choose/)).toBeNull();
+  });
 });
 
 describe('the bar on the preview of a design change', () => {
@@ -129,10 +148,10 @@ describe('the bar on the preview of a design change', () => {
     await waitFor(() => expect(height()).toBe(9));
   });
 
-  it('writes nothing on Discard', async () => {
+  it("writes nothing on Don't apply", async () => {
     await propose();
     answers.push(said('As it was.'));
-    press('Discard');
+    press("Don't apply");
     await waitFor(() => expect(bar()).toBeNull());
     expect(screen.queryByTestId('design-preview-layer')).toBeNull();
     expect([height(), undoSteps()]).toEqual([3, 0]);
@@ -158,5 +177,123 @@ describe('the bar on the preview of a design change', () => {
     expect(chatSnapshot().exchanges.at(-1)?.question).toBe('ok');
     expect([height(), undoSteps()]).toEqual([3, 0]);
     expect(useAskAiDecisions.getState().decisions).toEqual({});
+  });
+});
+
+describe('the message after an Apply with Ask AI closed', () => {
+  const FAILED = 'The app could not apply this change. Try again.';
+  const undoButton = () => screen.queryByRole('button', { name: 'Undo' });
+  const applied = () => screen.queryByText('Applied');
+
+  async function applyClosed(): Promise<void> {
+    await propose();
+    answers.push(said('Taller now.'));
+    press('Apply');
+  }
+
+  it('has an Undo that takes back exactly this Apply', async () => {
+    useDesignerStore.getState().setParams({ width: 1 });
+    await applyClosed();
+    expect(await screen.findByText('Applied')).toBeInTheDocument();
+    expect(height()).toBe(6);
+    fireEvent.click(undoButton() as HTMLElement);
+    expect(height()).toBe(3);
+    expect(useDesignerStore.getState().params.width).toBe(1);
+    await waitFor(() => expect(applied()).toBeNull());
+  });
+
+  it.each([
+    ['another edit', () => useDesignerStore.getState().setParams({ width: 3 })],
+    ['an Undo elsewhere', () => useDesignerStore.getState().undo()],
+    ['the open panel, whose row says it', () => useAskAiStore.getState().setOpen(true)],
+  ])('goes with %s', async (_name, move) => {
+    await applyClosed();
+    await screen.findByText('Applied');
+    act(move);
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
+  it('does not show while the panel is open', async () => {
+    await propose();
+    act(() => useAskAiStore.getState().setOpen(true));
+    answers.push(said('Taller now.'));
+    press('Apply');
+    await waitFor(() => expect(height()).toBe(6));
+    await screen.findByText('Taller now.');
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
+  it('offers no Undo for a new design, as its row offers none', async () => {
+    const set = [{ path: 'height', value: 5 }];
+    const input = { summary: 'A pen bin', target: 'new', name: 'Pens', set };
+    await propose(proposed('toolu_n', 5, input));
+    answers.push(said('Made it.'));
+    press('Make a new design');
+    expect(await screen.findByText('New design created')).toBeInTheDocument();
+    expect(undoButton()).toBeNull();
+  });
+
+  it('says that a refused change was not applied', async () => {
+    await propose();
+    answers.push(said('The bins changed.'));
+    const { layout } = useLayoutStore.getState();
+    const linked = { ...createTestBin(), linkedDesignId: 'd1' as DesignId };
+    act(() => useLayoutStore.setState({ layout: { ...layout, bins: [linked] } }));
+    press('Apply');
+    expect(await screen.findByText(FAILED)).toBeInTheDocument();
+    expect(height()).toBe(3);
+    expect([applied(), undoButton()]).toEqual([null, null]);
+  });
+
+  it('waits for the build, and tells of a failed one with an Undo', async () => {
+    const leave = hostBuilds();
+    await applyClosed();
+    await waitFor(() => expect(height()).toBe(6));
+    expect(useToastStore.getState().toasts).toEqual([]);
+    act(() =>
+      useDesignerStore.setState(({ generation }) => ({
+        generation: {
+          ...generation,
+          status: 'error',
+          builtEpoch: generation.epoch,
+          mesh: { ...MESH, error: 'The walls are too thin.' },
+        },
+      }))
+    );
+    expect(
+      await screen.findByText('The preview did not build: The walls are too thin.')
+    ).toBeInTheDocument();
+    expect(applied()).toBeNull();
+    fireEvent.click(undoButton() as HTMLElement);
+    expect(height()).toBe(3);
+    leave();
+  });
+
+  it('tells the same of a baseplate', async () => {
+    useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
+    render(
+      <>
+        <AskAiMount variant="phone" mode="baseplate" />
+        <ProposalBar />
+        <ToastContainer />
+      </>
+    );
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByRole('textbox', { name: 'Your question' });
+    const holes = () => useLayoutStore.getState().layout.baseplateParams?.magnetHoles === true;
+    const was = holes();
+    const set = [{ path: 'magnetHoles', value: !was }];
+    answers.push(proposed('toolu_p', 0, { summary: 'Magnets', set }, 'propose_baseplate_changes'));
+    await act(() => chatSession().ask('Magnets', 'app/baseplate'));
+    expect(await screen.findByText(BEHIND)).toBeInTheDocument();
+    expect(screen.queryByText(/shows these changes until you choose/)).toBeNull();
+    act(() => useAskAiStore.getState().setOpen(false));
+    await waitFor(() => expect(bar()).toBeInTheDocument());
+    answers.push(said('Done.'));
+    press('Apply');
+    expect(await screen.findByText('Applied')).toBeInTheDocument();
+    expect(holes()).toBe(!was);
+    fireEvent.click(undoButton() as HTMLElement);
+    expect(holes()).toBe(was);
   });
 });

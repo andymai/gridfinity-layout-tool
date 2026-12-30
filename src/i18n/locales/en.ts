@@ -8357,6 +8357,7 @@ const en: Record<string, string> = {
   'askAi.passed.failed': 'The app could not apply this change. Try again.',
   'askAi.change.openDesigner': 'Open the design in {tool}, then ask again.',
   'askAi.change.previewingDesign': 'The bin designer shows these changes until you choose.',
+  'askAi.change.previewingBehind': 'Close Ask AI to see these changes in 3D.',
   'askAi.change.building': 'The bin designer builds the preview.',
   'askAi.change.buildFailed': 'The preview did not build: {reason}',
   'askAi.change.newDesign': 'New design: “{name}”',

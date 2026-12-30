@@ -11,6 +11,7 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 - `utils/requestCard.ts`: what a waiting card offers (`cardParts`) and the answer of a press on it (`changesAnswer`). The card and the bar on the 3D view both go through it, so there is one way to apply.
 - `components/AskAiChangePreview`: shows the change that waits, also while the panel is closed, and offers the card's answers to the bar (`offerPreviewAnswer` in `src/shared/askAi/previewAnswer.ts`). The shell mounts it beside the panel once the panel has loaded.
 - `store/readsAnswers.ts`: the answer to the reads of a card that also proposes a change. The card and the bar share it.
+- `hooks/useChangeUndo.ts`: when an applied change still has an Undo. The Applied row and the message of `hooks/useApplyMessage.ts`, which shows after an Apply with the panel closed (`store/applyReport.ts`), share it.
 - `utils/applyCall.ts`: applies the change of a card, with one function for each kind, and leaves its row. A row with no undo step has no Undo of the layout's history (`recordApplied`).
 - `store/askAiDecisions.ts`: what became of each change card, for the row that stays.
 - `utils/effort.ts`: the level (Quick, Standard or Deep) and the price of the next question: 0 for the account's free one on Deep (`credits.trial`). A chat keeps its level in sessionStorage, and a picked free one stays on the device (`store/askAiPrefs.ts`). `hooks/useEffort.ts` gives it to the menu, `components/AskAiEffortPicker`. All of it shows only when the status request reports `quick`.

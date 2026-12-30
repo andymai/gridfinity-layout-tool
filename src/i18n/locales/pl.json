@@ -7229,6 +7229,7 @@
   "askAi.passed.failed": "Aplikacja nie mogła zastosować tej zmiany. Spróbuj ponownie.",
   "askAi.change.openDesigner": "Otwórz projekt w {tool}, a potem zapytaj ponownie.",
   "askAi.change.previewingDesign": "Projektant binów pokazuje te zmiany, dopóki nie wybierzesz.",
+  "askAi.change.previewingBehind": "Zamknij Ask AI, aby zobaczyć te zmiany w 3D.",
   "askAi.change.building": "Projektant binów buduje podgląd.",
   "askAi.change.buildFailed": "Podgląd się nie zbudował: {reason}",
   "askAi.change.newDesign": "Nowy projekt: „{name}”",

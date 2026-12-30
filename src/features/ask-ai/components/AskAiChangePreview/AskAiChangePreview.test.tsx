@@ -121,7 +121,7 @@ const card = () => screen.getByRole('group', { name: 'Make it taller' });
 describe('AskAiChangePreview', () => {
   it.each([
     { onView: 'Apply', onCard: 'Apply', row: 'Applied', writes: 1 },
-    { onView: 'Discard', onCard: "Don't apply", row: 'Not applied', writes: 0 },
+    { onView: "Don't apply", onCard: "Don't apply", row: 'Not applied', writes: 0 },
   ])('answers $onView on the view as the card answers', async ({ onView, onCard, row, writes }) => {
     const answerFrom = async (find: () => HTMLElement | null): Promise<unknown> => {
       act(() => chatSession().newChat());
@@ -168,7 +168,7 @@ describe('AskAiChangePreview', () => {
     fireEvent.click(apply);
     await waitFor(() => expect(tool.applyChange).toHaveBeenCalledOnce());
     expect(barButton('Apply')).toBeDisabled();
-    expect(barButton('Discard')).toBeDisabled();
+    expect(barButton("Don't apply")).toBeDisabled();
     await act(async () => finish({ outcome: 'applied', created: false }));
     await screen.findByText('Done.');
     expect(tool.applyChange).toHaveBeenCalledOnce();
@@ -213,7 +213,7 @@ describe('AskAiChangePreview', () => {
     await waitFor(() => expect(tool.applyChange).toHaveBeenCalled());
     await act(async () => chatSession().stop());
     expect(barButton('Apply')).toBeDisabled();
-    expect(barButton('Discard')).toBeDisabled();
+    expect(barButton("Don't apply")).toBeDisabled();
     await act(async () => finish({ outcome: 'applied', created: false }));
     expect(barButton('Apply')).toBeNull();
     expect(screen.getByRole('region', { name: 'Applied' })).toBeInTheDocument();

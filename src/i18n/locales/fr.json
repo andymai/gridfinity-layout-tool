@@ -6771,6 +6771,7 @@
   "askAi.passed.failed": "L'application n'a pas pu appliquer cette modification. Réessayez.",
   "askAi.change.openDesigner": "Ouvrez le design dans {tool}, puis posez à nouveau la question.",
   "askAi.change.previewingDesign": "Le concepteur de bacs affiche ces modifications jusqu'à ce que vous choisissiez.",
+  "askAi.change.previewingBehind": "Fermez Ask AI pour voir ces modifications en 3D.",
   "askAi.change.building": "Le concepteur de bacs construit l'aperçu.",
   "askAi.change.buildFailed": "L'aperçu ne s'est pas construit : {reason}",
   "askAi.change.newDesign": "Nouveau design : « {name} »",

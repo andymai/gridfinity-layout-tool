@@ -6771,6 +6771,7 @@
   "askAi.passed.failed": "აპმა ეს ცვლილება ვერ გამოიყენა. სცადეთ ხელახლა.",
   "askAi.change.openDesigner": "გახსენით დიზაინი „{tool}“-ში და კვლავ იკითხეთ.",
   "askAi.change.previewingDesign": "ყუთების დიზაინერი ამ ცვლილებებს აჩვენებს, სანამ არ აირჩევთ.",
+  "askAi.change.previewingBehind": "დახურეთ Ask AI, რომ ეს ცვლილებები 3D-ში ნახოთ.",
   "askAi.change.building": "ყუთების დიზაინერი გადახედვას ქმნის.",
   "askAi.change.buildFailed": "გადახედვა ვერ შეიქმნა: {reason}",
   "askAi.change.newDesign": "ახალი დიზაინი: „{name}“",
