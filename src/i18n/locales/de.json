@@ -2808,6 +2808,7 @@
   "binDesigner.wallCutouts.independent": "Unabhängig",
   "binDesigner.wallCutouts.openSide": "Offene Seite",
   "binDesigner.wallCutouts.openSideNeedsWall": "Wähle zuerst eine Wand",
+  "binDesigner.wallCutouts.openCornerHint": "Zwei offene Seiten treffen an einer Ecke zusammen. Ein Bin darauf hat dort keinen Halt.",
   "binDesigner.wallCutouts.interior": "Innenwände",
   "binDesigner.wallCutouts.interiorPathHint": "Jede Öffnung läuft gerade durch die Trennwände in ihrem Weg.",
   "binDesigner.wallCutouts.left": "Links",

@@ -2924,6 +2924,7 @@
   "binDesigner.wallCutouts.independent": "Niezależne",
   "binDesigner.wallCutouts.openSide": "Otwarty bok",
   "binDesigner.wallCutouts.openSideNeedsWall": "Najpierw wybierz ściankę",
+  "binDesigner.wallCutouts.openCornerHint": "Dwa otwarte boki spotykają się w narożniku. Bin na górze nie ma tam podparcia.",
   "binDesigner.wallCutouts.interior": "Ścianki wewnętrzne",
   "binDesigner.wallCutouts.interiorPathHint": "Każdy otwór przechodzi prosto przez przegródki na swojej drodze.",
   "binDesigner.wallCutouts.left": "Lewo",

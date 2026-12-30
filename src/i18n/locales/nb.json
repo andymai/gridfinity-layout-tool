@@ -2808,6 +2808,7 @@
   "binDesigner.wallCutouts.independent": "Uavhengig",
   "binDesigner.wallCutouts.openSide": "Åpen side",
   "binDesigner.wallCutouts.openSideNeedsWall": "Velg en vegg først",
+  "binDesigner.wallCutouts.openCornerHint": "To åpne sider møtes i et hjørne. En bin oppå har ingen støtte der.",
   "binDesigner.wallCutouts.interior": "Indre vegger",
   "binDesigner.wallCutouts.interiorPathHint": "Hver åpning går rett gjennom skilleveggene i veien.",
   "binDesigner.wallCutouts.left": "Venstre",

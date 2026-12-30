@@ -52,6 +52,7 @@ import { buildMaskHoleDrawings, maskHasHoles } from './maskPolygon';
 import { buildTaperedInnerEnvelope } from './taperedOuter';
 import type { ResolvedTaper } from './overhang';
 import { buildWallCutoutCuts, interiorDividerTopZ } from './wallCutoutBuilder';
+import { openCutoutCorners } from '@/shared/utils/wallCutoutCorners';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import type { BinDimensions } from './pipeline/types';
@@ -473,6 +474,7 @@ export const interiorFilletFeature: FeatureBuilder = {
         stableSerialize(params.compartments.dividerHeight ?? 'auto'),
         stableSerialize(params.compartments.floorRaises ?? []),
         stableSerialize(params.walls),
+        stableSerialize(openCutoutCorners(params, dim)),
         // The fillet builds the scoop ramps it climbs.
         stableSerialize(params.scoop),
         params.style

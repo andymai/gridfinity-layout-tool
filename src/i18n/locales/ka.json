@@ -3931,6 +3931,7 @@
   "binDesigner.wallCutouts.independent": "დამოუკიდებელი",
   "binDesigner.wallCutouts.openSide": "ღია მხარე",
   "binDesigner.wallCutouts.openSideNeedsWall": "ჯერ კედელი აირჩიეთ",
+  "binDesigner.wallCutouts.openCornerHint": "ორი ღია მხარე კუთხეში ხვდება. ზემოდან დადგმულ ყუთს იქ საყრდენი არ აქვს.",
   "binDesigner.wallCutouts.summary": "{sides}: {span} × {height}",
   "binDesigner.wallCutouts.shape.uShape": "U-ფორმა",
   "binDesigner.wallCutouts.shape.scoop": "ჩაღრმავება",

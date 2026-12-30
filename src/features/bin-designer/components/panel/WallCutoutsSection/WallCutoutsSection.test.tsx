@@ -434,6 +434,44 @@ describe('WallCutoutsSection', () => {
     expect(screen.getByText(en['binDesigner.featureTip.wallCutouts'])).toBeInTheDocument();
   });
 
+  describe('open corner notice', () => {
+    const OFF = { ...DEFAULT_BIN_PARAMS.walls.left, enabled: false };
+    const OPEN = { ...OFF, enabled: true, width: 100, depth: 100 };
+    const notice = en['binDesigner.wallCutouts.openCornerHint'];
+    const show = (stackingLip: boolean, left = OPEN): void => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          base: { ...DEFAULT_BIN_PARAMS.base, stackingLip },
+          walls: {
+            ...DEFAULT_BIN_PARAMS.walls,
+            enabled: true,
+            shape: 'u-shape',
+            front: OPEN,
+            left,
+            right: OFF,
+          },
+        },
+      });
+      render(<WallCutoutsSection />);
+    };
+
+    it('says that a bin on top has no support there', () => {
+      show(true);
+      expect(screen.getAllByText(notice)).toHaveLength(1);
+    });
+
+    it('is silent without the stacking lip', () => {
+      show(false);
+      expect(screen.queryByText(notice)).toBeNull();
+    });
+
+    it('is silent with one open side', () => {
+      show(true, OFF);
+      expect(screen.queryByText(notice)).toBeNull();
+    });
+  });
+
   describe('open side', () => {
     const linkedBefore = useSettingsStore.getState().settings.wallCutoutsLinked;
     afterEach(() => {

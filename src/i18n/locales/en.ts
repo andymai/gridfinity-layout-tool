@@ -4962,6 +4962,8 @@ const en: Record<string, string> = {
   'binDesigner.wallCutouts.independent': 'Independent',
   'binDesigner.wallCutouts.openSide': 'Open side',
   'binDesigner.wallCutouts.openSideNeedsWall': 'Pick a wall first',
+  'binDesigner.wallCutouts.openCornerHint':
+    'Two open sides meet at a corner. A bin on top has no support there.',
   'binDesigner.wallCutouts.summary': '{sides}: {span} × {height}',
   'binDesigner.wallCutouts.shape.uShape': 'U-shape',
   'binDesigner.wallCutouts.shape.scoop': 'Scoop',

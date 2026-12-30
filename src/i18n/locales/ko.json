@@ -2750,6 +2750,7 @@
   "binDesigner.wallCutouts.independent": "독립",
   "binDesigner.wallCutouts.openSide": "면 전체 개방",
   "binDesigner.wallCutouts.openSideNeedsWall": "먼저 벽을 선택하세요",
+  "binDesigner.wallCutouts.openCornerHint": "개방된 두 면이 모서리에서 만납니다. 위에 쌓은 수납통은 그곳에서 받쳐지지 않습니다.",
   "binDesigner.wallCutouts.interior": "내부 벽",
   "binDesigner.wallCutouts.interiorPathHint": "각 개구부가 경로에 있는 칸막이를 곧게 관통합니다.",
   "binDesigner.wallCutouts.left": "왼쪽",
