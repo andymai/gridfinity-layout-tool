@@ -18,10 +18,12 @@ export interface CreditsReturn extends Pick<CreditsLeave, 'had' | 'deep'> {
   readonly from: 'signIn' | 'bought' | 'notBought';
 }
 
-export function markCreditsLeave(leave: CreditsLeave): void {
+/** Null: the reader did not leave. */
+export function markCreditsLeave(leave: CreditsLeave | null): void {
   if (isAppDataCleared()) return;
   try {
-    window.sessionStorage.setItem(LEFT_KEY, JSON.stringify(leave));
+    if (leave === null) window.sessionStorage.removeItem(LEFT_KEY);
+    else window.sessionStorage.setItem(LEFT_KEY, JSON.stringify(leave));
   } catch {
     // With a blocked store the reader opens Ask AI again by hand.
   }

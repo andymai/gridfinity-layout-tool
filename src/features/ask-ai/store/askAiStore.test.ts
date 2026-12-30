@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from '@testing-library/react';
 import { useSettingsStore } from '@/core/store/settings';
+import type { SessionUser } from '@/core/sync/session/sessionApi';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import { resetAllStores } from '@/test/testUtils';
-import { checkAskAiAvailability, resetAskAiAvailability, useAskAiStore } from './askAiStore';
+import {
+  checkAskAiAvailability,
+  refreshAskAiStatus,
+  resetAskAiAvailability,
+  useAskAiStore,
+} from './askAiStore';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -106,6 +114,36 @@ describe('Ask AI availability', () => {
       await checkAskAiAvailability();
       expect(useAskAiStore.getState().credits).toBeNull();
     }
+  });
+
+  it('reads the credits again for another account, and shows none of the last one', async () => {
+    const quick = { share: 50, open: true, standardADay: 15 };
+    const status = (left: number) =>
+      Response.json({ enabled: true, quick, credits: { onSale: true, left, open: true } });
+    const signedIn = (userId: string) =>
+      act(async () => {
+        useSessionStore.setState({ status: 'authenticated', user: { userId } as SessionUser });
+        await Promise.resolve();
+      });
+    fetchMock.mockImplementation(() => Promise.resolve(status(3)));
+    await checkAskAiAvailability();
+    // The status came with the cookie of this account already.
+    await signedIn('a');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await signedIn('b');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(useAskAiStore.getState().credits?.left).toBe(0);
+    const ofB = answer;
+    const again = refreshAskAiStatus();
+    answer(status(7));
+    await again;
+    ofB(status(9));
+    await act(() => Promise.resolve());
+    expect(useAskAiStore.getState().credits?.left).toBe(7);
+    act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
+    expect(useAskAiStore.getState().credits?.left).toBe(0);
   });
 
   it('stays off while the door is closed, and refuses to open', async () => {

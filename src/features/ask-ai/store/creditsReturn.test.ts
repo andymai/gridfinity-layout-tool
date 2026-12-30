@@ -59,3 +59,29 @@ it('opens Ask AI for a reader who comes back, once the server says that it is on
   store.resetAskAiAvailability();
   vi.unstubAllGlobals();
 });
+
+it('asks for the status again when the first answer for a reader who comes back fails', async () => {
+  at('/?credits=bought');
+  vi.resetModules();
+  vi.useFakeTimers();
+  const store = await import('./askAiStore');
+  const fetchMock = vi.fn<typeof fetch>().mockRejectedValueOnce(new TypeError('offline'));
+  fetchMock.mockImplementation(() => Promise.resolve(Response.json({ enabled: true })));
+  vi.stubGlobal('fetch', fetchMock);
+  const checked = store.checkAskAiAvailability();
+  await vi.runAllTimersAsync();
+  await checked;
+  expect(store.useAskAiStore.getState()).toMatchObject({
+    open: true,
+    creditsReturn: { from: 'bought' },
+  });
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  // Without a return to go on with, no answer is the last word for this page.
+  store.resetAskAiAvailability();
+  fetchMock.mockClear().mockRejectedValue(new TypeError('offline'));
+  await store.checkAskAiAvailability();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  store.resetAskAiAvailability();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});

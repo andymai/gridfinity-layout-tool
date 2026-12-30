@@ -49,7 +49,7 @@ function EffortChoice({
   const closed = (level: Effort): boolean => usedUp[level] && !buyable(level);
   // A level that the credits cannot pay only shows what it costs: the chat keeps its own.
   const [looked, setLooked] = useState<Effort>(() => {
-    const first = at === 'deep' ? 'deep' : wanted;
+    const first = at === 'deep' && usedUp.deep ? 'deep' : wanted;
     return closed(first) ? on : first;
   });
   const [buying, setBuying] = useState(at === 'offer');

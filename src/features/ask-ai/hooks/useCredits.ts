@@ -1,16 +1,10 @@
 import { useEffect } from 'react';
 import { isWorking } from '@/agent/client/session';
 import type { Exchange } from '@/agent/client/session';
-import { useSessionStore } from '@/core/sync/session/useSession';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
 import type { CreditStatus } from '../store/askAiStore';
 
-/** The credits of the signed-in account. A sign-out loads no page, so the status can still tell of the last one. */
-export function useCredits(): CreditStatus | null {
-  const credits = useAskAiStore((s) => s.credits);
-  const signedOut = useSessionStore((s) => s.status === 'anonymous');
-  return credits !== null && signedOut && credits.left > 0 ? { ...credits, left: 0 } : credits;
-}
+export const useCredits = (): CreditStatus | null => useAskAiStore((s) => s.credits);
 
 const REFUSED: ReadonlySet<string | null> = new Set(['resting', 'dailyLimit', 'noCredits']);
 

@@ -51,6 +51,7 @@ export function useEffort(
     () => adapter?.place() ?? ''
   );
   const credits = useCredits();
+  const onTheWay = useAskAiStore((s) => s.creditsReturn !== null);
   const now = quick === null ? null : levelsNow(quick);
   const on = now?.on ?? 'quick';
   const price = now?.price ?? 0;
@@ -61,8 +62,10 @@ export function useEffort(
     const exchanges = [...chat.earlier, ...chat.exchanges];
     const state = { chatId: chatSession().chatId(), exchanges, share, picked, effort };
     const next = nextEffort(state, { page, photo }).on;
-    // Without credits to buy or to use, the menu has no Deep.
-    const wanted = next === 'deep' && credits === null ? 'standard' : next;
+    // Without credits to buy or to use, the menu has no Deep. While paid ones
+    // are on their way, a line that sells more would ask for a second payment.
+    const noDeep = credits === null || (onTheWay && !canPay(credits, 'deep'));
+    const wanted = next === 'deep' && noDeep ? 'standard' : next;
     const standardFree = !standardUsedUp;
     return {
       ...answering(wanted, { quick: open, standard: standardFree, credits }),

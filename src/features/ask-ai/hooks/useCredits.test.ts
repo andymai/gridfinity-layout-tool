@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import type { Exchange } from '@/agent/client/session';
-import { useSessionStore } from '@/core/sync/session/useSession';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
 import type * as store from '../store/askAiStore';
-import { useCredits, useCreditsRefresh } from './useCredits';
+import { useCreditsRefresh } from './useCredits';
 
 vi.mock('../store/askAiStore', async (original) => ({
   ...(await original<typeof store>()),
@@ -16,14 +15,6 @@ const credits = { onSale: true, left: 3, open: true };
 beforeEach(() => {
   vi.mocked(refreshAskAiStatus).mockClear();
   useAskAiStore.setState({ credits });
-  useSessionStore.setState({ status: 'authenticated' });
-});
-
-it('gives no credits of an account that signed out here', () => {
-  const { result } = renderHook(() => useCredits());
-  expect(result.current).toEqual(credits);
-  act(() => useSessionStore.setState({ status: 'anonymous' }));
-  expect(result.current).toEqual({ ...credits, left: 0 });
 });
 
 describe('the balance', () => {
