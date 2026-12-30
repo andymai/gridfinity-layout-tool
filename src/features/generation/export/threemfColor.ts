@@ -6,6 +6,11 @@ export class TooManyColorsError extends Error {
   override readonly name = 'TooManyColorsError';
 }
 
+export function exceedsColorLimit(configs: readonly (ThreeMFColorConfig | undefined)[]): boolean {
+  const colors = configs.flatMap((c) => c?.materials.map((m) => m.color.toLowerCase()) ?? []);
+  return new Set(colors).size > MAX_COLOR_SLOTS;
+}
+
 export function activeColorConfig(
   c: ThreeMFColorConfig | undefined
 ): ThreeMFColorConfig | undefined {

@@ -418,6 +418,22 @@ describe('GET /api/bin-files/:id', () => {
     expect(mocks.blobs.size).toBe(0);
   });
 
+  it('gives the color limit again without a second charge or a second build', async () => {
+    mocks.makeLayoutFile.mockRejectedValueOnce(new TooManyColorsError('18 colors'));
+    const layout = layoutWithDesigns(1);
+    const first = await get(await createBinFilesLink(layout, '3mf', 'layout'));
+    const day = new Date().toISOString().slice(0, 10);
+    expect(mocks.store.get(`binFiles:made:${day}`)?.value).toBe('2');
+
+    const again = await get(await createBinFilesLink(layout, '3mf', 'layout'));
+    expect(again._status).toBe(422);
+    expect(again._body).toEqual(first._body);
+    expect(mocks.makeLayoutFile).toHaveBeenCalledTimes(1);
+    expect(mocks.checkRateLimit).toHaveBeenCalledTimes(1);
+    expect(mocks.store.get(`binFiles:made:${day}`)?.value).toBe('2');
+    expect([...mocks.store.keys()].some((key) => key.startsWith('binFiles:making:'))).toBe(false);
+  });
+
   it('answers 500 and logs a generation error', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mocks.makeBinFile.mockRejectedValueOnce(new Error('kernel failed'));

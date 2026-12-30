@@ -65,6 +65,7 @@ import { useToastStore } from '@/core/store/toast';
 import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import { TooManyColorsError } from '@/shared/generation/export';
 import type { ThreeMFObject } from '@/shared/generation/export';
+import en from '@/i18n/locales/en';
 import { boxStl } from '@/test/meshFixtures';
 
 function design(id: string, name: string, params: Partial<typeof DEFAULT_BIN_PARAMS> = {}) {
@@ -516,6 +517,19 @@ describe('useLayoutExport', () => {
       expect(h.trackEvent).not.toHaveBeenCalledWith('ui.layoutExported', expect.anything());
       expect(h.trackToolConverted).not.toHaveBeenCalled();
       expect(vi.mocked(captureException).mock.calls).toEqual(reports);
+    });
+
+    it.each<[string, () => void]>([
+      ['the project file', () => h.buildLayoutProjectFile.mockRejectedValue('no reason')],
+      ['the export', () => h.loadDesign.mockRejectedValue('no reason')],
+    ])('takes the message from the translations when %s fails with no Error', async (_, fail) => {
+      fail();
+      const { result } = renderHook(() => useLayoutExport());
+      await act(() => result.current.exportLayout('3mf', 'z', { ...CONFIG, format: '3mf' }));
+
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+        en['layoutExport.failed'],
+      ]);
     });
 
     it('still reports a bin that crashed before the color limit', async () => {

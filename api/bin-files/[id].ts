@@ -14,6 +14,7 @@ import {
 import type { BinFile } from '../_lib/binFiles/index.js';
 import {
   BIN_FILES_DEFAULT_DAILY_CAP,
+  BIN_FILES_LINK_TTL_SECONDS,
   binFilesFolder,
   isBinFilesLinkId,
   parseBinFilesLinkRecord,
@@ -23,7 +24,12 @@ import { firstBlobUrlUnder, putContentAddressed } from '../_lib/blobStore.js';
 import { capFromEnv, countToday } from '../_lib/dailyCount.js';
 import { logger } from '../_lib/logger.js';
 import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
-import { binFilesLinkKey, binFilesMadeKey, binFilesMakingKey } from '../_lib/redisKeys.js';
+import {
+  binFilesLinkKey,
+  binFilesMadeKey,
+  binFilesMakingKey,
+  binFilesTooManyColorsKey,
+} from '../_lib/redisKeys.js';
 import {
   ErrorCode,
   methodNotAllowed,
@@ -113,6 +119,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // One request makes a folder's file; the others wait for its blob, so
     // simultaneous GETs neither repeat the work nor charge the limits twice.
     const claimKey = binFilesMakingKey(folder);
+    const tooManyColorsKey = binFilesTooManyColorsKey(folder);
+    const tooManyColors = (): VercelResponse =>
+      sendError(
+        res,
+        422,
+        ErrorCode.VALIDATION_ERROR,
+        'A 3MF file holds up to 16 colors. Use fewer colors, or ask for STL.'
+      );
     const token = randomUUID();
     const deadline = Date.now() + BIN_FILES_CLAIM_WAIT_MS;
     for (;;) {
@@ -130,6 +144,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     try {
+      if ((await redis.get(tooManyColorsKey)) !== null) return tooManyColors();
       const limit = await checkRateLimit(
         getClientIP(req),
         record.kind === 'layout' ? 'binFiles.makeLayout' : 'binFiles.make'
@@ -163,18 +178,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ms: Date.now() - started,
       });
       return res.redirect(302, url);
+    } catch (error) {
+      if (!(error instanceof TooManyColorsError)) throw error;
+      await redis.set(tooManyColorsKey, '1', 'EX', BIN_FILES_LINK_TTL_SECONDS).catch(() => {
+        // The next request builds the file again and gets the same answer.
+      });
+      return tooManyColors();
     } finally {
       await releaseClaim(redis, claimKey, token);
     }
   } catch (error) {
-    if (error instanceof TooManyColorsError) {
-      return sendError(
-        res,
-        422,
-        ErrorCode.VALIDATION_ERROR,
-        'A 3MF file holds up to 16 colors. Use fewer colors, or ask for STL.'
-      );
-    }
     logger.error('Bin file failed', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,

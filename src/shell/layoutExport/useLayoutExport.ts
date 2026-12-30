@@ -193,7 +193,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
           addToast(
             projectError instanceof TooManyColorsError
               ? t('layoutExport.tooManyColors')
-              : getErrorMessage(projectError, 'Export failed'),
+              : getErrorMessage(projectError, t('layoutExport.failed')),
             'error'
           );
           return 'failed';
@@ -256,7 +256,9 @@ export function useLayoutExport(): UseLayoutExportReturn {
         return binsLeftOut ? 'binsLeftOut' : 'delivered';
       } catch (error: unknown) {
         captureExportFailure(error, { source: 'layout_export', export_format: format });
-        useToastStore.getState().addToast(getErrorMessage(error, 'Export failed'), 'error');
+        useToastStore
+          .getState()
+          .addToast(getErrorMessage(error, t('layoutExport.failed')), 'error');
         return 'failed';
       } finally {
         if (pool) workerPoolManager.release();

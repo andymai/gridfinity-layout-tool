@@ -8,7 +8,7 @@ import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { workerPoolManager } from '@/shared/generation/bridge';
 import { TooManyColorsError } from '@/shared/generation/export';
 import type { BatchExportSettings } from './exportBatchJob';
-import { runBatchExport } from './runBatchExport';
+import { DesignTooManyColorsError, runBatchExport } from './runBatchExport';
 import type { BatchExportRequest, BatchExportResult, BatchProgress } from './runBatchExport';
 
 export type BatchRequest = Pick<BatchExportRequest, 'jobs' | 'baseName'> &
@@ -121,6 +121,10 @@ export function useBatchExport(): UseBatchExportReturn {
       } catch (error) {
         if (signal.aborted) return null;
         const { addToast } = useToastStore.getState();
+        if (error instanceof DesignTooManyColorsError) {
+          addToast(t('binDesigner.batchExport.designTooManyColors'), 'error');
+          return null;
+        }
         if (error instanceof TooManyColorsError) {
           addToast(t('binDesigner.batchExport.tooManyColors'), 'error');
           return null;
