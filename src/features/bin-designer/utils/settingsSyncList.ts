@@ -39,6 +39,9 @@ import {
   whileOn,
   engine,
   readWords,
+  readLowFront,
+  withFrontText,
+  frontTextLostWith,
   holdsWords,
   carriedLabels,
   withLabels,
@@ -135,6 +138,8 @@ export const SYNC_SETTING_LIST = [
     lock: (p, { t }) => slantUnavailable(p, t),
   }),
   setting('lowFront', 'shape', 'binDesigner.lowFront.title', ['lowFront'], {
+    read: readLowFront,
+    write: (target, source) => set(target, { lowFront: withFrontText(source.lowFront, target) }),
     on: (p) => p.lowFront !== undefined,
     lock: (p, { t }) => lowFrontUnavailable(p, t),
   }),
@@ -349,7 +354,7 @@ export const SYNC_SETTING_LIST = [
     'words',
     'text',
     'binDesigner.settingsSync.words',
-    ['surfaceText', 'label', 'compartments', 'labelList'],
+    ['surfaceText', 'label', 'compartments', 'labelList', 'lowFront'],
     {
       perBin: true,
       read: readWords,
@@ -358,6 +363,7 @@ export const SYNC_SETTING_LIST = [
         set(target, {
           surfaceText: source.surfaceText,
           labelList: source.labelList,
+          lowFront: withFrontText(target.lowFront, source),
           label: withoutUndefined({ ...target.label, rowTexts: source.label.rowTexts }),
           compartments: withLabels(
             target.compartments,
@@ -366,6 +372,7 @@ export const SYNC_SETTING_LIST = [
         }),
       on: hasWords,
       lock: wordsLock,
+      lostWith: frontTextLostWith,
     }
   ),
 

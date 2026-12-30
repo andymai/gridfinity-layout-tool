@@ -145,6 +145,17 @@ describe('BentoDock', () => {
       expect(screen.getByLabelText('binDesigner.bento.labelField')).toBeInTheDocument();
     });
 
+    it('drops the note when a plate of the low front takes the caption', () => {
+      const { id } = setupStoreWithDrawn();
+      useDesignerStore.getState().setParams({
+        height: 6,
+        lowFront: { side: 'front', heightMm: 13, angleDeg: 45, label: { plates: 'wide' } },
+      });
+      render(<BentoDock {...makeProps({ selectedId: id })} />);
+
+      expect(screen.queryByText('binDesigner.bento.labelTabsAuto')).not.toBeInTheDocument();
+    });
+
     it('replaces the input with a reason in full-width tab mode', () => {
       const { id } = setupStoreWithDrawn();
       useDesignerStore.getState().updateLabel({ enabled: true, span: true });
