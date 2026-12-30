@@ -345,6 +345,57 @@ describe('exportLayoutFiles', () => {
       expect(files.filter((name) => name.startsWith('labels/'))).toEqual([]);
     });
 
+    describe('when the second of two label sheets fails', () => {
+      const failure = new Error('no glyph');
+      const box = async () => ({ data: boxStl(), fileName: 'x.stl', format: 'stl' as const });
+      const failingRequest = (format: 'stl' | '3mf'): LayoutExportRequest =>
+        socketRequest({
+          format,
+          labelSheets: 'perDesign',
+          bridge: bridge({
+            exportBin: vi.fn(box),
+            exportLabelPlates: vi.fn(box).mockImplementationOnce(box).mockRejectedValue(failure),
+            exportBaseplate: vi.fn(box),
+          }),
+        });
+
+      it('ships the bins and the baseplate as STL, with no label sheet', async () => {
+        const req = failingRequest('stl');
+        const result = await exportLayoutFiles(req);
+
+        expect(req.bridge.exportLabelPlates).toHaveBeenCalledTimes(2);
+        expect(result).toMatchObject({ shippedParts: 2, baseplate: true, labelsFailed: true });
+        expect(result).toHaveProperty('errors', [failure]);
+        const files = await zipFiles(result);
+        const names = Object.keys(files);
+        expect(names.filter((name) => name.startsWith('bins/'))).toHaveLength(2);
+        expect(names.filter((name) => name.startsWith('labels/'))).toEqual([]);
+        expect(strFromU8(files['manifest.txt'])).not.toContain('labels/');
+        expect(strFromU8(files['print-list.txt'])).not.toContain('plates_');
+      });
+
+      it('keeps the finished sheet out of the 3MF project file', async () => {
+        const req = failingRequest('3mf');
+        const result = await exportLayoutFiles(req);
+
+        expect(req.bridge.exportLabelPlates).toHaveBeenCalledTimes(2);
+        expect(result).toMatchObject({ shippedParts: 2, baseplate: true, labelsFailed: true });
+        const files = await zipFiles(result);
+        const model = strFromU8(unzipSync(files['desk.3mf'])['3D/3dmodel.model']);
+        const names = [...model.matchAll(/<object [^>]*name="([^"]*)"/g)].map((m) => m[1]);
+        expect(names.filter((name) => /^(Screws|Bits)_/.test(name))).toHaveLength(2);
+        expect(names.filter((name) => name.includes('baseplate'))).not.toEqual([]);
+        expect(names.filter((name) => name.includes('plates_'))).toEqual([]);
+        expect(strFromU8(files['manifest.txt'])).not.toContain('labels/');
+        expect(strFromU8(files['print-list.txt'])).not.toContain('plates_');
+      });
+    });
+
+    it('does not say that label sheets failed when all came out', async () => {
+      const result = await exportLayoutFiles(socketRequest({ labelSheets: 'perDesign' }));
+      expect(result).toHaveProperty('labelsFailed', false);
+    });
+
     it('gives the error of the baseplate', async () => {
       const failure = new Error('degenerate drawer');
       const result = await exportLayoutFiles(

@@ -4880,6 +4880,7 @@
   "layoutExport.itemsFailed_few": "Nie udało się wyeksportować {count} połączonych projektów i pominięto je w archiwum.",
   "layoutExport.itemsFailed_many": "Nie udało się wyeksportować {count} połączonych projektów i pominięto je w archiwum.",
   "layoutExport.itemsFailed_other": "Nie udało się wyeksportować {count} połączonych projektów i pominięto je w archiwum.",
+  "layoutExport.labelsFailed": "Nie udało się wyeksportować płytek etykiet i pominięto je w archiwum.",
   "layoutExport.binsCrashed": "Brak w pliku ZIP, ponieważ silnik 3D uległ awarii: {names}.",
   "layoutExport.moreDesigns": "+{count} więcej",
   "layoutExport.meshFault": "Kształt tych projektów ma wadę, więc ich pliki mogą wydrukować się źle: {names}. Zmień projekty albo mimo to pobierz ZIP: slicer potrafi naprawić małą szczelinę.",

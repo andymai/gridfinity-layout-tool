@@ -504,6 +504,50 @@ describe('useLayoutExport', () => {
     ]);
   });
 
+  describe('when a label sheet fails', () => {
+    const LABELS_LEFT_OUT = 'The label plates failed to export and were left out of the archive.';
+    const label = {
+      ...DEFAULT_BIN_PARAMS.label,
+      enabled: true,
+      mode: 'socket',
+      depth: 14,
+    } as const;
+    const messages = () =>
+      useToastStore.getState().toasts.map(({ message, duration }) => [message, duration === 0]);
+
+    beforeEach(() => {
+      h.bridge.exportLabelPlates.mockRejectedValueOnce(new Error('no glyph'));
+    });
+
+    it('says that the label plates are not in the file, until the user closes it', async () => {
+      h.loadDesign.mockImplementation(async (id: string) => design(id, 'Box', { label }));
+      const { result } = renderHook(() => useLayoutExport());
+
+      expect(await act(() => result.current.exportLayout('stl', 'z', CONFIG))).toBe('delivered');
+
+      expect(h.triggerDownload).toHaveBeenCalledWith(expect.any(Blob), 'z.zip');
+      expect(messages()).toEqual([
+        [LABELS_LEFT_OUT, true],
+        ['Layout exported.', false],
+      ]);
+    });
+
+    it('says it in one message with the holders that failed', async () => {
+      h.loadDesign.mockImplementation(async (id: string) =>
+        id === 'd2' ? ok({ ...HOLDER, id: designId('d2') }) : design(id, 'Box', { label })
+      );
+      h.bridge.exportItem.mockRejectedValueOnce(new Error('no solid'));
+      const { result } = renderHook(() => useLayoutExport());
+
+      await act(() => result.current.exportLayout('stl', 'z', CONFIG));
+
+      expect(messages()[0]).toEqual([
+        `1 holder design failed to export and was left out of the archive. ${LABELS_LEFT_OUT}`,
+        true,
+      ]);
+    });
+  });
+
   it('splits an oversized bin under STEP and asks the worker for STEP pieces (#3501)', async () => {
     // 11 units × 42mm overruns the 256mm bed, so this design takes the split
     // route. Before the planner refused to cut under STEP and shipped one

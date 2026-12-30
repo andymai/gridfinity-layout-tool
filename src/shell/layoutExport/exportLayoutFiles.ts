@@ -112,6 +112,7 @@ export type LayoutExportResult =
       readonly fileCount: number;
       /** Bin, mesh and assembly parts in the archive. */
       readonly shippedParts: number;
+      readonly labelsFailed: boolean;
       readonly baseplate: boolean;
       /** Why the baseplate is missing, when it failed. */
       readonly baseplateError: unknown;
@@ -416,7 +417,9 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     { sheets: request.labelSheets ?? 'mixed', withColors: projectMode }
   );
   const labelFiles: ZipBinaryFile[] = [];
+  const labelParts = createProjectPartCollector();
   const manifestLabels: ManifestLabelGroup[] = [];
+  let labelsFailed = false;
   if (platePlan.groups.length > 0) {
     try {
       const sheetNames = dedupeFileNames(
@@ -446,7 +449,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
           if (stopsAt(result)) return meshFault(true);
           if (projectMode) {
             const parsed = parseSTLBinary(result.data);
-            projectParts.addStl(
+            labelParts.addStl(
               baseNameOf(path),
               result.data,
               isOk(parsed)
@@ -473,7 +476,9 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
           })),
         });
       }
+      projectParts.addObjects(labelParts.parts);
     } catch (error) {
+      labelsFailed = true;
       errors.push(error);
       labelFiles.length = 0;
       manifestLabels.length = 0;
@@ -628,6 +633,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     fileCount: binaryFiles.length,
     shippedParts,
     ...leftOut,
+    labelsFailed,
     baseplate: bp !== null,
     baseplateError,
   };

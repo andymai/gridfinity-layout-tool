@@ -458,6 +458,7 @@
   "layoutExport.nothingToExport": "ვერაფრის ექსპორტი მოხერხდა.",
   "layoutExport.itemsFailed_one": "{count} დამჭერის დიზაინის ექსპორტი ვერ მოხერხდა და არქივში არ დამატებულა.",
   "layoutExport.itemsFailed_other": "{count} დამჭერის დიზაინის ექსპორტი ვერ მოხერხდა და არქივში არ დამატებულა.",
+  "layoutExport.labelsFailed": "ეტიკეტის ფირფიტების ექსპორტი ვერ მოხერხდა და არქივში არ დამატებულა.",
   "layoutExport.binsCrashed": "ZIP-ში არ დაემატა, რადგან 3D ძრავა ავარიულად გაჩერდა: {names}.",
   "layoutExport.moreDesigns": "კიდევ +{count}",
   "layoutExport.meshFault": "ამ დიზაინების ფორმას აქვს დეფექტი, ამიტომ მათი ფაილები შეიძლება არასწორად დაიბეჭდოს: {names}. შეცვალეთ დიზაინები, ან მაინც ჩამოტვირთეთ ZIP: სლაისერს შეუძლია პატარა ღრიჭოს გასწორება.",

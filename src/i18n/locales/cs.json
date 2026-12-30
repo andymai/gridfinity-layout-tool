@@ -4763,6 +4763,7 @@
   "layoutExport.itemsFailed_one": "{count} propojený design se nepodařilo exportovat a byl z archivu vynechán.",
   "layoutExport.itemsFailed_few": "{count} propojené designy se nepodařilo exportovat a byly z archivu vynechány.",
   "layoutExport.itemsFailed_other": "{count} propojených designů se nepodařilo exportovat a byly z archivu vynechány.",
+  "layoutExport.labelsFailed": "Štítkové destičky se nepodařilo exportovat a byly z archivu vynechány.",
   "layoutExport.binsCrashed": "V ZIPu chybí, protože 3D engine selhal: {names}.",
   "layoutExport.moreDesigns": "+{count} dalších",
   "layoutExport.meshFault": "Tvar těchto návrhů má vadu, takže se jejich soubory mohou vytisknout špatně: {names}. Upravte návrhy, nebo ZIP přesto stáhněte: slicer dokáže opravit malou mezeru.",
