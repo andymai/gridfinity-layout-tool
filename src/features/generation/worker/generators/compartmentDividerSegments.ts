@@ -4,8 +4,7 @@ import { box, unwrap, draw, intersect, rotate, translate, applyMatrix } from 'br
 import type { Shape3D, ValidSolid, DisposalScope } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import { dividerFootDrift } from '@/shared/utils/dividerOverrides';
-import { dividerRuns } from '@/shared/utils/dividerRuns';
-import type { DividerRun } from '@/shared/utils/dividerRuns';
+import { dividerRuns, joinedRuns } from '@/shared/utils/dividerRuns';
 
 import { sketch } from './meshUtils';
 
@@ -228,39 +227,4 @@ export function interiorDividerSegments(
           grid: { between: 'rows', boundary, start, end },
         };
   });
-}
-
-function joinedRuns(runs: readonly DividerRun[]): readonly DividerRun[] {
-  return runs.reduce<DividerRun[]>((done, run) => {
-    const last = done.at(-1);
-    if (last?.axis !== run.axis || last.boundary !== run.boundary || last.end !== run.start) {
-      return [...done, run];
-    }
-    return [...done.slice(0, -1), { ...last, end: run.end, to: run.to }];
-  }, []);
-}
-
-/**
- * Find consecutive wall segments along a boundary line.
- * Returns array of [start, end) index pairs where walls are needed.
- */
-export function findWallSegments(
-  count: number,
-  needsWall: (i: number) => boolean
-): Array<[number, number]> {
-  const segments: Array<[number, number]> = [];
-  let segStart: number | null = null;
-
-  for (let i = 0; i < count; i++) {
-    if (needsWall(i)) {
-      if (segStart === null) segStart = i;
-    } else if (segStart !== null) {
-      segments.push([segStart, i]);
-      segStart = null;
-    }
-  }
-  if (segStart !== null) {
-    segments.push([segStart, count]);
-  }
-  return segments;
 }

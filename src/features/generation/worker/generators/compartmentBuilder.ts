@@ -32,7 +32,7 @@ import type { SpanningDividerClip } from './labelTabBuilder';
 export { fuseAllOrNull } from './utils/shapeOps';
 export { buildCompartmentCavityDrawings } from './compartmentCavities';
 import { buildTiltedWallSegment } from './compartmentDividerSegments';
-export { interiorDividerSegments, findWallSegments } from './compartmentDividerSegments';
+export { interiorDividerSegments } from './compartmentDividerSegments';
 export type { InteriorDividerSegment } from './compartmentDividerSegments';
 
 /**

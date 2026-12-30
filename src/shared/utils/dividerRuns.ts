@@ -117,6 +117,16 @@ function endedAtThroughDividers(
   });
 }
 
+export function joinedRuns(runs: readonly DividerRun[]): readonly DividerRun[] {
+  return runs.reduce<DividerRun[]>((done, run) => {
+    const last = done.at(-1);
+    if (last?.axis !== run.axis || last.boundary !== run.boundary || last.end !== run.start) {
+      return [...done, run];
+    }
+    return [...done.slice(0, -1), { ...last, end: run.end, to: run.to }];
+  }, []);
+}
+
 /** How far a run moves across its grid line for each mm along it. */
 export function runSlope({ offsetStart, offsetEnd, from, to }: DividerRun): number {
   return (offsetEnd - offsetStart) / (to - from);
