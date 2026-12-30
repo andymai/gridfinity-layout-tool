@@ -3,6 +3,7 @@ import { RENAME_NAME_MAX } from '@/agent/contract';
 import type { RenameItemData, RenameKind, Renamed } from '@/agent/contract';
 import { prepareRename } from '@/agent/reader/renameItem';
 import type { NamedItem, NamedItems, PlannedRename } from '@/agent/reader/renameItem';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { err, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
@@ -23,6 +24,7 @@ import type { ChangeErrorSource } from '@/features/ask-ai/utils/changeErrors';
 import { renameSummary } from './renameSummary';
 import type { RenameSummary } from './renameSummary';
 import type { DesignRenamer } from '../adapter';
+import { stepUndone } from '@/features/ask-ai/utils/stepUndone';
 
 export interface RenameCallData {
   readonly tool: 'rename';
@@ -113,6 +115,24 @@ function currentName(kind: RenameKind, id: string): string | null {
 interface Step {
   readonly renames: readonly PlannedRename[];
   readonly mutations: NameWriter;
+  readonly alone: boolean;
+  readonly made?: number;
+  readonly back?: number;
+}
+
+const newestStep = (): number | undefined => useHistoryStore.getState().past.at(-1)?.step;
+
+function watchedWriter(mutations: NameWriter): NameWriter & { step: () => number | undefined } {
+  let step: number | undefined;
+  return {
+    setName: (name) => {
+      const before = newestStep();
+      mutations.setName(name);
+      const after = newestStep();
+      if (after !== before) step = after;
+    },
+    step: () => step,
+  };
 }
 
 const steps = new Map<string, Step>();
@@ -172,6 +192,7 @@ export async function applyRenameCall(
   const planned = data.renames ?? prepared.renames;
   // In order, and no further after a name that does not save: the result names the rest.
   const saved: PlannedRename[] = [];
+  const writer = watchedWriter(mutations);
   let stop: keyof typeof NOTHING_RENAMED = 'failed';
   for (const rename of planned) {
     if (signal?.aborted === true) {
@@ -182,7 +203,7 @@ export async function applyRenameCall(
     const written =
       now !== null && now !== rename.from
         ? ok(false)
-        : await write(rename, rename.from, rename.to, mutations).catch(failedWrite);
+        : await write(rename, rename.from, rename.to, writer).catch(failedWrite);
     if (!isOk(written)) reportUnsaved('rename', written.error);
     if (!isOk(written) || !written.value) {
       stop = isOk(written) ? 'moved' : 'failed';
@@ -192,7 +213,12 @@ export async function applyRenameCall(
   }
   const [first, ...rest] = saved;
   if (saved.length === 0) return { outcome: 'refused', reason: NOTHING_RENAMED[stop] };
-  setStep(call.id, { renames: saved, mutations });
+  setStep(call.id, {
+    renames: saved,
+    mutations,
+    alone: saved.length === 1,
+    made: writer.step(),
+  });
   const unsaved = planned.slice(saved.length);
   return {
     outcome: 'applied',
@@ -224,6 +250,14 @@ registerChangeOwner('rename', {
     const step = steps.get(callId);
     return step !== undefined && step.renames.every(isCurrent);
   },
+  undone: (callId) => {
+    const step = steps.get(callId);
+    if (step?.alone !== true) return null;
+    const history = useHistoryStore.getState();
+    const made = stepUndone(step.made, history);
+    const back = stepUndone(step.back, history);
+    return made === true || back === null ? made : !back;
+  },
   undo: async (callId) => {
     const step = steps.get(callId);
     if (step === undefined || undoing.has(callId)) return false;
@@ -232,18 +266,18 @@ registerChangeOwner('rename', {
     // A name that does not restore stays in the step, so Undo again tries only those.
     // A name changed by hand during an earlier restore keeps the hand edit.
     const left: PlannedRename[] = [];
+    const writer = watchedWriter(step.mutations);
     for (const rename of [...step.renames].reverse()) {
       if (!isCurrent(rename)) continue;
-      const written = await write(rename, rename.to, rename.from, step.mutations).catch(
-        failedWrite
-      );
+      const written = await write(rename, rename.to, rename.from, writer).catch(failedWrite);
       if (isOk(written)) continue;
       reportUnsaved('rename', written.error);
       left.unshift(rename);
     }
     undoing.delete(callId);
     if (left.length === 0) {
-      setStep(callId, null);
+      const back = writer.step();
+      setStep(callId, step.alone && back !== undefined ? { ...step, back } : null);
       return true;
     }
     setStep(callId, { ...step, renames: left });

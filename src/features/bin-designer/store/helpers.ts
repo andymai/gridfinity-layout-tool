@@ -202,6 +202,8 @@ export function requestBuild(state: Draft<DesignerState>): void {
   pendingMeshCache = null;
 }
 
+let lastHistoryStep = 0;
+
 /**
  * Push current params (with pending mesh) to history past array.
  * Inside a transaction it adds no entry (the start pushed one), and only the
@@ -229,6 +231,7 @@ export function pushHistoryEntry(
     params: current(state.params),
     mesh: pendingMeshCache,
     bodyTypeMemory: snapshotBodyTypeMemory(state),
+    step: ++lastHistoryStep,
     ...(state.itemKind !== 'bin'
       ? {
           itemKind: state.itemKind,

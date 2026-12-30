@@ -1,9 +1,12 @@
 import { create } from 'zustand';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { changeOwnerOf } from '@/features/ask-ai/adapter';
 import type { DesignRef } from '../adapter';
 import type { PreviewBin } from '../utils/changePreview';
 import type { SettingRowGroup } from '../utils/settingRows';
+import { stepUndone } from '@/features/ask-ai/utils/stepUndone';
 
 /** The settings that a card listed, with the design or the layout whose controls they name. */
 export type DecisionRows =
@@ -38,6 +41,7 @@ export interface Decision {
   readonly rows?: DecisionRows;
   /** The items that a rename or a delete card did not get to, after a write failed or Stop. */
   readonly unsaved?: readonly string[];
+  readonly undone?: boolean;
 }
 
 // Kept per tab like the chat, so the rows stay after a reload. Each call id is unique.
@@ -68,6 +72,7 @@ interface DecisionsState {
   /** By the id of the propose_changes call. */
   readonly decisions: Readonly<Record<string, Decision>>;
   readonly record: (callId: string, decision: Decision, undoStep?: HistoryEntry) => void;
+  readonly setUndone: (callId: string, undone: boolean) => void;
 }
 
 // In this page only: a reload clears Undo. Undo, Redo and a late effect of an
@@ -83,8 +88,38 @@ export const useAskAiDecisions = create<DecisionsState>()((set, get) => ({
     for (const id of undoSteps.keys()) if (!(id in decisions)) undoSteps.delete(id);
     keepDecisions(decisions);
     set({ decisions });
+    const owner = decision.tool === undefined ? undefined : changeOwnerOf(decision.tool);
+    if (owner?.undone !== undefined) watch(owner);
+    if (undoSteps.has(callId)) watch(useHistoryStore);
+    followHistories();
+  },
+  setUndone: (callId, undone) => {
+    const decision = get().decisions[callId] as Decision | undefined;
+    if (decision === undefined || (decision.undone ?? false) === undone) return;
+    const decisions = { ...get().decisions, [callId]: { ...decision, undone } };
+    keepDecisions(decisions);
+    set({ decisions });
   },
 }));
+
+const watched = new Set<object>();
+
+function watch(source: { subscribe(listener: () => void): unknown }): void {
+  if (watched.has(source)) return;
+  watched.add(source);
+  source.subscribe(followHistories);
+}
+
+function followHistories(): void {
+  const { decisions, setUndone } = useAskAiDecisions.getState();
+  for (const [callId, { tool }] of Object.entries(decisions)) {
+    const undone =
+      tool === undefined
+        ? stepUndone(undoSteps.get(callId), useHistoryStore.getState())
+        : changeOwnerOf(tool)?.undone?.(callId);
+    if (typeof undone === 'boolean') setUndone(callId, undone);
+  }
+}
 
 /** The undo step of an applied set, while this page has it. */
 export function undoStepOf(callId: string): number | undefined {

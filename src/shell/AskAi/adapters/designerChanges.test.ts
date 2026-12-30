@@ -298,6 +298,40 @@ describe('applyDesignCall', () => {
     expect(designOwner.canUndo(card.id)).toBe(false);
   });
 
+  it('knows when the designer took the change back, brought it again, or dropped it', async () => {
+    const card = await prepared(call([{ path: 'height', value: 6 }]));
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    const { undo, redo, setParams } = useDesignerStore.getState();
+    expect(designOwner.undone?.(card.id)).toBe(false);
+    undo();
+    expect(designOwner.undone?.(card.id)).toBe(true);
+    redo();
+    expect(designOwner.undone?.(card.id)).toBe(false);
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    undo();
+    setParams({ width: 2 });
+    expect(designOwner.undone?.(card.id)).toBeNull();
+    expect(designOwner.canUndo(card.id)).toBe(false);
+  });
+
+  it('offers Undo after a Redo when the linked bins followed the design in steps of their own', async () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const mutations = createCqrsMutations(commandBus);
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    await applyDesignCall(card, mutations);
+    useDesignerStore.getState().undo();
+    mutations.updateBin(binId('a'), { width: gridUnits(1) });
+    useDesignerStore.getState().redo();
+    mutations.updateBin(binId('a'), { width: gridUnits(2) });
+    const steps = useHistoryStore.getState().past.length;
+    expect(designOwner.undone?.(card.id)).toBe(false);
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    designOwner.undo(card.id);
+    expect(designOwner.undone?.(card.id)).toBe(true);
+    expect(useDesignerStore.getState().params.width).toBe(1);
+    expect(useHistoryStore.getState().past).toHaveLength(steps);
+  });
+
   it('leaves the linked bins of a live shared layout to the room', async () => {
     collab.isCollaborative = true;
     useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });

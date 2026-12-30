@@ -8,6 +8,7 @@ import {
   sameDesign,
   sameParams,
   summaryOf,
+  stepFrom,
   undos,
   variantsOf,
 } from './designCallShared';
@@ -532,7 +533,7 @@ async function writeOpen(
   }
   undos.set(call.id, {
     designId: open.id,
-    paramsBefore: before,
+    step: stepFrom(before),
     layoutStep:
       moved.resized + moved.unlinked > 0
         ? (useHistoryStore.getState().past.at(-1)?.step ?? null)

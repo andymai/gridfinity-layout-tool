@@ -157,6 +157,7 @@ export interface HistoryEntry {
    * can give back. Absent on entries from before the field existed.
    */
   readonly bodyTypeMemory?: BodyTypeMemory | null;
+  readonly step?: number;
 }
 
 // Designer UI State Types
