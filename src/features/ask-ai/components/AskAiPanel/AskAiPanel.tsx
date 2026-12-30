@@ -23,6 +23,7 @@ import { useChangePreview } from '../../hooks/useChangePreview';
 import { useChatHistory } from '../../hooks/useChatHistory';
 import { useChatScroll } from '../../hooks/useChatScroll';
 import { useEffort } from '../../hooks/useEffort';
+import { useEffortMenu } from '../../hooks/useEffortMenu';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
 import { useOutgoingQuestion } from '@/features/ask-ai/hooks/useOutgoingQuestion';
 import { useRest } from '../../hooks/useRest';
@@ -105,7 +106,7 @@ export function AskAiPanel({
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
   const { resting, rest, standardUsedUp } = useRest(chat.resting, chat.rest);
   const effort = useEffort(chat, adapter, standardUsedUp);
-  const [effortOpen, setEffortOpen] = useState(false);
+  const effortMenu = useEffortMenu(effort, chat.exchanges.at(-1));
   // Read when the reader asks: a designer section can change with no render of the panel.
   const placeNow = (): string => adapter?.place() ?? pageFor(mode, binSelected);
   const draft = useAskAiStore((s) => s.draft);
@@ -215,7 +216,9 @@ export function AskAiPanel({
     ask(text, { from });
     focusField();
   }
-  useOutgoingQuestion(composerFree && !working && !resting, reply, focusField);
+  // It sends by itself, so a question that costs credits waits in the field for the reader.
+  const free = (effort?.price ?? 0) === 0;
+  useOutgoingQuestion(composerFree && free && !working && !resting, reply, focusField);
 
   function ask(question: string, origin: AskOrigin, command?: AskCommand): void {
     // A newer question passes a /check that still waits for its findings.
@@ -557,7 +560,9 @@ export function AskAiPanel({
               reviewDisabled={working || chat.exchanges.some(({ request }) => request !== null)}
               onRetry={resting ? undefined : () => retry(exchange)}
               onMoreEffort={standardUsedUp ? undefined : () => retry(exchange, true)}
-              onShowEffort={effort === null || resting ? undefined : () => setEffortOpen(true)}
+              onShowEffort={
+                effort === null || resting ? undefined : () => effortMenu.onOpenAt('choice')
+              }
               canRate={canRate}
               onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}
               onOpenPlan={(plan) => void open(plan)}
@@ -613,7 +618,7 @@ export function AskAiPanel({
 
       <footer className="flex-none border-t border-stroke-subtle pb-[env(safe-area-inset-bottom)]">
         {resting ? (
-          <AskAiRest rest={rest} />
+          <AskAiRest rest={rest} tool={mode} />
         ) : (
           <AskAiComposer
             ref={input}
@@ -659,8 +664,8 @@ export function AskAiPanel({
                 ? undefined
                 : {
                     ...effort,
-                    open: effortOpen,
-                    onOpenChange: setEffortOpen,
+                    tool: mode,
+                    ...effortMenu,
                     onPick: useAskAiPrefs.getState().pickEffort,
                   }
             }

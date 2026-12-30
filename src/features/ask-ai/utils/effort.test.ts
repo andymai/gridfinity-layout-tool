@@ -3,7 +3,16 @@ import type { AnswerLevel, Exchange } from '@/agent/client/sessionTypes';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
 import type * as store from '../store/askAiStore';
-import { effortOfCall, levelToAsk, nextEffort, noteAnswered, startEffort } from './effort';
+import {
+  answering,
+  effortOfCall,
+  levelToAsk,
+  nextEffort,
+  noteAnswered,
+  sells,
+  showPriced,
+  startEffort,
+} from './effort';
 import type { ChatNow } from './effort';
 
 vi.mock('../store/askAiStore', async (original) => ({
@@ -29,6 +38,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   vi.mocked(refreshAskAiStatus).mockClear();
+  showPriced({ on: 'quick', price: 0 });
   useAskAiPrefs.setState({ picked: null, effort: null });
   useAskAiStore.setState({
     quick: { share: 50, open: true, standardADay: 15 },
@@ -70,6 +80,7 @@ describe('the level that a chat starts on', () => {
   ])('is Standard for %s, but Quick for a maker who picked it', (_name, asked) => {
     expect(nextEffort(chat(), asked)).toEqual({ on: 'standard', start: 'quick' });
     expect(nextEffort(chat({ picked: 'quick' }), asked)).toEqual({ on: 'quick', start: 'picked' });
+    expect(nextEffort(chat({ effort: { on: 'deep' } }), asked).on).toBe('deep');
   });
 });
 
@@ -98,6 +109,71 @@ describe('the level of a question', () => {
   });
 });
 
+describe('the level that answers, and its price', () => {
+  const credits = (left: number, open = true) => ({ onSale: true, left, open });
+  const now = { quick: true, standard: true, credits: null };
+
+  it.each([
+    ['Quick, always free', 'quick', now, 'quick', 0],
+    ['Standard for Quick when Quick is used up', 'quick', { ...now, quick: false }, 'standard', 0],
+    [
+      'Standard, free while it has room',
+      'standard',
+      { ...now, credits: credits(9) },
+      'standard',
+      0,
+    ],
+    [
+      'Standard for a credit after that',
+      'standard',
+      { ...now, standard: false, credits: credits(1) },
+      'standard',
+      1,
+    ],
+    ['Quick for Standard without credits', 'standard', { ...now, standard: false }, 'quick', 0],
+    ['Deep for two credits', 'deep', { ...now, credits: credits(2) }, 'deep', 2],
+    ['Standard for Deep with one credit', 'deep', { ...now, credits: credits(1) }, 'standard', 0],
+    [
+      'Standard for Deep while credits pay for nothing',
+      'deep',
+      { ...now, credits: credits(9, false) },
+      'standard',
+      0,
+    ],
+    [
+      'the wanted level when none takes a question',
+      'standard',
+      { ...now, quick: false, standard: false },
+      'standard',
+      0,
+    ],
+  ] as const)('is %s', (_name, wanted, open, on, price) => {
+    expect(answering(wanted, open)).toEqual({ on, price });
+  });
+
+  it('sells only while credits pay for a question', () => {
+    expect([credits(0), credits(0, false), null].map(sells)).toEqual([true, false, false]);
+    expect(sells({ onSale: false, left: 5, open: true })).toBe(false);
+  });
+
+  it('agrees only to the price that the panel shows', () => {
+    const question = { chatId: QUICK_CHAT, exchanges: [] };
+    showPriced({ on: 'standard', price: 1 });
+    expect(levelToAsk({ page }, false, question)).toEqual({
+      level: 'standard',
+      credits: 1,
+      start: 'quick',
+    });
+    expect(levelToAsk({ page }, true, question)).not.toHaveProperty('credits');
+    useAskAiPrefs.getState().pickEffort('deep');
+    showPriced({ on: 'deep', price: 2 });
+    expect(levelToAsk({ page }, false, question)).toMatchObject({ level: 'deep', credits: 2 });
+    // The panel fell back to a free level, so the chat's own level does not go.
+    showPriced({ on: 'standard', price: 0 });
+    expect(levelToAsk({ page }, false, question)).toEqual({ level: 'standard', start: 'quick' });
+  });
+});
+
 describe('after an answer', () => {
   const quick = { level: 'quick', start: 'quick' } as const;
 
@@ -118,6 +194,9 @@ describe('after an answer', () => {
     expect(refreshAskAiStatus).toHaveBeenCalledTimes(1);
     useAskAiStore.setState({ quick: { share: 50, open: false, standardADay: 15 } });
     noteAnswered(quick, { on: 'quick' });
+    expect(refreshAskAiStatus).toHaveBeenCalledTimes(2);
+    // The panel reads the status itself after each paid question.
+    noteAnswered({ level: 'deep', credits: 2 }, { on: 'deep' });
     expect(refreshAskAiStatus).toHaveBeenCalledTimes(2);
   });
 });

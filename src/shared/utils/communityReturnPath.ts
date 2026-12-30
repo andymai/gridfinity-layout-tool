@@ -1,13 +1,13 @@
 /**
  * The OAuth callback always lands on `/`, so signing in from any standalone
  * route would drop the visitor into the layout planner on return — a like or
- * report started from /community, or a supporter signing in from /supporters
- * to reach their own bin. The caller stashes the originating URL here before
+ * report started from /community, a supporter signing in from /supporters
+ * to reach their own bin, or a maker who buys Ask AI credits beside a design. The caller stashes the originating URL here before
  * the redirect and the boot-time return hook navigates back to it.
  *
  * Restricted to an allowlist of same-origin PATHS: never a full URL, so the
  * record cannot become an open redirect. Widening it means adding a route to
- * `isReturnablePath` and nothing else.
+ * `isReturnablePath` or `isToolPath` and nothing else.
  */
 
 const RETURN_PATH_KEY = 'gridfinity-community-return-path-v1';
@@ -27,12 +27,15 @@ function isReturnablePath(path: string): boolean {
   return path === '/community' || path.startsWith('/community/') || path.startsWith('/community?');
 }
 
+const isToolPath = (path: string): boolean =>
+  /^\/(?:designer|baseplate)\/?(?:\?[\w=&-]*)?$/.test(path);
+
 function isStoredReturnPath(value: unknown): value is StoredReturnPath {
   if (typeof value !== 'object' || value === null) return false;
   const record = value as Record<string, unknown>;
   return (
     typeof record.path === 'string' &&
-    isReturnablePath(record.path) &&
+    (isReturnablePath(record.path) || isToolPath(record.path)) &&
     typeof record.savedAt === 'number' &&
     Number.isFinite(record.savedAt)
   );
@@ -98,7 +101,15 @@ export function loadCommunityReopenDesign(): string | null {
 
 /** No-op for anything off the allowlist (e.g. the in-app gallery tab on `/`). */
 export function saveAuthReturnPath(path: string): void {
-  if (!isReturnablePath(path)) return;
+  if (isReturnablePath(path)) savePath(path);
+}
+
+/** For a sign-in from beside the work. The gallery on a tool has its own way back, so it does not use this. */
+export function saveToolReturnPath(path: string): void {
+  if (isToolPath(path)) savePath(path);
+}
+
+function savePath(path: string): void {
   try {
     const record: StoredReturnPath = { path, savedAt: Date.now() };
     sessionStorage.setItem(RETURN_PATH_KEY, JSON.stringify(record));

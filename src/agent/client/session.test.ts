@@ -640,6 +640,25 @@ describe('createSession', () => {
       expect(state.exchanges[0]?.level).toEqual({ on: 'quick' });
     });
 
+    it('sends the credits that the reader agreed to, and says when the account has too few', async () => {
+      levelFor.mockReturnValueOnce({ level: 'deep', credits: 2 } as never);
+      fetchMock.mockReset();
+      fetchMock.mockResolvedValueOnce(Response.json({ code: 'NO_CREDITS' }, { status: 402 }));
+      await session.ask('Q?', '/');
+      expect(bodyOf(0)).toMatchObject({ level: 'deep', credits: 2 });
+      expect(state.exchanges[0]).toMatchObject({ notice: 'noCredits' });
+      expect(state.resting).toBe(false);
+    });
+
+    it('goes on with the free levels after the refusal of a paid question', async () => {
+      levelFor.mockReturnValueOnce({ level: 'deep', credits: 2 } as never);
+      fetchMock.mockReset();
+      fetchMock.mockResolvedValueOnce(refusal());
+      await session.ask('Q?', '/');
+      expect(state.exchanges[0]).toMatchObject({ notice: 'resting' });
+      expect(state.resting).toBe(false);
+    });
+
     it('asks again with more effort, in place of the first answer', async () => {
       await session.ask('Q?', '/');
       fetchMock.mockResolvedValueOnce(onLevel({ on: 'standard', stepUp: 'asked' }, 'Deeper.'));

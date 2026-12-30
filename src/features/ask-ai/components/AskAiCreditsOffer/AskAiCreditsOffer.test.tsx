@@ -1,0 +1,81 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useSessionStore } from '@/core/sync/session/useSession';
+import { trackAskAiBuyCredits } from '@/shared/analytics/posthog/events';
+import type * as events from '@/shared/analytics/posthog/events';
+import { resetAllStores } from '@/test/testUtils';
+import { useAskAiStore } from '../../store/askAiStore';
+import { openPayment, signInToBuy } from '../../utils/buyCredits';
+import type * as buy from '../../utils/buyCredits';
+import { AskAiCreditsOffer } from './AskAiCreditsOffer';
+
+vi.mock('@/shared/analytics/posthog/events', async (original) => ({
+  ...(await original<typeof events>()),
+  trackAskAiBuyCredits: vi.fn(),
+}));
+vi.mock('../../utils/buyCredits', async (original) => ({
+  ...(await original<typeof buy>()),
+  openPayment: vi.fn(),
+  signInToBuy: vi.fn(),
+}));
+
+const press = (name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }));
+    await Promise.resolve();
+  });
+
+beforeEach(() => {
+  resetAllStores();
+  vi.clearAllMocks();
+  vi.mocked(openPayment).mockResolvedValue(true);
+  vi.mocked(signInToBuy).mockResolvedValue(true);
+  useAskAiStore.setState({ credits: { onSale: true, left: 1, open: true } });
+  useSessionStore.setState({ status: 'authenticated' });
+});
+
+describe('AskAiCreditsOffer', () => {
+  it('names the pack, its price and what a question uses', () => {
+    render(<AskAiCreditsOffer tool="layout" from="rest" />);
+    expect(screen.getByText('25 credits for $5')).toBeInTheDocument();
+    expect(
+      screen.getByText('A question uses 1 on Standard and 2 on Deep. Credits never expire.')
+    ).toBeInTheDocument();
+  });
+
+  it('goes to the payment page one time, and works again when the browser shows this page again', async () => {
+    render(<AskAiCreditsOffer tool="designer" from="menu" deep />);
+    await press('Buy 25 credits');
+    expect(openPayment).toHaveBeenCalledExactlyOnceWith('designer', { had: 1, deep: true });
+    expect(trackAskAiBuyCredits).toHaveBeenCalledExactlyOnceWith({
+      tool: 'designer',
+      from: 'menu',
+      signed_in: true,
+    });
+    expect(screen.getByRole('button', { name: 'Opening the payment page…' })).toBeDisabled();
+    act(() => window.dispatchEvent(new Event('pageshow')));
+    expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeEnabled();
+  });
+
+  it('says that the payment page did not open, and lets the reader try again', async () => {
+    vi.mocked(openPayment).mockResolvedValue(false);
+    render(<AskAiCreditsOffer tool="layout" from="rest" />);
+    await press('Buy 25 credits');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The payment page did not open. Try again.'
+    );
+    expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeEnabled();
+  });
+
+  it('asks a reader without an account to sign in first', async () => {
+    useSessionStore.setState({ status: 'anonymous' });
+    render(<AskAiCreditsOffer tool="layout" from="rest" />);
+    expect(screen.queryByRole('button', { name: 'Buy 25 credits' })).not.toBeInTheDocument();
+    await press('Sign in with GitHub');
+    // The balance on screen can be of the account that signed out here.
+    expect(signInToBuy).toHaveBeenCalledExactlyOnceWith('github', { had: 0, deep: false });
+    expect(trackAskAiBuyCredits).toHaveBeenCalledWith(
+      expect.objectContaining({ signed_in: false })
+    );
+  });
+});

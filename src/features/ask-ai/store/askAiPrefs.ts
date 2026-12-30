@@ -12,14 +12,16 @@ const PLAN_OPENED_KEY = 'gridfinity:ask-ai-plan-opened-once';
 const EFFORT_KEY = 'gridfinity:ask-ai-effort';
 const CHAT_EFFORT_KEY = 'gridfinity:ask-ai-effort-chat';
 
-/** The level of the model, as the Effort menu names it. */
-export type Effort = 'quick' | 'standard';
+/** A level with free questions, which the reader can pick for each new chat. */
+export type FreeEffort = 'quick' | 'standard';
+/** The level of the model, as the Effort menu names it. Only credits pay for Deep. */
+export type Effort = FreeEffort | 'deep';
 
 /** The level of a chat, and how the chat got its first one. */
 export interface ChatEffort {
   readonly on: Effort;
   /** `picked`: the reader chose it before the first question. Absent for a chat that was opened again. */
-  readonly start?: Effort | 'picked';
+  readonly start?: FreeEffort | 'picked';
 }
 
 function readText(store: () => Storage, key: string): string | null {
@@ -48,17 +50,17 @@ const write = (store: () => Storage, key: string, on: boolean): void =>
 const local = (): Storage => globalThis.localStorage;
 const session = (): Storage => globalThis.sessionStorage;
 
-const isEffort = (value: unknown): value is Effort => value === 'quick' || value === 'standard';
+const isFree = (value: unknown): value is FreeEffort => value === 'quick' || value === 'standard';
 
-function readPicked(): Effort | null {
+function readPicked(): FreeEffort | null {
   const value = readText(local, EFFORT_KEY);
-  return isEffort(value) ? value : null;
+  return isFree(value) ? value : null;
 }
 
 function readChatEffort(): ChatEffort | null {
   const [on, start] = (readText(session, CHAT_EFFORT_KEY) ?? '').split(' ');
-  if (!isEffort(on)) return null;
-  return isEffort(start) || start === 'picked' ? { on, start } : { on };
+  if (!isFree(on) && on !== 'deep') return null;
+  return isFree(start) || start === 'picked' ? { on, start } : { on };
 }
 
 interface AskAiPrefs {
@@ -73,7 +75,7 @@ interface AskAiPrefs {
   /** The reader opened a plan once, so the plan card no longer explains the preview. */
   readonly openedPlanOnce: boolean;
   /** The level that the reader picked on this device, for each new chat. */
-  readonly picked: Effort | null;
+  readonly picked: FreeEffort | null;
   /** The level of this chat, from its first question on. */
   readonly effort: ChatEffort | null;
   readonly allowReadsForChat: () => void;
@@ -85,6 +87,7 @@ interface AskAiPrefs {
   readonly markApplied: () => void;
   readonly allowPhotos: () => void;
   readonly markPlanOpened: () => void;
+  /** Deep holds for this chat only, so that no new chat uses credits without a new choice. */
   readonly pickEffort: (on: Effort) => void;
   readonly setChatEffort: (effort: ChatEffort) => void;
 }
@@ -128,8 +131,10 @@ export const useAskAiPrefs = create<AskAiPrefs>()((set, get) => ({
     set({ openedPlanOnce: true });
   },
   pickEffort: (on) => {
-    writeText(local, EFFORT_KEY, on);
-    set({ picked: on });
+    if (on !== 'deep') {
+      writeText(local, EFFORT_KEY, on);
+      set({ picked: on });
+    }
     get().setChatEffort({ on, start: get().effort?.start ?? 'picked' });
   },
   setChatEffort: (effort) => {

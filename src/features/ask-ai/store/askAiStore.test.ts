@@ -90,6 +90,24 @@ describe('Ask AI availability', () => {
     expect(useAskAiStore.getState()).toMatchObject({ resting: false, rest: null });
   });
 
+  it('takes the credits from the status, but only while the menu with their price can show', async () => {
+    const quick = { share: 50, open: true, standardADay: 15 };
+    const credits = { onSale: true, left: 3, open: true };
+    fetchMock.mockResolvedValue(Response.json({ enabled: true, quick, credits }));
+    await checkAskAiAvailability();
+    expect(useAskAiStore.getState().credits).toEqual(credits);
+    for (const status of [
+      { enabled: true, credits },
+      { enabled: true, quick },
+      { enabled: true, quick, credits: { onSale: true, left: '3' } },
+    ]) {
+      resetAskAiAvailability();
+      fetchMock.mockResolvedValue(Response.json(status));
+      await checkAskAiAvailability();
+      expect(useAskAiStore.getState().credits).toBeNull();
+    }
+  });
+
   it('stays off while the door is closed, and refuses to open', async () => {
     serverDoor(false);
     await checkAskAiAvailability();

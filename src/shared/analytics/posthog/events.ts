@@ -184,9 +184,18 @@ export function trackAskAiChange(change: {
   readonly again?: true;
   /** How the chat got its first level, and the level that proposed the change. Absent without levels. */
   readonly started?: 'quick' | 'standard' | 'picked';
-  readonly level?: 'quick' | 'standard';
+  readonly level?: 'quick' | 'standard' | 'deep';
 }): void {
   trackEvent('ask_ai_change', { ...change });
+}
+
+/** The reader pressed Buy, or a sign-in button in its place. The server counts each payment that ends. */
+export function trackAskAiBuyCredits(press: {
+  readonly tool: 'layout' | 'designer' | 'baseplate';
+  readonly from: 'menu' | 'rest';
+  readonly signed_in: boolean;
+}): void {
+  trackEvent('ask_ai_buy_credits', { ...press });
 }
 
 // HELP MODAL TRACKING

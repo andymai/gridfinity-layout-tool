@@ -7,6 +7,8 @@ import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { AskAiWay, AskedPart } from '@/shared/askAi/askAiEntry';
 import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
 import { ASK_AI_ENDPOINT } from '../constants';
+import { takeCreditsReturn } from './creditsReturn';
+import type { CreditsReturn } from './creditsReturn';
 
 // The unsent question, kept per tab like the chat, so that closing the panel keeps it.
 const DRAFT_KEY = 'gridfinity:ask-ai-draft';
@@ -46,6 +48,25 @@ function quickOf(status: unknown): QuickStatus | null {
   return { share: quick.share, open: quick.open === true, standardADay: quick.standardADay };
 }
 
+/** What the server says about the credits of this account. */
+export interface CreditStatus {
+  readonly onSale: boolean;
+  readonly left: number;
+  /** Credits pay for a question now. */
+  readonly open: boolean;
+}
+
+function creditsOf(status: unknown): CreditStatus | null {
+  const { credits } = (status ?? {}) as {
+    credits?: Partial<Record<keyof CreditStatus, unknown>>;
+  };
+  if (typeof credits?.left !== 'number') return null;
+  return { onSale: credits.onSale === true, left: credits.left, open: credits.open === true };
+}
+
+// At the load of the module, because the designer rewrites its address after it opens a design.
+let returned = takeCreditsReturn();
+
 /** A question from beside the work. It begins with the name of a part and a colon. */
 export interface OutgoingQuestion {
   readonly text: string;
@@ -67,6 +88,10 @@ interface AskAiState {
   readonly rest: Rest | null;
   /** Null while the server has no levels. With Quick, `resting` and `rest` tell of Standard. */
   readonly quick: QuickStatus | null;
+  /** Null while credits do not concern this reader: no sale, and none left. */
+  readonly credits: CreditStatus | null;
+  /** The reader came back from the sign-in page or the payment page, until the panel handled it. */
+  readonly creditsReturn: CreditsReturn | null;
   readonly open: boolean;
   readonly way: AskAiWay;
   readonly draft: string;
@@ -105,6 +130,8 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   resting: false,
   rest: null,
   quick: null,
+  credits: null,
+  creditsReturn: null,
   open: false,
   way: 'button',
   focusTick: 0,
@@ -184,7 +211,14 @@ async function readStatus(): Promise<boolean | null> {
     if (!response.ok) return null;
     const status = (await response.json()) as { enabled?: unknown };
     const rest = restOf(status);
-    useAskAiStore.setState({ resting: rest !== null, rest, quick: quickOf(status) });
+    const quick = quickOf(status);
+    useAskAiStore.setState({
+      resting: rest !== null,
+      rest,
+      quick,
+      // The menu of the levels is the only place that shows a price.
+      credits: quick === null ? null : creditsOf(status),
+    });
     return status.enabled === true;
   } catch {
     // Offline, or a server without the endpoint.
@@ -192,7 +226,7 @@ async function readStatus(): Promise<boolean | null> {
   }
 }
 
-/** Reads the status again, after an answer showed that a level is used up. An open panel stays open. */
+/** Reads the status again, after an answer or a payment changed it. An open panel stays open. */
 export async function refreshAskAiStatus(): Promise<void> {
   await readStatus();
 }
@@ -208,6 +242,10 @@ export function checkAskAiAvailability(): Promise<void> {
     if (door === null) return;
     useAskAiStore.setState({ door });
     follow();
+    if (returned === null || !useAskAiStore.getState().available) return;
+    useAskAiStore.setState({ creditsReturn: returned });
+    returned = null;
+    useAskAiStore.getState().setOpen(true);
   })();
   return checked;
 }
@@ -223,6 +261,8 @@ export function resetAskAiAvailability(): void {
     resting: false,
     rest: null,
     quick: null,
+    credits: null,
+    creditsReturn: null,
     open: false,
     way: 'button',
     focusTick: 0,

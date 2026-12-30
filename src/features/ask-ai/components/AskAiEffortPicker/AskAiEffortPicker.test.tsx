@@ -1,26 +1,41 @@
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { resetAllStores } from '@/test/testUtils';
 import type { Effort } from '../../store/askAiPrefs';
+import type { CreditStatus } from '../../store/askAiStore';
 import { AskAiEffortPicker } from './AskAiEffortPicker';
-import type { AskAiEffortPickerProps } from './AskAiEffortPicker';
+import type { AskAiEffortPickerProps, EffortMenuAt } from './AskAiEffortPicker';
 
 const onPick = vi.fn();
+const NONE = { quick: false, standard: false, deep: true };
+const credits = (left: number, extra: Partial<CreditStatus> = {}): CreditStatus => ({
+  onSale: true,
+  left,
+  open: true,
+  ...extra,
+});
 
-function Picker({ usedUp }: Partial<Pick<AskAiEffortPickerProps, 'usedUp'>>) {
-  const [open, setOpen] = useState(false);
+function Picker(given: Partial<AskAiEffortPickerProps>) {
+  const [at, setAt] = useState<EffortMenuAt | null>(null);
   const [on, setOn] = useState<Effort>('quick');
   return (
     <AskAiEffortPicker
       on={on}
-      usedUp={usedUp ?? { quick: false, standard: false }}
+      wanted={on}
+      price={0}
+      usedUp={NONE}
+      standardFree
       standardADay={15}
-      open={open}
-      onOpenChange={setOpen}
+      credits={null}
+      tool="layout"
+      openAt={at}
+      onOpenAt={setAt}
       onPick={(effort) => {
         onPick(effort);
         setOn(effort);
       }}
+      {...given}
     />
   );
 }
@@ -28,6 +43,11 @@ function Picker({ usedUp }: Partial<Pick<AskAiEffortPickerProps, 'usedUp'>>) {
 const button = (name = 'Effort: Quick'): HTMLElement => screen.getByRole('button', { name });
 
 describe('AskAiEffortPicker', () => {
+  beforeEach(() => {
+    resetAllStores();
+    onPick.mockClear();
+  });
+
   it('opens on the level of the chat, with the focus in the dialog, and explains each one', () => {
     render(<Picker />);
     expect(button()).toHaveAttribute('aria-expanded', 'false');
@@ -53,8 +73,7 @@ describe('AskAiEffortPicker', () => {
   });
 
   it('says why a level cannot be picked', () => {
-    onPick.mockClear();
-    render(<Picker usedUp={{ quick: false, standard: true }} />);
+    render(<Picker usedUp={{ ...NONE, standard: true }} standardFree={false} />);
     fireEvent.click(button());
     const standard = screen.getByRole('radio', { name: 'Standard' });
     expect(standard).toBeDisabled();
@@ -73,5 +92,77 @@ describe('AskAiEffortPicker', () => {
     fireEvent.click(button());
     fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('has no Deep and no word of credits while they are not on sale and none are left', () => {
+    render(<Picker />);
+    fireEvent.click(button());
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(screen.queryByText(/credit/)).not.toBeInTheDocument();
+  });
+
+  it('shows what Deep costs and the offer, and leaves the chat on its level until they pay', () => {
+    render(<Picker credits={credits(0)} />);
+    fireEvent.click(button());
+    expect(screen.queryByRole('button', { name: 'Buy 25 credits' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+    expect(
+      screen.getByText('Uses 2 credits. For big changes and the hardest questions.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeEnabled();
+    expect(onPick).not.toHaveBeenCalled();
+    expect(button()).toBeInTheDocument();
+  });
+
+  it('picks Deep with enough credits, and names what is left', () => {
+    render(<Picker credits={credits(3)} usedUp={{ ...NONE, deep: false }} />);
+    fireEvent.click(button());
+    expect(screen.getByText('You have 3 credits.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('deep');
+    expect(screen.queryByRole('button', { name: 'Buy 25 credits' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Buy more' }));
+    expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeInTheDocument();
+  });
+
+  it('opens on the offer, and on Deep, when the panel asks for that', () => {
+    const { rerender } = render(<Picker credits={credits(0)} openAt="offer" />);
+    expect(screen.getByRole('radio', { name: 'Quick' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeInTheDocument();
+    rerender(<Picker credits={credits(0)} openAt={null} />);
+    rerender(<Picker credits={credits(0)} openAt="deep" />);
+    expect(screen.getByRole('radio', { name: 'Deep' })).toBeChecked();
+  });
+
+  it('says what Standard costs after its free questions', () => {
+    render(<Picker credits={credits(3)} standardFree={false} on="standard" wanted="standard" />);
+    fireEvent.click(button('Effort: Standard'));
+    expect(
+      screen.getByText('Uses 1 credit. The free questions of today are used up.')
+    ).toBeInTheDocument();
+  });
+
+  it('sells nothing while credits pay for nothing, but still names what is left', () => {
+    render(<Picker credits={credits(3, { open: false })} />);
+    fireEvent.click(button());
+    expect(screen.getByRole('radio', { name: 'Deep' })).toBeDisabled();
+    expect(screen.getByText('You have 3 credits.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buy more' })).not.toBeInTheDocument();
+  });
+
+  it('lets Tab go to the offer, and closes after its last stop', () => {
+    render(<Picker credits={credits(0)} openAt="offer" onOpenAt={onPick} />);
+    const [first, last] = [
+      screen.getByRole('radio', { name: 'Quick' }),
+      screen.getByRole('button', { name: 'Buy 25 credits' }),
+    ];
+    fireEvent.keyDown(first, { key: 'Tab' });
+    fireEvent.keyDown(last, { key: 'Tab', shiftKey: true });
+    expect(onPick).not.toHaveBeenCalled();
+    fireEvent.keyDown(last, { key: 'Tab' });
+    expect(onPick).toHaveBeenLastCalledWith(null);
+    onPick.mockClear();
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+    expect(onPick).toHaveBeenLastCalledWith(null);
   });
 });

@@ -65,7 +65,14 @@ beforeEach(() => {
     })
   );
   act(() => chatSession().newChat());
-  useAskAiStore.setState({ draft: '', outgoing: null, resting: false, rest: null, quick: QUICK });
+  useAskAiStore.setState({
+    draft: '',
+    outgoing: null,
+    resting: false,
+    rest: null,
+    quick: QUICK,
+    credits: null,
+  });
   useAskAiPrefs.setState({ picked: null, effort: null });
 });
 
@@ -151,5 +158,88 @@ describe('the effort in the panel', () => {
     await waitFor(() => expect(screen.getByRole('alert')).not.toBeEmptyDOMElement());
     expect(screen.getByText('It is 6 wide.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try with more effort' })).toBeInTheDocument();
+  });
+
+  describe('with credits', () => {
+    const credits = (left: number) => ({ onSale: true, left, open: true });
+    const usedUpWith = (left: number) => {
+      status = {
+        enabled: true,
+        resting: true,
+        backAt: BACK_AT,
+        quick: QUICK,
+        credits: credits(left),
+      };
+      useAskAiStore.setState({
+        resting: true,
+        rest: { own: false, limit: null, backAt: Date.parse(BACK_AT) },
+        credits: credits(left),
+      });
+      useAskAiPrefs.setState({ picked: 'standard' });
+    };
+
+    it('says the price first, sends it with the question, and reads the balance after the answer', async () => {
+      usedUpWith(2);
+      show();
+      expect(screen.getByText('This question uses 1 credit. You have 2 left.')).toBeInTheDocument();
+      expect(effort('Standard')).toBeInTheDocument();
+      answers = [answer({ on: 'standard' }, 'It is 6 wide.')];
+      status.credits = credits(1);
+      await ask();
+      expect(posts[0]).toMatchObject({ level: 'standard', credits: 1 });
+      expect(
+        await screen.findByText('This question uses 1 credit. You have 1 left.')
+      ).toBeInTheDocument();
+    });
+
+    it('keeps a question from beside the work in the field when it costs credits', async () => {
+      usedUpWith(2);
+      show();
+      await act(async () => {
+        useAskAiStore.setState({ available: true });
+        useAskAiStore.getState().send({ text: 'Scoop: larger?', part: null }, 'part');
+        await Promise.resolve();
+      });
+      expect(posts).toEqual([]);
+      expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('Scoop: larger?');
+    });
+
+    it('leads from the line above the field to the offer, and reads the status again', async () => {
+      usedUpWith(0);
+      show();
+      const reads = vi.mocked(fetch).mock.calls.length;
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Get credits' }));
+        await Promise.resolve();
+      });
+      expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeInTheDocument();
+      expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(reads);
+    });
+
+    it('shows the offer again after the sign-in page', () => {
+      useAskAiStore.setState({
+        credits: credits(0),
+        creditsReturn: { from: 'signIn', had: 0, deep: true },
+      });
+      show();
+      expect(screen.getByRole('radio', { name: 'Deep' })).toBeChecked();
+      expect(screen.getByRole('button', { name: 'Buy 25 credits' })).toBeInTheDocument();
+    });
+
+    // The session stays resting until a reload, so this test runs last.
+    it('goes on for credits after the server refused a free question', async () => {
+      useAskAiStore.setState({ credits: credits(5) });
+      show();
+      status = { ...status, resting: true, backAt: BACK_AT, credits: credits(5) };
+      status.quick = { ...QUICK, open: false };
+      answers = [
+        new Response(JSON.stringify({ code: 'RESTING', backAt: BACK_AT }), { status: 503 }),
+      ];
+      await ask();
+      expect(
+        await screen.findByText('This question uses 1 credit. You have 5 left.')
+      ).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Your question' })).toBeEnabled();
+    });
   });
 });

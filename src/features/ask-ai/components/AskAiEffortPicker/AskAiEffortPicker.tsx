@@ -1,25 +1,58 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JSX, KeyboardEvent } from 'react';
+import { CREDIT_PRICES } from '@/agent/contract/credits';
 import { Button, Popover, SegmentedControl } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import type { EffortNow } from '../../hooks/useEffort';
 import type { Effort } from '../../store/askAiPrefs';
+import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
+import { sells } from '../../utils/effort';
+import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
+/** What the menu shows first: the level of the chat, the offer of credits, or Deep. */
+export type EffortMenuAt = 'choice' | 'offer' | 'deep';
+
 export interface AskAiEffortPickerProps extends EffortNow {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
+  /** The tool on screen. */
+  readonly tool: AskAiMode;
+  /** Null: the menu is closed. */
+  readonly openAt: EffortMenuAt | null;
+  readonly onOpenAt: (at: EffortMenuAt | null) => void;
   readonly onPick: (effort: Effort) => void;
 }
 
-type ChoiceProps = Omit<AskAiEffortPickerProps, 'open' | 'onOpenChange'> & {
+type ChoiceProps = Omit<AskAiEffortPickerProps, 'openAt' | 'onOpenAt' | 'price'> & {
+  readonly at: EffortMenuAt;
   readonly onClose: () => void;
 };
 
-function EffortChoice({ on, usedUp, standardADay, onPick, onClose }: ChoiceProps): JSX.Element {
+const STOPS = 'a[href], button:not(:disabled):not([tabindex="-1"])';
+
+function EffortChoice({
+  on,
+  wanted,
+  usedUp,
+  standardFree,
+  standardADay,
+  credits,
+  tool,
+  at,
+  onPick,
+  onClose,
+}: ChoiceProps): JSX.Element {
   const t = useTranslation();
   const root = useRef<HTMLDivElement>(null);
+  const onSale = sells(credits);
+  const buyable = (level: Effort): boolean => onSale && level !== 'quick' && usedUp[level];
+  const closed = (level: Effort): boolean => usedUp[level] && !buyable(level);
+  // A level that the credits cannot pay only shows what it costs: the chat keeps its own.
+  const [looked, setLooked] = useState<Effort>(() => {
+    const first = at === 'deep' ? 'deep' : wanted;
+    return closed(first) ? on : first;
+  });
+  const [buying, setBuying] = useState(at === 'offer');
   // From inside this dialog, Escape closes it alone and not the overlay behind it.
   useEffect(() => {
     root.current
@@ -29,51 +62,84 @@ function EffortChoice({ on, usedUp, standardADay, onPick, onClose }: ChoiceProps
   const option = (value: Effort, label: string) => ({
     value,
     label,
-    ...(usedUp[value] ? { disabled: true, title: t('askAi.effort.usedUp') } : {}),
+    ...(closed(value) ? { disabled: true, title: t('askAi.effort.usedUp') } : {}),
   });
-  // The dialog sits at the end of the page, so Tab from its one stop would leave the panel.
+  const hints: Readonly<Record<Effort, string>> = {
+    quick: t('askAi.effort.quickHint'),
+    standard: standardFree
+      ? t('askAi.effort.standardHint', { limit: standardADay })
+      : t('askAi.credits.standardHint', { count: CREDIT_PRICES.standard }),
+    deep: t('askAi.credits.deepHint', { count: CREDIT_PRICES.deep }),
+  };
+  // The dialog sits at the end of the page, so Tab past its last stop would leave the panel.
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== 'Tab') return;
+    const stops = root.current?.querySelectorAll(STOPS) ?? [];
+    if (event.target !== stops[event.shiftKey ? 0 : stops.length - 1]) return;
     event.preventDefault();
     onClose();
   };
+  const offers = onSale && (buying || buyable(looked));
+  const left = credits?.left ?? 0;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the radios inside take the focus and the keys
-    <div ref={root} className="flex flex-col gap-2.5" onKeyDown={onKeyDown}>
+    <div ref={root} className="flex flex-col gap-2.5 text-sm" onKeyDown={onKeyDown}>
       <SegmentedControl<Effort>
         aria-label={t('askAi.effort.label')}
         fullWidth
         options={[
           option('quick', t('askAi.effort.quick')),
           option('standard', t('askAi.effort.standard')),
+          ...(onSale || left >= CREDIT_PRICES.deep ? [option('deep', t('askAi.effort.deep'))] : []),
         ]}
-        value={on}
-        onChange={onPick}
+        value={looked}
+        onChange={(level) => {
+          setLooked(level);
+          if (!usedUp[level]) onPick(level);
+        }}
       />
-      <p className="text-sm text-balance text-content-secondary">
-        {on === 'quick'
-          ? t('askAi.effort.quickHint')
-          : t('askAi.effort.standardHint', { limit: standardADay })}
-      </p>
+      <p className="text-balance text-content-secondary">{hints[looked]}</p>
+      {(onSale || left > 0) && (
+        <div className="flex flex-col gap-2.5 border-t border-stroke-subtle pt-2.5">
+          {(left > 0 || !offers) && (
+            <div className="flex items-center justify-between gap-3 text-xs text-content-secondary">
+              {left > 0 && <span>{t('askAi.credits.left', { count: left })}</span>}
+              {onSale && !offers && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className={`h-auto p-0 text-xs font-medium text-accent hover:bg-transparent hover:underline ${COARSE_TARGET}`}
+                  onClick={() => setBuying(true)}
+                >
+                  {t(left > 0 ? 'askAi.credits.more' : 'askAi.credits.get')}
+                </Button>
+              )}
+            </div>
+          )}
+          {offers && <AskAiCreditsOffer tool={tool} from="menu" deep={looked === 'deep'} />}
+        </div>
+      )}
     </div>
   );
 }
 
 /** The effort for the next question. */
 export function AskAiEffortPicker({
-  open,
-  onOpenChange,
+  openAt,
+  onOpenAt,
   ...choice
 }: AskAiEffortPickerProps): JSX.Element {
   const t = useTranslation();
   const anchor = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => {
-    onOpenChange(false);
+    onOpenAt(null);
     anchor.current?.focus();
-  }, [onOpenChange]);
+  }, [onOpenAt]);
   const names = {
     quick: t('askAi.effort.quick'),
     standard: t('askAi.effort.standard'),
+    deep: t('askAi.effort.deep'),
   };
   return (
     <>
@@ -83,22 +149,22 @@ export function AskAiEffortPicker({
         variant="ghost"
         size="sm"
         aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-expanded={openAt !== null}
         className={`h-auto gap-1 p-0 text-current text-[length:inherit] leading-4 font-normal hover:bg-transparent hover:text-content-secondary ${COARSE_TARGET}`}
-        onClick={() => onOpenChange(!open)}
+        onClick={() => onOpenAt(openAt === null ? 'choice' : null)}
       >
         {t('askAi.effort.current', { effort: names[choice.on] })}
         <Glyph paths={['M4 6l4 4 4-4']} className="h-3 w-3 stroke-[1.6]" />
       </Button>
       <Popover
         anchorRef={anchor}
-        isOpen={open}
+        isOpen={openAt !== null}
         onClose={close}
         placement="top-start"
         aria-label={t('askAi.effort.label')}
         className="w-72 max-w-[calc(100vw-1rem)] p-3"
       >
-        <EffortChoice {...choice} onClose={close} />
+        <EffortChoice {...choice} at={openAt ?? 'choice'} onClose={close} />
       </Popover>
     </>
   );

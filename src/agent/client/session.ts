@@ -1,11 +1,10 @@
 import {
-  AUTO_COMPACT_FILL,
-  AUTO_COMPACT_TURNS,
   compactFields,
   askFields,
   canCondense,
   chatFields,
   chatFill,
+  condensesFirst,
   reportedSize,
   condensedOf,
   moveEarlier,
@@ -318,13 +317,13 @@ export function createSession(host: SessionHost): Session {
     if (!text || controller) return false;
     // With the page, before any wait, so a tool switch meanwhile cannot pair them wrongly.
     const onScreen = host.onScreen?.();
-    const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= AUTO_COMPACT_TURNS;
+    // Before any wait too, so the question goes for the price that the reader saw.
+    const level = host.levelFor?.({ page, photo }, again === 'moreEffort');
     const started = generation;
-    if (full) await compact();
+    if (condensesFirst(chat().turns.length, state.fill, level?.level)) await compact();
     // New chat during the compaction ends this question too.
     if (busy() || started !== generation) return false;
     const passed = pass();
-    const level = host.levelFor?.({ page, photo }, again === 'moreEffort');
     const current = push(text, page, command, photo);
     if (level) current.asked = level;
     noteStart(current, askedAt, origin, again ? 'retried' : host.countQuestion?.());
