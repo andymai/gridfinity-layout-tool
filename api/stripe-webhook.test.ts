@@ -28,15 +28,18 @@ const sale = {
   metadata: { pack: 'ask-ai-credits', credits: '25' },
 };
 
-async function send(type: string, object: unknown, secret = SECRET): Promise<number> {
+async function reply(type: string, object: unknown, secret = SECRET): Promise<Response> {
   // Spaces and a letter outside ASCII, which a parse and a new stringify would not keep as bytes.
   const body = `{ "type": "${type}",  "data": { "object": ${JSON.stringify(object)} }, "x": "é" }`;
   const time = Math.floor(Date.now() / 1000);
   const signature = createHmac('sha256', secret).update(`${time}.${body}`).digest('hex');
   const headers = { 'stripe-signature': `t=${time},v1=${signature}` };
   const request = new Request('https://example.test/api', { method: 'POST', body, headers });
-  return (await webhook.fetch(request)).status;
+  return webhook.fetch(request);
 }
+
+const send = async (...sent: Parameters<typeof reply>): Promise<number> =>
+  (await reply(...sent)).status;
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -77,7 +80,9 @@ describe('the Stripe webhook', () => {
   });
 
   it('writes nothing for a wrong signature', async () => {
-    expect(await send('checkout.session.completed', sale, 'whsec_other')).toBe(400);
+    const refused = await reply('checkout.session.completed', sale, 'whsec_other');
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ code: 'VALIDATION_ERROR' });
     expect(mocks.getRedis).not.toHaveBeenCalled();
   });
 
@@ -87,25 +92,48 @@ describe('the Stripe webhook', () => {
   });
 
   it.each([
-    ['the write fails', 500, () => mocks.grantCredits.mockRejectedValue(new Error('down'))],
-    ['the store is missing', 503, () => mocks.getRedis.mockReturnValue(null)],
-    ['the secret is missing', 503, () => vi.stubEnv('STRIPE_WEBHOOK_SECRET', '')],
+    [
+      'the write fails',
+      500,
+      'SERVER_ERROR',
+      () => mocks.grantCredits.mockRejectedValue(new Error('down')),
+    ],
+    [
+      'the store is missing',
+      503,
+      'SERVICE_UNAVAILABLE',
+      () => mocks.getRedis.mockReturnValue(null),
+    ],
+    [
+      'the secret is missing',
+      503,
+      'CONFIGURATION_ERROR',
+      () => vi.stubEnv('STRIPE_WEBHOOK_SECRET', ''),
+    ],
   ])(
     'answers an error when %s, so Stripe sends the event again',
-    async (_name, status, prepare) => {
+    async (_name, status, code, prepare) => {
       prepare();
-      expect(await send('checkout.session.completed', sale)).toBe(status);
+      const failed = await reply('checkout.session.completed', sale);
+      expect(failed.status).toBe(status);
+      expect(await failed.json()).toEqual({ error: expect.any(String), code });
     }
   );
 
   it('caps the signed requests that write, so that Stripe sends the others again', async () => {
     mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
-    expect(await send('checkout.session.completed', sale)).toBe(429);
+    const refused = await reply('checkout.session.completed', sale);
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('Retry-After')).toBe('30');
+    expect(await refused.json()).toMatchObject({ code: 'RATE_LIMITED', retryAfter: 30 });
     expect(mocks.checkRateLimit).toHaveBeenCalledExactlyOnceWith('stripe', 'stripe.webhook');
     expect(mocks.grantCredits).not.toHaveBeenCalled();
   });
 
   it('refuses another method', async () => {
-    expect((await webhook.fetch(new Request('https://example.test/api'))).status).toBe(405);
+    const refused = await webhook.fetch(new Request('https://example.test/api'));
+    expect(refused.status).toBe(405);
+    expect(refused.headers.get('Allow')).toBe('POST');
+    expect(await refused.json()).toMatchObject({ code: 'METHOD_NOT_ALLOWED' });
   });
 });
