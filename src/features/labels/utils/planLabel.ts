@@ -177,13 +177,6 @@ export function labelBands(heightMm: number): LabelBands {
   };
 }
 
-/**
- * The `center` anchor centres cap height to font descender, which leaves text
- * with no descenders high in its band. `plan.maxY` never drops below cap
- * height, so lowercase-only text is measured from its own runs instead. The
- * fit already budgets more than the ink, so centring the ink keeps the block
- * in its band.
- */
 function inkCentredY(plan: TypeBlockPlan, band: LabelBand, measurer: TypeMeasurer): number {
   let top = -Infinity;
   let bottom = Infinity;
