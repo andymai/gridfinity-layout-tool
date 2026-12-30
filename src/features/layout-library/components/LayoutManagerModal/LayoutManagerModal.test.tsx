@@ -10,6 +10,9 @@ import { useViewStore } from '@/core/store/view';
 import { useSettingsStore } from '@/core/store/settings';
 import { createDefaultLayout } from '@/core/constants';
 import * as storage from '@/core/storage';
+import { err, storageMeshMissing } from '@/core/result';
+import { useToastStore } from '@/core/store/toast';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import type { LayoutLibrary, LayoutEntry } from '@/core/types';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 
@@ -204,10 +207,14 @@ vi.mock('@/core/storage', async (importOriginal) => {
         }
       ),
     computePreview: vi.fn(() => mockPreview),
+    downloadArchive: vi.fn(actual.downloadArchive),
+    importArchive: vi.fn(actual.importArchive),
     getSharedLayoutFromURL: vi.fn(() => null),
     getCloudShareIdFromURL: vi.fn(() => null),
   };
 });
+
+vi.mock('@/shared/analytics/posthog/eventsErrors', { spy: true });
 
 vi.mock('@/shared/utils/validation', async () => {
   const actual = await vi.importActual('@/shared/utils/validation');
@@ -896,5 +903,81 @@ describe('LayoutManagerModal folders', () => {
     expect(
       within(screen.getByRole('listbox', { name: 'Available layouts' })).getAllByRole('option')
     ).toHaveLength(3);
+  });
+});
+
+describe('LayoutManagerModal archives', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useToastStore.setState({ toasts: [] });
+    const entries = [createTestEntry(TEST_LAYOUT_ID, 'Test Layout')];
+    useLibraryStore.setState({ library: createTestLibrary(entries), isLoaded: true });
+    useLayoutStore.setState({
+      layout: createDefaultLayout(),
+      activeLayoutId: layoutId(TEST_LAYOUT_ID),
+    });
+  });
+
+  const reports = () => vi.mocked(captureException).mock.calls;
+
+  /** Resolves to the message that the action ends with. */
+  async function toastAfter(click: () => void): Promise<string> {
+    click();
+    await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    return useToastStore.getState().toasts[0].message;
+  }
+
+  const exportAll = (): Promise<string> => {
+    render(<LayoutManagerModal isOpen onClose={() => {}} />);
+    return toastAfter(() => fireEvent.click(screen.getByRole('button', { name: 'Export all' })));
+  };
+
+  const importLayouts = (layouts: readonly unknown[]): Promise<string> => {
+    render(<LayoutManagerModal isOpen onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    fireEvent.change(screen.getByLabelText('Layout JSON'), {
+      target: { value: JSON.stringify({ _archive: { version: '1.0' }, layouts }) },
+    });
+    return toastAfter(() =>
+      fireEvent.click(screen.getByRole('button', { name: 'Import All (1 layout)' }))
+    );
+  };
+
+  it('reports an archive export that throws once', async () => {
+    const failure = new RangeError('Invalid string length');
+    vi.mocked(storage.downloadArchive).mockRejectedValueOnce(failure);
+
+    expect(await exportAll()).toBe('Failed to export layouts');
+
+    expect(reports()).toEqual([
+      [failure, { source: 'layout_archive_export', export_format: 'json' }],
+    ]);
+  });
+
+  it('does not report an archive export that lacks a mesh file', async () => {
+    vi.mocked(storage.downloadArchive).mockResolvedValueOnce(err(storageMeshMissing('ab12')));
+
+    expect(await exportAll()).toMatch(/^An imported STL used here is missing/);
+
+    expect(reports()).toEqual([]);
+  });
+
+  it('reports an archive import that throws once', async () => {
+    const failure = new Error('Connection is closing');
+    vi.mocked(storage.importArchive).mockRejectedValueOnce(failure);
+
+    expect(await importLayouts([{ name: 'Desk', layout: createDefaultLayout() }])).toBe(
+      'Failed to import archive'
+    );
+
+    expect(reports()).toEqual([[failure, { source: 'layout_archive_import' }]]);
+  });
+
+  it('does not report an archive whose layouts are not valid', async () => {
+    expect(await importLayouts([{ name: 'Desk', layout: { bins: 'none' } }])).toBe(
+      'Failed to import archive'
+    );
+
+    expect(reports()).toEqual([]);
   });
 });

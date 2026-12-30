@@ -39,6 +39,7 @@ vi.mock('@/shared/analytics/posthog', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   trackEvent: h.trackEvent,
 }));
+vi.mock('@/shared/analytics/posthog/eventsErrors', { spy: true });
 // Mock the defining module, not the feature barrel: useLayoutExport deep-imports
 // it so the barrel does not drag the 3D stack onto first paint.
 vi.mock('@/features/baseplate/utils/buildBaseplateExportPieces', async (orig) => ({
@@ -59,6 +60,7 @@ import { useLayoutExport } from './useLayoutExport';
 import { BaseplateBedOverageError } from '@/features/baseplate/utils/buildBaseplateExportPieces';
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import { useToastStore } from '@/core/store/toast';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import type { ThreeMFObject } from '@/shared/generation/export';
 import { boxStl } from '@/test/meshFixtures';
 
@@ -373,6 +375,91 @@ describe('useLayoutExport', () => {
       '2 holder designs failed to export and were left out of the archive.',
       'Exported the baseplate only.',
     ]);
+  });
+
+  describe('the report of files that failed', () => {
+    const reports = () => vi.mocked(captureException).mock.calls;
+    const messages = () => useToastStore.getState().toasts.map(({ message }) => message);
+    const context = { source: 'layout_export', export_format: 'stl' };
+    const exportNow = (): Promise<string> => {
+      const { result } = renderHook(() => useLayoutExport());
+      return act(() => result.current.exportLayout('stl', 'z', CONFIG));
+    };
+
+    it('gives the first error once, with the number of files', async () => {
+      const ids = ['d1', 'd2', 'd3'];
+      const bins = ids.map((id, i) =>
+        createTestBin({ x: gridUnits(2 * i), linkedDesignId: designId(id) })
+      );
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'L', bins }) });
+      h.loadDesign.mockImplementation(async (id: string) => ok({ ...HOLDER, id: designId(id) }));
+      const first = new Error('no solid');
+      h.bridge.exportItem
+        .mockResolvedValue({ data: new ArrayBuffer(8), fileName: 'x', format: 'stl' })
+        .mockRejectedValueOnce(first)
+        .mockRejectedValueOnce(new Error('no wire'));
+
+      expect(await exportNow()).toBe('delivered');
+
+      expect(reports()).toEqual([[first, { ...context, failed_count: 2 }]]);
+      expect(messages()).toEqual([
+        '2 holder designs failed to export and were left out of the archive.',
+        'Layout exported.',
+      ]);
+    });
+
+    it('counts a crashed bin and the baseplate when nothing comes out', async () => {
+      const crash = new WorkerRequestError('Geometry kernel crashed', 'KERNEL_CRASHED');
+      h.bridge.exportBin.mockRejectedValue(crash);
+      h.buildBaseplateExportPieces.mockRejectedValue(new Error('degenerate drawer'));
+
+      expect(await exportNow()).toBe('failed');
+
+      expect(reports()).toEqual([[crash, { ...context, failed_count: 3 }]]);
+    });
+
+    it('gives the error that stopped the export, with the same message as before', async () => {
+      const failure = new WorkerRequestError('no wire', 'BREP_BOOLEAN_FAILED');
+      h.bridge.exportBin.mockRejectedValue(failure);
+
+      expect(await exportNow()).toBe('failed');
+
+      expect(reports()).toEqual([[failure, context]]);
+      expect(messages()).toEqual(['no wire']);
+    });
+
+    it('gives an engine that does not start its own source', async () => {
+      const failure = new Error('wasm load failed');
+      h.bridgeAcquire.mockRejectedValue(failure);
+
+      expect(await exportNow()).toBe('failed');
+
+      expect(reports()).toEqual([[failure, { ...context, source: 'layout_export_engine_start' }]]);
+      expect(messages()).toHaveLength(1);
+    });
+
+    it.each<[string, () => void, string]>([
+      ['when every file came out', () => undefined, 'delivered'],
+      [
+        'when a newer export replaced this one',
+        () => h.bridge.exportBin.mockRejectedValue(new Error('Export superseded')),
+        'failed',
+      ],
+      [
+        'for a baseplate that the person has to split again',
+        () => h.buildBaseplateExportPieces.mockRejectedValue(new BaseplateBedOverageError(['A1'])),
+        'delivered',
+      ],
+      [
+        'for the warning about a fault in a mesh',
+        () => h.bridge.exportBin.mockResolvedValue({ data: boxStl({ open: true }), format: 'stl' }),
+        'meshFault',
+      ],
+    ])('gives none %s', async (_name, prepare, outcome) => {
+      prepare();
+      expect(await exportNow()).toBe(outcome);
+      expect(reports()).toEqual([]);
+    });
   });
 
   it('says in one message what is not in the ZIP, beside two others that stay', async () => {
