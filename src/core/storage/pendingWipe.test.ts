@@ -86,6 +86,14 @@ describe('a wipe that is done except for the database', () => {
     expect([isWipePending(), isOnlyDatabaseLeftToWipe()]).toEqual([false, false]);
   });
 
+  it('stays noted when the tab that asked for it takes its request back afterwards', () => {
+    const asked = noteWipe();
+    leaveDatabaseToWipe();
+    withdrawWipe(asked);
+    vi.unstubAllGlobals();
+    expect(isWipePending()).toBe(true);
+  });
+
   it('is noted at its end when the storage was too full for the request', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
       throw new DOMException('QuotaExceededError');

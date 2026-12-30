@@ -38,7 +38,7 @@ export function noteWipe(): string {
   return request;
 }
 
-export function withdrawWipe(request: string): void {
+function forget(request: string): void {
   try {
     localStorage.removeItem(request);
   } catch {
@@ -46,9 +46,14 @@ export function withdrawWipe(request: string): void {
   }
 }
 
+/** Another tab can have done the wipe except for the database, and that part must then follow. */
+export function withdrawWipe(request: string): void {
+  if (notedWipes().get(request) !== ONLY_DATABASE) forget(request);
+}
+
 /** For a wipe that is done, which is what every request asked for. */
 export function settleWipes(): void {
-  for (const request of notedWipes().keys()) withdrawWipe(request);
+  for (const request of notedWipes().keys()) forget(request);
 }
 
 /**
