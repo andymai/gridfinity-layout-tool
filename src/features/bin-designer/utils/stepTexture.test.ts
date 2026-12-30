@@ -34,6 +34,18 @@ describe('floorTextureStepMb', () => {
     const scoop = { ...DEFAULT_BIN_PARAMS.scoop, enabled: true };
     expect(floorTextureStepMb(bin({ scoop }))).toBeLessThan(0.9 * floorTextureStepMb(bin()));
   });
+
+  it('counts the whole floor of a custom shape, which builds no scoop', () => {
+    const scoop = { ...DEFAULT_BIN_PARAMS.scoop, enabled: true };
+    const cellMask: BinParams['cellMask'] = {
+      cols: 4,
+      rows: 4,
+      cells: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    };
+    expect(floorTextureStepMb(bin({ cellMask, scoop }))).toBe(
+      floorTextureStepMb(bin({ cellMask }))
+    );
+  });
 });
 
 describe('withoutTexture', () => {
