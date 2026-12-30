@@ -1,0 +1,21 @@
+src/shell/Mobile/BinContextMenu/BinContextMenu.restore.test.tsx
+  s_8815bd0bc73bc0::t_98c16cd0765059 19,134
+src/shell/Mobile/BinContextMenu/BinContextMenu.tsx
+  s_8815bd0bc73bc0::t_6f8fb612920a94 2,139-140,142,149-154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2fb9b800d16b8872ff336e183e1c14a1a10edd06",
+  "prompts": {},
+  "sessions": {
+    "s_8815bd0bc73bc0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f8ff9e87-4395-41a8-8a73-914e9129ba6e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
