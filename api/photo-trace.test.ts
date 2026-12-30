@@ -1,0 +1,285 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { jpegFile } from '../src/shared/photo/testing/photoFixtures.js';
+import type * as DayLimits from './_lib/docsAsk/dayLimits.js';
+import type * as TraceModule from './_lib/photoTrace/trace.js';
+import handler from './photo-trace.js';
+
+const mocks = vi.hoisted(() => ({
+  access: vi.fn(),
+  staffAccount: vi.fn(),
+  originAllowed: vi.fn(),
+  checkRateLimit: vi.fn(),
+  openLevels: vi.fn(),
+  admit: vi.fn(),
+  payerOf: vi.fn(),
+  spareFor: vi.fn(),
+  roundBudget: vi.fn(),
+  tracePhoto: vi.fn(),
+  capture: vi.fn(),
+}));
+
+vi.mock('@anthropic-ai/sdk', () => ({ default: class {} }));
+vi.mock('./_lib/photoTrace/access.js', () => ({ photoTraceAccess: mocks.access }));
+vi.mock('./_lib/docsAsk/access.js', () => ({ staffAccount: mocks.staffAccount }));
+vi.mock('./_lib/docsAsk/origin.js', () => ({ originAllowed: mocks.originAllowed }));
+vi.mock('./_lib/rateLimit.js', () => ({
+  checkRateLimit: mocks.checkRateLimit,
+  getClientIP: () => '203.0.113.1',
+  getRedis: () => null,
+}));
+vi.mock('./_lib/docsAsk/dayLimits.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof DayLimits>()),
+  openLevels: mocks.openLevels,
+  admit: mocks.admit,
+  questionsADay: () => 15,
+}));
+vi.mock('./_lib/docsAsk/paid.js', () => ({ payerOf: mocks.payerOf }));
+vi.mock('./_lib/docsAsk/spare.js', () => ({ spareFor: mocks.spareFor }));
+vi.mock('./_lib/docsAsk/budget.js', () => ({ roundBudget: mocks.roundBudget }));
+vi.mock('./_lib/photoTrace/trace.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof TraceModule>()),
+  tracePhoto: mocks.tracePhoto,
+}));
+vi.mock('./_lib/serverEvents.js', () => ({ captureServerEvent: mocks.capture }));
+
+const PHOTO = {
+  mediaType: 'image/jpeg' as const,
+  data: Buffer.from(jpegFile(640, 480)).toString('base64'),
+};
+const TOOL = {
+  name: 'Scoop',
+  outline: [
+    [100, 100],
+    [300, 100],
+    [300, 300],
+  ],
+  holes: [],
+};
+const CALL = {
+  spanId: 'span',
+  model: 'claude-sonnet-5-6',
+  inputTokens: 3000,
+  outputTokens: 900,
+  costUsd: 0.02,
+  latencySeconds: 9,
+  stopReason: 'end_turn',
+  spare: false,
+};
+const found = { ok: true, trace: { tools: [TOOL], scale: null }, call: CALL };
+const empty = { ok: true, trace: { tools: [], scale: null }, call: CALL };
+
+function call(over: { method?: string; body?: unknown; type?: string } = {}) {
+  const body = 'body' in over ? over.body : { photo: PHOTO };
+  const req = {
+    method: over.method ?? 'POST',
+    headers: {
+      'content-type': over.type ?? 'application/json',
+      'content-length': String(JSON.stringify(body ?? '').length),
+    },
+    body,
+    query: {},
+  } as unknown as VercelRequest;
+  const seen: { status: number; body: unknown; headers: Record<string, string> } = {
+    status: 0,
+    body: undefined,
+    headers: {},
+  };
+  const res = {
+    status(code: number) {
+      seen.status = code;
+      return res;
+    },
+    json(value: unknown) {
+      seen.body = value;
+      return res;
+    },
+    setHeader(name: string, value: string) {
+      seen.headers[name] = value;
+      return res;
+    },
+  } as unknown as VercelResponse;
+  return handler(req, res).then(() => seen);
+}
+
+function freeAdmit() {
+  const giveBack = vi.fn(() => Promise.resolve());
+  mocks.admit.mockResolvedValue({ giveBack });
+  return giveBack;
+}
+
+function paidAdmit() {
+  const settle = vi.fn((end: string) => Promise.resolve(end === 'used' ? 1 : 0));
+  const paid = { id: 'paid-trace-id', credits: 1, by: 'tag', settle };
+  mocks.payerOf.mockResolvedValue({ take: vi.fn() });
+  mocks.admit.mockResolvedValue({ paid });
+  return settle;
+}
+
+describe('/api/photo-trace', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.access.mockResolvedValue('everyone');
+    mocks.staffAccount.mockResolvedValue(false);
+    mocks.originAllowed.mockReturnValue(true);
+    mocks.checkRateLimit.mockResolvedValue({ allowed: true });
+    mocks.openLevels.mockResolvedValue(['standard']);
+    mocks.payerOf.mockResolvedValue(null);
+    mocks.spareFor.mockResolvedValue(null);
+    mocks.roundBudget.mockImplementation((pool: string) => ({ pool }));
+    mocks.tracePhoto.mockResolvedValue(found);
+  });
+
+  it('tells whether the trace is on, and takes no other method', async () => {
+    expect(await call({ method: 'GET' })).toMatchObject({ status: 200, body: { enabled: true } });
+    mocks.access.mockResolvedValue('closed');
+    const off = await call({ method: 'GET' });
+    expect(off).toMatchObject({ status: 200, body: { enabled: false } });
+    expect(off.headers['Cache-Control']).toBe('no-store');
+    expect((await call({ method: 'DELETE' })).status).toBe(405);
+  });
+
+  it('answers 503 while the switch is off, before any other gate', async () => {
+    mocks.access.mockResolvedValue('closed');
+    expect((await call()).status).toBe(503);
+    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+    expect(mocks.admit).not.toHaveBeenCalled();
+  });
+
+  it('refuses a wrong origin, another content type, a rate limit and a bad body', async () => {
+    mocks.originAllowed.mockReturnValueOnce(false);
+    expect((await call()).status).toBe(403);
+    expect((await call({ type: 'text/plain' })).status).toBe(415);
+    mocks.checkRateLimit.mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 60 });
+    expect((await call()).status).toBe(429);
+    for (const body of [
+      undefined,
+      {},
+      { photo: { ...PHOTO, mediaType: 'image/png' } },
+      { photo: { mediaType: 'image/jpeg', data: 'QUJD' } },
+      { photo: PHOTO, credits: -1 },
+      { photo: PHOTO, credits: 1.5 },
+      { photo: PHOTO, extra: true },
+    ]) {
+      expect((await call({ body })).status).toBe(400);
+    }
+    expect(mocks.admit).not.toHaveBeenCalled();
+    expect(mocks.tracePhoto).not.toHaveBeenCalled();
+  });
+
+  it('traces on a free question, from the spare account first and then the app budget', async () => {
+    const giveBack = freeAdmit();
+    const spare = { client: {}, budget: {}, failed: vi.fn() };
+    mocks.spareFor.mockResolvedValue(spare);
+    const reply = await call();
+    expect(reply.status).toBe(200);
+    expect(reply.headers['Cache-Control']).toBe('no-store');
+    expect(reply.body).toMatchObject({ tools: [TOOL], scale: null, credits: 0 });
+    expect((reply.body as { traceId: string }).traceId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(mocks.openLevels).toHaveBeenCalledWith('app', null, true);
+    expect(mocks.admit).toHaveBeenCalledWith(expect.anything(), null, ['standard'], null);
+    const accounts = mocks.tracePhoto.mock.calls[0]?.[0] as { budget: unknown }[];
+    expect(accounts).toHaveLength(2);
+    expect(accounts[0]).toBe(spare);
+    expect(accounts[1]?.budget).toEqual({ pool: 'app' });
+    expect(giveBack).not.toHaveBeenCalled();
+  });
+
+  it('does not pace a staff account', async () => {
+    freeAdmit();
+    mocks.staffAccount.mockResolvedValue(true);
+    await call();
+    expect(mocks.openLevels).toHaveBeenCalledWith('app', null, false);
+    expect(mocks.roundBudget).toHaveBeenCalledWith('app', false, expect.any(Function));
+  });
+
+  it('spends the agreed credit from the paid budget alone, and names the hold as the trace', async () => {
+    const settle = paidAdmit();
+    const reply = await call({ body: { photo: PHOTO, credits: 1 } });
+    expect(mocks.payerOf).toHaveBeenCalledWith(expect.anything(), 'app', { credits: 1 }, true);
+    expect(reply.body).toMatchObject({ traceId: 'paid-trace-id', credits: 1 });
+    const accounts = mocks.tracePhoto.mock.calls[0]?.[0] as { budget: unknown }[];
+    expect(accounts.map((account) => account.budget)).toEqual([{ pool: 'paid' }]);
+    expect(mocks.spareFor).not.toHaveBeenCalled();
+    expect(settle).toHaveBeenCalledWith('used');
+  });
+
+  it('gives the question back for a photo with no tool, but only while the day allows', async () => {
+    const giveBack = freeAdmit();
+    mocks.tracePhoto.mockResolvedValue(empty);
+    expect(await call()).toMatchObject({ status: 200, body: { tools: [], credits: 0 } });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'app.photoTraceEmpty');
+    expect(giveBack).toHaveBeenCalledTimes(1);
+
+    mocks.checkRateLimit.mockImplementation((_ip: string, bucket: string) =>
+      Promise.resolve({ allowed: bucket !== 'app.photoTraceEmpty' })
+    );
+    expect((await call()).status).toBe(200);
+    expect(giveBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends a paid trace with no tool as a dropped one, which the ledger frees a few times a day', async () => {
+    const settle = paidAdmit();
+    mocks.tracePhoto.mockResolvedValue(empty);
+    const reply = await call({ body: { photo: PHOTO, credits: 1 } });
+    expect(settle).toHaveBeenCalledWith('dropped');
+    expect(reply.body).toMatchObject({ tools: [], credits: 0 });
+  });
+
+  it('gives everything back when the trace fails', async () => {
+    const giveBack = freeAdmit();
+    mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'failed', call: CALL });
+    expect((await call()).status).toBe(502);
+    expect(giveBack).toHaveBeenCalledTimes(1);
+
+    const settle = paidAdmit();
+    mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'resting' });
+    expect(await call({ body: { photo: PHOTO, credits: 1 } })).toMatchObject({
+      status: 429,
+      body: { code: 'RESTING' },
+    });
+    expect(settle).toHaveBeenCalledWith('failed');
+
+    mocks.tracePhoto.mockRejectedValue(new Error('boom'));
+    expect((await call({ body: { photo: PHOTO, credits: 1 } })).status).toBe(500);
+    expect(settle).toHaveBeenCalledTimes(2);
+  });
+
+  it('rests when no money is free and nobody pays', async () => {
+    mocks.openLevels.mockResolvedValue([]);
+    expect(await call()).toMatchObject({ status: 429, body: { code: 'RESTING' } });
+    mocks.payerOf.mockResolvedValue('resting');
+    expect(await call()).toMatchObject({ status: 429, body: { code: 'RESTING' } });
+    expect(mocks.admit).not.toHaveBeenCalled();
+  });
+
+  it('names the reason when the day has no question left', async () => {
+    mocks.admit.mockResolvedValue(null);
+    expect(await call()).toMatchObject({ status: 429, body: { code: 'DAILY_LIMIT' } });
+    mocks.payerOf.mockResolvedValue({ take: vi.fn() });
+    expect(await call({ body: { photo: PHOTO, credits: 1 } })).toMatchObject({
+      status: 402,
+      body: { code: 'NO_CREDITS' },
+    });
+    expect(mocks.tracePhoto).not.toHaveBeenCalled();
+  });
+
+  it('sends a trace event with counts and no photo, only when the maker allows analytics', async () => {
+    freeAdmit();
+    await call();
+    expect(mocks.capture).not.toHaveBeenCalled();
+    await call({ body: { photo: PHOTO, analytics: true } });
+    expect(mocks.capture.mock.calls.map(([event]) => event as string)).toEqual([
+      '$ai_generation',
+      '$ai_trace',
+    ]);
+    const sent = JSON.stringify(mocks.capture.mock.calls);
+    expect(sent).not.toContain(PHOTO.data.slice(0, 40));
+    expect(sent).not.toContain('Scoop');
+    expect(mocks.capture.mock.calls[1]?.[2]).toMatchObject({
+      $ai_span_name: 'photo-trace',
+      photo_trace_end: 'used',
+      photo_trace_tools: 1,
+    });
+  });
+});
