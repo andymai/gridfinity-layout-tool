@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import de from '@/i18n/locales/de.json';
 import en from '@/i18n/locales/en';
 import { getStaticTranslation } from '@/i18n';
 import { SETTINGS_CATALOG } from '@/agent/contract';
@@ -457,5 +458,134 @@ describe('designRows labels', () => {
       de
     ).flatMap((group) => group.rows.map((row) => row.label));
     expect(rows).toEqual(['Höhe', 'Beschriftungslaschen']);
+  });
+});
+
+describe('designRows for the compartments', () => {
+  const german: Readonly<Record<string, string>> = de;
+  const tDe = (key: string): string => german[key] ?? key;
+  const cells = (path: string, from: unknown, to: unknown, translate = tDe): string[] => {
+    const [{ rows }] = designRows([{ path: `compartments.${path}`, from, to }], translate);
+    return [rows[0].label, rows[0].from, rows[0].to];
+  };
+
+  it('names the grid, the texts, the floor raises and the tabs in German, with no code', () => {
+    const rows = [
+      cells('cols', 1, 3),
+      cells('rows', 1, 2),
+      cells('compartmentTexts', undefined, ['Bits', 'Nuts', 'M3']),
+      cells('floorRaises', [null, null], [15, null, 4.5]),
+      cells('labelTabsOff', undefined, [true, null, false]),
+    ];
+    expect(rows).toEqual([
+      ['Spalten', '1', '3'],
+      ['Reihen', '1', '2'],
+      ['Beschriftungstext', 'Keine', 'Bits | Nuts | M3'],
+      ['Bodenerhöhung', 'Keine', '15 | – | 4.5'],
+      ['Etikettenhalter', 'Standard', 'Keine Lasche | …'],
+    ]);
+    expect(rows.flat().join('\n')).not.toMatch(
+      /[[{]|\b(cols|rows|compartment ?texts|floor ?raises|label ?tabs ?off)\b/i
+    );
+  });
+
+  it.each([
+    [undefined, 'None'],
+    [[], 'None'],
+    [['', ' '], 'None'],
+    [['Bits', '', 'M3', ''], 'Bits | – | M3'],
+    [[null, 'Nuts'], '– | Nuts'],
+  ])('lists the texts of %j as %s', (texts, shown) => {
+    expect(cells('compartmentTexts', texts, ['A'], t)).toEqual(['Label text', shown, 'A']);
+  });
+
+  it.each([
+    [undefined, 'Default'],
+    [[], 'Default'],
+    [[null, false], 'Default'],
+    [[true], 'No tab | …'],
+    [[null, true, null], 'Tab | No tab | …'],
+  ])('says of the tabs %j that the other compartments keep theirs', (off, shown) => {
+    expect(cells('labelTabsOff', off, [true], t)).toEqual(['Label tabs', shown, 'No tab | …']);
+  });
+
+  it('shows one entry of a list in the same words', () => {
+    expect(cells('compartmentTexts.1', 'Bits', '')).toEqual(['Beschriftungstext › 1', 'Bits', '–']);
+    expect(cells('floorRaises.0', null, 15)).toEqual(['Bodenerhöhung › 0', '–', '15']);
+    expect(cells('labelTabsOff.2', undefined, true)).toEqual([
+      'Etikettenhalter › 2',
+      'Lasche',
+      'Keine Lasche',
+    ]);
+  });
+
+  it.each(['🔩', '👩‍🔧', '🇩🇪'])('ends a long list with … and keeps each %s whole', (emoji) => {
+    const [, , shown] = cells('compartmentTexts', undefined, ['a', emoji.repeat(60)]);
+    expect(shown).toBe(`a | ${emoji.repeat(43)}…`);
+  });
+
+  it('shows no key name for the other settings of the compartments', () => {
+    const tilt = { compartmentA: 0, compartmentB: 1, startOffset: 2, endOffset: 0 };
+    expect([
+      cells('thickness', 1.2, 2),
+      cells('dividerHeight', undefined, 20),
+      cells('mergeBackground', undefined, true),
+      cells('dividerOverrides', [tilt, tilt], undefined),
+      cells('labelIcons', ['bolt', null], undefined),
+      cells('labelPlateWidths', [1, 2], [1]),
+      cells('compartmentColors', ['#ff0000', null, '#00ff00'], ['#ff0000']),
+      cells('compartmentColorScopes', ['floor', 'floorAndWalls'], ['floor']),
+    ]).toEqual([
+      ['Trennwandstärke', '1.2', '2'],
+      ['Trennwandhöhe', 'Standard', '20'],
+      ['Restfläche verschmelzen', 'Standard', 'an'],
+      [german['binDesigner.angledDividers.title'], '2', 'Standard'],
+      [
+        `${german['binDesigner.plates.title']} › ${german['binDesigner.cutoutSocket.icon']}`,
+        german['binDesigner.plateIcon.bolt'],
+        'Standard',
+      ],
+      [`${german['binDesigner.plates.title']} › ${german['common.width']}`, '1 | 2', '1'],
+      [`Fächer › ${german['common.color']}`, '#ff0000 | – | #00ff00', '#ff0000'],
+      [
+        `Fächer › ${german['common.color']}`,
+        `${german['binDesigner.cutouts.color.floor']} | ${german['binDesigner.cutouts.color.floorAndWalls']}`,
+        german['binDesigner.cutouts.color.floor'],
+      ],
+    ]);
+  });
+
+  it.each(['labelIcons', 'compartmentColorScopes'])(
+    'says that an id of %s is unknown when the app does not have it',
+    (field) => {
+      expect(cells(field, ['oldId', null], ['', 'searchPlaceholder']).slice(1)).toEqual([
+        'Unbekannt',
+        '– | Unbekannt',
+      ]);
+      expect(cells(`${field}.0`, 'oldId', null).slice(1)).toEqual(['Unbekannt', '–']);
+    }
+  );
+
+  it('shows what the stash holds, and names each field of an entry', () => {
+    const small = { w: 1, h: 1, label: 'Bits' };
+    expect([
+      cells('stash', [small], [small, { w: 2, h: 3 }], t),
+      cells('stash.0', small, { w: 2, h: 2, label: 'Nuts' }, t),
+      cells('stash.0.w', 1, 2, t),
+      cells('stash.0.h', 1, 3, t),
+      cells('stash.0.label', 'Bits', 'Nuts', t),
+      cells('stash.0.cells', [true, false], [false, true], t),
+      cells('stash.0.cells.0', true, false, t),
+      cells('stash.0.cells.3', false, true, t),
+    ]).toEqual([
+      ['Stash', '1×1 Bits', '1×1 Bits | 2×3'],
+      ['Stash › 0', '1×1 Bits', '2×2 Nuts'],
+      ['Stash › 0 › Width', '1', '2'],
+      ['Stash › 0 › Depth', '1', '3'],
+      ['Stash › 0 › Label', 'Bits', 'Nuts'],
+      ['Stash › 0 › Cells', 'On | Off', 'Off | On'],
+      ['Stash › 0 › Cells › 0', 'On', 'Off'],
+      ['Stash › 0 › Cells › 3', 'Off', 'On'],
+    ]);
   });
 });
