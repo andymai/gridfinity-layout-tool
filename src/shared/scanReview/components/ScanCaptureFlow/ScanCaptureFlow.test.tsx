@@ -116,7 +116,7 @@ function selectPhoto(): void {
 /** Picks a photo, waits for its trace, and opens the details that the review keeps folded. */
 async function review(): Promise<void> {
   selectPhoto();
-  await waitFor(() => expect(screen.queryByText('scan.processing')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   const details = screen.queryByRole('button', { name: 'scan.review.details' });
   if (details) fireEvent.click(details);
 }
@@ -711,8 +711,9 @@ describe('ScanCaptureFlow', () => {
 
       await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
       expect(server.sharpen).not.toHaveBeenCalled();
-      // No photo shows, so no URL is made that nothing would revoke.
-      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      // Only the preview's URL is made, and the error screen revokes it.
+      expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock');
     });
   });
 

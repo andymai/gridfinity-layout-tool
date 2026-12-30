@@ -2013,6 +2013,8 @@ const en: Record<string, string> = {
   'scan.export.failed': 'The file couldn’t be made. Try again.',
   'scan.photoAlt': 'Photo of the scanned tool',
   'scan.processing': 'Finding your tool…',
+  'scan.reading': 'Opening your photo…',
+  'scan.processingSlow': 'The first scan can take up to a minute.',
   'scan.review.confirmTitle': 'Is this your tool?',
   'scan.review.tapHint': 'Tap your tool in the photo if the highlighted shape is wrong.',
   'scan.review.retakeHint': 'If this looks off, retake the photo on a plainer background.',
@@ -2057,6 +2059,8 @@ const en: Record<string, string> = {
   'scan.error.noObject':
     'Couldn’t find a clear outline. Use a plain, high-contrast background and retake.',
   'scan.error.send': 'Couldn’t send the outline. Check your connection and try again.',
+  'scan.error.slow':
+    'Finding your tool took too long. Check your connection and try again.',
   'scan.error.expired': 'This scan link expired. Start a new scan from your computer.',
   'scan.error.expiredAssistant': 'This scan link expired. Ask your assistant for a new one.',
   'scan.error.full': 'This scan takes no more photos. Ask your assistant for a new scan link.',
