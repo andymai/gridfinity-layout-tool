@@ -266,6 +266,8 @@ describe('buildLayoutProjectFile', () => {
       expect(turned.oversizeNames).toEqual([]);
       const fixed = await place(parts, bed);
       expect(fixed.oversizeNames).toEqual(['A1']);
+      expect(fixed.corners[1][0]).toBeCloseTo(plateOrigin(1, 2, 256, 180).x + 5);
+      expect(fixed.corners[1][1]).toBeCloseTo(5);
     });
 
     it('is the margin of the caller when the caller gives one', async () => {
