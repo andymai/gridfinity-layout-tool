@@ -8405,6 +8405,7 @@ const en: Record<string, string> = {
   'askAi.finding.binOverCeiling': 'Bin stands above the drawer',
   'askAi.finding.binHeightNonStandard': 'Height does not stack with standard bins',
   'askAi.finding.binSlantSteep': 'Slant too steep to print',
+  'askAi.finding.sizeOffStep': '{size} is {value}. The nearest step is {step}.',
   'askAi.finding.sizeOutOfRange': 'Setting out of range',
   'askAi.finding.featureUnavailable': 'Feature not allowed',
   'askAi.finding.lidIssue': 'Lid problem',

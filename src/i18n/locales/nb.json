@@ -6812,6 +6812,7 @@
   "askAi.finding.binOverCeiling": "Beholder høyere enn den målte skuffen",
   "askAi.finding.binHeightNonStandard": "Høyden kan ikke stables med standardbeholdere",
   "askAi.finding.binSlantSteep": "Skråstillingen er for bratt til utskrift",
+  "askAi.finding.sizeOffStep": "{size} er {value}. Nærmeste steg er {step}.",
   "askAi.finding.sizeOutOfRange": "Innstilling utenfor området",
   "askAi.finding.featureUnavailable": "Funksjonen er ikke tillatt",
   "askAi.finding.lidIssue": "Problem med lokket",

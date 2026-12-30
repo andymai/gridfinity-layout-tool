@@ -61,10 +61,6 @@ export interface DesignRules {
    * must move before it runs.
    */
   controls?(before: Settings, after: Settings): Settings;
-  /**
-   * The designer's own checks, as an English reason and the setting it names, or null.
-   * With `before`, also a change that makes this valid design one that does not open.
-   */
   check(
     params: Settings,
     before?: Settings
@@ -410,9 +406,13 @@ function makeCompartments(
 }
 
 /** The refusal of a setting other than the compartments, or null. */
-function settingProblem(rules: DesignRules, params: Settings): PreparedDesign | null {
+function settingProblem(
+  rules: DesignRules,
+  params: Settings,
+  before: Settings | undefined
+): PreparedDesign | null {
   try {
-    const problem = rules.check(params);
+    const problem = rules.check(params, before);
     const named = problem?.path ?? null;
     if (problem === null || named === null || under(named, 'compartments')) return null;
     return refused(named, problem.reason);
@@ -452,6 +452,7 @@ function prepare(
   const defaults = rules.migrate(rules.defaults());
   const base = target === 'new' ? defaults : open;
   if (base === null) return refused(null, 'No bin design is open in the bin designer.');
+  const before = target === 'new' ? undefined : base;
   let params = base;
   for (const change of requested) {
     const key = change.path.split('.')[0];
@@ -555,7 +556,7 @@ function prepare(
     const result = makeCompartments(rules, base, after, request);
     if (!result.ok) {
       // Another setting can be what leaves no room, so its own refusal goes first.
-      const cause = settingProblem(rules, after);
+      const cause = settingProblem(rules, after, before);
       return cause ?? refused(result.path, result.reason);
     }
     const written = after;
@@ -574,7 +575,7 @@ function prepare(
   }
   let problem: ReturnType<DesignRules['check']>;
   try {
-    problem = rules.check(after, base);
+    problem = (before ? null : rules.check(after)) ?? rules.check(after, base);
   } catch {
     return refused(null, 'The designer could not check these settings.');
   }

@@ -1,13 +1,30 @@
 import type { CheckFinding, MemberedFinding } from '@/agent/contract';
-import { isOk } from '@/core/result';
+import { snapToHalf } from '@/core/constants';
+import { roundHeightUnits } from '@/core/types';
+import { DESIGNER_CONSTRAINTS, minHeightUnits } from '@/features/bin-designer/constants/gridfinity';
 import { getAllFeatureStatuses } from '@/shared/constraints/engine';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { slantedBinFitsBed } from '@/shared/utils/slantPlan';
 import type { BinParams } from '../types';
 import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
-import { validateBinParams } from './validation';
+import { binParamProblems } from '@/features/bin-designer/utils/validation';
 
 const SAFE_KEY = /[^A-Za-z0-9_.-]/g;
+
+function offStep(
+  params: BinParams,
+  field: string | undefined
+): Pick<CheckFinding, 'value' | 'nearestStep'> {
+  if (field !== 'width' && field !== 'depth' && field !== 'height') return {};
+  const value = params[field];
+  if (!Number.isFinite(value)) return {};
+  const { MIN_DIMENSION, MAX_DIMENSION, MAX_HEIGHT } = DESIGNER_CONSTRAINTS;
+  const [nearest, min, max] =
+    field === 'height'
+      ? [roundHeightUnits(value), minHeightUnits(params.base, params.heightUnitMm), MAX_HEIGHT]
+      : [snapToHalf(value), MIN_DIMENSION, MAX_DIMENSION];
+  return { value, nearestStep: Math.min(max, Math.max(min, nearest)) };
+}
 
 export function checkDesignOnBed(
   params: BinParams,
@@ -15,10 +32,20 @@ export function checkDesignOnBed(
   bedDepthMm: number
 ): CheckFinding[] {
   const findings: CheckFinding[] = [];
-  const valid = validateBinParams(params);
-  if (!isOk(valid)) {
-    const key = (valid.error.field ?? valid.error.code).replace(SAFE_KEY, '').slice(0, 64);
-    findings.push({ code: 'sizeOutOfRange', severity: 'problem', ...(key ? { key } : {}) });
+  const named = new Set<string>();
+  for (const { error } of binParamProblems(params)) {
+    const { code, field } = error;
+    const key = (field ?? code).replace(SAFE_KEY, '').slice(0, 64);
+    const step = code === 'INVALID_STEP' ? offStep(params, field) : {};
+    const row = `${key} ${step.value ?? ''}`;
+    if (named.has(row)) continue;
+    named.add(row);
+    findings.push({
+      code: 'sizeOutOfRange',
+      severity: 'problem',
+      ...(key ? { key } : {}),
+      ...step,
+    });
   }
   for (const status of getAllFeatureStatuses(params).values()) {
     if (status.enabled && !status.available) {

@@ -6583,6 +6583,7 @@
   "askAi.finding.binOverCeiling": "收纳盒高于实测抽屉",
   "askAi.finding.binHeightNonStandard": "高度无法与标准收纳盒堆叠",
   "askAi.finding.binSlantSteep": "斜置太陡，无法打印",
+  "askAi.finding.sizeOffStep": "{size}为 {value}。最接近的步进值为 {step}。",
   "askAi.finding.sizeOutOfRange": "设置超出范围",
   "askAi.finding.featureUnavailable": "功能不可用",
   "askAi.finding.lidIssue": "盖子问题",

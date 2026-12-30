@@ -7270,6 +7270,7 @@
   "askAi.finding.binOverCeiling": "Бін вищий за виміряну шухляду",
   "askAi.finding.binHeightNonStandard": "Висота не стикується зі стандартними бінами",
   "askAi.finding.binSlantSteep": "Скіс надто крутий для друку",
+  "askAi.finding.sizeOffStep": "{size} — {value}. Найближчий крок — {step}.",
   "askAi.finding.sizeOutOfRange": "Налаштування поза межами",
   "askAi.finding.featureUnavailable": "Функція недоступна",
   "askAi.finding.lidIssue": "Проблема з кришкою",

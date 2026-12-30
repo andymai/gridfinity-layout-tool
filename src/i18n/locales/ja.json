@@ -6583,6 +6583,7 @@
   "askAi.finding.binOverCeiling": "ビンが実測の引き出しより高い",
   "askAi.finding.binHeightNonStandard": "高さが標準ビンと積み重ねできない",
   "askAi.finding.binSlantSteep": "傾斜が急すぎて印刷できない",
+  "askAi.finding.sizeOffStep": "{size}は{value}です。最も近い刻みは{step}です。",
   "askAi.finding.sizeOutOfRange": "設定が範囲外",
   "askAi.finding.featureUnavailable": "使えない機能",
   "askAi.finding.lidIssue": "ふたの問題",

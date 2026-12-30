@@ -7043,6 +7043,7 @@
   "askAi.finding.binOverCeiling": "Bin přesahuje výšku zásuvky",
   "askAi.finding.binHeightNonStandard": "Výška se nestohuje se standardními biny",
   "askAi.finding.binSlantSteep": "Sklon příliš strmý pro tisk",
+  "askAi.finding.sizeOffStep": "{size} je {value}. Nejbližší krok je {step}.",
   "askAi.finding.sizeOutOfRange": "Nastavení mimo rozsah",
   "askAi.finding.featureUnavailable": "Funkce není povolena",
   "askAi.finding.lidIssue": "Problém s víkem",

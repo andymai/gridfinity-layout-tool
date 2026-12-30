@@ -7270,6 +7270,7 @@
   "askAi.finding.binOverCeiling": "Bin wyższy niż zmierzona szuflada",
   "askAi.finding.binHeightNonStandard": "Wysokość nie sztapluje się ze standardowymi binami",
   "askAi.finding.binSlantSteep": "Skos zbyt stromy do druku",
+  "askAi.finding.sizeOffStep": "{size} to {value}. Najbliższy krok to {step}.",
   "askAi.finding.sizeOutOfRange": "Ustawienie poza zakresem",
   "askAi.finding.featureUnavailable": "Funkcja niedozwolona",
   "askAi.finding.lidIssue": "Problem z pokrywką",

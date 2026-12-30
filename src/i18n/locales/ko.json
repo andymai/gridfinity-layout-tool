@@ -6583,6 +6583,7 @@
   "askAi.finding.binOverCeiling": "측정한 서랍보다 높은 수납통",
   "askAi.finding.binHeightNonStandard": "높이가 표준 수납통과 적층되지 않음",
   "askAi.finding.binSlantSteep": "출력하기에 너무 가파른 경사",
+  "askAi.finding.sizeOffStep": "{size}: {value}. 가장 가까운 단계는 {step}입니다.",
   "askAi.finding.sizeOutOfRange": "범위를 벗어난 설정",
   "askAi.finding.featureUnavailable": "허용되지 않는 기능",
   "askAi.finding.lidIssue": "뚜껑 문제",

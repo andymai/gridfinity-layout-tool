@@ -1,6 +1,6 @@
 import type { DesignRules, SettingShape } from '@/agent/changes/designChanges';
 import { valueAt } from '@/agent/changes/settingsPatch';
-import { isErr, isOk } from '@/core/result';
+import { err, isErr } from '@/core/result';
 import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { migrateFeatureColors } from '@/features/bin-designer/constants/paramMigrationColors';
@@ -19,9 +19,10 @@ import { suggestSettings } from '@/features/bin-designer/utils/settingPaths';
 import { kindProblem } from '@/features/bin-designer/utils/settingSchema';
 import { toStorable } from '@/features/bin-designer/utils/storableParams';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
-import {
-  validateBinParams,
-  validateParamsCompartments,
+import { binParamProblems } from '@/features/bin-designer/utils/validation';
+import type {
+  DesignProblems,
+  DesignerValidationError,
 } from '@/features/bin-designer/utils/validation';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
@@ -49,48 +50,76 @@ function widestOverhang(overhang: BinParams['overhang']): number {
   return Math.max(MAX_OVERHANG, ...sides);
 }
 
-/**
- * The first list of texts that is not a list of texts within the length that
- * cloud sync takes. A path into a list that is not there makes an object.
- */
-function badTexts(params: BinParams): string | null {
+function badTexts(params: BinParams): string[] {
   const lists: readonly (readonly [string, unknown])[] = [
     ['compartments.compartmentTexts', params.compartments.compartmentTexts],
     ['label.rowTexts', params.label.rowTexts],
   ];
-  const bad = lists.find(
+  const bad = lists.filter(
     ([, texts]) =>
       texts !== undefined &&
       (!Array.isArray(texts) ||
         texts.some((text) => typeof text !== 'string' || text.length > TEXT_MAX_LENGTH))
   );
-  return bad?.[0] ?? null;
+  return bad.map(([path]) => path);
 }
 
-function checkDesign(params: BinParams, t: Translate): Problem {
+function* designProblems(params: BinParams, t: Translate): DesignProblems {
   const imported = validateImportedBinParams(params, t);
-  if (!imported.valid) return { path: null, reason: imported.errors.join(' ') };
-  const ranged = validateBinParams(params);
-  if (!isOk(ranged)) return { path: ranged.error.field ?? null, reason: ranged.error.message };
+  if (!imported.valid) {
+    yield err({ code: 'STRUCTURE', message: imported.errors.join(' ') });
+    return;
+  }
+  yield* binParamProblems(params);
   const grid = params.compartments;
-  const sizes = validateParamsCompartments(params);
-  if (isErr(sizes)) return { path: 'compartments', reason: sizes.error.message };
   if (validateCompartmentGrid(grid).length > 0) {
-    return {
-      path: 'compartments',
-      reason: 'Each compartment must be one connected group of cells.',
-    };
+    yield err({
+      code: 'COMPARTMENT_NOT_CONNECTED',
+      field: 'compartments',
+      message: 'Each compartment must be one connected group of cells.',
+      reads: [grid.cols, grid.rows, grid.cells],
+    });
   }
   if (params.cellMask && validateMask(params.cellMask) !== null) {
-    return { path: 'cellMask', reason: 'The custom shape must be one connected outline.' };
+    yield err({
+      code: 'MASK_NOT_CONNECTED',
+      field: 'cellMask',
+      message: 'The custom shape must be one connected outline.',
+    });
   }
-  const texts = badTexts(params);
-  return texts === null
-    ? null
-    : {
-        path: texts,
-        reason: `This is a list of texts, each of at most ${TEXT_MAX_LENGTH} characters.`,
-      };
+  for (const field of badTexts(params)) {
+    yield err({
+      code: 'TEXTS_INVALID',
+      field,
+      message: `This is a list of texts, each of at most ${TEXT_MAX_LENGTH} characters.`,
+    });
+  }
+}
+
+function isOldProblem(
+  error: DesignerValidationError,
+  after: BinParams,
+  before: BinParams,
+  t: Translate
+): boolean {
+  const { code, field } = error;
+  if (field === undefined) return false;
+  const readBy = (one: DesignerValidationError, params: BinParams): readonly unknown[] =>
+    one.reads ?? [valueAt(params, field)];
+  for (const { error: old } of designProblems(before, t)) {
+    if (old.field === field && old.code === code) {
+      return sameJson(readBy(old, before), readBy(error, after));
+    }
+  }
+  return false;
+}
+
+function checkDesign(params: BinParams, t: Translate, before?: BinParams): Problem {
+  for (const { error } of designProblems(params, t)) {
+    if (before && isOldProblem(error, params, before, t)) continue;
+    return { path: error.field ?? null, reason: error.message };
+  }
+  return null;
 }
 
 /** Whether the designer opens these settings from its storage, and from a link, which repairs them first. */
@@ -399,7 +428,8 @@ export function designRules(options: {
     controls: (before, after) =>
       withStyleSwitch(asParams(before), asParams(after)) as unknown as Settings,
     check: (params, before) =>
-      checkDesign(asParams(params), options.t) ?? (before ? badChange(before, params) : null),
+      checkDesign(asParams(params), options.t, before && asParams(before)) ??
+      (before ? badChange(before, params) : null),
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
     shape: shapeOf,

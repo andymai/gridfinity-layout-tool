@@ -34,6 +34,15 @@ describe('changeFinding', () => {
   });
 });
 
+it('names a size that is not on a step and the nearest step', () => {
+  const size = { code: 'sizeOutOfRange', severity: 'problem', key: 'width', added: false } as const;
+  const odd = { ...size, value: 6.6, nearestStep: 6.5 };
+  expect(changeFinding.safeParse(odd).success).toBe(true);
+  expect(formatCheckFinding(odd)).toBe(
+    '- Problem: The design setting width is 6.6, which is not on a step of the bin designer. The nearest step is 6.5.'
+  );
+});
+
 describe('formatChangeFindings', () => {
   it('lists each finding in the words of /check and marks the added ones', () => {
     const text = formatChangeFindings({ findings: [overlap, stash] });

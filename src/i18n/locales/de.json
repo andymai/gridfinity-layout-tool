@@ -6812,6 +6812,7 @@
   "askAi.finding.binOverCeiling": "Bin ragt über die Schubladenhöhe",
   "askAi.finding.binHeightNonStandard": "Höhe lässt sich nicht mit Standard-Bins stapeln",
   "askAi.finding.binSlantSteep": "Schräglage zu steil zum Drucken",
+  "askAi.finding.sizeOffStep": "{size} ist {value}. Der nächste Schritt ist {step}.",
   "askAi.finding.sizeOutOfRange": "Einstellung außerhalb des Bereichs",
   "askAi.finding.featureUnavailable": "Funktion nicht erlaubt",
   "askAi.finding.lidIssue": "Problem mit dem Deckel",

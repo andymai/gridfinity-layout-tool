@@ -73,6 +73,8 @@ export const checkFinding = z
     severity: z.enum(['problem', 'warning']),
     count: z.number().int().min(0).max(100_000).optional(),
     mm: z.number().min(0).max(100_000).optional(),
+    value: z.number().min(0).max(100_000).optional(),
+    nearestStep: z.number().min(0).max(100_000).optional(),
     /** The reader's names for what the finding is about, such as bin labels. */
     names: z.array(z.string().max(48)).max(CHECK_LIMITS.NAMES).optional(),
     /** A setting or rule of the app, such as a design field. */
@@ -207,7 +209,9 @@ export function formatCheckFinding(finding: CheckFinding): string {
       case 'binSlantSteep':
         return `${bins(finding.count)} ${verb(finding.count, 'slants', 'slant')} more than ${SLANT_WARN_DEG}°, so the leaning wall prints as an overhang with no support${names}.`;
       case 'sizeOutOfRange':
-        return `The design setting ${key} is outside the range that the bin designer allows.`;
+        return finding.value === undefined || finding.nearestStep === undefined
+          ? `The design setting ${key} is outside the range that the bin designer allows.`
+          : `The design setting ${key} is ${finding.value}, which is not on a step of the bin designer. The nearest step is ${finding.nearestStep}.`;
       case 'featureUnavailable':
         return `The feature ${key} is on, but the other settings of the design do not allow it.`;
       case 'lidIssue':
