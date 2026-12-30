@@ -22,6 +22,7 @@ import {
   TAPER_MULTI_COMPARTMENT_BONUS_MS,
   TAPER_MS_PER_COMPARTMENT,
   FLOOR_PATTERN_MS_PER_CELL,
+  FLOOR_TEXTURE_MS_PER_CELL,
   MAX_TIMEOUT_MS,
   EXPORT_TIMEOUT_MULTIPLIER,
   EXPORT_MAX_TIMEOUT_MS,
@@ -363,6 +364,19 @@ describe('computeGenerationTimeoutMs', () => {
       })
     );
     expect(on - off).toBe(FLOOR_PATTERN_BONUS_MS + 6 * FLOOR_PATTERN_MS_PER_CELL);
+  });
+
+  it('grants a bonus for each cell of a floor texture, where the bin can carry one', () => {
+    const floorTexture = { pattern: 'diamond' } as const;
+    const size = { width: 2, depth: 3, height: 3 };
+    const off = computeGenerationTimeoutMs(params(size));
+    expect(computeGenerationTimeoutMs(params({ ...size, floorTexture })) - off).toBe(
+      6 * FLOOR_TEXTURE_MS_PER_CELL
+    );
+    const solid = { ...size, base: { ...DEFAULT_BIN_PARAMS.base, solid: true } };
+    expect(computeGenerationTimeoutMs(params({ ...solid, floorTexture }))).toBe(
+      computeGenerationTimeoutMs(params(solid))
+    );
   });
 
   it('grants a flat plus per-compartment bonus for a tapered multi-compartment bin', () => {

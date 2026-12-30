@@ -80,7 +80,7 @@ export function floorTextApplies(params: BinParams, dim: BinDimensions): boolean
   return dim.innerW > 0 && dim.innerD > 0;
 }
 
-function toRect(k: WorldKeepOut, dim: BinDimensions): WallRect {
+export function toRect(k: WorldKeepOut, dim: BinDimensions): WallRect {
   return {
     minU: k.xMin - dim.innerOffsetX,
     maxU: k.xMax - dim.innerOffsetX,
@@ -226,6 +226,17 @@ function insertRects(params: BinParams, dim: BinDimensions): WallRect[] {
     });
 }
 
+/** Everything that opens the floor or comes down to it, except the dividers and the ramps. */
+export function floorFixtureRects(params: BinParams, dim: BinDimensions): WallRect[] {
+  return [
+    ...screwBoreRects(params, dim),
+    ...lidPadRects(params, dim),
+    ...labelSlotBossRects(params, dim),
+    ...lowFrontLabelRects(params, dim),
+    ...insertRects(params, dim),
+  ];
+}
+
 function raisedFloorRects(params: BinParams, dim: BinDimensions): WallRect[] {
   const raises = resolveFloorRaises(params, dim.floorThickness, dim.interiorHeight);
   if (raises.size === 0) return [];
@@ -322,12 +333,8 @@ function floorTextStretches(params: BinParams, dim: BinDimensions): FloorTextStr
   ];
   const obstacles = [
     ...keepOuts.map((k) => toRect(k, dim)),
-    ...screwBoreRects(params, dim),
-    ...lidPadRects(params, dim),
+    ...floorFixtureRects(params, dim),
     ...labelTabRects(params, dim),
-    ...labelSlotBossRects(params, dim),
-    ...lowFrontLabelRects(params, dim),
-    ...insertRects(params, dim),
     ...raisedFloorRects(params, dim),
   ];
 
