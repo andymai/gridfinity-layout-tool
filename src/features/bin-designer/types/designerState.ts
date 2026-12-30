@@ -178,6 +178,8 @@ export interface DesignerState {
   undo: () => void;
   redo: () => void;
   pushHistory: () => void;
+  /** Builds the design again as it is. Adds no undo step. */
+  rebuild: () => void;
 
   // Persistence actions
   setCurrentDesignId: (id: string | null) => void;

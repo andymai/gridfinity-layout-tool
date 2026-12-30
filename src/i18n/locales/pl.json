@@ -1589,7 +1589,6 @@
   "binDesigner.estimate.time": "Czas",
   "binDesigner.estimate.triangles": "Trójkąty",
   "binDesigner.estimate.weight": "Waga",
-  "binDesigner.export.engine.preparing": "Przygotowywanie silnika…",
   "binDesigner.export.error.body": "Silnik geometrii miał kłopot z tym binem. Spróbuj ponownie lub zgłoś problem, jeśli się utrzymuje.",
   "binDesigner.export.error.outOfMemory": "Silnikowi geometrii zabrakło pamięci: ten projekt jest zbyt duży, aby wyeksportować go w pełnej jakości. Spróbuj obniżyć wysokość, wybrać grubszy wzór ścianki lub go wyłączyć, a potem wyeksportuj ponownie.",
   "binDesigner.export.error.report": "Zgłoś problem",

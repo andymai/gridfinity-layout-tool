@@ -835,7 +835,7 @@ describe('BaseplatePage while export is off', () => {
     render(<BaseplatePage />);
     expect(headerButton()).toBeEnabled();
     fireEvent.click(headerButton());
-    expect(within(screen.getByRole('dialog')).getByText(text)).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getAllByText(text)).not.toHaveLength(0);
   });
 
   it('names the pieces over the bed in the window', () => {

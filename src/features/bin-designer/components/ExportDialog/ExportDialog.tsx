@@ -118,6 +118,9 @@ export function ExportDialog() {
   const { canPublish, openPublish } = useCommunityPublishEntry();
   const previewActive = useDesignPreviewActive();
   const notReady = useExportNotReady();
+  const noEngine = useDesignerStore(
+    ({ wasmStatus }) => wasmStatus === 'error' || wasmStatus === 'unsupported'
+  );
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
   const chooseSplit = useDesignerStore((s) => s.chooseExportSplit);
   const setExportFileNameConfig = useDesignerStore((s) => s.setExportFileNameConfig);
@@ -201,7 +204,8 @@ export function ExportDialog() {
     locked: isExporting || isExportingPlates,
     several: severalSizes,
     onSeveralChange: setSeveralSizes,
-    previewActive,
+    // A size that fails can still leave others that build.
+    notReady: previewActive || noEngine ? notReady : null,
     onExported: shakeForExport,
     onClose: closeDialog,
   });
@@ -481,10 +485,6 @@ export function ExportDialog() {
   let downloadLabel: string;
   if (isExportingBin) {
     downloadLabel = t('binDesigner.exporting');
-  } else if (!engineReady) {
-    // Surface engine warmup so users don't think the button is broken.
-    // The hook will queue the click and replay it once the engine is ready.
-    downloadLabel = t('binDesigner.export.engine.preparing');
   } else if (useSplitExport) {
     downloadLabel = t('binDesigner.splitExport.downloadSplit', {
       format: activeFormat.toUpperCase(),

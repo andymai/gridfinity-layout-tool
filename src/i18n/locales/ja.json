@@ -1478,7 +1478,6 @@
   "binDesigner.estimate.time": "時間",
   "binDesigner.estimate.triangles": "三角形",
   "binDesigner.estimate.weight": "重量",
-  "binDesigner.export.engine.preparing": "エンジン準備中…",
   "binDesigner.export.error.body": "ジオメトリエンジンがこのビンの処理に失敗しました。再試行するか、問題が続く場合は報告してください。",
   "binDesigner.export.error.outOfMemory": "ジオメトリエンジンのメモリが不足しました。このデザインは大きすぎて最高品質でエクスポートできません。高さを下げるか、壁パターンをより大きくするか無効にしてから、もう一度エクスポートしてください。",
   "binDesigner.export.error.report": "問題を報告",

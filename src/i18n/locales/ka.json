@@ -4117,7 +4117,6 @@
   "binDesigner.dragToOrbit": "ხედის მოსაბრუნებლად გადაათრიეთ",
   "binDesigner.exportBinAsStl": "ყუთის STL-ად ექსპორტი",
   "binDesigner.exporting": "ექსპორტირდება...",
-  "binDesigner.export.engine.preparing": "ძრავა მზადდება…",
   "binDesigner.export.error.body": "გეომეტრიის ძრავას ამ ყუთის დამუშავება გაუჭირდა. ხელახლა სცადეთ ან, თუ პრობლემა გრძელდება, შეგვატყობინეთ.",
   "binDesigner.export.error.retry": "ხელახლა ცდა",
   "binDesigner.export.error.report": "პრობლემის შეტყობინება",

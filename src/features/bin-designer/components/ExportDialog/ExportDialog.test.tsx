@@ -44,6 +44,7 @@ let mockSplitState = {
 const mockDownloadPlates = vi.fn(async () => true);
 let mockFindCause: ExportCauseSearch | null = null;
 let mockMeshFault = false;
+let mockEngineReady = true;
 const mockDownloadAnyway = vi.fn((download: () => void) => download());
 let mockPlatesFault = false;
 const mockPlatesAnyway = vi.fn((download: () => void) => download());
@@ -124,7 +125,7 @@ vi.mock('@/features/bin-designer/hooks/useLabelPlateExport', () => ({
 vi.mock('@/features/bin-designer/hooks/useExport', () => ({
   useExport: () => ({
     canExport: true,
-    engineReady: true,
+    engineReady: mockEngineReady,
     isExporting: false,
     isExportingBin: false,
     estimates: {
@@ -196,6 +197,7 @@ describe('ExportDialog', () => {
     mockPlates = [];
     mockFindCause = null;
     mockMeshFault = false;
+    mockEngineReady = true;
     mockPlatesFault = false;
     setupStore();
   });
@@ -413,6 +415,40 @@ describe('ExportDialog', () => {
       expect(screen.queryByRole('button', { name: /download stl/i })).toBeNull();
       expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(true);
     });
+  });
+
+  describe('without an engine', () => {
+    beforeEach(() => {
+      mockEngineReady = false;
+      useDesignerStore.setState({ wasmStatus: 'error' });
+    });
+    afterEach(() => {
+      useDesignerStore.setState({ wasmStatus: 'ready' });
+    });
+
+    it('offers the reload, and does not promise a download that never comes', () => {
+      render(<ExportDialog />);
+      expect(screen.getByRole('button', { name: 'Reload' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: /^Download STL/ })).toBeDisabled();
+      expect(screen.queryByText(/ready\.\.\.$/)).not.toBeInTheDocument();
+    });
+
+    it('says the same for several sizes', () => {
+      render(<ExportDialog />);
+      fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+      expect(screen.getByRole('button', { name: 'Reload' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: /^Download/ })).toBeDisabled();
+    });
+  });
+
+  it('lets several sizes build while this one fails', () => {
+    useDesignerStore.setState((state) => ({
+      generation: { ...state.generation, status: 'error' },
+    }));
+    render(<ExportDialog />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Download/ })).toBeEnabled();
   });
 
   it('turns the download off while a design preview shows, and says why', () => {

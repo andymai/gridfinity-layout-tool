@@ -550,14 +550,12 @@ function BinPreviewCanvas({
 
   const getDisplayed = useGetDisplayed();
   const handleRetry = useCallback(() => {
-    // A preview has no retry: its build is not the store's, and a retry
-    // writes the params it reads back into the store.
+    // A preview has no retry: its build is not the store's.
     if (isPreview || wasmStatus === 'unsupported') return;
     if (wasmStatus === 'error') {
       void reloadApp('designer_engine_retry', { dropWasmCache: true });
     } else {
-      const { params: currentParams, setParams } = getDisplayed();
-      setParams({ ...currentParams });
+      getDisplayed().rebuild();
     }
   }, [isPreview, wasmStatus, getDisplayed]);
 

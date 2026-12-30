@@ -1515,7 +1515,6 @@
   "binDesigner.estimate.time": "Tempo",
   "binDesigner.estimate.triangles": "Triangoli",
   "binDesigner.estimate.weight": "Peso",
-  "binDesigner.export.engine.preparing": "Preparazione del motore…",
   "binDesigner.export.error.body": "Il motore di geometria ha avuto problemi con questo bin. Riprova o segnala un problema se persiste.",
   "binDesigner.export.error.outOfMemory": "Il motore geometrico ha esaurito la memoria: questo design è troppo grande per essere esportato a piena qualità. Prova ad abbassare l'altezza, a usare un motivo delle pareti più grande o a disattivarlo, poi esporta di nuovo.",
   "binDesigner.export.error.report": "Segnala problema",
