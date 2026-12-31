@@ -28,6 +28,30 @@ describe('Korean word for a bin', () => {
   });
 });
 
+describe('donation link', () => {
+  it.each([
+    ['cs', 'Rada'],
+    ['de', 'Tipp'],
+    ['es', 'Consejo'],
+    ['fr', 'Astuce'],
+    ['it', 'Consiglio'],
+    ['ja', 'ヒント'],
+    ['ka', 'რჩევა'],
+    ['ko', '팁'],
+    ['nb', 'Tips'],
+    ['nl', 'Tip'],
+    ['pl', 'Wskazówka'],
+    ['pt-BR', 'Dica'],
+    ['sv', 'Tips'],
+    ['uk', 'Підказка'],
+    ['zh-CN', '提示'],
+  ])('%s does not name the link with its word for advice, %s', (code, advice) => {
+    const label = Object.fromEntries(locales)[`${code}.json`]['sidebar.tip'];
+    expect(label).toBeTruthy();
+    expect(label).not.toBe(advice);
+  });
+});
+
 describe('search keywords', () => {
   const lists = [['en.ts', en] as [string, Record<string, string>], ...locales];
 

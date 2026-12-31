@@ -550,6 +550,7 @@ const en: Record<string, string> = {
   'sidebar.left': 'Left',
   'sidebar.openSettings': 'Open settings',
   'sidebar.right': 'Right',
+  // "Tip" means a gratuity (a gift of money on Ko-fi), not a piece of advice.
   'sidebar.tip': 'Tip',
   'sidebar.github': 'GitHub',
   'sidebar.appName': 'Gridfinity Layout Tool',
