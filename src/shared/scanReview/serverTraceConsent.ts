@@ -23,8 +23,6 @@ export function aiTraceOn(): boolean {
   }
 }
 
-const answerKey = (): string => ANSWER_KEY;
-
 /**
  * The reader's standing answer: `allowed` (Always) sends every scan, and
  * `declined` (Never) sends none and stops the offer. No answer means each scan
@@ -35,7 +33,7 @@ export type ServerTraceAnswer = 'allowed' | 'declined';
 /** Why the server takes no photo now, and when it is back, in ms since the epoch. */
 export interface TraceRest {
   /** `own`: the reader's own free AI traces of the day are used. */
-  readonly reason: 'paused' | 'full' | 'unavailable' | 'own';
+  readonly reason: 'full' | 'unavailable' | 'own';
   readonly until: number;
   /** A credit still pays for an AI trace: what the account has, and whether it can buy more. */
   readonly pay?: { readonly left: number; readonly onSale: boolean };
@@ -46,7 +44,7 @@ const UNREACHABLE_MS = 10 * 60_000;
 
 function readAnswer(): ServerTraceAnswer | null {
   try {
-    const value = globalThis.localStorage.getItem(answerKey());
+    const value = globalThis.localStorage.getItem(ANSWER_KEY);
     return value === 'allowed' || value === 'declined' ? value : null;
   } catch {
     return null;
@@ -55,8 +53,8 @@ function readAnswer(): ServerTraceAnswer | null {
 
 function writeAnswer(answer: ServerTraceAnswer | null): void {
   try {
-    if (answer) globalThis.localStorage.setItem(answerKey(), answer);
-    else globalThis.localStorage.removeItem(answerKey());
+    if (answer) globalThis.localStorage.setItem(ANSWER_KEY, answer);
+    else globalThis.localStorage.removeItem(ANSWER_KEY);
   } catch {
     // A blocked store keeps the answer for this page only.
   }
@@ -70,8 +68,8 @@ interface ServerTraceState {
   /** The rest that holds the server: the server's own, or this tab's after a photo it never took. */
   readonly rest: TraceRest | null;
   /**
-   * `model`: the trace that the text beside the choice named. An answer under the name of the
-   * other trace, after the Labs switch changed in another tab, is not kept.
+   * `model`: the trace that the text beside the choice named. An answer given
+   * under another state of the Labs switch, which changed in another tab, is not kept.
    */
   readonly setAnswer: (answer: ServerTraceAnswer | null, model?: boolean) => void;
 }
@@ -91,7 +89,7 @@ export const useServerTrace = create<ServerTraceState>((set) => ({
 // Another tab's answer, or a cleared store, reaches this tab too.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key !== null && event.key !== answerKey() && event.key !== LABS_STORAGE_KEY) return;
+    if (event.key !== null && event.key !== ANSWER_KEY && event.key !== LABS_STORAGE_KEY) return;
     followMode();
     useServerTrace.setState({ answer: readAnswer() });
   });
@@ -102,13 +100,13 @@ let mode = aiTraceOn();
 /** 'Just this one': the reader allowed the photo on screen, and nothing after it. */
 let thisPhoto = false;
 
-/** The Labs switch can change while the page is open. What was learned for the other trace goes. */
+/** The Labs switch can change while the page is open. What was learned before goes. */
 function followMode(): void {
   const now = aiTraceOn();
   if (mode === now) return;
   mode = now;
   checked = null;
-  // That yes was for the other trace, which sends the photo somewhere else.
+  // That yes was given before the switch changed.
   thisPhoto = false;
   useServerTrace.setState({ answer: readAnswer(), door: null, rest: null });
 }

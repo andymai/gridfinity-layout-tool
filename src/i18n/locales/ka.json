@@ -1056,7 +1056,7 @@
   "settings.search.keywords.layout": "უჯრა, ზომები, ბადის ერთეული, საბეჭდი მაგიდა, სიგანე, სიღრმე, სიმაღლე",
   "settings.search.keywords.print": "ფილამენტი, საქშენი, შევსება, ფენის სიმაღლე, ღირებულება, მასალა, ბეჭდვის სიმაღლე",
   "settings.search.keywords.account": "შესვლა, სინქრონიზაცია, ავტორიზაცია, პროფილი, ანგარიშის წაშლა",
-  "settings.search.keywords.privacy": "ანალიტიკა, ტელემეტრია, თვალის დევნება, მონაცემები, ფოტოები, სკანირება, კონტური, GPU სერვერი",
+  "settings.search.keywords.privacy": "ანალიტიკა, ტელემეტრია, თვალის დევნება, მონაცემები, ფოტოები, სკანირება, კონტური",
   "settings.search.keywords.storageDanger": "მონაცემების გასუფთავება, განულება, წაშლა",
   "settings.search.keywords.labs": "ექსპერიმენტული, ბეტა, ფუნქციის დროშები",
   "settings.section.reset": "განულება",

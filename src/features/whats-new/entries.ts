@@ -265,10 +265,9 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     id: 'sharper-tool-outlines',
     date: '2026-12-01',
     kind: 'new',
-    featured: true,
-    title: { en: 'Sharper tool outlines from our GPU server' },
+    title: { en: 'iPhone HEIC photos open in Chrome and Firefox' },
     body: {
-      en: 'Scan a tool, and our GPU server can trace the photo at up to 4096 pixels. Thin tips and shiny steel come out sharper. A scan sends a photo only after you say yes, and Settings > Privacy changes your answer. This device’s trace shows at once, and a switch shows the other one. iPhone HEIC photos now open in Chrome and Firefox too.',
+      en: 'Scan a tool from an iPhone HEIC photo in Chrome and Firefox too.',
     },
     action: { kind: 'scanTool' },
   },

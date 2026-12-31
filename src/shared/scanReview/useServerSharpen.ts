@@ -41,7 +41,7 @@ export type SharpenStage = 'off' | 'offer' | 'starting' | 'done' | 'device' | 'b
 
 export interface SharpenState {
   readonly stage: SharpenStage;
-  /** When the wait for a GPU began, for the seconds counter. */
+  /** When the wait for the trace began, for the seconds counter. */
   readonly waitingSince: number | null;
   /** The scene the server traced, once it is done. */
   readonly scene: SceneTrace | null;
@@ -346,7 +346,7 @@ export function useServerSharpen(): {
       const { answer } = useServerTrace.getState();
       if (!again || answer === 'declined') return;
       if (again.model !== aiTraceOn()) {
-        // The button named the other trace.
+        // The Labs switch changed since the button showed.
         start(again.input, again.onSettled);
         return;
       }

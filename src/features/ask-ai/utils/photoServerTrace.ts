@@ -14,7 +14,6 @@ const MODEL_LIMIT_MS = 65_000;
 export interface Sharpened {
   readonly scene: SceneTrace | null;
   readonly server?: ReadPhotoOutlinesData['server'];
-  /** `server` tells of the AI model, and not of the GPU server. */
   readonly by?: 'model';
 }
 

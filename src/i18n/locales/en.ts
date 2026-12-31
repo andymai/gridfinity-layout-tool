@@ -1318,8 +1318,7 @@ const en: Record<string, string> = {
   'settings.search.keywords.print':
     'filament, nozzle, infill, layer height, cost, material, build height, max height',
   'settings.search.keywords.account': 'sign in, sync, login, profile, delete account',
-  'settings.search.keywords.privacy':
-    'analytics, telemetry, tracking, data, photos, scan, trace, GPU server',
+  'settings.search.keywords.privacy': 'analytics, telemetry, tracking, data, photos, scan, trace',
   'settings.search.keywords.storageDanger': 'clear data, reset, delete, wipe',
   'settings.search.keywords.labs': 'experimental, beta, feature flags',
   'settings.search.keywords.spacemouse': '3dconnexion, 3d mouse, puck, navigation',

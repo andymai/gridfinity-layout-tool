@@ -18,9 +18,6 @@
  *   binFiles:link:{uuid}            → design file + format behind a bin-files link, 24-hour TTL
  *   binFiles:made:{YYYY-MM-DD}      → bin print files made on one UTC day, 2-day TTL
  *   binFiles:making:{folder}        → the request that is making one Blob folder's file, 5-minute TTL
- *   trace:tokens:{YYYY-MM-DD}       → GPU trace tokens handed out on one UTC day, 2-day TTL
- *   trace:down                      → the GPU trace service refused photos, 5-minute TTL
- *   trace:cold                      → a container start that has not answered yet, 2-minute TTL
  *   docsAsk:spend:{YYYY-MM-DD}      → USD that Ask AI spent on one UTC day, 2-day TTL
  *   appAsk:spend:{YYYY-MM-DD}       → the same for Ask AI in the app, which has its own cap
  *   appAsk:quickSpend:{YYYY-MM-DD}  → the same for the Quick level of Ask AI in the app
@@ -306,12 +303,6 @@ export function binFilesMakingKey(folder: string): string {
 export function binFilesTooManyColorsKey(folder: string): string {
   return `binFiles:tooManyColors:${folder}`;
 }
-
-/** Set while the GPU trace service refuses photos, so later readers do not wait on it. */
-export const TRACE_DOWN_KEY = 'trace:down';
-
-/** When the token endpoint first saw Modal start a container that has not answered yet. */
-export const TRACE_COLD_KEY = 'trace:cold';
 
 /** A pending Ask AI turn's nonce, held so that one resume cannot run twice. */
 export function docsAskResumeKey(nonce: string): string {
