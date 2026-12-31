@@ -1,11 +1,11 @@
 .claude/skills/ask-ai/SKILL.md
-  s_2081e8468b72cd::t_cd9cb36a10f6c4 60
+  s_918ccb6cdae438::t_dd0b403457ae78 60
 apps/docs/getting-started/ask-ai.md
-  s_16e4c3aefa66e5::t_369614fcdf117c 112
+  s_918ccb6cdae438::t_196b210842616f 112
 apps/docs/introduction/your-data.md
-  s_16e4c3aefa66e5::t_ae25a81167071b 192
+  s_918ccb6cdae438::t_234d57a0048b98 192
 scripts/doc-budget.json
-  s_2081e8468b72cd::t_fc5fd871269c59 6
+  s_b7383f3d992b9f::t_33dfa1cc48dbf6 6
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -13,18 +13,18 @@ scripts/doc-budget.json
   "base_commit_sha": "6a14c158d56871386b4001dcf9f57169502386ab",
   "prompts": {},
   "sessions": {
-    "s_16e4c3aefa66e5": {
+    "s_918ccb6cdae438": {
       "agent_id": {
         "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
-        "model": "claude-opus-5-6"
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_2081e8468b72cd": {
+    "s_b7383f3d992b9f": {
       "agent_id": {
         "tool": "claude",
-        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "id": "3e51d663-d0d7-4fca-8c74-c1fb327debc8",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
