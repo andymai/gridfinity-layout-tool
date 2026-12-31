@@ -216,6 +216,27 @@ describe('baseplate calls', () => {
       });
     });
 
+    it('counts the detached margin rails of each stacked set', async () => {
+      const drawer = { width: gridUnits(4), depth: gridUnits(4), height: heightUnits(12) };
+      const padding = {
+        paddingLeft: mm(10),
+        paddingRight: mm(10),
+        paddingFront: mm(10),
+        paddingBack: mm(10),
+      };
+      open({ ...padding, detachMargins: true }, { drawer });
+      registerPlateSplit(() =>
+        Promise.resolve((layout) => {
+          const stack = layout.baseplateParams?.stackPrint && { sets: 3, towers: [{ copies: 3 }] };
+          return plateSplitOf(splitLayoutBaseplate(layout), stack);
+        })
+      );
+      const stackPrint = { enabled: true, gapMm: 0.2, copies: 3 };
+      expect(await apply([{ path: 'stackPrint', value: stackPrint }])).toMatchObject({
+        plate: { before: { pieces: 1, rails: 4 }, after: { pieces: 3, rails: 12 } },
+      });
+    });
+
     it('tells of the write before it waits for the split', async () => {
       const order: string[] = [];
       registerPlateSplit(() => {

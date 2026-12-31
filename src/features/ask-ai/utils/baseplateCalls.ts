@@ -232,7 +232,7 @@ function plateFactsOf(layout: Layout, splitOf: PlateSplitOf): PlateChange['after
     widthMm: roundMm(plateMm.width),
     depthMm: roundMm(plateMm.depth),
     pieces: stack?.plates ?? pieces,
-    rails: marginRails,
+    rails: marginRails * (stack?.sets ?? 1),
   };
 }
 
