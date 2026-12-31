@@ -548,24 +548,65 @@ describe('a question with AI_ECONOMY=v2', () => {
   describe('of a Supporter', () => {
     beforeEach(() => pass());
 
-    it.each([
-      ['standard', 0.05],
-      ['standard', 0.3],
-      ['deep', 0.16],
-    ])('on %s takes its cost of $%s from the allowance, and nothing else', async (on, usd) => {
+    const counted = (): string[] =>
+      [...mocks.redis.keys()].filter((key) => key.startsWith('appAsk:'));
+    const paidToday = (): unknown =>
+      mocks.redis.get(`askAi:paid:${new Date().toISOString().slice(0, 10)}`);
+
+    it('on Deep takes its cost from the allowance, and no free question', async () => {
       vi.stubEnv('ANTHROPIC_SPARE_API_KEY', 'spare-key');
-      mocks.runAgent.mockImplementation(costs(usd));
+      mocks.runAgent.mockImplementation(costs(0.16));
       for (let i = 1; i <= 3; i++) {
-        const sent = await ask({ level: on });
-        expect(level(sent)).toEqual({ on });
+        const sent = await ask({ level: 'deep' });
+        expect(level(sent)).toEqual({ on: 'deep' });
         expect(sent.last?.data).not.toHaveProperty('paid');
-        expect(left()).toBeCloseTo(START - i * usd * 1_000_000, -1);
+        expect(left()).toBeCloseTo(START - i * 160_000, -1);
       }
       expect(lastOptions().spare).toBeUndefined();
-      expect(lastOptions().model).toBe(on === 'deep' ? DEEP_MODEL : undefined);
-      expect([...mocks.redis.keys()].filter((key) => key.startsWith('appAsk:'))).toEqual([]);
-      const day = new Date().toISOString().slice(0, 10);
-      expect(mocks.redis.get(`askAi:paid:${day}`)).toBeCloseTo(3 * usd);
+      expect(lastOptions().model).toBe(DEEP_MODEL);
+      expect(counted()).toEqual([]);
+      expect(paidToday()).toBeCloseTo(3 * 0.16);
+    });
+
+    it.each([0.05, 0.3])(
+      'on Standard uses the free questions of the day first, then takes $%s from the allowance',
+      async (usd) => {
+        mocks.runAgent.mockImplementation(costs(usd));
+        const free = await ask({ level: 'standard' });
+        expect(level(free)).toEqual({ on: 'standard' });
+        expect(free.events[0]?.data.left).toMatchObject({ standard: 0 });
+        expect(left()).toBe(START);
+        expect(counted()).not.toEqual([]);
+        expect(paidToday()).toBeUndefined();
+        for (let i = 1; i <= 2; i++) {
+          const sent = await ask({ level: 'standard' });
+          expect(level(sent)).toEqual({ on: 'standard' });
+          expect(sent.last?.data).not.toHaveProperty('paid');
+          expect(left()).toBeCloseTo(START - i * usd * 1_000_000, -1);
+        }
+        expect(lastOptions().model).toBeUndefined();
+        expect(paidToday()).toBeCloseTo(2 * usd);
+      }
+    );
+
+    it('gives a free question back to the day, and not to the allowance, when no call ran', async () => {
+      mocks.runAgent.mockImplementationOnce(() => Promise.reject(apiError(500)));
+      await ask({ level: 'standard' });
+      expect(left()).toBe(START);
+      expect((await ask({ level: 'standard' })).events[0]?.data.left).toMatchObject({
+        standard: 0,
+      });
+      expect(left()).toBe(START);
+    });
+
+    it('answers a Quick question on Standard from the allowance when no free one is left', async () => {
+      vi.stubEnv('APP_ASSISTANT_QUICK_DAILY_QUESTIONS', '1');
+      mocks.runAgent.mockImplementation(costs(0.05));
+      expect(level(await ask({ level: 'quick' }))).toEqual({ on: 'quick' });
+      expect(level(await ask({ level: 'quick' }))).toEqual({ on: 'standard' });
+      expect(left()).toBe(START);
+      expect(level(await ask({ level: 'quick' }))).toEqual({ on: 'standard' });
+      expect(left()).toBe(START - 50_000);
     });
 
     it.each([
@@ -597,7 +638,7 @@ describe('a question with AI_ECONOMY=v2', () => {
       expect(left()).toBe(START);
     });
 
-    it('goes on for free when the allowance is used up, and says when more comes', async () => {
+    it('goes on with Quick when the free questions and the allowance are used up, and says when more comes', async () => {
       pass(3);
       const first = await ask({ level: 'standard' });
       expect(level(first)).toEqual({ on: 'standard' });
@@ -613,16 +654,40 @@ describe('a question with AI_ECONOMY=v2', () => {
       vi.stubEnv('APP_ASSISTANT_QUICK_DAILY_QUESTIONS', '1');
       pass(100_000);
       mocks.runAgent.mockImplementation(costs(0.07));
-      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'standard' });
+      // 100,000 of the 200,000 that Deep needs are missing: 8 hours of the refill.
+      const lowered = { from: 'deep', until: expect.any(String) };
+      const asked = Date.now();
+      const free = await ask({ level: 'deep' });
+      expect(level(free)).toEqual({ on: 'standard', lowered });
+      expect(free.last?.data.level).toEqual(level(free));
+      const { until: deepAt } = (level(free) as { lowered: { until: string } }).lowered;
+      expect((Date.parse(deepAt) - asked) / 3_600_000).toBeCloseTo(8, 1);
+      expect(left()).toBe(100_000);
+      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'standard', lowered });
       expect(left()).toBe(30_000);
-      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'standard' });
-      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'quick' });
+      expect(level(await ask({ level: 'deep' }))).toMatchObject({
+        on: 'quick',
+        lowered: { from: 'deep', until: expect.any(String) },
+      });
       const { status, body } = await ask({ level: 'deep' });
       expect(status).toBe(429);
       expect(body).toMatchObject({ code: 'DAILY_LIMIT', limit: 2, backAt: expect.any(String) });
       expect(statusOfPass(body)?.allowance).toMatchObject({ usedPercent: 98, left: 0 });
       vi.stubEnv('ASK_AI_QUICK_SHARE', '');
       expect((await ask({ level: 'deep' })).body).toMatchObject({ limit: 1 });
+    });
+
+    it('names no time for Deep when no refill comes, as with the allowance of a gift', async () => {
+      mocks.supporter = { until, allowanceMicroUsd: 100_000, capMicroUsd: START, refillUntil: 0 };
+      expect(level(await ask({ level: 'deep' }))).toEqual({
+        on: 'standard',
+        lowered: { from: 'deep' },
+      });
+    });
+
+    it('says nothing of Deep for a question that asked for Standard or got Deep', async () => {
+      expect(level(await ask({ level: 'standard' }))).toEqual({ on: 'standard' });
+      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'deep' });
     });
 
     it('does not turn Quick on for a Deep question that goes lower', async () => {
