@@ -1,13 +1,13 @@
-src/shared/analytics/posthog/init.ts
-  s_679a5d4feabb9f::t_651e0f94a55928 90-92
+src/shared/analytics/posthog/emailContact.test.ts
+  s_679a5d4feabb9f::t_d23a7236f8feeb 168-190
+src/shared/analytics/posthog/init.test.ts
+  s_679a5d4feabb9f::t_0383beaa1f82b8 60-63
+  s_679a5d4feabb9f::t_762865fe780308 38,43-44
 src/shared/analytics/posthog/emailContact.ts
   s_679a5d4feabb9f::t_f12f44673f4173 95
   s_679a5d4feabb9f::t_42566051449f77 28-34
-src/shared/analytics/posthog/init.test.ts
-  s_679a5d4feabb9f::t_762865fe780308 38,43-44
-  s_679a5d4feabb9f::t_0383beaa1f82b8 60-63
-src/shared/analytics/posthog/emailContact.test.ts
-  s_679a5d4feabb9f::t_d23a7236f8feeb 168-190
+src/shared/analytics/posthog/init.ts
+  s_679a5d4feabb9f::t_651e0f94a55928 90-92
 ---
 {
   "schema_version": "authorship/3.0.0",
