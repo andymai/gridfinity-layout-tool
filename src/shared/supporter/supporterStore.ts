@@ -26,6 +26,10 @@ interface SupporterState {
   readonly sold: boolean;
   /** The end of this account's time, in epoch ms. Null: it has none. */
   readonly until: number | null;
+  /** A monthly payment gives the time, and the next one moves `until`. */
+  readonly member: boolean;
+  /** When a Ko-fi gift last landed on the account, in epoch ms. */
+  readonly kofiAt: number | null;
   /** Null: nothing to tell, because most of the allowance is there. */
   readonly traces: AllowanceLeft | null;
   readonly questions: AllowanceLeft | null;
@@ -33,7 +37,14 @@ interface SupporterState {
   readonly freeTraces: FreeTracesLeft | null;
 }
 
-const NOTHING_KNOWN = { until: null, traces: null, questions: null, freeTraces: null };
+const NOTHING_KNOWN = {
+  until: null,
+  member: false,
+  kofiAt: null,
+  traces: null,
+  questions: null,
+  freeTraces: null,
+};
 
 const NO_SERVER = { counts: false, sold: false, ...NOTHING_KNOWN };
 
@@ -64,7 +75,7 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
   if (typeof free.left === 'number') {
     useSupporter.setState({ freeTraces: { left: free.left, backAt: timeOf(free.backAt) } });
   }
-  const { until: ends, allowance } = record(supporter);
+  const { until: ends, allowance, member, kofiAt } = record(supporter);
   const until = timeOf(ends);
   if (until === null && supporter !== null) return;
   const low = allowanceOf(allowance);
@@ -72,6 +83,8 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
     counts: true,
     ...(typeof supporterOnSale === 'boolean' && { sold: supporterOnSale }),
     until,
+    member: member === true,
+    kofiAt: timeOf(kofiAt),
     ...(low === null ? { traces: null, questions: null } : { [unit]: low }),
   });
 }

@@ -88,6 +88,16 @@ describe('UserDock', () => {
     expect(screen.queryByText(/Supporter/)).toBeNull();
   });
 
+  it('names the membership of a member, and no end date', () => {
+    const user = { userId: 'u1', provider: 'google' as const, email: 'ann@example.com' };
+    const until = new Date(2999, 0, 30, 12).toISOString();
+    setSession('authenticated', user);
+    render(<UserDock />);
+    act(() => noteSupporter({ supporter: { until, member: true } }, 'questions'));
+    expect(screen.getByText('Supporter with a Ko-fi membership')).toBeInTheDocument();
+    expect(screen.queryByText(/2999/)).toBeNull();
+  });
+
   it('renders nothing while session status is "unknown"', () => {
     const { container } = render(<UserDock />);
     expect(container.firstChild).toBeNull();

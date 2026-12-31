@@ -399,6 +399,10 @@ const en: Record<string, string> = {
   'dock.readyWhenYouAre': 'Ready when you are',
   'dock.signInTooltip': 'Working locally · Sign in to sync',
   'supporter.until': 'Supporter until {date}',
+  'supporter.member': 'Supporter with a Ko-fi membership',
+  'supporter.kofi.thanks': 'Thank you for your gift on Ko-fi! You are a Supporter until {date}.',
+  'supporter.kofi.thanksMember':
+    'Thank you for your Ko-fi membership! You are a Supporter while it runs.',
   'supporter.usedUp': 'You have used all of your AI for now.',
   'supporter.more': 'More comes at {time}.',
   'supporter.sheet.title': 'Become a Supporter',
@@ -416,6 +420,8 @@ const en: Record<string, string> = {
   'supporter.sheet.once':
     'One payment, no renewal. If you pay again, the days add up. Stripe adds sales tax or VAT where it applies.',
   'supporter.sheet.agree': 'By paying, you agree to the {terms}.',
+  'supporter.sheet.kofi':
+    'Or give on {kofi}: a gift of the same amount gives the same days, and a monthly membership makes you a Supporter while it runs, with about half of each payment for your AI. Sign in here with the email you use there.',
   'supporter.sheet.buy': 'Get {days} days for {price}',
   'supporter.sheet.newTab': 'You pay with Stripe, in a new tab.',
   'supporter.sheet.signIn': 'Sign in first, so that the time belongs to your account.',

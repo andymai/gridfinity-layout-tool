@@ -70,6 +70,28 @@ describe('noteSupporter', () => {
     expect(useSupporter.getState()).toMatchObject({ traces: null, questions: null });
   });
 
+  it('keeps that a membership gives the time, and when a Ko-fi gift landed', () => {
+    const kofiAt = '2027-01-09T12:00:00.000Z';
+    noteSupporter({ supporter: { until: UNTIL, member: true, kofiAt } }, 'questions');
+    expect(useSupporter.getState()).toMatchObject({ member: true, kofiAt: Date.parse(kofiAt) });
+    noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+    expect(useSupporter.getState()).toMatchObject({ member: false, kofiAt: null });
+    for (const supporter of [
+      { until: UNTIL, member: 'yes', kofiAt: 'lately' },
+      { until: UNTIL, member: 1, kofiAt: 7 },
+    ]) {
+      noteSupporter({ supporter }, 'questions');
+      expect(useSupporter.getState()).toMatchObject({ member: false, kofiAt: null });
+    }
+  });
+
+  it('forgets the membership and the gift of another account', () => {
+    const supporter = { until: UNTIL, member: true, kofiAt: '2027-01-09T12:00:00.000Z' };
+    noteSupporter({ supporter }, 'questions');
+    useSessionStore.setState({ status: 'authenticated', user: user('b') });
+    expect(useSupporter.getState()).toMatchObject({ until: null, member: false, kofiAt: null });
+  });
+
   it('keeps the free traces that a trace answer names', () => {
     noteSupporter({ supporter: null, freeTraces: { left: 2, backAt: null } }, 'traces');
     expect(useSupporter.getState().freeTraces).toEqual({ left: 2, backAt: null });

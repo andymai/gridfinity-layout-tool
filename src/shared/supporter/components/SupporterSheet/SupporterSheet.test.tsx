@@ -91,6 +91,18 @@ describe('SupporterSheet, the choices', () => {
     expect(dialog.textContent).not.toMatch(/\bpass\b|credit|unlimited|token/i);
   });
 
+  it('says that a gift on Ko-fi gives the same, with the link and what members get', () => {
+    show();
+    const line = screen.getByText(/a gift of the same amount gives the same days/);
+    expect(line).toHaveTextContent(
+      'Or give on Ko-fi: a gift of the same amount gives the same days, and a monthly membership makes you a Supporter while it runs, with about half of each payment for your AI. Sign in here with the email you use there.'
+    );
+    const link = within(line).getByRole('link', { name: 'Ko-fi' });
+    expect(link).toHaveAttribute('href', 'https://ko-fi.com/andyaragon');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
   it('names the choice and its price on the button, and pays in the click', () => {
     show();
     fireEvent.click(radio(/90 days/));
