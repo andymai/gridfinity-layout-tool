@@ -1,0 +1,21 @@
+src/features/design-linking/hooks/useSteppedStack.test.ts
+  s_37f74829e5f60b::t_f48c502b10d999 11,21,118-126
+src/features/design-linking/hooks/useSteppedStack.ts
+  s_37f74829e5f60b::t_f9839eaf0af071 8,67-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "53273c9b3791f54189b020a6aa9fb2f9580913c8",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
