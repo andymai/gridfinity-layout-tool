@@ -3218,6 +3218,18 @@ describe('migrateParams floorTexture', () => {
     expect(load({ pattern: 'ribs' })).toEqual({ pattern: 'ribs' });
     expect(load({ pattern: 'diamond', scale: -2 })).toEqual({ pattern: 'diamond', scale: 0 });
   });
+
+  it('keeps straight edges, and leaves no key for a zigzag border', () => {
+    const load = (straightEdges: unknown): object | undefined =>
+      migrateParams({
+        ...DEFAULT_BIN_PARAMS,
+        floorTexture: { pattern: 'ribs', straightEdges },
+      } as unknown as BinParams).floorTexture;
+    expect(load(true)).toEqual({ pattern: 'ribs', straightEdges: true });
+    for (const other of [false, 'yes', undefined]) {
+      expect(Object.keys(load(other) ?? {})).toEqual(['pattern']);
+    }
+  });
 });
 
 describe('migrateParams wallTexture', () => {

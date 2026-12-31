@@ -479,6 +479,8 @@
   "binDesigner.texture.ribs": "Ribber",
   "binDesigner.texture.size": "Teksturstørrelse",
   "binDesigner.texture.sizeHint": "Finere til venstre, grovere til høyre",
+  "binDesigner.texture.straightEdges": "Rette kanter",
+  "binDesigner.texture.straightEdgesDetail": "Fyller sikksakk-kanten med halve former, så teksturen slutter i en rett linje.",
   "binDesigner.export.includeTexture": "Ta med teksturen",
   "binDesigner.export.textureSize": "Teksturen øker filen med omtrent {size} MB.",
   "binDesigner.export.textureOff": "Denne filen får ingen tekstur. STL og 3MF beholder den.",

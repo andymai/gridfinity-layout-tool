@@ -23,9 +23,10 @@ export interface ReliefLattice {
   readonly rows: number;
 }
 
-type Point = readonly [number, number];
+export type Point = readonly [number, number];
 
-function toSegment([x, y]: Point, [ax, ay]: Point, [bx, by]: Point): number {
+/** Distance from a point to the segment from `a` to `b`. */
+export function toSegment([x, y]: Point, [ax, ay]: Point, [bx, by]: Point): number {
   const [dx, dy] = [bx - ax, by - ay];
   const length2 = dx * dx + dy * dy;
   const t = length2 === 0 ? 0 : ((x - ax) * dx + (y - ay) * dy) / length2;

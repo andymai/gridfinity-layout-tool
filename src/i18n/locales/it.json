@@ -479,6 +479,8 @@
   "binDesigner.texture.ribs": "Nervature",
   "binDesigner.texture.size": "Dimensione della texture",
   "binDesigner.texture.sizeHint": "Più fine a sinistra, più marcata a destra",
+  "binDesigner.texture.straightEdges": "Bordi dritti",
+  "binDesigner.texture.straightEdgesDetail": "Riempie il bordo a zigzag con mezze forme, così la texture finisce in linea retta.",
   "binDesigner.export.includeTexture": "Includi la texture",
   "binDesigner.export.textureSize": "La texture aggiunge circa {size} MB al file.",
   "binDesigner.export.textureOff": "Questo file non ha la texture. STL e 3MF la mantengono.",

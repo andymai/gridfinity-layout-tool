@@ -10,12 +10,8 @@ import { resolveFloorTexture, TEXTURE_PAD_MM, textureShape } from '@/shared/util
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { scoopRamps, type ScoopRamp } from './printScoopVolume';
-import {
-  planRelief,
-  reliefVolume,
-  type ReliefObstacle,
-  type ReliefPlan,
-} from '@/shared/utils/textureRelief';
+import { reliefVolume } from '@/shared/utils/reliefSolid';
+import { planRelief, type ReliefObstacle, type ReliefPlan } from '@/shared/utils/textureRelief';
 
 /** The relief on each compartment's floor, as the worker lays it out. */
 export function floorTexturePlans(
@@ -34,6 +30,7 @@ export function floorTexturePlans(
       obstacles,
       pattern: texture.pattern,
       sizeMm: textureShape(texture).sizeMm,
+      straightEdges: texture.straightEdges,
       gapMm: TEXTURE_BORDER_MM + interiorFilletRadiusMm(params),
     });
     return plan ? [plan] : [];

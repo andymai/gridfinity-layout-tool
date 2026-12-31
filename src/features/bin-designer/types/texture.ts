@@ -10,6 +10,8 @@ export interface TextureConfig {
   readonly pattern: TexturePattern;
   /** Size of the relief, from fine (0) to bold (1). Its height follows. */
   readonly scale?: number;
+  /** Ends the texture in a straight line at its border. Absent for a zigzag of whole squares. */
+  readonly straightEdges?: boolean;
 }
 
 export interface WallTextureConfig extends TextureConfig {

@@ -9,7 +9,8 @@ import { TEXTURE_BORDER_MM } from '@/shared/utils/floorTexturePlan';
 import { getSlotFreeWalls, isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { getEffectiveSlotDimensions, resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
-import { reliefVolume, type ReliefObstacle, type ReliefPlan } from '@/shared/utils/textureRelief';
+import { reliefVolume } from '@/shared/utils/reliefSolid';
+import type { ReliefObstacle, ReliefPlan } from '@/shared/utils/textureRelief';
 import { wallOpeningRects } from '@/shared/utils/wallOpenings';
 import { evenWallSlots } from '@/shared/utils/wallSlots';
 import {

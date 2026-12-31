@@ -467,6 +467,8 @@
   "binDesigner.texture.ribs": "リブ",
   "binDesigner.texture.size": "テクスチャの大きさ",
   "binDesigner.texture.sizeHint": "左ほど細かく、右ほど大きく",
+  "binDesigner.texture.straightEdges": "まっすぐな縁",
+  "binDesigner.texture.straightEdgesDetail": "ジグザグの縁を半分の形で埋め、テクスチャの端を直線にします。",
   "binDesigner.export.includeTexture": "テクスチャを含める",
   "binDesigner.export.textureSize": "テクスチャでファイルが約{size} MB大きくなります。",
   "binDesigner.export.textureOff": "このファイルにはテクスチャが入りません。STLと3MFには残ります。",

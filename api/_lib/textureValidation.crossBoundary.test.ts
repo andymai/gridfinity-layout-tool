@@ -13,17 +13,20 @@ describe('withSanitizedTextures', () => {
     expect([...TEXTURE_PATTERNS]).toEqual([...client.TEXTURE_PATTERNS]);
   });
 
-  it.each([{ pattern: 'diamond' }, { pattern: 'ribs', scale: 0 }, { pattern: 'ribs', scale: 1 }])(
-    'keeps %j',
-    (floorTexture) => {
-      expect(withSanitizedTextures({ width: 2, floorTexture })).toEqual({ width: 2, floorTexture });
-    }
-  );
+  it.each([
+    { pattern: 'diamond' },
+    { pattern: 'ribs', scale: 0 },
+    { pattern: 'ribs', scale: 1 },
+    { pattern: 'diamond', scale: 0.5, straightEdges: true },
+  ])('keeps %j', (floorTexture) => {
+    expect(withSanitizedTextures({ width: 2, floorTexture })).toEqual({ width: 2, floorTexture });
+  });
 
   it.each([
     ['an unknown pattern', { pattern: 'waves' }],
     ['a size past the range', { pattern: 'ribs', scale: 1.1 }],
     ['a size that is no number', { pattern: 'ribs', scale: '1' }],
+    ['an edge setting that is no switch', { pattern: 'ribs', straightEdges: 'yes' }],
     ['an unknown field', { pattern: 'ribs', depth: 1 }],
     ['a value that is no object', 'ribs'],
   ])('drops %s and keeps the design', (_name, floorTexture) => {
@@ -34,7 +37,10 @@ describe('withSanitizedTextures', () => {
 
   it('keeps a wall texture, with its sides', () => {
     expect([...TEXTURE_SIDES]).toEqual([...client.WALL_PATTERN_SIDES]);
-    for (const wallTexture of [{ pattern: 'ribs' }, { pattern: 'diamond', scale: 1, sides }]) {
+    for (const wallTexture of [
+      { pattern: 'ribs' },
+      { pattern: 'diamond', scale: 1, straightEdges: true, sides },
+    ]) {
       expect(withSanitizedTextures({ wallTexture })).toEqual({ wallTexture });
     }
   });

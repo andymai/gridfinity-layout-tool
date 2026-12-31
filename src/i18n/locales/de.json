@@ -479,6 +479,8 @@
   "binDesigner.texture.ribs": "Rippen",
   "binDesigner.texture.size": "Texturgröße",
   "binDesigner.texture.sizeHint": "Feiner links, gröber rechts",
+  "binDesigner.texture.straightEdges": "Gerade Kanten",
+  "binDesigner.texture.straightEdgesDetail": "Füllt den Zickzackrand mit halben Formen, sodass die Textur in einer geraden Linie endet.",
   "binDesigner.export.includeTexture": "Textur einschließen",
   "binDesigner.export.textureSize": "Die Textur vergrößert die Datei um etwa {size} MB.",
   "binDesigner.export.textureOff": "Diese Datei enthält keine Textur. STL und 3MF behalten sie.",

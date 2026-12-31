@@ -1,11 +1,11 @@
 /**
- * A raised texture as one closed solid: pyramids or bars on a thin pad, on a
- * lattice of squares that stand on a corner.
+ * Where a raised texture stands: pyramids or bars on a lattice of squares that
+ * stand on a corner. `reliefSolid` makes the solid.
  *
  * The lattice stretches a little, so that a whole number of squares fits
  * between the edges of its region. A square stays only when all of it is clear
- * of the edges and the obstacles. Nothing is clipped, so the solid has no
- * slivers and the same faces go to the mesh and to the CAD kernel.
+ * of the edges and the obstacles. Straight edges add exact halves and quarters
+ * of a square, so nothing is clipped to a sliver.
  *
  * Lattice frame: whole numbers `p` along X and `q` along Y count half diagonals
  * from the corner of the region. A square has its middle where `p + q` is even,
@@ -13,6 +13,7 @@
  */
 
 import { applySection, type ReliefSection } from './reliefSections';
+import { ALL_QUARTERS, QUARTER, squareOff, type LooseEdges } from './reliefQuarters';
 import type { TexturePattern } from '@/shared/types/bin';
 import { boundsOf, type ConvexRegion, type PlanPoint, type RegionBounds } from './convexRegion';
 
@@ -31,15 +32,20 @@ export interface ReliefSpec {
   readonly sizeMm: number;
   /** Smooth border along the outline and round each obstacle (mm). */
   readonly gapMm: number;
+  /** Fills the notches of the zigzag border where it runs along X or Y. */
+  readonly straightEdges?: boolean;
   /** Keeps only the squares that lie inside, for one piece of a split bin. */
   readonly within?: RegionBounds;
 }
 
 /** `length` squares in a row toward +X +Y, from the one with its middle at (`p`, `q`). */
-interface ReliefRun {
+export interface ReliefRun {
   readonly p: number;
   readonly q: number;
   readonly length: number;
+  /** Quarters of the first and the last square. All of them, unless a straight edge cuts it. */
+  readonly first: number;
+  readonly last: number;
 }
 
 export interface ReliefPlan {
@@ -50,34 +56,13 @@ export interface ReliefPlan {
   readonly rx: number;
   readonly ry: number;
   readonly runs: readonly ReliefRun[];
-  readonly kept: (p: number, q: number) => boolean;
-}
-
-export interface ReliefHeights {
-  /** Underside of the pad, inside the part that carries it. */
-  readonly bottomZ: number;
-  /** Top of the pad, where the valleys of the texture are. */
-  readonly padZ: number;
-  readonly topZ: number;
-}
-
-export interface ReliefSolid {
-  readonly points: readonly (readonly [number, number, number])[];
-  /** Flat outlines, counter-clockwise from outside. A fan from the last corner is always valid. */
-  readonly faces: readonly (readonly number[])[];
-  /** The underside of the pad, which the carrying part hides. */
-  readonly underside: readonly (readonly number[])[];
+  /** Which quarters of the square with its middle at (`p`, `q`) carry the texture. */
+  readonly quarters: (p: number, q: number) => number;
 }
 
 /** A region narrower than this share of one square holds no texture. */
 const LEAST_FIT = 0.75;
 const EPS = 1e-6;
-
-/**
- * How far in from its footprint the top of a bar starts, as a share of a square.
- * A half gives a point; the rest gives a flat top that a nozzle can print.
- */
-const TOP_INSET: Record<TexturePattern, number> = { diamond: 0.5, ribs: 0.35 };
 
 function squaresAcross(span: number, diagonal: number): number {
   if (span < diagonal * LEAST_FIT) return 0;
@@ -185,6 +170,35 @@ function dropSmallPatches(kept: Uint8Array, columns: number, least: number): voi
   }
 }
 
+/** Every edge that the texture keeps clear of, for the parts that fill a straight border. */
+function looseEdges({
+  outline,
+  obstacles,
+  sections = [],
+  gapMm,
+}: ReliefSpec): readonly LooseEdges[] {
+  const rings = [
+    outline,
+    ...obstacles.map((obstacle) =>
+      obstacle.kind === 'ring'
+        ? obstacle.points
+        : ([
+            [obstacle.x0, obstacle.y0],
+            [obstacle.x1, obstacle.y0],
+            [obstacle.x1, obstacle.y1],
+            [obstacle.x0, obstacle.y1],
+          ] as const)
+    ),
+  ];
+  const edges = rings.flatMap((ring) =>
+    ring.flatMap(([x, y], i) => {
+      const [nextX, nextY] = ring[(i + 1) % ring.length];
+      return [x, y, nextX, nextY];
+    })
+  );
+  return [{ edges, gapMm }, ...sections];
+}
+
 /** Where the texture stands in one region, or null when no square fits. */
 export function planRelief(spec: ReliefSpec): ReliefPlan | null {
   const { outline, obstacles, sections = [], pattern, sizeMm, gapMm, within } = spec;
@@ -243,130 +257,27 @@ export function planRelief(spec: ReliefSpec): ReliefPlan | null {
   dropCornerContacts(kept, columns, rows);
   if (spec.leastPatch !== undefined) dropSmallPatches(kept, columns, spec.leastPatch);
 
-  const has = (p: number, q: number): boolean =>
-    p > 0 && q > 0 && p < columns && q < rows && kept[at(p, q)] === 1;
+  const cells = spec.straightEdges
+    ? squareOff(kept, { left, front, rx, ry, columns, rows }, looseEdges(spec), within)
+    : kept.map((whole) => whole * ALL_QUARTERS);
+  const quarters = (p: number, q: number): number =>
+    p < 0 || q < 0 || p > columns || q > rows ? 0 : cells[at(p, q)];
+  const joins = (p: number, q: number): boolean =>
+    (quarters(p, q) & QUARTER.ne) !== 0 && (quarters(p + 1, q + 1) & QUARTER.sw) !== 0;
   const runs: ReliefRun[] = [];
-  for (let q = 1; q < rows; q++) {
-    for (let p = 1; p < columns; p++) {
-      if (!has(p, q)) continue;
+  for (let q = 0; q <= rows; q++) {
+    for (let p = q % 2; p <= columns; p += 2) {
+      const first = quarters(p, q);
+      if (first === 0) continue;
       if (pattern === 'diamond') {
-        runs.push({ p, q, length: 1 });
+        runs.push({ p, q, length: 1, first, last: first });
         continue;
       }
-      if (has(p - 1, q - 1)) continue;
+      if (joins(p - 1, q - 1)) continue;
       let length = 1;
-      while (has(p + length, q + length)) length++;
-      runs.push({ p, q, length });
+      while (joins(p + length - 1, q + length - 1)) length++;
+      runs.push({ p, q, length, first, last: quarters(p + length - 1, q + length - 1) });
     }
   }
-  return runs.length > 0 ? { pattern, x0: left, y0: front, rx, ry, runs, kept: has } : null;
-}
-
-/** Collects the corners and the faces of one or more plans. */
-class SolidBuilder {
-  readonly points: (readonly [number, number, number])[] = [];
-  readonly faces: number[][] = [];
-  readonly underside: number[][] = [];
-
-  add(plan: ReliefPlan, { bottomZ, padZ, topZ }: ReliefHeights): void {
-    const { x0, y0, rx, ry, runs, kept, pattern } = plan;
-    const inset = TOP_INSET[pattern];
-    const point = (p: number, q: number, z: number): number =>
-      this.points.push([x0 + p * rx, y0 + q * ry, z]) - 1;
-    const shared = new Map<string, number>();
-    const corner = (p: number, q: number, z: number): number => {
-      const key = `${p},${q},${z}`;
-      const known = shared.get(key);
-      if (known !== undefined) return known;
-      const made = point(p, q, z);
-      shared.set(key, made);
-      return made;
-    };
-
-    for (const { p, q, length } of runs) {
-      /** Steps along a long side where the row beside it starts or ends. */
-      const stops = (beside: (t: number) => boolean): number[] => {
-        const inner = Array.from({ length: length - 1 }, (_, i) => i + 1).filter(
-          (t) => beside(t - 1) !== beside(t)
-        );
-        return [0, ...inner, length];
-      };
-      const besideRight = (t: number): boolean => kept(p + t + 1, q + t - 1);
-      const besideLeft = (t: number): boolean => kept(p + t - 1, q + t + 1);
-      const right = stops(besideRight);
-      const left = stops(besideLeft);
-      const onRight = (t: number, z: number): number => corner(p + t, q - 1 + t, z);
-      const onLeft = (t: number, z: number): number => corner(p - 1 + t, q + t, z);
-      const top = (t: number, s: number): number => point(p + t - s, q - 1 + t + s, topZ);
-
-      const apex = inset === 0.5 && length === 1 ? top(0.5, 0.5) : null;
-      const start = [apex ?? top(inset, inset), apex ?? top(inset, 1 - inset)] as const;
-      const end = [
-        apex ?? top(length - inset, inset),
-        apex ?? top(length - inset, 1 - inset),
-      ] as const;
-      const slope = (base: number[], from: number, to: number): void => {
-        this.faces.push(from === to ? [...base, from] : [...base, to, from]);
-      };
-      slope(
-        right.map((t) => onRight(t, padZ)),
-        start[0],
-        end[0]
-      );
-      slope([onRight(length, padZ), onLeft(length, padZ)], end[0], end[1]);
-      slope(
-        [...left].reverse().map((t) => onLeft(t, padZ)),
-        end[1],
-        start[1]
-      );
-      slope([onLeft(0, padZ), onRight(0, padZ)], start[1], start[0]);
-      if (apex === null) this.faces.push([start[0], end[0], end[1], start[1]]);
-
-      const wall = (at: (t: number, z: number) => number, from: number, to: number): void => {
-        this.faces.push([at(from, bottomZ), at(to, bottomZ), at(to, padZ), at(from, padZ)]);
-      };
-      right.slice(1).forEach((to, i) => {
-        if (!besideRight(right[i])) wall(onRight, right[i], to);
-      });
-      left.slice(1).forEach((to, i) => {
-        if (!besideLeft(left[i])) wall(onLeft, to, left[i]);
-      });
-      if (!kept(p + length, q + length)) {
-        const ends = (s: number, z: number): number => (s === 0 ? onRight : onLeft)(length, z);
-        wall(ends, 0, 1);
-      }
-      if (!kept(p - 1, q - 1)) {
-        const ends = (s: number, z: number): number => (s === 0 ? onRight : onLeft)(0, z);
-        wall(ends, 1, 0);
-      }
-
-      for (let r = 0, l = 0; r < right.length - 1 || l < left.length - 1;) {
-        const alongRight =
-          l === left.length - 1 || (r < right.length - 1 && right[r + 1] <= left[l + 1]);
-        const [a, b] = [onRight(right[r], bottomZ), onLeft(left[l], bottomZ)];
-        if (alongRight) this.underside.push([a, b, onRight(right[++r], bottomZ)]);
-        else this.underside.push([a, b, onLeft(left[++l], bottomZ)]);
-      }
-    }
-  }
-}
-
-export function reliefSolid(
-  parts: readonly { readonly plan: ReliefPlan; readonly heights: ReliefHeights }[]
-): ReliefSolid {
-  const builder = new SolidBuilder();
-  for (const { plan, heights } of parts) builder.add(plan, heights);
-  return builder;
-}
-
-/** Material that the texture adds above the surface that carries it (mm³). */
-export function reliefVolume(plan: ReliefPlan, padMm: number, heightMm: number): number {
-  const inset = TOP_INSET[plan.pattern];
-  const square = 2 * plan.rx * plan.ry;
-  return plan.runs.reduce((sum, { length }) => {
-    const [topL, topW] = [length - 2 * inset, 1 - 2 * inset];
-    const middle = (length - inset) * (1 - inset);
-    const slab = ((length + 4 * middle + topL * topW) / 6) * (heightMm - padMm);
-    return sum + square * (length * padMm + slab);
-  }, 0);
+  return runs.length > 0 ? { pattern, x0: left, y0: front, rx, ry, runs, quarters } : null;
 }

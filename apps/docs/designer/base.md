@@ -147,6 +147,7 @@ Small flat parts such as washers lie tight against a smooth floor. <Ui k="binDes
 1. In the <Ui k="binDesigner.group.base" /> group, turn on <Ui k="binDesigner.floorTexture.title" />.
 2. Pick the <Ui k="binDesigner.texture.pattern" />.
 3. Set the <Ui k="binDesigner.texture.size" />. A bolder texture also stands higher.
+4. To end the texture in a straight line instead of a zigzag, turn on <Ui k="binDesigner.texture.straightEdges" />.
 
 | <Ui k="binDesigner.texture.pattern" />       | The floor                                  |
 | -------------------------------------------- | ------------------------------------------ |

@@ -467,6 +467,8 @@
   "binDesigner.texture.ribs": "凸条",
   "binDesigner.texture.size": "纹理大小",
   "binDesigner.texture.sizeHint": "越往左越细，越往右越粗",
+  "binDesigner.texture.straightEdges": "平直边缘",
+  "binDesigner.texture.straightEdgesDetail": "用半个形状填满锯齿状边缘，让纹理以直线收边。",
   "binDesigner.export.includeTexture": "包含纹理",
   "binDesigner.export.textureSize": "纹理会使文件增大约 {size} MB。",
   "binDesigner.export.textureOff": "此文件不含纹理。STL 和 3MF 会保留纹理。",

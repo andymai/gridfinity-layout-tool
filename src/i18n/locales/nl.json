@@ -479,6 +479,8 @@
   "binDesigner.texture.ribs": "Ribbels",
   "binDesigner.texture.size": "Textuurgrootte",
   "binDesigner.texture.sizeHint": "Fijner links, grover rechts",
+  "binDesigner.texture.straightEdges": "Rechte randen",
+  "binDesigner.texture.straightEdgesDetail": "Vult de zigzagrand met halve vormen, zodat de textuur in een rechte lijn eindigt.",
   "binDesigner.export.includeTexture": "Textuur meenemen",
   "binDesigner.export.textureSize": "De textuur maakt het bestand ongeveer {size} MB groter.",
   "binDesigner.export.textureOff": "Dit bestand krijgt geen textuur. STL en 3MF houden die.",

@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { TexturePattern } from '@/shared/types/bin';
 import type { ConvexRegion } from './convexRegion';
-import {
-  planRelief,
-  reliefSolid,
-  reliefVolume,
-  type ReliefObstacle,
-  type ReliefSolid,
-  type ReliefSpec,
-} from './textureRelief';
-
-const HEIGHTS = { bottomZ: -0.4, padZ: 0.2, topZ: 1 };
+import { planRelief, type ReliefObstacle, type ReliefSpec } from './textureRelief';
 
 const rect = (x0: number, y0: number, x1: number, y1: number): ConvexRegion => [
   [x0, y0],
@@ -32,39 +22,6 @@ function plan(over: Partial<ReliefSpec> = {}) {
   const found = planRelief(spec(over));
   if (!found) throw new Error('no square fits');
   return found;
-}
-
-function triangles({ faces, underside }: ReliefSolid): [number, number, number][] {
-  return [...faces, ...underside].flatMap((face) =>
-    face.slice(1, -1).map((b, i): [number, number, number] => [face[face.length - 1], face[i], b])
-  );
-}
-
-/** Edges that do not have exactly one face in each direction. */
-function openEdges(solid: ReliefSolid): number {
-  const seen = new Map<string, number>();
-  for (const face of [...solid.faces, ...solid.underside]) {
-    face.forEach((a, i) => {
-      const b = face[(i + 1) % face.length];
-      const at = (id: number): string => solid.points[id].map((c) => c.toFixed(5)).join(',');
-      const [key, way] = at(a) < at(b) ? [`${at(a)}|${at(b)}`, 1] : [`${at(b)}|${at(a)}`, 1000];
-      seen.set(key, (seen.get(key) ?? 0) + way);
-    });
-  }
-  return [...seen.values()].filter((count) => count !== 1001).length;
-}
-
-function volume(solid: ReliefSolid): number {
-  return triangles(solid).reduce((sum, ids) => {
-    const [a, b, c] = ids.map((id) => solid.points[id]);
-    return (
-      sum +
-      (a[0] * (b[1] * c[2] - b[2] * c[1]) -
-        a[1] * (b[0] * c[2] - b[2] * c[0]) +
-        a[2] * (b[0] * c[1] - b[1] * c[0])) /
-        6
-    );
-  }, 0);
 }
 
 const post: ReliefObstacle = {
@@ -144,44 +101,5 @@ describe('planRelief', () => {
     const { runs } = plan({ pattern: 'ribs' });
     expect(Math.max(...runs.map(({ length }) => length))).toBeGreaterThan(10);
     expect(runs.reduce((sum, { length }) => sum + length, 0)).toBe(plan().runs.length);
-  });
-});
-
-describe('reliefSolid', () => {
-  const patterns: TexturePattern[] = ['diamond', 'ribs'];
-  const cases = patterns.flatMap((pattern) => [
-    { name: `${pattern}, clear floor`, over: { pattern } },
-    { name: `${pattern}, obstacles`, over: { pattern, obstacles: [post, slab] } },
-    { name: `${pattern}, one row`, over: { pattern, outline: rect(0, 0, 40, 7.5) } },
-    {
-      name: `${pattern}, angled side`,
-      over: { pattern, outline: [...rect(-19, -40, 2, 40).slice(0, 2), [14, 40], [-19, 40]] },
-    },
-  ]) as { name: string; over: Partial<ReliefSpec> }[];
-
-  it.each(cases)('is closed, and has the volume that it reports: $name', ({ over }) => {
-    const found = plan(over);
-    const solid = reliefSolid([{ plan: found, heights: HEIGHTS }]);
-    expect(openEdges(solid)).toBe(0);
-    const buried = found.runs.reduce((n, { length }) => n + length, 0) * 2 * found.rx * found.ry;
-    expect(volume(solid)).toBeCloseTo(reliefVolume(found, 0.2, 1) + buried * 0.4, 3);
-  });
-
-  it('has no triangle without an area', () => {
-    const solid = reliefSolid([
-      { plan: plan({ pattern: 'ribs', obstacles: [post, slab] }), heights: HEIGHTS },
-    ]);
-    const least = Math.min(
-      ...triangles(solid).map((ids) => {
-        const [a, b, c] = ids.map((id) => solid.points[id]);
-        const [u, v] = [b.map((n, i) => n - a[i]), c.map((n, i) => n - a[i])];
-        return Math.hypot(
-          u[1] * v[2] - u[2] * v[1],
-          u[2] * v[0] - u[0] * v[2],
-          u[0] * v[1] - u[1] * v[0]
-        );
-      })
-    );
-    expect(least).toBeGreaterThan(0.05);
   });
 });
