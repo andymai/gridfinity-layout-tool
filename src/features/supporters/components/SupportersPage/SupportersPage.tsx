@@ -422,7 +422,11 @@ export function SupportersPage() {
           theme={theme}
           stageInset={stageInset}
           panelLabel={
-            status.supporter ? t('supporters.panel.yoursTitle') : t('supporters.panel.title')
+            status.supporter
+              ? t('supporters.panel.yoursTitle')
+              : status.canJoin
+                ? t('supporters.panel.joinTitle')
+                : t('supporters.panel.title')
           }
           endTagRef={endTagRef}
           onKofi={handleKofiClick('supporters_page')}
