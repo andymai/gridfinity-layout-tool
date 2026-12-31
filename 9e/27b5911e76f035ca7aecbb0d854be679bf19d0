@@ -1,23 +1,23 @@
 src/features/generation/worker/generators/captionHosts.ts
-  s_37d1e98be2413d::t_d6b754b9951317 1-147
+  s_37d1e98be2413d::t_5c81cb549e6a7a 1-147
 src/features/generation/worker/generators/captionRooms.test.ts
-  s_37d1e98be2413d::t_3eabc18799ba44 1-168
+  s_37d1e98be2413d::t_cb548897157272 1-168
 src/features/generation/worker/generators/captionRooms.ts
-  s_37d1e98be2413d::t_ebe3294c7e5550 1-83
+  s_37d1e98be2413d::t_7322d4b5baf2c2 1-83
 src/features/generation/worker/generators/cutoutBuilder.ts
-  s_bcf8548eff3923::t_e8a40ab29dc78b 41,87-88,1853-1886,2497-2500,2504,2511,2522-2525,2532
+  s_37f74829e5f60b::t_48926059b35a31 41,87-88,1853-1886,2497-2500,2504,2511,2522-2525,2532
 src/features/generation/worker/generators/floorTextLayout.ts
-  s_19c1e8547e0d4e::t_2ec6887fdc2a6f 39,270-280,320-348,351
+  s_37f74829e5f60b::t_9c8fe50cad16f0 39,270-280,320-348,351
 src/features/generation/worker/generators/labelPlateBuilder.ts
-  s_bcf8548eff3923::t_aaddb34cf78cbb 57-62,168-178
+  s_37f74829e5f60b::t_40d72483625812 57-62,168-178
 src/features/generation/worker/generators/labelTextFit.ts
-  s_16e4c3aefa66e5::t_3ef884c04fa164 21,25-34,50
+  s_37f74829e5f60b::t_e60785019eb95f 21,25-34,50
 src/features/generation/worker/generators/lidCutoutBuilder.ts
-  s_dceabde8cd345f::t_65c80d09c12df6 31,257,260,263-292,294-298
+  s_dceabde8cd345f::t_a19f5cdb0bf5b9 31,257,260,263-292,294-298
 src/features/generation/worker/generators/lidTextBuilder.ts
-  s_37d1e98be2413d::t_14e70189abdd76 24,98-115,129-130,132,141-144
+  s_37f74829e5f60b::t_eddadd2c413928 24,98-115,129-130,132,141-144
 src/features/generation/worker/generators/typeStemGuard.ts
-  s_37d1e98be2413d::t_01aedf80934706 13,33,107-108
+  s_37d1e98be2413d::t_9c75617f82e5c0 13,33,107-108
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -25,22 +25,6 @@ src/features/generation/worker/generators/typeStemGuard.ts
   "base_commit_sha": "9e27b5911e76f035ca7aecbb0d854be679bf19d0",
   "prompts": {},
   "sessions": {
-    "s_16e4c3aefa66e5": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_19c1e8547e0d4e": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
     "s_37d1e98be2413d": {
       "agent_id": {
         "tool": "claude",
@@ -49,11 +33,11 @@ src/features/generation/worker/generators/typeStemGuard.ts
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_bcf8548eff3923": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
-        "model": "unknown"
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
