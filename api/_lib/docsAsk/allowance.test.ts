@@ -4,8 +4,9 @@ import { supporterSchema } from '../agent/index.js';
 import type * as Ledger from '../credits/ledger.js';
 import type { RoundBudget } from './agent.js';
 import {
-  allowanceMeter,
+  allowanceCovers,
   allowancePayer,
+  allowanceUsed,
   resumedAllowance,
   supporterField,
   supporterStatus,
@@ -74,7 +75,7 @@ describe('the status of a pass', () => {
   it('covers a call only with enough of it, and while the paid budget is open', async () => {
     const covered = async (left: number) => {
       mocks.supporterOf.mockResolvedValue(withLeft(left));
-      return (await allowanceMeter(req)) !== null;
+      return allowanceCovers(req);
     };
     expect(await covered(70_000)).toBe(true);
     // The refill of a few seconds must not start a question.
@@ -137,16 +138,34 @@ describe('the payment from an allowance', () => {
     expect(mocks.holdAllowance).toHaveBeenCalledTimes(1);
   });
 
-  it('goes on for the account that began it alone, also after the end of the pass', async () => {
+  it('goes on for the account that began it alone, and holds the cost of each request again', async () => {
     const paid = await (await allowancePayer(req))?.take('deep');
     const turn = { id: 't', credits: 0, by: paid?.by ?? '', allowance: true } as const;
-    mocks.supporterOf.mockResolvedValue(null);
-    const resumed = await resumedAllowance(req, turn);
-    await resumed?.meter?.(base).charge(0.01);
-    expect(mocks.spendAllowance).toHaveBeenCalledWith({}, 'u1', 10_000);
+    mocks.holdAllowance.mockClear();
+    const resumed = await (await resumedAllowance(req, turn))?.take('deep');
+    expect(resumed).toMatchObject(turn);
+    expect(mocks.holdAllowance).toHaveBeenCalledWith({}, 'u1', 200_000);
+    await resumed?.meter?.(base).charge(0.25);
+    expect(mocks.spendAllowance).toHaveBeenCalledWith({}, 'u1', 50_000);
+    mocks.holdAllowance.mockResolvedValueOnce(false);
+    expect(await (await resumedAllowance(req, turn))?.take('deep')).toBeNull();
     mocks.session.mockResolvedValue({ userId: 'u2' });
     expect(await resumedAllowance(req, turn)).toBeNull();
     mocks.session.mockResolvedValue(null);
     expect(await resumedAllowance(req, turn)).toBeNull();
+  });
+
+  it('says when it covers the refused call again, in the unit of the endpoint', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    mocks.supporterOf.mockResolvedValue(withLeft(100_000));
+    const refusal = await allowanceUsed(req, 'deep', 'standard');
+    // 100,000 more at 300,000 a day.
+    expect(refusal).toMatchObject({ code: 'ALLOWANCE_USED', backAt: '2027-01-01T08:00:00.000Z' });
+    expect(supporterSchema.parse(refusal.supporter).allowance).toMatchObject({ left: 1 });
+    mocks.supporterOf.mockResolvedValue(null);
+    const over = await allowanceUsed(req, 'deep', 'standard');
+    expect(over).toMatchObject({ code: 'ALLOWANCE_USED', supporter: null });
+    expect(over).not.toHaveProperty('backAt');
+    vi.useRealTimers();
   });
 });

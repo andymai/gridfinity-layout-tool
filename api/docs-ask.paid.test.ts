@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   meanwhile: null as (() => void) | null,
   waitCredits: vi.fn(),
   redis: new Map<string, number>(),
+  deleted: [] as string[],
   /** The free pools with no money left. */
   rests: new Set<string>(),
   settleFails: false,
@@ -52,6 +53,7 @@ vi.mock('./_lib/rateLimit.js', () => {
     getClientIP: () => mocks.address,
     getRedis: () => ({
       set: () => Promise.resolve('OK'),
+      del: (key: string) => Promise.resolve(mocks.deleted.push(key)),
       get: (key: string) => Promise.resolve(mocks.redis.get(key) ?? null),
       incrbyfloat: (key: string, by: number) => Promise.resolve(add(key, by)),
       multi: () => {
@@ -245,6 +247,7 @@ const lastOptions = (): AgentOptions => mocks.runAgent.mock.calls.at(-1)?.[0] as
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.redis.clear();
+  mocks.deleted.length = 0;
   mocks.rests.clear();
   mocks.holds.clear();
   mocks.answers.clear();
@@ -677,6 +680,41 @@ describe('a question with AI_ECONOMY=v2', () => {
         expect(last).toMatchObject({ event: 'done', data: { level: { on: 'deep' } } });
         expect(lastOptions()).toMatchObject({ model: DEEP_MODEL });
         expect(left()).toBe(START - 160_000);
+      });
+
+      it('goes on only as often as the allowance covers it, for many turns that wait at one time', async () => {
+        const turns = [];
+        for (let i = 0; i < 5; i++) turns.push((await waiting()).pending);
+        pass(410_000);
+        mocks.runAgent.mockClear();
+        mocks.runAgent.mockImplementation(costs(0.2));
+        const ends = await Promise.all(turns.map(resume));
+        expect(mocks.runAgent).toHaveBeenCalledTimes(2);
+        expect(left()).toBe(10_000);
+        const refused = ends.filter(({ status }) => status === 429);
+        expect(refused).toHaveLength(3);
+        expect(refused[0]?.body).toMatchObject({
+          code: 'ALLOWANCE_USED',
+          backAt: expect.any(String),
+          supporter: { allowance: { left: 0 } },
+        });
+        // The turn can go on once the allowance covers it again.
+        expect(mocks.deleted.sort()).toEqual(
+          turns
+            .slice(2)
+            .map(({ nonce }) => `docsAsk:resume:${String(nonce)}`)
+            .sort()
+        );
+        pass();
+        expect((await resume(turns[2] ?? {})).last?.event).toBe('done');
+      });
+
+      it('gives back what a request that goes on did not use of its hold', async () => {
+        const { pending } = await waiting();
+        pass(200_000);
+        mocks.runAgent.mockImplementationOnce(costs(0.03));
+        await resume(pending);
+        expect(left()).toBe(170_000);
       });
 
       it.each([null, 'u2'])('does not go on for the account %s', async (userId) => {
@@ -1173,10 +1211,15 @@ describe('a chat that condenses while the free money rests', () => {
     expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
     vi.stubEnv('AI_ECONOMY', 'v2');
     expect((await condense(6)).status).toBe(200);
-    const [input] = mocks.condenseChat.mock.calls[0] as [{ accounts: AgentOptions[] }];
-    await input.accounts[0]?.budget.charge(0.04);
+    expect(mocks.supporter?.allowanceMicroUsd).toBe(100_000);
+    mocks.condenseChat.mockImplementation(async (input: { accounts: AgentOptions[] }) => {
+      await input.accounts[0]?.budget.charge(0.04);
+      return { ok: true, summary: {}, turns: [], used: 1 };
+    });
+    // Only one of them fits, because each holds its cost before it starts.
+    const both = await Promise.all([condense(6), condense(6)]);
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 429]);
     expect(mocks.supporter?.allowanceMicroUsd).toBe(60_000);
-    expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
   });
 
   it('is open when the spare account turns out to have no credit', async () => {
