@@ -256,6 +256,29 @@ describe('HeaderSupportLinks', () => {
       expect(screen.queryByText('kofiHelp.text')).toBeNull();
     });
 
+    it('tells assistive technology that the button opened something', () => {
+      app.locale = 'de';
+      render(<HeaderSupportLinks />);
+      expect(kofi()).not.toHaveAttribute('aria-expanded');
+      fireEvent.click(kofi());
+      expect(kofi()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('closes when the compact menu opens, and shows again from the menu', () => {
+      app.locale = 'de';
+      render(<HeaderSupportLinks compact />);
+      const more = screen.getByRole('button', { name: 'header.moreLinks' });
+      const pick = (): void => {
+        fireEvent.click(more);
+        expect(screen.queryByText('kofiHelp.text')).toBeNull();
+        fireEvent.click(screen.getByRole('menuitem', { name: 'header.supportOnKofi' }));
+        expect(screen.getByText('kofiHelp.text')).toBeInTheDocument();
+      };
+
+      pick();
+      pick();
+    });
+
     it('shows again after a maker closed it without going on', () => {
       app.locale = 'de';
       const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);

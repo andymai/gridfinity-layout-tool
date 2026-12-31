@@ -183,6 +183,7 @@ export function HeaderSupportLinks({
   };
 
   const toggleOverflow = () => {
+    setKofiHelpOpen(false);
     const rect = overflowRef.current?.getBoundingClientRect();
     setOverflow((previous) =>
       previous.open
@@ -322,6 +323,7 @@ export function HeaderSupportLinks({
       style={{ color: '#fff', textShadow: '0 1px 1px rgba(34, 34, 34, 0.15)' }}
       title={t('header.supportOnKofi')}
       aria-label={t('header.supportOnKofi')}
+      aria-expanded={kofiHelpOpen || undefined}
     >
       <img src="/kofi-cup.png" alt="" aria-hidden="true" className="kofi-cup-wiggle h-4 w-auto" />
       {kofiLabel !== null && <span>{kofiLabel}</span>}
