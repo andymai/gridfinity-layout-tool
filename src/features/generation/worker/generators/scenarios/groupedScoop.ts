@@ -1,5 +1,5 @@
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { BinParams } from '@/shared/types/bin';
+import type { BinParams, Cutout } from '@/shared/types/bin';
 import { defineScenario, makeCutout } from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
 
@@ -10,6 +10,20 @@ const solidBase: Partial<BinParams> = {
   style: 'solid',
   base: { ...DEFAULT_BIN_PARAMS.base, solid: true, stackingLip: false },
 };
+
+function rectanglesInLine(overlap: number, scoops: readonly [number, number]): Cutout[] {
+  return scoops.map((scoopRadius, i) =>
+    makeCutout({
+      id: `in-line-${i}`,
+      x: 5 + i * (16 - overlap),
+      y: 12,
+      width: 16,
+      depth: 12,
+      groupId: 'g8',
+      scoopRadius,
+    })
+  );
+}
 
 export const groupedScoop: ScenarioCase[] = [
   defineScenario('grouped scoop', 'circle + rectangle group with scoop generates valid mesh', {
@@ -216,4 +230,27 @@ export const groupedScoop: ScenarioCase[] = [
       forExport: true,
     }
   ),
+  defineScenario('grouped scoop', 'two rectangles in line with scoop', {
+    assert: 'structural',
+    params: { ...solidBase, cutouts: rectanglesInLine(6, [2.3, 2.3]) },
+    forExport: true,
+  }),
+  defineScenario('grouped scoop', 'two rectangles in line with a short overlap and scoop', {
+    assert: 'structural',
+    params: { ...solidBase, cutouts: rectanglesInLine(2, [2.3, 2.3]) },
+    forExport: true,
+  }),
+  defineScenario('grouped scoop', 'two rectangles in line with a short overlap and two scoops', {
+    assert: 'structural',
+    params: { ...solidBase, cutouts: rectanglesInLine(2, [2.3, 2]) },
+    forExport: true,
+  }),
+  defineScenario('grouped scoop', 'two rectangles in line with a chamfer and two scoops', {
+    assert: 'structural',
+    params: {
+      ...solidBase,
+      cutouts: rectanglesInLine(6, [2.3, 2]).map((c) => ({ ...c, chamferWidth: 1 })),
+    },
+    forExport: true,
+  }),
 ];
