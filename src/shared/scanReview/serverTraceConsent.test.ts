@@ -199,6 +199,88 @@ describe('the AI trace', () => {
     expect(await consent.serverTraceAllowed(1)).toBe(false);
   });
 
+  describe('with free traces and Supporters', () => {
+    const NOW = Date.parse('2027-01-10T12:00:00Z');
+    const BACK = '2027-01-11T00:00:00.000Z';
+    const MORE = '2027-01-10T14:00:00.000Z';
+    const UNTIL = '2027-02-01T00:00:00.000Z';
+    const own = { reason: 'own', until: Date.parse(BACK) };
+    const status = (body: Record<string, unknown>) =>
+      fetchMock.mockImplementation(() =>
+        Promise.resolve(Response.json({ enabled: true, supporter: null, ...body }))
+      );
+    const used = { freeTraces: { left: 0, backAt: BACK } };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('rests until the next free trace, and says so before a photo goes out', async () => {
+      status({ freeTraces: { left: 1, backAt: null } });
+      expect(await (await load({ [KEY]: 'allowed' })).serverTraceResting()).toBeNull();
+      status(used);
+      const consent = await load({ [KEY]: 'allowed' });
+      expect(await consent.serverTraceResting()).toEqual(own);
+      expect(await consent.serverTraceAllowed()).toBe(false);
+      vi.setSystemTime(Date.parse(BACK) + 1);
+      expect(await consent.serverTraceAllowed()).toBe(true);
+    });
+
+    it('offers the credits that the account still holds', async () => {
+      status({ ...used, credits: { onSale: false, left: 2, open: true } });
+      const consent = await load({ [KEY]: 'allowed' });
+      const pay = { left: 2, onSale: false };
+      expect(await consent.serverTraceResting()).toEqual({ ...own, pay });
+      expect(await consent.serverTraceAllowed(1)).toBe(true);
+    });
+
+    it('never rests for a Supporter whose allowance covers a trace, also right after a payment', async () => {
+      status(used);
+      const consent = await load({ [KEY]: 'allowed' });
+      const { noteSupporter } = await import('@/shared/supporter');
+      expect(await consent.serverTraceAllowed()).toBe(false);
+      consent.setRest({ reason: 'full', until: Date.parse(BACK) });
+      noteSupporter({ supporter: { until: UNTIL } }, 'traces');
+      expect(await consent.serverTraceAllowed()).toBe(true);
+      expect(consent.activeRest()).toBeNull();
+      // The server still refused, so the budget behind the Supporters rests too.
+      consent.setRest({ reason: 'full', until: Date.parse(BACK) });
+      expect(await consent.serverTraceAllowed()).toBe(false);
+    });
+
+    it('ends with the refill of a Supporter when that comes first', async () => {
+      const allowance = { usedPercent: 99, left: 0, moreAt: MORE };
+      status({ ...used, supporter: { until: UNTIL, allowance } });
+      const consent = await load({ [KEY]: 'allowed' });
+      expect(await consent.serverTraceResting()).toEqual({ ...own, until: Date.parse(MORE) });
+      consent.setRest({ reason: 'full', until: Date.parse(BACK) });
+      expect(consent.activeRest()?.until).toBe(Date.parse(MORE));
+      vi.setSystemTime(Date.parse(MORE) + 1);
+      expect(await consent.serverTraceAllowed()).toBe(true);
+    });
+
+    it('reads the counts again for a later photo, and nothing from a server that sells credits', async () => {
+      status({ freeTraces: { left: 1, backAt: null } });
+      const consent = await load({ [KEY]: 'allowed' });
+      await consent.checkServerTraceDoor();
+      await consent.refreshTraceCounts();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      status(used);
+      vi.setSystemTime(NOW + 61_000);
+      await consent.refreshTraceCounts();
+      expect(consent.activeRest()).toEqual(own);
+
+      fetchMock.mockClear();
+      fetchMock.mockResolvedValue(door(true));
+      const old = await load({ [KEY]: 'allowed' });
+      await old.checkServerTraceDoor();
+      vi.setSystemTime(NOW + 200_000);
+      await old.refreshTraceCounts();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('keeps its own answer, apart from the yes to the GPU server', async () => {
     const consent = await load({ [GPU_KEY]: 'allowed' });
     expect(consent.useServerTrace.getState().answer).toBeNull();

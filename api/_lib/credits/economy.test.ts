@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { economy } from './economy.js';
+import { DEEP_IN_QUESTIONS } from '../agent/index.js';
+import { USE_MICRO_USD, economy } from './economy.js';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -12,5 +13,10 @@ describe('the economy', () => {
   it('is the new one for v2', () => {
     vi.stubEnv('AI_ECONOMY', 'v2');
     expect(economy()).toBe('v2');
+  });
+
+  it('holds for a question on Deep what the app says that it takes', () => {
+    const { deep, standard } = USE_MICRO_USD;
+    expect(Math.ceil(deep / standard)).toBe(DEEP_IN_QUESTIONS);
   });
 });

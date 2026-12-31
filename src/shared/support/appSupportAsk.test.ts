@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSessionStore } from '@/core/sync/session/useSession';
+import { forgetSupporter, noteSupporter } from '@/shared/supporter';
 import { claimAppSupportAsk, knownSession } from './appSupportAsk';
 
 const ASK_KEY = 'gridfinity-kofi-ask-v1';
@@ -22,6 +23,7 @@ const tick = (): Promise<void> => new Promise<void>((resolve) => setTimeout(reso
 
 beforeEach(() => {
   localStorage.clear();
+  forgetSupporter();
   useSessionStore.setState({ status: 'unknown', user: null });
 });
 
@@ -55,6 +57,15 @@ describe('claimAppSupportAsk', () => {
     supporterFetch(false);
     signIn();
     await expect(claimAppSupportAsk()).resolves.toBe(true);
+  });
+
+  it('asks no Supporter for a gift while their time runs, and reads nothing for that', async () => {
+    const fetchMock = supporterFetch(false);
+    signIn();
+    noteSupporter({ supporter: { until: '2999-01-01T00:00:00.000Z' } }, 'questions');
+    await expect(claimAppSupportAsk()).resolves.toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(localStorage.getItem(ASK_KEY)).toBeNull();
   });
 
   it('takes no week and reads nothing while the session stays unknown', async () => {

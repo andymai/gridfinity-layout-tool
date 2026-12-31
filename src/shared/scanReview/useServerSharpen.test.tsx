@@ -34,6 +34,7 @@ vi.mock('./serverTraceConsent', () => ({
   serverTraceUnasked: () => mocks.unasked(),
   serverTraceResting: () => Promise.resolve(mocks.answer !== 'declined' ? mocks.rest : null),
   activeRest: () => mocks.rest,
+  refreshTraceCounts: () => Promise.resolve(),
   setRest: (rest: TraceRest | null) => {
     mocks.rest = rest;
   },
