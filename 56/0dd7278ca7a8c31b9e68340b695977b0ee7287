@@ -94,6 +94,14 @@ src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_b7383f3d992b9f": {
       "agent_id": {
         "tool": "claude",
@@ -107,6 +115,14 @@ src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
         "tool": "claude",
         "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
         "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
