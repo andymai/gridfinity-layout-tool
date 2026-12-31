@@ -105,6 +105,26 @@ function makeRedis() {
       const h = hashOf(k);
       return fields.map((f) => h.get(f) ?? null);
     },
+    /**
+     * The two writes of a Ko-fi supporter, by what each script needs to write.
+     * `me.integration.test.ts` runs the real ones.
+     */
+    eval: async (script: string, count: number, ...rest: string[]) => {
+      const [first = '', second = '', third = ''] = rest.slice(0, count);
+      const [a = '', b = '', c = '', d = ''] = rest.slice(count);
+      if (script.includes("'HSET'")) {
+        if (!store.has(third) || store.get(second) !== a) return 0;
+        hashOf(first).set(b, c);
+        return 1;
+      }
+      if (!store.has(first) || !store.has(second)) return 0;
+      store.set(second, b);
+      const authors = sets.get(third) ?? new Set<string>();
+      if (d === 'SADD') authors.add(c);
+      else authors.delete(c);
+      sets.set(third, authors);
+      return 1;
+    },
   };
 }
 

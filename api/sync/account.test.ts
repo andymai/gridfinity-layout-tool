@@ -577,6 +577,38 @@ describe('DELETE /api/sync/account', () => {
     expect(profileLeft).toBe(false);
   });
 
+  it('releases the Ko-fi link also when the step after the profile fails, and the repeat goes through', async () => {
+    vi.stubEnv('TOKEN_SALT', 'test-salt');
+    onTestFinished(() => void vi.unstubAllEnvs());
+    const { deriveAuthorPublicId } = await import('../_lib/communityIds');
+    const donor = 'a'.repeat(32);
+    const author = deriveAuthorPublicId('user-1') ?? '';
+    const signIn = (): unknown => redisStore.set('users:user-1:profile', '{}');
+    signIn();
+    redisStore.set('supporters:user:user-1', JSON.stringify({ d: donor }));
+    redisStore.set(`supporters:link:${donor}`, 'user-1');
+    setSet('supporters:authors', [author, 'another-author']);
+    setHash('supporters:donors', { [donor]: '{"n":"Jo"}' });
+    forgetLedger.mockRejectedValueOnce(new Error('redis down'));
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(500);
+    expect(redisStore.has('users:user-1:profile')).toBe(false);
+    expect(redisStore.has('supporters:user:user-1')).toBe(false);
+    expect(redisStore.has(`supporters:link:${donor}`)).toBe(false);
+    expect([...(redisSets.get('supporters:authors') ?? [])]).toEqual(['another-author']);
+    expect(redisHashes.get('supporters:donors')?.get(donor)).toBe('{"n":"Jo"}');
+
+    signIn();
+    const repeat = makeRes();
+    await handler(makeReq(), repeat as unknown as VercelResponse);
+    expect(repeat._status).toBe(204);
+    expect(forgetLedger).toHaveBeenCalledTimes(2);
+  });
+
   it('takes a name that the account put on the wall off after the profile, bound or not', async () => {
     vi.stubEnv('TOKEN_SALT', 'test-salt');
     const { accountDonorId } = await import('../_lib/supporterLink');

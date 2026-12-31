@@ -206,6 +206,83 @@ describe.skipIf(!REDIS_TEST_URL)('the binding of an account to a wall record (re
       expect((await readSupporterLink(redis, 'user-1'))?.badgePublic).toBe(true);
       expect(await badges()).toHaveLength(1);
     });
+
+    it.each([true, false])(
+      'writes nothing back for an account that was deleted since the read of its link (badge %s)',
+      async (badgePublic) => {
+        const donorId = await seedDonor('kofi@example.com');
+        const made = await link('user-1', 'kofi@example.com');
+        if (!made) throw new Error('expected a link');
+        await setSupporterBadgePublic(redis, 'user-1', made, !badgePublic);
+        const read = await readSupporterLink(redis, 'user-1');
+        if (!read) throw new Error('expected a link');
+
+        await deleteAccount('user-1');
+
+        expect(await setSupporterBadgePublic(redis, 'user-1', read, badgePublic)).toBeNull();
+        expect(await redis.exists(supportersUserKey('user-1'))).toBe(0);
+        expect(await redis.exists(supportersLinkKey(donorId))).toBe(0);
+        expect(await badges()).toEqual([]);
+        // No second account then shares the record with the first.
+        expect((await link('user-2', 'kofi@example.com'))?.donorId).toBe(donorId);
+        await signIn('user-1');
+        expect(await link('user-1', 'kofi@example.com')).toBeNull();
+      }
+    );
+
+    it('writes no badge over a link that names another record by now', async () => {
+      await seedDonor('kofi@example.com');
+      const other = await seedDonor('other@example.com');
+      const made = await link('user-1', 'kofi@example.com');
+      if (!made) throw new Error('expected a link');
+      await deleteAccount('user-1');
+      await signIn('user-1');
+      await link('user-1', 'other@example.com');
+
+      expect(await setSupporterBadgePublic(redis, 'user-1', made, false)).toBeNull();
+      expect(await readSupporterLink(redis, 'user-1')).toEqual({
+        donorId: other,
+        badgePublic: true,
+      });
+      expect(await badges()).toHaveLength(1);
+    });
+  });
+
+  describe('a deletion that failed after its first release', () => {
+    it('keeps the badge off for the supporter who turned it off', async () => {
+      const donorId = await seedDonor('kofi@example.com');
+      const made = await link('user-1', 'kofi@example.com');
+      if (!made) throw new Error('expected a link');
+      await setSupporterBadgePublic(redis, 'user-1', made, false);
+
+      await unlinkSupporterAccount(redis, 'user-1');
+      // A later step threw, so the profile is still there, and the person signs in again.
+      expect(await link('user-1', 'kofi@example.com')).toEqual({ donorId, badgePublic: false });
+      expect(await badges()).toEqual([]);
+    });
+
+    it('shows no badge until the next sign-in, which brings back one that was on', async () => {
+      const donorId = await seedDonor('kofi@example.com');
+      await link('user-1', 'kofi@example.com');
+
+      await unlinkSupporterAccount(redis, 'user-1');
+      expect(await badges()).toEqual([]);
+      expect(await link('user-1', 'kofi@example.com')).toEqual({ donorId, badgePublic: true });
+      expect(await badges()).toEqual([deriveAuthorPublicId('user-1')]);
+      expect(await link('user-2', 'kofi@example.com')).toBeNull();
+    });
+
+    it('leaves nothing when the repeat of the deletion goes through', async () => {
+      const donorId = await seedDonor('kofi@example.com');
+      await link('user-1', 'kofi@example.com');
+      await unlinkSupporterAccount(redis, 'user-1');
+      await link('user-1', 'kofi@example.com');
+
+      await deleteAccount('user-1');
+      expect(await redis.exists(supportersUserKey('user-1'))).toBe(0);
+      expect(await redis.exists(supportersLinkKey(donorId))).toBe(0);
+      expect(await badges()).toEqual([]);
+    });
   });
 
   describe('unlinkSupporterAccount', () => {
@@ -213,6 +290,7 @@ describe.skipIf(!REDIS_TEST_URL)('the binding of an account to a wall record (re
       const donorId = await seedDonor('kofi@example.com', 'Jo');
       await link('user-1', 'kofi@example.com');
 
+      await redis.del(userProfileKey('user-1'));
       await unlinkSupporterAccount(redis, 'user-1');
 
       expect(await readSupporterLink(redis, 'user-1')).toBeNull();
@@ -225,7 +303,7 @@ describe.skipIf(!REDIS_TEST_URL)('the binding of an account to a wall record (re
     it('lets the same person re-claim their donor record after deleting the account', async () => {
       await seedDonor('kofi@example.com');
       await link('user-1', 'kofi@example.com');
-      await unlinkSupporterAccount(redis, 'user-1');
+      await deleteAccount('user-1');
 
       expect((await link('user-2', 'kofi@example.com'))?.donorId).toBe(
         deriveDonorId('kofi@example.com')

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { usePassed } from '@/shared/hooks/usePassed';
+import { ALLOWANCE_PARTS } from './allowanceParts';
 
 /** What an endpoint counts in the allowance of a Supporter. */
 export type AllowanceUnit = 'traces' | 'questions';
@@ -10,7 +11,7 @@ export type AllowanceUnit = 'traces' | 'questions';
 export interface AllowanceLeft {
   /** About how many more. */
   readonly left: number;
-  /** When it pays for one more, in epoch ms. Null: not before the time ends. */
+  /** When it pays for one more, in epoch ms. Null: not before the time ends, or the server told it for the other unit only. */
   readonly moreAt: number | null;
 }
 
@@ -70,6 +71,19 @@ function allowanceOf(value: unknown): AllowanceLeft | null {
   return typeof left === 'number' ? { left, moreAt: timeOf(moreAt) } : null;
 }
 
+const OTHER = { traces: 'questions', questions: 'traces' } as const;
+
+/**
+ * A notice in `unit`, for the other unit. It names no more than the allowance
+ * pays for, and a refill only when that one brings one more of the other unit.
+ */
+function inOtherUnit(low: AllowanceLeft, unit: AllowanceUnit): AllowanceLeft {
+  const of = (uses: number): number =>
+    Math.floor((uses * ALLOWANCE_PARTS[unit]) / ALLOWANCE_PARTS[OTHER[unit]]);
+  const left = of(low.left);
+  return { left, moreAt: of(low.left + 1) > left ? low.moreAt : null };
+}
+
 /** When an answer of an AI endpoint last told of the time, in epoch ms. */
 let notedAt = 0;
 
@@ -110,8 +124,10 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
     counts: true,
     ...(typeof supporterOnSale === 'boolean' && { sold: supporterOnSale }),
     ...time,
-    // One allowance pays for both units, so an answer with no notice clears both.
-    ...(low === null ? { traces: null, questions: null } : { [unit]: low }),
+    // One allowance pays for both units, so an answer tells of both, and with no notice clears both.
+    ...(low === null
+      ? { traces: null, questions: null }
+      : { [unit]: low, [OTHER[unit]]: inOtherUnit(low, unit) }),
   });
 }
 

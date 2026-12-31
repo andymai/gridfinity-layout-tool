@@ -378,12 +378,12 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
       expect(await has(supportersUserKey(USER_ID))).toBe(false);
     };
     /** Runs `before` one time, in front of the first write of a wall record. */
-    const interleave = (before: () => Promise<void>): void => {
+    const interleave = (before: () => Promise<void>, writes = ['eval', 'hset']): void => {
       let ran = false;
       const racing = new Proxy(redis, {
         get(target, name, receiver) {
           const real = Reflect.get(target, name, receiver) as unknown;
-          if ((name !== 'eval' && name !== 'hset') || typeof real !== 'function') return real;
+          if (!writes.includes(String(name)) || typeof real !== 'function') return real;
           return async (...args: unknown[]) => {
             if (!ran) {
               ran = true;
@@ -467,6 +467,75 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
       const res = await patch({ name: 'Robin H' });
       expect(res._status).toBe(403);
       expect((await wall())[own()]).toContain('"Robin"');
+    });
+
+    describe('of a Ko-fi supporter', () => {
+      const donorId = (): string => deriveDonorId('kofi@example.com') ?? '';
+      /** Every step of `api/sync/account.ts` that touches the wall, in front of the first write. */
+      const deleteBeforeTheWrite = (): void =>
+        interleave(async () => {
+          await unlink();
+          await redis.del(userProfileKey(USER_ID));
+          await unlink();
+          await dropAccountWallRecord(redis, USER_ID);
+        }, ['eval', 'hset', 'set', 'sadd', 'srem']);
+      const nothingOfTheAccount = async (): Promise<void> => {
+        expect(await has(supportersUserKey(USER_ID))).toBe(false);
+        expect(await has(supportersLinkKey(donorId()))).toBe(false);
+        expect(await badges()).toBe(0);
+        // The record of the payment stays, as the payment made it.
+        expect(await wall()).toEqual({ [donorId()]: serializeDonorRecord({ name: 'Jo' }) });
+      };
+
+      beforeEach(async () => {
+        await redis.hset(supportersDonorsKey(), donorId(), serializeDonorRecord({ name: 'Jo' }));
+        expect(await linkSupporterAccount(redis, USER_ID, [donorId()])).not.toBeNull();
+      });
+
+      it.each([true, false])(
+        'writes no badge back when the whole deletion ran since the read (badge %s)',
+        async (badgePublic) => {
+          if (badgePublic) expect((await patch({ badgePublic: false }))._status).toBe(200);
+          deleteBeforeTheWrite();
+          expect((await patch({ badgePublic }))._status).toBe(403);
+          await nothingOfTheAccount();
+        }
+      );
+
+      it('writes no name to the bin when the whole deletion ran since the read', async () => {
+        deleteBeforeTheWrite();
+        expect((await patch({ name: 'Robin', message: 'Late' }))._status).toBe(403);
+        await nothingOfTheAccount();
+      });
+
+      it('writes no name to the bin once the profile is gone, before the link is released', async () => {
+        interleave(async () => {
+          await unlink();
+          await redis.del(userProfileKey(USER_ID));
+        });
+        expect((await patch({ name: 'Robin', message: 'Late' }))._status).toBe(403);
+        expect(await wall()).toEqual({ [donorId()]: serializeDonorRecord({ name: 'Jo' }) });
+      });
+
+      it('shows the badge again on request after a deletion that failed took it', async () => {
+        await unlink();
+        expect(await badges()).toBe(0);
+        // The stored choice is still on.
+        expect((await handle({ method: 'GET' }))._body).toMatchObject({ badgePublic: true });
+        const res = await patch({ badgePublic: true });
+        expect(res._status).toBe(200);
+        expect(res._body).toMatchObject({ badgePublic: true });
+        expect(await badges()).toBe(1);
+      });
+
+      it('still changes the badge and the bin while the account is there', async () => {
+        const res = await patch({ badgePublic: false, name: 'Joanne' });
+        expect(res._status).toBe(200);
+        expect(res._body).toMatchObject({ supporter: true, badgePublic: false, name: 'Joanne' });
+        expect(await badges()).toBe(0);
+        expect((await patch({ badgePublic: true }))._body).toMatchObject({ badgePublic: true });
+        expect(await badges()).toBe(1);
+      });
     });
   });
 });

@@ -20,6 +20,7 @@ import {
   isAccountDonor,
   leaveWall,
   writeAccountWallRecord,
+  writeKofiWallRecord,
   linkSupporterAccount,
   readSupporterLink,
   setSupporterBadgePublic,
@@ -255,7 +256,7 @@ async function joinWall(
     refuse(res, null);
     return;
   }
-  const joined = await writeDonorRecord(redis, donorId, patch, { userId, join: true });
+  const joined = await writeDonorRecord(redis, userId, donorId, patch, true);
   if (joined.ok) {
     res.status(200).json(await buildResponse(redis, { donorId, badgePublic: false }));
     return;
@@ -286,15 +287,24 @@ async function changeBin(
     return;
   }
 
-  const { badgePublic = link.badgePublic } = patch;
-  const changed =
-    badgePublic === link.badgePublic
-      ? link
-      : await setSupporterBadgePublic(redis, userId, link, badgePublic);
+  const { badgePublic } = patch;
+  // A request for the badge is written also when the link has it on: the first
+  // release of a deletion that failed took it out of the public set.
+  const settled = badgePublic === undefined || (!badgePublic && !link.badgePublic);
+  const changed = settled ? link : await setSupporterBadgePublic(redis, userId, link, badgePublic);
+  if (!changed) {
+    refuse(res, null);
+    return;
+  }
 
   if (patch.name !== undefined || patch.message !== undefined) {
-    const own = ownBin ? { userId, join: false } : null;
-    const written = await writeDonorRecord(redis, link.donorId, patch, own);
+    const written = await writeDonorRecord(
+      redis,
+      userId,
+      link.donorId,
+      patch,
+      ownBin ? false : null
+    );
     if (!written.ok) {
       refuse(res, written.reason);
       return;
@@ -321,10 +331,11 @@ async function changeBin(
  */
 async function writeDonorRecord(
   redis: Redis,
+  userId: string,
   donorId: string,
   patch: Patch,
-  /** The account that made this record. Null: a Ko-fi payment made it. */
-  own: { readonly userId: string; readonly join: boolean } | null
+  /** Null: a Ko-fi payment made this record. Else the account made it, and `true` binds the account to it. */
+  join: boolean | null
 ): Promise<Written> {
   const raw = await redis.hget(supportersDonorsKey(), donorId);
   const current: SupporterRecord = raw ? parseDonorRecord(raw) : { name: null };
@@ -350,10 +361,9 @@ async function writeDonorRecord(
     joinedAt: current.joinedAt ?? firstDay(raw, donorId),
     message,
   });
-  if (own === null) {
-    await redis.hset(supportersDonorsKey(), donorId, record);
-    return { ok: true };
-  }
-  const written = await writeAccountWallRecord(redis, own.userId, donorId, record, own.join);
+  const written =
+    join === null
+      ? await writeKofiWallRecord(redis, userId, donorId, record)
+      : await writeAccountWallRecord(redis, userId, donorId, record, join);
   return written ? { ok: true } : { ok: false, reason: null };
 }

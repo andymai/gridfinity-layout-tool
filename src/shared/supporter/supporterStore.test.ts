@@ -57,17 +57,30 @@ describe('noteSupporter', () => {
     expect(sold({ supporterOnSale: true })).toBe(false);
   });
 
-  it('keeps what is left apart for traces and questions, and forgets both once it is quiet', () => {
+  it('keeps one notice of the allowance for both units, and forgets it once it is quiet', () => {
     const allowance = { usedPercent: 85, left: 5, moreAt: MORE };
     noteSupporter({ supporter: { until: UNTIL, allowance } }, 'traces');
+    expect(useSupporter.getState().traces).toEqual({ left: 5, moreAt: Date.parse(MORE) });
+    // Five traces are 20 parts, and a question takes 7. The sixth trace makes 24: a third question.
+    expect(useSupporter.getState().questions).toEqual({ left: 2, moreAt: Date.parse(MORE) });
     noteSupporter(
-      { supporter: { until: UNTIL, allowance: { usedPercent: 85, left: 3 } } },
+      { supporter: { until: UNTIL, allowance: { usedPercent: 85, left: 3, moreAt: MORE } } },
       'questions'
     );
+    expect(useSupporter.getState().questions).toEqual({ left: 3, moreAt: Date.parse(MORE) });
+    // The fourth question makes 28 parts, which are seven traces.
     expect(useSupporter.getState().traces).toEqual({ left: 5, moreAt: Date.parse(MORE) });
-    expect(useSupporter.getState().questions).toEqual({ left: 3, moreAt: null });
     noteSupporter({ supporter: { until: UNTIL } }, 'questions');
     expect(useSupporter.getState()).toMatchObject({ traces: null, questions: null });
+  });
+
+  it('never names more of the other unit than the allowance pays for', () => {
+    const other = (left: number, unit: 'traces' | 'questions'): number | undefined => {
+      noteSupporter({ supporter: { until: UNTIL, allowance: { usedPercent: 90, left } } }, unit);
+      return useSupporter.getState()[unit === 'traces' ? 'questions' : 'traces']?.left;
+    };
+    expect([0, 1, 2, 3, 4, 7].map((left) => other(left, 'traces'))).toEqual([0, 0, 1, 1, 2, 4]);
+    expect([0, 1, 2, 4].map((left) => other(left, 'questions'))).toEqual([0, 1, 3, 7]);
   });
 
   it('keeps that a membership gives the time, and when a Ko-fi gift landed', () => {
@@ -266,9 +279,44 @@ describe('covers', () => {
     vi.setSystemTime(Date.parse(UNTIL) + 1);
     expect(covers('traces')).toBe(false);
   });
-});
 
+  it('pays for no question after a trace told that the allowance is used, and the reverse', () => {
+    const used = { usedPercent: 99, left: 0, moreAt: MORE };
+    noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+    noteSupporter({ supporter: { until: UNTIL, allowance: used } }, 'traces');
+    expect(covers('questions')).toBe(false);
+    // The refill that pays for a trace pays for no question yet.
+    vi.setSystemTime(Date.parse(MORE) + 1);
+    expect(covers('traces')).toBe(true);
+    expect(covers('questions')).toBe(false);
+
+    vi.setSystemTime(NOW);
+    noteSupporter({ supporter: { until: UNTIL } }, 'traces');
+    noteSupporter({ supporter: { until: UNTIL, allowance: used } }, 'questions');
+    expect(covers('traces')).toBe(false);
+    vi.setSystemTime(Date.parse(MORE) + 1);
+    expect(covers('traces')).toBe(true);
+  });
+
+  it('pays again for both once a newer answer of either endpoint has no notice', () => {
+    const used = { usedPercent: 99, left: 0 };
+    noteSupporter({ supporter: { until: UNTIL, allowance: used } }, 'traces');
+    noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+    expect(covers('traces')).toBe(true);
+    expect(covers('questions')).toBe(true);
+  });
+});
 describe('useSupporterNow', () => {
+  it.each(['traces', 'questions'] as const)(
+    'tells the reader of %s of a notice that the other endpoint got',
+    (unit) => {
+      const from = unit === 'traces' ? 'questions' : 'traces';
+      noteSupporter({ supporter: { until: UNTIL, allowance: { usedPercent: 99, left: 0 } } }, from);
+      const { result } = renderHook(() => useSupporterNow(unit));
+      expect(result.current).toMatchObject({ low: { left: 0, moreAt: null }, covered: false });
+    }
+  );
+
   it('ends by itself when the time is over', () => {
     noteSupporter({ supporter: { until: UNTIL } }, 'questions');
     const { result } = renderHook(() => useSupporterNow('questions'));

@@ -6,6 +6,7 @@ export {
   supporterSchema,
 } from './supporter';
 export type { FreeTraces, SupporterStatus } from './supporter';
+export { ALLOWANCE_PARTS } from '@/shared/supporter/allowanceParts';
 export type { DrawerFitOutput, PlanLayoutOutput, ToolContext, ToolOutput } from './tool';
 export { drawerFitInput } from './drawerFit';
 export type { DrawerFitInput } from './drawerFit';
