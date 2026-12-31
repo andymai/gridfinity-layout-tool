@@ -20,12 +20,14 @@ const mocks = vi.hoisted(() => ({
   addAllowance: vi.fn(),
   paidRests: vi.fn(),
   passesForSale: vi.fn(),
+  claimKofiRewards: vi.fn(),
 }));
 
 vi.mock('../rateLimit.js', () => ({ getRedis: () => ({}) }));
 vi.mock('../session.js', () => ({ readOptionalSession: mocks.session }));
 vi.mock('./budget.js', () => ({ paidRests: mocks.paidRests }));
 vi.mock('../credits/stripe.js', () => ({ passesForSale: mocks.passesForSale }));
+vi.mock('../credits/kofiRewards.js', () => ({ claimKofiRewards: mocks.claimKofiRewards }));
 vi.mock('../credits/ledger.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Ledger>()),
   supporterOf: mocks.supporterOf,
@@ -55,6 +57,7 @@ beforeEach(() => {
   mocks.addAllowance.mockResolvedValue(0);
   mocks.paidRests.mockResolvedValue(false);
   mocks.passesForSale.mockResolvedValue([{ id: 'pass30' }]);
+  mocks.claimKofiRewards.mockResolvedValue(0);
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -109,6 +112,33 @@ describe('the status of a pass', () => {
     expect(await supporterField(req, 'trace')).toEqual({});
     expect(await allowancePayer(req)).toBeNull();
     expect(mocks.supporterOf).not.toHaveBeenCalled();
+  });
+
+  it('lets a Ko-fi reward that waits land before it reads the time', async () => {
+    mocks.supporterOf.mockResolvedValue({ ...withLeft(CAP), kofiAt: NOW - DAY });
+    expect(await supporterField(req, 'trace')).toMatchObject({
+      supporter: { kofiAt: new Date(NOW - DAY).toISOString() },
+    });
+    expect(mocks.claimKofiRewards).toHaveBeenCalledWith(expect.anything(), 'u1');
+    expect(mocks.claimKofiRewards.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.supporterOf.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('still reads the time when the reward cannot land', async () => {
+    mocks.claimKofiRewards.mockRejectedValue(new Error('redis down'));
+    expect(await supporterField(req, 'trace')).toMatchObject({
+      supporter: { until: expect.any(String) },
+    });
+  });
+
+  it('looks for no reward for a signed-out asker, or while the server sells credits', async () => {
+    mocks.session.mockResolvedValue(null);
+    await supporterField(req, 'trace');
+    mocks.session.mockResolvedValue({ userId: 'u1' });
+    vi.stubEnv('AI_ECONOMY', undefined);
+    await supporterField(req, 'trace');
+    expect(mocks.claimKofiRewards).not.toHaveBeenCalled();
   });
 
   it('says whether this asker can buy time, whether or not they have some', async () => {
