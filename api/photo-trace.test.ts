@@ -550,17 +550,20 @@ describe('/api/photo-trace', () => {
     it.each([
       ['no free trace is left', () => mocks.takeTrace.mockResolvedValue(null)],
       ['the free money rests', () => mocks.openLevels.mockResolvedValue([])],
-    ])('takes the cost of a trace of a Supporter from the allowance when %s', async (_name, set) => {
-      const { settle, meter, take } = allowance();
-      set();
-      const { status, body } = await call();
-      expect(status).toBe(200);
-      expect(body).toMatchObject({ traceId: 'own', credits: 0, supporter: PASS });
-      expect(take).toHaveBeenCalledWith('trace');
-      expect(meter).toHaveBeenCalledWith(paidPool);
-      expect(budgets()).toEqual([metered]);
-      expect(settle).toHaveBeenCalledTimes(1);
-    });
+    ])(
+      'takes the cost of a trace of a Supporter from the allowance when %s',
+      async (_name, set) => {
+        const { settle, meter, take } = allowance();
+        set();
+        const { status, body } = await call();
+        expect(status).toBe(200);
+        expect(body).toMatchObject({ traceId: 'own', credits: 0, supporter: PASS });
+        expect(take).toHaveBeenCalledWith('trace');
+        expect(meter).toHaveBeenCalledWith(paidPool);
+        expect(budgets()).toEqual([metered]);
+        expect(settle).toHaveBeenCalledTimes(1);
+      }
+    );
 
     it('says what is left also when the paid budget refuses the trace of a Supporter', async () => {
       const { settle } = allowance();

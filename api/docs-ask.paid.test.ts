@@ -657,9 +657,14 @@ describe('a question with AI_ECONOMY=v2', () => {
       // 100,000 of the 200,000 that Deep needs are missing: 8 hours of the refill.
       const lowered = { from: 'deep', until: expect.any(String) };
       const asked = Date.now();
+      // The round can end on another level than it began on, and the answer still says why.
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.progress.generations.push({} as never);
+        return Promise.resolve({ ...result('Done.'), level: { on: 'quick' } });
+      });
       const free = await ask({ level: 'deep' });
       expect(level(free)).toEqual({ on: 'standard', lowered });
-      expect(free.last?.data.level).toEqual(level(free));
+      expect(free.last?.data.level).toEqual({ on: 'quick', lowered });
       const { until: deepAt } = (level(free) as { lowered: { until: string } }).lowered;
       expect((Date.parse(deepAt) - asked) / 3_600_000).toBeCloseTo(8, 1);
       expect(left()).toBe(100_000);
