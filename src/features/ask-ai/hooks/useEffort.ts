@@ -58,8 +58,8 @@ export function freeFirst({ on, standardFree, left, allowance }: EffortNow): num
 }
 
 /** The allowance is used, and a free question on Standard answers the next one, so that is no news. */
-export const freeAnswers = ({ on, standardFree, allowance }: EffortNow): boolean =>
-  allowance.low?.left === 0 && on !== 'deep' && standardFree;
+export const freeAnswers = ({ on, standardFree, left, allowance }: EffortNow): boolean =>
+  allowance.low?.left === 0 && on !== 'deep' && standardFree && left?.standard !== 0;
 
 /** The line has a word on the allowance, or on the free questions that come before it. */
 const saysAllowance = (effort: EffortNow): boolean =>
