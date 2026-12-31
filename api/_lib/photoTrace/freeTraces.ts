@@ -5,6 +5,7 @@ import { isStaff } from '../docsAsk/access.js';
 import { addressGroup } from '../docsAsk/address.js';
 import { ADDRESS_ACCOUNTS, personTag } from '../docsAsk/dayLimits.js';
 import { backAt, spendDay } from '../docsAsk/spend.js';
+import { logger } from '../logger.js';
 import { getClientIP, getRedis } from '../rateLimit.js';
 import { photoTraceFreeKey, userCreditsKey } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
@@ -89,7 +90,12 @@ export async function takeTrace(req: VercelRequest): Promise<(() => Promise<void
   const { left, start } = await count(counts, 'take', day);
   if (left === 0) return null;
   return async () => {
-    await getRedis()?.eval(GIVE_BACK_LUA, counts.keys.length, ...counts.keys, day, start);
+    // The model call ran, so a failed write must not lose its trace.
+    await getRedis()
+      ?.eval(GIVE_BACK_LUA, counts.keys.length, ...counts.keys, day, start)
+      .catch((caught: unknown) => {
+        logger.error('Free trace give-back failed', { error: String(caught) });
+      });
   };
 }
 

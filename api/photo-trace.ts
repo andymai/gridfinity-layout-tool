@@ -312,7 +312,9 @@ async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelRes
   if (!traced.ok) {
     if (traced.reason === 'resting') {
       // After a paid trace, the paid budget is what rests, so there is no credit to offer.
-      return admitted.paid === undefined ? refuse(429, restBody('RESTING')) : rests(res);
+      return admitted.paid === undefined
+        ? refuse(429, restBody('RESTING'))
+        : res.status(429).json({ ...restBody('RESTING'), ...(await traceStatus(req)) });
     }
     // A reply that could not be used is still charged once the day's free drops are used.
     return res.status(502).json({
