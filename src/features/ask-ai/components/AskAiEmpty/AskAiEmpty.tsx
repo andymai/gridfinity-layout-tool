@@ -6,7 +6,7 @@ import type { AskAiAdapter } from '../../adapter';
 import { useStarters } from '../../hooks/useStarters';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import type { AskAiMode } from '../../utils/askAiMode';
-import { DOCS_LINKS } from '../../utils/starters';
+import { DOCS_LINKS, SHOWN } from '@/features/ask-ai/utils/starters';
 
 export interface AskAiEmptyProps {
   /** The tool on screen, which picks the heading and the starters. */
@@ -77,6 +77,25 @@ function Icon({ paths, className }: { paths: readonly string[]; className: strin
   );
 }
 
+function EmptyRows() {
+  return (
+    <ul className="mt-2 flex flex-col gap-2" aria-hidden="true">
+      {Array.from({ length: SHOWN }, (_, row) => (
+        <li key={row}>
+          <div
+            className={cn(
+              ROW,
+              'flex w-full animate-pulse items-center border motion-reduce:animate-none'
+            )}
+          >
+            <span className={TILE} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const TITLES: Record<AskAiMode, string> = {
   layout: 'askAi.empty.layout.title',
   designer: 'askAi.empty.designer.title',
@@ -92,7 +111,7 @@ const BODIES: Record<AskAiMode, string> = {
 /** A new chat: what Ask AI does here, changes to ask it for, and a page of the docs. */
 export function AskAiEmpty({ mode, adapter = null, onStart, disabled }: AskAiEmptyProps) {
   const t = useTranslation();
-  const { requests, docs } = useStarters(mode, adapter);
+  const { requests, docs, isChecking } = useStarters(mode, adapter);
   const readsAlways = useAskAiPrefs((s) => s.readsAlways);
   return (
     <div className="flex flex-col pt-6">
@@ -109,47 +128,51 @@ export function AskAiEmpty({ mode, adapter = null, onStart, disabled }: AskAiEmp
       <p className="mt-6 text-micro font-semibold tracking-[0.06em] text-content-tertiary uppercase">
         {t('askAi.try')}
       </p>
-      <ul className="mt-2 flex flex-col gap-2">
-        {requests.map(({ id, key, count, command }) => {
-          const text = t(key, count === undefined ? undefined : { count });
-          return (
+      {isChecking ? (
+        <EmptyRows />
+      ) : (
+        <ul className="mt-2 flex flex-col gap-2">
+          {requests.map(({ id, key, count, command }) => {
+            const text = t(key, count === undefined ? undefined : { count });
+            return (
+              <li key={id}>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  disabled={disabled}
+                  className={ROW}
+                  onClick={() => onStart(command ? `${command} ${text}` : text, id)}
+                >
+                  <span className={TILE}>
+                    <Icon paths={ICONS[id]} className="h-3.5 w-3.5" />
+                  </span>
+                  {text}
+                </Button>
+              </li>
+            );
+          })}
+          {docs.map((id) => (
             <li key={id}>
-              <Button
-                variant="secondary"
-                fullWidth
-                disabled={disabled}
-                className={ROW}
-                onClick={() => onStart(command ? `${command} ${text}` : text, id)}
+              <a
+                className={cn(
+                  ROW,
+                  'flex w-full items-center border text-sm transition-colors hover:bg-surface-hover'
+                )}
+                href={DOCS_LINKS[id].href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackAskAiDocsOpened(id, mode)}
               >
                 <span className={TILE}>
-                  <Icon paths={ICONS[id]} className="h-3.5 w-3.5" />
+                  <Icon paths={BOOK} className="h-3.5 w-3.5" />
                 </span>
-                {text}
-              </Button>
+                <span className="min-w-0 flex-1">{t(DOCS_LINKS[id].key)}</span>
+                <Icon paths={OUT} className="h-3.5 w-3.5 flex-none text-content-tertiary" />
+              </a>
             </li>
-          );
-        })}
-        {docs.map((id) => (
-          <li key={id}>
-            <a
-              className={cn(
-                ROW,
-                'flex w-full items-center border text-sm transition-colors hover:bg-surface-hover'
-              )}
-              href={DOCS_LINKS[id].href}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackAskAiDocsOpened(id, mode)}
-            >
-              <span className={TILE}>
-                <Icon paths={BOOK} className="h-3.5 w-3.5" />
-              </span>
-              <span className="min-w-0 flex-1">{t(DOCS_LINKS[id].key)}</span>
-              <Icon paths={OUT} className="h-3.5 w-3.5 flex-none text-content-tertiary" />
-            </a>
-          </li>
-        ))}
-      </ul>
+          ))}
+        </ul>
+      )}
       <p className="mt-5 flex items-start gap-2 text-xs leading-4 text-content-tertiary">
         <svg
           viewBox="0 0 16 16"

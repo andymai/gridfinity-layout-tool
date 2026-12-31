@@ -122,6 +122,7 @@ export interface AgentOptions {
   readonly firstRound?: number;
   /** Browser results that the turn already holds, for its read limit. */
   readonly clientResults?: number;
+  readonly changesApplied?: boolean;
   readonly sizeBudget?: number;
   /** The size that the handler counted for the request, which the first round cannot be under. */
   readonly sizeFloor?: number;
@@ -292,7 +293,7 @@ async function streamRound(
     shown.visible = true;
     options.send(event);
   };
-  const hold = { text: '', flowing: false };
+  const hold = { text: '', flowing: options.changesApplied === true };
   const release = (): void => {
     if (hold.text !== '') send({ type: 'text', text: hold.text });
     hold.text = '';
@@ -582,7 +583,8 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   // What the API reported for the last round, plus the results sent after it:
   // the estimate alone can count a chat lower than the API does.
   let floor = options.sizeFloor ?? 0;
-  for (let round = options.firstRound ?? 0; round < MAX_ROUNDS; round++) {
+  const firstRound = options.firstRound ?? 0;
+  for (let round = firstRound; round < MAX_ROUNDS; round++) {
     const measured = (): number =>
       Math.max(floor, requestTokens(options.corpus, options.door, options.tools, messages));
     let size = measured();
@@ -601,7 +603,9 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       }
     }
     const lastRound = overBudget || round === MAX_ROUNDS - 1;
-    const ran = await leveledRound(options, level, messages, lastRound, size);
+    const changesApplied = options.changesApplied === true && round === firstRound;
+    const inRound = { ...options, changesApplied };
+    const ran = await leveledRound(inRound, level, messages, lastRound, size);
     const { result } = ran;
     level = ran.level;
     if (result === null) {

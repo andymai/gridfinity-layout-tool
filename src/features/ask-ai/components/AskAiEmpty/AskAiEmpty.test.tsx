@@ -94,6 +94,26 @@ describe('AskAiEmpty', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
+  it('holds the places of the rows with three empty ones while the first checks run', async () => {
+    let answer: (found: CheckFinding[]) => void = () => undefined;
+    const check = vi.fn(() => new Promise<CheckFinding[]>((resolve) => (answer = resolve)));
+    const adapter: AskAiAdapter = { place: () => 'app/layout', openDesign: () => null, check };
+    const { container } = render(<AskAiEmpty mode="layout" adapter={adapter} onStart={vi.fn()} />);
+    const empty = container.querySelectorAll('ul[aria-hidden="true"] > li');
+    expect(empty).toHaveLength(3);
+    for (const row of empty) {
+      expect(row).toHaveTextContent('');
+      expect(row.firstElementChild).toHaveClass('min-h-12', 'motion-reduce:animate-none');
+    }
+    expect(container.querySelectorAll('ul button, ul a')).toHaveLength(0);
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+    await act(async () => answer([]));
+    expect(container.querySelector('ul[aria-hidden="true"]')).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+  });
+
   it('says that it reads only what the reader allows, and asks first again on request', () => {
     const { rerender } = render(<AskAiEmpty mode="layout" onStart={vi.fn()} />);
     expect(
