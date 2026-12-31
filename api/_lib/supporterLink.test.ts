@@ -40,8 +40,7 @@ function makeRedisMock() {
     sets,
     hashes,
     get: vi.fn(async (k: string) => store.get(k) ?? null),
-    set: vi.fn(async (k: string, v: string, ...args: string[]) => {
-      if (args.includes('NX') && store.has(k)) return null;
+    set: vi.fn(async (k: string, v: string) => {
       store.set(k, v);
       return 'OK';
     }),
