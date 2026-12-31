@@ -171,8 +171,65 @@ describe('useServerSharpen with the AI trace', () => {
     mocks.ai = false;
     act(() => result.current.answerOffer('always'));
 
-    expect(result.current.state).toMatchObject({ stage: 'offer', model: false });
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ stage: 'offer', model: false })
+    );
     expect(mocks.setAnswer).not.toHaveBeenCalled();
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+  });
+
+  it('lets a trace that the reader clicked for finish through a new search, for that search', async () => {
+    mocks.answer = 'allowed';
+    const first = vi.fn();
+    const second = vi.fn();
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT, first));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    const run = scripted();
+    act(() => result.current.ask());
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+    first.mockClear();
+
+    const newer = { hints: [{}, {}] } as unknown as SharpenInput;
+    act(() => result.current.start(newer, second));
+    expect(mocks.sharpen.mock.calls[0][2].aborted).toBe(false);
+    expect(mocks.sharpen.mock.calls[0][4]()).toBe(newer);
+
+    const scene = trace();
+    await run.end(scene);
+    expect(result.current.state).toMatchObject({ stage: 'done', scene });
+    expect(second).toHaveBeenCalledWith(scene);
+    expect(first).not.toHaveBeenCalled();
+    expect(mocks.sharpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops a trace that the reader clicked for when the photo goes', async () => {
+    mocks.answer = 'allowed';
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    scripted();
+    act(() => result.current.ask());
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.reset());
+    expect(mocks.sharpen.mock.calls[0][2].aborted).toBe(true);
+  });
+
+  it('follows the rules of the other trace when the switch changed under the button', async () => {
+    mocks.answer = 'allowed';
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+
+    // The GPU trace, which this reader has no answer for.
+    mocks.ai = false;
+    mocks.answer = null;
+    act(() => result.current.ask());
+
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ stage: 'offer', model: false })
+    );
     expect(mocks.sharpen).not.toHaveBeenCalled();
   });
 

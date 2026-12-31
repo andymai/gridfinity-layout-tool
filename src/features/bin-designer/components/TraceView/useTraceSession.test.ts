@@ -371,7 +371,8 @@ describe('useTraceSession with the server trace', () => {
       expect.objectContaining({ hints: TOOLS, reference: null, foundByItself: true }),
       expect.any(Function),
       expect.any(AbortSignal),
-      false
+      false,
+      expect.any(Function)
     );
     expect(result.current.canSwitch).toBe(true);
     expect(result.current.gained).toBe(-1);

@@ -132,6 +132,35 @@ describe('sharpenOnServer with the AI trace', () => {
     expect(mockServer).not.toHaveBeenCalled();
   });
 
+  it('keeps only the tools inside the region that the reader drew', async () => {
+    const far = { name: 'Far', contour: rect(49, 4, 91, 41), holes: [] };
+    mockModel.mockResolvedValue(
+      ok({ traceId: 't', outlines: [tool, far], scale: null, credits: 0 })
+    );
+    const region = rect(0, 0, 40, 45);
+
+    const scene = await sharpenOnServer(
+      { ...input, options: { region } },
+      undefined,
+      undefined,
+      true
+    );
+
+    expect(scene === 'none' || scene === null ? 0 : scene.shapes.length).toBe(1);
+  });
+
+  it('makes the scene with the search that is on screen when the answer comes', async () => {
+    const far = { name: 'Far', contour: rect(49, 4, 91, 41), holes: [] };
+    mockModel.mockResolvedValue(
+      ok({ traceId: 't', outlines: [tool, far], scale: null, credits: 0 })
+    );
+    const latest = () => ({ ...input, options: { region: rect(45, 0, 95, 45) } });
+
+    const scene = await sharpenOnServer(input, undefined, undefined, true, latest);
+
+    expect(scene === 'none' || scene === null ? 0 : scene.shapes.length).toBe(1);
+  });
+
   it('says none for a photo the model found no tool in', async () => {
     mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [], scale: null, credits: 0 }));
     expect(await sharpenOnServer(input, undefined, undefined, true)).toBe('none');

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SHARPEN_OFF, type SharpenState } from '../../useServerSharpen';
 import { ServerTraceStatus } from './ServerTraceStatus';
@@ -242,6 +242,11 @@ describe('ServerTraceStatus with the AI trace', () => {
     const offer = screen.getByRole('group', { name: 'Trace this photo with AI?' });
     expect(offer).toHaveTextContent('Anthropic');
     expect(offer).not.toHaveTextContent('GPU');
+    expect(
+      within(offer)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual(['Trace this photo', 'Trace, and do not ask again', 'Not now']);
     fireEvent.click(screen.getByRole('button', { name: 'Trace this photo' }));
     expect(onOffer).toHaveBeenLastCalledWith('once');
     fireEvent.click(screen.getByRole('button', { name: 'Trace, and do not ask again' }));
