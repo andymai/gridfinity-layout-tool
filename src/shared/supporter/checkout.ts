@@ -1,0 +1,395 @@
+import { create } from 'zustand';
+import { apiFetch } from '@/core/sync/apiFetch';
+import { signInUrl } from '@/core/sync/session/sessionApi';
+import type { AuthProvider } from '@/core/sync/session/sessionApi';
+import { useSessionStore } from '@/core/sync/session/useSession';
+import {
+  trackSupporterCancelled,
+  trackSupporterCheckout,
+  trackSupporterChoice,
+  trackSupporterPaid,
+  trackSupporterSheet,
+} from '@/shared/analytics/posthog/events';
+import type { SupporterSheetFrom } from '@/shared/analytics/posthog/events';
+import { timeoutSignal } from '@/shared/utils/timeoutSignal';
+import { markingSignInTab, onReturn } from './returnTab';
+import type { ReturnKind } from './returnTab';
+import { noteSupporter } from './supporterStore';
+
+const PRODUCT_IDS = ['pass7', 'pass30', 'pass90'] as const;
+export type ProductId = (typeof PRODUCT_IDS)[number];
+
+/** The choice that the sheet marks as the usual one. */
+export const USUAL: ProductId = 'pass30';
+
+export interface Product {
+  readonly id: ProductId;
+  readonly days: number;
+  /** In the smallest unit of the currency. */
+  readonly price: { readonly amount: number; readonly currency: string };
+}
+
+export interface Offer {
+  readonly products: readonly Product[];
+  /** About what a new Supporter can use at once. */
+  readonly start: { readonly traces: number; readonly questions: number };
+}
+
+/** Why the choices show again. */
+export type ChoiceNote = 'failed' | 'cancelled' | 'notPaid';
+
+export type CheckoutStage =
+  | { readonly at: 'choose'; readonly note: ChoiceNote | null }
+  | { readonly at: 'opening' }
+  | { readonly at: 'signIn'; readonly url: string; readonly blocked: boolean }
+  | {
+      readonly at: 'waiting';
+      readonly url: string;
+      /** The browser opened no tab, so the maker must open it with a link. */
+      readonly blocked: boolean;
+      /** When the payment page said that it is done, in epoch ms. The time can arrive later. */
+      readonly paidAt: number | null;
+    };
+
+interface CheckoutState {
+  readonly offer: Offer | null;
+  readonly offerFailed: boolean;
+  readonly choice: ProductId;
+  readonly stage: CheckoutStage;
+}
+
+const START: CheckoutState = {
+  offer: null,
+  offerFailed: false,
+  choice: USUAL,
+  stage: { at: 'choose', note: null },
+};
+
+export const useCheckout = create<CheckoutState>(() => START);
+
+const ENDPOINT = '/api/credits';
+const LIMIT_MS = 20_000;
+const CHECK_MS = 3_000;
+/** While the maker does not wait in front of the sheet. */
+const QUIET_CHECK_MS = 15_000;
+const WATCH_MS = 30 * 60_000;
+/** After the maker comes back. Stripe's webhook is usually faster than that. */
+const BACK_MS = 6_000;
+
+interface Opened {
+  readonly product: ProductId;
+  readonly url: string;
+}
+
+/** The sheet on screen. Null: it closed, and a payment can still arrive. */
+let sheet: { readonly onSupporter: (here: boolean) => void } | null = null;
+/** The maker pressed Pay or Sign in on this sheet. Without that, time that arrives sends nothing of theirs. */
+let pressed = false;
+/** The end of the account's time before the payment, or 0. Null: not read yet for this account. */
+let before: number | null = null;
+/** The payment page that the account opened last. */
+let opened: Opened | null = null;
+let watchEnds = 0;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let backTimer: ReturnType<typeof setTimeout> | null = null;
+let stopListening: (() => void) | null = null;
+
+const stageNow = (): CheckoutStage => useCheckout.getState().stage;
+
+function choices(note: ChoiceNote | null): void {
+  useCheckout.setState({ stage: { at: 'choose', note } });
+}
+
+function clear(waiting: ReturnType<typeof setTimeout> | null): null {
+  if (waiting !== null) clearTimeout(waiting);
+  return null;
+}
+
+function stopWatching(): void {
+  timer = clear(timer);
+  backTimer = clear(backTimer);
+  watchEnds = 0;
+  opened = null;
+  if (sheet !== null) return;
+  stopListening?.();
+  stopListening = null;
+}
+
+const isProduct = (value: unknown): value is Product => {
+  const { id, days, price } = (value ?? {}) as Partial<Product>;
+  return (
+    PRODUCT_IDS.some((known) => known === id) &&
+    typeof days === 'number' &&
+    typeof price?.amount === 'number' &&
+    typeof price.currency === 'string'
+  );
+};
+
+function offerOf(body: { products?: unknown; start?: unknown }): Offer | null {
+  const products = Array.isArray(body.products) ? body.products.filter(isProduct) : [];
+  const { traces, questions } = (body.start ?? {}) as Partial<Offer['start']>;
+  return products.length > 0 && typeof traces === 'number' && typeof questions === 'number'
+    ? { products, start: { traces, questions } }
+    : null;
+}
+
+interface Answer {
+  readonly products?: unknown;
+  readonly start?: unknown;
+  /** Absent: the server could not read it. */
+  readonly supporter?: { readonly until: string; readonly allowance?: { left: number } } | null;
+}
+
+async function read(): Promise<Answer | null> {
+  try {
+    const response = await apiFetch(ENDPOINT, { signal: timeoutSignal(LIMIT_MS) });
+    return response.ok ? ((await response.json()) as Answer) : null;
+  } catch {
+    return null;
+  }
+}
+
+function arrive(answer: Answer): void {
+  const paid = opened?.product;
+  const end = sheet?.onSupporter;
+  sheet = null;
+  stopWatching();
+  noteSupporter(answer, 'traces');
+  useCheckout.setState({ stage: START.stage });
+  if (paid !== undefined) trackSupporterPaid({ product: paid });
+  end?.(pressed);
+}
+
+/** Reads the offer and the account's time, and goes on when time arrived. */
+async function check(): Promise<void> {
+  const account = useSessionStore.getState().user?.userId;
+  const answer = await read();
+  // An answer about another account says nothing of this one.
+  if (useSessionStore.getState().user?.userId !== account) return;
+  if (sheet === null && watchEnds === 0) return;
+  const offer = answer && offerOf(answer);
+  if (offer !== null) {
+    const { choice } = useCheckout.getState();
+    const onSale = offer.products.some(({ id }) => id === choice);
+    useCheckout.setState({
+      offer,
+      offerFailed: false,
+      ...(onSale ? {} : { choice: offer.products[0].id }),
+    });
+  } else if (useCheckout.getState().offer === null) {
+    useCheckout.setState({ offerFailed: true });
+  }
+  if (!answer || answer.supporter === undefined) return;
+  const until = answer.supporter === null ? 0 : Date.parse(answer.supporter.until);
+  const usable = until > 0 && answer.supporter?.allowance?.left !== 0;
+  if (before === null ? usable : until > before) arrive(answer);
+  else before ??= until;
+}
+
+/** Asks again and again, faster while the maker waits in front of the sheet. */
+function watch(): void {
+  timer = clear(timer);
+  if (Date.now() > watchEnds) {
+    if (watchEnds === 0) return;
+    stopWatching();
+    if (stageNow().at !== 'choose') choices('notPaid');
+    return;
+  }
+  const waits = sheet !== null && stageNow().at !== 'choose';
+  timer = setTimeout(() => void ask().finally(watch), waits ? CHECK_MS : QUIET_CHECK_MS);
+}
+
+/** While the maker signs in, the news is the session, and its change reads the offer. */
+const ask = (): Promise<void> =>
+  stageNow().at === 'signIn' ? useSessionStore.getState().refresh() : check();
+
+function waitForTab(stage: CheckoutStage): void {
+  useCheckout.setState({ stage });
+  watchEnds = Date.now() + WATCH_MS;
+  watch();
+}
+
+function hear(kind: ReturnKind): void {
+  const stage = stageNow();
+  if (kind === 'cancelled') {
+    if (stage.at !== 'waiting') return;
+    trackSupporterCancelled({ product: useCheckout.getState().choice, how: 'page' });
+    choices('cancelled');
+    return;
+  }
+  if (kind === 'paid' && opened !== null) {
+    backTimer = clear(backTimer);
+    waitForTab({ at: 'waiting', url: opened.url, blocked: false, paidAt: Date.now() });
+  }
+  void ask();
+}
+
+let away = false;
+
+/** The browser does not say when the other tab closes, so a return with no payment ends the wait. */
+function look(): void {
+  backTimer = clear(backTimer);
+  if (document.visibilityState !== 'visible') {
+    away = true;
+    return;
+  }
+  if (!away) return;
+  away = false;
+  if (watchEnds === 0) return;
+  void ask();
+  backTimer = setTimeout(() => {
+    const stage = stageNow();
+    if (stage.at === 'signIn') choices(null);
+    if (stage.at !== 'waiting' || stage.paidAt !== null) return;
+    trackSupporterCancelled({ product: useCheckout.getState().choice, how: 'return' });
+    choices('notPaid');
+  }, BACK_MS);
+}
+
+function listen(): () => void {
+  const stopReturns = onReturn(hear);
+  const stopSession = useSessionStore.subscribe((now, last) => {
+    if (now.status === last.status && now.user?.userId === last.user?.userId) return;
+    before = null;
+    opened = null;
+    if (stageNow().at !== 'signIn') pressed = false;
+    if (stageNow().at !== 'choose') choices(null);
+    void check();
+  });
+  document.addEventListener('visibilitychange', look);
+  return () => {
+    stopReturns();
+    stopSession();
+    document.removeEventListener('visibilitychange', look);
+  };
+}
+
+/**
+ * Starts the flow for a sheet on screen. `onSupporter` runs one time, when the account has time to use.
+ * `here` says that the maker pressed Pay or Sign in on this sheet, and not in another tab.
+ */
+export function openCheckout({
+  from,
+  onSupporter,
+}: {
+  readonly from: SupporterSheetFrom;
+  readonly onSupporter: (here: boolean) => void;
+}): () => void {
+  const own = { onSupporter };
+  sheet = own;
+  pressed = false;
+  before = null;
+  stopListening ??= listen();
+  const { status, refresh } = useSessionStore.getState();
+  // Not every page that shows the sheet reads the session by itself.
+  if (status === 'unknown') void refresh();
+  void check();
+  trackSupporterSheet({ from, signed_in: status === 'authenticated' });
+  return () => {
+    if (sheet !== own) return;
+    sheet = null;
+    backTimer = clear(backTimer);
+    choices(null);
+    if (watchEnds === 0) stopWatching();
+    else watch();
+  };
+}
+
+export function reloadOffer(): Promise<void> {
+  useCheckout.setState({ offerFailed: false });
+  return check();
+}
+
+export function chooseProduct(choice: ProductId): void {
+  if (choice === useCheckout.getState().choice) return;
+  useCheckout.setState({ choice });
+  trackSupporterChoice({ product: choice });
+}
+
+type Payment = { readonly url: string } | 'signedOut' | 'failed';
+
+async function startPayment(tool: string, product: ProductId): Promise<Payment> {
+  try {
+    const response = await apiFetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tool, product }),
+      signal: timeoutSignal(LIMIT_MS),
+    });
+    if (response.status === 401) return 'signedOut';
+    const { url } = (await response.json()) as { url?: unknown };
+    return response.ok && typeof url === 'string' && url.startsWith('https://')
+      ? { url }
+      : 'failed';
+  } catch {
+    return 'failed';
+  }
+}
+
+/** Opens the payment page for the choice. Call it in the click, or the browser blocks the tab. */
+export async function payForChoice(
+  tool: 'layout' | 'designer' | 'baseplate',
+  opening: string
+): Promise<void> {
+  const { choice, stage } = useCheckout.getState();
+  if (stage.at !== 'choose') return;
+  pressed = true;
+  trackSupporterCheckout({ product: choice });
+  if (opened?.product === choice) {
+    const { url } = opened;
+    const blocked = window.open(url, '_blank') === null;
+    waitForTab({ at: 'waiting', url, blocked, paidAt: null });
+    return;
+  }
+  const tab = window.open('', '_blank');
+  // Stripe's page takes a moment, and an empty tab looks broken.
+  if (tab) {
+    tab.document.title = opening;
+    tab.document.body.textContent = opening;
+  }
+  const opens: CheckoutStage = { at: 'opening' };
+  useCheckout.setState({ stage: opens });
+  const payment = await startPayment(tool, choice);
+  // The sheet closed, or the account changed.
+  if (stageNow() !== opens) {
+    tab?.close();
+    return;
+  }
+  if (typeof payment === 'string') {
+    tab?.close();
+    choices(payment === 'failed' ? 'failed' : null);
+    if (payment === 'signedOut') await useSessionStore.getState().refresh();
+    return;
+  }
+  const { url } = payment;
+  const blocked = tab === null || tab.closed;
+  if (!blocked) tab.location.replace(url);
+  opened = { product: choice, url };
+  waitForTab({ at: 'waiting', url, blocked, paidAt: null });
+}
+
+/** Opens the provider's page. Call it in the click, or the browser blocks the tab. */
+export function signInForChoice(provider: AuthProvider): void {
+  if (stageNow().at !== 'choose') return;
+  pressed = true;
+  const url = signInUrl(provider);
+  const blocked = markingSignInTab(() => window.open(url, '_blank')) === null;
+  waitForTab({ at: 'signIn', url, blocked });
+}
+
+/** The maker's own way back from the wait. A payment that lands later still counts. */
+export function backToChoices(): void {
+  const { stage, choice } = useCheckout.getState();
+  if (stage.at === 'choose') return;
+  if (stage.at === 'waiting') trackSupporterCancelled({ product: choice, how: 'button' });
+  choices(null);
+}
+
+/** Test seam: the flow as a page load starts it. */
+export function forgetCheckout(): void {
+  sheet = null;
+  before = null;
+  away = false;
+  stopWatching();
+  useCheckout.setState(START);
+}
