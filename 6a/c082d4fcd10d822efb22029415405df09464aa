@@ -1,0 +1,35 @@
+apps/docs/printing/print-list-and-zip.md
+  s_e5f1a62c496711::t_1e8931380f6ef7 127
+apps/docs/cutouts/arranging.md
+  s_e5f1a62c496711::t_1e8931380f6ef7 11,121
+  s_e5f1a62c496711::t_1dc835ea2e93a4 122
+apps/docs/getting-started/workspace-tour.md
+  s_e5f1a62c496711::t_f3559d28402335 62,68-71,91
+apps/docs/layouts/placing-bins.md
+  s_e5f1a62c496711::t_1e8931380f6ef7 120,151-152,208
+apps/docs/designer/labels-and-text.md
+  s_e5f1a62c496711::t_1e8931380f6ef7 176
+apps/docs/concepts/saved-designs.md
+  s_e5f1a62c496711::t_1e8931380f6ef7 16,78,83
+  s_e5f1a62c496711::t_b61fd2f4624d7b 84
+apps/docs/recipes/pegs-and-spines.md
+  s_e5f1a62c496711::t_1e8931380f6ef7 64
+apps/docs/cutouts/basics.md
+  s_e5f1a62c496711::t_1e8931380f6ef7 219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6ac082d4fcd10d822efb22029415405df09464aa",
+  "prompts": {},
+  "sessions": {
+    "s_e5f1a62c496711": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24680e11-1753-4df3-a251-aaf603d9f6a3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
