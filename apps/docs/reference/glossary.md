@@ -192,6 +192,8 @@ The drawing below names the parts of a bin, cut through the middle.
 
 **Wall pattern**: a repeated shape of holes, such as a honeycomb, cut through the walls of a bin. See [Walls](../designer/walls#add-a-wall-pattern).
 
+**Wall texture**: small points or bars cut into the outside of the walls of a bin, for grip and looks. See [Walls](../designer/walls#add-a-wall-texture).
+
 **Workshop**: an Experimental way to build a tool holder out of parts. Start one with <Ui k="binDesigner.newWorkshop" /> in <Ui k="binDesigner.savedDesigns" />. See [Workshop](../cutouts/workshop).
 
 ## Next steps

@@ -7194,5 +7194,17 @@
   "binDesigner.settingsSync.copyTo_other": "Copia in {count} design",
   "binDesigner.settingsSync.copied_other": "Impostazioni copiate in {count} design.",
   "binDesigner.settingsSync.undone_other": "{count} design sono tornati come prima.",
-  "binDesigner.settingsSync.undoKept_other": "{count} design sono cambiati dopo la copia e restano come sono. Le vecchie impostazioni sono nelle loro versioni."
+  "binDesigner.settingsSync.undoKept_other": "{count} design sono cambiati dopo la copia e restano come sono. Le vecchie impostazioni sono nelle loro versioni.",
+  "binDesigner.wallTexture.sides": "Pareti con texture",
+  "binDesigner.wallTexture.hint": "Incisa per {depth} mm nella parete, il bin mantiene la sua misura",
+  "binDesigner.wallTexture.noSide": "Scegli almeno una parete.",
+  "binDesigner.wallTexture.noRoom": "Nessuna parete ha spazio per la texture.",
+  "binDesigner.wallTexture.raised": "Le pareti sono passate da {from} mm a {thickness} mm per fare spazio alla texture.",
+  "binDesigner.wallTexture.thinWall": "Le pareti sotto i {thickness} mm lasciano poco spazio alla texture.",
+  "binDesigner.wallTexture.thicken": "Usa pareti da {thickness} mm",
+  "binDesigner.wallTexture.holes": "Le pareti con motivo forato hanno la texture solo nelle zone piene ampie.",
+  "help.target.binDesigner.wallTexture.description": "Incide piccole punte o nervature diagonali sull'esterno delle pareti, per la presa e l'aspetto.",
+  "help.target.binDesigner.wallTexture.keywords": "texture pareti|zigrinatura|rombo|nervature|presa|rilievo|piramidi|esterno|ruvido",
+  "binDesigner.featureTip.wallTexture": "Piccole punte o nervature incise sull'esterno delle pareti, per la presa e l'aspetto.",
+  "help.target.binDesigner.wallTexture.title": "Texture pareti"
 }

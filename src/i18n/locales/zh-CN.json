@@ -6945,5 +6945,17 @@
   "binDesigner.settingsSync.copyTo_other": "复制到 {count} 个设计",
   "binDesigner.settingsSync.copied_other": "已将设置复制到 {count} 个设计。",
   "binDesigner.settingsSync.undone_other": "已将 {count} 个设计恢复原样。",
-  "binDesigner.settingsSync.undoKept_other": "{count} 个设计在复制后有改动，因此保持不变。旧设置在其版本中。"
+  "binDesigner.settingsSync.undoKept_other": "{count} 个设计在复制后有改动，因此保持不变。旧设置在其版本中。",
+  "binDesigner.wallTexture.sides": "带纹理的壁",
+  "binDesigner.wallTexture.hint": "向壁内刻入 {depth} mm，收纳盒尺寸不变",
+  "binDesigner.wallTexture.noSide": "请至少选择一个壁。",
+  "binDesigner.wallTexture.noRoom": "没有壁能放下该纹理。",
+  "binDesigner.wallTexture.raised": "壁厚已从 {from} mm 增加到 {thickness} mm，为纹理留出空间。",
+  "binDesigner.wallTexture.thinWall": "薄于 {thickness} mm 的壁几乎没有空间放纹理。",
+  "binDesigner.wallTexture.thicken": "使用 {thickness} mm 壁厚",
+  "binDesigner.wallTexture.holes": "带孔图案的壁只在宽阔的实心区域有纹理。",
+  "help.target.binDesigner.wallTexture.description": "在壁的外侧刻出小凸点或斜向凸条，更好拿，也更好看。",
+  "help.target.binDesigner.wallTexture.keywords": "壁纹理|滚花|菱形|凸条|防滑|浮雕|棱锥|外侧|粗糙",
+  "binDesigner.featureTip.wallTexture": "在壁的外侧刻出小凸点或凸条，更好拿，也更好看。",
+  "help.target.binDesigner.wallTexture.title": "壁纹理"
 }

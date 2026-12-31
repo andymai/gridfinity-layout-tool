@@ -7194,5 +7194,17 @@
   "binDesigner.settingsSync.copyTo_other": "{count} დიზაინში კოპირება",
   "binDesigner.settingsSync.copied_other": "პარამეტრები დაკოპირდა {count} დიზაინში.",
   "binDesigner.settingsSync.undone_other": "{count} დიზაინი დაბრუნდა წინა მდგომარეობაში.",
-  "binDesigner.settingsSync.undoKept_other": "{count} დიზაინი კოპირების შემდეგ შეიცვალა, ამიტომ უცვლელად რჩება. ძველი პარამეტრები მათ ვერსიებშია."
+  "binDesigner.settingsSync.undoKept_other": "{count} დიზაინი კოპირების შემდეგ შეიცვალა, ამიტომ უცვლელად რჩება. ძველი პარამეტრები მათ ვერსიებშია.",
+  "binDesigner.wallTexture.sides": "ტექსტურიანი კედლები",
+  "binDesigner.wallTexture.hint": "კედელში {depth} მმ სიღრმეზეა ამოჭრილი, ყუთის ზომა არ იცვლება",
+  "binDesigner.wallTexture.noSide": "აირჩიეთ ერთი კედელი მაინც.",
+  "binDesigner.wallTexture.noRoom": "არცერთ კედელზე არ არის ადგილი ტექსტურისთვის.",
+  "binDesigner.wallTexture.raised": "კედლები {from} მმ-დან {thickness} მმ-მდე გასქელდა, რომ ტექსტურა დაეტიოს.",
+  "binDesigner.wallTexture.thinWall": "{thickness} მმ-ზე თხელი კედლები ტექსტურას ცოტა ადგილს უტოვებს.",
+  "binDesigner.wallTexture.thicken": "კედლები {thickness} მმ",
+  "binDesigner.wallTexture.holes": "ნახვრეტებიან კედლებზე ტექსტურა მხოლოდ ფართო მთლიან ნაწილებზეა.",
+  "help.target.binDesigner.wallTexture.description": "კედლების გარე მხარეს ამოჭრის პატარა წვეტებს ან დიაგონალურ წიბოებს, უკეთესი მოჭიდებისა და იერისთვის.",
+  "help.target.binDesigner.wallTexture.keywords": "კედლის ტექსტურა|რომბი|წიბოები|მოჭიდება|რელიეფი|პირამიდები|გარე მხარე|ხორკლიანი",
+  "binDesigner.featureTip.wallTexture": "პატარა წვეტები ან წიბოები კედლების გარე მხარეს, უკეთესი მოჭიდებისა და იერისთვის.",
+  "help.target.binDesigner.wallTexture.title": "კედლის ტექსტურა"
 }

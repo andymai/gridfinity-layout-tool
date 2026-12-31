@@ -7194,5 +7194,17 @@
   "binDesigner.settingsSync.copyTo_other": "Kopiera till {count} designer",
   "binDesigner.settingsSync.copied_other": "Inställningarna har kopierats till {count} designer.",
   "binDesigner.settingsSync.undone_other": "{count} designer är som förut igen.",
-  "binDesigner.settingsSync.undoKept_other": "{count} designer ändrades efter kopieringen och får vara som de är. De gamla inställningarna finns i deras versioner."
+  "binDesigner.settingsSync.undoKept_other": "{count} designer ändrades efter kopieringen och får vara som de är. De gamla inställningarna finns i deras versioner.",
+  "binDesigner.wallTexture.sides": "Väggar med textur",
+  "binDesigner.wallTexture.hint": "Skuren {depth} mm in i väggen, så binen behåller sin storlek",
+  "binDesigner.wallTexture.noSide": "Välj minst en vägg.",
+  "binDesigner.wallTexture.noRoom": "Ingen vägg har plats för texturen.",
+  "binDesigner.wallTexture.raised": "Väggarna gick från {from} mm till {thickness} mm för att ge plats åt texturen.",
+  "binDesigner.wallTexture.thinWall": "Väggar under {thickness} mm ger lite plats åt texturen.",
+  "binDesigner.wallTexture.thicken": "Använd {thickness} mm väggar",
+  "binDesigner.wallTexture.holes": "Väggar med hålmönster får bara textur på breda, täta ytor.",
+  "help.target.binDesigner.wallTexture.description": "Skär små spetsar eller sneda räfflor i väggarnas utsida, för grepp och utseende.",
+  "help.target.binDesigner.wallTexture.keywords": "väggtextur|lättring|romb|räfflor|grepp|relief|pyramider|utsida|sträv",
+  "binDesigner.featureTip.wallTexture": "Små spetsar eller räfflor skurna i väggarnas utsida, för grepp och utseende.",
+  "help.target.binDesigner.wallTexture.title": "Väggtextur"
 }

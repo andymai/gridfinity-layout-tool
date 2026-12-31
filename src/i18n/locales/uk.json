@@ -7692,5 +7692,17 @@
   "binDesigner.settingsSync.copyTo_other": "Копіювати в {count} дизайну",
   "binDesigner.settingsSync.copied_other": "Налаштування скопійовано в {count} дизайну.",
   "binDesigner.settingsSync.undone_other": "Повернуто {count} дизайну.",
-  "binDesigner.settingsSync.undoKept_other": "{count} дизайну змінилося після копіювання, тому лишаються як є. Старі налаштування є в їхніх версіях."
+  "binDesigner.settingsSync.undoKept_other": "{count} дизайну змінилося після копіювання, тому лишаються як є. Старі налаштування є в їхніх версіях.",
+  "binDesigner.wallTexture.sides": "Стінки з текстурою",
+  "binDesigner.wallTexture.hint": "Вирізано на {depth} мм углиб стінки, тож розмір біна не змінюється",
+  "binDesigner.wallTexture.noSide": "Виберіть хоча б одну стінку.",
+  "binDesigner.wallTexture.noRoom": "На жодній стінці немає місця для текстури.",
+  "binDesigner.wallTexture.raised": "Стінки потовщено з {from} мм до {thickness} мм, щоб текстура помістилася.",
+  "binDesigner.wallTexture.thinWall": "Стінки, тонші за {thickness} мм, лишають мало місця для текстури.",
+  "binDesigner.wallTexture.thicken": "Стінки {thickness} мм",
+  "binDesigner.wallTexture.holes": "Стінки з візерунком отворів мають текстуру лише на широких суцільних ділянках.",
+  "help.target.binDesigner.wallTexture.description": "Вирізає маленькі виступи або діагональні ребра на зовнішньому боці стінок, для зчеплення й вигляду.",
+  "help.target.binDesigner.wallTexture.keywords": "текстура стінки|накатка|ромб|ребра|зчеплення|рельєф|піраміди|зовнішній бік|шорсткий",
+  "binDesigner.featureTip.wallTexture": "Маленькі виступи або ребра на зовнішньому боці стінок, для зчеплення й вигляду.",
+  "help.target.binDesigner.wallTexture.title": "Текстура стінки"
 }

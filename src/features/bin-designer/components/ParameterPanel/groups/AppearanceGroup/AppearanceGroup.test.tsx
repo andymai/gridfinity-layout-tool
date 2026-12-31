@@ -22,9 +22,9 @@ describe('AppearanceGroup', () => {
     });
   });
 
-  it('shows the wall pattern, then color, and no other section', () => {
+  it('shows the wall pattern, the wall texture, then color, and no other section', () => {
     const { container } = render(<AppearanceGroup />);
-    expect(helpTargets(container)).toEqual(['bd-wall-style', 'bd-colors']);
+    expect(helpTargets(container)).toEqual(['bd-wall-style', 'bd-wall-texture', 'bd-colors']);
   });
 
   it('leaves floor text and typography to Text, even when the design carries text', () => {

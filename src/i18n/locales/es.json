@@ -7194,5 +7194,17 @@
   "binDesigner.settingsSync.copyTo_other": "Copiar a {count} diseños",
   "binDesigner.settingsSync.copied_other": "Ajustes copiados a {count} diseños.",
   "binDesigner.settingsSync.undone_other": "{count} diseños vuelven a estar como antes.",
-  "binDesigner.settingsSync.undoKept_other": "{count} diseños cambiaron después de la copia y se quedan como están. Sus ajustes anteriores están en sus versiones."
+  "binDesigner.settingsSync.undoKept_other": "{count} diseños cambiaron después de la copia y se quedan como están. Sus ajustes anteriores están en sus versiones.",
+  "binDesigner.wallTexture.sides": "Paredes con textura",
+  "binDesigner.wallTexture.hint": "{depth} mm hacia dentro de la pared; el bin conserva su tamaño",
+  "binDesigner.wallTexture.noSide": "Elige al menos una pared.",
+  "binDesigner.wallTexture.noRoom": "Ninguna pared tiene espacio para la textura.",
+  "binDesigner.wallTexture.raised": "Las paredes pasaron de {from} mm a {thickness} mm para dar espacio a la textura.",
+  "binDesigner.wallTexture.thinWall": "Las paredes de menos de {thickness} mm dejan poco espacio para la textura.",
+  "binDesigner.wallTexture.thicken": "Usar paredes de {thickness} mm",
+  "binDesigner.wallTexture.holes": "Las paredes con patrón de agujeros solo llevan textura en las zonas lisas amplias.",
+  "help.target.binDesigner.wallTexture.description": "Talla pequeñas puntas o barras diagonales en el exterior de las paredes, para mejorar el agarre y el aspecto.",
+  "help.target.binDesigner.wallTexture.keywords": "textura de pared|moleteado|rombo|barras|agarre|relieve|pirámides|exterior|rugoso",
+  "binDesigner.featureTip.wallTexture": "Pequeñas puntas o barras talladas en el exterior de las paredes, para el agarre y el aspecto.",
+  "help.target.binDesigner.wallTexture.title": "Textura de pared"
 }

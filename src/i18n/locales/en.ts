@@ -1619,6 +1619,11 @@ const en: Record<string, string> = {
     'Raise small points or diagonal bars on the bin floor, so flat parts such as washers are easy to pick up.',
   'help.target.binDesigner.floorTexture.keywords':
     'floor texture|knurl|diamond|ribs|grip|raised|relief|pyramids|pick up|washers|small parts',
+  'help.target.binDesigner.wallTexture.title': 'Wall texture',
+  'help.target.binDesigner.wallTexture.description':
+    'Cut small points or diagonal bars into the outside of the walls, for grip and looks.',
+  'help.target.binDesigner.wallTexture.keywords':
+    'wall texture|knurl|diamond|ribs|grip|relief|pyramids|outside|rough',
   'help.target.binDesigner.floorText.title': 'Floor text',
   'help.target.binDesigner.floorText.description':
     'Engrave or emboss a caption on the inside floor of the bin.',
@@ -2968,6 +2973,8 @@ const en: Record<string, string> = {
     'Holes through the floor and feet, so water and dust drain straight out.',
   'binDesigner.featureTip.floorTexture':
     'Raise small points or bars on the floor, so flat parts are easy to pick up.',
+  'binDesigner.featureTip.wallTexture':
+    'Cut small points or bars into the outside of the walls, for grip and looks.',
   'binDesigner.featureTip.labelPlates':
     'Print labels as plates that click into the tab, and swap them when the contents change.',
   'binDesigner.featureTip.magnetHoles':
@@ -5283,6 +5290,17 @@ const en: Record<string, string> = {
   'binDesigner.base.floorPattern': 'Drainage holes',
   'binDesigner.floorTexture.title': 'Floor texture',
   'binDesigner.wallTexture.title': 'Wall texture',
+  'binDesigner.wallTexture.sides': 'Textured walls',
+  'binDesigner.wallTexture.hint': 'Cut {depth} mm into the wall, so the bin keeps its size',
+  'binDesigner.wallTexture.noSide': 'Pick at least one wall.',
+  'binDesigner.wallTexture.noRoom': 'No wall has room for the texture.',
+  'binDesigner.wallTexture.raised':
+    'Walls went from {from} mm to {thickness} mm to make room for the texture.',
+  'binDesigner.wallTexture.thinWall':
+    'Walls thinner than {thickness} mm leave little room for the texture.',
+  'binDesigner.wallTexture.thicken': 'Use {thickness} mm walls',
+  'binDesigner.wallTexture.holes':
+    'Walls with a hole pattern get the texture only where they have wide solid areas.',
   'binDesigner.floorTexture.hint': 'Stands {height} mm high, smooth along the walls',
   'binDesigner.floorTexture.tooSmall': 'This floor is too small for the texture.',
   'binDesigner.floorTexture.noFloor': 'This bin has no closed floor for a texture.',

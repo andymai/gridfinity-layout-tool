@@ -7692,5 +7692,17 @@
   "binDesigner.settingsSync.copyTo_other": "Kopiuj do {count} projektu",
   "binDesigner.settingsSync.copied_other": "Skopiowano ustawienia do {count} projektu.",
   "binDesigner.settingsSync.undone_other": "Przywrócono {count} projektu.",
-  "binDesigner.settingsSync.undoKept_other": "{count} projektu zmieniło się po skopiowaniu, więc zostają bez zmian. Stare ustawienia są w ich wersjach."
+  "binDesigner.settingsSync.undoKept_other": "{count} projektu zmieniło się po skopiowaniu, więc zostają bez zmian. Stare ustawienia są w ich wersjach.",
+  "binDesigner.wallTexture.sides": "Ścianki z teksturą",
+  "binDesigner.wallTexture.hint": "Wycięta na {depth} mm w głąb ścianki, więc bin zachowuje wymiary",
+  "binDesigner.wallTexture.noSide": "Wybierz co najmniej jedną ściankę.",
+  "binDesigner.wallTexture.noRoom": "Na żadnej ściance nie ma miejsca na teksturę.",
+  "binDesigner.wallTexture.raised": "Ścianki pogrubiono z {from} mm do {thickness} mm, aby zmieścić teksturę.",
+  "binDesigner.wallTexture.thinWall": "Ścianki cieńsze niż {thickness} mm zostawiają mało miejsca na teksturę.",
+  "binDesigner.wallTexture.thicken": "Użyj ścianek {thickness} mm",
+  "binDesigner.wallTexture.holes": "Ścianki ze wzorem otworów mają teksturę tylko na szerokich pełnych polach.",
+  "help.target.binDesigner.wallTexture.description": "Wycina małe wypustki lub ukośne żebra w zewnętrznej stronie ścianek, dla lepszego chwytu i wyglądu.",
+  "help.target.binDesigner.wallTexture.keywords": "tekstura ścianki|radełkowanie|romb|żebra|chwyt|relief|piramidy|zewnętrzna strona|szorstkie",
+  "binDesigner.featureTip.wallTexture": "Małe wypustki lub żebra wycięte w zewnętrznej stronie ścianek, dla chwytu i wyglądu.",
+  "help.target.binDesigner.wallTexture.title": "Tekstura ścianki"
 }

@@ -14,6 +14,7 @@ const LOCK_OF: Readonly<Partial<Record<string, LockedControl>>> = {
   'bd-top-rim': 'base.stackingLip',
   'bd-lid': 'lid.enabled',
   'bd-wall-style': 'wallPattern.enabled',
+  'bd-wall-texture': 'wallTexture',
   'bd-floor-pattern': 'floorPattern.enabled',
   'bd-floor-texture': 'floorTexture',
   'bd-label-tabs': 'label.enabled',

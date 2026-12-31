@@ -7194,5 +7194,17 @@
   "binDesigner.settingsSync.copyTo_other": "Copiar para {count} designs",
   "binDesigner.settingsSync.copied_other": "Configurações copiadas para {count} designs.",
   "binDesigner.settingsSync.undone_other": "{count} designs voltaram a ser como eram.",
-  "binDesigner.settingsSync.undoKept_other": "{count} designs mudaram depois da cópia e ficam como estão. As configurações antigas estão nas versões deles."
+  "binDesigner.settingsSync.undoKept_other": "{count} designs mudaram depois da cópia e ficam como estão. As configurações antigas estão nas versões deles.",
+  "binDesigner.wallTexture.sides": "Paredes com textura",
+  "binDesigner.wallTexture.hint": "Entra {depth} mm na parede, então o bin mantém o tamanho",
+  "binDesigner.wallTexture.noSide": "Escolha pelo menos uma parede.",
+  "binDesigner.wallTexture.noRoom": "Nenhuma parede tem espaço para a textura.",
+  "binDesigner.wallTexture.raised": "As paredes passaram de {from} mm para {thickness} mm para dar espaço à textura.",
+  "binDesigner.wallTexture.thinWall": "Paredes com menos de {thickness} mm deixam pouco espaço para a textura.",
+  "binDesigner.wallTexture.thicken": "Usar paredes de {thickness} mm",
+  "binDesigner.wallTexture.holes": "Paredes com padrão de furos só recebem textura nas áreas lisas amplas.",
+  "help.target.binDesigner.wallTexture.description": "Entalha pequenas pontas ou nervuras diagonais na parte externa das paredes, para aderência e visual.",
+  "help.target.binDesigner.wallTexture.keywords": "textura de parede|recartilhado|losango|nervuras|aderência|relevo|pirâmides|parte externa|áspero",
+  "binDesigner.featureTip.wallTexture": "Pequenas pontas ou nervuras entalhadas na parte externa das paredes, para aderência e visual.",
+  "help.target.binDesigner.wallTexture.title": "Textura de parede"
 }

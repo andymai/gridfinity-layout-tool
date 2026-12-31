@@ -7445,5 +7445,17 @@
   "binDesigner.settingsSync.copyTo_few": "Zkopírovat do {count} návrhů",
   "binDesigner.settingsSync.copied_few": "Nastavení zkopírováno do {count} návrhů.",
   "binDesigner.settingsSync.undone_few": "{count} návrhy jsou zase jako předtím.",
-  "binDesigner.settingsSync.undoKept_few": "{count} návrhy se po zkopírování změnily, proto zůstávají. Stará nastavení najdete v jejich verzích."
+  "binDesigner.settingsSync.undoKept_few": "{count} návrhy se po zkopírování změnily, proto zůstávají. Stará nastavení najdete v jejich verzích.",
+  "binDesigner.wallTexture.sides": "Stěny s texturou",
+  "binDesigner.wallTexture.hint": "Zapuštěno {depth} mm do stěny, takže bin si drží velikost",
+  "binDesigner.wallTexture.noSide": "Vyber alespoň jednu stěnu.",
+  "binDesigner.wallTexture.noRoom": "Na žádné stěně není pro texturu místo.",
+  "binDesigner.wallTexture.raised": "Stěny se změnily z {from} mm na {thickness} mm, aby měla textura místo.",
+  "binDesigner.wallTexture.thinWall": "Stěny tenčí než {thickness} mm nechávají textuře málo místa.",
+  "binDesigner.wallTexture.thicken": "Použít stěny {thickness} mm",
+  "binDesigner.wallTexture.holes": "Stěny s děrovaným vzorem mají texturu jen na širokých plných plochách.",
+  "help.target.binDesigner.wallTexture.description": "Vyřízne do vnější strany stěn malé hroty nebo šikmá žebra, pro lepší úchop a vzhled.",
+  "help.target.binDesigner.wallTexture.keywords": "textura stěny|rýhování|kosočtverec|žebra|úchop|reliéf|pyramidy|vnější strana|drsné",
+  "binDesigner.featureTip.wallTexture": "Malé hroty nebo žebra vyříznuté do vnější strany stěn, pro lepší úchop a vzhled.",
+  "help.target.binDesigner.wallTexture.title": "Textura stěny"
 }

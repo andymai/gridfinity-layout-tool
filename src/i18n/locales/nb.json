@@ -7194,5 +7194,17 @@
   "binDesigner.settingsSync.copyTo_other": "Kopier til {count} design",
   "binDesigner.settingsSync.copied_other": "Innstillingene er kopiert til {count} design.",
   "binDesigner.settingsSync.undone_other": "{count} design er tilbake som før.",
-  "binDesigner.settingsSync.undoKept_other": "{count} design ble endret etter kopieringen og blir som de er. De gamle innstillingene ligger i versjonene."
+  "binDesigner.settingsSync.undoKept_other": "{count} design ble endret etter kopieringen og blir som de er. De gamle innstillingene ligger i versjonene.",
+  "binDesigner.wallTexture.sides": "Vegger med tekstur",
+  "binDesigner.wallTexture.hint": "Skåret {depth} mm inn i veggen, så binen beholder størrelsen",
+  "binDesigner.wallTexture.noSide": "Velg minst én vegg.",
+  "binDesigner.wallTexture.noRoom": "Ingen vegg har plass til teksturen.",
+  "binDesigner.wallTexture.raised": "Veggene gikk fra {from} mm til {thickness} mm for å gi plass til teksturen.",
+  "binDesigner.wallTexture.thinWall": "Vegger under {thickness} mm gir lite plass til teksturen.",
+  "binDesigner.wallTexture.thicken": "Bruk {thickness} mm vegger",
+  "binDesigner.wallTexture.holes": "Vegger med hullmønster får bare tekstur på brede, tette flater.",
+  "help.target.binDesigner.wallTexture.description": "Skjærer små topper eller skrå ribber inn i utsiden av veggene, for grep og utseende.",
+  "help.target.binDesigner.wallTexture.keywords": "veggtekstur|rifling|rombe|ribber|grep|relieff|pyramider|utside|ru",
+  "binDesigner.featureTip.wallTexture": "Små topper eller ribber skåret inn i utsiden av veggene, for grep og utseende.",
+  "help.target.binDesigner.wallTexture.title": "Veggtekstur"
 }
