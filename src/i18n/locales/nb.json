@@ -481,7 +481,7 @@
   "binDesigner.texture.sizeHint": "Finere til venstre, grovere til høyre",
   "binDesigner.export.includeTexture": "Ta med teksturen",
   "binDesigner.export.textureSize": "Teksturen øker filen med omtrent {size} MB.",
-  "binDesigner.export.textureOff": "Denne filen får glatt bunn. STL og 3MF beholder teksturen.",
+  "binDesigner.export.textureOff": "Denne filen får ingen tekstur. STL og 3MF beholder den.",
   "binDesigner.base.floorPattern.hint": "Perforerer bunnen og føttene under, slik at vann og støv faller rett gjennom",
   "binDesigner.base.floorPattern.shape": "Hullform",
   "binDesigner.base.floorPattern.tooSmall": "Disse hullene er for store for denne bunnen – prøv en finere skala",

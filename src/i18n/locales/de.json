@@ -481,7 +481,7 @@
   "binDesigner.texture.sizeHint": "Feiner links, gröber rechts",
   "binDesigner.export.includeTexture": "Textur einschließen",
   "binDesigner.export.textureSize": "Die Textur vergrößert die Datei um etwa {size} MB.",
-  "binDesigner.export.textureOff": "Diese Datei erhält einen glatten Boden. STL und 3MF behalten die Textur.",
+  "binDesigner.export.textureOff": "Diese Datei enthält keine Textur. STL und 3MF behalten sie.",
   "binDesigner.base.floorPattern.hint": "Durchbricht den Boden und die Füße darunter, sodass Wasser und Staub direkt hindurchfallen",
   "binDesigner.base.floorPattern.shape": "Lochform",
   "binDesigner.base.floorPattern.tooSmall": "Diese Löcher sind zu groß für diesen Boden – versuche eine feinere Skalierung",

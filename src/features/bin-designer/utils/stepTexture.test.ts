@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { BinParams } from '../types';
-import { floorTextureStepMb, withoutTexture } from './stepTexture';
+import { textureStepMb, withoutTexture } from './stepTexture';
 
 const bin = (over: Partial<BinParams> = {}): BinParams => ({
   ...DEFAULT_BIN_PARAMS,
@@ -11,28 +11,28 @@ const bin = (over: Partial<BinParams> = {}): BinParams => ({
   ...over,
 });
 
-describe('floorTextureStepMb', () => {
-  it('is 0 for a bin whose floor carries no texture', () => {
-    expect(floorTextureStepMb(bin({ floorTexture: undefined }))).toBe(0);
+const size = (params: BinParams): number => textureStepMb(params) ?? 0;
+
+describe('textureStepMb', () => {
+  it('is nothing for a bin whose floor carries no texture', () => {
+    expect(textureStepMb(bin({ floorTexture: undefined }))).toBeNull();
     const base = { ...DEFAULT_BIN_PARAMS.base, solid: true };
-    expect(floorTextureStepMb(bin({ base }))).toBe(0);
+    expect(textureStepMb(bin({ base }))).toBeNull();
   });
 
   it('grows with the floor, with a finer texture, and with drainage holes', () => {
-    const size = floorTextureStepMb(bin());
-    expect(size).toBeGreaterThan(1);
-    expect(floorTextureStepMb(bin({ width: 4, depth: 4 }))).toBeGreaterThan(3.5 * size);
-    expect(
-      floorTextureStepMb(bin({ floorTexture: { pattern: 'diamond', scale: 0 } }))
-    ).toBeGreaterThan(size);
-    expect(floorTextureStepMb(bin({ floorTexture: { pattern: 'ribs' } }))).toBeLessThan(size);
+    const usual = size(bin());
+    expect(usual).toBeGreaterThan(1);
+    expect(size(bin({ width: 4, depth: 4 }))).toBeGreaterThan(3.5 * usual);
+    expect(size(bin({ floorTexture: { pattern: 'diamond', scale: 0 } }))).toBeGreaterThan(usual);
+    expect(size(bin({ floorTexture: { pattern: 'ribs' } }))).toBeLessThan(usual);
     const floorPattern = { enabled: true, pattern: 'honeycomb', scale: 0 } as const;
-    expect(floorTextureStepMb(bin({ floorPattern }))).toBeGreaterThan(size);
+    expect(size(bin({ floorPattern }))).toBeGreaterThan(usual);
   });
 
   it('leaves out the floor under a scoop', () => {
     const scoop = { ...DEFAULT_BIN_PARAMS.scoop, enabled: true };
-    expect(floorTextureStepMb(bin({ scoop }))).toBeLessThan(0.9 * floorTextureStepMb(bin()));
+    expect(size(bin({ scoop }))).toBeLessThan(0.9 * size(bin()));
   });
 
   it('counts the whole floor of a custom shape, which builds no scoop', () => {
@@ -42,15 +42,67 @@ describe('floorTextureStepMb', () => {
       rows: 4,
       cells: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     };
-    expect(floorTextureStepMb(bin({ cellMask, scoop }))).toBe(
-      floorTextureStepMb(bin({ cellMask }))
+    expect(size(bin({ cellMask, scoop }))).toBe(size(bin({ cellMask })));
+  });
+});
+
+describe('the walls in textureStepMb', () => {
+  const walls = (over: Partial<BinParams> = {}): BinParams =>
+    bin({
+      floorTexture: undefined,
+      height: 6,
+      wallThickness: 2,
+      wallTexture: { pattern: 'diamond' },
+      ...over,
+    });
+  const holes = (sides?: BinParams['wallPattern']['sides']): BinParams['wallPattern'] => ({
+    ...DEFAULT_BIN_PARAMS.wallPattern,
+    enabled: true,
+    sides,
+  });
+
+  it('adds the walls to the floor', () => {
+    const floor = size(bin({ height: 6, wallThickness: 2 }));
+    const both = size(walls({ floorTexture: { pattern: 'diamond' } }));
+    expect(both).toBeCloseTo(floor + size(walls()), 6);
+    expect(size(walls())).toBeGreaterThan(floor);
+  });
+
+  it('is nothing when no wall can carry the texture', () => {
+    expect(textureStepMb(walls({ wallThickness: 0.8 }))).toBeNull();
+  });
+
+  it('counts a wall with holes as smooth, but says that it can have some texture', () => {
+    const left = { left: true, right: false, front: false, back: false };
+    expect(size(walls({ wallPattern: holes(left) }))).toBeLessThan(size(walls()));
+    expect(textureStepMb(walls({ wallPattern: holes() }))).toBe(0);
+  });
+
+  it('counts the walls that a hole pattern leaves whole', () => {
+    const { slotConfig } = DEFAULT_BIN_PARAMS;
+    const slotted: Partial<BinParams> = {
+      style: 'slotted',
+      slotConfig: {
+        ...slotConfig,
+        x: { ...slotConfig.x, enabled: true },
+        y: { ...slotConfig.y, enabled: false },
+      },
+    };
+    const sides = { left: true, right: true, front: false, back: false };
+    expect(size(walls({ ...slotted, wallPattern: holes() }))).toBe(
+      size(walls({ ...slotted, wallTexture: { pattern: 'diamond', sides } }))
+    );
+    const kumiko = { ...holes(), pattern: 'mitsukude' } as const;
+    expect(size(walls({ wallThickness: 4, wallPattern: kumiko }))).toBe(
+      size(walls({ wallThickness: 4 }))
     );
   });
 });
 
 describe('withoutTexture', () => {
-  it('drops the setting, and returns a design that never had one as it is', () => {
-    expect('floorTexture' in withoutTexture(bin())).toBe(false);
+  it('drops both settings, and returns a design that never had one as it is', () => {
+    const smooth = withoutTexture(bin({ wallTexture: { pattern: 'ribs' } }));
+    expect('floorTexture' in smooth || 'wallTexture' in smooth).toBe(false);
     expect(withoutTexture(DEFAULT_BIN_PARAMS)).toBe(DEFAULT_BIN_PARAMS);
   });
 });

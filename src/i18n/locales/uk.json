@@ -505,7 +505,7 @@
   "binDesigner.texture.sizeHint": "Дрібніша ліворуч, виразніша праворуч",
   "binDesigner.export.includeTexture": "Додати текстуру",
   "binDesigner.export.textureSize": "Текстура збільшує файл приблизно на {size} МБ.",
-  "binDesigner.export.textureOff": "Цей файл матиме гладке дно. STL і 3MF зберігають текстуру.",
+  "binDesigner.export.textureOff": "Цей файл буде без текстури. STL і 3MF її зберігають.",
   "binDesigner.base.floorPattern.hint": "Перфорує дно та ніжки під ним, щоб вода й пил падали наскрізь",
   "binDesigner.base.floorPattern.shape": "Форма отвору",
   "binDesigner.base.floorPattern.tooSmall": "Ці отвори завеликі для цієї основи — спробуйте дрібніший масштаб",

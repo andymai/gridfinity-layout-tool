@@ -1,4 +1,4 @@
-import type { BinParams } from '@/shared/types/bin';
+import type { BinParams, WallPatternSides } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { computeAuthoredDividers } from './authoredDividerMath';
 import { deriveWallSegments } from './compartmentGeometry';
@@ -10,6 +10,21 @@ import {
 } from './slotMath';
 
 const LIP_TAPER_WIDTH = GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER;
+
+/** Middles of the evenly spaced slots along the wall on `side`, from the middle of the wall. */
+export function evenWallSlots(
+  { style, slotConfig, base, wallThickness }: BinParams,
+  side: keyof WallPatternSides,
+  { innerW, innerD }: { readonly innerW: number; readonly innerD: number }
+): readonly number[] {
+  if (style !== 'slotted' || wallThickness < MIN_WALL_FOR_SLOTS) return [];
+  const [axis, along] =
+    side === 'left' || side === 'right' ? (['x', innerD] as const) : (['y', innerW] as const);
+  if (!slotConfig[axis].enabled) return [];
+  // The slot builder holds slots clear of the lip's taper the same way.
+  const inset = base.stackingLip ? Math.max(0, LIP_TAPER_WIDTH - wallThickness) : 0;
+  return calculateSlotPositions(along, slotConfig[axis].pitch, inset);
+}
 
 /**
  * Whether the bin cuts at least one divider slot into a wall. An enabled axis
@@ -37,10 +52,6 @@ export function binHasWallSlots(params: BinParams): boolean {
     );
     return pieces.some((piece) => piece.retention === 'wall');
   }
-  // The slot builder holds slots clear of the lip's taper the same way.
-  const inset = params.base.stackingLip ? Math.max(0, LIP_TAPER_WIDTH - params.wallThickness) : 0;
-  const along = (axis: 'x' | 'y', innerDim: number): boolean =>
-    slotConfig[axis].enabled &&
-    calculateSlotPositions(innerDim, slotConfig[axis].pitch, inset).length > 0;
-  return along('x', innerD) || along('y', innerW);
+  const inner = { innerW, innerD };
+  return (['left', 'front'] as const).some((side) => evenWallSlots(params, side, inner).length > 0);
 }

@@ -70,6 +70,7 @@ import { kumikoWrapping } from './kumikoWrapping';
 import { dividerPatterns } from './dividerPatterns';
 import { floorPatterns } from './floorPatterns';
 import { floorTexture } from './floorTexture';
+import { wallTexture } from './wallTexture';
 import { knifeBlock } from './knifeBlock';
 import { openSides } from './openSides';
 import { cradle } from './cradle';
@@ -175,4 +176,5 @@ export const ALL_SCENARIOS: readonly ScenarioCase[] = [
   ...toolSets,
   ...labelTabFillet,
   ...movedWalls,
+  ...wallTexture,
 ];

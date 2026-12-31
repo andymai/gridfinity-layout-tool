@@ -16,12 +16,14 @@ import { unwrapExportBlob } from './utils/exportUnwrap';
 import { exportSolidMeshToStl, exportSolidToStl } from './utils/stlMeshFallback';
 import { hasMeshImprints, prepareMeshImprints } from './meshImprint';
 import {
-  hasFloorTexture,
-  prepareFloorTexture,
+  hasBinTexture,
+  joinTextures,
+  prepareBinTexture,
   texturedExportMesh,
   texturedStepSolid,
-} from './floorTexture';
+} from './binTexture';
 import { deriveDimensions } from './pipeline/context';
+import { resolveFloorTexture } from '@/shared/utils/textureShape';
 import { toIndexedMeshData } from './utils/mesh';
 import { taggedArrays, type TaggedArrays } from './manifoldArrays';
 import { buildSTLBufferFromIndexed } from '../../export/stlExporter';
@@ -52,8 +54,9 @@ export function solidForStep(
   params: BinParams,
   solid: Shape3D
 ): { readonly solid: Shape3D; readonly owned: boolean } {
-  if (!hasFloorTexture(params)) return { solid, owned: false };
-  const textured = texturedStepSolid(solid, { params, dim: deriveDimensions(params, true) });
+  if (!hasBinTexture(params)) return { solid, owned: false };
+  const source = { params, dim: deriveDimensions(params, true) };
+  const textured = texturedStepSolid(solid, source, exportMesh);
   return { solid: textured, owned: textured !== solid };
 }
 
@@ -89,13 +92,13 @@ async function runExportAttempt(
 ): Promise<ExportResult> {
   onProgress?.(0.02);
   // Before the build: an await while the cached solid is in use lets another build delete it.
-  await prepareFloorTexture(params, true);
+  await prepareBinTexture(params, true);
 
   // Mesh imprint designs export the imprinted MESH, never the BREP solid —
   // the pocket subtraction happens post-tessellation (meshImprintStage), so
   // `exportSolidToStl(solid, …)` would silently ship a bin without pockets.
   // A bin with a floor texture has an open floor, so it cannot have pockets.
-  if (hasMeshImprints(params) && !hasFloorTexture(params)) {
+  if (hasMeshImprints(params) && resolveFloorTexture(params) === null) {
     if (format === 'step') {
       throw new Error(
         'STEP export is not available for designs with mesh imprint cutouts — use STL or 3MF'
@@ -104,7 +107,9 @@ async function runExportAttempt(
     await prepareMeshImprints(params);
     const meshData = generateBin(params, (_stage, p) => onProgress?.(0.02 + p * 0.9), true);
     onProgress?.(0.95);
-    const result = stlFromMesh(taggedArrays(meshData), name);
+    const smooth = taggedArrays(meshData);
+    const source = { params, dim: deriveDimensions(params, true) };
+    const result = stlFromMesh(joinTextures(smooth, source) ?? smooth, name);
     onProgress?.(1);
     return result;
   }
@@ -136,7 +141,7 @@ async function runExportAttempt(
     }
   }
 
-  if (hasFloorTexture(params)) {
+  if (hasBinTexture(params)) {
     const source = { params, dim: deriveDimensions(params, true) };
     const result = stlFromMesh(texturedExportMesh(solid, source, exportMesh), name);
     onProgress?.(1);

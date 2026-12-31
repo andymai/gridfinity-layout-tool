@@ -481,7 +481,7 @@
   "binDesigner.texture.sizeHint": "Finare till vänster, grövre till höger",
   "binDesigner.export.includeTexture": "Ta med texturen",
   "binDesigner.export.textureSize": "Texturen gör filen ungefär {size} MB större.",
-  "binDesigner.export.textureOff": "Den här filen får en slät botten. STL och 3MF behåller texturen.",
+  "binDesigner.export.textureOff": "Den här filen får ingen textur. STL och 3MF behåller den.",
   "binDesigner.base.floorPattern.hint": "Perforerar botten och fötterna under, så att vatten och damm faller rakt igenom",
   "binDesigner.base.floorPattern.shape": "Hålform",
   "binDesigner.base.floorPattern.tooSmall": "De här hålen är för stora för den här botten – prova en finare skala",

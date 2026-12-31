@@ -590,7 +590,7 @@ describe('ExportDialog', () => {
     expect(screen.queryByText('The export of this bin failed.')).toBeNull();
   });
 
-  describe('with a floor texture', () => {
+  describe('with a texture', () => {
     const include = () => screen.queryByRole('checkbox', { name: 'Include the texture' });
     const openOn = (format: 'stl' | 'step', over: Partial<BinParams> = {}) => {
       setupStore({
@@ -619,6 +619,20 @@ describe('ExportDialog', () => {
       expect(screen.getByText(/^The texture adds about \d+ MB to the file\.$/)).toBeInTheDocument();
     });
 
+    it('offers the choice for textured walls, also when all of them have holes', () => {
+      const walls: Partial<BinParams> = {
+        floorTexture: undefined,
+        wallThickness: 2,
+        wallTexture: { pattern: 'ribs' },
+      };
+      const plain = openOn('step', walls);
+      expect(include()).toBeChecked();
+      plain.unmount();
+      const wallPattern = { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true };
+      openOn('step', { ...walls, wallPattern });
+      expect(include()).toBeChecked();
+    });
+
     it('sends the choice with the download', async () => {
       mockDownloadBin.mockResolvedValue(true);
       const first = openOn('step');
@@ -633,7 +647,7 @@ describe('ExportDialog', () => {
       const toggle = include();
       if (!toggle) throw new Error('no texture choice');
       fireEvent.click(toggle);
-      expect(screen.getByText(/^This file gets a smooth floor/)).toBeInTheDocument();
+      expect(screen.getByText(/^This file has no texture/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /download step/i }));
       await waitFor(() => expect(mockDownloadBin).toHaveBeenCalledOnce());
       expect(mockDownloadBin.mock.calls[0]?.[3]).toEqual({ labelList: false, smooth: true });

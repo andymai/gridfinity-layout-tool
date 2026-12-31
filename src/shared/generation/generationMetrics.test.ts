@@ -167,6 +167,14 @@ describe('binComplexity', () => {
     );
   });
 
+  it('counts a texture only on a surface that can carry it', () => {
+    const texture = { pattern: 'ribs' } as const;
+    const bin = { ...DEFAULT_BIN_PARAMS, wallThickness: 2 };
+    const textured = { ...bin, floorTexture: texture, wallTexture: texture };
+    expect(binComplexity(textured) - binComplexity(bin)).toBe(2);
+    expect(binComplexity({ ...textured, wallThickness: 0.8 }) - binComplexity(bin)).toBe(1);
+  });
+
   it('counts an interior fillet, a lightweight base and each caption', () => {
     const base = binComplexity(DEFAULT_BIN_PARAMS);
     const filleted: BinParams = { ...DEFAULT_BIN_PARAMS, interiorFilletMm: 2 };

@@ -2572,7 +2572,7 @@ const en: Record<string, string> = {
   'binDesigner.export.labelListOff': 'You get this bin with the labels of the panel.',
   'binDesigner.export.includeTexture': 'Include the texture',
   'binDesigner.export.textureSize': 'The texture adds about {size} MB to the file.',
-  'binDesigner.export.textureOff': 'This file gets a smooth floor. STL and 3MF keep the texture.',
+  'binDesigner.export.textureOff': 'This file has no texture. STL and 3MF keep it.',
   'binDesigner.export.jsonHint':
     'The editable design, for re-importing or sharing. Not a printable model.',
   'binDesigner.threeDModel': '3D model',

@@ -481,7 +481,7 @@
   "binDesigner.texture.sizeHint": "Más fina a la izquierda, más marcada a la derecha",
   "binDesigner.export.includeTexture": "Incluir la textura",
   "binDesigner.export.textureSize": "La textura añade unos {size} MB al archivo.",
-  "binDesigner.export.textureOff": "Este archivo tendrá el suelo liso. STL y 3MF conservan la textura.",
+  "binDesigner.export.textureOff": "Este archivo no incluye la textura. STL y 3MF la conservan.",
   "binDesigner.base.floorPattern.hint": "Perfora el suelo y los pies que hay debajo, para que el agua y el polvo caigan directamente",
   "binDesigner.base.floorPattern.shape": "Forma del orificio",
   "binDesigner.base.floorPattern.tooSmall": "Estos orificios son demasiado grandes para esta base: prueba una escala más fina",

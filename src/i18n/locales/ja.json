@@ -469,7 +469,7 @@
   "binDesigner.texture.sizeHint": "左ほど細かく、右ほど大きく",
   "binDesigner.export.includeTexture": "テクスチャを含める",
   "binDesigner.export.textureSize": "テクスチャでファイルが約{size} MB大きくなります。",
-  "binDesigner.export.textureOff": "このファイルの底は平らになります。STLと3MFにはテクスチャが残ります。",
+  "binDesigner.export.textureOff": "このファイルにはテクスチャが入りません。STLと3MFには残ります。",
   "binDesigner.base.floorPattern.hint": "底面とその下の脚を貫通させ、水やほこりをそのまま落とします",
   "binDesigner.base.floorPattern.shape": "穴の形状",
   "binDesigner.base.floorPattern.tooSmall": "この底面には穴が大きすぎます。スケールを細かくしてください",

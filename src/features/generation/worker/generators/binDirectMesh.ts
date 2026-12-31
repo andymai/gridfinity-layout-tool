@@ -41,6 +41,7 @@ import { forEachSocketCell, resolveSocketCellPlan } from '@/shared/generation/so
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { resolveFloorTexture } from '@/shared/utils/textureShape';
+import { resolveWallTexture } from '@/shared/utils/wallTexturePlan';
 import { resolveLipNotches } from '@/shared/utils/lipNotchPlan';
 import {
   SIZE,
@@ -384,7 +385,7 @@ export function canBinUseDirectMesh(params: BinParams): boolean {
   if (params.pullTab?.enabled) return false;
   if (resolveSlant(params)) return false;
   if (resolveLowFront(params)) return false;
-  if (resolveFloorTexture(params)) return false;
+  if (resolveFloorTexture(params) || resolveWallTexture(params)) return false;
   // The emitters read one number for the wall and the floor.
   if (params.wallThickness > MAX_PLATE_THICKNESS_MM) return false;
   // The procedural lip is one ring; it has no notches to emit.

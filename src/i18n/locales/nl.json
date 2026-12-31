@@ -481,7 +481,7 @@
   "binDesigner.texture.sizeHint": "Fijner links, grover rechts",
   "binDesigner.export.includeTexture": "Textuur meenemen",
   "binDesigner.export.textureSize": "De textuur maakt het bestand ongeveer {size} MB groter.",
-  "binDesigner.export.textureOff": "Dit bestand krijgt een gladde bodem. STL en 3MF houden de textuur.",
+  "binDesigner.export.textureOff": "Dit bestand krijgt geen textuur. STL en 3MF houden die.",
   "binDesigner.base.floorPattern.hint": "Perforeert de bodem en de voetjes eronder, zodat water en stof er recht doorheen vallen",
   "binDesigner.base.floorPattern.shape": "Gatvorm",
   "binDesigner.base.floorPattern.tooSmall": "Deze gaten zijn te groot voor deze bodem – probeer een fijnere schaal",

@@ -4220,7 +4220,7 @@
   "binDesigner.texture.sizeHint": "მარცხნივ წვრილი, მარჯვნივ მსხვილი",
   "binDesigner.export.includeTexture": "ტექსტურის ჩართვა ფაილში",
   "binDesigner.export.textureSize": "ტექსტურა ფაილს დაახლოებით {size} მბ-ს უმატებს.",
-  "binDesigner.export.textureOff": "ამ ფაილში ძირი გლუვი იქნება. STL და 3MF ტექსტურას ინარჩუნებს.",
+  "binDesigner.export.textureOff": "ეს ფაილი ტექსტურის გარეშეა. STL და 3MF მას ინარჩუნებს.",
   "binDesigner.base.bodyType": "კორპუსის ტიპი",
   "binDesigner.base.bodyType.standard": "სტანდარტული",
   "binDesigner.base.bodyType.standard.description": "ფეხები, ძირი და კედლები: ჩვეულებრივი Gridfinity ყუთი",

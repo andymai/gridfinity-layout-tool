@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
-import { binHasWallSlots } from './wallSlots';
+import { binHasWallSlots, evenWallSlots } from './wallSlots';
 
 const slotted = (over: Partial<BinParams> = {}): BinParams => ({
   ...DEFAULT_BIN_PARAMS,
@@ -48,5 +48,23 @@ describe('binHasWallSlots', () => {
     expect(binHasWallSlots(custom([0, 1, 1, 0, 1, 1, 0, 1, 1]))).toBe(true);
     // A closed square round the centre cell touches no bin wall.
     expect(binHasWallSlots(custom([0, 0, 0, 0, 1, 0, 0, 0, 0]))).toBe(false);
+  });
+});
+
+describe('evenWallSlots', () => {
+  const inner = { innerW: 80, innerD: 120 };
+  const bin = slotted({
+    base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false },
+    slotConfig: axes(40),
+  });
+
+  it('spaces the slots along the two walls that hold the dividers', () => {
+    expect(evenWallSlots(bin, 'left', inner)).toEqual([-20, 20]);
+    expect(evenWallSlots(bin, 'right', inner)).toEqual([-20, 20]);
+    expect(evenWallSlots(bin, 'front', inner)).toEqual([]);
+  });
+
+  it('gives none for a bin with fixed dividers', () => {
+    expect(evenWallSlots({ ...bin, style: 'standard' }, 'left', inner)).toEqual([]);
   });
 });
