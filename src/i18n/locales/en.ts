@@ -363,7 +363,6 @@ const en: Record<string, string> = {
   'header.docs': 'Docs',
   'header.openDocs': 'Open the docs',
   'header.sendFeedback': 'Feedback',
-  'header.starOnGithub': 'Star',
   'header.supportOnKofi': 'Support me on Ko-fi',
   'kofiHelp.text':
     'Thank you for thinking of supporting me! The Ko-fi page is in English and in US dollars. You can pay by card or PayPal, your money is converted for you, and you can enter your own amount.',
@@ -2320,11 +2319,13 @@ const en: Record<string, string> = {
   'export.progressLabel': 'Exporting piece {current} of {total}',
   'export.complete': 'Export complete',
   'export.support.downloading': '{fileName} is downloading',
-  'export.support.pitch': 'This tool is free and ad-free.',
-  'export.support.freeWays': 'Two free ways to help it grow:',
-  'export.support.starGithub': 'Star on GitHub',
-  'export.support.githubImpact': 'Each star helps new makers find it',
-  'export.support.redditImpact': 'Show others what you built with it',
+  'export.support.exports_one':
+    "That's {count} export now. Hope it turned out great! I build this tool on my own, and tips on Ko-fi keep it free.",
+  'export.support.exports_other':
+    "That's {count} exports now. Hope they're turning out great! I build this tool on my own, and tips on Ko-fi keep it free.",
+  'export.support.pageHelp':
+    'The Ko-fi page is in English and in US dollars. You can pay by card or PayPal and enter your own amount.',
+  'export.support.monthly': 'Rather give a little each month? Ko-fi does that too.',
 
   // Baseplate-specific export keys
   'baseplate.export.splitSuccess': 'Baseplate exported ({count} pieces)',
