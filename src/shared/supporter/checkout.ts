@@ -19,6 +19,7 @@ import {
   isSupporter,
   noteSupporter,
   onOtherAccount,
+  sameAccount,
   supporterTimeOf,
   useSupporter,
 } from './supporterStore';
@@ -205,10 +206,10 @@ function arrive(answer: Answer): void {
 
 /** Reads the offer and the account's time, and goes on when time arrived. */
 async function check(): Promise<void> {
-  const { status, user } = useSessionStore.getState();
+  const isSame = sameAccount();
   const answer = await read();
   // An answer about another account says nothing of this one.
-  if (status !== 'unknown' && useSessionStore.getState().user?.userId !== user?.userId) return;
+  if (!isSame()) return;
   if (sheet === null && watchEnds === 0) return;
   const offer = answer && offerOf(answer);
   const shown = useCheckout.getState().offer;

@@ -115,17 +115,22 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
   });
 }
 
+/** Call it before a request goes out. The result says whether the account that asked is still here. */
+export function sameAccount(): () => boolean {
+  const { status, user } = useSessionStore.getState();
+  // The first answer about the session names the account that the server answered already.
+  return () => status === 'unknown' || useSessionStore.getState().user?.userId === user?.userId;
+}
+
 /**
  * `noteSupporter` for the account that is here now: call it before the request
  * goes out. An answer that comes after a change to another account is dropped,
  * because it tells of the account that asked.
  */
 export function supporterNoteFor(unit: AllowanceUnit): (body: unknown) => void {
-  const { status, user } = useSessionStore.getState();
+  const isSame = sameAccount();
   return (body) => {
-    // The first answer about the session names the account that the server answered already.
-    const same = status === 'unknown' || useSessionStore.getState().user?.userId === user?.userId;
-    if (same) noteSupporter(body, unit);
+    if (isSame()) noteSupporter(body, unit);
   };
 }
 
