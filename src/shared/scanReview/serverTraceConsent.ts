@@ -158,6 +158,6 @@ export async function serverTraceUnasked(): Promise<boolean> {
  * rests and its band says why.
  */
 export async function serverTraceInPlay(): Promise<boolean> {
-  if ((await serverTraceAllowed()) || (await serverTraceUnasked())) return true;
-  return (await serverTraceResting()) !== null;
+  // One ask of the door: a scan that found no tool waits on this before it says so.
+  return useServerTrace.getState().answer !== 'declined' && (await checkServerTraceDoor());
 }

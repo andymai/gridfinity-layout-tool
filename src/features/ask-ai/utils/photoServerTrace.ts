@@ -69,6 +69,8 @@ export async function sharpened(
   gone?: AbortSignal,
   question?: QuestionPhoto
 ): Promise<Sharpened> {
+  if (question === undefined || traceAnswer() === 'declined') return { scene: device };
+  if (!(await checkServerTraceDoor())) return { scene: device };
   const reference = device ? device.reference : detectReference(image, options);
   const ask = {
     canvas,

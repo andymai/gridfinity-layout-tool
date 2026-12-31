@@ -215,6 +215,18 @@ describe('the AI trace', () => {
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(['/api/photo-trace']);
   });
 
+  it('asks a site that does not answer one time for a scan, and again for the next', async () => {
+    fetchMock.mockRejectedValue(new Error('offline'));
+    const consent = await load();
+
+    expect(await consent.serverTraceInPlay()).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fetchMock.mockResolvedValue(door(true));
+    expect(await consent.serverTraceInPlay()).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('closes the door of a self-hosted copy, and asks no server', async () => {
     vi.stubEnv('VITE_SELF_HOSTED', '1');
     fetchMock.mockResolvedValue(door(true));
