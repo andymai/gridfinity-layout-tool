@@ -4,12 +4,14 @@ import {
   getEdges,
   getFaces,
   measureDistance,
+  sharedEdges,
   unwrap,
   vertex,
 } from 'brepjs';
 import type { Bounds3D, Dimension, Face, Shape3D, Vec3 } from 'brepjs';
 
 const HALF_PRINT_LAYER_MM = 0.1;
+const SAME_LEVEL_MM = 0.01;
 const SAMPLES_PER_EDGE = 9;
 
 export function hasFlatFloor(
@@ -18,6 +20,11 @@ export function hasFlatFloor(
   members: readonly Bounds3D[],
   radius: number
 ): boolean {
+  const sharedLevels = members
+    .map((m) => m.zMin)
+    .filter((z) => members.filter((m) => Math.abs(m.zMin - z) < SAME_LEVEL_MM).length > 1);
+  if (sharedLevels.some((z) => countFloors(rounded, z) > countFloors(square, z))) return false;
+
   const walls = getFaces(square)
     .map((face) => ({ face, ...getBounds(face) }))
     .filter(({ zMin, zMax }) => zMax - zMin > HALF_PRINT_LAYER_MM);
@@ -50,6 +57,24 @@ export function hasFlatFloor(
     }
     return false;
   });
+}
+
+function countFloors(shape: Shape3D, z: number): number {
+  const left = getFaces(shape).filter((face) => {
+    const { zMin, zMax } = getBounds(face);
+    return Math.abs(zMin - z) < SAME_LEVEL_MM && Math.abs(zMax - z) < SAME_LEVEL_MM;
+  });
+  let count = 0;
+  for (let first = left.pop(); first; first = left.pop()) {
+    count++;
+    const joined = [first];
+    for (const face of joined) {
+      const next = left.filter((other) => sharedEdges(face, other).length > 0);
+      for (const other of next) left.splice(left.indexOf(other), 1);
+      joined.push(...next);
+    }
+  }
+  return count;
 }
 
 function squareCornerReach(rise: number, radius: number): number {

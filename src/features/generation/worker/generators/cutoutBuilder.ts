@@ -1164,8 +1164,9 @@ interface SquareUnion {
 }
 
 function applyFallbackScoop({ square, bounds, scoops, fuseRounded }: SquareUnion): Shape3D {
-  const groupRadius = Math.max(...scoops.flatMap(wallRadii));
-  const oneScoop = scoops.every((s) => sameScoopOnEveryWall(s) && s.w === scoops[0].w);
+  const radii = scoops.flatMap(wallRadii);
+  const groupRadius = Math.max(...radii);
+  const oneScoop = radii.every((r) => r === groupRadius);
 
   const filletFloors = (radius: number): Shape3D | null => {
     const edges = getEdges(square).filter((edge) => {
@@ -1256,12 +1257,43 @@ function buildLocalTool(
   cutout: Cutout,
   solidSurfaceZ: number,
   sunk: SunkMouth | undefined,
-  corners?: CornerTrim
+  corners?: CornerTrim,
+  exact?: { readonly scoop: ResolvedScoop; readonly factor: number }
 ): Shape3D | null {
   const atDepth =
     (c: Cutout) =>
-    (cutDepth: number): Shape3D | null =>
-      buildScoopedTool(c, cutDepth, sunk, corners);
+    (cutDepth: number): Shape3D | null => {
+      let shape = buildUnrotatedCutoutShape({ ...c, cutDepth }, sunk);
+      if (!shape) return null;
+      const scoop = exact?.scoop ?? resolveScoop(c, cutDepth);
+      const leanDeg = resolveCutoutLeanDeg(c);
+      // Trimmed before a scoop that is the same on every wall, so the scoop follows the corner: a
+      // trim after it cuts its corner patch, and the export mesh drops a strip of that patch. A
+      // scoop runs on along each edge that meets its own edge tangent, so a trim before a scoop
+      // that differs between walls carries one wall's scoop along the next wall.
+      const lean = { deg: leanDeg, mouthZ: cutDepth };
+      const trim = (tool: Shape3D): Shape3D =>
+        corners ? trimToCorners(tool, { ...corners, at: { ...corners.at, lean } }) : tool;
+      const trimFirst = sameScoopOnEveryWall(scoop);
+      if (trimFirst) shape = trim(shape);
+      const wantsScoop = exact
+        ? Math.max(...wallRadii(scoop)) * exact.factor >= MIN_FILLET_RADIUS
+        : scoop.w > 0 || scoop.d > 0;
+      if (wantsScoop) {
+        const factors = exact ? [exact.factor] : FALLBACK_FACTORS;
+        const filleted = applyAxisAwareScoop(shape, c, scoop, factors);
+        if (exact && filleted === shape) {
+          shape.delete();
+          return null;
+        }
+        if (filleted !== shape) {
+          shape.delete();
+          shape = filleted;
+        }
+      }
+      if (!trimFirst) shape = trim(shape);
+      return applyCutoutLean(shape, leanDeg, cutDepth);
+    };
   const depthA = cutterDepth(cutout, cutout.cutDepth, solidSurfaceZ);
   const split = effectiveSplit(cutout);
   if (!split) return depthA > 0 ? atDepth(cutout)(depthA) : null;
@@ -1271,40 +1303,6 @@ function buildLocalTool(
   const chamferWidth = entryChamferWidth({ ...cutout, cutDepth: Math.min(depthA, depthB) });
   const shared = { ...cutout, chamferWidth };
   return buildSplitTool(shared, split, depthA, depthB, atDepth(shared));
-}
-
-function buildScoopedTool(
-  c: Cutout,
-  cutDepth: number,
-  sunk: SunkMouth | undefined,
-  corners: CornerTrim | undefined,
-  exact?: { readonly scoop: ResolvedScoop; readonly factor: number }
-): Shape3D | null {
-  let shape = buildUnrotatedCutoutShape({ ...c, cutDepth }, sunk);
-  if (!shape) return null;
-  const scoop = exact?.scoop ?? resolveScoop(c, cutDepth);
-  const leanDeg = resolveCutoutLeanDeg(c);
-  const lean = { deg: leanDeg, mouthZ: cutDepth };
-  const trim = (tool: Shape3D): Shape3D =>
-    corners ? trimToCorners(tool, { ...corners, at: { ...corners.at, lean } }) : tool;
-  const trimFirst = sameScoopOnEveryWall(scoop);
-  if (trimFirst) shape = trim(shape);
-  const wantsScoop = exact
-    ? Math.max(...wallRadii(scoop)) * exact.factor >= MIN_FILLET_RADIUS
-    : scoop.w > 0 || scoop.d > 0;
-  if (wantsScoop) {
-    const factors = exact ? [exact.factor] : FALLBACK_FACTORS;
-    const filleted = applyAxisAwareScoop(shape, c, scoop, factors);
-    if (filleted !== shape) {
-      shape.delete();
-      shape = filleted;
-    } else if (exact) {
-      shape.delete();
-      return null;
-    }
-  }
-  if (!trimFirst) shape = trim(shape);
-  return applyCutoutLean(shape, leanDeg, cutDepth);
 }
 
 function wallRadii({ edges, w, d }: ResolvedScoop): readonly number[] {
@@ -1583,9 +1581,9 @@ function buildGroupSolid(
           rotation: cutout.rotation,
         };
         const corners = trimFirst ? cornerTrimAt(interior, at, cutout) : undefined;
-        const straight = { ...cutout, chamferWidth: 0 };
+        const straight = { ...cutout, chamferWidth: 0, split: undefined };
         const exact = { scoop: memberScoops[i], factor };
-        const tool = buildScoopedTool(straight, builtDepths[i], undefined, corners, exact);
+        const tool = buildLocalTool(straight, solidSurfaceZ, undefined, corners, exact);
         if (!tool) return null;
         const turned = rotate(tool, -cutout.rotation, { axis: [0, 0, 1] });
         tool.delete();

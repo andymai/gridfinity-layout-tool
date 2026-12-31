@@ -9,11 +9,22 @@ import { buildParams } from './__kernel-tests__/scenarioTypes';
 import { runScenarios } from './__kernel-tests__/scenarioRunner';
 import { groupedScoop } from './scenarios/groupedScoop';
 
+beforeAll(async () => {
+  await initBrepjs();
+}, 30_000);
+
 runScenarios(groupedScoop);
 
-const ADAPTIVE_SCOOP_MM3: Readonly<Record<string, number>> = {
+const SCOOP_MM3: Readonly<Record<string, number>> = {
   'circle + rectangle group with scoop generates valid mesh': 18.33,
   'two overlapping rectangles with scoop generates valid mesh': 26.32,
+  'group with different cut depths and scoop': 46.72,
+  'aggressive scoop radius near maximum tests progressive fallback': 93.38,
+  'two rectangles in line with scoop': 82.26,
+  'two rectangles in line with a short overlap and scoop': 90.48,
+  'two rectangles in line with a short overlap and two scoops': 20.26,
+  'two rectangles in line, one with each scoop wall off': 34.25,
+  'two rectangles in line with a chamfer and two scoops': 71.04,
   'rotated shapes in group with scoop': 21.4,
   'group with asymmetric W/D scoop on each member generates valid mesh': 60.15,
   'group with rotated member + asymmetric W/D exercises rotation-aware classifier': 57.8,
@@ -21,10 +32,6 @@ const ADAPTIVE_SCOOP_MM3: Readonly<Record<string, number>> = {
 
 // A refused fillet leaves the bottom edges square, and that bin is valid too.
 describe('a scoop leaves material at the bottom edges of a group', () => {
-  beforeAll(async () => {
-    await initBrepjs();
-  }, 30_000);
-
   it.each(groupedScoop.map(({ name, params }) => ({ name, params: buildParams(params) })))(
     '$name',
     ({ name, params }) => {
@@ -38,16 +45,12 @@ describe('a scoop leaves material at the bottom edges of a group', () => {
         meshVolume(getGenerateBin()({ ...params, cutouts }, undefined, true));
       const left = volume(params.cutouts) - volume(square);
       expect(left).toBeGreaterThan(10);
-      if (name in ADAPTIVE_SCOOP_MM3) expect(left).toBeCloseTo(ADAPTIVE_SCOOP_MM3[name], 1);
+      expect(left).toBeCloseTo(SCOOP_MM3[name], 1);
     }
   );
 });
 
 describe('the floor of rectangles in line', () => {
-  beforeAll(async () => {
-    await initBrepjs();
-  }, 30_000);
-
   const inLine = groupedScoop.filter(({ name }) => name.includes('in line'));
 
   it.each(inLine.map(({ name, params }) => ({ name, params: buildParams(params) })))(

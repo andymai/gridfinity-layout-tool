@@ -55,11 +55,11 @@ describe('hasFlatFloor', () => {
     ).toBe(true);
   });
 
-  it('finds a ridge in the narrow passage between rectangles that meet at a corner', () => {
+  it.each([8, 10.5])('is false for rectangles that meet at a corner, offset by %s mm', (y) => {
     expect(
       isFlat([
         { x: 0, y: 0, width: 16, depth: 12 },
-        { x: 15, y: 8, width: 16, depth: 12 },
+        { x: 15, y, width: 16, depth: 12 },
       ])
     ).toBe(false);
   });

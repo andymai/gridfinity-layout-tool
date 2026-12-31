@@ -237,12 +237,22 @@ export const groupedScoop: ScenarioCase[] = [
   }),
   defineScenario('grouped scoop', 'two rectangles in line with a short overlap and scoop', {
     assert: 'structural',
-    params: { ...solidBase, cutouts: rectanglesInLine(2, [2.3, 2.3]) },
+    params: { ...solidBase, cutouts: rectanglesInLine(2.4, [2.3, 2.3]) },
     forExport: true,
   }),
   defineScenario('grouped scoop', 'two rectangles in line with a short overlap and two scoops', {
     assert: 'structural',
-    params: { ...solidBase, cutouts: rectanglesInLine(2, [2.3, 2]) },
+    params: { ...solidBase, cutouts: rectanglesInLine(2.4, [2.3, 2]) },
+    forExport: true,
+  }),
+  defineScenario('grouped scoop', 'two rectangles in line, one with each scoop wall off', {
+    assert: 'structural',
+    params: {
+      ...solidBase,
+      cutouts: rectanglesInLine(6, [2.3, 2.3]).map((c, i) =>
+        i === 0 ? { ...c, scoopEdges: { left: false, right: false, front: false, back: false } } : c
+      ),
+    },
     forExport: true,
   }),
   defineScenario('grouped scoop', 'two rectangles in line with a chamfer and two scoops', {
