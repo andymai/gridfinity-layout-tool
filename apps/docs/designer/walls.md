@@ -75,7 +75,7 @@ The strut width goes from 0.8 to 2.4 mm. 0.8 mm is two lines of a 0.4 mm nozzle.
 
 Use the <Ui k="binDesigner.walls.pattern.sides" /> picker to put the pattern on some walls only, for example the front alone.
 
-Turn on <Ui k="binDesigner.walls.pattern.dividers" /> to give the compartment dividers the same pattern and scale. Dividers that are too small for the pattern stay solid.
+Turn on <Ui k="binDesigner.walls.pattern.dividers" /> to give the compartment dividers the same pattern and scale. Dividers that are too small for the pattern stay solid. The pieces of [removable dividers](./compartments#use-removable-dividers) get the pattern too. You see it in the exported files, because the preview shows these pieces solid.
 
 A Kumiko pattern is one lattice around all four walls. It needs a rectangular bin with no divider slots and no label slots, and walls of 2.6 mm or less.
 
@@ -86,6 +86,12 @@ A wall pattern takes longer to build on a tall bin. If an export runs out of mem
 The pattern stops below <Ui k="binDesigner.extraWallHeight" />. For a taller patterned wall, raise the height of the bin. A solid bin and a <Ui k="binDesigner.tile" /> bin cannot have a wall pattern. A wall with divider slots stays solid.
 
 <Screenshot id="designer-walls-pattern" alt="Picking Honeycomb as the wall pattern shows the scale, strut and wall controls. Under Patterned walls, the back, left and right walls turn off. Then the front view shows the honeycomb on the front wall only." spec="Bin designer, Appearance group open, bin 3 x 2 x 6. In close-up, pick Honeycomb and turn off every wall except the front under Patterned walls. Then show the bin from the front." />
+
+### Why parts of a patterned wall stay solid
+
+A strip of the wall stays solid where a divider meets it. This keeps the joint strong.
+
+The bin designer centers the holes on each wall, and only whole holes go in at the ends. So the solid edges at the left and right are equal, and no control moves the pattern along the wall. To make these edges narrower or wider, change <Ui k="binDesigner.walls.pattern.scale" /> or <Ui k="binDesigner.walls.pattern.strutWidth" />. A Kumiko pattern is one lattice around the whole bin, so this does not apply to it.
 
 ## Add a wall texture
 

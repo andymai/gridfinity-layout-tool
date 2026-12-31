@@ -8,6 +8,7 @@ questions:
 sources:
   - src/features/bin-designer/types/featureColors.ts
   - src/features/bin-designer/components/panel/ColorsSection/
+  - src/features/bin-designer/components/BentoWorkspace/BentoCompartmentColorControls.tsx
   - src/features/bin-designer/components/panel/shared/TextColorControl.tsx
   - src/features/bin-designer/components/panel/shared/FlatTextClashWarning.tsx
   - src/features/bin-designer/utils/flatTextContrast.ts
@@ -84,6 +85,15 @@ Give the feet and the floor one color, and the walls another. The print then nee
 3. Pick the band color.
 
 The band ends at the top of the floor, or of its [texture](./base#add-a-floor-texture). It follows the floor when you change the bin. To set a height of your own again, move <Ui k="binDesigner.colors.accent.height" />. A solid bin, a slanted bin and a lightweight base have no level floor, so they don't show this button.
+
+### Color only the floor inside the bin
+
+The bottom accent also colors the feet and the lowest part of the outer walls. To color only the floor that you see from above, give the compartment a color:
+
+1. In the <Ui k="binDesigner.group.interior" /> group, pick <Ui k="binDesigner.interior.bento.title" /> and click <Ui k="binDesigner.openBentoWorkspace" />.
+2. Does the bin have no dividers? Pick a drawing grid, then drag from one corner of the canvas to the opposite corner. The whole floor is now one compartment.
+3. [Select the compartment](./compartments#you-can-t-select-a-compartment-in-bento). In its panel, under <Ui k="common.color" />, pick <Ui k="binDesigner.cutouts.color.floor" />.
+4. Click the color to change it.
 
 ## Set the Text color
 
