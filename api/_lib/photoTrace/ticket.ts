@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
 import { photoTraceKey } from '../docsAsk/keys.js';
-import { claimNonce, PENDING_TTL_MS } from '../docsAsk/pending.js';
+import { claimNonce, PENDING_TTL_MS, releaseNonce } from '../docsAsk/pending.js';
 import { photoTraceTicketKey } from '../redisKeys.js';
 
 /**
@@ -70,4 +70,9 @@ export function claimTicket(
   now: number
 ): Promise<'claimed' | 'used' | 'unavailable'> {
   return claimNonce(redis, turn, production, now, photoTraceTicketKey, CLAIM_SECONDS);
+}
+
+/** For a claim whose trace made no model call, so the question can trace later. */
+export function releaseTicket(redis: Redis | null, turn: string): Promise<void> {
+  return releaseNonce(redis, turn, photoTraceTicketKey);
 }

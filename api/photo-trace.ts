@@ -16,7 +16,7 @@ import { spareFor } from './_lib/docsAsk/spare.js';
 import type { Account } from './_lib/docsAsk/spare.js';
 import { logger } from './_lib/logger.js';
 import { photoTraceAccess } from './_lib/photoTrace/access.js';
-import { checkTicket, claimTicket, ticketSchema } from './_lib/photoTrace/ticket.js';
+import { checkTicket, claimTicket, releaseTicket, ticketSchema } from './_lib/photoTrace/ticket.js';
 import type { TraceTicket } from './_lib/photoTrace/ticket.js';
 import { traceCeilingUsd, tracePhoto } from './_lib/photoTrace/trace.js';
 import type { TraceCall, Traced } from './_lib/photoTrace/trace.js';
@@ -168,8 +168,11 @@ async function traceForQuestion(
     });
   }
   if (!traced.ok) {
-    if (traced.reason === 'resting')
+    if (traced.reason === 'resting') {
+      // No model call was made, so the question keeps its trace for when the budget is back.
+      await releaseTicket(getRedis(), ticket.turn).catch(() => undefined);
       return ticket.paid ? rests(res) : res.status(429).json(restBody('RESTING'));
+    }
     return res.status(502).json({ error: 'The AI trace failed.', code: ErrorCode.SERVER_ERROR });
   }
   res.setHeader('Cache-Control', 'no-store');

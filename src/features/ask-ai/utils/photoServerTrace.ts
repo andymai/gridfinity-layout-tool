@@ -13,8 +13,8 @@ import type { ImageDataLike, SceneTrace, SceneTraceOptions } from '@/shared/scan
 
 // Long enough for a server that starts cold.
 const SERVER_LIMIT_MS = 45_000;
-// With the trace of the device before it, this stays inside the limit of a photo read.
-const MODEL_LIMIT_MS = 55_000;
+// Past the server's own limit for the model, so an answer that it sends still arrives.
+const MODEL_LIMIT_MS = 65_000;
 
 export interface Sharpened {
   readonly scene: SceneTrace | null;

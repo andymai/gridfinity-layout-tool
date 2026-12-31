@@ -137,6 +137,17 @@ export function pendingCheck(
 
 const localNonces = new Map<string, number>();
 
+/** Gives a claim back, for a request that did nothing with it. */
+export async function releaseNonce(
+  redis: Redis | null,
+  nonce: string,
+  keyOf: (nonce: string) => string
+): Promise<void> {
+  const key = keyOf(nonce);
+  if (redis) await redis.del(key);
+  else localNonces.delete(key);
+}
+
 /**
  * Claims a nonce once, so a resume cannot run twice. Without Redis only a
  * development server goes on, with a set in memory; production has no replay

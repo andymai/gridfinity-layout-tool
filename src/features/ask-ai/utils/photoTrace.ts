@@ -35,8 +35,8 @@ export interface TraceFrame {
 
 // The tracer's own model loads on the first trace, and a stalled download must not hold the answer.
 const TRACE_LIMIT_MS = 60_000;
-// Room for the device's trace and then the GPU server's, which has its own limit.
-const READ_LIMIT_MS = 2 * TRACE_LIMIT_MS;
+// The trace of the device, then the wait for the server or the model (`photoServerTrace.ts`).
+const READ_LIMIT_MS = TRACE_LIMIT_MS + 70_000;
 
 // A speck of the trace, of a few pixels, is no tool that a pocket can hold.
 const MIN_SIDE_PX = 8;

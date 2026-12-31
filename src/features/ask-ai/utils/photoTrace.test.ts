@@ -901,7 +901,7 @@ describe('readPhotoOutlines', () => {
       vi.mocked(sharpened).mockReturnValue(new Promise(() => undefined));
 
       const reading = readPhotoOutlines(photo());
-      await vi.advanceTimersByTimeAsync(119_000);
+      await vi.advanceTimersByTimeAsync(129_000);
       const early = await Promise.race([reading, Promise.resolve('still waits')]);
       await vi.advanceTimersByTimeAsync(1_000);
 

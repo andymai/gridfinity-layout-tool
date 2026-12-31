@@ -24,6 +24,7 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 
 ## Gotchas
 
+- `utils/photoServerTrace.ts`: with the `ai_trace` Labs flag and the reader's standing yes, a photo read sends the question's photo to `/api/photo-trace` with the ticket of its waiting turn (`BrowserCall.ticket`). No ticket: the device's trace. The result says `by: 'model'`.
 - `src/shell/AskAi/AskAiShell` renders the panel once into one element; each tool's `askAiDock` slot moves it in (`DockSlot.tsx`), so a tool switch keeps its state.
 - With Quick on, `resting` in the store tells of Standard only. Read `useRest` instead.
 - Never count the free questions in the browser: a network can share them. The status and the start of each answer name what is left (`noteLeft`), until its `until` (`hooks/usePassed.ts`).
