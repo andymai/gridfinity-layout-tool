@@ -4,6 +4,7 @@ api/_lib/docsAsk/tools.ts
   s_16e4c3aefa66e5::t_79ad626e3e477f 157
   s_16e4c3aefa66e5::t_f666182f8540af 157
   s_2081e8468b72cd::t_abddb6888eb418 157
+  s_37f74829e5f60b::t_cfaf819e658c35 157
 src/agent/contract/designScreen.ts
   s_37d1e98be2413d::t_293e92b5841c28 88-91,99
   s_37d1e98be2413d::t_39a543d1256cc0 56,133
@@ -15,6 +16,7 @@ src/agent/contract/designScreen.ts
   s_5dc26f4f007d08::t_bc4913fff80c88 1-114,120-138
   s_5dc26f4f007d08::t_ddfbed8a5c409b 1-114,120-138
   s_5dc26f4f007d08::t_10caa35293fa7e 1-114,120-138
+  s_37f74829e5f60b::t_8c1c1f527ab071 1-114,120-138
 src/shell/AskAi/adapters/designScreen.test.ts
   s_37d1e98be2413d::t_b206482086cbd3 118-120
   s_37d1e98be2413d::t_2fb25821f5239d 121-126
@@ -23,6 +25,7 @@ src/shell/AskAi/adapters/designScreen.test.ts
   s_5dc26f4f007d08::t_89917fcd17ec76 1-126
   s_5dc26f4f007d08::t_9ea833241954a2 1-126
   s_5dc26f4f007d08::t_5e090bdc5b09ec 1-126
+  s_5dc26f4f007d08::t_f3bb66088f99cc 1-126
 src/agent/reader/designs.test.ts
   s_37d1e98be2413d::t_2b0dce902d9e34 21,166-189,193-197,199-202
   s_37d1e98be2413d::t_d59d4615d60a26 22,126-164,203-204,206-221,225-228
@@ -35,18 +38,21 @@ src/agent/reader/designs.test.ts
   s_0cdb0d9d5c1db8::t_1b1de48278e591 22,126-168,206-221,225-229
   s_0cdb0d9d5c1db8::t_18268c7e722d43 22,126-168,206-221,225-229
   s_0cdb0d9d5c1db8::t_dde454573b2367 22,126-168,206-221,225-229
+  s_37f74829e5f60b::t_c620814275604e 22,126-168,206-221,225-229
 src/agent/contract/designReader.ts
   s_37d1e98be2413d::t_6b0b9adddd3eab 12,144-145,318
   s_19c1e8547e0d4e::t_1f3487b178943c 12,144-145,318
   s_19c1e8547e0d4e::t_9e05d95704f933 12,144-145,318
   s_19c1e8547e0d4e::t_b5af79c706e2a0 12,144-145,318
   s_19c1e8547e0d4e::t_36eb2f2c559122 12,144-145,318
+  s_37f74829e5f60b::t_b706614dfe7045 12,144-145,318
 apps/docs/introduction/your-data.md
   s_37d1e98be2413d::t_95b7d2cce69515 178-180
   s_16e4c3aefa66e5::t_6654010056f5be 178-180
   s_16e4c3aefa66e5::t_3abd44e31a7f8b 178-180
   s_16e4c3aefa66e5::t_3febd7beb30498 178-180
   s_16e4c3aefa66e5::t_98eda7d06f7396 178-180
+  s_918ccb6cdae438::t_fbfc47e6a5e47e 178-180
 src/shell/AskAi/adapters/designScreen.ts
   s_37d1e98be2413d::t_6fbcbd0d919145 1
   s_37d1e98be2413d::t_9734a686ba8407 2-19,22-37,47-65,67-83,85-101
@@ -56,34 +62,40 @@ src/shell/AskAi/adapters/designScreen.ts
   s_5dc26f4f007d08::t_5d604a49bd97bf 1-101
   s_5dc26f4f007d08::t_20a53e8f866f8c 1-101
   s_5dc26f4f007d08::t_0a353e0ece39e3 1-101
+  s_37f74829e5f60b::t_bcb76578a9007d 1-101
 src/shell/AskAi/adapters/designerAdapter.ts
   s_37d1e98be2413d::t_690b081a1dfca9 12-13,158-161
   s_aa4b7d0016c241::t_9c413bc7e3739f 12-13,158-161
   s_aa4b7d0016c241::t_9f01a0ea3aa49d 12-13,158-161
   s_aa4b7d0016c241::t_1b661c630161dc 12-13,158-161
   s_aa4b7d0016c241::t_02dbd3b0de5acb 12-13,158-161
+  s_56cdbfe7709b88::t_6e2b72ed39e97f 12-13,158-161
 src/agent/contract/designScreenLimits.ts
   s_37d1e98be2413d::t_6fbcbd0d919145 1-9
   s_5dc26f4f007d08::t_4e0bacc315d663 1-9
   s_5dc26f4f007d08::t_4abd922c71fcea 1-9
   s_5dc26f4f007d08::t_9f7bf515078efd 1-9
   s_5dc26f4f007d08::t_27c7a694e33cd7 1-9
+  s_5dc26f4f007d08::t_5b7436b22ccded 1-9
 src/agent/reader/designs.ts
   s_37d1e98be2413d::t_3307d7323ba543 12,42-43,101
   s_5dc26f4f007d08::t_1ae3eb437a4d1d 12,42-43,101
   s_5dc26f4f007d08::t_617354c769b0f8 12,42-43,101
   s_5dc26f4f007d08::t_a894368d4fafd1 12,42-43,101
   s_5dc26f4f007d08::t_d6a35bed429182 12,42-43,101
+  s_5dc26f4f007d08::t_6c8df34a00cd25 12,42-43,101
 scripts/doc-budget.json
   s_37d1e98be2413d::t_0a2e32bf5db4f0 62
   s_bcf8548eff3923::t_2270b1b05daab2 62
   s_bcf8548eff3923::t_9eb9408dfcccb6 62
   s_bcf8548eff3923::t_755d9e70271b63 62
   s_2081e8468b72cd::t_2d29d6bb7593fd 62
+  s_b7383f3d992b9f::t_968a57c2833796 62
 api/_lib/docsAsk/prompt.ts
   s_16e4c3aefa66e5::t_a646c1f9d45efc 120
   s_16e4c3aefa66e5::t_86c30eda27209e 120
   s_16e4c3aefa66e5::t_de7ff377d0d741 120
+  s_2081e8468b72cd::t_7fe8687c59344b 120
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -131,6 +143,22 @@ api/_lib/docsAsk/prompt.ts
       },
       "human_author": null
     },
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_5dc26f4f007d08": {
       "agent_id": {
         "tool": "claude",
@@ -139,10 +167,26 @@ api/_lib/docsAsk/prompt.ts
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
+    "s_918ccb6cdae438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_aa4b7d0016c241": {
       "agent_id": {
         "tool": "claude",
         "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_b7383f3d992b9f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e51d663-d0d7-4fca-8c74-c1fb327debc8",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
