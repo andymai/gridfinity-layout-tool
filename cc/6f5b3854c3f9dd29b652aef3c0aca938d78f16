@@ -1,9 +1,9 @@
 src/features/bin-designer/components/panel/CutoutsSection/equalGaps.ts
-  s_be889b4b0a110f::t_082c6131c18746 31
+  s_be889b4b0a110f::t_7ae637b8230375 31
 src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.test.ts
-  s_be889b4b0a110f::t_300de057c19e64 100,107,111-129
+  s_be889b4b0a110f::t_19837fa2dd1417 100,107,111-129
 src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.ts
-  s_0cdb0d9d5c1db8::t_3e610a10bc49dd 3,167-175,179-182
+  s_0cdb0d9d5c1db8::t_92db4e6659ac7d 3,167-175,179-182
 ---
 {
   "schema_version": "authorship/3.0.0",
