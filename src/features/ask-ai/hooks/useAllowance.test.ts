@@ -1,0 +1,49 @@
+import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { noteSupporter } from '@/shared/supporter';
+import { resetAllStores } from '@/test/testUtils';
+import { useAskAiStore } from '../store/askAiStore';
+import { NO_ALLOWANCE, useAllowance } from './useAllowance';
+
+const UNTIL = '2999-01-01T00:00:00.000Z';
+
+function allowance(left?: number) {
+  const low = left === undefined ? {} : { allowance: { usedPercent: 90, left } };
+  noteSupporter({ supporter: { until: UNTIL, ...low } }, 'questions');
+  return renderHook(() => useAllowance()).result.current;
+}
+
+describe('useAllowance', () => {
+  beforeEach(() => {
+    resetAllStores();
+    useAskAiStore.setState({ allowanceRests: false });
+  });
+
+  it('pays for nothing until the server names a Supporter', () => {
+    expect(renderHook(() => useAllowance()).result.current).toEqual(NO_ALLOWANCE);
+    noteSupporter({ supporter: null }, 'questions');
+    expect(renderHook(() => useAllowance()).result.current).toEqual({
+      ...NO_ALLOWANCE,
+      sold: true,
+    });
+  });
+
+  it.each([
+    ['most of it', undefined, true, true],
+    ['three questions', 3, true, true],
+    ['two questions', 2, true, false],
+    ['nothing', 0, false, false],
+  ])('with %s left, pays for the levels it covers', (_name, left, standard, deep) => {
+    expect(allowance(left)).toMatchObject({ sold: true, standard, deep });
+  });
+
+  it('pays for no level while the budget behind the Supporters rests', () => {
+    useAskAiStore.setState({ allowanceRests: true });
+    expect(allowance()).toMatchObject({
+      until: Date.parse(UNTIL),
+      low: null,
+      standard: false,
+      deep: false,
+    });
+  });
+});

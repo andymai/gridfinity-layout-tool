@@ -3,11 +3,12 @@ import { act } from '@testing-library/react';
 import { useSettingsStore } from '@/core/store/settings';
 import type { SessionUser } from '@/core/sync/session/sessionApi';
 import { useSessionStore } from '@/core/sync/session/useSession';
-import { useSupporter } from '@/shared/supporter';
+import { noteSupporter, useSupporter } from '@/shared/supporter';
 import { resetAllStores } from '@/test/testUtils';
 import {
   checkAskAiAvailability,
   noteLeft,
+  noteSaid,
   refreshAskAiStatus,
   resetAskAiAvailability,
   useAskAiStore,
@@ -87,6 +88,42 @@ describe('Ask AI availability', () => {
     fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: true, supporter: null }));
     await refreshAskAiStatus();
     expect(useAskAiStore.getState()).toMatchObject({ resting: true, allowanceRests: false });
+  });
+
+  it('hears from a refusal that the budget behind the Supporters rests, before the next status', () => {
+    const supporter = { until: '2999-01-01T00:00:00.000Z' };
+    noteSaid({ supporter });
+    expect(useAskAiStore.getState().allowanceRests).toBe(false);
+    noteSaid({ code: 'RESTING', supporter });
+    expect(useAskAiStore.getState().allowanceRests).toBe(true);
+  });
+
+  it.each([
+    ['a maker with no time', { code: 'RESTING', supporter: null }],
+    [
+      'a Supporter with nothing left',
+      {
+        code: 'DAILY_LIMIT',
+        supporter: { until: '2999-01-01T00:00:00.000Z', allowance: { usedPercent: 99, left: 0 } },
+      },
+    ],
+    ['a question that broke', null],
+  ])('does not take the refusal of %s for one', (_name, body) => {
+    noteSaid(body);
+    expect(useAskAiStore.getState().allowanceRests).toBe(false);
+  });
+
+  it('reads its own count again when a trace takes from a nearly used allowance', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(Response.json({ enabled: true, resting: false, supporter: null }))
+    );
+    await checkAskAiAvailability();
+    const until = '2999-01-01T00:00:00.000Z';
+    fetchMock.mockClear();
+    noteSupporter({ supporter: { until } }, 'traces');
+    expect(fetchMock).not.toHaveBeenCalled();
+    noteSupporter({ supporter: { until, allowance: { usedPercent: 99, left: 0 } } }, 'traces');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('keeps why the door takes no question and until when, from the status', async () => {

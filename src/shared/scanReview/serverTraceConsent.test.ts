@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import type { TraceRest } from './serverTraceConsent';
 
 const KEY = 'gridfinity:ai-trace';
 const GPU_KEY = 'gridfinity:server-trace';
@@ -258,6 +259,36 @@ describe('the AI trace', () => {
       expect(consent.activeRest()?.until).toBe(Date.parse(MORE));
       vi.setSystemTime(Date.parse(MORE) + 1);
       expect(await consent.serverTraceAllowed()).toBe(true);
+    });
+
+    it('forgets the rest and the credits of another account, and reads its own', async () => {
+      status({ ...used, credits: { onSale: false, left: 2, open: true } });
+      const consent = await load({ [KEY]: 'allowed' });
+      const { useSessionStore } = await import('@/core/sync/session/useSession');
+      useSessionStore.setState({ status: 'anonymous', user: null });
+      expect(await consent.serverTraceAllowed(1)).toBe(true);
+      consent.setRest({ reason: 'own', until: Date.parse(BACK), pay: { left: 2, onSale: false } });
+
+      status({ freeTraces: { left: 1, backAt: null } });
+      const user = { userId: 'u2', provider: 'github', email: 'maker@example.com' } as const;
+      useSessionStore.setState({ status: 'authenticated', user });
+      expect(consent.activeRest()).toBeNull();
+      expect(consent.useServerTrace.getState().credits).toBeNull();
+      fetchMock.mockClear();
+      await consent.refreshTraceCounts();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the rest of a server that sells credits when the account changes', async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(door(true)));
+      const consent = await load({ [KEY]: 'allowed' });
+      const { useSessionStore } = await import('@/core/sync/session/useSession');
+      useSessionStore.setState({ status: 'anonymous', user: null });
+      await consent.checkServerTraceDoor();
+      consent.setRest(own as TraceRest);
+      const user = { userId: 'u2', provider: 'github', email: 'maker@example.com' } as const;
+      useSessionStore.setState({ status: 'authenticated', user });
+      expect(consent.activeRest()).toEqual(own);
     });
 
     it('reads the counts again for a later photo, and nothing from a server that sells credits', async () => {
