@@ -235,6 +235,34 @@ describe('outlinesOfModelTrace', () => {
     expect(outlines.map((tool) => tool.name)).toEqual(['Ice cream scoop']);
   });
 
+  it('keeps a thin part as the model drew it when smoothing folds it', () => {
+    // A zigzag wire under 1 px thick: the average at each bend passes its two sides through each other.
+    const wire: [number, number][] = [
+      [200, 399.6],
+      [300, 505.4],
+      [400, 399.6],
+      [500, 505.4],
+      [600, 399.6],
+      [700, 505.4],
+      [700, 506.2],
+      [600, 400.4],
+      [500, 506.2],
+      [400, 400.4],
+      [300, 506.2],
+      [200, 400.4],
+    ];
+    const size = { width: W, height: H };
+    const drawn = wire.map(([x, y]) => ({ x: (x / 1000) * W, y: (y / 1000) * H }));
+    expect(polylineCrosses(smoothModelOutline(drawn, W / 1568))).toBe(true);
+
+    const outlines = outlinesOfModelTrace(
+      { tools: [{ name: 'Wire', outline: wire, holes: [] }] },
+      size
+    );
+    expect(outlines).toHaveLength(1);
+    expect(outlines[0].contour).toEqual(drawn);
+  });
+
   it('only smooths the outlines for a caller with no photo', () => {
     const [tool] = outlinesOfModelTrace(trace, { width: W, height: H });
     const error = outlineError(tool.contour, SCOOP);
