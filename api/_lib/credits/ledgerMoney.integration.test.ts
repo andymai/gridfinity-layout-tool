@@ -150,6 +150,102 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
     });
   });
 
+  describe('a refund of days that were bought beside others', () => {
+    const LEFT = 200_000;
+    const buyOnUsed = async (): Promise<void> => {
+      await pass('pi_1', 90);
+      await spend(START - LEFT);
+      await pass('pi_2', 30);
+      expect(await usable()).toBe(START);
+    };
+
+    it.each(['pi_1', 'pi_2'])(
+      'takes back what its start added, when %s goes back',
+      async (back) => {
+        await buyOnUsed();
+        await refund(back);
+        // One payment is left, and its start is used but for this.
+        expect(await usable()).toBe(LEFT);
+      }
+    );
+
+    it('gives nothing for buying and refunding again and again', async () => {
+      await buyOnUsed();
+      await refund('pi_2');
+      for (const id of ['pi_3', 'pi_4', 'pi_5']) {
+        await pass(id, 30);
+        await refund(id);
+      }
+      expect(await usable()).toBe(LEFT);
+    });
+
+    it('takes it back from a hold that returns after the refund', async () => {
+      await buyOnUsed();
+      const hold = await takeAllowance(redis, USER, START - 100_000, NOW);
+      await refund('pi_2');
+      expect(await usable()).toBe(0);
+      await addAllowance(redis, USER, START - 100_000, hold ?? undefined, NOW);
+      expect(await usable()).toBe(LEFT);
+    });
+
+    it('owes nothing for what a refunded payment had used, once new days are bought', async () => {
+      await pass('pi_1');
+      await spend(START);
+      await refund('pi_1');
+      await pass('pi_2');
+      expect(await usable()).toBe(START);
+      const hold = await takeAllowance(redis, USER, 200_000, NOW);
+      await addAllowance(redis, USER, 200_000, hold ?? undefined, NOW);
+      expect(await usable()).toBe(START);
+    });
+
+    it('does not count payments whose days are over', async () => {
+      await pass('pi_1', 7);
+      await pass('pi_2', 7);
+      const later = NOW + 30 * DAY;
+      await pass('pi_3', 90, later);
+      await spend(START, later);
+      await pass('pi_4', 30, later);
+      await refund('pi_4', 1, later);
+      expect(await usable(later)).toBe(0);
+      // A late refund of days that are over takes none of the new money.
+      await pass('pi_5', 30, later);
+      await refund('pi_1', 1, later);
+      expect(await usable(later)).toBe(START);
+    });
+
+    it('counts a record of a version that did not count them', async () => {
+      const id = 'pi_old';
+      const ms = 30 * DAY;
+      await redis.hset(key, {
+        passUntil: NOW + ms,
+        allowance: START,
+        allowanceAt: NOW,
+        [creditPaymentKey(id)]: 1,
+      });
+      await redis.hset(creditPaymentKey(id), { user: USER, passMs: ms, given: ms });
+      expect(await usable()).toBe(START);
+      expect(await refund(id)).toEqual({ boughtDays: 30, days: 30 });
+      expect(await supporter()).toBeNull();
+      expect(await held()).toMatchObject({ allowance: 0 });
+      await gift('pi_m', 300_000, true);
+      expect(await usable()).toBe(300_000);
+    });
+
+    it('takes half from such a record for half of the price', async () => {
+      const ms = 30 * DAY;
+      await redis.hset(key, {
+        passUntil: NOW + ms,
+        allowance: START,
+        allowanceAt: NOW,
+        [creditPaymentKey('pi_old')]: 1,
+      });
+      await redis.hset(creditPaymentKey('pi_old'), { user: USER, passMs: ms, given: ms });
+      await refund('pi_old', 0.5);
+      expect(await usable()).toBe(START / 2);
+    });
+  });
+
   describe('a refund of bought days', () => {
     it.each([true, false])('never takes given money (monthly: %s)', async (monthly) => {
       await pass('pi_p');

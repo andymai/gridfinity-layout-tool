@@ -626,9 +626,10 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         await pass('pi_2', 30, NOW + 100 * DAY);
         await spend(START, NOW + 100 * DAY);
         await refund('pi_2', 1, NOW + 101 * DAY);
-        expect(await redis.hget(key, 'allowance')).toBe(String(REFILL));
+        // The refund takes back what its payment put in, and that is more than the day's refill.
+        expect(await redis.hget(key, 'allowance')).toBe('0');
         await spend(0, NOW + 140 * DAY);
-        expect(await redis.hget(key, 'allowance')).toBe(String(REFILL));
+        expect(await redis.hget(key, 'allowance')).toBe('0');
       });
 
       it('loses the refunded part of what its payment added, once', async () => {
