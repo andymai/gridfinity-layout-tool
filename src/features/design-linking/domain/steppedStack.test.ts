@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONSTRAINTS } from '@/core/constants';
+import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import type { BinParams } from '@/features/bin-designer';
@@ -100,9 +100,7 @@ describe('planSteppedStack', () => {
   it('is null for a bin with four full walls, a stashed bin and a bin with no design', () => {
     const layout = createTestLayout({ drawer: drawer() });
     expect(planSteppedStack(placed(), design({ lowFront: undefined }), layout)).toBeNull();
-    expect(
-      planSteppedStack(placed({ layerId: layerId('__staging__') }), design(), layout)
-    ).toBeNull();
+    expect(planSteppedStack(placed({ layerId: STAGING_ID }), design(), layout)).toBeNull();
     expect(planSteppedStack(placed({ linkedDesignId: undefined }), design(), layout)).toBeNull();
   });
 

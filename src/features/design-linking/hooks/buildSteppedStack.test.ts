@@ -40,6 +40,16 @@ const LOW: BinParams = {
   lowFront: { side: 'front', heightMm: 10, angleDeg: 60 },
 };
 
+const PLATE: NonNullable<Layout['baseplateParams']> = {
+  magnetHoles: false,
+  magnetDiameter: mm(6),
+  magnetDepth: mm(2),
+  paddingLeft: mm(0),
+  paddingRight: mm(0),
+  paddingFront: mm(0),
+  paddingBack: mm(0),
+};
+
 async function design(params: BinParams = LOW, name = 'Screws'): Promise<SavedDesign> {
   const saved = expectOk(
     await saveDesign({ name, params, thumbnail: null, exportFileNameConfig: null })
@@ -75,7 +85,7 @@ function open(bins: Bin[], over: Partial<Layout> = {}): void {
 }
 
 function build(count = 3, id = 'low'): ReturnType<typeof buildSteppedStack> {
-  const { addBin, addLayer } = createCqrsMutations(commandBus);
+  const { addBin, addLayer, deleteLayer } = createCqrsMutations(commandBus);
   return act(() =>
     buildSteppedStack({
       binId: binId(id),
@@ -83,6 +93,7 @@ function build(count = 3, id = 'low'): ReturnType<typeof buildSteppedStack> {
       nameOf: (name, tier) => `${name}, tier ${String(tier)}`,
       addBin,
       addLayer,
+      deleteLayer,
     })
   );
 }
@@ -181,7 +192,7 @@ describe('buildSteppedStack', () => {
 
   it('reports the bins that it placed and keeps only their designs when one is refused', async () => {
     open([lowBin(await design())]);
-    const { addBin, addLayer } = createCqrsMutations(commandBus);
+    const { addBin, addLayer, deleteLayer } = createCqrsMutations(commandBus);
     let asked = 0;
     const placed = await act(() =>
       buildSteppedStack({
@@ -190,10 +201,12 @@ describe('buildSteppedStack', () => {
         nameOf: (name, tier) => `${name}, tier ${String(tier)}`,
         addBin: (bin) => (++asked === 1 ? addBin(bin) : err(validationCollision())),
         addLayer,
+        deleteLayer,
       })
     );
     expect(placed).toHaveLength(1);
     expect(layoutNow().bins).toHaveLength(2);
+    expect(layoutNow().layers).toHaveLength(2);
     expect(await names()).toEqual(['Screws', 'Screws, tier 2']);
   });
 
@@ -209,17 +222,36 @@ describe('buildSteppedStack', () => {
     expect(await names()).toEqual(['Screws']);
   });
 
+  it('links a second stack to the designs of the first in the drawer margin too', async () => {
+    const low = await design();
+    const bin = lowBin(low, { extendToMargin: false });
+    open([bin, { ...bin, id: binId('beside'), x: gridUnits(3) }], {
+      drawer: { width: gridUnits(8), depth: gridUnits(3), height: heightUnits(20) },
+      baseplateParams: { ...PLATE, paddingBack: mm(5) },
+    });
+    renderHook(() => useDesignMargins());
+    act(() => {
+      for (const id of ['low', 'beside']) {
+        commandBus.dispatch(
+          createCommand('bin.update', { id: binId(id), updates: { extendToMargin: true } })
+        );
+      }
+    });
+    const backOf = async (index: number): Promise<number | undefined> => {
+      const id = layoutNow().bins.at(index)?.linkedDesignId;
+      if (id === undefined) throw new Error('expected a linked bin');
+      return expectOk(await loadDesign(id)).params?.overhang?.back;
+    };
+    await waitFor(async () => expect(await backOf(0)).toBe(5));
+    await build(2);
+    await waitFor(async () => expect(await backOf(-1)).toBe(5));
+    await build(2, 'beside');
+    expect(await names()).toEqual(['Screws', 'Screws, tier 2']);
+  });
+
   it('gives each tier the drawer margin on the sides that it still touches', async () => {
     open([lowBin(await design(), { extendToMargin: false })], {
-      baseplateParams: {
-        magnetHoles: false,
-        magnetDiameter: mm(6),
-        magnetDepth: mm(2),
-        paddingLeft: mm(8),
-        paddingRight: mm(0),
-        paddingFront: mm(5),
-        paddingBack: mm(0),
-      },
+      baseplateParams: { ...PLATE, paddingLeft: mm(8), paddingFront: mm(5) },
     });
     renderHook(() => useDesignMargins());
     act(() => {

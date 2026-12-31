@@ -26,6 +26,7 @@ export interface BuildStackArgs {
   readonly count: number;
   readonly nameOf: (design: string, tier: number) => string;
   readonly addLayer: () => Result<LayerId, LayoutError>;
+  readonly deleteLayer: (id: LayerId) => Result<void, LayoutError>;
   readonly addBin: (bin: Omit<Bin, 'id'>) => Result<BinId, ValidationError | LayoutError>;
 }
 
@@ -52,7 +53,8 @@ async function savedTier(name: string, params: BinParams): Promise<DesignId | nu
     if (ref.width !== width || ref.depth !== depth || ref.height !== height) continue;
     if (!ref.name.startsWith(name)) continue;
     const stored = await loadDesign(ref.id);
-    if (isOk(stored) && sameJson(stored.value.params, params)) return ref.id;
+    if (isErr(stored) || !stored.value.params) continue;
+    if (sameJson(stackParams({ id: ref.id, params: stored.value.params }), params)) return ref.id;
   }
   return null;
 }
@@ -72,6 +74,7 @@ export async function buildSteppedStack({
   count,
   nameOf,
   addLayer,
+  deleteLayer,
   addBin,
 }: BuildStackArgs): Promise<readonly BinId[] | null> {
   const { activeLayoutId } = useLayoutStore.getState();
@@ -138,10 +141,14 @@ export async function buildSteppedStack({
   batch(() => {
     for (const [i, tier] of plan.tiers.slice(0, count - 1).entries()) {
       const { layers } = useLayoutStore.getState().layout;
-      if (tier.layerIndex >= layers.length && isErr(addLayer())) return;
+      const isNew = tier.layerIndex >= layers.length;
+      if (isNew && isErr(addLayer())) return;
       const on = useLayoutStore.getState().layout.layers[tier.layerIndex].id;
       const added = addBin(tierBin(bin, tier, plan.side, on, designs[i]));
-      if (isErr(added)) return;
+      if (isErr(added)) {
+        if (isNew) deleteLayer(on);
+        return;
+      }
       placed.push(added.value);
     }
   });
