@@ -1,5 +1,5 @@
 import type { Conversation } from '@/agent/client/history';
-import { createSession } from '@/agent/client/session';
+import { createSession, isWorking } from '@/agent/client/session';
 import type {
   AskPhoto,
   BrowserCall,
@@ -23,6 +23,7 @@ import { generateUUID } from '@/shared/utils/uuid';
 import { ASK_AI_ENDPOINT } from '../constants';
 import { readsAllowed, useAskAiPrefs } from '@/features/ask-ai/store/askAiPrefs';
 import { noteLeft, noteSaid, refreshAskAiStatus } from '../store/askAiStore';
+import { askAiVisit } from '@/features/ask-ai/store/askAiVisit';
 import { openReadFor } from '@/features/ask-ai/utils/askAiMode';
 import { keepChat } from './chatPlace';
 import { levelToAsk, noteAnswered } from './effort';
@@ -107,6 +108,8 @@ let snapshot: ChatSnapshot = copy();
 const listeners = new Set<() => void>();
 
 function changed(): void {
+  const last = state.exchanges.at(-1);
+  if (last && (last.local || isWorking(last))) askAiVisit.asked = true;
   snapshot = copy();
   for (const listener of listeners) listener();
 }

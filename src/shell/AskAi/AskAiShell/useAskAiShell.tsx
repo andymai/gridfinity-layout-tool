@@ -5,7 +5,6 @@ import { SHORTCUTS } from '@/core/constants';
 import { AskAiButton } from '@/features/ask-ai/components/AskAiButton';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
-import { trackAskAiOpened } from '@/shared/analytics/posthog/events';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { MutationsContext } from '@/shared/contexts';
 import { useViewStore } from '@/core/store/view';
@@ -16,6 +15,7 @@ import { useMutationsRelay } from '../mutationsRelay';
 import { DockFrame } from './DockFrame';
 import { DockSlot } from './DockSlot';
 import { dockLayout, useDockWidth } from './dockWidth';
+import { useVisitEvents } from '@/shell/AskAi/AskAiShell/useVisitEvents';
 
 /** dock: a column in the page's main row, at every desktop width. */
 export type AskAiShellVariant = 'dock' | 'tablet' | 'phone';
@@ -155,9 +155,7 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
     return () => useAskAiEntry.setState({ ask: null });
   }, [tool, available]);
 
-  useEffect(() => {
-    if (open && mode !== null) trackAskAiOpened(useAskAiStore.getState().way, mode);
-  }, [open, mode]);
+  useVisitEvents(open, mode, desktop);
 
   // Toasts and other fixed parts at the bottom right move left of the open
   // panel: the dock and the tablet overlay. A phone shows its toasts at the top.

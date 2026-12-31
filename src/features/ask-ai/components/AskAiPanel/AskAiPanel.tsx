@@ -34,6 +34,7 @@ import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { readsAllowed, useAskAiPrefs } from '@/features/ask-ai/store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../../store/askAiStore';
 import type { HeldStarter } from '@/features/ask-ai/store/askAiStore';
+import { askAiVisit } from '@/features/ask-ai/store/askAiVisit';
 import { chatSession, liveExchange, rateExchange } from '../../utils/askAiChat';
 import { checkErrorKey, cleanAnswerKey, freshCheck } from '../../utils/askCheck';
 import { modeOf, pageFor } from '../../utils/askAiMode';
@@ -201,6 +202,13 @@ export function AskAiPanel({
     setHeldMode(mode);
     setHeld(null);
   }
+  const photoCard = held === null ? null : attached.photo;
+  const idle = draft.trim() === '' ? 'start' : 'draft';
+  const awake = resting ? 'resting' : idle;
+  const shownState = readCard !== null || photoCard !== null ? 'permission' : awake;
+  useEffect(() => {
+    askAiVisit.shown = shownState;
+  }, [shownState]);
 
   function showChat(saved?: Conversation): void {
     setHeld(null);
@@ -637,9 +645,9 @@ export function AskAiPanel({
               onNotNow={() => refuseReads(readCard)}
             />
           )}
-          {held !== null && attached.photo !== null && (
+          {held !== null && photoCard !== null && (
             <AskAiPhotoConsent
-              photo={attached.photo}
+              photo={photoCard}
               disabled={working || attached.preparing}
               onSend={() => submit(held, { allowPhotos: true })}
               onNotNow={() => {
