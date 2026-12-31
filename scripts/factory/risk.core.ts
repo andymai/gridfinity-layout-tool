@@ -15,6 +15,8 @@ const RISK_PATHS: Readonly<Record<RiskArea, readonly RegExp[]>> = {
     /^api\/_lib\/\w*[vV]alidation\w*\.ts$/,
     /^api\/_lib\/(credits|oauth)\//,
     /^api\/_lib\/mcp\/(account|proposal|scopeGate|version)[^/]*$/,
+    // Its count is in the record that holds the credits of an account.
+    /^api\/_lib\/photoTrace\/freeTraces\.ts$/,
     /^src\/core\/(storage|sync)\//,
     /^src\/core\/cqrs\/(store\/|subscribers\/libraryPersistence\.ts$)/,
     // Undo and a change of the drawer move bins, and a wrong move loses their places.
