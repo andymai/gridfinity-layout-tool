@@ -117,6 +117,8 @@ export type NoticeCode =
   | 'supportersOnly'
   /** The allowance of a Supporter ran out while the turn went on. Retry goes on from there. */
   | 'allowanceUsed'
+  /** The same for an allowance that gets no more. Retry asks the question again, so a free one can answer. */
+  | 'allowanceOver'
   | 'rateLimited'
   | 'tooLong'
   | 'busy'

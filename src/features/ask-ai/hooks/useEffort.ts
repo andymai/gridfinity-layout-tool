@@ -41,9 +41,26 @@ export interface EffortNow extends Priced {
   /** The free questions in a day. */
   readonly standardADay: number;
   readonly quickADay: number | null;
-  /** The free questions that the reader still has today, or null when nothing counts them, as for a Supporter. */
+  /**
+   * The free questions that the reader still has today. Null when nothing counts them, as for a
+   * Supporter with most of the allowance: the notice of a low one names them, because they are used first.
+   */
   readonly left: FreeLeft | null;
 }
+
+/**
+ * The free questions on Standard that a Supporter has before the allowance pays, once the
+ * allowance is low. Null: the next question is not one of them, or nothing counted them.
+ */
+export function freeFirst({ on, standardFree, left, allowance }: EffortNow): number | null {
+  if (allowance.low === null || on === 'deep' || !standardFree) return null;
+  return left === null || left.standard === 0 ? null : left.standard;
+}
+
+/** The line has a word on the allowance. A used one is no news while free questions answer. */
+const saysAllowance = (effort: EffortNow): boolean =>
+  effort.allowance.low !== null &&
+  (effort.allowance.low.left > 0 || !effort.standardFree || freeFirst(effort) !== null);
 
 /** The chat is on Deep, and its next question is not. */
 export const missesDeep = ({ on, wanted }: EffortNow): boolean =>
@@ -80,7 +97,7 @@ export const offersQuick = ({ on, price, usedUp }: EffortNow): boolean =>
  * gets another level than its chat has, or comes from an allowance that is nearly used.
  */
 export const hasEffortLine = (effort: EffortNow): boolean =>
-  effort.allowance.low !== null ||
+  saysAllowance(effort) ||
   effort.price > 0 ||
   freeDeep(effort) ||
   standardOut(effort) ||
@@ -153,7 +170,7 @@ export function useEffort(
       quickForFree,
       standardADay,
       quickADay,
-      left: leftOver || allowance.standard ? null : left,
+      left: leftOver || (allowance.standard && allowance.low === null) ? null : left,
       credits,
       allowance,
     };

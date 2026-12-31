@@ -153,6 +153,12 @@ useSessionStore.subscribe(({ user }, before) => {
   useSupporter.setState(time.until === null ? { ...time, traces: null, questions: null } : time);
 });
 
+/**
+ * A trace has a count of its own, and uses no Ask AI question. Only a server with the new
+ * counts names free traces, also when it could not read the Supporter time.
+ */
+export const useTraceCounts = (): boolean => useSupporter((s) => s.counts || s.freeTraces !== null);
+
 export function isSupporter(): boolean {
   const { until } = useSupporter.getState();
   return until !== null && until > Date.now();

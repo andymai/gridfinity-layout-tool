@@ -446,9 +446,9 @@ export function createSession(host: SessionHost): Session {
       );
       target.request = null;
       if (!response.ok || !response.body) {
-        await failed(state, target, response, true, say);
-        // Expired or already used: this envelope can never answer.
-        gone = response.status === 410 || response.status === 409;
+        const notice = await failed(state, target, response, true, say);
+        // Expired, already used, or with nothing that will pay for it: this envelope can never answer.
+        gone = response.status === 410 || response.status === 409 || notice === 'allowanceOver';
         return;
       }
       unanswered.delete(target.id);

@@ -78,9 +78,13 @@ export function SupporterSheet({
   const arrived = useRef((_here: boolean): void => {});
   useEffect(() => {
     arrived.current = (here) => {
-      const { until } = useSupporter.getState();
+      const { until, member, noEnd } = useSupporter.getState();
       if (until !== null) {
-        const message = t('supporter.sheet.arrived', { date: untilDate(locale, until) });
+        const message = noEnd
+          ? t('supporter.sheet.arrivedNoEnd')
+          : member
+            ? t('supporter.sheet.arrivedMember')
+            : t('supporter.sheet.arrived', { date: untilDate(locale, until) });
         useToastStore.getState().addToast({ message, type: 'success' });
       }
       onSupporter(here);

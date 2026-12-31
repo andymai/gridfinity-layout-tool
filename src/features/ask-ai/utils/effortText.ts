@@ -5,6 +5,7 @@ import {
   bothOut,
   countdown,
   freeDeep,
+  freeFirst,
   missesDeep,
   quickOut,
   standardOut,
@@ -60,15 +61,22 @@ export function effortText(
   const noQuick = quickOut(effort);
   const backAt = (noQuick ? null : standardRest?.backAt) ?? effort.left?.until ?? null;
   const { low } = allowance;
-  const spent = low !== null && low.left === 0;
+  const free = freeFirst(effort);
+  // Free questions answer before the allowance, so a used one is no news while they are left.
+  const quiet = low?.left === 0 && free !== null;
+  const spent = low?.left === 0 && !quiet;
+  const standardLeft = on === 'standard' && few !== null ? few : free;
   // With the allowance used up too, one time says when Standard answers again.
   const oneTime = spent && noStandard;
-  const moreAt = Math.min(low?.moreAt ?? Infinity, (oneTime ? backAt : null) ?? Infinity);
+  const moreAt = quiet
+    ? Infinity
+    : Math.min(low?.moreAt ?? Infinity, (oneTime ? backAt : null) ?? Infinity);
   const saysFree = noStandard && !oneTime;
   const parts = [
     freeDeep(effort) && t('askAi.credits.deepFree'),
     missesDeep(effort) && deepText(effort, t),
-    low !== null && (spent ? t('supporter.usedUp') : t('askAi.supporter.low', { count: low.left })),
+    spent && t('supporter.usedUp'),
+    low !== null && low.left > 0 && t('askAi.supporter.low', { count: low.left }),
     Number.isFinite(moreAt) && t('supporter.more', { time: restTime(locale, moreAt) }),
     both && t('askAi.free.bothOut'),
     noQuick && t('askAi.free.quickOut'),
@@ -84,10 +92,8 @@ export function effortText(
     price > 0 && t('askAi.credits.price', { count: price, left }),
     few === null && noStandard && t('askAi.free.quickAnswers'),
     few === null && noQuick && t('askAi.free.standardAnswers'),
-    few !== null &&
-      (on === 'quick'
-        ? t('askAi.free.leftQuick', { count: few })
-        : t('askAi.free.leftStandard', { count: few })),
+    few !== null && on === 'quick' && t('askAi.free.leftQuick', { count: few }),
+    standardLeft !== null && t('askAi.free.leftStandard', { count: standardLeft }),
   ];
   return parts.filter(Boolean).join(' ');
 }

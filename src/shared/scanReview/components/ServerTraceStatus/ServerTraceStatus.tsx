@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
-import { supporterUntil, useSupporterNow } from '@/shared/supporter';
+import { supporterUntil, useSupporterNow, useTraceCounts } from '@/shared/supporter';
 import { useSupporterSheet } from '@/shared/supporter/useSupporterSheet';
 import { restTime } from '@/shared/utils/restTime';
 import { useTraceHint } from '../../useTraceHint';
@@ -156,7 +156,8 @@ function TraceBand({
   const locale = useCurrentLocale();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
   const working = state.stage === 'starting';
-  const { counts, until } = useSupporterNow('traces');
+  const { until } = useSupporterNow('traces');
+  const counts = useTraceCounts();
   const left = useTraceHint();
 
   const modelText = ((): string | null => {
@@ -168,6 +169,7 @@ function TraceBand({
       case 'device':
         return t(state.noTool ? 'scan.aiTrace.status.noneNoTool' : 'scan.aiTrace.status.none');
       case 'busy':
+        if (!navigator.onLine) return t('scan.aiTrace.status.offline');
         return t(state.noTool ? 'scan.aiTrace.status.busyNoTool' : 'scan.aiTrace.status.busy');
       case 'resting':
         return restText(state.rest, until !== null, locale, t);
