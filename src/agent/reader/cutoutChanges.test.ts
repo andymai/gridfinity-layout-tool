@@ -569,12 +569,22 @@ describe('prepareCutoutChanges', () => {
       });
     });
 
-    it('refuses a hidden pocket that the new size starts off the floor', () => {
-      const hidden = { ...disc, x: 0, hidden: true, rotation: 0, cutDepth: 5 };
-      expect(run([{ path: 'c1.width', value: 24 }], { cutouts: [hidden] })).toMatchObject({
+    it('says how to place a hidden pocket that the new size starts off the floor', () => {
+      const hidden = { ...disc, x: 0, hidden: true };
+      const wider = { path: 'c1.width', value: 24 };
+      const refusal = run([wider], { cutouts: [{ ...hidden, rotation: 0, cutDepth: 5 }] });
+      expect(refusal).toMatchObject({
         kind: 'refused',
         data: { path: 'c1.width', reason: expect.stringContaining('start off the floor') },
       });
+      expect(refusal).toMatchObject({
+        data: {
+          reason: expect.stringContaining(
+            'Give x and y values that keep the whole pocket on the floor'
+          ),
+        },
+      });
+      expect(sized({ width: 24, x: 0, y: 8 }, hidden)).toMatchObject({ x: 0, y: 8, depth: 24 });
     });
 
     it('changes only the named side of an ellipse, also once its sides are equal', () => {
@@ -603,7 +613,7 @@ describe('prepareCutoutChanges', () => {
 
     it('says in the tool text that one side is enough and both sides make an ellipse', () => {
       const text = proposeCutoutChangesInput.shape.set.description;
-      expect(text).toContain('width or depth alone is enough for a round pocket');
+      expect(text).toContain('width or depth alone is enough for a round pocket or raised shape');
       expect(text).toContain('both set to different sizes make an ellipse');
     });
   });

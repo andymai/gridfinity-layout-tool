@@ -23,7 +23,13 @@ import {
 } from './cutoutArrange';
 import { addFingerAccess, isFingerHead, type FingerAccess } from './cutoutFinger';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
-import { isRound, roundUpdate, sidesUpdate } from '@/agent/reader/cutoutSides';
+import {
+  isRound,
+  roundCall,
+  roundUpdate,
+  sidesUpdate,
+  type RoundCall,
+} from '@/agent/reader/cutoutSides';
 import { prepareRaisedChanges, type RaisedRules } from './raisedChanges';
 import {
   refused,
@@ -169,7 +175,7 @@ const PLACE_RULES: readonly {
       return Math.min(minX, minY) < -FLUSH_MM || minX >= floor.width || minY >= floor.depth;
     },
     reason: (floor) =>
-      `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm.`,
+      `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm. Give x and y values that keep the whole pocket on the floor, with a smaller size when it does not fit.`,
   },
   {
     fields: ['cutDepth', 'leanDeg'],
@@ -282,7 +288,7 @@ function applyChange(
   rules: CutoutRules,
   added: Map<string, string>,
   run: ArrangeRun,
-  call: { readonly round: ReadonlySet<string>; readonly paths: ReadonlySet<string> }
+  call: RoundCall
 ): Step {
   const parts = path.split('.');
   const set = parts.slice(0, 2).join('.');
@@ -354,10 +360,9 @@ function applyChange(
       ? { params: rules.update(params, id, made.value) }
       : { path, reason: made.error };
   }
-  if ((named === 'width' || named === 'depth') && call.round.has(id)) {
-    const names = (other: Field): boolean => call.paths.has(`${id}.${other}`);
+  if (named === 'width' || named === 'depth') {
     return {
-      params: rules.update(params, id, roundUpdate(pocket, named, value as number, names)),
+      params: rules.update(params, id, roundUpdate(pocket, named, value as number, call)),
     };
   }
   return { params: rules.update(params, id, { [named]: value }) };
@@ -410,14 +415,7 @@ function runChanges(
     smooths: new Map(),
     smoothCost: new Map(),
   };
-  const call = {
-    round: new Set(
-      cutoutsOf(open)
-        .filter(isRound)
-        .map((c) => c.id)
-    ),
-    paths: new Set(set.map((change) => change.path)),
-  };
+  const call = roundCall(cutoutsOf(open), set);
   let params = open;
   try {
     if (bench) params = rules.design.write(open, { ...bench });

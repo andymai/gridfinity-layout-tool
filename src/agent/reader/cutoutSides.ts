@@ -16,12 +16,28 @@ interface Floor {
 export const isRound = ({ shape, width, depth }: Cutout): boolean =>
   shape === 'circle' && round(width) === round(depth);
 
+export interface RoundCall {
+  readonly round: ReadonlySet<string>;
+  readonly paths: ReadonlySet<string>;
+}
+
+export const roundCall = (
+  before: readonly Cutout[],
+  set: readonly { readonly path: string }[]
+): RoundCall => ({
+  round: new Set(before.filter(isRound).map((c) => c.id)),
+  paths: new Set(set.map((change) => change.path)),
+});
+
 export function roundUpdate(
   pocket: Cutout,
   side: 'width' | 'depth',
   mm: number,
-  names: (field: 'x' | 'y' | 'width' | 'depth') => boolean
+  { round: rounds, paths }: RoundCall
 ): Partial<Cutout> {
+  if (!rounds.has(pocket.id)) return { [side]: mm };
+  const names = (field: 'x' | 'y' | 'width' | 'depth'): boolean =>
+    paths.has(`${pocket.id}.${field}`);
   const width = side === 'width' || !names('width') ? mm : pocket.width;
   const depth = side === 'depth' || !names('depth') ? mm : pocket.depth;
   return {
