@@ -333,6 +333,11 @@ export function docsAskResumeKey(nonce: string): string {
   return `docsAsk:resume:${nonce}`;
 }
 
+/** The question whose photo a model traced as part of it, held so that it traces one time. */
+export function photoTraceTicketKey(turn: string): string {
+  return `photoTrace:ticket:${turn}`;
+}
+
 export function docsAskTitleKey(signature: string): string {
   return `docsAsk:title:${signature}`;
 }

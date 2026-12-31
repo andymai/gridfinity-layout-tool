@@ -146,17 +146,19 @@ export async function claimNonce(
   redis: Redis | null,
   nonce: string,
   production: boolean,
-  now: number
+  now: number,
+  keyOf: (nonce: string) => string = docsAskResumeKey
 ): Promise<'claimed' | 'used' | 'unavailable'> {
+  const key = keyOf(nonce);
   if (redis) {
-    const set = await redis.set(docsAskResumeKey(nonce), '1', 'EX', NONCE_TTL_SECONDS, 'NX');
+    const set = await redis.set(key, '1', 'EX', NONCE_TTL_SECONDS, 'NX');
     return set === 'OK' ? 'claimed' : 'used';
   }
   if (production) return 'unavailable';
   for (const [held, at] of localNonces) {
     if (now - at > NONCE_TTL_SECONDS * 1000) localNonces.delete(held);
   }
-  if (localNonces.has(nonce)) return 'used';
-  localNonces.set(nonce, now);
+  if (localNonces.has(key)) return 'used';
+  localNonces.set(key, now);
   return 'claimed';
 }
