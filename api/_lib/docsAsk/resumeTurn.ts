@@ -4,7 +4,7 @@ import { getRedis } from '../rateLimit.js';
 import { ErrorCode, sendError, serviceUnavailable } from '../shared.js';
 import { allowanceUsed, resumedAllowance } from './allowance.js';
 import { clientToolsFor } from './clientTools.js';
-import type { ClientResult } from './clientTools.js';
+import type { ClientResult, ClientTools } from './clientTools.js';
 import { rests } from './dayLimits.js';
 import {
   MAX_CHAT_TURNS,
@@ -35,6 +35,21 @@ function refusedChange(result: ClientResult): boolean {
   if (result.status !== 'shared') return false;
   const data = result.data as { readonly outcome?: unknown; readonly reason?: unknown } | null;
   return data?.outcome === 'refused' && !isPrepareFailure(data.reason);
+}
+
+function eachChangeApplied(
+  calls: readonly { readonly id: string; readonly name: string }[],
+  results: readonly ClientResult[],
+  clientTools: ClientTools
+): boolean {
+  const changes = calls.filter((call) => clientTools.get(call.name)?.kind === 'change');
+  const applied = changes.filter(({ id }) => {
+    const result = results.find(({ callId }) => callId === id);
+    if (result?.status !== 'shared') return false;
+    const data = result.data as { readonly outcome?: unknown } | null;
+    return data?.outcome === 'applied';
+  });
+  return changes.length > 0 && applied.length === changes.length;
 }
 
 /**
@@ -166,6 +181,7 @@ export async function handleResume(
     earlier: {
       messages: pending.messages,
       results: [...pending.results, ...results],
+      changesApplied: eachChangeApplied(awaited, results, clientTools),
       rounds: pending.rounds,
       ...(pending.trace === undefined ? {} : { trace: pending.trace }),
     },

@@ -446,7 +446,7 @@ export function AskAiPanel({
       aria-label={t('askAi.title')}
       className={cn(
         'flex h-full min-h-0 flex-col bg-surface-secondary text-content',
-        variant === 'docked' && 'w-full min-w-0 animate-fade-in border-l border-stroke-subtle',
+        variant === 'docked' && 'w-full min-w-0 border-l border-stroke-subtle',
         variant === 'overlay' && 'w-[400px] max-w-full border-l border-stroke-subtle shadow-xl'
       )}
     >

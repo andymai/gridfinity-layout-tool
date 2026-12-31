@@ -83,6 +83,7 @@ export interface TurnRequest {
   readonly earlier: {
     readonly messages: readonly unknown[];
     readonly results: readonly ClientResult[];
+    readonly changesApplied?: boolean;
     readonly rounds: number;
     readonly trace?: PendingTurn['trace'];
   };
@@ -185,6 +186,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       clientTools: clientToolsFor(turn.door),
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
+      changesApplied: turn.earlier.changesApplied,
       sizeBudget: SIZE_BUDGET_TOKENS,
       sizeFloor: turn.floor,
     });

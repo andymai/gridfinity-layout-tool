@@ -75,6 +75,11 @@ beforeEach(() => {
 });
 
 describe('AskAiPanel', () => {
+  it('leaves the fade of the dock to the shell, which fades it in before the panel loads', () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    expect(screen.getByRole('region', { name: 'Ask AI' })).not.toHaveClass('animate-fade-in');
+  });
+
   it('draws a plan from a condensed answer when a later answer shows it again', async () => {
     const plan = {
       handle: '0a1b2c3d',
@@ -577,9 +582,9 @@ describe('AskAiPanel', () => {
     fetchMock.mockResolvedValueOnce(
       sse([['message', { content: [{ type: 'text', text: 'Two bins overlap.' }] }]])
     );
-    expect(
-      screen.getByRole('button', { name: 'Find room on the grid for the bins in my stash.' })
-    ).toBeInTheDocument();
+    const stash = 'Find room on the grid for the bins in my stash.';
+    expect(screen.queryByRole('button', { name: stash })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: stash })).toBeInTheDocument();
     const fix = 'Fix 1 problem in this layout.';
     fireEvent.click(await screen.findByRole('button', { name: fix }, { timeout: 3000 }));
     await screen.findAllByText(`/check ${fix}`);
