@@ -34,9 +34,9 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 
 The text above is all that `/queue` and a factory worker need. Read a file in `reference/` only when you change or debug that part, and read only the one that you need.
 
-| Part                                             | Labels                                                                                                         | File                            |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Queue, worker run, usage limits, stop switch     | `factory:queued`, `factory:waiting`, `factory:restarted`, `factory:pr-open`, `factory:failed`, `agent-blocked` | `reference/worker.md`           |
-| Factory gate, fix rounds, merge rounds, hand-off | `factory:fix`, `factory:handoff`                                                                               | `reference/gate.md`             |
-| Triage of outside issues and error reports       | `factory:proposed`, `factory:asked`, `factory:triaged`, `factory:noise`                                        | `reference/intake.md`           |
-| Timers, deadlines, the weekly report             | `factory:report`                                                                                               | `reference/timer-and-report.md` |
+| Part                                                   | Labels                                                                                                                                    | File                            |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Queue, worker run, usage limits, stop switch           | `factory:queued`, `factory:waiting`, `factory:restarted`, `factory:pr-open`, `factory:failed`, `agent-blocked`, `needs-design`, `feature` | `reference/worker.md`           |
+| Factory gate, fix rounds, merge rounds, hand-off       | `factory:fix`, `factory:handoff`                                                                                                          | `reference/gate.md`             |
+| Triage of outside issues and error reports             | `factory:proposed`, `factory:asked`, `factory:triaged`, `factory:noise`                                                                   | `reference/intake.md`           |
+| Timers, a label that stays too long, the weekly report | `factory:running`, `factory:fixing`, `factory:triaging`, `factory:report`                                                                 | `reference/timer-and-report.md` |
