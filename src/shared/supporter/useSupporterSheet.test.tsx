@@ -5,8 +5,8 @@ import type { SupporterSheetProps } from './components/SupporterSheet';
 import { useSupporterSheet } from './useSupporterSheet';
 
 vi.mock('./components/SupporterSheet', () => ({
-  SupporterSheet: ({ tool, from, children, onClose, onSupporter }: SupporterSheetProps) => (
-    <div role="dialog" aria-label={`${tool} ${from}`}>
+  SupporterSheet: ({ tool, from, waits, children, onClose, onSupporter }: SupporterSheetProps) => (
+    <div role="dialog" aria-label={`${tool} ${from}`} data-waits={waits}>
       {children}
       <button onClick={onClose}>close</button>
       <button onClick={() => onSupporter(true)}>arrive</button>
@@ -28,7 +28,11 @@ function Host() {
         open and change
       </button>
       <button onClick={() => setAway(false)}>come back</button>
-      <button onClick={() => open({ from: 'trace', about: 'Where it goes', onSupporter: goOn })}>
+      <button
+        onClick={() =>
+          open({ from: 'trace', waits: 'trace', about: 'Where it goes', onSupporter: goOn })
+        }
+      >
         open
       </button>
       <button onClick={() => open({ from: 'deep' })}>look</button>
@@ -48,6 +52,7 @@ describe('useSupporterSheet', () => {
     press('open');
     const sheet = await screen.findByRole('dialog', { name: 'designer trace' });
     expect(sheet).toHaveTextContent('Where it goes');
+    expect(sheet).toHaveAttribute('data-waits', 'trace');
     press('arrive');
     expect(goOn).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

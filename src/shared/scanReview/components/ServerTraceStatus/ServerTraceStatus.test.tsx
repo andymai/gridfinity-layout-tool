@@ -7,8 +7,8 @@ import { SHARPEN_OFF, type SharpenState } from '../../useServerSharpen';
 import { ServerTraceStatus } from './ServerTraceStatus';
 
 vi.mock('@/shared/supporter/components/SupporterSheet', () => ({
-  SupporterSheet: ({ from, children, onClose, onSupporter }: SupporterSheetProps) => (
-    <div role="dialog" aria-label={from}>
+  SupporterSheet: ({ from, waits, children, onClose, onSupporter }: SupporterSheetProps) => (
+    <div role="dialog" aria-label={from} data-waits={waits}>
       {children}
       <button onClick={onClose}>close</button>
       <button onClick={() => onSupporter(true)}>arrive</button>
@@ -246,6 +246,7 @@ describe('ServerTraceStatus, on the way to become a Supporter', () => {
     fireEvent.click(join() as HTMLElement);
     const sheet = await screen.findByRole('dialog', { name: 'trace' });
     expect(sheet).toHaveTextContent('The photo goes through our server to Anthropic');
+    expect(sheet).toHaveAttribute('data-waits', 'trace');
     fireEvent.click(screen.getByRole('button', { name: 'arrive' }));
     expect(onSend).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

@@ -27,6 +27,7 @@ const PRODUCTS = [
   { id: 'pass90', days: 90, price: { amount: 4200, currency: 'usd' } },
 ];
 const START = { traces: 40, questions: 20 };
+const A_DAY = { traces: 7, questions: 4 };
 
 const server = {
   offer: {} as Record<string, unknown> | null,
@@ -49,7 +50,7 @@ const fetchMock = vi.fn(async (input: string, init?: Sent): Promise<Response> =>
   }
   await server.slow;
   if (server.offer === null) throw new TypeError('Failed to fetch');
-  return Response.json({ products: PRODUCTS, start: START, ...server.offer });
+  return Response.json({ products: PRODUCTS, start: START, aDay: A_DAY, ...server.offer });
 });
 
 interface FakeTab {
@@ -84,9 +85,9 @@ function look(visible: boolean): void {
 }
 
 let close = (): void => {};
-async function open(from: 'trace' | 'deep' = 'trace') {
+async function open(from: 'trace' | 'deep' = 'trace', waits?: 'trace' | 'question') {
   const onSupporter = vi.fn();
-  close = openCheckout({ from, onSupporter });
+  close = openCheckout({ from, waits, onSupporter });
   await pass(0);
   return onSupporter;
 }
@@ -124,7 +125,7 @@ describe('the choices', () => {
   it('come from the server, with the middle one chosen', async () => {
     await open();
     expect(useCheckout.getState()).toMatchObject({
-      offer: { products: PRODUCTS, start: START },
+      offer: { products: PRODUCTS, start: START, aDay: A_DAY },
       choice: 'pass30',
       stage: { at: 'choose', note: null },
     });
@@ -231,6 +232,28 @@ describe('the payment', () => {
     await open();
     await payForChoice('designer', '');
     expect(posts).toHaveBeenCalledWith({ tool: 'designer', design: 'd-1', product: 'pass30' });
+  });
+
+  it('names what goes on by itself, until the maker cancels', async () => {
+    const goesOn = () => useCheckout.getState().goesOn;
+    await open('trace', 'trace');
+    expect(goesOn()).toBeNull();
+    void payForChoice('designer', '');
+    await pass(0);
+    expect(posts).toHaveBeenCalledWith({ tool: 'designer', product: 'pass30', waits: 'trace' });
+    expect(goesOn()).toBe('trace');
+    backToChoices();
+    expect(goesOn()).toBeNull();
+    // The page that is still open can be paid after that.
+    announceReturn('paid');
+    await vi.waitFor(() => expect(stage()).toMatchObject({ at: 'waiting' }));
+    expect(goesOn()).toBeNull();
+  });
+
+  it('names nothing when nothing waits', async () => {
+    await open('deep');
+    void payForChoice('designer', '');
+    expect(useCheckout.getState().goesOn).toBeNull();
   });
 
   it('keeps the choice that the payment page is for while the page opens', async () => {

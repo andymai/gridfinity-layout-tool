@@ -23,6 +23,17 @@ describe('ReturnTab', () => {
     expect(screen.getByRole('main')).toHaveTextContent('go back to the one where you were');
   });
 
+  it.each([
+    ['trace', 'Your photo is traced there.'],
+    ['question', 'Your question is answered there.'],
+    ['<b>', 'Your Supporter time shows there.'],
+  ])('says what goes on in the other tab for %s', (waits, text) => {
+    at(`/designer?supporter=paid&waits=${encodeURIComponent(waits)}`);
+    render(<ReturnTab kind="paid" />);
+    expect(screen.getByRole('main')).toHaveTextContent(text);
+    at('/');
+  });
+
   it('gives the tool of the address to a maker whose other tab is gone', () => {
     at('/designer?id=d-1&supporter=paid');
     render(<ReturnTab kind="paid" />);

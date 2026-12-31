@@ -89,6 +89,7 @@ describe('useSupport', () => {
     const then = vi.fn();
     act(() => result.current.support?.open('deep', then));
     expect(seen.afterLimit).toHaveBeenCalledExactlyOnceWith('supporter');
+    expect(seen.open.mock.calls[0][0].waits).toBe('question');
     await act(async () => seen.open.mock.calls[0][0].onSupporter?.());
     expect(then).toHaveBeenCalledTimes(1);
     expect(seen.refresh).toHaveBeenCalledTimes(1);
@@ -99,6 +100,7 @@ describe('useSupport', () => {
     seen.exchanges = [exchange('error', 'failed')];
     const { result, retry } = show();
     act(() => result.current.support?.open('question'));
+    expect(seen.open.mock.calls[0][0].waits).toBeUndefined();
     await act(async () => seen.open.mock.calls[0][0].onSupporter?.());
     expect(retry).not.toHaveBeenCalled();
   });

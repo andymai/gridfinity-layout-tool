@@ -38,6 +38,7 @@ const OFFER: Checkout.Offer = {
     { id: 'pass90', days: 90, price: { amount: 4200, currency: 'usd' } },
   ],
   start: { traces: 40, questions: 20 },
+  aDay: { traces: 7, questions: 4 },
 };
 const PAY_URL = 'https://checkout.stripe.com/c/pay/1';
 const waiting = { at: 'waiting', url: PAY_URL, blocked: false, paidAt: null } as const;
@@ -74,6 +75,9 @@ describe('SupporterSheet, the choices', () => {
     show();
     const dialog = screen.getByRole('dialog', { name: 'Become a Supporter' });
     expect(dialog).toHaveTextContent('The AI costs money for each use.');
+    expect(dialog).toHaveTextContent(
+      'Enough for about 40 traces or 20 questions at the start, and about 7 traces or 4 questions more each day.'
+    );
     expect(dialog).toHaveTextContent('One payment, no renewal.');
     expect(dialog).toHaveTextContent('The photo goes to Anthropic.');
     expect(screen.getAllByRole('radio').map((item) => item.getAttribute('aria-checked'))).toEqual([
@@ -139,11 +143,20 @@ describe('SupporterSheet, the choices', () => {
   it.each([
     ['failed', 'The payment page did not open. Try again.'],
     ['cancelled', 'The payment was cancelled, and nothing was charged.'],
-    ['notPaid', 'No payment arrived yet. If you paid, this goes on by itself.'],
+    ['notPaid', 'No payment arrived yet. If you paid, wait here. This closes by itself.'],
   ] as const)('says why it came back after %s', (note, text) => {
     show();
     stage({ at: 'choose', note });
     expect(screen.getByRole('status')).toHaveTextContent(text);
+  });
+
+  it('says what a payment that comes late still starts', () => {
+    show();
+    act(() => useCheckout.setState({ goesOn: 'trace' }));
+    stage({ at: 'choose', note: 'notPaid' });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'If you paid, wait here, and your photo is traced.'
+    );
   });
 
   it('calls it more time for a maker who is a Supporter already', () => {
@@ -168,7 +181,7 @@ describe('SupporterSheet, the wait', () => {
     show();
     stage(waiting);
     expect(screen.getByRole('status')).toHaveTextContent(
-      'The payment page is open in a new tab. Pay there for 30 days ($21). This goes on by itself when the payment arrives.'
+      'The payment page is open in a new tab. Pay there for 30 days ($21). This closes by itself when the payment arrives.'
     );
     const link = screen.getByRole('link', { name: 'Open the payment page again' });
     expect(link).toHaveAttribute('href', PAY_URL);
