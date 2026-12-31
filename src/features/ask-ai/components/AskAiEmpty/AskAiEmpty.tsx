@@ -6,7 +6,7 @@ import type { AskAiAdapter } from '../../adapter';
 import { useStarters } from '../../hooks/useStarters';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import type { AskAiMode } from '../../utils/askAiMode';
-import { DOCS_LINKS, SHOWN } from '../../utils/starters';
+import { DOCS_LINKS, SHOWN } from '@/features/ask-ai/utils/starters';
 
 export interface AskAiEmptyProps {
   /** The tool on screen, which picks the heading and the starters. */
