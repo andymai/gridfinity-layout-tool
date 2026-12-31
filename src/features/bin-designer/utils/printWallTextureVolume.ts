@@ -1,14 +1,18 @@
 import type { BinParams } from '../types';
+import { WALL_PATTERN_SIDES } from '../types';
+import { binDimensions, collarHeightMm } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { lowFrontReachMm, type LowFrontPlan } from '@/shared/utils/lowFrontPlan';
+import { lowFrontReachMm, resolveLowFront, type LowFrontPlan } from '@/shared/utils/lowFrontPlan';
+import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
-import { reliefVolume, type ReliefObstacle } from '@/shared/utils/textureRelief';
+import { reliefVolume, type ReliefObstacle, type ReliefPlan } from '@/shared/utils/textureRelief';
 import { wallOpeningRects } from '@/shared/utils/wallOpenings';
 import {
   planWallRelief,
   resolveWallTexture,
   WALL_TEXTURE_TIP_MM,
   wallTextureFaces,
+  type WallSide,
   type WallTextureDims,
   type WallTextureFace,
 } from '@/shared/utils/wallTexturePlan';
@@ -34,28 +38,42 @@ function lowFrontObstacle(
   return [{ kind: 'ring', points: [[outer, sillZ], ...edge, [outer, wallMm]] }];
 }
 
-export interface WallTextureCut {
-  readonly volumeMm3: number;
-  readonly areaMm2: number;
+function wallDims(params: BinParams): WallTextureDims {
+  const { outerW, outerD, wallHeight } = binDimensions(params);
+  const overhang = resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang);
+  const { addW, addD } = overhangExpansion(overhang);
+  return {
+    innerW: outerW + addW - 2 * params.wallThickness,
+    innerD: outerD + addD - 2 * params.wallThickness,
+    innerOffsetX: 0,
+    innerOffsetY: 0,
+    wallMm: wallHeight + collarHeightMm(params),
+    taper: overhang.taper,
+  };
+}
+
+/** The textured walls that also have a hole pattern. */
+export function wallTextureHoleSides(params: BinParams): readonly WallSide[] {
+  const texture = resolveWallTexture(params);
+  if (!texture || !params.wallPattern.enabled) return [];
+  const holes = resolveWallPatternSides(params.wallPattern);
+  return WALL_PATTERN_SIDES.filter((side) => texture.sides[side] && holes[side]);
 }
 
 /**
- * Material that the wall texture takes away. The worker reads what is in
- * the way from the finished mesh, and this takes it from the design. A wall with
- * a hole pattern has little room left, so it counts as smooth.
+ * The relief on each textured wall. The worker reads what is in the way from
+ * the finished mesh, and this takes it from the design. A wall with a hole
+ * pattern has little room left, so it counts as smooth.
  */
-export function wallTextureCut(
-  params: BinParams,
-  dims: WallTextureDims,
-  lowFront: LowFrontPlan | null
-): WallTextureCut {
-  const cut = { volumeMm3: 0, areaMm2: 0 };
+export function wallTexturePlans(params: BinParams): readonly ReliefPlan[] {
   const texture = resolveWallTexture(params);
-  if (!texture) return cut;
-  const holes = params.wallPattern.enabled ? resolveWallPatternSides(params.wallPattern) : null;
+  if (!texture) return [];
+  const dims = wallDims(params);
+  const lowFront = resolveLowFront(params);
+  const holes = wallTextureHoleSides(params);
   const plain = params.base.solid || isPartialMask(params.cellMask);
-  for (const face of wallTextureFaces(params, texture, dims)) {
-    if (holes?.[face.side]) continue;
+  return wallTextureFaces(params, texture, dims).flatMap((face) => {
+    if (holes.includes(face.side)) return [];
     const along = face.inY !== 0 ? -face.inY : face.inX;
     const span = face.inY !== 0 ? dims.innerW : dims.innerD;
     const openings = plain
@@ -66,10 +84,21 @@ export function wallTextureCut(
       return { kind: 'rect', x0, x1, y0: minZ, y1: maxZ };
     });
     if (lowFront) obstacles.push(...lowFrontObstacle(lowFront, face, dims.wallMm));
-    const plan = planWallRelief(texture, face, dims.wallMm, { obstacles });
-    if (!plan) continue;
-    cut.volumeMm3 += reliefVolume(plan, texture.depthMm, WALL_TEXTURE_TIP_MM);
-    cut.areaMm2 += reliefVolume(plan, 1, 1);
-  }
-  return cut;
+    return planWallRelief(texture, face, dims.wallMm, { obstacles }) ?? [];
+  });
+}
+
+/** Material that the wall texture takes away, and the area that it covers. */
+export function wallTextureCut(params: BinParams): {
+  readonly volumeMm3: number;
+  readonly areaMm2: number;
+} {
+  const depthMm = resolveWallTexture(params)?.depthMm ?? 0;
+  return wallTexturePlans(params).reduce(
+    ({ volumeMm3, areaMm2 }, plan) => ({
+      volumeMm3: volumeMm3 + reliefVolume(plan, depthMm, WALL_TEXTURE_TIP_MM),
+      areaMm2: areaMm2 + reliefVolume(plan, 1, 1),
+    }),
+    { volumeMm3: 0, areaMm2: 0 }
+  );
 }

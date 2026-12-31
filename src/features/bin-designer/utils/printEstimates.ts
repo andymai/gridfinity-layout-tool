@@ -310,11 +310,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
   }
 
   const wallShare = wallCoreShare(wallThickness, sideMm);
-  const cutIn = wallTextureCut(
-    params,
-    { innerW, innerD, innerOffsetX: 0, innerOffsetY: 0, wallMm: wallTop, taper: overhang.taper },
-    lowFront
-  );
+  const cutIn = wallTextureCut(params);
   volume -= cutIn.volumeMm3;
   // The shell goes round the points, so the texture takes the core behind it while there is any.
   const behindMm = wallThickness * (params.base.solid ? 1 : wallShare);

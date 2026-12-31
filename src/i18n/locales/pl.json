@@ -505,7 +505,7 @@
   "binDesigner.texture.sizeHint": "Drobniejsza po lewej, wyraźniejsza po prawej",
   "binDesigner.export.includeTexture": "Dołącz teksturę",
   "binDesigner.export.textureSize": "Tekstura powiększa plik o około {size} MB.",
-  "binDesigner.export.textureOff": "Ten plik będzie miał gładkie dno. STL i 3MF zachowują teksturę.",
+  "binDesigner.export.textureOff": "Ten plik nie będzie miał tekstury. STL i 3MF ją zachowują.",
   "binDesigner.base.floorPattern.hint": "Perforuje podłogę i stopki pod nią, aby woda i kurz przelatywały prosto na wylot",
   "binDesigner.base.floorPattern.shape": "Kształt otworu",
   "binDesigner.base.floorPattern.tooSmall": "Te otwory są zbyt duże dla tej podstawy — spróbuj drobniejszej skali",

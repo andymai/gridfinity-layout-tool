@@ -56,7 +56,7 @@ import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { Alert, Button, Checkbox, SegmentedControl } from '@/design-system';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
-import { floorTextureStepMb } from '@/features/bin-designer/utils/stepTexture';
+import { textureStepMb } from '@/features/bin-designer/utils/stepTexture';
 import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 import { withLabelListLine } from '@/shared/utils/labelList';
 import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
@@ -245,10 +245,10 @@ export function ExportDialog() {
   const offerParts = !listExport && shouldGenerateLid(params);
   const parts: BinExportParts = offerParts ? chosenParts : 'all';
   const textureMb = useMemo(
-    () => (activeFormat === 'step' && parts !== 'lid' ? floorTextureStepMb(params) : 0),
+    () => (activeFormat === 'step' && parts !== 'lid' ? textureStepMb(params) : null),
     [activeFormat, parts, params]
   );
-  const offerTexture = textureMb > 0;
+  const offerTexture = textureMb !== null;
   const smooth = offerTexture && !includeTexture;
   const offerSplit =
     parts !== 'lid' && params.splitToFitBed !== false && (needsSplit || fitsDiagonally);

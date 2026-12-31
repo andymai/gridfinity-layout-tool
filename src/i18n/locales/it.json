@@ -481,7 +481,7 @@
   "binDesigner.texture.sizeHint": "Più fine a sinistra, più marcata a destra",
   "binDesigner.export.includeTexture": "Includi la texture",
   "binDesigner.export.textureSize": "La texture aggiunge circa {size} MB al file.",
-  "binDesigner.export.textureOff": "Questo file avrà un fondo liscio. STL e 3MF mantengono la texture.",
+  "binDesigner.export.textureOff": "Questo file non ha la texture. STL e 3MF la mantengono.",
   "binDesigner.base.floorPattern.hint": "Perfora il fondo e i piedini sottostanti, così acqua e polvere cadono direttamente",
   "binDesigner.base.floorPattern.shape": "Forma del foro",
   "binDesigner.base.floorPattern.tooSmall": "Questi fori sono troppo grandi per questa base: prova una scala più fine",

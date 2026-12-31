@@ -469,7 +469,7 @@
   "binDesigner.texture.sizeHint": "越往左越细，越往右越粗",
   "binDesigner.export.includeTexture": "包含纹理",
   "binDesigner.export.textureSize": "纹理会使文件增大约 {size} MB。",
-  "binDesigner.export.textureOff": "此文件的底面为平面。STL 和 3MF 会保留纹理。",
+  "binDesigner.export.textureOff": "此文件不含纹理。STL 和 3MF 会保留纹理。",
   "binDesigner.base.floorPattern.hint": "在底面及其下方的脚上穿孔，让水和灰尘直接落下",
   "binDesigner.base.floorPattern.shape": "孔形状",
   "binDesigner.base.floorPattern.tooSmall": "这些孔对此底座来说太大 — 请尝试更细的比例",

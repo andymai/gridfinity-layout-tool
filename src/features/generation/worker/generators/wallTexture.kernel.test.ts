@@ -5,6 +5,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import type { BinParams, TexturePattern } from '@/shared/types/bin';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
+import { textureStepMb, withoutTexture } from '@/features/bin-designer/utils/stepTexture';
 import * as manifoldRuntime from '../manifoldRuntime';
 import { boxPocket } from './__kernel-tests__/boxPocket';
 import { analyze } from './__kernel-tests__/exportIntegrityRunner';
@@ -87,6 +88,21 @@ describe('exports of textured walls', () => {
     const step = await stepSolid((await exportBin(params, 'step')).data);
     expect(step).toMatchObject({ solids: 1, valid: true });
     expect(Math.abs(step.volume / mesh.volume - 1)).toBeLessThan(0.002);
+  });
+
+  it.each<[string, BinParams]>([
+    ['diamonds', bin('diamond')],
+    ['fine ribs', bin('ribs', { wallTexture: { pattern: 'ribs', scale: 0 } })],
+    ['both surfaces', bin('diamond', { floorTexture: { pattern: 'diamond' } })],
+  ])('tells how much %s add to a STEP file', async (_name, params) => {
+    const size = async (p: BinParams): Promise<number> => {
+      clearAllCaches();
+      return (await exportBin(p, 'step')).data.byteLength / 1e6;
+    };
+    const added = (await size(params)) - (await size(withoutTexture(params)));
+    const priced = textureStepMb(params) ?? 0;
+    expect(priced / added).toBeGreaterThan(0.75);
+    expect(priced / added).toBeLessThan(1.3);
   });
 
   it('never leaves its texture in the bin that the next export reads', async () => {

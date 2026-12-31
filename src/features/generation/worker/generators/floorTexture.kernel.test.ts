@@ -5,7 +5,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import type { BinParams, TexturePattern } from '@/shared/types/bin';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
-import { floorTextureStepMb, withoutTexture } from '@/features/bin-designer/utils/stepTexture';
+import { textureStepMb, withoutTexture } from '@/features/bin-designer/utils/stepTexture';
 import { textureShape } from '@/shared/utils/textureShape';
 import type { MeshData } from '../../bridge/types';
 import * as manifoldRuntime from '../manifoldRuntime';
@@ -177,8 +177,9 @@ describe('the size that a texture adds to a STEP file', () => {
     };
     const textured = bin(null, over);
     const added = (await size(textured)) - (await size(withoutTexture(textured)));
-    expect(floorTextureStepMb(textured) / added).toBeGreaterThan(0.75);
-    expect(floorTextureStepMb(textured) / added).toBeLessThan(1.3);
+    const priced = textureStepMb(textured) ?? 0;
+    expect(priced / added).toBeGreaterThan(0.75);
+    expect(priced / added).toBeLessThan(1.3);
   });
 });
 

@@ -469,7 +469,7 @@
   "binDesigner.texture.sizeHint": "왼쪽은 더 곱고 오른쪽은 더 굵음",
   "binDesigner.export.includeTexture": "텍스처 포함",
   "binDesigner.export.textureSize": "텍스처가 파일에 약 {size} MB를 더합니다.",
-  "binDesigner.export.textureOff": "이 파일의 바닥은 매끈합니다. STL과 3MF에는 텍스처가 남습니다.",
+  "binDesigner.export.textureOff": "이 파일에는 텍스처가 없습니다. STL과 3MF에는 남습니다.",
   "binDesigner.base.floorPattern.hint": "바닥과 그 아래 발을 뚫어 물과 먼지가 바로 빠져나가게 합니다",
   "binDesigner.base.floorPattern.shape": "구멍 모양",
   "binDesigner.base.floorPattern.tooSmall": "이 구멍은 이 베이스에 비해 너무 큽니다 — 더 촘촘한 크기로 해 보세요",
