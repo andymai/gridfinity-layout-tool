@@ -56,7 +56,7 @@ describe('AskAiCreditsOffer', () => {
     render(<AskAiCreditsOffer tool="layout" from="rest" />);
     expect(screen.getByText('25 credits for $5')).toBeInTheDocument();
     expect(
-      screen.getByText('A question uses 1 on Standard and 2 on Deep. Credits never expire.')
+      screen.getByText('A question uses 1 on Medium and 2 on Deep. Credits never expire.')
     ).toBeInTheDocument();
     expect(
       screen.getByText('Bad answer? A thumbs down gives its credits back, up to 3 times a month.')

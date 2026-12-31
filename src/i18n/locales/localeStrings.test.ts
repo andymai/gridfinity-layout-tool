@@ -52,6 +52,61 @@ describe('donation link', () => {
   });
 });
 
+describe('name of the middle effort level of Ask AI', () => {
+  const allStrings: Record<string, Record<string, string>> = {
+    'en.json': en,
+    ...Object.fromEntries(locales),
+  };
+  const sentences = [
+    'askAi.free.leftStandard',
+    'askAi.free.usedOwn',
+    'askAi.free.usedByAll',
+    'askAi.free.usedOnNetwork',
+    'askAi.free.bothOut',
+    'askAi.free.standardAnswers',
+    'askAi.free.stoodIn',
+    'askAi.credits.uses',
+  ];
+  const names = [
+    ['en', 'Medium', 'standard'],
+    ['cs', 'Střední', 'standard'],
+    ['de', 'Mittel', 'standard'],
+    ['es', 'Medio', 'estándar'],
+    ['fr', 'Moyen', 'standard'],
+    ['it', 'Medio', 'standard'],
+    ['ja', 'ミディアム', '標準'],
+    ['ka', 'საშუალო', 'სტანდარტ'],
+    ['ko', '중간', '표준'],
+    ['nb', 'Middels', 'standard'],
+    ['nl', 'Gemiddeld', 'standaard'],
+    ['pl', 'Średni', 'standard'],
+    ['pt-BR', 'Médio', 'padr'],
+    ['sv', 'Medel', 'standard'],
+    ['uk', 'Середній', 'стандарт'],
+    ['zh-CN', '中等', '标准'],
+  ];
+
+  it('covers each language', () => {
+    expect(names.map(([code]) => `${code}.json`).sort()).toEqual(Object.keys(allStrings).sort());
+  });
+
+  it.each(names)('%s calls it %s, and no sentence says %s', (code, name, oldStem) => {
+    const strings = allStrings[`${code}.json`];
+    expect(strings['askAi.effort.standard']).toBe(name);
+
+    for (const sentence of sentences) {
+      const texts = Object.entries(strings).filter(
+        ([key]) => key === sentence || key.startsWith(`${sentence}_`)
+      );
+      expect(texts, sentence).not.toEqual([]);
+      const old = texts.filter(([, text]) =>
+        text.replaceAll('{standard}', '').toLowerCase().includes(oldStem)
+      );
+      expect(old).toEqual([]);
+    }
+  });
+});
+
 describe('search keywords', () => {
   const lists = [['en.ts', en] as [string, Record<string, string>], ...locales];
 

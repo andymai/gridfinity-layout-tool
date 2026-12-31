@@ -50,7 +50,7 @@ describe('the effort of an answer', () => {
   const needed = () => screen.queryByRole('button', { name: 'This one needed more effort.' });
 
   it('says that Quick answered in place of Standard, unless the panel said it before', () => {
-    const text = 'Quick answered this, because Standard is used up.';
+    const text = 'Quick answered this, because Medium is used up.';
     const of = (extra: Parameters<typeof exchange>[0]) =>
       render(<AskAiAnswer {...props} exchange={exchange(extra)} />);
     const standard = { level: 'standard' } as const;
