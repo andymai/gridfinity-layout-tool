@@ -114,7 +114,9 @@ You can ask from any tool. When a change is for another tool, the app opens that
 
 ## Let Ask AI read your work
 
-Ask AI doesn't see your layouts, your designs or your settings by itself. When an answer needs one of them, a card shows what Ask AI wants to read.
+Ask AI doesn't see your layouts, your designs or your settings by itself. When the answer to a question that you typed needs one of them, a card shows what Ask AI wants to read.
+
+When you click an example request in a new chat, the card asks first, before the request goes out. Ask AI doesn't know yet what it needs, so this card shows no data. An example that needs none of your data goes out without a card.
 
 <Screenshot id="getting-started-ask-ai-read" alt="A card in Ask AI with the title Ask AI wants to read your saved data. It lists the layout Workbench, and it has the buttons Allow for this chat, Always allow and Not now." spec="Layout editor, desktop 1440 px, the Workbench sample layout, Ask AI open. Ask which bin is the largest. Crop to the Ask AI column, with the card that asks to read the layout." />
 
@@ -123,6 +125,8 @@ Ask AI doesn't see your layouts, your designs or your settings by itself. When a
 | <Ui k="askAi.request.allowChat" />   | Ask AI reads it, and later reads in this chat go without a card. |
 | <Ui k="askAi.request.allowAlways" /> | Ask AI reads without a card in each chat in this browser.        |
 | <Ui k="askAi.request.notNow" />      | Ask AI doesn't read it, and it answers with what it has.         |
+
+At an example request, <Ui k="askAi.request.notNow" /> sends nothing. It puts the request in the question field, where you can change it or send it.
 
 After <Ui k="askAi.request.allowAlways" />, a new chat has an <Ui k="askAi.empty.askFirst" /> button that brings the card back.
 
@@ -136,7 +140,7 @@ A design read also gives the sizes that the build uses: the outside and inside s
 
 When the build of the open design fails, Ask AI can run [Find the cause](../concepts/preview-and-export#the-preview-says-the-model-failed) on it, as a read. Like the button, it builds the bin again in your browser with one feature or pocket off at a time, which can take some minutes. Then it names the cause and proposes the change that the button makes. <Ui k="askAi.stop" /> ends the search.
 
-In the bin designer, Ask AI can also look at the 3D preview, for example when you ask why a bin looks wrong. It takes a picture of the preview as you see it, from your camera. On a computer or a tablet, it can also take the bin from a fixed side, such as from below, and your view doesn't move. The picture is a read, so the card shows the picture before Ask AI sends it. Ask AI takes at most two pictures for each question. While the designer shows a proposed change, it takes none.
+In the bin designer, Ask AI can also look at the 3D preview, for example when you ask why a bin looks wrong. It takes a picture of the preview as you see it, from your camera. On a computer or a tablet, it can also take the bin from a fixed side, such as from below, and your view doesn't move. The picture is a read. While Ask AI asks for each read, the card shows the picture before Ask AI sends it. After you allow reads, the picture goes out without a card. Ask AI takes at most two pictures for each question. While the designer shows a proposed change, it takes none.
 
 In the layout editor, Ask AI can look at the grid in the same way. It takes a picture of the whole grid at your zoom, with the bins, their labels and the row and column numbers. The picture also holds any part of the grid that you must scroll to see. When the grid shows a proposed change, the picture shows its ghost bins too. These pictures count toward the same two for each question.
 

@@ -29,7 +29,7 @@ import { useRest } from '../../hooks/useRest';
 import { useAnnounced } from '../../hooks/useAnnounced';
 import { effortText } from '../../utils/effortText';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
-import { useAskAiPrefs } from '../../store/askAiPrefs';
+import { readsAllowed, useAskAiPrefs } from '../../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../../store/askAiStore';
 import { chatSession, liveExchange, rateExchange } from '../../utils/askAiChat';
 import { checkErrorKey, cleanAnswerKey, freshCheck } from '../../utils/askCheck';
@@ -43,6 +43,9 @@ import { AskAiHeader } from '../AskAiHeader';
 import { AskAiHelpCard } from '../AskAiHelpCard';
 import { AskAiHistoryMenu } from '../AskAiHistoryMenu';
 import { AskAiPhotoConsent } from '../AskAiPhotoConsent';
+import { AskAiReadConsent } from '@/features/ask-ai/components/AskAiReadConsent';
+import type { ReadScope } from '@/features/ask-ai/components/AskAiReadConsent';
+import { needsRead } from '@/features/ask-ai/utils/starters';
 import { AskAiRest } from '../AskAiRest';
 import { ASK_AI_COMMANDS, menuCommands, parseCommand } from '../../commands/commands';
 
@@ -66,6 +69,18 @@ export interface AskAiPanelProps {
 }
 
 type PlanMap = Record<string, PlanView>;
+
+interface HeldStarter {
+  readonly question: string;
+  readonly starter: StarterId;
+  readonly draftWrites: number;
+}
+
+interface SubmitOptions {
+  readonly allowPhotos?: boolean;
+  readonly allowReads?: ReadScope;
+  readonly starter?: StarterId;
+}
 
 // The small arrow after a Show me label: markup of the app's own, never of an answer.
 const SHOW_ME_ICON =
@@ -175,15 +190,20 @@ export function AskAiPanel({
   const attached = useAttachedPhoto();
   // The text of a question that waits for the reader's first yes to photos on this device.
   const [held, setHeld] = useState<string | null>(null);
+  const [heldStarter, setHeldStarter] = useState<HeldStarter | null>(null);
+  const draftWrites = useAskAiStore((s) => s.draftWrites);
+  const readCard = heldStarter?.draftWrites === draftWrites ? heldStarter : null;
   // A tool switch ends the card, as it ends a /check that waits.
   const [heldMode, setHeldMode] = useState(mode);
   if (heldMode !== mode) {
     setHeldMode(mode);
     setHeld(null);
+    setHeldStarter(null);
   }
 
   function showChat(saved?: Conversation): void {
     setHeld(null);
+    setHeldStarter(null);
     setCommandError(null);
     checkToken.current++;
     setHelpOpen(false);
@@ -295,7 +315,25 @@ export function AskAiPanel({
     if (typed !== undefined && useAskAiStore.getState().draftWrites === cleared) setDraft(typed);
   }
 
-  function submit(question: string = draft, allowPhotos = false, starter?: StarterId): void {
+  function holdStarter(question: string, starter: StarterId): void {
+    checkToken.current++;
+    setHeld(null);
+    setHeldStarter({ question, starter, draftWrites: useAskAiStore.getState().draftWrites });
+    useInteractionStore.getState().announceToScreenReader(t('askAi.request.readTitle'));
+  }
+
+  function refuseReads({ question, starter }: HeldStarter): void {
+    setDraft(draft.trim() === '' ? question : `${question}\n${draft}`, {
+      from: 'suggestion',
+      starter,
+    });
+    focusField();
+  }
+
+  function submit(
+    question: string = draft,
+    { allowPhotos = false, allowReads, starter }: SubmitOptions = {}
+  ): void {
     if (!question.trim() || chatSession().busy()) return;
     const origin: AskOrigin = starter
       ? { from: 'suggestion', starter }
@@ -309,7 +347,14 @@ export function AskAiPanel({
       useAskAiPrefs.getState().allowPhotos();
       setHeld(null);
     }
+    if (allowReads === 'chat') useAskAiPrefs.getState().allowReadsForChat();
+    if (allowReads === 'always') useAskAiPrefs.getState().allowReadsAlways();
     setCommandError(null);
+    if (starter && needsRead(starter) && !readsAllowed(useAskAiPrefs.getState())) {
+      holdStarter(question, starter);
+      return;
+    }
+    setHeldStarter(null);
     const typed = parseCommand(question);
     if (typed === null || question.trim().length > ASK_AI_QUESTION_MAX) {
       ask(question, origin);
@@ -488,7 +533,7 @@ export function AskAiPanel({
               mode={mode}
               adapter={adapter}
               disabled={resting}
-              onStart={(question, starter) => submit(question, false, starter)}
+              onStart={(question, starter) => submit(question, { starter })}
             />
           )}
           {chat.earlier.length > 0 && (
@@ -567,11 +612,21 @@ export function AskAiPanel({
               onOpenPlan={(plan) => void open(plan)}
             />
           ))}
+          {readCard !== null && (
+            <AskAiReadConsent
+              request={readCard.question}
+              disabled={working || attached.preparing || resting}
+              onAllow={(allowReads) =>
+                submit(readCard.question, { starter: readCard.starter, allowReads })
+              }
+              onNotNow={() => refuseReads(readCard)}
+            />
+          )}
           {held !== null && attached.photo !== null && (
             <AskAiPhotoConsent
               photo={attached.photo}
               disabled={working || attached.preparing}
-              onSend={() => submit(held, true)}
+              onSend={() => submit(held, { allowPhotos: true })}
               onNotNow={() => {
                 setDraft(held);
                 setHeld(null);
