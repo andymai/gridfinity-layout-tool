@@ -113,7 +113,9 @@ end
 local function load(account)
   local total = num(account, 'allowance')
   local gift = num(account, 'giftLeft')
-  local given = math.min(total, tonumber(redis.call('HGET', account, 'givenLeft') or gift))
+  -- An account of a version that kept one amount: with no bought days running, none of it is bought.
+  local old = num(account, 'passUntil') > now and gift or total
+  local given = math.min(total, tonumber(redis.call('HGET', account, 'givenLeft') or old))
   gift = math.min(given, gift)
   local from = tonumber(redis.call('HGET', account, 'allowanceAt') or now)
   local to = math.min(now, num(account, 'passUntil'))
@@ -288,10 +290,10 @@ local heldGiven, held = tonumber(ARGV[3]), tonumber(ARGV[4])
 local toGift = math.min(back, held)
 local toMember = math.min(back - toGift, heldGiven - held)
 local put = putIn(KEYS[1], bought)
-local returned = math.min(room(KEYS[1]), bought + back - toGift - toMember) - bought
+local returned = back - toGift - toMember
 -- What a refund could not take from the hold, it takes when the hold returns.
 local owed = math.max(0, math.min(returned, put - startOf(units(KEYS[1]))))
-bought = bought + returned - owed
+bought = math.min(room(KEYS[1]), bought + returned - owed)
 if owed > 0 then redis.call('HSET', KEYS[1], 'boughtIn', put - owed) end
 keep(KEYS[1], bought, member + toMember, gift + toGift)
 if held > 0 then redis.call('HSET', KEYS[1], 'giftHeld', math.max(0, heldGift(KEYS[1]) - held)) end
@@ -489,7 +491,10 @@ export async function supporterOf(
   const giftUntil = Number(read.giftUntil);
   const timed = Math.max(passUntil, giftUntil);
   const total = Number(read.allowance);
-  const given = Math.min(total, Number(read.givenLeft ?? read.giftLeft));
+  const given = Math.min(
+    total,
+    Number(read.givenLeft ?? (passUntil > now ? read.giftLeft : total))
+  );
   const gift = Math.min(given, Number(read.giftLeft));
   const units = Math.max(0, Number(read.passUnits ?? (read.passUntil === null ? 0 : PASS_UNIT)));
   const room = Math.min(
