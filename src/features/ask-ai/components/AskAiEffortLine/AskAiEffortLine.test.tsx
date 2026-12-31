@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { NO_ALLOWANCE } from '../../hooks/useAllowance';
+import type { AllowanceNow } from '../../hooks/useAllowance';
 import { hasEffortLine } from '../../hooks/useEffort';
 import type { EffortNow } from '../../hooks/useEffort';
 import { AskAiEffortLine } from './AskAiEffortLine';
 
+const BACK = new Date(2026, 11, 30, 16, 0).getTime();
 const free: EffortNow = {
   on: 'quick',
   wanted: 'quick',
@@ -16,10 +19,17 @@ const free: EffortNow = {
   quickADay: 50,
   left: null,
   credits: null,
+  allowance: NO_ALLOWANCE,
 };
+const supporter = (left: number, moreAt: number | null = BACK - 3_600_000): AllowanceNow => ({
+  sold: true,
+  until: BACK,
+  low: { left, moreAt },
+  standard: left > 0,
+  deep: left > 2,
+});
 const credits = (left: number, open = true) => ({ onSale: true, left, open });
 const usedUp = { ...free.usedUp, standard: true };
-const BACK = new Date(2026, 11, 30, 16, 0).getTime();
 const out = {
   usedUp,
   standardFree: false,
@@ -166,6 +176,41 @@ describe('AskAiEffortLine', () => {
       'that Deep rests for all, with nothing to buy',
       { on: 'standard', wanted: 'deep', credits: credits(9, false) },
       'Deep is used up for today.',
+    ],
+    [
+      'that little is left for a Supporter, and when more comes',
+      { on: 'standard', allowance: supporter(5) },
+      'You have used a lot of AI. About 5 more questions for now. More comes at 3:00 PM.',
+    ],
+    [
+      'the same near the end of the time, when no more comes',
+      { on: 'standard', allowance: supporter(1, null) },
+      'You have used a lot of AI. About 1 more question for now.',
+    ],
+    [
+      'that this is too little for Deep',
+      { on: 'standard', wanted: 'deep', allowance: supporter(2) },
+      'Too little is left for Deep now. You have used a lot of AI. About 2 more questions for now. More comes at 3:00 PM.',
+    ],
+    [
+      'that a Supporter used all of it, and goes on with the free questions',
+      { on: 'standard', left: left(3, 50), allowance: supporter(0) },
+      'You have used all of your AI for now. More comes at 3:00 PM. 3 free questions left on Medium today.',
+    ],
+    [
+      'one time to wait for, when the free ones are used up too',
+      { ...out, allowance: supporter(0) },
+      'You have used all of your AI for now. More comes at 3:00 PM. Quick still answers.',
+    ],
+    [
+      'the free questions, when they are back before the allowance',
+      { ...out, allowance: supporter(0, BACK + 3_600_000) },
+      'You have used all of your AI for now. More comes at 4:00 PM. Quick still answers.',
+    ],
+    [
+      'that Deep is for Supporters',
+      { on: 'standard', wanted: 'deep', allowance: { ...NO_ALLOWANCE, sold: true } },
+      'Deep is for Supporters.',
     ],
   ] as const)('says %s', (_name, effort, text) => {
     expect(line(effort)?.textContent?.replace(/\s+/gu, ' ').trim()).toBe(text);

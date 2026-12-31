@@ -6,6 +6,7 @@ import { useAskAiPrefs } from '../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
 import type * as store from '../store/askAiStore';
 import type { CreditStatus } from '../store/askAiStore';
+import { NO_ALLOWANCE } from './useAllowance';
 import type { EffortNow } from './useEffort';
 import { useEffortMenu } from './useEffortMenu';
 
@@ -20,6 +21,7 @@ const effort = (of: CreditStatus | null): EffortNow => ({
   wanted: 'quick',
   price: 0,
   usedUp: { quick: false, standard: false, deep: true },
+  allowance: NO_ALLOWANCE,
   standardFree: true,
   standardRest: null,
   quickForFree: false,

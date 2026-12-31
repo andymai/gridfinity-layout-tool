@@ -43,6 +43,7 @@ import {
   INITIAL_BIN_EXAMPLE_GALLERY_STATE,
 } from '@/core/store/binExampleGallery';
 import { resetUnfinishedDeletion } from '@/shell/sync/unfinishedDeletion';
+import { forgetSupporter } from '@/shared/supporter';
 import { createTestBin } from './createTestBin';
 
 export { createTestBin };
@@ -148,6 +149,8 @@ export function resetAllStores(): void {
   useBinExampleGalleryStore.setState(INITIAL_BIN_EXAMPLE_GALLERY_STATE);
 
   resetUnfinishedDeletion();
+
+  forgetSupporter();
 }
 
 /**

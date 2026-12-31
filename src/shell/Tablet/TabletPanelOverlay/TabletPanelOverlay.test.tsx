@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useState } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
+import { NO_ALLOWANCE } from '@/features/ask-ai/hooks/useAllowance';
 import { AskAiEffortPicker } from '@/features/ask-ai/components/AskAiEffortPicker';
 import type { AskAiEffortPickerProps } from '@/features/ask-ai/components/AskAiEffortPicker';
 import { PrintedMark } from '@/features/print-export/components';
@@ -89,6 +90,7 @@ describe('TabletPanelOverlay', () => {
           quickADay={50}
           left={null}
           credits={null}
+          allowance={NO_ALLOWANCE}
           tool="layout"
           openAt={at}
           onOpenAt={setAt}

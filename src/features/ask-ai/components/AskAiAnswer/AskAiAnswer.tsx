@@ -9,6 +9,7 @@ import { useLocale, useTranslation } from '@/i18n';
 import { modeOf } from '../../utils/askAiMode';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
+import { restTime } from '@/shared/utils/restTime';
 import { stepSentence, stepText } from '../../utils/stepText';
 import { AskAiAnswerBody } from '../AskAiAnswerBody';
 import { AskAiCostLine } from '../AskAiCostLine';
@@ -71,7 +72,12 @@ const RETRY_IN_NOTICE: ReadonlySet<string> = new Set([
   'expired',
   'rateLimited',
   'appliedRetry',
+  'supportersOnly',
+  'allowanceUsed',
 ]);
+
+/** After these, the changes that applied stay, and Retry goes on without them. */
+const GOES_ON: ReadonlySet<string | null> = new Set(['appliedRetry', 'allowanceUsed']);
 
 /** Standard took these over without the reader. After a failure of the small model there is nothing to explain. */
 const NEEDED_MORE: ReadonlySet<string | undefined> = new Set(['refused', 'cutouts', 'declined']);
@@ -150,7 +156,7 @@ export function AskAiAnswer({
     onRetry !== undefined &&
     !exchange.photoGone &&
     !exchange.local &&
-    (!exchange.applied || exchange.notice === 'appliedRetry');
+    (!exchange.applied || GOES_ON.has(exchange.notice));
   const retryInNotice = canRetry && notice !== null && RETRY_IN_NOTICE.has(notice);
   const { level } = exchange;
   const canTryMore =
@@ -327,7 +333,11 @@ export function AskAiAnswer({
             paths={['M8 2.6l5.9 10.3H2.1z', 'M8 6.7v2.8', 'M8 11.4v.1']}
             className="mt-[3px] h-3.5 w-3.5 flex-none stroke-[1.5] text-warning"
           />
-          <p className="min-w-0 flex-1">{noticeText}</p>
+          <p className="min-w-0 flex-1">
+            {noticeText}
+            {exchange.moreAt !== undefined &&
+              ` ${t('supporter.more', { time: restTime(locale, exchange.moreAt) })}`}
+          </p>
           {retryInNotice && (
             <Button
               size="sm"

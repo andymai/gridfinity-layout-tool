@@ -2,10 +2,11 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/design-system';
 import { cn } from '@/design-system/cn';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { signInUrl } from '@/core/sync/session/sessionApi';
 import { useSyncStatusStore, type SyncState } from '@/core/sync/status';
+import { supporterUntil, useSupporterNow } from '@/shared/supporter';
 import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
 import { useLibraryStore } from '@/core/store/library';
 import { getDeviceId } from '@/shared/utils/deviceId';
@@ -177,6 +178,7 @@ function AuthedMenuContent({
       </div>
       <div className="h-px bg-stroke-subtle mx-1 my-1" />
       <SyncStatusRow state={syncState} t={t} />
+      <SupporterRow t={t} />
       {onOpenSettings && (
         <MenuButton onClick={onOpenSettings} icon={ICON_PATHS.settings}>
           {t('dock.settings')}
@@ -241,6 +243,18 @@ function SyncStatusRow({ state, t }: { state: SyncState; t: ReturnType<typeof us
         aria-hidden="true"
       />
       <span>{t(SYNC_STATUS_KEYS[state])}</span>
+    </div>
+  );
+}
+
+function SupporterRow({ t }: { t: ReturnType<typeof useTranslation> }) {
+  const locale = useCurrentLocale();
+  const { until } = useSupporterNow('questions');
+  if (until === null) return null;
+  return (
+    <div className="flex items-center gap-2 px-3 py-2 text-xs text-content-secondary">
+      <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
+      <span>{supporterUntil(t, locale, until)}</span>
     </div>
   );
 }

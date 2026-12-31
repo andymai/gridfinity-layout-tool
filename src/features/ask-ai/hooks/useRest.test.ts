@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Rest } from '@/agent/client/sessionTypes';
+import { forgetSupporter, noteSupporter } from '@/shared/supporter';
 import { useAskAiStore } from '../store/askAiStore';
 import { useRest } from './useRest';
 
@@ -12,7 +13,14 @@ describe('useRest', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    useAskAiStore.setState({ resting: false, rest: null, quick: null, credits: null });
+    useAskAiStore.setState({
+      resting: false,
+      rest: null,
+      quick: null,
+      credits: null,
+      allowanceRestsUntil: null,
+    });
+    forgetSupporter();
   });
   afterEach(() => vi.useRealTimers());
 
@@ -125,6 +133,29 @@ describe('useRest', () => {
       standardUsedUp: false,
       standardRest: null,
     });
+  });
+
+  it('does not rest for a Supporter whose allowance covers a question, and ends with the allowance', () => {
+    const none = { resting: false, rest: null, standardUsedUp: false, standardRest: null };
+    const until = '2027-01-08T00:00:00.000Z';
+    const used = { usedPercent: 99, left: 0 };
+    const quick = { share: 50, open: false, standardADay: 5, quickADay: 50 };
+    // A payment in the middle of the day: the chat and the free questions were used up before it.
+    useAskAiStore.setState({ quick: { ...quick, left: { standard: 0, quick: 0, until: BACK } } });
+    const own: Rest = { own: true, limit: 5, backAt: BACK };
+    const { result } = renderHook(() => useRest(true, own));
+    expect(result.current).toMatchObject({ resting: true, rest: own });
+    act(() => noteSupporter({ supporter: { until } }, 'questions'));
+    expect(result.current).toEqual(none);
+    act(() => noteSupporter({ supporter: { until, allowance: used } }, 'questions'));
+    expect(result.current).toMatchObject({ resting: true, rest: own });
+  });
+
+  it('rests for a Supporter while the budget behind the allowance does', () => {
+    noteSupporter({ supporter: { until: '2027-01-08T00:00:00.000Z' } }, 'questions');
+    useAskAiStore.setState({ resting: true, rest: all(BACK), allowanceRestsUntil: Infinity });
+    const { result } = renderHook(() => useRest(false, null));
+    expect(result.current).toMatchObject({ resting: true, rest: all(BACK) });
   });
 
   it('stays until a reload when the server gave no time', () => {

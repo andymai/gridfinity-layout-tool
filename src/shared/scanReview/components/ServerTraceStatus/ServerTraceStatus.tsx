@@ -2,6 +2,9 @@ import { AI_TRACE_CREDITS } from '../../modelTrace';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
+import { useSupporterNow } from '@/shared/supporter';
+import { restTime } from '@/shared/utils/restTime';
+import { useTraceHint } from '../../useTraceHint';
 import type { TraceRest } from '../../serverTraceConsent';
 import type { OfferAnswer, SharpenState } from '../../useServerSharpen';
 
@@ -52,11 +55,15 @@ const PAID_ANSWERS = ['once'] as const;
 
 function restText(
   rest: TraceRest | null,
+  supporter: boolean,
   locale: string,
   t: ReturnType<typeof useTranslation>
 ): string {
   if (rest?.reason !== 'own' && rest?.reason !== 'full') return t('scan.aiTrace.rest.unavailable');
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(rest.until);
+  const time = restTime(locale, rest.until);
+  if (supporter && rest.reason === 'own') {
+    return `${t('supporter.usedUp')} ${t('supporter.more', { time })}`;
+  }
   return t(rest.reason === 'own' ? 'scan.aiTrace.rest.own' : 'scan.aiTrace.rest.full', { time });
 }
 
@@ -81,6 +88,8 @@ export function ServerTraceStatus({
   const locale = useCurrentLocale();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
   const working = state.stage === 'starting';
+  const { sold, until } = useSupporterNow('traces');
+  const left = useTraceHint();
 
   const modelText = ((): string | null => {
     switch (state.stage) {
@@ -93,7 +102,7 @@ export function ServerTraceStatus({
       case 'busy':
         return t(state.noTool ? 'scan.aiTrace.status.busyNoTool' : 'scan.aiTrace.status.busy');
       case 'resting':
-        return restText(state.rest, locale, t);
+        return restText(state.rest, until !== null, locale, t);
       case 'off':
         return null;
       default:
@@ -146,7 +155,11 @@ export function ServerTraceStatus({
             <SparkIcon className={state.noTool ? 'text-current' : undefined} />
             {t('scan.aiTrace.ask')}
           </Button>
-          <span className="text-xs text-content-secondary">{t('scan.aiTrace.askHint')}</span>
+          {left.text !== null && (
+            <span data-hint className="text-xs text-content-secondary">
+              {left.text}
+            </span>
+          )}
         </div>
       </div>
     );
@@ -169,7 +182,9 @@ export function ServerTraceStatus({
         <p className="max-w-3xl text-xs text-content-secondary">
           {priced
             ? t('scan.aiTrace.offer.bodyPaid', { count: state.price })
-            : t('scan.aiTrace.offer.body')}
+            : sold
+              ? [t('scan.aiTrace.offer.privacy'), left.inOffer].filter(Boolean).join(' ')
+              : t('scan.aiTrace.offer.body')}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {(priced ? PAID_ANSWERS : MODEL_ANSWERS).map((answer, index) => (

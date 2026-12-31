@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
+import { NO_ALLOWANCE } from '../../hooks/useAllowance';
 import type { Effort } from '../../store/askAiPrefs';
 import type { CreditStatus } from '../../store/askAiStore';
 import { AskAiEffortPicker } from './AskAiEffortPicker';
@@ -32,6 +33,7 @@ function Picker(given: Partial<AskAiEffortPickerProps>) {
       quickADay={50}
       left={null}
       credits={null}
+      allowance={NO_ALLOWANCE}
       tool="layout"
       openAt={at}
       onOpenAt={setAt}
@@ -91,6 +93,20 @@ describe('AskAiEffortPicker', () => {
     render(<Picker credits={credits(0, { trial: 'signIn', open: false })} />);
     fireEvent.click(button());
     expect(screen.queryByRole('radio', { name: 'Deep' })).toBeNull();
+  });
+
+  it('gives a Supporter all three levels, with no count and no word of credits', () => {
+    const until = new Date(2027, 0, 30, 12).getTime();
+    const allowance = { sold: true, until, low: null, standard: true, deep: true };
+    render(<Picker usedUp={{ ...NONE, deep: false }} allowance={allowance} />);
+    fireEvent.click(button());
+    fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
+    expect(screen.getByText('Better for changes and harder questions.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+    expect(onPick).toHaveBeenLastCalledWith('deep');
+    expect(screen.getByText('For big changes and the hardest questions.')).toBeInTheDocument();
+    expect(screen.getByText('Supporter until Jan 30, 2027')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
   });
 
   it.each(['Escape', 'Tab'])('closes on %s and gives the focus back to its button', (key) => {

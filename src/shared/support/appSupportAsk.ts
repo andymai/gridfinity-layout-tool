@@ -1,5 +1,6 @@
 import { useSessionStore } from '@/core/sync/session/useSession';
 import type { SessionStatus } from '@/core/sync/session/useSession';
+import { isSupporter } from '@/shared/supporter';
 import { claimSupportAsk, signedInSupporter } from './kofiAsk';
 
 /**
@@ -27,6 +28,7 @@ export function knownSession(): Promise<Exclude<SessionStatus, 'unknown'>> {
  */
 export async function claimAppSupportAsk(): Promise<boolean> {
   const status = await knownSession();
+  if (isSupporter()) return false;
   const supporter =
     status === 'authenticated' ? signedInSupporter : (): Promise<boolean> => Promise.resolve(false);
   return claimSupportAsk(new Date(), supporter);

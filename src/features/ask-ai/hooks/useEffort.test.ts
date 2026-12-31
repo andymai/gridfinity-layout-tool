@@ -3,10 +3,12 @@ import { act, renderHook } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
 import type { Rest } from '@/agent/client/sessionTypes';
 import type { AskAiAdapter } from '../adapter';
+import { noteSupporter } from '@/shared/supporter';
 import { useAskAiPhoto } from '../store/askAiPhoto';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { noteLeft, useAskAiStore } from '../store/askAiStore';
 import { levelToAsk } from '../utils/effort';
+import { NO_ALLOWANCE } from './useAllowance';
 import { countdown, hasEffortLine, offersQuick, standardOut, useEffort } from './useEffort';
 
 const chat = { earlier: [], exchanges: [] };
@@ -27,6 +29,7 @@ const free = {
   quickADay: 50,
   left: null,
   credits: null,
+  allowance: NO_ALLOWANCE,
 };
 
 /** A tool whose place can change, as the designer's sections do. */
@@ -115,6 +118,55 @@ describe('useEffort', () => {
     useAskAiPrefs.getState().pickEffort('deep');
     const { result } = renderHook(() => useEffort(chat, null, rests(false)));
     expect(result.current).toMatchObject({ on: 'standard', wanted: 'standard', price: 0 });
+  });
+
+  describe('for a Supporter', () => {
+    const until = '2999-01-01T00:00:00.000Z';
+    const low = (left: number) =>
+      noteSupporter({ supporter: { until, allowance: { usedPercent: 90, left } } }, 'questions');
+    const left = { standard: 2, quick: 2, until: BACK };
+
+    it('answers on Deep with no price, no count and no line', () => {
+      noteSupporter({ supporter: { until } }, 'questions');
+      useAskAiStore.setState({ quick: { ...everyQuick, left } });
+      const { result } = renderHook(() => useEffort(chat, null, rests(false)));
+      expect(result.current && hasEffortLine(result.current)).toBe(false);
+      act(() => useAskAiPrefs.getState().pickEffort('deep'));
+      expect(result.current).toMatchObject({
+        on: 'deep',
+        wanted: 'deep',
+        price: 0,
+        usedUp: { deep: false },
+      });
+      expect(result.current && hasEffortLine(result.current)).toBe(false);
+      const asked = levelToAsk({ page: 'app/layout' }, false, { chatId: 'c', exchanges: [] });
+      expect(asked).toMatchObject({ level: 'deep' });
+      expect(asked).not.toHaveProperty('credits');
+    });
+
+    it('says what is left once it is low, and answers on Standard when that is too little for Deep', () => {
+      low(3);
+      useAskAiPrefs.getState().pickEffort('deep');
+      const { result } = renderHook(() => useEffort(chat, null, rests(false)));
+      expect(result.current).toMatchObject({ on: 'deep', allowance: { low: { left: 3 } } });
+      expect(result.current && hasEffortLine(result.current)).toBe(true);
+      act(() => low(2));
+      expect(result.current).toMatchObject({ on: 'standard', wanted: 'deep', price: 0 });
+    });
+
+    it('counts the free questions again once nothing is left', () => {
+      low(0);
+      useAskAiStore.setState({ quick: { ...everyQuick, left } });
+      const { result } = renderHook(() => useEffort(chat, null, rests(false)));
+      expect(result.current && countdown(result.current)).toBe(2);
+    });
+  });
+
+  it('keeps a chat on Deep there for a maker with no Supporter time, so the panel can say why', () => {
+    noteSupporter({ supporter: null }, 'questions');
+    useAskAiPrefs.getState().pickEffort('deep');
+    const { result } = renderHook(() => useEffort(chat, null, rests(false)));
+    expect(result.current).toMatchObject({ on: 'standard', wanted: 'deep', price: 0 });
   });
 
   it('sells nothing for Deep while the credits of a payment are on their way', () => {

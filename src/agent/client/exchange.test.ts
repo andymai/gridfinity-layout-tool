@@ -153,6 +153,9 @@ describe('errorNotice', () => {
     [403, 'UNAUTHORIZED', 'unavailable'],
     [503, 'SERVICE_UNAVAILABLE', 'unavailable'],
     [0, null, 'failed'],
+    [402, 'NO_CREDITS', 'noCredits'],
+    [402, 'SUPPORTERS_ONLY', 'supportersOnly'],
+    [429, 'ALLOWANCE_USED', 'allowanceUsed'],
   ])('words the status %i with the code %s as %s', (status, code, notice) => {
     expect(errorNotice(status, code)).toBe(notice);
   });

@@ -38,6 +38,7 @@ import {
   failed,
   feedbackToSend,
   gaveNothing,
+  goesAgain,
   noteRest,
   noteStart,
   photoField,
@@ -53,7 +54,6 @@ import {
   restoredExchanges,
   resultsOf,
   settleSteps,
-  statusOf,
   unavailableCall,
 } from './exchange';
 import type { PassedRequest } from './exchange';
@@ -150,7 +150,7 @@ export function createSession(host: SessionHost): Session {
     pass();
     for (const id of unanswered.keys()) {
       const target = state.exchanges.find((item) => item.id === id);
-      if (target) target.notice = 'appliedNoAnswer';
+      if (target?.applied) target.notice = 'appliedNoAnswer';
     }
     unanswered.clear();
   }
@@ -269,6 +269,7 @@ export function createSession(host: SessionHost): Session {
         current.request = loadingRequest(payload.pending, messages);
         void prepare(current, payload.calls, payload.photoTrace);
       } else if (event === 'done') {
+        host.said?.(payload);
         current.status = 'done';
         // A reload shows only the last message, so the live view does too.
         if (messages.length > 0) current.text = messageText(messages.at(-1));
@@ -357,7 +358,7 @@ export function createSession(host: SessionHost): Session {
       )
         response = await send();
       if (!response.ok || !response.body) {
-        await failed(state, current, response, false);
+        await failed(state, current, response, false, host.said);
         return true;
       }
       await consume(current, response.body, [], passed);
@@ -412,6 +413,7 @@ export function createSession(host: SessionHost): Session {
   async function resume(target: Exchange, sent: HeldResume, abort: AbortController): Promise<void> {
     target.status = 'waiting';
     target.notice = null;
+    delete target.moreAt;
     const { analytics } = host.settings();
     const before = chat();
     changed();
@@ -431,7 +433,7 @@ export function createSession(host: SessionHost): Session {
       );
       target.request = null;
       if (!response.ok || !response.body) {
-        await failed(state, target, response, true);
+        await failed(state, target, response, true, host.said);
         // Expired or already used: this envelope can never answer.
         gone = response.status === 410 || response.status === 409;
         return;
@@ -443,14 +445,8 @@ export function createSession(host: SessionHost): Session {
       if (abort.signal.aborted) target.status = 'stopped';
       else markBroken(target, caught, host.lost);
     } finally {
-      // consume() moves the status on, which narrowing in this function cannot see.
-      const ended = statusOf(target);
-      if (target.applied && ended !== 'done' && ended !== 'asking') {
-        if (gone) unanswered.delete(target.id);
-        else unanswered.set(target.id, sent);
-        target.status = 'error';
-        target.notice = gone ? 'appliedNoAnswer' : 'appliedRetry';
-      }
+      if (goesAgain(target, gone)) unanswered.set(target.id, sent);
+      else if (gone) unanswered.delete(target.id);
       settle(target);
     }
   }

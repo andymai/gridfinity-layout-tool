@@ -6,6 +6,7 @@ import {
   creditsEvent,
   isSignedByStripe,
   onSale,
+  passesForSale,
   passProduct,
   readOrder,
 } from './stripe.js';
@@ -93,6 +94,64 @@ describe('the sale', () => {
   });
 });
 
+describe('the passes that a buyer can choose', () => {
+  const amounts: Record<string, number> = { price_7: 700, price_30: 2100, price_90: 4200 };
+  const priceOf = (url: string): string => url.split('/').at(-1) ?? '';
+  const stripe = (answer: (price: string) => Response) => {
+    const fetched = vi.fn(async (url: string, _init?: RequestInit) => answer(priceOf(url)));
+    vi.stubGlobal('fetch', fetched);
+    return fetched;
+  };
+  const priced = (price: string): Response =>
+    Response.json({ id: price, unit_amount: amounts[price], currency: 'usd' });
+
+  it('have the price that Stripe charges, read one time', async () => {
+    sellPasses();
+    const fetched = stripe(priced);
+    const all = [
+      { id: 'pass7', days: 7, price: { amount: 700, currency: 'usd' } },
+      { id: 'pass30', days: 30, price: { amount: 2100, currency: 'usd' } },
+      { id: 'pass90', days: 90, price: { amount: 4200, currency: 'usd' } },
+    ];
+    expect(await passesForSale('u1')).toEqual(all);
+    expect(await passesForSale(null)).toEqual(all);
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual([
+      'https://api.stripe.com/v1/prices/price_7',
+      'https://api.stripe.com/v1/prices/price_30',
+      'https://api.stripe.com/v1/prices/price_90',
+    ]);
+    expect(fetched.mock.calls[0]?.[1]).toMatchObject({
+      headers: { Authorization: 'Bearer sk_test' },
+    });
+  });
+
+  it('leave out one whose price cannot be read, and ask for it again the next time', async () => {
+    sellPasses();
+    vi.stubEnv('STRIPE_PASS_30_PRICE_ID', 'price_new');
+    amounts['price_new'] = 2200;
+    stripe((price) =>
+      price === 'price_new' ? new Response(null, { status: 500 }) : priced(price)
+    );
+    expect((await passesForSale('u1')).map(({ id }) => id)).toEqual(['pass7', 'pass90']);
+    stripe(priced);
+    expect((await passesForSale('u1'))[1]).toMatchObject({ id: 'pass30', price: { amount: 2200 } });
+  });
+
+  it('are none while the sale is closed, in the old economy, or without an amount', async () => {
+    const fetched = stripe(() => Response.json({ unit_amount: null, currency: 'usd' }));
+    expect(await passesForSale('u1')).toEqual([]);
+    sellPasses();
+    vi.stubEnv('ASK_AI_CREDITS_ENABLED', undefined);
+    expect(await passesForSale('u1')).toEqual([]);
+    expect(fetched).not.toHaveBeenCalled();
+    vi.stubEnv('ASK_AI_CREDITS_ENABLED', 'true');
+    vi.stubEnv('STRIPE_PASS_7_PRICE_ID', 'price_free_7');
+    vi.stubEnv('STRIPE_PASS_30_PRICE_ID', undefined);
+    vi.stubEnv('STRIPE_PASS_90_PRICE_ID', undefined);
+    expect(await passesForSale('u1')).toEqual([]);
+  });
+});
+
 describe('an order', () => {
   it('names a pass in the new economy', () => {
     vi.stubEnv('AI_ECONOMY', 'v2');
@@ -138,8 +197,8 @@ describe('a checkout', () => {
       'metadata[pack]': 'ask-ai-credits',
       'metadata[product]': product,
       'metadata[passDays]': days,
-      success_url: 'https://example.test/?credits=bought',
-      cancel_url: 'https://example.test/?credits=cancelled',
+      success_url: 'https://example.test/?supporter=paid',
+      cancel_url: 'https://example.test/?supporter=cancelled',
     });
   });
 

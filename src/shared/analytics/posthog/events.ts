@@ -210,7 +210,7 @@ export function trackAskAiLimit(limit: AskAiLimit): void {
   trackEvent('ask_ai_limit', { ...limit });
 }
 
-export type AskAiAfterLimit = 'quick' | 'quickForFree' | 'credit' | 'getCredits';
+export type AskAiAfterLimit = 'quick' | 'quickForFree' | 'credit' | 'getCredits' | 'supporter';
 
 /** What the reader did first after the free questions on Standard were used up. */
 export function trackAskAiAfterLimit(next: AskAiAfterLimit): void {
@@ -224,6 +224,41 @@ export function trackAskAiBuyCredits(press: {
   readonly signed_in: boolean;
 }): void {
   trackEvent('ask_ai_buy_credits', { ...press });
+}
+
+/** What the maker wanted when the Supporter sheet opened. */
+export type SupporterSheetFrom = 'trace' | 'question' | 'deep';
+
+type SupporterProduct = 'pass7' | 'pass30' | 'pass90';
+
+/** The maker saw what a Supporter gets, and what it costs. */
+export function trackSupporterSheet(shown: {
+  readonly from: SupporterSheetFrom;
+  readonly signed_in: boolean;
+}): void {
+  trackEvent('supporter_sheet', { ...shown });
+}
+
+/** The maker picked another choice than the one that was marked. */
+export function trackSupporterChoice(picked: { readonly product: SupporterProduct }): void {
+  trackEvent('supporter_choice', { ...picked });
+}
+
+export function trackSupporterCheckout(press: { readonly product: SupporterProduct }): void {
+  trackEvent('supporter_checkout', { ...press });
+}
+
+/** The time of a payment from this browser arrived. The server counts each payment that ends. */
+export function trackSupporterPaid(paid: { readonly product: SupporterProduct }): void {
+  trackEvent('supporter_paid', { ...paid });
+}
+
+/** `page`: Cancel on the payment page. `return`: the maker came back with no payment. */
+export function trackSupporterCancelled(cancelled: {
+  readonly product: SupporterProduct;
+  readonly how: 'page' | 'button' | 'return';
+}): void {
+  trackEvent('supporter_cancelled', { ...cancelled });
 }
 
 // HELP MODAL TRACKING

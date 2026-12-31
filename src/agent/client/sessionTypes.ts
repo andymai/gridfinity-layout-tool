@@ -113,6 +113,10 @@ export type NoticeCode =
   | 'dailyLimit'
   /** The account has too few credits for the level of the question. */
   | 'noCredits'
+  /** Deep answers Supporters only. */
+  | 'supportersOnly'
+  /** The allowance of a Supporter ran out while the turn went on. Retry goes on from there. */
+  | 'allowanceUsed'
   | 'rateLimited'
   | 'tooLong'
   | 'busy'
@@ -186,6 +190,8 @@ export interface Exchange {
   /** The turn holds the reader's own data, so its answer may link only to this site. */
   personal: boolean;
   notice: NoticeCode | null;
+  /** With the notice `allowanceUsed`: when the allowance covers the rest of the turn, in epoch ms. */
+  moreAt?: number;
   /** The reader applied changes or sent a report in this exchange, so asking its question again could repeat them. */
   applied: boolean;
   /** Apply wrote a change from it in this page. A restored exchange never has it. */
@@ -208,8 +214,9 @@ export interface Exchange {
 }
 
 /**
- * A resume whose changes applied but whose answer failed, kept so that Retry
- * can send it again without applying or asking anything again.
+ * A resume whose changes applied but whose answer failed, or that the allowance
+ * did not cover, kept so that Retry can send it again without applying or
+ * asking anything again.
  */
 export interface HeldResume {
   readonly pending: unknown;
@@ -282,6 +289,8 @@ export interface SessionHost {
   readonly leveled?: (asked: AskLevel, level: AnswerLevel) => void;
   /** Called when the server counted a question, with what the reader has left. */
   readonly counted?: (left: FreeLeft) => void;
+  /** Called with the body of a refusal and of the end of an answer, which name the reader's Supporter time. */
+  readonly said?: (body: unknown) => void;
   /**
    * Runs each call in the browser. It must resolve, with a call marked
    * unavailable when it cannot run. The signal aborts on Stop and on another chat.
