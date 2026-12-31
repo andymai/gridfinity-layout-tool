@@ -93,9 +93,19 @@ describe('claimKofiThanks', () => {
     expect(claimKofiThanks('a', at + 1, NOW)).toBe(true);
   });
 
-  it('keeps the gifts of two accounts apart', () => {
+  it('keeps the gifts of two accounts apart, also when the first comes back', () => {
     expect(claimKofiThanks('a', at, NOW)).toBe(true);
     expect(claimKofiThanks('b', at - DAY, NOW)).toBe(true);
+    expect(claimKofiThanks('a', at, NOW)).toBe(false);
+    expect(claimKofiThanks('b', at - DAY, NOW)).toBe(false);
+  });
+
+  it('keeps the marks of a few accounts only, the newest ones', () => {
+    for (let n = 0; n < 12; n++) claimKofiThanks(`account-${n}`, at, NOW);
+    const kept: unknown = JSON.parse(localStorage.getItem('gridfinity-kofi-thanks-v1') ?? '');
+    expect(Object.keys(kept as object)).toHaveLength(8);
+    expect(claimKofiThanks('account-11', at, NOW)).toBe(false);
+    expect(claimKofiThanks('account-0', at, NOW)).toBe(true);
   });
 
   it('marks an old gift without thanks, so it never shows later', () => {
