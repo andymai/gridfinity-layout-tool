@@ -158,17 +158,31 @@ export function isSameSession(record: SessionRecord, named: NamedSession): boole
   );
 }
 
-/** The session behind the request's cookie, or null when there is none or Redis is unavailable. */
-export async function readOptionalSession(req: VercelRequest): Promise<SessionRecord | null> {
-  try {
-    const token = readSessionCookie(req);
-    if (!token) return null;
-    const redis = getRedis();
-    if (!redis) return null;
-    return await readSession(redis, token);
-  } catch {
+const optionalSessions = new WeakMap<VercelRequest, Promise<SessionRecord | null>>();
+
+/**
+ * The session behind the request's cookie, or null when there is none or Redis is unavailable.
+ *
+ * One request asks Redis once, so a later call does not see a session that the
+ * same request ended, renewed or replaced. A handler that writes a session
+ * (sign-in, sign-out, account deletion) must not call this after the write.
+ */
+export function readOptionalSession(req: VercelRequest): Promise<SessionRecord | null> {
+  const known = optionalSessions.get(req);
+  if (known) return known;
+  const read = sessionOf(req).catch(() => {
+    // A failed read is no answer, so the next call asks again.
+    optionalSessions.delete(req);
     return null;
-  }
+  });
+  optionalSessions.set(req, read);
+  return read;
+}
+
+async function sessionOf(req: VercelRequest): Promise<SessionRecord | null> {
+  const token = readSessionCookie(req);
+  const redis = token ? getRedis() : null;
+  return redis && token ? readSession(redis, token) : null;
 }
 
 /**
