@@ -33,6 +33,8 @@ import {
 import { buildKnifeRestSolid, exportKnifeRestPieces } from './knifeRestBuilder';
 import { knifeRestMatedOffset, planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { buildLid, buildStackPlate } from './lidBuilder';
+import { texturedLidSolid } from './lidTexture';
+import { EXPORT_ANGULAR_TOLERANCE_RAD, EXPORT_TOLERANCE } from './utils/tolerances';
 import { lidAnchorZ } from './lidConstants';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/shared/types/bin';
 import { hasDetachableFeet } from '@/shared/types/bin';
@@ -190,6 +192,13 @@ async function stepAssembly(
   // The cached bin solid is owned by shapeCache, so only a textured copy is freed here.
   try {
     if (lidSolid) {
+      const mesher = {
+        tolerance: EXPORT_TOLERANCE,
+        angularTolerance: EXPORT_ANGULAR_TOLERANCE_RAD,
+      };
+      const textured = texturedLidSolid(lidSolid, params, false, mesher);
+      if (textured !== lidSolid) lidSolid.delete();
+      lidSolid = textured;
       const positioned = translate(lidSolid, [0, 0, lidZ]);
       lidSolid.delete();
       lidSolid = positioned;

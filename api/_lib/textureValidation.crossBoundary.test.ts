@@ -33,6 +33,14 @@ describe('withSanitizedTextures', () => {
     expect(withSanitizedTextures({ width: 2, floorTexture })).toEqual({ width: 2 });
   });
 
+  it('keeps the texture of a lid, and drops a bad one without the rest of the lid', () => {
+    const lid = { enabled: true, texture: { pattern: 'ribs', scale: 1 } };
+    expect(withSanitizedTextures({ lid })).toEqual({ lid });
+    expect(withSanitizedTextures({ lid: { ...lid, texture: { pattern: 'waves' } } })).toEqual({
+      lid: { enabled: true },
+    });
+  });
+
   const sides = { left: true, right: false, front: true, back: false };
 
   it('keeps a wall texture, with its sides', () => {

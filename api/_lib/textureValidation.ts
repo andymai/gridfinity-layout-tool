@@ -44,12 +44,18 @@ function sanitizeWallTexture(value: unknown): object | null {
   return valid ? { ...clean, sides } : null;
 }
 
+function withSanitizedLidTexture({ texture, ...lid }: Record<string, unknown>): object {
+  const clean = sanitizeTexture(texture);
+  return clean ? { ...lid, texture: clean } : lid;
+}
+
 export function withSanitizedTextures(params: Record<string, unknown>): Record<string, unknown> {
   const { floorTexture, wallTexture, ...rest } = params;
   const floor = sanitizeTexture(floorTexture);
   const wall = sanitizeWallTexture(wallTexture);
   return {
     ...rest,
+    ...(isObject(rest.lid) && { lid: withSanitizedLidTexture(rest.lid) }),
     ...(floor && { floorTexture: floor }),
     ...(wall && { wallTexture: wall }),
   };

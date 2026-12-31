@@ -14,20 +14,15 @@ import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { BinParams } from '@/shared/types/bin';
 import { resolveFloorTexture } from '@/shared/utils/textureShape';
 import { resolveWallTexture } from '@/shared/utils/wallTexturePlan';
-import type { ReliefSolid } from '@/shared/utils/reliefSolid';
+import { resolveLidTexture } from '@/shared/utils/lidTexturePlan';
 import type { FaceGroupData, MeshData } from '../../bridge/types';
 import { getLoadedManifoldModule, getManifoldModule } from '../manifoldRuntime';
 import { FeatureTag } from './featureTags';
 import { floorPatternApplies } from './floorPatterns';
 import { holeTools, levelsOverFloor, textureLevels, type TextureSource } from './floorTexture';
-import {
-  arraysFromManifold,
-  manifoldFromArrays,
-  taggedArrays,
-  type TaggedArrays,
-  type TaggedManifold,
-} from './manifoldArrays';
-import { fan, reliefKernelSolids, reliefManifold } from './reliefSolids';
+import { manifoldFromArrays, taggedArrays, type TaggedArrays } from './manifoldArrays';
+import { carveManifold, carveMesh, carveSolid } from './reliefCut';
+import { fan, reliefKernelSolids } from './reliefSolids';
 import { wallTextureCutters } from './wallTexture';
 
 export const hasBinTexture = (params: BinParams): boolean =>
@@ -35,13 +30,14 @@ export const hasBinTexture = (params: BinParams): boolean =>
 
 /**
  * Loads the mesh engine before a synchronous build. An export goes on without
- * it, through the CAD kernel. A preview needs it for the walls, and for the
- * floor only where that has holes.
+ * it, through the CAD kernel. A preview needs it for the walls and the lid, and
+ * for the floor only where that has holes.
  */
 export async function prepareBinTexture(params: BinParams, forExport: boolean): Promise<void> {
-  if (!hasBinTexture(params)) return;
   const needed =
-    forExport || resolveWallTexture(params) !== null || params.floorPattern?.enabled === true;
+    resolveLidTexture(params) !== null ||
+    resolveWallTexture(params) !== null ||
+    (resolveFloorTexture(params) !== null && (forExport || params.floorPattern?.enabled === true));
   if (!needed) return;
   try {
     await getManifoldModule();
@@ -114,37 +110,6 @@ function binManifold(module: ManifoldToplevel, mesh: TaggedArrays) {
   return manifoldFromArrays(module, positions, indices, faceGroups);
 }
 
-/** A preview mesh with the wall texture cut from it, or as it is where that cannot be done. */
-function carveWalls(mesh: TaggedArrays, cutters: readonly ReliefSolid[]): TaggedArrays {
-  if (cutters.length === 0) return mesh;
-  const module = getLoadedManifoldModule();
-  const bin = module && binManifold(module, mesh);
-  if (!module || !bin) return mesh;
-  const made = [bin.manifold];
-  try {
-    return carved(module, bin, bin.manifold, cutters, (m) => made.push(m));
-  } finally {
-    for (const m of made) m.delete();
-  }
-}
-
-function carved(
-  module: ManifoldToplevel,
-  { idToTag }: Pick<TaggedManifold, 'idToTag'>,
-  body: Manifold,
-  cutters: readonly ReliefSolid[],
-  keep: (made: Manifold) => void
-): TaggedArrays {
-  const tools = cutters.map((cutter) => {
-    const tool = reliefManifold(module, cutter);
-    keep(tool);
-    return tool;
-  });
-  const cut = module.Manifold.difference([body, ...tools]);
-  keep(cut);
-  return arraysFromManifold(cut, idToTag && ((id) => idToTag.get(id)));
-}
-
 /**
  * A preview mesh with the texture laid on it. Where the floor has holes and
  * they cannot be found, the texture stays off: it would cover them.
@@ -189,7 +154,7 @@ export function joinTextures(mesh: TaggedArrays, source: TextureSource): TaggedA
   try {
     const joined = module.Manifold.union([bin.manifold, ...parts]);
     made.push(joined);
-    return carved(module, bin, joined, cutters, (m) => made.push(m));
+    return carveManifold(module, bin, joined, cutters, (m) => made.push(m));
   } finally {
     for (const m of made) m.delete();
   }
@@ -216,7 +181,7 @@ export function texturedExportMesh(
 export function textureBinPreview(mesh: MeshData, source: TextureSource): MeshData {
   const smooth = taggedArrays(mesh);
   const { positions, normals, indices, faceGroups } = layFloorTexture(
-    carveWalls(smooth, wallTextureCutters(smooth, source)),
+    carveMesh(smooth, wallTextureCutters(smooth, source)) ?? smooth,
     source
   );
   return {
@@ -262,10 +227,9 @@ export function texturedSolid(
             .filter((part) => getSolids(part).length > 0);
     for (const part of open) setShapeOrigin(part, FeatureTag.UNKNOWN);
     const joined = open.length === 0 ? solid : unwrap(fuseAll([solid as ValidSolid, ...open]));
-    const walls = cutters.flatMap((cutter) => reliefKernelSolids(cutter, keep));
-    if (walls.length === 0) return joined;
+    if (cutters.length === 0) return joined;
     if (joined !== solid) keep(joined);
-    return unwrap(cutAll(joined, [...walls]));
+    return carveSolid(joined, cutters);
   } finally {
     for (const shape of made) shape.delete();
   }

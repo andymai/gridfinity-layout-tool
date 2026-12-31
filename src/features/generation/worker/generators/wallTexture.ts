@@ -33,9 +33,9 @@ import type { BinDimensions } from './pipeline/types';
 /** How far the cutter reaches out of the wall (mm). */
 const OUTSIDE_MM = 1;
 /** Sections lie this far beside the plane that they ask about, clear of its own faces (mm). */
-const BESIDE_MM = 0.05;
+export const SECTION_BESIDE_MM = 0.05;
 /** An edge can lie that much nearer in a section than on the wall, which already has its border. */
-const SECTION_GAP_MM = TEXTURE_BORDER_MM - BESIDE_MM;
+export const SECTION_GAP_MM = TEXTURE_BORDER_MM - SECTION_BESIDE_MM;
 
 export interface WallTextureSource {
   readonly params: BinParams;
@@ -102,7 +102,11 @@ export function wallTextureCutters(
   const wallMm = dim.wallHeight + dim.collarHeight;
   const faces = wallTextureFaces(params, texture, { ...dim, wallMm, taper: dim.overhang.taper });
   const captions = computeWallTextLayouts(params, dim);
-  const depths = [BESIDE_MM, texture.depthMm + WALL_TEXTURE_BACK_MM - BESIDE_MM, -BESIDE_MM];
+  const depths = [
+    SECTION_BESIDE_MM,
+    texture.depthMm + WALL_TEXTURE_BACK_MM - SECTION_BESIDE_MM,
+    -SECTION_BESIDE_MM,
+  ];
   return faces.flatMap((face): ReliefSolid[] => {
     const frame = wallFrame(face, source);
     const [front, back, outside] = planeSection(mesh, frame.toWall, depths);

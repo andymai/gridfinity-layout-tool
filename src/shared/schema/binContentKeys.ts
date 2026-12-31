@@ -153,6 +153,7 @@ export const LID_CONFIG_KEYS = [
   'hinge',
   'mateClearanceMm',
   'cutouts',
+  'texture',
 ] as const;
 export type _LidConfigKeys = Assert<KeysMatch<keyof LidConfig, (typeof LID_CONFIG_KEYS)[number]>>;
 

@@ -33,6 +33,8 @@ export interface ReliefSolid {
  */
 const TOP_INSET: Record<TexturePattern, number> = { diamond: 0.5, ribs: 0.35 };
 
+export const reliefTopInset = (pattern: TexturePattern): number => TOP_INSET[pattern];
+
 const { ne, nw, sw, se } = QUARTER;
 const MIDDLE = 0.5;
 

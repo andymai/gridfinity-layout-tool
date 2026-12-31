@@ -387,6 +387,9 @@ it, so holes drain rather than ending in a blind pocket.
 `floorTexture` lays raised points or bars on the floor. It needs a bin with a
 closed floor. Omit it for a smooth floor.
 
+`lid.texture` cuts pits or grooves into the top of the lid. It needs a flat top
+without a stack grid. Set `lid.topThicknessMm` to 2 or more for the full depth.
+
 <!-- schema:TextureConfig -->
 
 <a id="textureconfig"></a>

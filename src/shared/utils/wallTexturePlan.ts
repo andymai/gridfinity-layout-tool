@@ -19,7 +19,7 @@ import { textureSquareMm } from '@/shared/utils/textureShape';
 /** Wall that stays behind the valleys (mm). */
 export const WALL_TEXTURE_BACK_MM = 0.8;
 /** A smaller patch between holes looks like a fault in the print (squares). */
-const LEAST_PATCH = 12;
+export const LEAST_TEXTURE_PATCH = 12;
 /** The points stop this far below the face, so that no face of the cut lies in it (mm). */
 export const WALL_TEXTURE_TIP_MM = 0.1;
 /** A wall as thick as this gives each size of texture its full depth (mm). */
@@ -41,17 +41,23 @@ export interface WallTexture {
   readonly sides: Readonly<Record<WallSide, boolean>>;
 }
 
+/** How deep a texture of this size can go into `materialMm`, or null where it would not show. */
+export function cutTextureDepthMm(sizeMm: number, materialMm: number): number | null {
+  const depthMm = Math.min(
+    WALL_TEXTURE_TIP_MM + DEPTH_PER_MM * sizeMm,
+    materialMm - WALL_TEXTURE_BACK_MM
+  );
+  return depthMm < LEAST_DEPTH_MM ? null : depthMm;
+}
+
 export function resolveWallTexture(params: BinParams): WallTexture | null {
   const { wallTexture: texture, wallThickness } = params;
   if (!texture || params.base.spacer || isEffectiveTile(params.base)) return null;
   const sides = texture.sides ?? { left: true, right: true, front: true, back: true };
   if (!Object.values(sides).includes(true)) return null;
   const sizeMm = textureSquareMm(texture);
-  const depthMm = Math.min(
-    WALL_TEXTURE_TIP_MM + DEPTH_PER_MM * sizeMm,
-    wallThickness - WALL_TEXTURE_BACK_MM
-  );
-  if (depthMm < LEAST_DEPTH_MM) return null;
+  const depthMm = cutTextureDepthMm(sizeMm, wallThickness);
+  if (depthMm === null) return null;
   const { pattern, straightEdges = false } = texture;
   return { pattern, sizeMm, depthMm, straightEdges, sides };
 }
@@ -161,6 +167,6 @@ export function planWallRelief(
     sizeMm,
     straightEdges,
     gapMm: TEXTURE_BORDER_MM,
-    leastPatch: LEAST_PATCH,
+    leastPatch: LEAST_TEXTURE_PATCH,
   });
 }

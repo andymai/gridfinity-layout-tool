@@ -2269,6 +2269,9 @@
             "$ref": "#/$defs/Cutout"
           },
           "description": "Cutouts taken out of the lid, using the same Cutout shape as the bin."
+        },
+        "texture": {
+          "$ref": "#/$defs/TextureConfig"
         }
       }
     },

@@ -3232,6 +3232,24 @@ describe('migrateParams floorTexture', () => {
   });
 });
 
+describe('migrateParams lid.texture', () => {
+  const load = (texture: unknown): BinParams['lid'] =>
+    migrateParams({
+      ...DEFAULT_BIN_PARAMS,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, texture },
+    } as unknown as BinParams).lid;
+
+  it('loads a stored texture, with its size held in range', () => {
+    expect(load({ pattern: 'ribs', scale: 4 }).texture).toEqual({ pattern: 'ribs', scale: 1 });
+  });
+
+  it('leaves no key on a smooth lid, or on one with a texture that it cannot read', () => {
+    for (const other of [undefined, null, { pattern: 'waves' }]) {
+      expect('texture' in load(other)).toBe(false);
+    }
+  });
+});
+
 describe('migrateParams wallTexture', () => {
   const load = (wallTexture: unknown): BinParams =>
     migrateParams({ ...DEFAULT_BIN_PARAMS, wallTexture } as unknown as BinParams);

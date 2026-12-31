@@ -99,10 +99,37 @@ describe('the walls in textureStepMb', () => {
   });
 });
 
+describe('the lid in textureStepMb', () => {
+  const lid = (over: Partial<BinParams['lid']> = {}): BinParams['lid'] => ({
+    ...DEFAULT_BIN_PARAMS.lid,
+    enabled: true,
+    stackableTop: false,
+    topThicknessMm: 2,
+    texture: { pattern: 'diamond' },
+    ...over,
+  });
+
+  it('adds the lid to the floor', () => {
+    const top = size(bin({ floorTexture: undefined, lid: lid() }));
+    expect(top).toBeGreaterThan(1);
+    expect(size(bin({ lid: lid() }))).toBeCloseTo(size(bin()) + top, 6);
+  });
+
+  it('is nothing for a plate that is too thin', () => {
+    const thin = lid({ topThicknessMm: 0.8 });
+    expect(textureStepMb(bin({ floorTexture: undefined, lid: thin }))).toBeNull();
+  });
+});
+
 describe('withoutTexture', () => {
-  it('drops both settings, and returns a design that never had one as it is', () => {
-    const smooth = withoutTexture(bin({ wallTexture: { pattern: 'ribs' } }));
-    expect('floorTexture' in smooth || 'wallTexture' in smooth).toBe(false);
+  it('drops each setting, and returns a design that never had one as it is', () => {
+    const texture = { pattern: 'ribs' } as const;
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, texture };
+    const smooth = withoutTexture(bin({ wallTexture: texture, lid }));
+    expect('floorTexture' in smooth || 'wallTexture' in smooth || 'texture' in smooth.lid).toBe(
+      false
+    );
+    expect(smooth.lid).toEqual(DEFAULT_BIN_PARAMS.lid);
     expect(withoutTexture(DEFAULT_BIN_PARAMS)).toBe(DEFAULT_BIN_PARAMS);
   });
 });
