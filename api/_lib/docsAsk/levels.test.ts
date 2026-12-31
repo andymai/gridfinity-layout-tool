@@ -28,7 +28,9 @@ describe('a Deep question that went lower', () => {
       stepUp: 'refused',
       lowered,
     });
-    expect(keepLowered(undefined, first)).toBeUndefined();
+    // A round with Quick off names no level, and the turn's own level carries the fact.
+    expect(keepLowered(undefined, first)).toEqual(first);
+    expect(keepLowered(undefined, { on: 'standard' })).toBeUndefined();
     expect(keepLowered({ on: 'quick' }, { on: 'standard' })).toEqual({ on: 'quick' });
     expect(keepLowered({ on: 'quick' }, undefined)).toEqual({ on: 'quick' });
   });
