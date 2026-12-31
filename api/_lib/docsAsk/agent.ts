@@ -40,7 +40,6 @@ export const EFFORT: Effort = 'medium';
  * writes the whole chat again.
  */
 const MODEL_EFFORTS: Readonly<Partial<Record<string, Effort>>> = {
-  [QUICK_MODEL]: 'high',
   [DEEP_MODEL]: 'high',
 };
 
