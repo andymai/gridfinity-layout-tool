@@ -220,3 +220,62 @@ describe('ServerTraceStatus', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Trace to use' })).toBeNull();
   });
 });
+
+describe('ServerTraceStatus with the AI trace', () => {
+  const ai = { model: true } as const;
+
+  it('shows the button with what a trace uses, and asks on a click', () => {
+    const { onAsk } = show({ ...ai, askable: true });
+    expect(screen.getByText('Uses 1 of your free Ask AI questions for today.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trace with AI' }));
+    expect(onAsk).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that the device found no tool, above the button', () => {
+    show({ ...ai, askable: true, noTool: true });
+    expect(screen.getByText('No tool found on this device.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Trace with AI' })).toBeInTheDocument();
+  });
+
+  it('names Anthropic before the photo goes, and sends this photo first', () => {
+    const { onOffer } = show({ ...ai, stage: 'offer' });
+    const offer = screen.getByRole('group', { name: 'Trace this photo with AI?' });
+    expect(offer).toHaveTextContent('Anthropic');
+    expect(offer).not.toHaveTextContent('GPU');
+    fireEvent.click(screen.getByRole('button', { name: 'Trace this photo' }));
+    expect(onOffer).toHaveBeenLastCalledWith('once');
+    fireEvent.click(screen.getByRole('button', { name: 'Trace, and do not ask again' }));
+    expect(onOffer).toHaveBeenLastCalledWith('always');
+  });
+
+  it('counts the seconds while the model works, with no list of steps', () => {
+    vi.useFakeTimers();
+    const { container } = show({ ...ai, stage: 'starting', waitingSince: Date.now() });
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(container).toHaveTextContent('The AI is outlining your tools… 3 s');
+    expect(container.querySelector('ol')).toBeNull();
+    expect(screen.getByRole('button', { name: "Keep this device's trace" })).toBeInTheDocument();
+  });
+
+  it('labels the two sides as this device and AI', () => {
+    const { container } = show({ ...ai, stage: 'done' }, { onServer: true, canSwitch: true });
+    expect(container).toHaveTextContent('Traced with AI');
+    expect(screen.getByRole('radio', { name: 'AI' })).toBeChecked();
+  });
+
+  it('says when the free traces of the day come back', () => {
+    const until = new Date(2027, 0, 5, 17, 0).getTime();
+    const { container } = show({ ...ai, stage: 'resting', rest: { reason: 'own', until } });
+    expect(container).toHaveTextContent("You used today's free AI traces. More at");
+    expect(container).not.toHaveTextContent('GPU');
+  });
+
+  it('says that the AI found no tool, or did not work, in its own words', () => {
+    const none = show({ ...ai, stage: 'device' });
+    expect(none.container).toHaveTextContent("The AI found no tool. Keeping this device's trace.");
+    none.unmount();
+    const failed = show({ ...ai, stage: 'busy', noTool: true });
+    expect(failed.container).toHaveTextContent('The AI trace did not work.');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+});

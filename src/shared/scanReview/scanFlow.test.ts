@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type * as ScanTrace from '@/shared/scanTrace';
 import { err, ok } from '@/core/result';
 import type { SceneReference, SceneShape, SceneTrace } from '@/shared/scanTrace';
@@ -20,8 +20,16 @@ const mockTraceSegmented = vi.fn();
 const mockServer = vi.fn();
 const mockDetect = vi.fn();
 const mockAllowed = vi.fn();
+const consent = vi.hoisted(() => ({ ai: false, setRest: vi.fn(), markUnreachable: vi.fn() }));
+const mockModel = vi.hoisted(() => vi.fn());
 
-vi.mock('./serverTraceConsent', () => ({ serverTraceAllowed: () => mockAllowed() }));
+vi.mock('./serverTraceConsent', () => ({
+  serverTraceAllowed: () => mockAllowed(),
+  aiTraceOn: () => consent.ai,
+  setRest: consent.setRest,
+  markUnreachable: consent.markUnreachable,
+}));
+vi.mock('./modelTrace', () => ({ traceWithModel: mockModel }));
 
 vi.mock('./serverTrace', () => ({
   outlinesFromServer: (...args: unknown[]) => mockServer(...args),
@@ -82,6 +90,74 @@ beforeEach(() => {
   mockServer.mockResolvedValue(null);
   mockAllowed.mockResolvedValue(true);
   mockDetect.mockReturnValue(null);
+});
+
+describe('sharpenOnServer with the AI trace', () => {
+  const input = {
+    canvas: CANVAS,
+    image: IMAGE,
+    hints: [],
+    reference: null,
+    foundByItself: false,
+    options: {},
+  };
+  const tool = { name: 'Chisel', contour: rect(4, 4, 31, 41), holes: [] };
+
+  beforeEach(() => {
+    consent.ai = true;
+    consent.setRest.mockClear();
+    consent.markUnreachable.mockClear();
+    mockModel.mockReset();
+  });
+  afterEach(() => {
+    consent.ai = false;
+  });
+
+  it('sends no photo that the reader did not click for', async () => {
+    expect(await sharpenOnServer(input)).toBeNull();
+    expect(mockModel).not.toHaveBeenCalled();
+    expect(mockServer).not.toHaveBeenCalled();
+  });
+
+  it("makes the scene of the model's outlines on a click", async () => {
+    mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [tool], scale: null, credits: 0 }));
+    const onStep = vi.fn();
+    const signal = new AbortController().signal;
+
+    const scene = await sharpenOnServer(input, onStep, signal, true);
+
+    expect(mockModel).toHaveBeenCalledWith(CANVAS, expect.objectContaining({ signal }));
+    expect(onStep).toHaveBeenCalledWith({ kind: 'starting' });
+    expect(scene === 'none' || scene === null ? 0 : scene.shapes.length).toBe(1);
+    expect(mockServer).not.toHaveBeenCalled();
+  });
+
+  it('says none for a photo the model found no tool in', async () => {
+    mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [], scale: null, credits: 0 }));
+    expect(await sharpenOnServer(input, undefined, undefined, true)).toBe('none');
+  });
+
+  it('keeps a refusal that lasts as the rest of the trace', async () => {
+    mockModel.mockResolvedValue(err({ code: 'dailyLimit', backAt: 5_000 }));
+    expect(await sharpenOnServer(input, undefined, undefined, true)).toBeNull();
+    expect(consent.setRest).toHaveBeenCalledWith({ reason: 'own', until: 5_000 });
+
+    mockModel.mockResolvedValue(err({ code: 'resting', backAt: 7_000 }));
+    await sharpenOnServer(input, undefined, undefined, true);
+    expect(consent.setRest).toHaveBeenLastCalledWith({ reason: 'full', until: 7_000 });
+
+    mockModel.mockResolvedValue(err({ code: 'off' }));
+    await sharpenOnServer(input, undefined, undefined, true);
+    expect(consent.markUnreachable).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives null, and keeps no rest, for a trace that failed or that the reader stopped', async () => {
+    mockModel.mockResolvedValue(err({ code: 'failed' }));
+    expect(await sharpenOnServer(input, undefined, undefined, true)).toBeNull();
+    mockModel.mockRejectedValue(new DOMException('Aborted', 'AbortError'));
+    expect(await sharpenOnServer(input, undefined, undefined, true)).toBeNull();
+    expect(consent.setRest).not.toHaveBeenCalled();
+  });
 });
 
 describe('sharpenOnServer', () => {

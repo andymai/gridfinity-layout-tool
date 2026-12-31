@@ -19,6 +19,9 @@ vi.mock('zustand/shallow', () => ({
   useShallow: (fn: unknown) => fn,
 }));
 
+const flags = vi.hoisted(() => ({ aiTrace: false }));
+vi.mock('@/shared/hooks/useFeatureFlag', () => ({ useFeatureFlag: () => flags.aiTrace }));
+
 vi.mock('@/core/store', () => ({
   useSettingsStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
@@ -88,6 +91,22 @@ describe('PrivacyTab', () => {
       await act(async () => {});
       expect(useServerTrace.getState().door).toBe(false);
       expect(choices()).not.toBeInTheDocument();
+    });
+
+    it('names the AI trace and where its photo goes, while that trace is on', async () => {
+      flags.aiTrace = true;
+      trace.door = true;
+      try {
+        render(<PrivacyTab />);
+        await screen.findByRole('radiogroup', { name: 'settings.aiTrace' });
+        expect(screen.getByText('settings.aiTraceData')).toBeInTheDocument();
+        expect(screen.queryByText('settings.serverTraceData')).not.toBeInTheDocument();
+        expect(choice('settings.aiTraceAsk')).toBeChecked();
+        fireEvent.click(choice('settings.aiTraceAlways'));
+        expect(useServerTrace.getState().answer).toBe('allowed');
+      } finally {
+        flags.aiTrace = false;
+      }
     });
 
     it('asks each scan until the reader picks, and keeps the answer picked', async () => {

@@ -204,3 +204,44 @@ it('reads a server that never answers as off, so no scan waits on it', async () 
     vi.useRealTimers();
   }
 });
+
+describe('with the AI trace on in Labs', () => {
+  const LABS = 'gridfinity-labs-v1';
+  const AI_KEY = 'gridfinity:ai-trace';
+  const on = JSON.stringify({ enabledFeatures: { ai_trace: true } });
+
+  it('keeps its own answer, apart from the yes to the GPU server', async () => {
+    const consent = await load({ [LABS]: on, [KEY]: 'allowed' });
+    expect(consent.aiTraceOn()).toBe(true);
+    expect(consent.useServerTrace.getState().answer).toBeNull();
+
+    consent.useServerTrace.getState().setAnswer('declined');
+    expect(globalThis.localStorage.getItem(AI_KEY)).toBe('declined');
+    expect(globalThis.localStorage.getItem(KEY)).toBe('allowed');
+  });
+
+  it('asks the AI trace of the site, and not the GPU server, whether it is on', async () => {
+    fetchMock.mockResolvedValue(door(true));
+    const consent = await load({ [LABS]: on });
+    expect(await consent.checkServerTraceDoor()).toBe(true);
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(['/api/photo-trace']);
+  });
+
+  it('drops what it learned, and a yes to one photo, when the switch changes', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(door(true)));
+    const consent = await load({ [KEY]: 'allowed' });
+    expect(await consent.serverTraceAllowed()).toBe(true);
+    consent.useServerTrace.getState().setAnswer(null);
+    consent.allowThisPhoto();
+    expect(await consent.serverTraceAllowed()).toBe(true);
+
+    globalThis.localStorage.setItem(LABS, on);
+    expect(await consent.serverTraceAllowed()).toBe(false);
+    expect(await consent.serverTraceUnasked()).toBe(true);
+  });
+
+  it('is off without the switch, and for a broken record of it', async () => {
+    expect((await load()).aiTraceOn()).toBe(false);
+    expect((await load({ [LABS]: '{' })).aiTraceOn()).toBe(false);
+  });
+});
