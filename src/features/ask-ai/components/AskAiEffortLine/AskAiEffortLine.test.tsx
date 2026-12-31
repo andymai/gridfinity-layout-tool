@@ -195,7 +195,7 @@ describe('AskAiEffortLine', () => {
     [
       'that a Supporter used all of it, and goes on with the free questions',
       { on: 'standard', left: left(3, 50), allowance: supporter(0) },
-      'You have used all of your AI for now. More comes at 3:00 PM. 3 free questions left on Standard today.',
+      'You have used all of your AI for now. More comes at 3:00 PM. 3 free questions left on Medium today.',
     ],
     [
       'one time to wait for, when the free ones are used up too',

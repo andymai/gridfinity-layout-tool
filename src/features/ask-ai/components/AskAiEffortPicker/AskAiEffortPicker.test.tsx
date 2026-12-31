@@ -100,7 +100,7 @@ describe('AskAiEffortPicker', () => {
     const allowance = { sold: true, until, low: null, standard: true, deep: true };
     render(<Picker usedUp={{ ...NONE, deep: false }} allowance={allowance} />);
     fireEvent.click(button());
-    fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
     expect(screen.getByText('Better for changes and harder questions.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
     expect(onPick).toHaveBeenLastCalledWith('deep');
