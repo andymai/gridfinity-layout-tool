@@ -4,13 +4,15 @@ src/features/generation/worker/generators/lidOrchestrator.ts
   s_37d1e98be2413d::t_cd7c72f4198a10 24,271-311,315-316,317-346,348-357,360-361,362-378,379,380-381
   s_37d1e98be2413d::t_e1dd9015f6ce89 24,271-311,315-316,317-346,348-357,360-361,362-378,379,380-381
   s_37d1e98be2413d::t_0163c849e897d9 24,271-311,315-316,317-346,348-357,360-361,362-378,379,380-381
-  s_37d1e98be2413d::t_047497f4ee8930 24,271-311,315-316,317-346,348-357,360-361,362-378,380-381
+  s_37d1e98be2413d::t_047497f4ee8930 24,271-311,315-316,317-346,348-357,360-361,362-378,379,380-381
+  s_37f74829e5f60b::t_69668e7b5205de 24,271-311,315-316,317-346,348-357,360-361,362-378,380-381
 src/features/bin-designer/utils/binDownloadHelpers.ts
   s_1656c38c3f3630::t_c48aef75f3dc4c 126-128,127-128,132,150
   s_16e4c3aefa66e5::t_5f9a1477e3c8c5 150
   s_16e4c3aefa66e5::t_d8fb0397dc7184 150
   s_16e4c3aefa66e5::t_266feffd74e3d3 150
   s_16e4c3aefa66e5::t_6685e085a71333 150
+  s_37f74829e5f60b::t_b3afcbda8bcbf2 150
 src/shared/utils/lidBedSplit.ts
   s_1656c38c3f3630::t_d58faead02eceb 1-34
 apps/docs/concepts/print-bed-fit.md
@@ -37,12 +39,14 @@ src/shell/layoutExport/buildLayoutManifest.test.ts
   s_16e4c3aefa66e5::t_6572162fee5fa2 88,93
   s_16e4c3aefa66e5::t_30ea4ded1edc06 88,93
   s_16e4c3aefa66e5::t_fbd3f001c372bd 88,93
+  s_16e4c3aefa66e5::t_a7235b25650e63 88,93
 src/features/generation/worker/handlers/exportHandler.ts
   s_1656c38c3f3630::t_d58faead02eceb 35-40,367-370,367-368,373-378,373-376,373-374,381,383
   s_16e4c3aefa66e5::t_cd00f38eb1f482 381,383
-  s_16e4c3aefa66e5::t_a58c56ed1d863f 369,373-376,375-378,377-378,381,383
+  s_16e4c3aefa66e5::t_a58c56ed1d863f 367,369,373-376,373-374,375-378,377-378,381,383
   s_16e4c3aefa66e5::t_fa4a9ed4a12705 381,383
-  s_16e4c3aefa66e5::t_83486b873b461d 370,377-378,383
+  s_16e4c3aefa66e5::t_83486b873b461d 368-369,370,375-378,377-378,381,383
+  s_37f74829e5f60b::t_6b44547d66a3c6 370,383
 src/features/generation/worker/generators/flatPartSplit.test.ts
   s_1656c38c3f3630::t_0c4fa72c876ff8 1-25
 ---
@@ -81,6 +85,30 @@ src/features/generation/worker/generators/flatPartSplit.test.ts
         "tool": "claude",
         "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
         "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_47fff9c8ad3241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8e120a2b-3921-4806-8f7b-d9c372692977",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_918ccb6cdae438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
