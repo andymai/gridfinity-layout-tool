@@ -148,15 +148,18 @@ function settled(path: EdgePath, sigma: number, lone: number): number[] {
     Math.exp(-((j - span) ** 2) / (2 * sigma * sigma))
   );
   // A short mark with no edge round it is a scratch or a glint, not the tool's edge. Past the
-  // end of an edge that shows, the offset falls away over a stretch: at one place it would
-  // leave a notch. Twice the mean keeps the whole offset wherever the edge does show.
-  const shown = ringMean(
-    Array.from(path.offsets, (_, i) => {
-      const from = (i - reach + n) % n;
-      return (seen[from + 2 * reach + 1] - seen[from]) * 3 < 2 * reach + 1 ? 0 : 1;
-    }),
-    2 * reach
-  ).map((share) => Math.min(1, 2 * share));
+  // end of an edge that shows, the offset falls away with the distance and not at one place,
+  // which would leave a notch.
+  const fall = 2 * reach;
+  const away = new Float64Array(n).fill(Infinity);
+  for (let i = 0; i < n; i++) {
+    const from = (i - reach + n) % n;
+    if ((seen[from + 2 * reach + 1] - seen[from]) * 3 >= 2 * reach + 1) away[i] = 0;
+  }
+  // Twice round each way, so a distance carries across the ring's start.
+  for (let i = 1; i < 2 * n; i++) away[i % n] = Math.min(away[i % n], away[(i - 1) % n] + 1);
+  for (let i = 2 * n - 2; i >= 0; i--) away[i % n] = Math.min(away[i % n], away[(i + 1) % n] + 1);
+  const shown = Array.from(away, (distance) => Math.max(0, 1 - distance / fall));
   return Array.from(path.offsets, (_, i) => {
     if (shown[i] === 0) return 0;
     let [w, x, xx, y, xy] = [0, 0, 0, 0, 0];
