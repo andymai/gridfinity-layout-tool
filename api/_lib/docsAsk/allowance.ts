@@ -133,7 +133,10 @@ export async function allowancePayer(req: VercelRequest): Promise<AllowancePayer
       const paid = await heldPayment(redis, userId, turn, use);
       // Another request of the account took it after the read above, so that read says too much.
       if (paid === null && supporter.allowanceMicroUsd >= USE_MICRO_USD[use]) {
-        const now = await supporterOf(redis, userId, asked).catch(() => null);
+        const now = await supporterOf(redis, userId, asked).catch((caught: unknown) => {
+          logger.error('Supporter read failed', { error: String(caught) });
+          return null;
+        });
         supporter = now ?? { ...supporter, allowanceMicroUsd: USE_MICRO_USD[use] - 1 };
       }
       return paid;

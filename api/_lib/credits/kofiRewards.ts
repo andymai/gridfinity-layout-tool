@@ -166,6 +166,8 @@ async function land(
   for (const [index, entries] of waits.entries()) {
     for (const [id, raw] of Object.entries(entries)) {
       const waiting = waitingOf(raw);
+      // The payment id only: a log must not name the giver or the amount.
+      if (waiting === null) logger.warn('A waiting Ko-fi reward is unreadable', { id });
       // The key lives on with each new payment, so an old reward ends here.
       if (waiting !== null && now - waiting.at <= WAIT_MS) {
         const { reward } = waiting;
