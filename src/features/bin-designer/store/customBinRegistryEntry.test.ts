@@ -52,6 +52,7 @@ describe('what a stored entry keeps', () => {
     splitToFitBed: false,
     splitGrid: { halfSockets: true, latticeX: 'half', latticeY: 'grid', solid: true },
     splitMode: 'gridLines',
+    lowFront: 'left',
     cellMask: { cols: 2, rows: 2, cells: [1, 1, 1, 0] },
     overhangMm: { left: 1, right: 2, front: 3, back: 4 },
     knifeRest: { side: 'left', alongU: 3, crossU: 2, heightU: 4, gapMm: 12 },
@@ -101,6 +102,7 @@ describe('what a stored entry keeps', () => {
       { halfSockets: false, latticeX: 'diagonal', latticeY: 'grid', solid: false },
     ],
     splitMode: [null, 3, 'diagonal'],
+    lowFront: [null, true, 'top'],
     cellMask: [
       null,
       'L',

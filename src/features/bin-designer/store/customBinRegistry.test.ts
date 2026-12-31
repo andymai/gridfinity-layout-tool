@@ -873,6 +873,21 @@ describe('customBinRegistry', () => {
       expect(registryParamsEntry(withoutParams)).toBeNull();
     });
 
+    it('names the side of a low front, and nothing when the bin cannot have one', () => {
+      const lowFront = { side: 'left', heightMm: 10, angleDeg: 60 } as const;
+      const design = {
+        id: designId('d1'),
+        name: 'Screws',
+        params: { ...DEFAULT_BIN_PARAMS, height: 5, lowFront },
+        updatedAt: '2026-10-19T00:00:00.000Z',
+      };
+      expect(registryParamsEntry(design)?.lowFront).toBe('left');
+      const solid = { ...design, params: { ...design.params, style: 'solid' as const } };
+      expect(registryParamsEntry(solid)?.lowFront).toBeUndefined();
+      const plain = { ...design, params: DEFAULT_BIN_PARAMS };
+      expect(registryParamsEntry(plain)?.lowFront).toBeUndefined();
+    });
+
     it('refreshes many entries in one write, and writes nothing when they already match', () => {
       upsertRegistryEntry(makeRef('d1'));
       upsertRegistryEntry(makeRef('d2'));
