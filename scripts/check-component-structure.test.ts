@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const SCRIPT = join(import.meta.dirname, 'check-component-structure.sh');
 const COMPONENTS = 'src/features/x/components';
+const ENV_WITHOUT_GIT_VARS = { PATH: process.env.PATH };
 
 const localesThroughPipe = spawnSync('bash', ['-c', 'locale -a | cat'], { encoding: 'utf8' });
 const HAS_EN_US_UTF8 = /^en_US\.utf-?8$/im.test(localesThroughPipe.stdout);
@@ -22,7 +23,7 @@ describe.each(['en_US.UTF-8', 'C'])('check-component-structure.sh under LC_ALL=%
     root = mkdtempSync(join(tmpdir(), 'component-structure-'));
     repo = join(root, 'repo');
     mkdirSync(repo);
-    execFileSync('git', ['init', '-q'], { cwd: repo });
+    execFileSync('git', ['init', '-q'], { cwd: repo, env: ENV_WITHOUT_GIT_VARS });
   });
 
   afterEach(() => {
@@ -33,7 +34,7 @@ describe.each(['en_US.UTF-8', 'C'])('check-component-structure.sh under LC_ALL=%
     const path = join(repo, file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, 'export const a = 1;\n');
-    execFileSync('git', ['add', file], { cwd: repo });
+    execFileSync('git', ['add', file], { cwd: repo, env: ENV_WITHOUT_GIT_VARS });
   }
 
   function check(): { status: number | null; stdout: string } {
@@ -42,7 +43,7 @@ describe.each(['en_US.UTF-8', 'C'])('check-component-structure.sh under LC_ALL=%
     const { status, stdout } = spawnSync('bash', [SCRIPT], {
       cwd: repo,
       encoding: 'utf8',
-      env: { ...process.env, LC_ALL: locale, BASH_ENV: localeCollation },
+      env: { ...ENV_WITHOUT_GIT_VARS, LC_ALL: locale, BASH_ENV: localeCollation },
     });
     return { status, stdout };
   }
