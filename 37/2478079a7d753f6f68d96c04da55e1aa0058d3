@@ -1,9 +1,9 @@
 apps/docs/designer/walls.md
-  s_aa4b7d0016c241::t_73fd3a6342f0fb 109-110
+  s_918ccb6cdae438::t_1e58b0276faf4f 109-110
 apps/docs/printing/slicers.md
-  s_dceabde8cd345f::t_b5ece0e0260f60 28-36
+  s_37f74829e5f60b::t_301baeab2073a4 28-36
 apps/docs/reference/faq.md
-  s_82fbee2b0a2dac::t_ef4adbfa800b31 152-155
+  s_918ccb6cdae438::t_67fc0b62f3c630 152-155
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -11,27 +11,19 @@ apps/docs/reference/faq.md
   "base_commit_sha": "372478079a7d753f6f68d96c04da55e1aa0058d3",
   "prompts": {},
   "sessions": {
-    "s_82fbee2b0a2dac": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "55b4932c-fcec-49c2-9f5f-d1bd33ed0d94",
-        "model": "claude-opus-5-5"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_aa4b7d0016c241": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_dceabde8cd345f": {
+    "s_918ccb6cdae438": {
       "agent_id": {
         "tool": "claude",
-        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
-        "model": "claude-opus-5-5"
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
