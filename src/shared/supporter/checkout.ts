@@ -228,6 +228,7 @@ function hear(kind: ReturnKind): void {
 }
 
 let away = false;
+let returns = 0;
 
 /** The browser does not say when the other tab closes, so a return with no payment ends the wait. */
 function look(): void {
@@ -238,11 +239,12 @@ function look(): void {
   }
   if (!away) return;
   away = false;
+  const own = ++returns;
   if (watchEnds === 0) return;
   const asked = ask();
   const stage = stageNow();
   const giveUp = (): void => {
-    if (stageNow() !== stage || away) return;
+    if (away || own !== returns || stageNow() !== stage) return;
     if (stage.at === 'signIn') choices(null);
     if (stage.at !== 'waiting' || stage.paidAt !== null) return;
     trackSupporterCancelled({ product: useCheckout.getState().choice, how: 'return' });
