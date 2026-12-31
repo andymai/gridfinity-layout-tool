@@ -1,0 +1,26 @@
+apps/docs/concepts/bin-anatomy.md
+  s_e5f1a62c496711::t_feb24dac33484b 64
+apps/docs/concepts/units.md
+  s_e5f1a62c496711::t_feb24dac33484b 12,57-78,158,171,180-188
+  s_e5f1a62c496711::t_06bc8d23ebef4a 189
+apps/docs/introduction/gridfinity-basics.md
+  s_e5f1a62c496711::t_feb24dac33484b 50
+apps/docs/concepts/choose-a-bin.md
+  s_e5f1a62c496711::t_feb24dac33484b 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a33cdaaca0a07392bb26efc3eaae08785901b6b4",
+  "prompts": {},
+  "sessions": {
+    "s_e5f1a62c496711": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24680e11-1753-4df3-a251-aaf603d9f6a3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
