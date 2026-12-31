@@ -1,0 +1,53 @@
+api/_lib/docsAsk/toolDescriptions.test.ts
+  s_37f74829e5f60b::t_14b44ceccaeb6d 7,109-114
+api/_lib/docsAsk/tools.ts
+  s_37f74829e5f60b::t_ec1f73ae57da5e 8,230
+api/_lib/mcp/server.ts
+  s_37f74829e5f60b::t_c00ccc36f08cb6 23,375
+apps/docs/getting-started/ask-ai.md
+  s_37f74829e5f60b::t_4e22c6b318c1cb 107
+skills/gridfinity-layout-tool/SKILL.md
+  s_37f74829e5f60b::t_9360b4aa695f03 36
+skills/gridfinity-layout-tool/references/tools.md
+  s_37f74829e5f60b::t_fd3790a3d80380 49
+src/agent/changes/designChanges.ts
+  s_37f74829e5f60b::t_b59b79bf040aa0 61,63,494,498
+src/agent/contract/partsBinText.ts
+  s_37f74829e5f60b::t_a8452f9c838875 1-12
+src/agent/server.ts
+  s_37f74829e5f60b::t_3cb3fb6f92df4a 69
+src/agent/tools/designBin.test.ts
+  s_37f74829e5f60b::t_dfd851510e5ddb 5,40-68
+src/features/bin-designer/utils/designChecks.test.ts
+  s_37f74829e5f60b::t_4e981b37a7fa47 60-66
+src/features/bin-designer/utils/designChecks.ts
+  s_37f74829e5f60b::t_232519774a66af 10,56-58
+src/features/bin-designer/utils/designRules.test.ts
+  s_37f74829e5f60b::t_5bcec4bf6c2863 420-456
+src/features/bin-designer/utils/designRules.ts
+  s_37f74829e5f60b::t_1d149d62f6f17a 9,19,436-443
+src/features/bin-designer/utils/idleSettings.test.ts
+  s_37f74829e5f60b::t_85d6a7422b2c64 1-56
+src/features/bin-designer/utils/idleSettings.ts
+  s_37f74829e5f60b::t_ca8dcb434b3d57 1-28
+src/features/bin-designer/utils/texturedThickness.test.ts
+  s_37f74829e5f60b::t_5ce5c281bfa6fc 1-42
+src/features/bin-designer/utils/texturedThickness.ts
+  s_37f74829e5f60b::t_3a8e7a92f23ee4 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "37d80a1dc0f38432445c116a81930915a6e3065e",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
