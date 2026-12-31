@@ -75,6 +75,18 @@ describe('the status of a pass', () => {
     if (expected.length === 3) expect(status.allowance?.moreAt).toBe(moreAt);
   });
 
+  it('names a member, and promises a refill only while bought days run', () => {
+    const member = { ...withLeft(100_000, 35), member: true as const, refillUntil: 0 };
+    const status = supporterSchema.parse(supporterStatus(member, 'trace', NOW));
+    expect(status.member).toBe(true);
+    expect(status.allowance).toEqual({ usedPercent: 93, left: 2 });
+    const beside = { ...withLeft(100_000, 35), refillUntil: NOW + DAY };
+    expect(supporterStatus(beside, 'trace', NOW).allowance?.moreAt).toBe(
+      new Date(NOW + 96 * 60 * 1000).toISOString()
+    );
+    expect(supporterStatus(withLeft(100_000, 35), 'trace', NOW)).not.toHaveProperty('member');
+  });
+
   it('covers a call only with enough of it, and while the paid budget is open', async () => {
     const covered = async (left: number) => {
       mocks.supporterOf.mockResolvedValue(withLeft(left));
