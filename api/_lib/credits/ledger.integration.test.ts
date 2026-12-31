@@ -802,7 +802,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       await gift('pi_2', 100_000, false, NOW + 10 * DAY);
       expect(await supporter(NOW + GIFT_MS - 1)).toMatchObject({ member: true });
       const after = await supporter(NOW + GIFT_MS);
-      expect(after?.until).toBe(NOW + 10 * DAY + GIFT_MS);
+      expect(after).toMatchObject({ noEnd: true });
       expect(after).not.toHaveProperty('member');
     });
 
