@@ -1,7 +1,7 @@
-api/lib/mcp/accountInstructions.ts
-  s_bc85724adbd064::t_edec17be88f865 33
 api/lib/mcp/accountInstructions.test.ts
   s_bc85724adbd064::t_edec17be88f865 51-58
+api/lib/mcp/accountInstructions.ts
+  s_bc85724adbd064::t_edec17be88f865 33
 ---
 {
   "schema_version": "authorship/3.0.0",
