@@ -27,6 +27,7 @@ import { useEffortMenu } from '../../hooks/useEffortMenu';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
 import { useOutgoingQuestion } from '@/features/ask-ai/hooks/useOutgoingQuestion';
 import { useRest } from '../../hooks/useRest';
+import { useSupport } from '../../hooks/useSupport';
 import { useAnnounced } from '../../hooks/useAnnounced';
 import { effortText } from '../../utils/effortText';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
@@ -435,6 +436,8 @@ export function AskAiPanel({
       });
   }
 
+  const { support, supporterSheet } = useSupport(mode, answered, retry);
+
   const menu = menuCommands(draft, mode).map((command) => ({
     name: command.name,
     ...(command.argsKey ? { args: t(command.argsKey) } : {}),
@@ -608,6 +611,7 @@ export function AskAiPanel({
               }}
               reviewDisabled={working || chat.exchanges.some(({ request }) => request !== null)}
               onRetry={resting ? undefined : () => retry(exchange)}
+              support={support}
               onMoreEffort={standardUsedUp ? undefined : () => retry(exchange, true)}
               onShowEffort={
                 effort === null || resting ? undefined : () => effortMenu.onOpenAt('choice')
@@ -678,7 +682,7 @@ export function AskAiPanel({
 
       <footer className="flex-none border-t border-stroke-subtle pb-[env(safe-area-inset-bottom)]">
         {!showsComposer ? (
-          <AskAiRest rest={rest} tool={mode} />
+          <AskAiRest rest={rest} tool={mode} support={support} />
         ) : (
           <AskAiComposer
             ref={input}
@@ -727,6 +731,7 @@ export function AskAiPanel({
                 : {
                     ...effort,
                     tool: mode,
+                    support,
                     ...effortMenu,
                     onPick: useAskAiPrefs.getState().pickEffort,
                     onUseQuick: () => {
@@ -740,6 +745,7 @@ export function AskAiPanel({
         )}
       </footer>
       {replacePlanDialog}
+      {supporterSheet}
     </section>
   );
 }

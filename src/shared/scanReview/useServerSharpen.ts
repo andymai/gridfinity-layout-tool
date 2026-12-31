@@ -154,6 +154,8 @@ export function useServerSharpen(): {
   readonly retry: () => void;
   /** `price`: the credits that the button named, for an AI trace past the free ones. */
   readonly ask: (price?: number) => void;
+  /** Sends the photo with no offer: the maker said yes to it when they paid. */
+  readonly send: () => void;
 } {
   const [state, setState] = useState<SharpenState>(SHARPEN_OFF);
   const run = useRef<AbortController | null>(null);
@@ -331,6 +333,15 @@ export function useServerSharpen(): {
     [start]
   );
 
+  const send = useCallback(() => {
+    const again = last.current;
+    const { answer } = useServerTrace.getState();
+    if (!again || answer === 'declined') return;
+    notNow.current = false;
+    if (answer === null) allowThisPhoto();
+    start(again.input, again.onSettled, true);
+  }, [start]);
+
   const keep = useCallback(() => {
     const kept = last.current;
     if (kept) forgetModelAnswer(kept.input);
@@ -408,5 +419,5 @@ export function useServerSharpen(): {
     []
   );
 
-  return { state, start, reset, restore, answerOffer, keep, retry, ask };
+  return { state, start, reset, restore, answerOffer, keep, retry, ask, send };
 }

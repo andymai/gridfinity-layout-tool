@@ -79,6 +79,7 @@ vi.mock('../../serverTraceConsent', () => {
   const allowed = () => free() && (server.once || server.answer === 'allowed');
   const unasked = () => free() && server.answer === null;
   const resting = () => (server.ai && server.answer !== 'declined' ? server.rest : null);
+  const state = () => ({ setAnswer: server.setAnswer, answer: server.answer, door: server.ai });
   return {
     checkServerTraceDoor: () => Promise.resolve(server.ai),
     serverTraceAllowed: () => Promise.resolve(allowed()),
@@ -96,9 +97,9 @@ vi.mock('../../serverTraceConsent', () => {
       server.once = false;
     },
     traceAnswer: () => server.answer,
-    useServerTrace: {
-      getState: () => ({ setAnswer: server.setAnswer, answer: server.answer, door: server.ai }),
-    },
+    useServerTrace: Object.assign((pick: (state: unknown) => unknown) => pick(state()), {
+      getState: state,
+    }),
   };
 });
 

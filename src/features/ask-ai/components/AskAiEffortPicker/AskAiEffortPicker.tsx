@@ -4,6 +4,7 @@ import { CREDIT_PRICES } from '@/agent/contract/credits';
 import { Button, Popover, SegmentedControl } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import type { EffortNow } from '../../hooks/useEffort';
+import type { Support } from '../../hooks/useSupport';
 import { supporterUntil } from '@/shared/supporter';
 import type { Effort } from '../../store/askAiPrefs';
 import type { AskAiMode } from '../../utils/askAiMode';
@@ -23,6 +24,8 @@ export interface AskAiEffortPickerProps extends EffortNow {
   readonly openAt: EffortMenuAt | null;
   readonly onOpenAt: (at: EffortMenuAt | null) => void;
   readonly onPick: (effort: Effort) => void;
+  /** Null: Supporter time is not on sale, or would not help now. */
+  readonly support?: Support | null;
 }
 
 type ChoiceProps = Omit<AskAiEffortPickerProps, 'openAt' | 'onOpenAt' | 'price'> & {
@@ -46,6 +49,7 @@ function EffortChoice({
   tool,
   at,
   onPick,
+  support = null,
   onClose,
 }: ChoiceProps): JSX.Element {
   const t = useTranslation();
@@ -53,7 +57,9 @@ function EffortChoice({
   const root = useRef<HTMLDivElement>(null);
   const left = credits?.left ?? 0;
   const onSale = sells(credits);
-  const buyable = (level: Effort): boolean => onSale && level !== 'quick' && usedUp[level];
+  const needsTime = (level: Effort): boolean => support !== null && level === 'deep' && usedUp.deep;
+  const buyable = (level: Effort): boolean =>
+    (onSale && level !== 'quick' && usedUp[level]) || needsTime(level);
   const closed = (level: Effort): boolean => usedUp[level] && !buyable(level);
   // A level that the credits cannot pay only shows what it costs: the chat keeps its own.
   const [looked, setLooked] = useState<Effort>(() => {
@@ -93,7 +99,15 @@ function EffortChoice({
         : t('askAi.credits.standardHint', { count: CREDIT_PRICES.standard }),
     deep:
       allowance.sold && left < CREDIT_PRICES.deep
-        ? t('askAi.supporter.deepHint')
+        ? [
+            t('askAi.supporter.deepHint'),
+            needsTime('deep') &&
+              t(
+                allowance.until === null ? 'askAi.supporter.deepOnly' : 'askAi.supporter.deepNeeds'
+              ),
+          ]
+            .filter(Boolean)
+            .join(' ')
         : credits?.trial === undefined
           ? t('askAi.credits.deepHint', { count: CREDIT_PRICES.deep })
           : t('askAi.credits.deepFirst', { price: CREDIT_PRICES.deep }),
@@ -107,8 +121,7 @@ function EffortChoice({
     onClose();
   };
   const offers = onSale && (buying || buyable(looked));
-  const showsDeep =
-    onSale || takesDeep(credits) || left >= CREDIT_PRICES.deep || allowance.until !== null;
+  const showsDeep = onSale || takesDeep(credits) || left >= CREDIT_PRICES.deep || allowance.sold;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the radios inside take the focus and the keys
     <div ref={root} className="flex flex-col gap-2.5 text-sm" onKeyDown={onKeyDown}>
@@ -127,6 +140,20 @@ function EffortChoice({
         }}
       />
       <p className="text-balance text-content-secondary">{hints[looked]}</p>
+      {support !== null && needsTime(looked) && (
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          className="pointer-coarse:min-h-[44px]"
+          onClick={() => {
+            onClose();
+            support.open('deep', () => onPick('deep'));
+          }}
+        >
+          {support.label}
+        </Button>
+      )}
       {allowance.until !== null && (
         <p className="border-t border-stroke-subtle pt-2.5 text-xs text-content-secondary">
           {supporterUntil(t, locale, allowance.until)}

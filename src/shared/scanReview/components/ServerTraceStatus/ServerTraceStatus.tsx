@@ -2,9 +2,10 @@ import { AI_TRACE_CREDITS } from '../../modelTrace';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
-import { useSupporterNow } from '@/shared/supporter';
+import { supporterUntil, useSupporterNow, useSupporterSheet } from '@/shared/supporter';
 import { restTime } from '@/shared/utils/restTime';
 import { useTraceHint } from '../../useTraceHint';
+import { useServerTrace } from '../../serverTraceConsent';
 import type { TraceRest } from '../../serverTraceConsent';
 import type { OfferAnswer, SharpenState } from '../../useServerSharpen';
 
@@ -29,7 +30,15 @@ interface ServerTraceStatusProps {
    * button named, for an AI trace past the free ones.
    */
   readonly onAsk?: (credits?: number) => void;
+  /** Sends the photo with no offer, once the maker's Supporter time is here. */
+  readonly onSend?: () => void;
   readonly className?: string;
+}
+
+interface TraceBandProps extends Omit<ServerTraceStatusProps, 'onSend'> {
+  /** Opens the Supporter sheet. Absent while Supporter time would not help. */
+  readonly onSupport?: () => void;
+  readonly supportLabel: string;
 }
 
 /** Past this long, the line says that the trace takes longer than usual. */
@@ -67,12 +76,56 @@ function restText(
   return t(rest.reason === 'own' ? 'scan.aiTrace.rest.own' : 'scan.aiTrace.rest.full', { time });
 }
 
+/** Whether a rest is one that Supporter time ends. A credit that the account still holds ends it too. */
+const payable = ({ stage, rest }: SharpenState): boolean =>
+  stage === 'resting' &&
+  (rest?.reason === 'own' || rest?.reason === 'full') &&
+  rest.all !== true &&
+  (rest.pay?.left ?? 0) < AI_TRACE_CREDITS;
+
+/** The server trace's band beside the photo, and the Supporter sheet when the free traces are used. */
+export function ServerTraceStatus({ onSend, ...band }: ServerTraceStatusProps) {
+  const t = useTranslation();
+  const { sheet, open, label } = useSupporterSheet('designer');
+  const { sold, covered } = useSupporterNow('traces');
+  const everyPhoto = useServerTrace((s) => s.answer === 'allowed');
+  const { state } = band;
+  const helps = onSend !== undefined && sold && !covered && payable(state);
+  // The trace after a payment starts with no click, so its refusal opens nothing.
+  const [paid, setPaid] = useState(false);
+  const support = (): void =>
+    open({
+      from: 'trace',
+      about: everyPhoto ? undefined : t('scan.aiTrace.offer.privacy'),
+      onSupporter: () => {
+        setPaid(true);
+        onSend?.();
+      },
+    });
+
+  const [sent, setSent] = useState(false);
+  if (sent !== (state.stage === 'starting')) {
+    setSent(!sent);
+    if (sent) {
+      setPaid(false);
+      // The maker clicked for this trace, so the way to it opens with no other click.
+      if (helps && !paid) support();
+    }
+  }
+
+  return (
+    <>
+      <TraceBand {...band} onSupport={helps ? support : undefined} supportLabel={label} />
+      {sheet}
+    </>
+  );
+}
+
 /**
- * The server trace's band beside the photo, as wide as its column: the offer,
- * the server's own steps as they come, then whose trace shows, with a switch
- * to the other side.
+ * The band, as wide as its column: the offer, the server's own steps as they
+ * come, then whose trace shows, with a switch to the other side.
  */
-export function ServerTraceStatus({
+function TraceBand({
   state,
   onServer,
   canSwitch = false,
@@ -82,8 +135,10 @@ export function ServerTraceStatus({
   onKeep,
   onRetry,
   onAsk,
+  onSupport,
+  supportLabel,
   className,
-}: ServerTraceStatusProps) {
+}: TraceBandProps) {
   const t = useTranslation();
   const locale = useCurrentLocale();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
@@ -113,6 +168,7 @@ export function ServerTraceStatus({
   const text = modelText;
 
   const hint = working && seconds >= USUAL_START_S ? t('scan.serverTrace.status.slow') : null;
+  const ends = working && until !== null ? supporterUntil(t, locale, until) : null;
 
   const change =
     state.stage === 'done' && onServer && gained
@@ -240,12 +296,12 @@ export function ServerTraceStatus({
           >
             {text}
           </span>
-          {(hint ?? change) && (
+          {(hint ?? ends ?? change) && (
             <span
               aria-hidden
               className={cn('text-content-secondary', working && 'w-full pl-6 text-xs')}
             >
-              {working ? hint : `· ${hint ?? change ?? ''}`}
+              {working ? (hint ?? ends) : `· ${change ?? ''}`}
             </span>
           )}
           <span className="sr-only" aria-live="polite">
@@ -276,6 +332,17 @@ export function ServerTraceStatus({
         )}
         {pay && pay.left < AI_TRACE_CREDITS && payText && (
           <span className="w-full text-xs text-content-secondary">{payText}</span>
+        )}
+        {onSupport && (
+          <Button
+            type="button"
+            size="md"
+            className="pointer-coarse:min-h-[44px]"
+            variant={state.noTool ? 'primary' : 'secondary'}
+            onClick={onSupport}
+          >
+            {supportLabel}
+          </Button>
         )}
         {(failed || (resting && state.rest?.reason === 'unavailable')) && onRetry && (
           <Button type="button" size="sm" variant="secondary" onClick={onRetry}>

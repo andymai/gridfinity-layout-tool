@@ -160,6 +160,26 @@ describe('useServerSharpen, when what the maker has changes under a photo', () =
     expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
   });
 
+  it('sends the photo with no offer once the maker paid for it, and only that photo', async () => {
+    mocks.rest = rest;
+    const { result } = await traced();
+    mocks.rest = null;
+    mocks.sharpen.mockReturnValue(new Promise(() => {}));
+    await act(async () => result.current.send());
+    expect(result.current.state.stage).toBe('starting');
+    expect(mocks.sharpen).toHaveBeenCalledTimes(1);
+    expect(mocks.setAnswer).not.toHaveBeenCalled();
+    act(() => result.current.reset());
+    expect(mocks.once).toBe(false);
+  });
+
+  it('sends nothing for a maker who said Never', async () => {
+    const { result } = await traced();
+    mocks.answer = 'declined';
+    await act(async () => result.current.send());
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+  });
+
   it('leaves a trace under way alone', async () => {
     const { result } = await sent();
     mocks.rest = rest;

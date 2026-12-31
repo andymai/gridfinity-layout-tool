@@ -25,6 +25,7 @@ describe('useAllowance', () => {
     expect(renderHook(() => useAllowance()).result.current).toEqual({
       ...NO_ALLOWANCE,
       sold: true,
+      timeHelps: true,
     });
   });
 
@@ -34,7 +35,8 @@ describe('useAllowance', () => {
     ['two questions', 2, true, false],
     ['nothing', 0, false, false],
   ])('with %s left, pays for the levels it covers', (_name, left, standard, deep) => {
-    expect(allowance(left)).toMatchObject({ sold: true, standard, deep });
+    // More time helps a reader whom the allowance does not give each level.
+    expect(allowance(left)).toMatchObject({ sold: true, standard, deep, timeHelps: !deep });
   });
 
   it('pays for no level while the budget behind the Supporters rests', () => {
@@ -44,7 +46,11 @@ describe('useAllowance', () => {
       low: null,
       standard: false,
       deep: false,
+      timeHelps: false,
     });
+    // The time can end while it rests, and more of it would still open nothing.
+    noteSupporter({ supporter: null }, 'questions');
+    expect(renderHook(() => useAllowance()).result.current.timeHelps).toBe(false);
   });
 
   it('pays again by itself when that rest ends', () => {

@@ -97,7 +97,14 @@ describe('AskAiEffortPicker', () => {
 
   it('gives a Supporter all three levels, with no count and no word of credits', () => {
     const until = new Date(2027, 0, 30, 12).getTime();
-    const allowance = { sold: true, until, low: null, standard: true, deep: true };
+    const allowance = {
+      sold: true,
+      until,
+      low: null,
+      standard: true,
+      deep: true,
+      timeHelps: false,
+    };
     render(<Picker usedUp={{ ...NONE, deep: false }} allowance={allowance} />);
     fireEvent.click(button());
     fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));

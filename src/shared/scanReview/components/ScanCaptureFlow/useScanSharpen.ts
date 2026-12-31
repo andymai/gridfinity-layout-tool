@@ -9,7 +9,7 @@ import { servedOnSheet, switchSide, withServed, type Status } from './scanStatus
  * the sheet the reader sized last, which a run already under way may have missed.
  */
 export function useScanSharpen(setStatus: Dispatch<SetStateAction<Status>>) {
-  const { state, start, reset, restore, answerOffer, keep, retry, ask } = useServerSharpen();
+  const { state, start, reset, restore, answerOffer, keep, retry, ask, send } = useServerSharpen();
   const sheet = useRef<SceneTraceOptions | null>(null);
   const startRun = useCallback(
     (input: SharpenInput) =>
@@ -27,9 +27,10 @@ export function useScanSharpen(setStatus: Dispatch<SetStateAction<Status>>) {
       onKeep: keep,
       onRetry: retry,
       onAsk: ask,
+      onSend: send,
       onSwitch: () => setStatus((s) => (s.kind === 'review' ? switchSide(s) : s)),
     }),
-    [answerOffer, keep, retry, ask, setStatus]
+    [answerOffer, keep, retry, ask, send, setStatus]
   );
   return { state, start: startRun, reset, restore, setSheet, actions };
 }

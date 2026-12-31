@@ -229,6 +229,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
               onKeep={session.keepDevice}
               onRetry={session.retrySharpen}
               onAsk={session.askSharpen}
+              onSend={session.sendSharpen}
             />
           )}
           {scaleOffer && (
