@@ -8,13 +8,14 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Redis } from 'ioredis';
-import { ALLOWANCE, GIFT_SUPPORTER_DAYS, KOFI } from './_lib/credits/economy.js';
+import { ALLOWANCE, GIFT_SUPPORTER_DAYS, KOFI, USE_MICRO_USD } from './_lib/credits/economy.js';
 import { claimKofiRewards } from './_lib/credits/kofiRewards.js';
-import { forgetCredits, supporterOf } from './_lib/credits/ledger.js';
+import { forgetCredits, holdAllowance, supporterOf } from './_lib/credits/ledger.js';
 import {
   kofiRewardsKey,
   supportersDonorsKey,
   supportersLinkKey,
+  supportersPaymentsKey,
   supportersTotalsKey,
   userProfileKey,
 } from './_lib/redisKeys.js';
@@ -159,14 +160,112 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
       });
     });
 
-    it('gives a small gift the same, as no member', async () => {
+    it('gives a small gift half of it and no days', async () => {
       await deliver(payment({ amount: '3' }));
       expect(await supporter()).toEqual({
-        until: NOW + GIFT_SUPPORTER_DAYS * DAY,
+        until: Infinity,
+        noEnd: true,
         allowanceMicroUsd: 1_306_500,
         capMicroUsd: ALLOWANCE.capMicroUsd,
         refillUntil: 0,
         kofiAt: NOW,
+      });
+      expect(await holdAllowance(redis, USER, USE_MICRO_USD.deep)).toBe(true);
+    });
+
+    it('marks the first payment of a membership as news, and not the next ones', async () => {
+      await deliver(monthly('5'));
+      vi.setSystemTime(NOW + 30 * DAY);
+      await deliver(monthly('5'));
+      expect(await supporter()).toMatchObject({ member: true, kofiAt: NOW });
+      // A membership that starts again after its time ended is news again.
+      vi.setSystemTime(NOW + 120 * DAY);
+      await deliver(monthly('5'));
+      expect((await supporter())?.kofiAt).toBe(NOW + 120 * DAY);
+    });
+
+    it('marks each gift of one time as news, also beside a membership', async () => {
+      await deliver(monthly('5'));
+      vi.setSystemTime(NOW + DAY);
+      await deliver(payment({ amount: '3' }));
+      expect((await supporter())?.kofiAt).toBe(NOW + DAY);
+      vi.setSystemTime(NOW + 2 * DAY);
+      await deliver(payment({ amount: '21' }));
+      expect((await supporter())?.kofiAt).toBe(NOW + 2 * DAY);
+    });
+
+    describe('a gift in another currency', () => {
+      const skipped = (): unknown[][] =>
+        mocks.captureServerEvent.mock.calls.filter(([event]) => event === 'kofi_reward_skipped');
+
+      it.each([
+        ['6.99', 'under_7'],
+        ['7', '7_to_21'],
+        ['21.00', '21_to_42'],
+        ['42', '42_or_more'],
+        ['a lot', 'unknown'],
+      ])('tells that %s of it gave no reward, as the band %s', async (amount, band) => {
+        await deliver(payment({ amount, currency: 'eur' }));
+        expect(skipped()).toEqual([
+          [
+            'kofi_reward_skipped',
+            'kofi-webhook',
+            { reason: 'currency', currency: 'EUR', amount_band: band, monthly: false },
+          ],
+        ]);
+      });
+
+      it('tells it one time for a delivery that comes again, and names a membership', async () => {
+        const member = monthly('5', { currency: 'GBP' });
+        await deliver(member);
+        await deliver(member);
+        expect(skipped()).toEqual([
+          [
+            'kofi_reward_skipped',
+            'kofi-webhook',
+            { reason: 'currency', currency: 'GBP', amount_band: 'under_7', monthly: true },
+          ],
+        ]);
+      });
+
+      it.each([
+        ['a gift in dollars', {}],
+        ['a shop order', { type: 'Shop Order', currency: 'EUR' }],
+        ['a currency that is no code', { currency: 'euros' }],
+      ])('tells nothing for %s', async (_name, over) => {
+        await deliver(payment(over));
+        expect(skipped()).toEqual([]);
+      });
+
+      it('tells nothing while the server still sells credits', async () => {
+        vi.stubEnv('AI_ECONOMY', '');
+        await deliver(payment({ currency: 'EUR' }));
+        expect(skipped()).toEqual([]);
+      });
+    });
+
+    describe('the count of payments of a giver', () => {
+      const counts = (): Promise<Record<string, string>> => redis.hgetall(supportersPaymentsKey());
+
+      it('goes up for each payment, a renewal too, and one time for a delivery that comes again', async () => {
+        const first = monthly('5', { is_first_subscription_payment: true });
+        await deliver(first);
+        await deliver(first);
+        await deliver(monthly('5', { is_first_subscription_payment: false }));
+        await deliver(payment({ amount: '3', currency: 'EUR' }));
+        expect(await counts()).toEqual({ [donorOf(EMAIL)]: '3' });
+      });
+
+      it('goes up while the server still sells credits too', async () => {
+        vi.stubEnv('AI_ECONOMY', '');
+        await deliver(payment());
+        expect(await counts()).toEqual({ [donorOf(EMAIL)]: '1' });
+      });
+
+      it('counts no payment that names no giver', async () => {
+        await deliver(payment({ email: undefined }));
+        await deliver(payment({ email: 7 }));
+        expect(await counts()).toEqual({});
       });
     });
 

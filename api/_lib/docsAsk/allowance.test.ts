@@ -91,6 +91,21 @@ describe('the status of a pass', () => {
     expect(supporterStatus(withLeft(100_000, 35), 'trace', NOW)).not.toHaveProperty('member');
   });
 
+  it('names a Supporter with no end, with a time that is always ahead', () => {
+    const open = {
+      until: Infinity,
+      noEnd: true as const,
+      allowanceMicroUsd: 100_000,
+      capMicroUsd: CAP,
+      refillUntil: 0,
+    };
+    const status = supporterSchema.parse(supporterStatus(open, 'trace', NOW));
+    expect(status.noEnd).toBe(true);
+    expect(Date.parse(status.until)).toBeGreaterThan(NOW + 300 * DAY);
+    expect(status.allowance).toEqual({ usedPercent: 93, left: 2 });
+    expect(supporterStatus(withLeft(100_000), 'trace', NOW)).not.toHaveProperty('noEnd');
+  });
+
   it('covers a call only with enough of it, and while the paid budget is open', async () => {
     const covered = async (left: number) => {
       mocks.supporterOf.mockResolvedValue(withLeft(left));

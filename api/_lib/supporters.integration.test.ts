@@ -10,7 +10,12 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { Redis } from 'ioredis';
 import { recordPayment, type SupporterRecord } from './supporters.js';
-import { supportersDonorsKey, supportersMessageKey, supportersTotalsKey } from './redisKeys.js';
+import {
+  supportersDonorsKey,
+  supportersMessageKey,
+  supportersPaymentsKey,
+  supportersTotalsKey,
+} from './redisKeys.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
 
@@ -122,6 +127,19 @@ describe.skipIf(!REDIS_TEST_URL)('recordPayment (real Redis)', () => {
     await redis.hset(supportersDonorsKey(), FIELD, JSON.stringify({ n: 'Jo' }));
     expect(await recordPayment(redis, MESSAGE, payment)).toBe(false);
     expect(await stored()).toEqual({ n: 'Jo' });
+  });
+
+  it('counts the payment of a giver in the same step, one time for all its deliveries', async () => {
+    const payment = { donor: null, paid: null, counted: FIELD };
+    const all = await Promise.all([1, 2, 3].map(() => recordPayment(redis, MESSAGE, payment)));
+    expect(all.filter(Boolean)).toHaveLength(1);
+    await recordPayment(redis, supportersMessageKey('another'), payment);
+    expect(await redis.hgetall(supportersPaymentsKey())).toEqual({ [FIELD]: '2' });
+  });
+
+  it('counts nothing for a payment that names no giver', async () => {
+    await recordPayment(redis, MESSAGE, { donor: null, paid: null });
+    expect(await redis.exists(supportersPaymentsKey())).toBe(0);
   });
 
   it('marks a payment with no donor and no known amount, and writes nothing else', async () => {

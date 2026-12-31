@@ -8,7 +8,7 @@ import { randomUUID } from 'crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
-import { ALLOWANCE, GIFT_SUPPORTER_DAYS } from './economy.js';
+import { ALLOWANCE, GIFT_SUPPORTER_DAYS, USE_MICRO_USD } from './economy.js';
 import {
   addAllowance,
   ANSWER_MS,
@@ -791,17 +791,42 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect(await addAllowance(redis, USER, 150_000, {}, NOW)).toBe(2_950_000);
     });
 
-    it('stays a member while the time of a monthly payment runs, also after a gift of one time', async () => {
+    it('stays a member to the end of the monthly time, which a gift of one time does not move', async () => {
       await gift('pi_1', 400_000, true);
       await gift('pi_2', 100_000, false, NOW + DAY);
-      expect(await supporter(NOW + DAY)).toMatchObject({
-        until: NOW + DAY + GIFT_MS,
-        member: true,
-      });
+      expect(await supporter(NOW + DAY)).toMatchObject({ until: NOW + GIFT_MS, member: true });
       expect(await supporter(NOW + GIFT_MS - 1)).toMatchObject({ member: true });
       const after = await supporter(NOW + GIFT_MS);
-      expect(after?.until).toBe(NOW + DAY + GIFT_MS);
+      expect(after).toMatchObject({ until: Infinity, noEnd: true });
       expect(after).not.toHaveProperty('member');
+    });
+
+    describe('the count of payments for bought days', () => {
+      const count = () => redis.hget(userCreditsKey(USER), 'supporterPayments');
+
+      it('goes up one time for each payment, also when it arrives again', async () => {
+        await Promise.all([
+          grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW),
+          grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW),
+        ]);
+        expect(await count()).toBe('1');
+        await grantPass(redis, { id: 'pi_2', userId: USER, days: 30 }, NOW);
+        expect(await count()).toBe('2');
+      });
+
+      it('leaves out credits, gifts and the days of a Ko-fi reward, which the wall counts', async () => {
+        await grantCredits(redis, { id: 'pi_1', userId: USER, credits: 10 });
+        await gift('pi_2', 400_000, true);
+        const kofi = 'kofi-0123456789abcdef0123456789abcdef';
+        await grantPass(redis, { id: kofi, userId: USER, days: 30 }, NOW);
+        expect(await count()).toBeNull();
+      });
+
+      it('goes with the account', async () => {
+        await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+        await forgetCredits(redis, USER);
+        expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+      });
     });
 
     it('keeps no record of a Ko-fi payment for no account, so that it can still wait', async () => {
@@ -815,21 +840,59 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     });
 
-    it('is a member only for a monthly payment', async () => {
+    it('gives a gift of one time no days: a Supporter with no end while its allowance lasts', async () => {
       await gift('pi_1', 400_000, false);
-      expect(await supporter()).toEqual({
-        until: NOW + GIFT_MS,
+      const open = {
+        until: Infinity,
+        noEnd: true,
         allowanceMicroUsd: 400_000,
         capMicroUsd: CAP,
         refillUntil: 0,
-      });
-      await gift('pi_2', 400_000, true, NOW + DAY);
-      expect((await supporter(NOW + DAY))?.member).toBe(true);
+      };
+      expect(await supporter()).toEqual(open);
+      expect(await supporter(NOW + 400 * DAY)).toEqual(open);
+      expect(await holdAllowance(redis, USER, 200_000, NOW + 400 * DAY)).toBe(true);
+      expect(await holdAllowance(redis, USER, 200_000, NOW + 400 * DAY)).toBe(true);
+      expect(await supporter(NOW + 400 * DAY)).toBeNull();
+      expect(await holdAllowance(redis, USER, 1, NOW + 400 * DAY)).toBe(false);
     });
 
-    it('still makes a Supporter when it is worth nothing', async () => {
+    it('is over when the allowance of a gift of one time pays for nothing more', async () => {
+      await gift('pi_1', 400_000, false);
+      await spendAllowance(redis, USER, 400_000 - USE_MICRO_USD.trace, NOW);
+      expect(await supporter()).toMatchObject({ noEnd: true });
+      await spendAllowance(redis, USER, 1, NOW);
+      expect(await supporter()).toBeNull();
+      // What comes back from a hold does not open it again.
+      await addAllowance(redis, USER, 100_000, {}, NOW);
+      expect(await supporter()).toBeNull();
+    });
+
+    it('makes no Supporter of a gift of one time that pays for nothing', async () => {
       expect(await gift('pi_1', 0, false)).toBe('added');
-      expect(await supporter()).toMatchObject({ until: NOW + GIFT_MS, allowanceMicroUsd: 0 });
+      expect(await supporter()).toBeNull();
+      expect(await gift('pi_2', USE_MICRO_USD.trace - 1, false)).toBe('added');
+      expect(await supporter()).toBeNull();
+    });
+
+    it('makes a member of a monthly payment that is worth nothing', async () => {
+      expect(await gift('pi_1', 0, true)).toBe('added');
+      expect(await supporter()).toMatchObject({ until: NOW + GIFT_MS, member: true });
+    });
+
+    it('shows the end of bought days or of a membership beside a gift of one time', async () => {
+      await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      await gift('pi_2', 400_000, false);
+      const during = await supporter();
+      expect(during?.until).toBe(NOW + 7 * DAY);
+      expect(during).not.toHaveProperty('noEnd');
+      expect(await supporter(NOW + 7 * DAY)).toMatchObject({ until: Infinity, noEnd: true });
+    });
+
+    it('leaves what bought days did not use to no one, with no gift of one time', async () => {
+      await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      expect(await supporter(NOW + 7 * DAY)).toBeNull();
+      expect(await holdAllowance(redis, USER, 1, NOW + 7 * DAY)).toBe(false);
     });
 
     it('refills only while bought days run beside it', async () => {
