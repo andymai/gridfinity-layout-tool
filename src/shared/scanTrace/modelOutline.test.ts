@@ -147,6 +147,31 @@ describe('finishModelOutline', () => {
     expect(waver(finishModelOutline(photo(GLASS, STEEL), sketch))).toBeLessThan(0.2);
   });
 
+  it('eases back to the sketch where glare hides a stretch of a straight edge, with no notch', () => {
+    const turned = (x: number, y: number): Point => ({
+      x: W / 2 + x * Math.cos(0.12) - y * Math.sin(0.12),
+      y: H / 2 + x * Math.sin(0.12) + y * Math.cos(0.12),
+    });
+    // The tool's own colour over 150 px of the handle's upper edge: no edge shows there.
+    const glare: Layer = {
+      outline: [turned(-20, -70), turned(130, -70), turned(130, -20), turned(-20, -20)],
+      colour: STEEL,
+    };
+    const finished = finishModelOutline(photo(GLASS, STEEL, [glare]), byEye(SCOOP, 4, 0));
+    const a = turned(-120, -30);
+    const b = turned(230, -42);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const along = sampleRing(finished, 1)
+      .map((p) => ({
+        t: ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / length,
+        d: ((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / length,
+      }))
+      .filter(({ t, d }) => t > 40 && t < 310 && Math.abs(d) < 15)
+      .sort((p, q) => p.t - q.t);
+    const steps = along.slice(6).map(({ d }, i) => Math.abs(d - along[i].d));
+    expect(Math.max(...steps)).toBeLessThan(1);
+  });
+
   it('is not pulled to a short mark beside a tool whose edge does not show', () => {
     const turned = (x: number, y: number): Point => ({
       x: W / 2 + x * Math.cos(0.12) - y * Math.sin(0.12),
