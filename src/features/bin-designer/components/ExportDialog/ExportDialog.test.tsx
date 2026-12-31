@@ -633,6 +633,26 @@ describe('ExportDialog', () => {
       expect(include()).toBeChecked();
     });
 
+    it('offers the choice only for the parts that have a texture', () => {
+      const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true, stackableTop: false };
+      const pick = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+      const floor = openOn('step', { lid });
+      expect(include()).toBeChecked();
+      pick('Lid only');
+      expect(include()).toBeNull();
+      floor.unmount();
+
+      openOn('step', {
+        floorTexture: undefined,
+        lid: { ...lid, topThicknessMm: 2, texture: { pattern: 'diamond' } },
+      });
+      expect(include()).toBeChecked();
+      pick('Bin only');
+      expect(include()).toBeNull();
+      pick('Lid only');
+      expect(include()).toBeChecked();
+    });
+
     it('sends the choice with the download', async () => {
       mockDownloadBin.mockResolvedValue(true);
       const first = openOn('step');

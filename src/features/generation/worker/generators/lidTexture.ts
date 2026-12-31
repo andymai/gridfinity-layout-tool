@@ -16,12 +16,11 @@ import type { ReliefSection } from '@/shared/utils/reliefSections';
 import { reliefSolid, type ReliefSolid } from '@/shared/utils/reliefSolid';
 import type { ReliefObstacle } from '@/shared/utils/textureRelief';
 import type { ExportFormat, FaceGroupData, LidMeshData } from '../../bridge/types';
-import { lidTextHost } from './lidTextBuilder';
+import { lidTextBox } from './lidTextBuilder';
 import { taggedArrays, type TaggedArrays } from './manifoldArrays';
 import { planeSection } from './planeSection';
 import { carveMesh, carveSolid } from './reliefCut';
 import { SECTION_BESIDE_MM, SECTION_GAP_MM } from './wallTexture';
-import { planTextForHost } from './textBuilder';
 import { stlFromMesh } from './utils/taggedStl';
 import { unwrapExportBlob } from './utils/exportUnwrap';
 import { toIndexedMeshData } from './utils/mesh';
@@ -45,26 +44,16 @@ function topFrame({ centerX, centerY, topZ }: LidTopFace, turned: boolean) {
   };
 }
 
-/** The caption's box, turned as the lid text is. */
-function captionObstacles(params: BinParams): readonly ReliefObstacle[] {
-  const inputs = resolveLidInputs(params);
-  const host = lidTextHost(inputs);
-  const plan = host && planTextForHost(host);
-  if (!plan) return [];
-  const angle = ((inputs.text?.rotation ?? 0) * Math.PI) / 180;
-  const [cos, sin] = [Math.round(Math.cos(angle)), Math.round(Math.sin(angle))];
-  const corners = [
-    [plan.minX, plan.minY],
-    [plan.maxX, plan.maxY],
-  ].map(([x, y]) => [x * cos - y * sin, -(x * sin + y * cos)]);
-  const [us, vs] = [corners.map(([u]) => u), corners.map(([, v]) => v)];
+function captionObstacles(params: BinParams, face: LidTopFace): readonly ReliefObstacle[] {
+  const box = lidTextBox(resolveLidInputs(params));
+  if (!box) return [];
   return [
     {
       kind: 'rect',
-      x0: Math.min(...us),
-      x1: Math.max(...us),
-      y0: Math.min(...vs),
-      y1: Math.max(...vs),
+      x0: box.x0 - face.centerX,
+      x1: box.x1 - face.centerX,
+      y0: face.centerY - box.y1,
+      y1: face.centerY - box.y0,
     },
   ];
 }
@@ -94,7 +83,10 @@ function lidTextureCutters(
     { edges: edges[2], solid: false, gapMm: SECTION_GAP_MM },
     { edges: edges[3], solid: false, gapMm: 0 },
   ];
-  const plan = planLidRelief(texture, face, { obstacles: captionObstacles(params), sections });
+  const plan = planLidRelief(texture, face, {
+    obstacles: captionObstacles(params, face),
+    sections,
+  });
   if (!plan) return [];
   const relief = reliefSolid([{ plan, heights: lidReliefHeights(texture) }]);
   return [{ ...relief, points: relief.points.map(toLid) }];

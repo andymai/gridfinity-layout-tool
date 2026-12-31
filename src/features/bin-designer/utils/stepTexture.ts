@@ -13,6 +13,7 @@ import {
   resolveLidTexture,
 } from '@/shared/utils/lidTexturePlan';
 import { resolveWallTexture, WALL_TEXTURE_TIP_MM } from '@/shared/utils/wallTexturePlan';
+import type { BinExportParts } from './binExportParts';
 import { socketFeet } from './printBaseVolume';
 import { designTexturePlans } from './printFloorTextureVolume';
 import { floorPatternOpening } from './printPatternSavings';
@@ -71,9 +72,11 @@ function lidTextureStepMb(params: BinParams): number {
   return (inLid.length * LID_FACE_BYTES[texture.pattern]) / 1e6;
 }
 
-/** The part of a STEP file that is texture (MB), or `null` for a bin that has none. */
-export function textureStepMb(params: BinParams): number | null {
-  const size = floorTextureStepMb(params) + wallTextureStepMb(params) + lidTextureStepMb(params);
+/** The part of a STEP file that is texture (MB), or `null` when no part in it has one. */
+export function textureStepMb(params: BinParams, parts: BinExportParts = 'all'): number | null {
+  const lid = parts === 'bin' ? 0 : lidTextureStepMb(params);
+  if (parts === 'lid') return lid > 0 ? lid : null;
+  const size = floorTextureStepMb(params) + wallTextureStepMb(params) + lid;
   return size > 0 || wallTextureHoleSides(params).length > 0 ? size : null;
 }
 

@@ -6,6 +6,8 @@ import { loadTestFonts } from '@/test/loadTestFonts';
 import { DEFAULT_LID_SLIDE_CONFIG } from '@/shared/types/bin';
 import type { BinParams, LidConfig } from '@/shared/types/bin';
 import { textureStepMb, withoutTexture } from '@/features/bin-designer/utils/stepTexture';
+import { TEXTURE_BORDER_MM } from '@/shared/utils/floorTexturePlan';
+import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import { resolveLidTexture } from '@/shared/utils/lidTexturePlan';
 import type { LidMeshData } from '../../bridge/types';
 import * as manifoldRuntime from '../manifoldRuntime';
@@ -14,7 +16,9 @@ import { initMeshEngine } from './__kernel-tests__/meshEngine';
 import { columnCrossings } from './__kernel-tests__/meshAssertions';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { exportCombinedPieces } from './combinedExport';
+import { FeatureTag } from './featureTags';
 import { exportLid, exportLidPieces, generateLid } from './lidOrchestrator';
+import { lidTextBox } from './lidTextBuilder';
 
 const DEFAULTS = DEFAULT_BIN_PARAMS;
 const PATTERNS = ['diamond', 'ribs'] as const;
@@ -65,6 +69,24 @@ function depths(lid: LidMeshData, [x0, x1]: readonly number[], [y0, y1]: readonl
   return points.map(([x, y]) => -topAt(lid, x, y)).filter(Number.isFinite);
 }
 
+const FINE = { pattern: 'diamond', scale: 0 } as const;
+const CORNER_CAPTION: BinParams['surfaceText'] = {
+  lidText: 'M3',
+  lidStyle: { mode: 'flat', anchor: 'top-left', sizeMode: 'fixed', fixedSize: 8 },
+};
+
+/** The rectangle round the letters. */
+function textBounds({ vertices, indices, faceGroups = [] }: LidMeshData) {
+  const letters = faceGroups
+    .filter(({ tag }) => tag === FeatureTag.TEXT)
+    .flatMap(({ start, count }) => [...indices.slice(start, start + count)]);
+  const span = (axis: 0 | 1): [number, number] => {
+    const values = letters.map((i) => vertices[3 * i + axis]);
+    return [Math.min(...values), Math.max(...values)];
+  };
+  return { x: span(0), y: span(1) };
+}
+
 beforeAll(async () => {
   await initBrepjs();
   await initMeshEngine();
@@ -100,6 +122,43 @@ describe('the top of a textured lid', () => {
     for (const [x, y] of engraved) {
       expect(topAt(lid, x, y)).toBeCloseTo(topAt(plain, x, y), 3);
     }
+  });
+
+  it.each<[string, BinParams]>([
+    ...([0, 90, 180, 270] as const).map((lidTextRotation): [string, BinParams] => [
+      `a corner caption turned ${lidTextRotation} degrees`,
+      bin({ texture: FINE }, { depth: 2, surfaceText: { ...CORNER_CAPTION, lidTextRotation } }),
+    ]),
+    [
+      'a sliding lid',
+      bin(
+        { attachment: 'slide', slide: DEFAULT_LID_SLIDE_CONFIG, texture: FINE },
+        { depth: 2, surfaceText: { lidText: 'M3', lidStyle: { mode: 'flat' } } }
+      ),
+    ],
+    [
+      'a lid that reaches out on one side',
+      bin(
+        { texture: FINE },
+        { overhang: { left: 0, right: 8, front: 0, back: 0 }, surfaceText: CORNER_CAPTION }
+      ),
+    ],
+  ])('leaves the same smooth border on each side of the text on %s', (_name, params) => {
+    const lid = preview(params);
+    const { x, y } = textBounds(lid);
+    const box = lidTextBox(resolveLidInputs(params));
+    expect(box?.x0).toBeCloseTo(x[0], 1);
+    expect(box?.x1).toBeCloseTo(x[1], 1);
+    expect(box?.y0).toBeCloseTo(y[0], 1);
+    expect(box?.y1).toBeCloseTo(y[1], 1);
+    const near = TEXTURE_BORDER_MM - 0.15;
+    const rings = [
+      depths(lid, [x[0] - near, x[0] - 0.05], y),
+      depths(lid, [x[1] + 0.05, x[1] + near], y),
+      depths(lid, x, [y[0] - near, y[0] - 0.05]),
+      depths(lid, x, [y[1] + 0.05, y[1] + near]),
+    ];
+    expect(rings.map((ring) => Math.max(...ring) < 0.01)).toEqual([true, true, true, true]);
   });
 
   it('is the lid that it was when the plate is too thin', () => {

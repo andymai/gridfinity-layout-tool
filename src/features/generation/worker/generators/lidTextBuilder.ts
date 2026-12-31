@@ -20,7 +20,7 @@
 
 import { unwrap, fuse, cut } from 'brepjs';
 import type { Shape3D, DisposalScope, ValidSolid } from 'brepjs';
-import { buildTextSolid, clipFlatPrism } from './textBuilder';
+import { buildTextSolid, planTextForHost, clipFlatPrism } from './textBuilder';
 import type { TextHostOptions } from './textBuilder';
 import { pocketCornerRadius } from './generatorConstants';
 import { LID_MIN_CORNER_RADIUS } from './lidConstants';
@@ -95,6 +95,13 @@ function resolveTextHostFace(inputs: LidInputs): TextHostFace {
   };
 }
 
+export interface LidTextBox {
+  readonly x0: number;
+  readonly x1: number;
+  readonly y0: number;
+  readonly y1: number;
+}
+
 /**
  * The lid caption's box and style, or null when the lid has no caption. The
  * caption is fitted in the reading frame and the frame is turned about the face
@@ -110,6 +117,25 @@ export function lidTextHost(inputs: LidInputs): TextHostOptions | null {
     style: text.style,
     availW: sideways ? availD : availW,
     availD: sideways ? availW : availD,
+  };
+}
+
+/** The rectangle round the caption, in the frame of the lid. */
+export function lidTextBox(inputs: LidInputs): LidTextBox | null {
+  const host = lidTextHost(inputs);
+  const plan = host && planTextForHost(host);
+  if (!plan) return null;
+  const { centerX, centerY } = resolveTextHostFace(inputs);
+  // `buildTextSolid` turns a caption clockwise.
+  const angle = (-(inputs.text?.rotation ?? 0) * Math.PI) / 180;
+  const [cos, sin] = [Math.round(Math.cos(angle)), Math.round(Math.sin(angle))];
+  const xs = [plan.minX * cos - plan.minY * sin, plan.maxX * cos - plan.maxY * sin];
+  const ys = [plan.minX * sin + plan.minY * cos, plan.maxX * sin + plan.maxY * cos];
+  return {
+    x0: centerX + Math.min(...xs),
+    x1: centerX + Math.max(...xs),
+    y0: centerY + Math.min(...ys),
+    y1: centerY + Math.max(...ys),
   };
 }
 

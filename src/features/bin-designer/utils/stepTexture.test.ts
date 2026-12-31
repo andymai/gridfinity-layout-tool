@@ -115,6 +115,16 @@ describe('the lid in textureStepMb', () => {
     expect(size(bin({ lid: lid() }))).toBeCloseTo(size(bin()) + top, 6);
   });
 
+  it('counts only the parts that go into the file', () => {
+    const both = bin({ lid: lid() });
+    const [all, body, top] = (['all', 'bin', 'lid'] as const).map((p) => textureStepMb(both, p));
+    expect(body).toBe(size(bin()));
+    expect(top).toBe(size(bin({ floorTexture: undefined, lid: lid() })));
+    expect(all).toBeCloseTo((body ?? 0) + (top ?? 0), 6);
+    expect(textureStepMb(bin(), 'lid')).toBeNull();
+    expect(textureStepMb(bin({ floorTexture: undefined, lid: lid() }), 'bin')).toBeNull();
+  });
+
   it('is nothing for a plate that is too thin', () => {
     const thin = lid({ topThicknessMm: 0.8 });
     expect(textureStepMb(bin({ floorTexture: undefined, lid: thin }))).toBeNull();

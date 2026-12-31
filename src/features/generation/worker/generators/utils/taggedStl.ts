@@ -1,6 +1,6 @@
-import type { FaceGroupData } from '../../../bridge/types';
-import { dropCollapsedTriangles } from '../../../export/collapsedTriangles';
-import { buildSTLBufferFromIndexed } from '../../../export/stlExporter';
+import type { FaceGroupData } from '@/features/generation/bridge/types';
+import { dropCollapsedTriangles } from '@/features/generation/export/collapsedTriangles';
+import { buildSTLBufferFromIndexed } from '@/features/generation/export/stlExporter';
 import type { TaggedArrays } from '../manifoldArrays';
 
 /** A binary STL, with face groups that index its triangles after the collapsed ones are dropped. */
