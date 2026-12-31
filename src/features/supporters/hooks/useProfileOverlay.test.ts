@@ -220,6 +220,21 @@ describe('useProfileOverlay', () => {
       expect(names(result.current.effective)).toEqual(['Jo', null, 'Sam']);
     });
 
+    it('leaves a bin of the same moment in another department alone', async () => {
+      const twins: SupportersData = {
+        supporters: [
+          { name: 'Kim', joinedAt: '2027-01-10T12:00:00.000Z', department: 5 },
+          { name: 'Robin', joinedAt: '2027-01-10T12:00:00.000Z', department: 2 },
+        ],
+      };
+      const { result, rerender } = renderHook(({ s }) => useProfileOverlay(twins, s), {
+        initialProps: { s: own('Robin') },
+      });
+      await act(() => result.current.saveProfile({ name: null }));
+      rerender({ s: none });
+      expect(names(result.current.effective)).toEqual(['Kim']);
+    });
+
     it('is renamed in place on a wall that loaded with it', async () => {
       const loaded: SupportersData = {
         supporters: [
