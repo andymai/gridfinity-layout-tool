@@ -14,8 +14,8 @@ import {
 import { supportersMessageKey } from './_lib/redisKeys.js';
 import { economy } from './_lib/credits/economy.js';
 import { rewardKofiPayment, skippedForCurrency } from './_lib/credits/kofiRewards.js';
+import { kofiDonorId } from './_lib/supporterLink.js';
 import {
-  deriveDonorId,
   filterMessage,
   messageDedupeId,
   normalizeCurrency,
@@ -37,12 +37,6 @@ async function isRedisReachable(redis: Redis): Promise<boolean> {
   }
 }
 
-/** The id of the giver, when the payment has an address. The token proves the sender, not the types: an address that is no text counts as none. */
-function giverOf(payload: KofiPayload): string | null {
-  const { email }: { readonly email?: unknown } = payload;
-  return typeof email === 'string' && email ? deriveDonorId(email) : null;
-}
-
 function donorOf(payload: KofiPayload, messageId: string): KofiPayment['donor'] {
   const displayName = normalizeDisplayName(payload.from_name, payload.is_public);
   // A message rides only with a public name: an opted-out supporter surfaces
@@ -51,7 +45,7 @@ function donorOf(payload: KofiPayload, messageId: string): KofiPayment['donor'] 
   // No email (or no salt to hash it with) means we cannot recognise this
   // person again. An id of the payment's own still gives them a bin instead of
   // a collision with someone else.
-  const donorId = giverOf(payload);
+  const donorId = kofiDonorId(payload);
   return {
     field: donorId ?? `anon-${messageId}`,
     record: {
@@ -171,7 +165,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const recorded = await recordPayment(redis, supportersMessageKey(messageId), {
       donor: renewal ? null : donorOf(payload, messageId),
       paid: amountMinor !== null && currency ? { currency, amountMinor } : null,
-      counted: giverOf(payload),
+      counted: kofiDonorId(payload),
     });
     if (recorded) {
       captureServerEvent('kofi_payment_received', 'kofi-webhook', {

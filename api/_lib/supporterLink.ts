@@ -87,6 +87,16 @@ export function deriveDonorCandidates(emails: readonly string[]): string[] {
   return [...seen];
 }
 
+/**
+ * The giver of a Ko-fi payment, for the wall and for the reward, so the two
+ * cannot name one giver by two ids. The token proves the sender, not the
+ * types: an address that is no text counts as none, as does one that
+ * `deriveDonorCandidates` drops.
+ */
+export function kofiDonorId({ email }: { readonly email?: unknown }): string | null {
+  return typeof email === 'string' ? (deriveDonorCandidates([email]).at(0) ?? null) : null;
+}
+
 function parseStoredLink(raw: string | null): SupporterLink | null {
   if (!raw) return null;
   try {

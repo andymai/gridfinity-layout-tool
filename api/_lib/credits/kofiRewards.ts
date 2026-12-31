@@ -10,7 +10,7 @@ import {
   userProfileKey,
 } from '../redisKeys.js';
 import { captureServerEvent } from '../serverEvents.js';
-import { MAX_DONOR_CANDIDATES, deriveDonorCandidates } from '../supporterLink.js';
+import { MAX_DONOR_CANDIDATES, kofiDonorId } from '../supporterLink.js';
 import { normalizeCurrency } from '../supporters.js';
 import type { KofiPayload } from '../supporters.js';
 import { DAY_MS, KOFI } from './economy.js';
@@ -239,9 +239,8 @@ export async function rewardKofiPayment(
 ): Promise<void> {
   const reward = kofiReward(payload);
   if (reward === null) return;
-  const { email }: Unchecked<Pick<KofiPayload, 'email'>> = payload;
-  const donorId = typeof email === 'string' ? deriveDonorCandidates([email]).at(0) : undefined;
-  if (donorId === undefined) {
+  const donorId = kofiDonorId(payload);
+  if (donorId === null) {
     logger.warn('A Ko-fi reward has no address to wait for', { kind: reward.kind });
     return;
   }
