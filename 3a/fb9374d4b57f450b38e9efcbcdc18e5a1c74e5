@@ -1,48 +1,48 @@
-api/lib/mcp/editTools.ts
-  s_bc85724adbd064::t_73351d713afbe2 247
-  s_bc85724adbd064::t_22d5e84e10ae78 4,15,34,243-246,248-266,304,306,318-319,323,325,328-333
-  s_bc85724adbd064::t_43d79bc9f706ed 324
-api/lib/mcp/accountStore.test.ts
-  s_bc85724adbd064::t_89e75302c0324f 804-805
-  s_bc85724adbd064::t_88a0722c8dd875 23-25,42-47,57-64,151-152,557-569,571-581,583-662,750-781,787-803,807-816,822-855,857-858
-  s_bc85724adbd064::t_639825862f1664 806
-  s_bc85724adbd064::t_eeace64fef1310 782-786,817-821
-  s_bc85724adbd064::t_b773b064a8a001 570,582
+api/lib/blobStore.ts
+  s_bc85724adbd064::t_9ceb19805c1353 114-124
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_22d5e84e10ae78 21-22
+api/lib/mcp/versionStore.ts
+  s_bc85724adbd064::t_739404dd4ee2ac 18-23,163,168-171,174-175
+  s_bc85724adbd064::t_47d58a9a80e7c3 166-167
+  s_bc85724adbd064::t_c862dc984e0c2b 176-178
 api/lib/mcp/accountWriteTools.test.ts
   s_bc85724adbd064::t_88a0722c8dd875 36
+api/lib/mcp/editTools.integration.test.ts
+  s_bc85724adbd064::t_43d79bc9f706ed 547
+  s_bc85724adbd064::t_1f296aa192e3cc 506-530
+  s_bc85724adbd064::t_eeace64fef1310 49-59,70,435-444,446-505,531-546,548-550,553-562,565-568
+  s_bc85724adbd064::t_73351d713afbe2 445,551-552
+  s_bc85724adbd064::t_87b271155dae85 563-564
+  s_bc85724adbd064::t_49b2c58b744164 569-571
+api/README.md
+  s_bc85724adbd064::t_cfcfd84d547231 115
 src/agent/server.ts
   s_bc85724adbd064::t_22d5e84e10ae78 171-172
 api/lib/mcp/editTools.test.ts
   s_bc85724adbd064::t_43d79bc9f706ed 489
   s_bc85724adbd064::t_88a0722c8dd875 106-107,115,117,130,132-143,153,439-479,481-488,490-497
   s_bc85724adbd064::t_b773b064a8a001 239,248
-api/lib/agent/index.ts
-  s_bc85724adbd064::t_22d5e84e10ae78 21-22
-api/lib/mcp/editTools.integration.test.ts
-  s_bc85724adbd064::t_73351d713afbe2 445,551-552
-  s_bc85724adbd064::t_eeace64fef1310 49-59,70,435-444,446-505,531-546,548-550,553-562,565-568
-  s_bc85724adbd064::t_43d79bc9f706ed 547
-  s_bc85724adbd064::t_1f296aa192e3cc 506-530
-  s_bc85724adbd064::t_2dd23835e99527 563-564
-  s_bc85724adbd064::t_5afc182608e69c 569-571
-api/lib/blobStore.test.ts
-  s_bc85724adbd064::t_eeace64fef1310 28,314-329
-  s_bc85724adbd064::t_8c67e30a16dd4b 330-331
-api/lib/blobStore.ts
-  s_bc85724adbd064::t_9ceb19805c1353 114-124
-api/lib/mcp/accountStore.ts
-  s_bc85724adbd064::t_47d58a9a80e7c3 22
-  s_bc85724adbd064::t_9ceb19805c1353 11-17,23,69-73,91-92,102,144-153,158-180,185-290,303-305,335,337,382,400-408,410
-  s_bc85724adbd064::t_22d5e84e10ae78 154-157,181-184
-  s_bc85724adbd064::t_5d00a20ab7f718 409
-api/README.md
-  s_bc85724adbd064::t_cfcfd84d547231 115
-api/lib/mcp/versionStore.ts
-  s_bc85724adbd064::t_739404dd4ee2ac 18-23,163,168-171,174-175
-  s_bc85724adbd064::t_47d58a9a80e7c3 166-167
-  s_bc85724adbd064::t_4843957015bdcc 176-178
 src/agent/contract/edits.ts
   s_bc85724adbd064::t_9ceb19805c1353 16-34
+api/lib/mcp/accountStore.test.ts
+  s_bc85724adbd064::t_eeace64fef1310 782-786,817-821
+  s_bc85724adbd064::t_89e75302c0324f 804-805
+  s_bc85724adbd064::t_b773b064a8a001 570,582
+  s_bc85724adbd064::t_88a0722c8dd875 23-25,42-47,57-64,151-152,557-569,571-581,583-662,750-781,787-803,807-816,822-855,857-858
+  s_bc85724adbd064::t_639825862f1664 806
+api/lib/mcp/accountStore.ts
+  s_bc85724adbd064::t_22d5e84e10ae78 154-157,181-184
+  s_bc85724adbd064::t_9ceb19805c1353 11-17,23,69-73,91-92,102,144-153,158-180,185-290,303-305,335,337,382,400-408,410
+  s_bc85724adbd064::t_47d58a9a80e7c3 22
+  s_bc85724adbd064::t_736874f3c2444f 409
+api/lib/blobStore.test.ts
+  s_bc85724adbd064::t_eeace64fef1310 28,314-329
+  s_bc85724adbd064::t_e63f4005c13db1 330-331
+api/lib/mcp/editTools.ts
+  s_bc85724adbd064::t_43d79bc9f706ed 324
+  s_bc85724adbd064::t_73351d713afbe2 247
+  s_bc85724adbd064::t_22d5e84e10ae78 4,15,34,243-246,248-266,304,306,318-319,323,325,328-333
 ---
 {
   "schema_version": "authorship/3.0.0",
