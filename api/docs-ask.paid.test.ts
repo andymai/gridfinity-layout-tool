@@ -718,10 +718,13 @@ describe('a question with AI_ECONOMY=v2', () => {
     it('says that Deep went lower when another question took the allowance first', async () => {
       pass(300_000);
       mocks.otherTakes = 200_000;
-      expect(level(await ask({ level: 'deep' }))).toEqual({
+      const answered = level(await ask({ level: 'deep' })) as { lowered: { until: string } };
+      expect(answered).toEqual({
         on: 'standard',
         lowered: { from: 'deep', until: expect.any(String) },
       });
+      // The time counts from what the other question left: 100,000 are missing.
+      expect((Date.parse(answered.lowered.until) - Date.now()) / 3_600_000).toBeCloseTo(8, 1);
       expect(left()).toBe(100_000);
     });
 
