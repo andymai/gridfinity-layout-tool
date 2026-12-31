@@ -5,6 +5,7 @@ import { useSessionStore } from '@/core/sync/session/useSession';
 import { watchLeaveCancel } from '@/shared/pwa/pageLeave';
 import { saveEdits, saveEditsOrAsk } from '@/shared/pwa/saveBeforeReload';
 import { saveToolReturnPath } from '@/shared/utils/communityReturnPath';
+import { openDesignId } from '@/shared/utils/openDesignId';
 import { markCreditsLeave } from '../store/creditsReturn';
 import type { CreditsLeave } from '../store/creditsReturn';
 import type { AskAiMode } from './askAiMode';
@@ -13,11 +14,6 @@ import type { AskAiMode } from './askAiMode';
 export const PACK = { credits: 25, usd: 5 } as const;
 
 type Wanted = Pick<CreditsLeave, 'had' | 'deep'>;
-
-function openDesign(tool: AskAiMode): string | undefined {
-  const id = tool === 'designer' ? new URLSearchParams(window.location.search).get('id') : null;
-  return id !== null && /^[\w-]{1,64}$/.test(id) ? id : undefined;
-}
 
 /** `here`: the reader is still on this page, and nothing failed. */
 export type LeaveEnd = 'left' | 'here' | 'failed';
@@ -46,7 +42,7 @@ export async function openPayment(tool: AskAiMode, wanted: Wanted): Promise<Leav
     const response = await apiFetch('/api/credits', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tool, design: openDesign(tool) }),
+      body: JSON.stringify({ tool, design: openDesignId(tool) }),
     });
     // The offer asks for a sign-in then, because the 401 signed the reader out here too.
     if (response.status === 401 && useSessionStore.getState().status === 'anonymous') return 'here';

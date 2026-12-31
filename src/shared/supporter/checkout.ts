@@ -11,6 +11,7 @@ import {
   trackSupporterSheet,
 } from '@/shared/analytics/posthog/events';
 import type { SupporterSheetFrom } from '@/shared/analytics/posthog/events';
+import { openDesignId } from '@/shared/utils/openDesignId';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { markingSignInTab, onReturn } from './returnTab';
 import type { ReturnKind } from './returnTab';
@@ -168,7 +169,9 @@ async function check(): Promise<void> {
   if (useSessionStore.getState().user?.userId !== account) return;
   if (sheet === null && watchEnds === 0) return;
   const offer = answer && offerOf(answer);
-  if (offer !== null) {
+  const shown = useCheckout.getState().offer;
+  // A later answer can leave out a price that Stripe did not give in time, and the choice must stay.
+  if (offer !== null && (before === null || shown === null)) {
     const { choice } = useCheckout.getState();
     const onSale = offer.products.some(({ id }) => id === choice);
     useCheckout.setState({
@@ -176,7 +179,7 @@ async function check(): Promise<void> {
       offerFailed: false,
       ...(onSale ? {} : { choice: offer.products[0].id }),
     });
-  } else if (useCheckout.getState().offer === null) {
+  } else if (offer === null && shown === null) {
     useCheckout.setState({ offerFailed: true });
   }
   if (!answer || answer.supporter === undefined) return;
@@ -236,14 +239,17 @@ function look(): void {
   if (!away) return;
   away = false;
   if (watchEnds === 0) return;
-  void ask();
-  backTimer = setTimeout(() => {
-    const stage = stageNow();
+  const asked = ask();
+  const stage = stageNow();
+  const giveUp = (): void => {
+    if (stageNow() !== stage || away) return;
     if (stage.at === 'signIn') choices(null);
     if (stage.at !== 'waiting' || stage.paidAt !== null) return;
     trackSupporterCancelled({ product: useCheckout.getState().choice, how: 'return' });
     choices('notPaid');
-  }, BACK_MS);
+  };
+  // The answer can name the payment, however slow it is.
+  backTimer = setTimeout(() => void asked.finally(giveUp), BACK_MS);
 }
 
 function listen(): () => void {
@@ -281,10 +287,15 @@ export function openCheckout({
   before = null;
   stopListening ??= listen();
   const { status, refresh } = useSessionStore.getState();
+  const shown = (): void =>
+    trackSupporterSheet({
+      from,
+      signed_in: useSessionStore.getState().status === 'authenticated',
+    });
   // Not every page that shows the sheet reads the session by itself.
-  if (status === 'unknown') void refresh();
+  if (status === 'unknown') void refresh().finally(shown);
+  else shown();
   void check();
-  trackSupporterSheet({ from, signed_in: status === 'authenticated' });
   return () => {
     if (sheet !== own) return;
     sheet = null;
@@ -313,7 +324,7 @@ async function startPayment(tool: string, product: ProductId): Promise<Payment> 
     const response = await apiFetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tool, product }),
+      body: JSON.stringify({ tool, design: openDesignId(tool), product }),
       signal: timeoutSignal(LIMIT_MS),
     });
     if (response.status === 401) return 'signedOut';
