@@ -95,7 +95,7 @@ const plateFacts = z
     rails: plateParts,
   })
   .strict();
-export type PlateFacts = z.infer<typeof plateFacts>;
+type PlateFacts = z.infer<typeof plateFacts>;
 
 const plateChange = z
   .object({

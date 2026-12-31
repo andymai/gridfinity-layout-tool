@@ -1,10 +1,5 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import type {
-  ChangeChecks,
-  PlateChange,
-  PlateFacts,
-  ProposeBaseplateChangesData,
-} from '@/agent/contract';
+import type { ChangeChecks, PlateChange, ProposeBaseplateChangesData } from '@/agent/contract';
 import { prepareBaseplateChanges } from '@/agent/changes/baseplateChanges';
 import { summarizeBaseplate } from '@/agent/changes/baseplateSummary';
 import { plateOfItsOwn } from '@/agent/changes/plateCentering';
@@ -230,7 +225,7 @@ function hasCornerMagnets(layout: Layout): boolean {
   );
 }
 
-function plateFactsOf(layout: Layout, splitOf: PlateSplitOf): PlateFacts {
+function plateFactsOf(layout: Layout, splitOf: PlateSplitOf): PlateChange['after'] {
   const { plateMm } = summarizeBaseplate(layout);
   const { pieces, marginRails, stack } = splitOf(layout);
   return {

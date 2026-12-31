@@ -113,7 +113,6 @@ export {
 export type {
   PlateCenter,
   PlateChange,
-  PlateFacts,
   ProposeBaseplateChangesData,
   WholeCellGrid,
   ProposeBaseplateChangesInput,
