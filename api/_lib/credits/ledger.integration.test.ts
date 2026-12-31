@@ -5,10 +5,12 @@
  */
 
 import { randomUUID } from 'crypto';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
+import { ALLOWANCE } from './economy.js';
 import {
+  addAllowance,
   ANSWER_MS,
   beginTrial,
   endTrial,
@@ -19,10 +21,12 @@ import {
   hasTrial,
   HOLD_MS,
   holdCredits,
-  passOf,
   readCredits,
   settleCredits,
+  spendAllowance,
+  supporterOf,
   takeBackCredits,
+  takeBackPass,
   waitCredits,
 } from './ledger.js';
 
@@ -39,8 +43,6 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
   let redis: Redis;
   const buy = (id = 'pi_1', credits = 25): Promise<string> =>
     grantCredits(redis, { id, userId: USER, credits });
-  const buyNew = (id: string): Promise<string> =>
-    grantCredits(redis, { id, userId: USER, credits: 100, product: 'credits100' });
   const hold = (id: string, credits: number, now = NOW): Promise<boolean> =>
     holdCredits(redis, USER, { id, credits }, now);
   const left = (now = NOW): Promise<number> => readCredits(redis, USER, now);
@@ -54,12 +56,9 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
   });
 
   beforeEach(async () => {
-    const payments = ['pi_1', 'pi_2', 'pi_3'].map(creditPaymentKey);
-    await redis.del(userCreditsKey(USER), ...payments);
+    await redis.del(userCreditsKey(USER), creditPaymentKey('pi_1'), creditPaymentKey('pi_2'));
     await redis.set(userProfileKey(USER), '{}');
   });
-
-  afterEach(() => vi.unstubAllEnvs());
 
   it('adds each payment once, also when Stripe sends it twice at the same time', async () => {
     expect((await Promise.all([buy(), buy(), buy()])).sort()).toEqual(['added', 'known', 'known']);
@@ -445,18 +444,28 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
   describe('a pass', () => {
     const DAY = 24 * 60 * 60 * 1000;
+    const { startMicroUsd: START, refillADayMicroUsd: REFILL, capMicroUsd: CAP } = ALLOWANCE;
     const pass = (id: string, days = 30, now = NOW): Promise<string> =>
       grantPass(redis, { id, userId: USER, days }, now);
     const until = async (now = NOW): Promise<number | null> =>
-      (await passOf(redis, USER, now))?.until ?? null;
+      (await supporterOf(redis, USER, now))?.until ?? null;
+    const allowance = async (now = NOW): Promise<number | null> =>
+      (await supporterOf(redis, USER, now))?.allowanceMicroUsd ?? null;
+    const spend = (microUsd: number, now = NOW): Promise<number> =>
+      spendAllowance(redis, USER, microUsd, now);
+    const refund = (id: string, share: number, now = NOW) => takeBackPass(redis, id, share, now);
 
     it('runs for its days, and is over after them', async () => {
-      expect(await until()).toBeNull();
+      expect(await supporterOf(redis, USER, NOW)).toBeNull();
       expect(await pass('pi_1')).toBe('added');
-      expect(await until()).toBe(NOW + 30 * DAY);
+      expect(await supporterOf(redis, USER, NOW)).toEqual({
+        until: NOW + 30 * DAY,
+        allowanceMicroUsd: START,
+        capMicroUsd: CAP,
+      });
       expect(await until(NOW + 30 * DAY - 1)).toBe(NOW + 30 * DAY);
-      expect(await until(NOW + 30 * DAY)).toBeNull();
-      expect(await left()).toBe(0);
+      expect(await supporterOf(redis, USER, NOW + 30 * DAY)).toBeNull();
+      expect(await redis.ttl(userCreditsKey(USER))).toBe(-1);
     });
 
     it('adds the days of each payment once, also when Stripe sends it twice', async () => {
@@ -471,19 +480,16 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       await pass('pi_2', 90, NOW + 10 * DAY);
       expect(await until()).toBe(NOW + 120 * DAY);
       await redis.del(creditPaymentKey('pi_1'));
-      await pass('pi_1', 30, NOW + 200 * DAY);
-      expect(await until(NOW + 200 * DAY)).toBe(NOW + 230 * DAY);
+      await pass('pi_1', 7, NOW + 200 * DAY);
+      expect(await until(NOW + 200 * DAY)).toBe(NOW + 207 * DAY);
     });
 
     it('loses the refunded part of its days once, and each later part on top', async () => {
       await pass('pi_1');
-      const refund = (share: number, now = NOW): Promise<number> =>
-        takeBackCredits(redis, 'pi_1', share, now);
-      // The number is of credits, and a pass has none.
-      expect(await refund(0.5)).toBe(0);
-      await refund(0.5);
+      expect(await refund('pi_1', 0.5)).toEqual({ boughtDays: 30, days: 15 });
+      expect(await refund('pi_1', 0.5)).toBeNull();
       expect(await until()).toBe(NOW + 15 * DAY);
-      await refund(1, NOW + DAY);
+      expect(await refund('pi_1', 1, NOW + DAY)).toEqual({ boughtDays: 30, days: 15 });
       expect(await until(NOW + DAY)).toBeNull();
       expect(await redis.hget(userCreditsKey(USER), 'passUntil')).toBe(String(NOW + DAY));
     });
@@ -491,13 +497,13 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     it('keeps the days of another payment after a refund', async () => {
       await pass('pi_1');
       await pass('pi_2', 90);
-      await takeBackCredits(redis, 'pi_2', 1, NOW + 10 * DAY);
+      await refund('pi_2', 1, NOW + 10 * DAY);
       expect(await until(NOW + 10 * DAY)).toBe(NOW + 30 * DAY);
     });
 
     it('stays ended when its payment is refunded later', async () => {
       await pass('pi_1');
-      await takeBackCredits(redis, 'pi_1', 1, NOW + 40 * DAY);
+      expect(await refund('pi_1', 1, NOW + 40 * DAY)).toEqual({ boughtDays: 30, days: 30 });
       expect(await redis.hget(userCreditsKey(USER), 'passUntil')).toBe(String(NOW + 30 * DAY));
     });
 
@@ -505,22 +511,25 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       [1, null],
       [0.5, 15],
     ])('counts a refund of %s that arrives before its payment', async (share, days) => {
-      await takeBackCredits(redis, 'pi_1', share, NOW);
+      expect(await refund('pi_1', share)).toBeNull();
       await pass('pi_1');
       expect(await until()).toBe(days === null ? null : NOW + days * DAY);
       expect(await redis.ttl(creditPaymentKey('pi_1'))).toBe(-1);
     });
 
-    it('stays apart from the credits', async () => {
-      await buyNew('pi_1');
+    it('stays apart from the credits, also in a refund', async () => {
+      await buy('pi_1');
       await pass('pi_2');
       await hold('a', 2);
-      expect(await takeBackCredits(redis, 'pi_1', 1, NOW)).toBe(100);
+      expect(await left()).toBe(23);
+      expect(await takeBackCredits(redis, 'pi_2', 1)).toBe(0);
       expect(await until()).toBe(NOW + 30 * DAY);
-      await buyNew('pi_3');
-      await takeBackCredits(redis, 'pi_2', 1, NOW);
+      expect(await refund('pi_1', 1)).toBeNull();
+      expect(await left()).toBe(23);
+      expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(25);
+      expect(await until()).toBe(NOW + 30 * DAY);
+      expect(await refund('pi_2', 1)).toEqual({ boughtDays: 30, days: 30 });
       expect(await until()).toBeNull();
-      expect(await left()).toBe(100);
     });
 
     it('goes with its account, and a payment for no account gives none', async () => {
@@ -528,147 +537,98 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       await forgetCredits(redis, USER);
       expect(await until()).toBeNull();
       expect(await redis.hget(creditPaymentKey('pi_1'), 'user')).toBe('');
-      await takeBackCredits(redis, 'pi_1', 1, NOW);
-      expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+      expect(await refund('pi_1', 1)).toBeNull();
+      expect(await spend(1)).toBe(0);
       await redis.del(userProfileKey(USER));
       expect(await pass('pi_2')).toBe('no-account');
-      expect(await redis.exists(userCreditsKey(USER))).toBe(0);
-    });
-  });
-
-  describe('with AI_ECONOMY=v2', () => {
-    const turn = (on: boolean): void => {
-      vi.stubEnv('AI_ECONOMY', on ? 'v2' : undefined);
-    };
-
-    it('makes each old credit worth four, once', async () => {
-      await buy();
-      expect(await left()).toBe(25);
-      turn(true);
-      expect(await Promise.all([left(), left(), left()])).toEqual([100, 100, 100]);
-      turn(false);
-      expect(await left()).toBe(100);
-      turn(true);
-      expect(await left()).toBe(100);
-      expect(await redis.ttl(userCreditsKey(USER))).toBe(-1);
-    });
-
-    it('changes the balance before the first hold too', async () => {
-      await buy('pi_1', 1);
-      turn(true);
-      expect(await hold('a', 3)).toBe(true);
-      expect(await left()).toBe(1);
-    });
-
-    it('never multiplies credits that were bought after the change', async () => {
-      turn(true);
-      expect(await buyNew('pi_1')).toBe('added');
-      expect(await left()).toBe(100);
-      await buyNew('pi_2');
-      expect(await left()).toBe(200);
-      expect(await takeBackCredits(redis, 'pi_1', 0.5)).toBe(50);
-      expect(await left()).toBe(150);
-    });
-
-    it('multiplies only the old ones when the first event is a new purchase', async () => {
-      await buy('pi_1');
-      turn(true);
-      await buyNew('pi_2');
-      expect(await left()).toBe(200);
-    });
-
-    it('gives an old pack that arrives late its new worth', async () => {
-      turn(true);
-      await buy('pi_1');
-      expect(await left()).toBe(100);
-      expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(100);
-      expect(await left()).toBe(0);
-    });
-
-    it('keeps the worth of each purchase while the switch is off again', async () => {
-      await buy('pi_1');
-      // The new pack was sold before the switch went off, and its event arrived after.
-      await buyNew('pi_2');
-      expect(await left()).toBe(200);
-      await buy('pi_3');
-      expect(await left()).toBe(300);
-      turn(true);
-      expect(await left()).toBe(300);
-    });
-
-    it('starts no record for an account that has none', async () => {
-      turn(true);
-      expect(await left()).toBe(0);
-      expect(await hold('a', 1)).toBe(false);
+      expect(await addAllowance(redis, USER, 1000, {}, NOW)).toBe(0);
       expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     });
 
-    it.each([
-      [1, 0],
-      [0.4, 60],
-      [0.5, 48],
-    ])('takes a refund of %s of an old pack in new credits', async (share, expected) => {
-      await buy();
-      turn(true);
-      await left();
-      await takeBackCredits(redis, 'pi_1', share);
-      expect(await left()).toBe(expected);
-      expect(await takeBackCredits(redis, 'pi_1', share)).toBe(0);
-      expect(await left()).toBe(expected);
+    describe('has an allowance that', () => {
+      beforeEach(() => pass('pi_1'));
+
+      it('goes down by what each call cost, and never below zero', async () => {
+        expect(await spend(400_000)).toBe(START - 400_000);
+        expect(await allowance()).toBe(START - 400_000);
+        expect(await spend(START)).toBe(0);
+        expect(await spend(1)).toBe(0);
+        expect(await allowance()).toBe(0);
+      });
+
+      it('takes each of many calls at the same time', async () => {
+        const all = await Promise.all(Array.from({ length: 10 }, () => spend(100_000)));
+        expect(Math.min(...all)).toBe(START - 1_000_000);
+        expect(new Set(all).size).toBe(10);
+      });
+
+      it('takes a whole number for a part of one, so it stays an integer', async () => {
+        expect(await spend(0.2)).toBe(START - 1);
+        expect(await redis.hget(userCreditsKey(USER), 'allowance')).toBe(String(START - 1));
+      });
+
+      it('refills with the time, up to its cap', async () => {
+        await spend(START);
+        expect(await allowance(NOW + DAY)).toBe(REFILL);
+        expect(await allowance(NOW + DAY / 2)).toBe(REFILL / 2);
+        expect(await allowance(NOW + 5 * DAY)).toBe(CAP);
+        expect(await allowance(NOW + 20 * DAY)).toBe(CAP);
+      });
+
+      it('refills the same for a read and for a write, in any number of steps', async () => {
+        await spend(START);
+        for (const at of [1, 7, 24, 25, 90]) {
+          const now = NOW + (at * DAY) / 24;
+          const read = await allowance(now);
+          expect(read).toBe((REFILL * at) / 24);
+          expect(await spend(0, now)).toBe(read);
+        }
+      });
+
+      it('has no refill after the end of the pass, or for a refunded time', async () => {
+        const key = userCreditsKey(USER);
+        await spend(START, NOW + 29 * DAY);
+        await spend(0, NOW + 60 * DAY);
+        expect(await redis.hget(key, 'allowance')).toBe(String(REFILL));
+
+        await pass('pi_2', 30, NOW + 100 * DAY);
+        await spend(START, NOW + 100 * DAY);
+        await refund('pi_2', 1, NOW + 101 * DAY);
+        await spend(0, NOW + 140 * DAY);
+        expect(await redis.hget(key, 'allowance')).toBe(String(REFILL));
+      });
+
+      it('is full again with a new payment, and not above its start', async () => {
+        await spend(START);
+        await pass('pi_2', 7, NOW);
+        expect(await allowance()).toBe(START);
+        expect(await until()).toBe(NOW + 37 * DAY);
+      });
+
+      it('does not come back when Stripe sends the payment again', async () => {
+        await spend(START);
+        expect(await pass('pi_1')).toBe('known');
+        expect(await allowance()).toBe(0);
+      });
+
+      it('takes a gift up to the cap, which a gift can raise and never lower', async () => {
+        const add = (microUsd: number, raiseCapTo?: number): Promise<number> =>
+          addAllowance(redis, USER, microUsd, raiseCapTo === undefined ? {} : { raiseCapTo }, NOW);
+        await spend(1_000_000);
+        expect(await add(200_000)).toBe(700_000);
+        expect(await add(2_000_000)).toBe(CAP);
+        expect(await add(4_700_000, 4_700_000)).toBe(4_700_000);
+        expect(await add(100_000, 1_000_000)).toBe(4_700_000);
+        expect(await supporterOf(redis, USER, NOW)).toMatchObject({ capMicroUsd: 4_700_000 });
+        await pass('pi_2');
+        expect(await allowance()).toBe(4_700_000);
+      });
     });
 
-    it.each([
-      [0.5, 48],
-      [1, 0],
-    ])('takes no refund of %s twice that came before the change', async (share, expected) => {
-      await buy();
-      await takeBackCredits(redis, 'pi_1', share);
-      turn(true);
-      expect(await takeBackCredits(redis, 'pi_1', share)).toBe(0);
-      expect(await left()).toBe(expected);
-    });
-
-    it.each([
-      ['used', 2, 92],
-      ['given back', 0, 100],
-    ])('ends a question that ran during the change: %s', async (_name, used, expected) => {
-      await buy();
-      await hold('a', 2);
-      await waitCredits(redis, USER, 'a', NOW + HOLD_MS);
-      turn(true);
-      expect(await left()).toBe(92);
-      expect(await settleCredits(redis, USER, 'a', used, undefined, NOW)).toBe(used * 4);
-      expect(await left()).toBe(expected);
-      await hold('b', 5);
-      expect(await settleCredits(redis, USER, 'b', 5, undefined, NOW)).toBe(5);
-      expect(await left()).toBe(expected - 5);
-    });
-
-    it('gives the credits of a dead hold and of a bad answer back at their new worth', async () => {
-      const times = { key: `${USER}:credits-back`, limit: 3 };
-      await redis.del(times.key);
-      await buy();
-      await hold('dead', 2);
-      await hold('a', 1);
-      await settleCredits(redis, USER, 'a', 1, undefined, NOW);
-      turn(true);
-      expect(await left(NOW + HOLD_MS)).toBe(96);
-      expect(await giveBackAnswer(redis, USER, 'a', times, NOW)).toBe(4);
-      expect(await left(NOW + HOLD_MS)).toBe(100);
-      await redis.del(times.key);
-    });
-
-    it('leaves the free question and the pass as they are', async () => {
-      await beginTrial(redis, USER, 'a', NOW);
-      await endTrial(redis, USER, 'a', true);
-      await grantPass(redis, { id: 'pi_1', userId: USER, days: 30 }, NOW);
-      const before = await passOf(redis, USER, NOW);
-      turn(true);
-      expect(await left()).toBe(0);
-      expect(await passOf(redis, USER, NOW)).toEqual(before);
-      expect(await hasTrial(redis, USER, NOW)).toBe(false);
-      await takeBackCredits(redis, 'pi_1', 0.5, NOW);
-      expect(await passOf(redis, USER, NOW)).toEqual({ until: NOW + 15 * 24 * 60 * 60 * 1000 });
+    it('is not a part of a gift, so its allowance has no refill', async () => {
+      expect(await addAllowance(redis, USER, 300_000, {}, NOW)).toBe(300_000);
+      expect(await supporterOf(redis, USER, NOW)).toBeNull();
+      expect(await spend(100_000, NOW + 10 * DAY)).toBe(200_000);
     });
   });
 });

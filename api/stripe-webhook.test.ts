@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   grantCredits: vi.fn(),
   grantPass: vi.fn(),
   takeBackCredits: vi.fn(),
+  takeBackPass: vi.fn(),
   captureServerEvent: vi.fn(),
   logError: vi.fn(),
 }));
@@ -20,6 +21,7 @@ vi.mock('./_lib/credits/ledger.js', () => ({
   grantCredits: mocks.grantCredits,
   grantPass: mocks.grantPass,
   takeBackCredits: mocks.takeBackCredits,
+  takeBackPass: mocks.takeBackPass,
 }));
 vi.mock('./_lib/logger.js', () => ({ logger: { error: mocks.logError } }));
 vi.mock('./_lib/serverEvents.js', () => ({ captureServerEvent: mocks.captureServerEvent }));
@@ -53,6 +55,7 @@ beforeEach(() => {
   mocks.grantCredits.mockResolvedValue('added');
   mocks.grantPass.mockResolvedValue('added');
   mocks.takeBackCredits.mockResolvedValue(10);
+  mocks.takeBackPass.mockResolvedValue(null);
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -70,37 +73,6 @@ describe('the Stripe webhook', () => {
       'stripe-webhook',
       { credits: 25 }
     );
-  });
-
-  it('names the product of the credits', async () => {
-    const metadata = { pack: 'ask-ai-credits', product: 'credits100', credits: '100' };
-    expect(await send('checkout.session.completed', { ...sale, metadata })).toBe(200);
-    expect(mocks.grantCredits).toHaveBeenCalledWith(
-      {},
-      { kind: 'paid', id: 'pi_1', userId: 'u1', credits: 100, product: 'credits100' }
-    );
-    expect(mocks.captureServerEvent).toHaveBeenCalledExactlyOnceWith(
-      'ask_ai_credits_bought',
-      'stripe-webhook',
-      { credits: 100, product: 'credits100' }
-    );
-  });
-
-  it.each([
-    ['added', [['ask_ai_pass_bought', 'stripe-webhook', { days: 90 }]], 0],
-    ['known', [], 0],
-    ['no-account', [], 1],
-  ])('adds the days of a pass: %s', async (grant, events, errors) => {
-    mocks.grantPass.mockResolvedValue(grant);
-    const metadata = { pack: 'ask-ai-credits', product: 'pass90', passDays: '90' };
-    expect(await send('checkout.session.completed', { ...sale, metadata })).toBe(200);
-    expect(mocks.grantPass).toHaveBeenCalledExactlyOnceWith(
-      {},
-      { kind: 'pass', id: 'pi_1', userId: 'u1', days: 90 }
-    );
-    expect(mocks.grantCredits).not.toHaveBeenCalled();
-    expect(mocks.captureServerEvent.mock.calls).toEqual(events);
-    expect(mocks.logError).toHaveBeenCalledTimes(errors);
   });
 
   it('counts a payment that Stripe sends again only once', async () => {
@@ -122,6 +94,36 @@ describe('the Stripe webhook', () => {
     const charge = { amount: 500, amount_refunded: 200, payment_intent: 'pi_1' };
     expect(await send('charge.refunded', charge)).toBe(200);
     expect(mocks.takeBackCredits).toHaveBeenCalledWith({}, 'pi_1', 0.4);
+  });
+
+  it.each([
+    ['added', [['ask_ai_pass_bought', 'stripe-webhook', { product: 'pass90', days: 90 }]], 0],
+    ['known', [], 0],
+    ['no-account', [], 1],
+  ])('adds the days of a pass: %s', async (grant, events, errors) => {
+    mocks.grantPass.mockResolvedValue(grant);
+    const metadata = { pack: 'ask-ai-credits', product: 'pass90', passDays: '90' };
+    expect(await send('checkout.session.completed', { ...sale, metadata })).toBe(200);
+    expect(mocks.grantPass).toHaveBeenCalledExactlyOnceWith(
+      {},
+      { kind: 'pass', id: 'pi_1', userId: 'u1', days: 90 }
+    );
+    expect(mocks.grantCredits).not.toHaveBeenCalled();
+    expect(mocks.captureServerEvent.mock.calls).toEqual(events);
+    expect(mocks.logError).toHaveBeenCalledTimes(errors);
+  });
+
+  it('takes the days of a refunded pass back', async () => {
+    mocks.takeBackCredits.mockResolvedValue(0);
+    mocks.takeBackPass.mockResolvedValue({ boughtDays: 30, days: 15 });
+    const charge = { amount: 2100, amount_refunded: 1050, payment_intent: 'pi_1' };
+    expect(await send('charge.refunded', charge)).toBe(200);
+    expect(mocks.takeBackPass).toHaveBeenCalledWith({}, 'pi_1', 0.5);
+    expect(mocks.captureServerEvent).toHaveBeenCalledExactlyOnceWith(
+      'ask_ai_pass_refunded',
+      'stripe-webhook',
+      { product: 'pass30', days: 15 }
+    );
   });
 
   it('writes nothing for a wrong signature', async () => {

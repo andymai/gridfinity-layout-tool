@@ -206,8 +206,7 @@ describe('/api/photo-trace', () => {
   it('spends the agreed credit from the paid budget alone, and names the hold as the trace', async () => {
     const settle = paidAdmit();
     const reply = await call({ body: { photo: PHOTO, credits: 1 } });
-    const asked = { credits: 1, trace: true };
-    expect(mocks.payerOf).toHaveBeenCalledWith(expect.anything(), 'app', asked, true);
+    expect(mocks.payerOf).toHaveBeenCalledWith(expect.anything(), 'app', { credits: 1 }, true);
     expect(reply.body).toMatchObject({ traceId: 'paid-trace-id', credits: 1 });
     const accounts = mocks.tracePhoto.mock.calls[0]?.[0] as { budget: unknown }[];
     expect(accounts.map((account) => account.budget)).toEqual([{ pool: 'paid' }]);

@@ -7,7 +7,7 @@ import {
   modelTraceEnabled,
   traceWithModel,
 } from './modelTrace';
-import { CREDIT_PRICES, CREDIT_PRICES_V2 } from '@/agent/contract/credits';
+import { CREDIT_PRICES } from '@/agent/contract/credits';
 
 const mocks = vi.hoisted(() => ({
   downscale: vi.fn(),
@@ -274,8 +274,7 @@ describe('traceWithModel', () => {
 });
 
 describe('the price of an AI trace', () => {
-  it('is what the server charges, in each economy', () => {
+  it('is the price of a Standard question, which is what the server charges', () => {
     expect(AI_TRACE_CREDITS).toBe(CREDIT_PRICES.standard);
-    expect(AI_TRACE_CREDITS).toBe(CREDIT_PRICES_V2.trace);
   });
 });
