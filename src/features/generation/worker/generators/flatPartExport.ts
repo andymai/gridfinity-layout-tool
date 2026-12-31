@@ -19,6 +19,8 @@ export interface FlatPartExportOptions {
   readonly angularTolerance: number;
   /** Turns each part to its print orientation; it consumes its input. */
   readonly orient?: (part: Shape3D) => Shape3D;
+  /** Writes each part in place of the plain writer, after it is turned. */
+  readonly write?: (part: Shape3D, label: string) => Promise<ArrayBuffer>;
 }
 
 /** Write `parts` as labeled export pieces. The caller keeps the shapes. */
@@ -29,8 +31,9 @@ async function exportLabeledParts(
   const pieces: CombinedExportPiece[] = [];
   for (let i = 0; i < parts.length; i++) {
     const label = `${options.label}-part-${i + 1}`;
-    const data =
-      options.format === 'step'
+    const data = options.write
+      ? await options.write(parts[i], label)
+      : options.format === 'step'
         ? await unwrapExportBlob(exportSTEP(parts[i]), 'STEP').arrayBuffer()
         : await exportSolidToStl(parts[i], label, options.tolerance, options.angularTolerance);
     pieces.push({ data, label });

@@ -13,7 +13,8 @@
 import type { ResolvedBaseplateParams, BinParams } from '@/shared/types/bin';
 import { isKumikoPattern, isNestingBase, isUndersideRelief } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { resolveFloorTexture } from '@/shared/utils/textureShape';
+import { resolveFloorTexture, textureSquareMm } from '@/shared/utils/textureShape';
+import { resolveLidTexture } from '@/shared/utils/lidTexturePlan';
 import { resolveWallTexture } from '@/shared/utils/wallTexturePlan';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
@@ -100,8 +101,15 @@ export const FLOOR_PATTERN_BONUS_MS = 15_000;
  */
 export const FLOOR_PATTERN_MS_PER_CELL = 2_000;
 
-/** The exact solid of a STEP file takes the longest: a fine texture has hundreds of faces a cell. */
+/** For a floor or a lid, on top of what {@link TEXTURE_FACE_MS_PER_SQUARE_PAIR} adds to an export. */
 export const FLOOR_TEXTURE_MS_PER_CELL = 250;
+
+/**
+ * The points of a floor or a lid all stand on one flat face, and the exact
+ * kernel compares each of them with each other one. So the time of a STEP file
+ * grows with the square of their number.
+ */
+export const TEXTURE_FACE_MS_PER_SQUARE_PAIR = 0.002;
 
 /** The same for a wall texture, for one cell of width or depth and one unit of height. */
 export const WALL_TEXTURE_MS_PER_UNIT = 100;
@@ -364,6 +372,9 @@ function binRawBudgetMs(params: BinParams): number {
   if (resolveFloorTexture(params)) {
     timeout += Math.ceil(safeWidth) * Math.ceil(safeDepth) * FLOOR_TEXTURE_MS_PER_CELL;
   }
+  if (resolveLidTexture(params)) {
+    timeout += Math.ceil(safeWidth) * Math.ceil(safeDepth) * FLOOR_TEXTURE_MS_PER_CELL;
+  }
   if (resolveWallTexture(params)) {
     timeout += Math.ceil(safeWidth + safeDepth) * Math.ceil(safeHeight) * WALL_TEXTURE_MS_PER_UNIT;
   }
@@ -432,14 +443,29 @@ export function computeGenerationTimeoutMs(params: BinParams, minTimeoutMs = 0):
   return Math.max(BASE_TIMEOUT_MS, Math.min(MAX_TIMEOUT_MS, floor));
 }
 
+/** Only diamonds have enough points for this: a rib crosses the whole face. */
+function textureFaceMs(params: BinParams): number {
+  const { gridUnitMm, gridUnitMmY = gridUnitMm } = params;
+  const cells = Math.ceil(safeDimension(params.width)) * Math.ceil(safeDimension(params.depth));
+  const textures = [
+    resolveFloorTexture(params),
+    resolveLidTexture(params) && params.lid.texture,
+  ].filter((texture) => texture?.pattern === 'diamond');
+  return textures.reduce((ms, texture) => {
+    if (!texture) return ms;
+    const squares = (cells * gridUnitMm * gridUnitMmY) / textureSquareMm(texture) ** 2;
+    return ms + squares ** 2 * TEXTURE_FACE_MS_PER_SQUARE_PAIR;
+  }, 0);
+}
+
 /**
  * Compute the timeout budget for a user-initiated bin **export**, in
- * milliseconds. Same complexity cost model as the preview, scaled by
- * {@link EXPORT_TIMEOUT_MULTIPLIER} for slower user hardware and clamped to
- * `[BASE_TIMEOUT_MS, EXPORT_MAX_TIMEOUT_MS]`.
+ * milliseconds. Same complexity cost model as the preview, plus the time that
+ * only the exact kernel needs, scaled by {@link EXPORT_TIMEOUT_MULTIPLIER} for
+ * slower user hardware and clamped to `[BASE_TIMEOUT_MS, EXPORT_MAX_TIMEOUT_MS]`.
  */
 export function computeExportTimeoutMs(params: BinParams): number {
-  const scaled = binRawBudgetMs(params) * EXPORT_TIMEOUT_MULTIPLIER;
+  const scaled = (binRawBudgetMs(params) + textureFaceMs(params)) * EXPORT_TIMEOUT_MULTIPLIER;
   return Math.max(BASE_TIMEOUT_MS, Math.min(EXPORT_MAX_TIMEOUT_MS, scaled));
 }
 
@@ -460,7 +486,8 @@ export const SPLIT_PIECE_MS_PER_CELL = 35;
 export function computeSplitExportTimeoutMs(params: BinParams, pieceCount: number): number {
   const cells = Math.ceil(safeDimension(params.width)) * Math.ceil(safeDimension(params.depth));
   const pieces = Math.floor(safeDimension(pieceCount));
-  const raw = binRawBudgetMs(params) + pieces * cells * SPLIT_PIECE_MS_PER_CELL;
+  const raw =
+    binRawBudgetMs(params) + textureFaceMs(params) + pieces * cells * SPLIT_PIECE_MS_PER_CELL;
   return Math.max(
     BASE_TIMEOUT_MS,
     Math.min(EXPORT_MAX_TIMEOUT_MS, raw * EXPORT_TIMEOUT_MULTIPLIER)

@@ -16,6 +16,7 @@
 
 import { isPartialMask, type CellMask } from '@/shared/utils/cellMask';
 import type { Cutout } from './cutout';
+import type { TextureConfig } from './texture';
 import {
   LID_CORNER_RADIUS,
   LID_FIT_CLEARANCE,
@@ -982,6 +983,8 @@ export interface LidConfig {
    * collapses empty text to `undefined`.
    */
   readonly cutouts?: Cutout[];
+  /** Pits or grooves in the top of the lid. Absent for a smooth top. */
+  readonly texture?: TextureConfig;
 }
 
 /**

@@ -25,8 +25,8 @@ import {
 import { deriveDimensions } from './pipeline/context';
 import { resolveFloorTexture } from '@/shared/utils/textureShape';
 import { toIndexedMeshData } from './utils/mesh';
+import { stlFromMesh } from './utils/taggedStl';
 import { taggedArrays, type TaggedArrays } from './manifoldArrays';
-import { buildSTLBufferFromIndexed } from '../../export/stlExporter';
 import { dropCollapsedTriangles } from '../../export/collapsedTriangles';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
 import { trapBehind } from '../kernelTrapLatch';
@@ -62,15 +62,6 @@ export function solidForStep(
 
 /** The writers keep collapsed triangles so the drop below can shift `faceGroups` with them. */
 const KEEP_FOR_REMAP = { keepCollapsedTriangles: true } as const;
-
-function stlFromMesh(
-  { positions, normals, indices, faceGroups }: TaggedArrays,
-  name: string
-): ExportResult {
-  const stl = buildSTLBufferFromIndexed(positions, normals, indices, name, KEEP_FOR_REMAP);
-  const cleaned = dropCollapsedTriangles(stl, faceGroups);
-  return { data: cleaned.data, fileName: `${name}.stl`, faceGroups: cleaned.faceGroups };
-}
 
 /**
  * Run a single export attempt against the current cached solid, regenerating
@@ -109,9 +100,9 @@ async function runExportAttempt(
     onProgress?.(0.95);
     const smooth = taggedArrays(meshData);
     const source = { params, dim: deriveDimensions(params, true) };
-    const result = stlFromMesh(joinTextures(smooth, source) ?? smooth, name);
+    const stl = stlFromMesh(joinTextures(smooth, source) ?? smooth, name);
     onProgress?.(1);
-    return result;
+    return { ...stl, fileName: `${name}.stl` };
   }
 
   let faceGroups: readonly FaceGroupData[] | undefined;
@@ -143,9 +134,9 @@ async function runExportAttempt(
 
   if (hasBinTexture(params)) {
     const source = { params, dim: deriveDimensions(params, true) };
-    const result = stlFromMesh(texturedExportMesh(solid, source, exportMesh), name);
+    const stl = stlFromMesh(texturedExportMesh(solid, source, exportMesh), name);
     onProgress?.(1);
-    return result;
+    return { ...stl, fileName: `${name}.stl` };
   }
 
   // Cached export-quality solid — re-derive faceGroups from the brepjs mesh

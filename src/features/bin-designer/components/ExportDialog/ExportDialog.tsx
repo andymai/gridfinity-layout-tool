@@ -245,7 +245,7 @@ export function ExportDialog() {
   const offerParts = !listExport && shouldGenerateLid(params);
   const parts: BinExportParts = offerParts ? chosenParts : 'all';
   const textureMb = useMemo(
-    () => (activeFormat === 'step' && parts !== 'lid' ? textureStepMb(params) : null),
+    () => (activeFormat === 'step' ? textureStepMb(params, parts) : null),
     [activeFormat, parts, params]
   );
   const offerTexture = textureMb !== null;

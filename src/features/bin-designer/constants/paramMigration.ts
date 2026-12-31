@@ -575,11 +575,13 @@ export function migrateParams(
         hinge: rawHinge,
         mateClearanceMm: rawMateClearance,
         cutouts: _rawLidCutouts,
+        texture: rawLidTexture,
         ...stored
       } = raw;
       // Rails migrate first — `attachment` derives from them for legacy
       // designs that predate the mode field.
       const clickRails = migrateClickRails(rawClickRails);
+      const texture = migrateTexture(rawLidTexture);
       return {
         ...DEFAULT_LID_CONFIG,
         ...(stored as Partial<LidConfig>),
@@ -621,6 +623,7 @@ export function migrateParams(
         // Spread `undefined` deliberately: the key is present-but-undefined here,
         // which `stableStringify` and `JSON.stringify` both drop.
         cutouts: withoutLidParts(migratedLidCutouts),
+        ...(texture && { texture }),
       };
     })(),
     ...(params.splitConnectors !== undefined

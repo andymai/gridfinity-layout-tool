@@ -10,10 +10,9 @@ import type { Bounds3D, Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import type { ExportFormat, FaceGroupData } from '../../bridge/types';
 
-import { buildSTLBufferFromIndexed } from '@/features/generation/export/stlExporter';
-import { dropCollapsedTriangles } from '@/features/generation/export/collapsedTriangles';
 import { type GridPitch } from './gridPitch';
 import { toIndexedMeshData } from './utils/mesh';
+import { stlFromMesh } from './utils/taggedStl';
 import { creaseEdges } from './utils';
 import { PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
@@ -117,7 +116,7 @@ const pieceMesher =
 /**
  * Tessellate a split piece and serialize it to a binary STL ArrayBuffer.
  *
- * Path: `brepjs.mesh()` → `buildSTLBufferFromIndexed()`.
+ * Path: `brepjs.mesh()` → `stlFromMesh()`.
  *
  * We deliberately bypass brepjs's `exportSTL()` (which calls OCCT's
  * `StlAPI.Write`). For bins with a scoop ramp and walls tall enough that
@@ -127,7 +126,7 @@ const pieceMesher =
  * `STL_EXPORT_FAILED` regardless of tolerance.
  *
  * Writing STL from the meshed triangle buffer ourselves removes the
- * dependency on OCCT's STL writer; `buildSTLBufferFromIndexed` runs on
+ * dependency on OCCT's STL writer; `stlFromMesh` runs on
  * the exact same triangles the preview path already renders cleanly.
  */
 function tessellateAndExportPiece(
@@ -171,15 +170,10 @@ function tessellateAndExportPiece(
       indices = imprinted.indices;
       faceGroups = imprinted.faceGroups ? [...imprinted.faceGroups] : undefined;
     }
-    const raw = buildSTLBufferFromIndexed(
-      vertices,
-      normals,
-      indices,
-      `gridfinity-piece-${piece.label}`,
-      { keepCollapsedTriangles: true }
+    return stlFromMesh(
+      { positions: vertices, normals, indices, faceGroups },
+      `gridfinity-piece-${piece.label}`
     );
-    const cleaned = dropCollapsedTriangles(raw, faceGroups);
-    return { data: cleaned.data, faceGroups: cleaned.faceGroups };
   } finally {
     pieceSolid.delete();
   }

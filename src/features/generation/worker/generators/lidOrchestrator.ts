@@ -19,7 +19,10 @@ import type { ProgressFn } from './generatorTypes';
 import { buildLid, buildStackPlate } from './lidBuilder';
 import { keepsNaturalOrientation, resolveLidInputs } from '@/shared/utils/lidInputs';
 import type { DividerBedFit } from '@/shared/utils/dividerJoint';
+import { resolveLidTexture } from '@/shared/utils/lidTexturePlan';
+import { prepareBinTexture } from './binTexture';
 import { exportForBed } from './flatPartExport';
+import { textureLidPreview, writeTexturedLid } from './lidTexture';
 import { toIndexedMeshData, creaseEdges } from './utils';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { computeTessellationTolerances, EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
@@ -97,7 +100,7 @@ export function generateLid(
       : meshEdges(solid, { tolerance, angularTolerance: EDGE_ANGULAR_TOLERANCE_RAD }).lines;
     onProgress?.('merge', 1.0);
 
-    return toIndexedMeshData(shapeMesh, edgeLines, originToTag);
+    return textureLidPreview(toIndexedMeshData(shapeMesh, edgeLines, originToTag), params);
   } finally {
     solid.delete();
   }
@@ -193,6 +196,7 @@ export async function exportLid(
   angularTolerance = EXPORT_ANGULAR_TOLERANCE_RAD
 ): Promise<LidExportResult | null> {
   if (!shouldGenerateLid(params)) return null;
+  await prepareBinTexture(params, true);
   const built = buildLid(params, new Map<number, number>());
   return writeLid(params, built, format, tolerance, angularTolerance);
 }
@@ -215,6 +219,11 @@ async function writeLid(
   // Same WASM-heap discipline as `generateLid`: the oriented solid is
   // caller-owned and must be released once the export buffer is built.
   try {
+    if (resolveLidTexture(params)) {
+      const mesher = { tolerance, angularTolerance };
+      const written = await writeTexturedLid(solid, params, name, format, mesher);
+      return { ...written, fileName: `${name}.${format === 'step' ? 'step' : 'stl'}` };
+    }
     if (format === 'step') {
       const blob = unwrapExportBlob(exportSTEP(solid), 'STEP');
       const data = await blob.arrayBuffer();
@@ -295,6 +304,7 @@ export async function exportLidPieces(
   fit?: DividerBedFit
 ): Promise<LidPieces> {
   if (!shouldGenerateLid(params)) return { pieces: [] };
+  await prepareBinTexture(params, true);
   const inputs = resolveLidInputs(params);
   const edgeInsetMm = inputs.cavityInset + JOINT_SKIRT_MARGIN_MM;
   const lid = await exportForBed(
@@ -313,6 +323,11 @@ export async function exportLidPieces(
       tolerance,
       angularTolerance,
       orient: keepsNaturalOrientation(params) ? undefined : orientForPrint,
+      ...(resolveLidTexture(params) && {
+        write: async (part: Shape3D, label: string) =>
+          (await writeTexturedLid(part, params, label, format, { tolerance, angularTolerance }))
+            .data,
+      }),
     },
     (built) => writeLid(params, built, format, tolerance, angularTolerance)
   );

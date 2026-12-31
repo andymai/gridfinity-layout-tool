@@ -380,6 +380,25 @@ describe('computeGenerationTimeoutMs', () => {
     );
   });
 
+  it('grants the same bonus for a lid, where its plate can carry the texture', () => {
+    const size = { width: 2, depth: 3, height: 3 };
+    const lid = (topThicknessMm: number, texture?: { readonly pattern: 'ribs' }) =>
+      computeGenerationTimeoutMs(
+        params({
+          ...size,
+          lid: {
+            ...DEFAULT_BIN_PARAMS.lid,
+            enabled: true,
+            stackableTop: false,
+            topThicknessMm,
+            texture,
+          },
+        })
+      );
+    expect(lid(2, { pattern: 'ribs' }) - lid(2)).toBe(6 * FLOOR_TEXTURE_MS_PER_CELL);
+    expect(lid(0.8, { pattern: 'ribs' })).toBe(lid(0.8));
+  });
+
   it('grants a bonus for the size of the walls that a texture covers', () => {
     const wallTexture = { pattern: 'diamond' } as const;
     const size = { width: 2, depth: 3, height: 3, wallThickness: 2 };
@@ -754,6 +773,30 @@ describe('computeExportTimeoutMs', () => {
     expect(hex).toBeGreaterThan(plain);
     // Specifically: (BASE + hex bonus) × multiplier.
     expect(hex).toBe((BASE_TIMEOUT_MS + HEX_PATTERN_BONUS_MS) * EXPORT_TIMEOUT_MULTIPLIER);
+  });
+
+  it('grows with the square of the points on a floor or a lid', () => {
+    const lid = {
+      ...DEFAULT_BIN_PARAMS.lid,
+      enabled: true,
+      stackableTop: false,
+      topThicknessMm: 2,
+    };
+    const extra = (width: number, over: Partial<BinParams>, smooth: Partial<BinParams> = {}) => {
+      const size = { width, depth: 4, height: 3 };
+      const bonus = 4 * width * FLOOR_TEXTURE_MS_PER_CELL * EXPORT_TIMEOUT_MULTIPLIER;
+      return (
+        computeExportTimeoutMs(params({ ...size, ...over })) -
+        computeExportTimeoutMs(params({ ...size, ...smooth })) -
+        bonus
+      );
+    };
+    const floor = { floorTexture: { pattern: 'diamond' } } as const;
+    expect(extra(4, floor)).toBeGreaterThan(60_000);
+    expect(extra(4, floor) / extra(2, floor)).toBeCloseTo(4);
+    const top = { lid: { ...lid, texture: { pattern: 'diamond' } } } as const;
+    expect(extra(4, top, { lid })).toBeCloseTo(extra(4, floor));
+    expect(extra(4, { floorTexture: { pattern: 'ribs' } })).toBe(0);
   });
 
   it('runs well past the preview ceiling for heavy bins', () => {

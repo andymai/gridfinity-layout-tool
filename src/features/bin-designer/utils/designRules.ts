@@ -275,6 +275,7 @@ export const OBJECT_DEFS: ReadonlyMap<string, DefName> = new Map<string, DefName
   ['lid.grip.sides', 'SideFlags'],
   ['lid.slide', 'LidSlideConfig'],
   ['lid.hinge', 'LidHingeConfig'],
+  ['lid.texture', 'TextureConfig'],
   ['knifeRest', 'KnifeRestConfig'],
   ['wallLabelSlots', 'WallLabelSlotsConfig'],
   ['wallLabelSlots.sides', 'WallPatternSides'],
