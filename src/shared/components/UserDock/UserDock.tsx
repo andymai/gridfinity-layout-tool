@@ -6,7 +6,7 @@ import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { signInUrl } from '@/core/sync/session/sessionApi';
 import { useSyncStatusStore, type SyncState } from '@/core/sync/status';
-import { supporterUntil, useSupporter, useSupporterNow } from '@/shared/supporter';
+import { supporterUntil, useSupporterNow } from '@/shared/supporter';
 import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
 import { useLibraryStore } from '@/core/store/library';
 import { getDeviceId } from '@/shared/utils/deviceId';
@@ -250,12 +250,11 @@ function SyncStatusRow({ state, t }: { state: SyncState; t: ReturnType<typeof us
 function SupporterRow({ t }: { t: ReturnType<typeof useTranslation> }) {
   const locale = useCurrentLocale();
   const { until } = useSupporterNow('questions');
-  const member = useSupporter((s) => s.member);
   if (until === null) return null;
   return (
     <div className="flex items-center gap-2 px-3 py-2 text-xs text-content-secondary">
       <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
-      <span>{supporterUntil(t, locale, until, member)}</span>
+      <span>{supporterUntil(t, locale, until)}</span>
     </div>
   );
 }

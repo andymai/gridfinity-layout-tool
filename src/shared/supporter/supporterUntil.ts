@@ -1,14 +1,20 @@
 import type { useTranslation } from '@/i18n';
+import { useSupporter } from './supporterStore';
 
 /** The end of a Supporter's time as a date that no line breaks inside. */
 export const untilDate = (locale: string, until: number): string =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(until).replace(/\s/gu, '\u00A0');
 
-/** Until when an account is a Supporter, as one line. The time of a member has no end to name. */
+/**
+ * Until when an account is a Supporter, as one line. The time of a member has
+ * no end to name. The store sets `member` with `until`, so a caller that
+ * renders for `until` has the member of the same answer.
+ */
 export const supporterUntil = (
   t: ReturnType<typeof useTranslation>,
   locale: string,
-  until: number,
-  member = false
+  until: number
 ): string =>
-  member ? t('supporter.member') : t('supporter.until', { date: untilDate(locale, until) });
+  useSupporter.getState().member
+    ? t('supporter.member')
+    : t('supporter.until', { date: untilDate(locale, until) });
