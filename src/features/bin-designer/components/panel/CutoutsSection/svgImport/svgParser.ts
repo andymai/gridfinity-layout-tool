@@ -116,7 +116,7 @@ export function parseSvgString(svgString: string): Result<ParsedCutoutSpec[], Sv
 
 const SCAN_NAME_MAX = 40;
 // oxlint-disable-next-line no-control-regex -- a name is one line of plain text
-const UNPRINTED = /[\x00-\x1F\x7F\u202A-\u202E\u2066-\u2069]/g;
+const UNPRINTED = /[\x00-\x1F\x7F\u061C\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
 /** The name a scan wrote on a shape, as one short line. The file is not ours: a phone or a hand wrote it. */
 function scanName(el: Element): string {
