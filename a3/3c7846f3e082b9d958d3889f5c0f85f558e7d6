@@ -1,52 +1,52 @@
-api/lib/agent/index.ts
-  s_bc85724adbd064::t_56dc18a362dac8 29-30,84
-src/agent/tools/planDrawers.ts
-  s_bc85724adbd064::t_56dc18a362dac8 1-48,52-57,81-119,124-132,134-136,138-151,153-169,171-179,181-212
-  s_bc85724adbd064::t_d83c9ab48b8a2f 120,133,137,152,170,180
-  s_bc85724adbd064::t_06433229185356 49-51,58-63,68-80,121-123
-  s_bc85724adbd064::t_0a6cf823b66dcb 64-67
-api/mcp.test.ts
-  s_bc85724adbd064::t_f81c3377041a25 116,230
-src/shared/plan/assignDrawers.ts
-  s_bc85724adbd064::t_b26872b87ab226 1-111
-api/lib/mcp/server.ts
-  s_bc85724adbd064::t_f81c3377041a25 13-14,25,44,165-203
-  s_bc85724adbd064::t_3464d2be77076c 204
-src/agent/server.ts
-  s_bc85724adbd064::t_56dc18a362dac8 8-11
-api/README.md
-  s_bc85724adbd064::t_f81c3377041a25 107
-src/shared/plan/planInput.ts
-  s_bc85724adbd064::t_b26872b87ab226 208-210
-src/agent/tools/planDrawers.test.ts
-  s_bc85724adbd064::t_0a6cf823b66dcb 135-151
-  s_bc85724adbd064::t_471737fa31b898 128
-  s_bc85724adbd064::t_02b542195db231 107-118
-  s_bc85724adbd064::t_25b983d6b4a723 127
-  s_bc85724adbd064::t_d83c9ab48b8a2f 93,96-97,99,165-166,168,183
-  s_bc85724adbd064::t_6286791f00f5eb 120,123-124,132
-  s_bc85724adbd064::t_06433229185356 119,121-122,125-126,129-131,133-134,152-161,202-205
-  s_bc85724adbd064::t_505c76cc2f2702 1-92,94-95,98,100-106,162-164,167,169-182,184-201,206-208
-src/agent/tools/planDrawers.moves.test.ts
-  s_bc85724adbd064::t_442d467726ad7d 36
-  s_bc85724adbd064::t_25b983d6b4a723 1-35
-api/lib/mcp/server.test.ts
-  s_bc85724adbd064::t_f81c3377041a25 360-382
 api/lib/mcp/__snapshots__/server.test.ts.snap
-  s_bc85724adbd064::t_93e770085cc325 712
   s_bc85724adbd064::t_1739d8dbd3e5c9 705-711,713-1097
-src/agent/contract/planDrawers.ts
-  s_bc85724adbd064::t_56dc18a362dac8 1-43,47-64,69,76-123
-  s_bc85724adbd064::t_06433229185356 44-46,65-68,70-75
-src/agent/tools/planLayout.ts
-  s_bc85724adbd064::t_56dc18a362dac8 18,186,231
+  s_bc85724adbd064::t_93e770085cc325 712
+src/agent/tools/planDrawers.ts
+  s_bc85724adbd064::t_0a6cf823b66dcb 64-67
+  s_bc85724adbd064::t_06433229185356 49-51,58-63,68-80,121-123
+  s_bc85724adbd064::t_d83c9ab48b8a2f 120,133,137,152,170,180
+  s_bc85724adbd064::t_56dc18a362dac8 1-48,52-57,81-119,124-132,134-136,138-151,153-169,171-179,181-212
 skills/gridfinity-layout-tool/references/tools.md
   s_bc85724adbd064::t_f81c3377041a25 100-119,121-134
   s_bc85724adbd064::t_471737fa31b898 120
-src/shared/plan/assignDrawers.test.ts
-  s_bc85724adbd064::t_b26872b87ab226 1-91
+api/mcp.test.ts
+  s_bc85724adbd064::t_f81c3377041a25 116,230
+src/agent/tools/planDrawers.moves.test.ts
+  s_bc85724adbd064::t_25b983d6b4a723 1-35
+  s_bc85724adbd064::t_442d467726ad7d 36
+api/README.md
+  s_bc85724adbd064::t_f81c3377041a25 107
 apps/docs/reference/ai-assistants.md
   s_bc85724adbd064::t_f81c3377041a25 27
+src/shared/plan/assignDrawers.ts
+  s_bc85724adbd064::t_b26872b87ab226 1-111
+api/lib/mcp/server.test.ts
+  s_bc85724adbd064::t_f81c3377041a25 360-382
+src/agent/tools/planLayout.ts
+  s_bc85724adbd064::t_56dc18a362dac8 18,186,231
+src/agent/tools/planDrawers.test.ts
+  s_bc85724adbd064::t_505c76cc2f2702 1-92,94-95,98,100-106,162-164,167,169-182,184-201,206-208
+  s_bc85724adbd064::t_d83c9ab48b8a2f 93,96-97,99,165-166,168,183
+  s_bc85724adbd064::t_02b542195db231 107-118
+  s_bc85724adbd064::t_6286791f00f5eb 120,123-124,132
+  s_bc85724adbd064::t_25b983d6b4a723 127
+  s_bc85724adbd064::t_471737fa31b898 128
+  s_bc85724adbd064::t_06433229185356 119,121-122,125-126,129-131,133-134,152-161,202-205
+  s_bc85724adbd064::t_0a6cf823b66dcb 135-151
+src/shared/plan/planInput.ts
+  s_bc85724adbd064::t_b26872b87ab226 208-210
+src/shared/plan/assignDrawers.test.ts
+  s_bc85724adbd064::t_b26872b87ab226 1-91
+src/agent/server.ts
+  s_bc85724adbd064::t_56dc18a362dac8 8-11
+src/agent/contract/planDrawers.ts
+  s_bc85724adbd064::t_06433229185356 44-46,65-68,70-75
+  s_bc85724adbd064::t_56dc18a362dac8 1-43,47-64,69,76-123
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_f81c3377041a25 13-14,25,44,165-203
+  s_bc85724adbd064::t_3464d2be77076c 204
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_56dc18a362dac8 29-30,84
 ---
 {
   "schema_version": "authorship/3.0.0",
