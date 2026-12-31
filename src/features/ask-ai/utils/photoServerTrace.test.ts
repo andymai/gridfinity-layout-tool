@@ -250,7 +250,7 @@ describe('sharpened with the AI trace', () => {
   });
 
   it('traces the photo of the question with the model for a reader who said Always', async () => {
-    expect(await ask()).toEqual({ scene: server, server: 'used' });
+    expect(await ask()).toEqual({ scene: server, server: 'used', by: 'model' });
     expect(vi.mocked(sharpenForQuestion).mock.calls[0].slice(0, 2)).toEqual([
       { canvas, image, hints: device.shapes, reference: PAPER, foundByItself: true, options },
       question,
@@ -276,17 +276,17 @@ describe('sharpened with the AI trace', () => {
   it('sends nothing for a reader with no standing answer, and says that the trace is there', async () => {
     useServerTrace.setState({ answer: null });
     allowThisPhoto();
-    expect(await ask()).toEqual({ scene: device, server: 'unasked' });
+    expect(await ask()).toEqual({ scene: device, server: 'unasked', by: 'model' });
     expect(sharpenForQuestion).not.toHaveBeenCalled();
   });
 
   it('keeps the trace of the device and says which, when the model gives none', async () => {
     vi.mocked(sharpenForQuestion).mockResolvedValue('none');
-    expect(await ask()).toEqual({ scene: device, server: 'noTool' });
+    expect(await ask()).toEqual({ scene: device, server: 'noTool', by: 'model' });
     vi.mocked(sharpenForQuestion).mockResolvedValue(null);
-    expect(await ask()).toEqual({ scene: device, server: 'failed' });
+    expect(await ask()).toEqual({ scene: device, server: 'failed', by: 'model' });
     vi.mocked(sharpenForQuestion).mockRejectedValue(new Error('offline'));
-    expect(await ask()).toEqual({ scene: device, server: 'failed' });
+    expect(await ask()).toEqual({ scene: device, server: 'failed', by: 'model' });
   });
 
   it('sends nothing when the reader says Never while the site answers whether it traces', async () => {
@@ -300,7 +300,7 @@ describe('sharpened with the AI trace', () => {
 
   it('reads the answer for the trace that is on, after the Labs switch changed', async () => {
     const read = vi.spyOn(consentModule, 'traceAnswer').mockReturnValue(null);
-    expect(await ask()).toEqual({ scene: device, server: 'unasked' });
+    expect(await ask()).toEqual({ scene: device, server: 'unasked', by: 'model' });
     expect(sharpenForQuestion).not.toHaveBeenCalled();
     read.mockRestore();
   });
