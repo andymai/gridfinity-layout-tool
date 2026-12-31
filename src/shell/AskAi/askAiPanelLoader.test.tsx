@@ -1,11 +1,12 @@
 import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
+import { recoverStaleBundle, serverAnswers } from '@/shared/pwa/staleRecovery';
 
 vi.mock('@/shared/pwa/staleRecovery', () => ({
   RELOAD_GRACE_MS: 0,
   recoverStaleBundle: vi.fn(() => Promise.resolve(false)),
+  serverAnswers: vi.fn(),
 }));
 
 const panel = vi.hoisted(() => ({ loads: 0, missing: false }));
@@ -25,6 +26,7 @@ async function freshLoader() {
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.mocked(recoverStaleBundle).mockClear();
+  vi.mocked(serverAnswers).mockReset().mockResolvedValue(true);
   Object.assign(panel, { loads: 0, missing: false });
 });
 
@@ -49,7 +51,19 @@ describe('preloadAskAiPanel', () => {
     await vi.waitFor(() => expect(panel.loads).toBe(1));
   });
 
-  it('fails in silence, runs one time, and leaves the next open to load the panel', async () => {
+  it('starts no import that can fail while the server does not answer, and tries again later', async () => {
+    vi.mocked(serverAnswers).mockResolvedValueOnce(false);
+    const { preloadAskAiPanel } = await freshLoader();
+    preloadAskAiPanel();
+    preloadAskAiPanel();
+    await settle();
+    expect(serverAnswers).toHaveBeenCalledOnce();
+    expect(panel.loads).toBe(0);
+    preloadAskAiPanel();
+    await vi.waitFor(() => expect(panel.loads).toBe(1));
+  });
+
+  it('fails in silence,runs one time, and leaves the next open to load the panel', async () => {
     const { askAiPanel, preloadAskAiPanel } = await freshLoader();
     panel.missing = true;
     preloadAskAiPanel();

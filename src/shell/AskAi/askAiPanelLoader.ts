@@ -1,3 +1,4 @@
+import { serverAnswers } from '@/shared/pwa/staleRecovery';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
 const importPanel = () => import('@/features/ask-ai/components/AskAiPanel');
@@ -10,8 +11,16 @@ let preloaded = false;
 export function preloadAskAiPanel(): void {
   if (preloaded || !navigator.onLine) return;
   preloaded = true;
-  void importPanel().catch(() => {
-    // The next open loads the panel again, and shows the error if that fails too.
+  void serverAnswers().then(async (answers) => {
+    if (!answers) {
+      preloaded = false;
+      return;
+    }
+    try {
+      await importPanel();
+    } catch {
+      // The next open loads the panel again, and shows the error if that fails too.
+    }
   });
 }
 

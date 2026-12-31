@@ -102,7 +102,7 @@ export function reloadLosesApp(): boolean {
   return filesDropped && isOffline();
 }
 
-async function serverAnswers(): Promise<boolean> {
+export async function serverAnswers(): Promise<boolean> {
   try {
     const { status } = await fetch('/version.json', {
       cache: 'no-store',
