@@ -10,7 +10,6 @@ import {
 } from '../_lib/shared.js';
 import { scanSessionKey, scanSessionStepKey } from '../_lib/redisKeys.js';
 import { appendAssistantScanPhoto } from '../_lib/assistantScan.js';
-import { relaySigned } from '../_lib/traceToken.js';
 import {
   ASSISTANT_SCAN_PHOTOS,
   SCAN_SESSION_TTL_SECONDS,
@@ -85,15 +84,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (req.method === 'POST') {
-      if (!relayed(req, token, body.svg)) {
-        const rateLimit = await checkRateLimit(getClientIP(req), 'scan.upload');
-        if (!rateLimit.allowed) {
-          return rateLimited(
-            res,
-            rateLimit.retryAfterSeconds,
-            'Too many uploads. Try again later.'
-          );
-        }
+      const rateLimit = await checkRateLimit(getClientIP(req), 'scan.upload');
+      if (!rateLimit.allowed) {
+        return rateLimited(res, rateLimit.retryAfterSeconds, 'Too many uploads. Try again later.');
       }
 
       // The session must still exist (not expired / already consumed).
@@ -182,21 +175,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
     return sendError(res, 500, ErrorCode.SERVER_ERROR, 'Scan handoff failed.');
   }
-}
-
-/**
- * Whether the trace service sent these outlines, for an assistant's direct
- * upload. Its photos all come from a few addresses, so the limit of one
- * address would hold every assistant to it; each of its photos spent a trace
- * token, which has a daily cap.
- */
-function relayed(req: VercelRequest, scan: string, svg: unknown): boolean {
-  const secret = process.env.TRACE_TOKEN_SECRET;
-  const header = req.headers['x-trace-relay'];
-  return (
-    !!secret &&
-    typeof svg === 'string' &&
-    typeof header === 'string' &&
-    relaySigned(secret, scan, svg, header, Math.floor(Date.now() / 1000))
-  );
 }

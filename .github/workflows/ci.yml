@@ -305,18 +305,6 @@ jobs:
           REDIS_TEST_URL: redis://localhost:6379
         run: pnpm vitest run --project=integration
 
-      # The trace service's pure parts: no models and no torch, so a CPU runs them.
-      - name: Run the trace service's CPU tests
-        if: ${{ !cancelled() }}
-        working-directory: services/trace
-        # The dependencies come from pyproject.toml, without the model extras:
-        # those are what these tests prove the code can do without.
-        run: |
-          python3 -m venv .venv
-          .venv/bin/python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; o = p['optional-dependencies']; print('\n'.join(p['dependencies'] + o['server'] + o['test']))" > requirements-ci.txt
-          .venv/bin/pip install --quiet -r requirements-ci.txt
-          .venv/bin/python -m pytest -q
-
   # The bin designer panel's layout guard needs a real browser: jsdom performs
   # no layout. Its own job, outside the unit test gate, so the ruleset can
   # require it or not on its own. GitHub counts a skipped check as passed, so
