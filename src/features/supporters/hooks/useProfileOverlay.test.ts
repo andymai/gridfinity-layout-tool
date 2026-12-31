@@ -137,4 +137,117 @@ describe('useProfileOverlay', () => {
     rerender({ s: statusHook('Jojo') });
     expect(result.current.effective.supporters[0].name).toBe('Jojo');
   });
+
+  describe('a bin that the account made', () => {
+    const none: UseSupporterStatus = {
+      status: { supporter: false, badgePublic: false, name: null, message: null, canJoin: true },
+      settled: true,
+      save: vi.fn(async () => null),
+    };
+    const own = (name: string, extra: Partial<UseSupporterStatus['status']> = {}) =>
+      statusHook(name, {
+        badgePublic: false,
+        removable: true,
+        joinedAt: '2027-01-10T12:00:00.000Z',
+        department: 2,
+        ...extra,
+      });
+    const names = (data: SupportersData) => data.supporters.map((r) => r.name);
+
+    it('comes onto the wall when its name is added', async () => {
+      const { result, rerender } = renderHook(({ s }) => useProfileOverlay(list, s), {
+        initialProps: { s: none },
+      });
+      await act(() => result.current.saveProfile({ name: 'Robin' }));
+      rerender({ s: own('Robin') });
+      expect(names(result.current.effective)).toEqual(['Jo', null, 'Sam', 'Robin']);
+      expect(result.current.effective.supporters.at(-1)).toEqual({
+        name: 'Robin',
+        joinedAt: '2027-01-10T12:00:00.000Z',
+        department: 2,
+      });
+    });
+
+    it('changes there, and goes when the name is removed in the same visit', async () => {
+      const { result, rerender } = renderHook(({ s }) => useProfileOverlay(list, s), {
+        initialProps: { s: none },
+      });
+      await act(() => result.current.saveProfile({ name: 'Robin' }));
+      rerender({ s: own('Robin') });
+      await act(() => result.current.saveProfile({ name: 'Robin H', message: 'hi' }));
+      rerender({ s: own('Robin H', { message: 'hi' }) });
+      expect(names(result.current.effective)).toEqual(['Jo', null, 'Sam', 'Robin H']);
+      expect(result.current.effective.supporters.at(-1)).toMatchObject({ message: 'hi' });
+      await act(() => result.current.saveProfile({ name: null }));
+      rerender({ s: none });
+      expect(names(result.current.effective)).toEqual(['Jo', null, 'Sam']);
+    });
+
+    it('goes from a wall that loaded with it', async () => {
+      const loaded: SupportersData = {
+        supporters: [
+          ...list.supporters,
+          { name: 'Robin', joinedAt: '2027-01-10T12:00:00.000Z', department: 2 },
+          { name: 'Robin', joinedAt: '2026-05-01T00:00:00.000Z', department: 2 },
+        ],
+      };
+      const { result, rerender } = renderHook(({ s }) => useProfileOverlay(loaded, s), {
+        initialProps: { s: own('Robin') },
+      });
+      await act(() => result.current.saveProfile({ name: null }));
+      rerender({ s: none });
+      expect(result.current.effective.supporters).toEqual([
+        ...list.supporters,
+        { name: 'Robin', joinedAt: '2026-05-01T00:00:00.000Z', department: 2 },
+      ]);
+    });
+
+    it('is one bin after a second rename, when the wall still loads with the first name', async () => {
+      const stale: SupportersData = {
+        supporters: [
+          { name: 'Robin', joinedAt: '2027-01-10T12:00:00.000Z', department: 2 },
+          ...list.supporters,
+        ],
+      };
+      const { result, rerender } = renderHook(({ s }) => useProfileOverlay(stale, s), {
+        initialProps: { s: own('Robin H') },
+      });
+      await act(() => result.current.saveProfile({ name: 'Robin Hood' }));
+      rerender({ s: own('Robin Hood') });
+      expect(names(result.current.effective)).toEqual(['Robin Hood', 'Jo', null, 'Sam']);
+      await act(() => result.current.saveProfile({ name: null }));
+      rerender({ s: none });
+      expect(names(result.current.effective)).toEqual(['Jo', null, 'Sam']);
+    });
+
+    it('leaves a bin of the same moment in another department alone', async () => {
+      const twins: SupportersData = {
+        supporters: [
+          { name: 'Kim', joinedAt: '2027-01-10T12:00:00.000Z', department: 5 },
+          { name: 'Robin', joinedAt: '2027-01-10T12:00:00.000Z', department: 2 },
+        ],
+      };
+      const { result, rerender } = renderHook(({ s }) => useProfileOverlay(twins, s), {
+        initialProps: { s: own('Robin') },
+      });
+      await act(() => result.current.saveProfile({ name: null }));
+      rerender({ s: none });
+      expect(names(result.current.effective)).toEqual(['Kim']);
+    });
+
+    it('is renamed in place on a wall that loaded with it', async () => {
+      const loaded: SupportersData = {
+        supporters: [
+          { name: 'Robin', joinedAt: '2027-01-10T12:00:00.000Z', department: 2 },
+          ...list.supporters,
+        ],
+      };
+      const { result, rerender } = renderHook(({ s }) => useProfileOverlay(loaded, s), {
+        initialProps: { s: own('Robin') },
+      });
+      await act(() => result.current.saveProfile({ name: 'Robin H' }));
+      rerender({ s: own('Robin H') });
+      expect(names(result.current.effective)).toEqual(['Robin H', 'Jo', null, 'Sam']);
+    });
+  });
 });

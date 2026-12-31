@@ -93,6 +93,8 @@ function makeRedis() {
       hashOf(k).set(f, v);
       return 1;
     },
+    hdel: async (k: string, ...fields: string[]) =>
+      fields.filter((f) => hashOf(k).delete(f)).length,
     hmget: async (k: string, ...fields: string[]) => {
       const h = hashOf(k);
       return fields.map((f) => h.get(f) ?? null);

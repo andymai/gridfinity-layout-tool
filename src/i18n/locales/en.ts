@@ -137,6 +137,11 @@ const en: Record<string, string> = {
   'supporters.panel.findMine': 'Show me my bin',
   'supporters.panel.nameLabel': 'Name on your bin',
   'supporters.panel.nameHint': 'Leave this empty for an anonymous bin.',
+  'supporters.panel.nameHintRemovable': 'Leave this empty to take your bin off the wall.',
+  'supporters.panel.joinTitle': 'Add your name to the wall',
+  'supporters.panel.joinBody':
+    'You are a Supporter, so a bin on this wall is yours if you want one. Nothing shows until you add a name. You can change it or take it off later.',
+  'supporters.panel.joinButton': 'Add my name',
   'supporters.panel.namePlaceholder': 'Your name',
   'supporters.panel.messageLabel': 'Your message',
   'supporters.panel.messagePlaceholder': 'Optional, shown on the wall',

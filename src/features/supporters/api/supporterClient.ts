@@ -10,6 +10,10 @@ export interface SupporterStatus {
   message: string | null;
   joinedAt?: string;
   department?: number;
+  /** No bin yet, and the account may make one by sending a name. */
+  canJoin?: true;
+  /** The account made this bin: an empty name takes it off the wall, and it has no badge. */
+  removable?: true;
 }
 
 export interface SupporterProfilePatch {
@@ -37,7 +41,9 @@ const ANONYMOUS: SupporterStatus = {
 function parseStatus(value: unknown): SupporterStatus {
   if (typeof value !== 'object' || value === null) return ANONYMOUS;
   const record = value as Record<string, unknown>;
-  if (record.supporter !== true) return ANONYMOUS;
+  if (record.supporter !== true) {
+    return record.canJoin === true ? { ...ANONYMOUS, canJoin: true } : ANONYMOUS;
+  }
   return {
     supporter: true,
     badgePublic: record.badgePublic !== false,
@@ -45,6 +51,7 @@ function parseStatus(value: unknown): SupporterStatus {
     message: typeof record.message === 'string' && record.message ? record.message : null,
     ...(typeof record.joinedAt === 'string' ? { joinedAt: record.joinedAt } : {}),
     ...(isSupporterDepartment(record.department) ? { department: record.department } : {}),
+    ...(record.removable === true ? { removable: true } : {}),
   };
 }
 

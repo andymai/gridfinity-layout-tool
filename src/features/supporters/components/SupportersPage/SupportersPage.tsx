@@ -102,8 +102,8 @@ export function SupportersPage() {
   const layout = useMemo(() => computeZonedLayout(plan.zoneSizes), [plan.zoneSizes]);
   const departmentLabels = useMemo(() => DEPARTMENT_TITLE_KEYS.map((key) => t(key)), [t]);
   const palette = useMemo(() => getSupportersPalette(theme, accent), [theme, accent]);
-  const total = getSupporterCount(supporters);
-  const thisMonth = useMemo(() => joinedThisMonth(supporters), [supporters]);
+  const total = getSupporterCount(effective);
+  const thisMonth = useMemo(() => joinedThisMonth(effective), [effective]);
   const stacked = isMobile;
 
   // Your 2026 ends by rolling the credits, so it opens on the roll even for a return visit.
@@ -422,7 +422,11 @@ export function SupportersPage() {
           theme={theme}
           stageInset={stageInset}
           panelLabel={
-            status.supporter ? t('supporters.panel.yoursTitle') : t('supporters.panel.title')
+            status.supporter
+              ? t('supporters.panel.yoursTitle')
+              : status.canJoin
+                ? t('supporters.panel.joinTitle')
+                : t('supporters.panel.title')
           }
           endTagRef={endTagRef}
           onKofi={handleKofiClick('supporters_page')}

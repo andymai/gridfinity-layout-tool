@@ -7,11 +7,27 @@ import {
   MAX_DONOR_CANDIDATES,
   deriveDonorCandidates,
   linkSupporterAccount,
+  accountDonorId,
+  isAccountDonor,
   readSupporterLink,
   resolveSupporterAuthors,
   setSupporterBadgePublic,
   unlinkSupporterAccount,
 } from './supporterLink.js';
+
+describe('the wall record of an account', () => {
+  it('is a salted hash that no Ko-fi address can make, and none without the salt', () => {
+    vi.stubEnv('TOKEN_SALT', 'test-salt');
+    const id = accountDonorId('user-1') ?? '';
+    expect(id).toMatch(/^acct-[0-9a-f]{27}$/);
+    expect(isAccountDonor(id)).toBe(true);
+    expect(accountDonorId('user-2')).not.toBe(id);
+    expect(isAccountDonor(deriveDonorId('user-1') ?? '')).toBe(false);
+    vi.stubEnv('TOKEN_SALT', '');
+    expect(accountDonorId('user-1')).toBeNull();
+    vi.unstubAllEnvs();
+  });
+});
 
 /** Just enough Redis for this module: strings with SET NX, sets, and hashes. */
 function makeRedisMock() {

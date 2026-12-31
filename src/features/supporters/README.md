@@ -45,7 +45,9 @@ under "Supporter recognition"; do not re-derive them here.
 ## Data flow
 
 Redis is the source of truth. `api/kofi-webhook.ts` receives each Ko-fi payment,
-verifies it, and writes the supporter to the `supporters:donors` hash as a
+verifies it, and writes the supporter to the `supporters:donors` hash (under
+`AI_ECONOMY=v2`, `api/supporters/me.ts` also writes the name that a Supporter
+with no Ko-fi record types, in a field with the prefix `acct-`) as a
 compact JSON record (`{n: name, t: joinedAt, m?: message}`; legacy bare-name
 values are still parsed). The payment amount is folded into a **collect-only**
 per-currency `supporters:totals` counter, never tied to a person and never

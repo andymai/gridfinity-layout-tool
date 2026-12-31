@@ -1,0 +1,395 @@
+/**
+ * A name on the wall for a Supporter with no Ko-fi record, against a real
+ * Redis: the write and the deletion of an account meet in a Lua script.
+ *
+ * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ */
+
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { Redis } from 'ioredis';
+import {
+  supportersAuthorsKey,
+  supportersDonorsKey,
+  supportersLinkKey,
+  supportersUserKey,
+  userProfileKey,
+} from '../_lib/redisKeys.js';
+import {
+  accountDonorId,
+  dropAccountWallRecord,
+  unlinkSupporterAccount,
+  writeAccountWallRecord,
+} from '../_lib/supporterLink.js';
+import { deriveDonorId, serializeDonorRecord, supporterDepartment } from '../_lib/supporters.js';
+import handler from './me.js';
+
+const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
+
+if (!REDIS_TEST_URL && process.env.CI) {
+  throw new Error('REDIS_TEST_URL must be set in CI: the integration project cannot be skipped');
+}
+
+const mocks = vi.hoisted(() => ({
+  checkRateLimit: vi.fn(),
+  getRedis: vi.fn(),
+  readSession: vi.fn(),
+  requireSession: vi.fn(),
+  readSessionCookie: vi.fn(),
+  supporterOf: vi.fn(),
+}));
+
+vi.mock('../_lib/credits/ledger.js', () => ({ supporterOf: mocks.supporterOf }));
+vi.mock('../_lib/rateLimit.js', () => ({
+  checkRateLimit: mocks.checkRateLimit,
+  getRedis: mocks.getRedis,
+  getClientIP: () => '203.0.113.1',
+}));
+vi.mock('../_lib/session.js', () => ({
+  readSession: mocks.readSession,
+  requireSession: mocks.requireSession,
+  checkCsrfDefense: () => true,
+}));
+vi.mock('../_lib/cookies.js', () => ({ readSessionCookie: mocks.readSessionCookie }));
+
+const USER_ID = 'user-1';
+
+interface Answer {
+  _status: number;
+  _body: unknown;
+}
+
+async function handle(req: Partial<VercelRequest>): Promise<Answer> {
+  const answer: Answer = { _status: 0, _body: null };
+  const res = {
+    status(code: number) {
+      answer._status = code;
+      return res;
+    },
+    json(body: unknown) {
+      answer._body = body;
+      return res;
+    },
+    setHeader: () => res,
+    end: () => res,
+  };
+  await handler(
+    { headers: {}, query: {}, ...req } as VercelRequest,
+    res as unknown as VercelResponse
+  );
+  return answer;
+}
+
+describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)', () => {
+  let redis: Redis;
+  const wall = (): Promise<Record<string, string>> => redis.hgetall(supportersDonorsKey());
+  const bins = async (): Promise<number> => Object.keys(await wall()).length;
+  const has = async (key: string): Promise<boolean> => (await redis.exists(key)) === 1;
+  const badges = (): Promise<number> => redis.scard(supportersAuthorsKey());
+  const own = (): string => accountDonorId(USER_ID) ?? '';
+  const patch = (body: Record<string, unknown>) => handle({ method: 'PATCH', body });
+
+  beforeAll(() => {
+    redis = new Redis(REDIS_TEST_URL as string);
+  });
+  afterAll(async () => {
+    await redis.quit();
+  });
+
+  beforeEach(async () => {
+    await redis.flushdb();
+    vi.clearAllMocks();
+    vi.stubEnv('AI_ECONOMY', 'v2');
+    vi.stubEnv('TOKEN_SALT', 'test-salt');
+    mocks.getRedis.mockReturnValue(redis);
+    mocks.checkRateLimit.mockResolvedValue({ allowed: true });
+    mocks.readSessionCookie.mockReturnValue('token');
+    mocks.readSession.mockResolvedValue({ userId: USER_ID });
+    mocks.requireSession.mockResolvedValue({ userId: USER_ID });
+    mocks.supporterOf.mockResolvedValue({ until: Date.now() + 86_400_000 });
+    await redis.set(userProfileKey(USER_ID), JSON.stringify({ userId: USER_ID }));
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('is on no wall until they ask, and learns that they can', async () => {
+    const res = await handle({ method: 'GET' });
+    expect(res._body).toEqual({
+      supporter: false,
+      badgePublic: false,
+      name: null,
+      message: null,
+      canJoin: true,
+    });
+    expect(await bins()).toBe(0);
+    expect(await has(supportersUserKey(USER_ID))).toBe(false);
+  });
+
+  it('gets a bin with the name they type, with no badge, and can take it off again', async () => {
+    const res = await patch({ name: '  Robin  ' });
+    expect(res._status).toBe(200);
+    expect(res._body).toMatchObject({
+      supporter: true,
+      name: 'Robin',
+      badgePublic: false,
+      removable: true,
+      joinedAt: expect.any(String),
+      department: supporterDepartment(own()),
+    });
+    expect((await wall())[own()]).toContain('Robin');
+    expect(await redis.get(supportersLinkKey(own()))).toBe(USER_ID);
+    expect(await badges()).toBe(0);
+    expect((await handle({ method: 'GET' }))._body).toMatchObject({ name: 'Robin' });
+  });
+
+  it('keeps the account out of the record: the field is a salted hash', async () => {
+    await patch({ name: 'Robin' });
+    expect(own()).toMatch(/^acct-[0-9a-f]{27}$/);
+    expect(JSON.stringify(await wall())).not.toContain(USER_ID);
+  });
+
+  it('renames the bin, adds a message, and keeps the day it joined', async () => {
+    const first = (await patch({ name: 'Robin' }))._body as { joinedAt: string };
+    const res = await patch({ name: 'Robin H', message: 'Nice tool' });
+    expect(res._body).toMatchObject({
+      name: 'Robin H',
+      message: 'Nice tool',
+      joinedAt: first.joinedAt,
+    });
+    expect(await bins()).toBe(1);
+  });
+
+  it('takes the bin off the wall when the name is removed, and can add one again', async () => {
+    await patch({ name: 'Robin', message: 'Nice tool' });
+    const res = await patch({ name: '' });
+    expect(res._status).toBe(200);
+    expect(res._body).toMatchObject({ supporter: false, name: null, canJoin: true });
+    expect(await bins()).toBe(0);
+    expect(await has(supportersLinkKey(own()))).toBe(false);
+    expect(await has(supportersUserKey(USER_ID))).toBe(false);
+    expect((await patch({ name: 'Robin' }))._body).toMatchObject({ supporter: true });
+  });
+
+  it('gives the name the filter and the limits of a Ko-fi name', async () => {
+    expect((await patch({ name: 'kys' }))._body).toMatchObject({ code: 'CONTENT_BLOCKED' });
+    expect(await bins()).toBe(0);
+    expect(await has(supportersUserKey(USER_ID))).toBe(false);
+    const long = await patch({ name: 'Robin '.repeat(40) });
+    expect((long._body as { name: string }).name).toHaveLength(32);
+    await patch({ name: 'R\u200bo\u202ebin' });
+    expect((await wall())[own()]).toContain('Robin');
+  });
+
+  it('makes no bin without a name', async () => {
+    for (const body of [{}, { name: '' }, { name: '   ' }, { name: null }, { message: 'Hi' }]) {
+      expect((await patch(body))._status).toBe(403);
+    }
+    expect((await patch({ name: 42 }))._status).toBe(400);
+    expect(await bins()).toBe(0);
+  });
+
+  it('shows no badge for this bin, which names Ko-fi', async () => {
+    await patch({ name: 'Robin' });
+    const res = await patch({ badgePublic: true });
+    expect(res._status).toBe(400);
+    expect(await badges()).toBe(0);
+  });
+
+  it('keeps the bin after the time ends, and still lets its owner change or remove it', async () => {
+    await patch({ name: 'Robin' });
+    mocks.supporterOf.mockResolvedValue(null);
+    expect((await handle({ method: 'GET' }))._body).toMatchObject({ supporter: true });
+    expect((await patch({ name: 'Rob' }))._body).toMatchObject({ name: 'Rob' });
+    const gone = await patch({ name: null });
+    expect(gone._body).toMatchObject({ supporter: false });
+    expect(gone._body).not.toHaveProperty('canJoin');
+  });
+
+  it('offers nothing to an account that is no Supporter', async () => {
+    mocks.supporterOf.mockResolvedValue(null);
+    expect((await handle({ method: 'GET' }))._body).not.toHaveProperty('canJoin');
+    expect((await patch({ name: 'Robin' }))._status).toBe(403);
+    expect(await bins()).toBe(0);
+  });
+
+  it('offers nothing while the server sells credits, as before', async () => {
+    vi.stubEnv('AI_ECONOMY', undefined);
+    expect((await handle({ method: 'GET' }))._body).toEqual({
+      supporter: false,
+      badgePublic: false,
+      name: null,
+      message: null,
+    });
+    expect((await patch({ name: 'Robin' }))._status).toBe(403);
+    expect(mocks.supporterOf).not.toHaveBeenCalled();
+    expect(await bins()).toBe(0);
+  });
+
+  it('prefers the Ko-fi record of the account, and marks that one as not removable', async () => {
+    const donorId = deriveDonorId('kofi@example.com') ?? '';
+    await redis.hset(supportersDonorsKey(), donorId, serializeDonorRecord({ name: 'Jo' }));
+    await redis.set(
+      userProfileKey(USER_ID),
+      JSON.stringify({ userId: USER_ID, donorCandidates: [donorId] })
+    );
+    const res = await patch({ name: '' });
+    expect(res._body).toMatchObject({ supporter: true, name: null });
+    expect(res._body).not.toHaveProperty('removable');
+    expect(await redis.hexists(supportersDonorsKey(), donorId)).toBe(1);
+  });
+
+  it('still answers, with no offer, when the time cannot be read', async () => {
+    mocks.supporterOf.mockRejectedValue(new Error('redis down'));
+    const res = await handle({ method: 'GET' });
+    expect(res._status).toBe(200);
+    expect(res._body).toMatchObject({ supporter: false });
+    expect(res._body).not.toHaveProperty('canJoin');
+  });
+  it('still changes and removes the bin after the salt changed', async () => {
+    await patch({ name: 'Robin' });
+    const first = own();
+    vi.stubEnv('TOKEN_SALT', 'another-salt');
+    expect(own()).not.toBe(first);
+    const renamed = await patch({ name: 'Robin H' });
+    expect(renamed._status).toBe(200);
+    expect(renamed._body).toMatchObject({ name: 'Robin H', removable: true });
+    expect(await wall()).toEqual({ [first]: expect.stringContaining('Robin H') });
+    expect((await patch({ name: '' }))._body).toMatchObject({ supporter: false });
+    expect(await bins()).toBe(0);
+  });
+
+  it('keeps the bin off the wall when a change from another tab meets its removal', async () => {
+    await patch({ name: 'Robin' });
+    const donorId = own();
+    const racing = new Proxy(redis, {
+      get(target, name, receiver) {
+        const real = Reflect.get(target, name, receiver) as unknown;
+        if (name !== 'hdel' || typeof real !== 'function') return real;
+        return async (...args: unknown[]) => {
+          const removed: unknown = await (real as (...all: unknown[]) => unknown).apply(
+            target,
+            args
+          );
+          await writeAccountWallRecord(target, USER_ID, donorId, '{"n":"Robin H"}', false);
+          return removed;
+        };
+      },
+    });
+    mocks.getRedis.mockReturnValue(racing);
+    expect((await patch({ name: '' }))._status).toBe(200);
+    expect(await bins()).toBe(0);
+    expect(await has(supportersLinkKey(donorId))).toBe(false);
+    expect(await has(supportersUserKey(USER_ID))).toBe(false);
+  });
+
+  describe('while the account is deleted', () => {
+    /** What the deletion does to the wall, in its order: the binding, the profile, then what the account made. */
+    const unlink = () => unlinkSupporterAccount(redis, USER_ID);
+    const endAccount = async (): Promise<void> => {
+      await redis.del(userProfileKey(USER_ID));
+      await dropAccountWallRecord(redis, USER_ID);
+    };
+    const nothingLeft = async (): Promise<void> => {
+      expect(await bins()).toBe(0);
+      expect(await has(supportersLinkKey(own()))).toBe(false);
+      expect(await has(supportersUserKey(USER_ID))).toBe(false);
+    };
+    /** Runs `before` one time, in front of the first write of a wall record. */
+    const interleave = (before: () => Promise<void>): void => {
+      let ran = false;
+      const racing = new Proxy(redis, {
+        get(target, name, receiver) {
+          const real = Reflect.get(target, name, receiver) as unknown;
+          if ((name !== 'eval' && name !== 'hset') || typeof real !== 'function') return real;
+          return async (...args: unknown[]) => {
+            if (!ran) {
+              ran = true;
+              await before();
+            }
+            return (real as (...all: unknown[]) => unknown).apply(target, args);
+          };
+        },
+      });
+      mocks.getRedis.mockReturnValue(racing);
+    };
+
+    it('puts no name on the wall when the account went before the write', async () => {
+      interleave(async () => {
+        await unlink();
+        await endAccount();
+      });
+      const res = await patch({ name: 'Robin' });
+      expect(res._status).toBe(403);
+      await nothingLeft();
+    });
+
+    it('takes the bin off with the release of the binding, before the profile goes', async () => {
+      await patch({ name: 'Robin' });
+      await unlink();
+      await nothingLeft();
+    });
+
+    it('leaves no name when the account goes after the write', async () => {
+      expect((await patch({ name: 'Robin' }))._status).toBe(200);
+      await unlink();
+      await endAccount();
+      await nothingLeft();
+    });
+
+    it('leaves no name when the write comes after the binding was released', async () => {
+      interleave(unlink);
+      expect((await patch({ name: 'Robin' }))._status).toBe(200);
+      await endAccount();
+      await nothingLeft();
+    });
+
+    it('leaves a record that has no binding to no one', async () => {
+      await redis.hset(supportersDonorsKey(), own(), serializeDonorRecord({ name: 'Robin' }));
+      await unlink();
+      await endAccount();
+      await nothingLeft();
+    });
+
+    it('brings no name back with a change that meets the release of the binding, also after the salt changed', async () => {
+      await patch({ name: 'Robin' });
+      const first = own();
+      vi.stubEnv('TOKEN_SALT', 'another-salt');
+      const racing = new Proxy(redis, {
+        get(target, name, receiver) {
+          const real = Reflect.get(target, name, receiver) as unknown;
+          if (name !== 'hdel' || typeof real !== 'function') return real;
+          return async (...args: unknown[]) => {
+            const removed: unknown = await (real as (...all: unknown[]) => unknown).apply(
+              target,
+              args
+            );
+            await writeAccountWallRecord(target, USER_ID, first, '{"n":"Robin H"}', false);
+            return removed;
+          };
+        },
+      });
+      await unlinkSupporterAccount(racing, USER_ID);
+      await endAccount();
+      expect(await bins()).toBe(0);
+      expect(await has(supportersLinkKey(first))).toBe(false);
+    });
+
+    it('brings no name back with a change that was on its way', async () => {
+      await patch({ name: 'Robin' });
+      interleave(async () => {
+        await unlink();
+        await endAccount();
+      });
+      const res = await patch({ name: 'Robin H', message: 'Still here' });
+      expect(res._status).toBe(403);
+      await nothingLeft();
+    });
+
+    it('changes nothing for an account whose binding went to no one else', async () => {
+      await patch({ name: 'Robin' });
+      await redis.del(supportersLinkKey(own()));
+      const res = await patch({ name: 'Robin H' });
+      expect(res._status).toBe(403);
+      expect((await wall())[own()]).toContain('"Robin"');
+    });
+  });
+});
