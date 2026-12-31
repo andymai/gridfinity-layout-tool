@@ -296,6 +296,44 @@ describe('the payment', () => {
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
   });
 
+  it('goes on for a member who buys days, whose last day does not move', async () => {
+    const END = '2027-02-04T12:00:00.000Z';
+    const member = (boughtUntil?: string) => ({
+      supporter: {
+        until: END,
+        member: true,
+        ...(boughtUntil === undefined ? {} : { boughtUntil }),
+      },
+    });
+    noteSupporter(member(), 'questions');
+    server.offer = member();
+    const onSupporter = await open('trace', 'trace');
+    expect(onSupporter).not.toHaveBeenCalled();
+    void payForChoice('layout', '');
+    await pass(6_000);
+    expect(onSupporter).not.toHaveBeenCalled();
+    server.offer = member('2027-01-09T12:00:00.000Z');
+    await pass(3_000);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+    expect(stage()).toEqual({ at: 'choose', note: null });
+  });
+
+  it('waits for more bought days of a member who has some', async () => {
+    const END = '2027-02-04T12:00:00.000Z';
+    const member = (boughtUntil: string) => ({
+      supporter: { until: END, member: true, boughtUntil, allowance: { usedPercent: 99, left: 0 } },
+    });
+    noteSupporter(member('2027-01-05T12:00:00.000Z'), 'traces');
+    server.offer = member('2027-01-05T12:00:00.000Z');
+    const onSupporter = await open();
+    void payForChoice('layout', '');
+    await pass(6_000);
+    expect(onSupporter).not.toHaveBeenCalled();
+    server.offer = member('2027-01-12T12:00:00.000Z');
+    await pass(3_000);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
   it('sells days to a Supporter with no end, whose time ahead is no bought time', async () => {
     const ahead = (at: string) => ({ supporter: { until: at, noEnd: true } });
     noteSupporter(ahead(UNTIL), 'questions');

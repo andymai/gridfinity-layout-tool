@@ -85,6 +85,20 @@ describe('noteSupporter', () => {
     }
   });
 
+  it('keeps the end of the bought days, which is the last day with nothing else', () => {
+    const bought = '2027-01-12T12:00:00.000Z';
+    noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+    expect(useSupporter.getState().boughtUntil).toBe(Date.parse(UNTIL));
+    noteSupporter({ supporter: { until: UNTIL, member: true } }, 'questions');
+    expect(useSupporter.getState().boughtUntil).toBeNull();
+    noteSupporter({ supporter: { until: UNTIL, member: true, boughtUntil: bought } }, 'questions');
+    expect(useSupporter.getState().boughtUntil).toBe(Date.parse(bought));
+    noteSupporter({ supporter: { until: UNTIL, noEnd: true } }, 'questions');
+    expect(useSupporter.getState().boughtUntil).toBeNull();
+    noteSupporter({ supporter: null }, 'questions');
+    expect(useSupporter.getState().boughtUntil).toBeNull();
+  });
+
   it('keeps that a Supporter has no end', () => {
     noteSupporter({ supporter: { until: UNTIL, noEnd: true } }, 'questions');
     expect(useSupporter.getState()).toMatchObject({ until: Date.parse(UNTIL), noEnd: true });
