@@ -152,6 +152,7 @@ export {
 export type {
   CompartmentMerge,
   CompartmentSizesInput,
+  GrownSize,
   PackOption,
   PackedSize,
   ProposeDesignChangesData,

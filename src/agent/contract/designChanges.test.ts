@@ -92,6 +92,22 @@ describe('formatProposeDesignChanges', () => {
     expect(applied({})).toContain('The reader applied the design changes ("A scissors box")');
   });
 
+  it('names the size before and after of a bin that grew for a tool set', () => {
+    const from = { width: 2, depth: 1, height: 3 };
+    const plain = applied({});
+    expect(applied({ grown: { from, to: { width: 4, depth: 3, height: 3 } } })).toBe(
+      `${plain} The tool set did not fit, so the app made the bin bigger: from 2 x 1 to 4 x 3 grid units.`
+    );
+    expect(applied({ grown: { from, to: { width: 4, depth: 3, height: 5 } } })).toBe(
+      `${plain} The tool set did not fit, so the app made the bin bigger: from 2 x 1 to 4 x 3 grid units, and from 3 to 5 height units.`
+    );
+    expect(applied({ grown: { from, to: { ...from, height: 5 } } })).toBe(
+      `${plain} The tool set did not fit, so the app made the bin bigger: from 3 to 5 height units.`
+    );
+    const replaced = { replaced: true, grown: { from, to: { width: 4, depth: 3, height: 3 } } };
+    expect(applied(replaced)).toContain('made the proposed bin bigger: from 2 x 1 to 4 x 3');
+  });
+
   it('names the settings that moved beside the asked ones, and how many more', () => {
     const plain = applied({});
     const alsoChanged = [
