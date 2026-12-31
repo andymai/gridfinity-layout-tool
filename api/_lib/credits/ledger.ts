@@ -149,15 +149,15 @@ if change > 0 then
   redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends) + change)
   redis.call('HINCRBY', KEYS[1], 'allowanceGiven', math.max(0, ${ALLOWANCE.startMicroUsd} - left))
   left = math.max(left, ${ALLOWANCE.startMicroUsd})
-else
-  if ends > now then redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends + change)) end
-  local added = tonumber(redis.call('HGET', KEYS[1], 'allowanceGiven') or '0')
-  local back = math.floor(added * refunded + 0.5)
-  local before = tonumber(redis.call('HGET', KEYS[1], 'allowanceBack') or '0')
-  redis.call('HSET', KEYS[1], 'allowanceBack', back)
-  left = math.max(own, left - (back - before))
+elseif ends > now then
+  redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends + change))
 end
-keep(KEYS[2], left, own)
+-- After a grant too: its refund can arrive first.
+local added = tonumber(redis.call('HGET', KEYS[1], 'allowanceGiven') or '0')
+local back = math.floor(added * refunded + 0.5)
+local before = tonumber(redis.call('HGET', KEYS[1], 'allowanceBack') or '0')
+redis.call('HSET', KEYS[1], 'allowanceBack', back)
+keep(KEYS[2], math.max(own, left - (back - before)), own)
 return change
 `;
 

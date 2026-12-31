@@ -13,6 +13,7 @@ import {
 import { readCommunityDesignBlob } from '../_lib/communityStore.js';
 import { listHeldMeshes, type HeldMesh } from '../_lib/meshIndex.js';
 import { readCredits, supporterOf } from '../_lib/credits/ledger.js';
+import type { Supporter } from '../_lib/credits/ledger.js';
 import {
   communityDesignKey,
   communityPublishedKey,
@@ -75,7 +76,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
                 [...meshes].map(([hash, { sizeBytes }]) => [hash, { sizeBytes }])
               ),
               askAiCredits,
-              ...(askAiPass === null ? {} : { askAiPass }),
+              ...(askAiPass === null ? {} : { askAiPass: inJson(askAiPass) }),
               indexUpdatedAt,
               exportedAt: Date.now(),
               schemaVersion: 1,
@@ -109,6 +110,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
     serverError(res);
   }
+}
+
+/** JSON holds no time without an end, so `noEnd` says it alone. */
+function inJson({ until, ...rest }: Supporter): Partial<Supporter> {
+  return Number.isFinite(until) ? { until, ...rest } : rest;
 }
 
 function filterLive(index: Record<string, IndexEntry>): Record<string, IndexEntry> {
