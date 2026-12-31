@@ -152,7 +152,8 @@ export function computeBaseplateTiling(
     invertDovetails,
     palindromic,
     oh?.left ?? 0,
-    oh?.right ?? 0
+    oh?.right ?? 0,
+    fractionalEdgeX === 'start'
   );
   const yAxis = makeAxisConfig(
     printBedDepthMm,
@@ -163,7 +164,8 @@ export function computeBaseplateTiling(
     invertDovetails,
     palindromic,
     oh?.front ?? 0,
-    oh?.back ?? 0
+    oh?.back ?? 0,
+    fractionalEdgeY === 'start'
   );
 
   // A user-drawn plan replaces the search outright. It is NOT reordered:

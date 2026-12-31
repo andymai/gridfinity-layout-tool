@@ -9,7 +9,7 @@ import { TONGUE_PROTRUSION } from '@/shared/constants/connectors';
 import { MARGIN_MIN_DETACH_MM } from '@/core/baseplateDefaults';
 import type { BaseplatePiece, PaddingReductionHint, PieceBedOverage } from '../types/tiling';
 import { estimateBedLoads, type Footprint } from './bedPacking';
-import { FRACTIONAL_THRESHOLD } from './splitReorder';
+import { FRACTIONAL_THRESHOLD, isFractional } from '@/features/baseplate/utils/splitReorder';
 
 /** Float slack for bed-fit comparisons — a chunk within this of the bed fits. */
 export const TOLERANCE_MM = 0.001;
@@ -103,6 +103,7 @@ interface AxisConfig {
    */
   readonly overhangStart: number;
   readonly overhangEnd: number;
+  readonly fractionAtStart: boolean;
 }
 
 export function makeAxisConfig(
@@ -114,7 +115,8 @@ export function makeAxisConfig(
   invertDovetails: boolean | undefined,
   preferIdenticalPieces: boolean | undefined,
   overhangStart: number = 0,
-  overhangEnd: number = 0
+  overhangEnd: number = 0,
+  fractionAtStart: boolean = false
 ): AxisConfig {
   // Both axes follow the same rule: the start side (left / front) is male iff !invertDovetails.
   // Under preferIdenticalPieces, every join edge places a tongue+groove pair —
@@ -122,7 +124,7 @@ export function makeAxisConfig(
   // not just the conventionally-male side.
   const tongue = connectorNubs ? TONGUE_PROTRUSION : 0;
   const paired = !!preferIdenticalPieces && !!connectorNubs;
-  const ends = { overhangStart, overhangEnd };
+  const ends = { overhangStart, overhangEnd, fractionAtStart };
   if (paired) {
     return {
       bedMm,
@@ -174,8 +176,14 @@ export function axisCapacity(axis: AxisConfig): {
  * Distributes units as equally as possible (minimizing variance) to support
  * the symmetry tiebreaker. Returns null if the partition is infeasible.
  */
-function partitionAxis(totalUnits: number, numChunks: number, axis: AxisConfig): number[] | null {
+function partitionAxis(
+  totalUnits: number,
+  numChunks: number,
+  axis: AxisConfig,
+  reserveHalfUnit: boolean = false
+): number[] | null {
   const { bedMm, gridUnitMm, paddingStart, paddingEnd, startMaleMm } = axis;
+  const lastOverhead = paddingEnd + axis.overhangEnd + startMaleMm;
   const intPart = Math.floor(totalUnits);
   const hasFrac = totalUnits - intPart >= FRACTIONAL_THRESHOLD;
 
@@ -203,8 +211,8 @@ function partitionAxis(totalUnits: number, numChunks: number, axis: AxisConfig):
 
   const maxPerPos: number[] = Array.from({ length: numChunks }, (_, i) => {
     if (i === 0) return maxFirst;
-    if (i === numChunks - 1) return maxLast;
-    return maxMiddle;
+    if (i < numChunks - 1) return maxMiddle;
+    return reserveHalfUnit ? Math.floor((bedMm - lastOverhead) / gridUnitMm - 0.5) : maxLast;
   });
 
   const totalCapacity = maxPerPos.reduce((a, b) => a + b, 0);
@@ -242,12 +250,12 @@ function partitionAxis(totalUnits: number, numChunks: number, axis: AxisConfig):
   }
 
   if (remainder > 0) return null;
-  if (sizes.some((s) => s <= 0)) return null;
+  const isHalfUnitAlone = (i: number): boolean => reserveHalfUnit && i === numChunks - 1;
+  if (sizes.some((s, i) => s <= 0 && !isHalfUnitAlone(i))) return null;
 
   // Handle fractional 0.5 unit — absorb into last chunk if it fits
   if (hasFrac) {
     const lastIdx = numChunks - 1;
-    const lastOverhead = paddingEnd + axis.overhangEnd + startMaleMm;
     if ((sizes[lastIdx] + 0.5) * gridUnitMm + lastOverhead <= bedMm) {
       sizes[lastIdx] += 0.5;
     } else {
@@ -255,6 +263,28 @@ function partitionAxis(totalUnits: number, numChunks: number, axis: AxisConfig):
     }
   }
 
+  return sizes;
+}
+
+function mirrorAxis(axis: AxisConfig): AxisConfig {
+  return {
+    ...axis,
+    paddingStart: axis.paddingEnd,
+    paddingEnd: axis.paddingStart,
+    startMaleMm: axis.endMaleMm,
+    endMaleMm: axis.startMaleMm,
+    overhangStart: axis.overhangEnd,
+    overhangEnd: axis.overhangStart,
+  };
+}
+
+function placeHalfUnit(sizes: number[], totalUnits: number, axis: AxisConfig): number[] {
+  if (!axis.fractionAtStart || sizes.length === 1 || !isFractional(totalUnits)) return sizes;
+  const mirrored = mirrorAxis(axis);
+  for (let numChunks = sizes.length; numChunks <= Math.ceil(totalUnits); numChunks++) {
+    const placed = partitionAxis(totalUnits, numChunks, mirrored, true);
+    if (placed) return placed.reverse();
+  }
   return sizes;
 }
 
@@ -388,6 +418,19 @@ interface TilingCandidate {
  * the final bed-load count after display reordering.
  */
 export function findOptimalTiling(
+  totalWidth: number,
+  totalDepth: number,
+  xAxis: AxisConfig,
+  yAxis: AxisConfig
+): { colSizes: number[]; rowSizes: number[] } {
+  const { colSizes, rowSizes } = searchTiling(totalWidth, totalDepth, xAxis, yAxis);
+  return {
+    colSizes: placeHalfUnit(colSizes, totalWidth, xAxis),
+    rowSizes: placeHalfUnit(rowSizes, totalDepth, yAxis),
+  };
+}
+
+function searchTiling(
   totalWidth: number,
   totalDepth: number,
   xAxis: AxisConfig,

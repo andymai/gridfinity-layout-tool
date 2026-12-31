@@ -125,7 +125,7 @@ converge on one synced design. `findDesignUsers` reads each layout's link from
 ## Gotchas
 
 1. **Padding is position-aware** — only edge pieces carry padding; join edges always have 0mm
-2. **Fractional edges** — 0.5-unit edges are absorbed into the outermost piece
+2. **Fractional edges** — the half unit is always in the outermost piece on the side that `fractionalEdgeX/Y` names. The search picks the piece count with the half unit at the end side. For `start`, `placeHalfUnit` then keeps that count, moves whole units to other pieces when the first piece is too big, and adds a piece only when that does not fit
 3. **Worker pool is optional** — parallel generation falls back to sequential if pool unavailable
 4. **Grid units vs mm** — stored params use grid units; multiply by `gridUnitMm` (42mm) for generation
 5. **Default camera is top-down** — `BaseplatePreview` opens in top view (`CAMERA_PRESETS.top`); the reset button also returns to top view (not isometric)
