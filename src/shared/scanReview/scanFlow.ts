@@ -168,7 +168,7 @@ export async function sharpenOnServer(
   latest?: () => Parameters<typeof sharpenOnServer>[0],
   credits = 0
 ): Promise<SceneTrace | 'none' | null> {
-  if (!(await serverTraceAllowed())) return null;
+  if (!(await serverTraceAllowed(credits))) return null;
   const { canvas, image, hints, reference, foundByItself, options } = input;
   // The AI trace costs the reader a question, so it runs on their click (`asked`) and never by itself.
   if (aiTraceOn()) {

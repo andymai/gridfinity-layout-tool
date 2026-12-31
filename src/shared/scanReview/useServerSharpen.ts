@@ -268,6 +268,7 @@ export function useServerSharpen(): {
         };
         setState({ ...off(), stage: 'sending', noTool: input.hints.length === 0 });
         paid.current = asked && aiTraceOn();
+        const held = activeRest();
         const result = await sharpenOnServer(
           input,
           onStep,
@@ -281,7 +282,9 @@ export function useServerSharpen(): {
         const settle = last.current?.onSettled ?? onSettled;
         // A refused token says why. A server that does not answer fails this photo, with Try again.
         const rest = result === null ? activeRest() : null;
-        const resting = rest !== null && rest.reason !== 'unavailable';
+        // A paid trace went past the rest that held, so that rest does not explain its failure.
+        const resting =
+          rest !== null && rest.reason !== 'unavailable' && !(credits > 0 && rest === held);
         setState((s) =>
           result === 'none'
             ? { ...s, stage: 'device' }
