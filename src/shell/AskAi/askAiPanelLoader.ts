@@ -1,11 +1,19 @@
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
-const load = () =>
-  lazyWithRetry(() =>
-    import('@/features/ask-ai/components/AskAiPanel').then(namedExport('AskAiPanel'))
-  );
+const importPanel = () => import('@/features/ask-ai/components/AskAiPanel');
+
+const load = () => lazyWithRetry(() => importPanel().then(namedExport('AskAiPanel')));
 
 let panel: ReturnType<typeof load> | null = null;
+let preloaded = false;
+
+export function preloadAskAiPanel(): void {
+  if (preloaded || !navigator.onLine) return;
+  preloaded = true;
+  void importPanel().catch(() => {
+    // The next open loads the panel again, and shows the error if that fails too.
+  });
+}
 
 /** The panel's code, loaded once for the page. */
 export function askAiPanel(): ReturnType<typeof load> {

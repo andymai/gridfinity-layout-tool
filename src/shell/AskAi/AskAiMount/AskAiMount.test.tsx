@@ -1,3 +1,4 @@
+import { use } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   act,
@@ -18,7 +19,7 @@ import { jumpToHelpTarget, markJumpReady } from '@/shared/help/helpJumpDispatche
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { resetAllStores } from '@/test/testUtils';
 import type * as Loader from '../askAiPanelLoader';
-import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
+import { askAiPanel, preloadAskAiPanel, reloadAskAiPanel } from '@/shell/AskAi/askAiPanelLoader';
 import { useAskAiShell } from '../AskAiShell';
 import { AskAiMount } from './AskAiMount';
 
@@ -30,6 +31,7 @@ vi.mock('../askAiPanelLoader', async (importOriginal) => {
   return {
     askAiPanel: vi.fn(real.askAiPanel),
     reloadAskAiPanel: vi.fn(real.reloadAskAiPanel),
+    preloadAskAiPanel: vi.fn(),
   };
 });
 vi.mock('@/shared/help/helpJumpDispatcher', async (importOriginal) => ({
@@ -132,6 +134,40 @@ describe('AskAiMount', () => {
     const panel = await screen.findByTestId('panel');
     expect(panel).toHaveAttribute('data-variant', 'docked');
     expect(panel).toHaveTextContent('jumps');
+  });
+
+  it('shows the header with a Close that works while the panel loads in the dock', async () => {
+    const never = new Promise<null>(() => undefined);
+    const Pending = () => use(never);
+    vi.mocked(askAiPanel).mockImplementationOnce(() => Pending as never);
+    render(<AskAiMount variant="desktop" mode="layout" />);
+    await act(async () => useAskAiStore.getState().setOpen(true));
+    expect(screen.getByRole('heading', { name: 'Ask AI' })).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close Ask AI' }));
+    expect(useAskAiStore.getState().open).toBe(false);
+    expect(screen.queryByRole('heading', { name: 'Ask AI' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['the pointer', fireEvent.pointerOver],
+    ['the keyboard focus', fireEvent.focusIn],
+  ])('loads the panel early when %s gets to the Ask AI button only', (_name, reach) => {
+    vi.mocked(preloadAskAiPanel).mockClear();
+    render(
+      <>
+        <button type="button">Other</button>
+        <button type="button" data-ask-ai-button>
+          <span>Sparkle</span>
+        </button>
+        <AskAiMount variant="desktop" mode="layout" />
+      </>
+    );
+    reach(screen.getByText('Other'));
+    expect(preloadAskAiPanel).not.toHaveBeenCalled();
+    reach(screen.getByText('Sparkle'));
+    expect(preloadAskAiPanel).toHaveBeenCalledOnce();
+    expect(useAskAiStore.getState().open).toBe(false);
   });
 
   it.each(['desktop', 'tablet', 'phone'] as const)(
