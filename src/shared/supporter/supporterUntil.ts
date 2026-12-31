@@ -1,14 +1,12 @@
 import type { useTranslation } from '@/i18n';
 
+/** The end of a Supporter's time as a date that no line breaks inside. */
+export const untilDate = (locale: string, until: number): string =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(until).replace(/\s/gu, '\u00A0');
+
 /** Until when an account is a Supporter, as one line. */
 export const supporterUntil = (
   t: ReturnType<typeof useTranslation>,
   locale: string,
   until: number
-): string =>
-  t('supporter.until', {
-    // A line must not break inside the date.
-    date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
-      .format(until)
-      .replace(/\s/gu, '\u00A0'),
-  });
+): string => t('supporter.until', { date: untilDate(locale, until) });

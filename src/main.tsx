@@ -37,12 +37,15 @@ import { followClearsInOtherTabs } from '@/core/storage/dataCleared';
 import { finishPendingWipe } from '@/core/sync/wipeLocal';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
 import { isScanPath } from '@/features/scan-capture';
+import { appAddress, returnKind } from '@/shared/supporter/returnTab';
 import { applyDefaultLanding, isFirstVisit } from '@/shell/defaultLanding';
 
 // Browser page-translation rewraps text nodes under React, which otherwise
 // crashes the reconciler with insertBefore/removeChild NotFoundError. Install
 // the guard before any DOM is created so every boot path is covered.
 installTranslationDomGuard();
+
+const returned = returnKind();
 
 // Smoke mode (?smoke=1) boots a synthetic fixture and reports back to a parent listener.
 // Must short-circuit ahead of www-migration paths, which would otherwise reload/redirect
@@ -70,6 +73,11 @@ if (isSmokeMode()) {
   // Lightweight phone capture route. Mounted from its own chunk so it never
   // pulls the editor, the 3D bundle, or the layout/library store hydration.
   void bootScanPage();
+} else if (returned !== null) {
+  // The maker's work is open in another tab, and the whole app here would open it a second time.
+  void import('./shell/lightBoot')
+    .then(({ runReturnTabBoot }) => runReturnTabBoot(returned))
+    .catch(() => window.location.replace(appAddress()));
 } else {
   const stopFollowing = followClearsInOtherTabs();
   const firstVisit = isFirstVisit();

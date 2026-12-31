@@ -401,6 +401,56 @@ const en: Record<string, string> = {
   'supporter.until': 'Supporter until {date}',
   'supporter.usedUp': 'You have used all of your AI for now.',
   'supporter.more': 'More comes at {time}.',
+  'supporter.sheet.title': 'Become a Supporter',
+  'supporter.sheet.titleMore': 'Add Supporter time',
+  'supporter.sheet.reason':
+    'The AI costs money for each use. The project pays for the free amounts, and support pays for more.',
+  'supporter.sheet.choices': 'How long',
+  'supporter.sheet.usual': 'Usual choice',
+  'supporter.sheet.days': '{days} days',
+  'supporter.sheet.gives.pass7': 'A week of AI traces and questions',
+  'supporter.sheet.gives.pass30': 'A month of AI traces and questions',
+  'supporter.sheet.gives.pass90': 'Three months of AI traces and questions',
+  'supporter.sheet.start':
+    'Enough for about {traces} traces or {questions} questions at the start, and it refills each day. Deep in Ask AI is included.',
+  'supporter.sheet.once':
+    'One payment, no renewal. If you pay again, the days add up. Stripe adds sales tax or VAT where it applies.',
+  'supporter.sheet.agree': 'By paying, you agree to the {terms}.',
+  'supporter.sheet.buy': 'Get {days} days for {price}',
+  'supporter.sheet.newTab': 'You pay with Stripe, in a new tab.',
+  'supporter.sheet.signIn': 'Sign in first, so that the time belongs to your account.',
+  'supporter.sheet.loadFailed': 'The choices did not load.',
+  'supporter.sheet.cancelled': 'The payment was cancelled, and nothing was charged.',
+  'supporter.sheet.notPaid': 'No payment arrived yet. If you paid, this goes on by itself.',
+  'supporter.sheet.payOpen': 'The payment page is open in a new tab.',
+  'supporter.sheet.payThere':
+    'Pay there for {days} days ({price}). This goes on by itself when the payment arrives.',
+  'supporter.sheet.payAgain': 'Open the payment page again',
+  'supporter.sheet.payBlocked': 'Your browser did not open the payment page.',
+  'supporter.sheet.payHere':
+    'Open it here and pay for {days} days ({price}). This goes on by itself when the payment arrives.',
+  'supporter.sheet.payPage': 'Open the payment page',
+  'supporter.sheet.signInOpen': 'The sign-in page is open in a new tab.',
+  'supporter.sheet.signInThere': 'Sign in there, and come back. Your choice stays as it is.',
+  'supporter.sheet.signInAgain': 'Open the sign-in page again',
+  'supporter.sheet.signInBlocked': 'Your browser did not open the sign-in page.',
+  'supporter.sheet.signInHere': 'Open it here, sign in, and come back. Your choice stays as it is.',
+  'supporter.sheet.signInPage': 'Open the sign-in page',
+  'supporter.sheet.paid': 'Thank you! Your payment arrived.',
+  'supporter.sheet.soon': 'Your Supporter time follows in a moment.',
+  'supporter.sheet.late':
+    'This takes longer than usual. You can close this. Your Supporter time shows by itself as soon as it is here.',
+  'supporter.sheet.arrived': 'Thank you! You are a Supporter until {date}.',
+  'supporter.return.paid': 'Thank you for your support',
+  'supporter.return.paidLine':
+    'Your payment is done. Close this tab and go back to the one where you were. It goes on by itself.',
+  'supporter.return.cancelled': 'No payment was made',
+  'supporter.return.cancelledLine':
+    'Close this tab and go back to the one where you were. Your choice is still there.',
+  'supporter.return.signedIn': 'You are signed in',
+  'supporter.return.signedInLine':
+    'Close this tab and go back to the one where you were. It goes on from there.',
+  'supporter.return.here': 'Or open the app here',
   'dock.yearReview.ready': 'Your 2026 is ready.',
   'dock.yearReview.hide': 'Hide Your 2026',
 
