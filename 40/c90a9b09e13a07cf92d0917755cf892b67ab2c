@@ -1,39 +1,39 @@
-api/mcp.test.ts
-  s_bc85724adbd064::t_9db280aee46420 229
-  s_bc85724adbd064::t_b225097030236b 111
-src/shell/AskAi/adapters/index.ts
-  s_bc85724adbd064::t_f9e4628c6b709f 18
 api/lib/mcp/server.test.ts
   s_bc85724adbd064::t_1d77b12ca7f324 360-400
-api/lib/mcp/server.ts
-  s_bc85724adbd064::t_d86ba86f8d19d2 7-8,20,41,161-165,167-193
-  s_bc85724adbd064::t_873343ca877cbd 166
-  s_bc85724adbd064::t_fb713f744f3abc 194
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_d86ba86f8d19d2 27
+api/README.md
+  s_bc85724adbd064::t_d86ba86f8d19d2 107
 api/lib/mcp/__snapshots__/server.test.ts.snap
-  s_bc85724adbd064::t_f56d8d3e9d705e 686
   s_bc85724adbd064::t_b576a1bcbe57b7 680-685,687-875
+  s_bc85724adbd064::t_f56d8d3e9d705e 686
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_b225097030236b 43
+  s_bc85724adbd064::t_b8072d7958b718 37-42,44
+src/shell/AskAi/adapters/index.ts
+  s_bc85724adbd064::t_f9e4628c6b709f 18
+src/agent/server.ts
+  s_bc85724adbd064::t_c1e27d51d12eac 8-11
+src/agent/tools/layoutFile.ts
+  s_bc85724adbd064::t_f9e4628c6b709f 10
+  s_bc85724adbd064::t_c1e27d51d12eac 1-9,11-112
 api/lib/agent/index.ts
   s_bc85724adbd064::t_b8072d7958b718 28-29,81
-skills/gridfinity-layout-tool/references/tools.md
-  s_bc85724adbd064::t_b8072d7958b718 37-42,44
-  s_bc85724adbd064::t_b225097030236b 43
+src/agent/tools/layoutFile.test.ts
+  s_bc85724adbd064::t_d86ba86f8d19d2 1-129
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_873343ca877cbd 166
+  s_bc85724adbd064::t_d86ba86f8d19d2 7-8,20,41,161-165,167-193
+  s_bc85724adbd064::t_fb713f744f3abc 194
+api/mcp.test.ts
+  s_bc85724adbd064::t_b225097030236b 111
+  s_bc85724adbd064::t_9db280aee46420 229
 src/agent/contract/layoutFile.ts
   s_bc85724adbd064::t_2a1dab1b803122 22
   s_bc85724adbd064::t_9db280aee46420 14
   s_bc85724adbd064::t_c1e27d51d12eac 1-13,15-21,23-43
-src/agent/server.ts
-  s_bc85724adbd064::t_c1e27d51d12eac 8-11
-api/README.md
-  s_bc85724adbd064::t_d86ba86f8d19d2 107
-src/agent/tools/layoutFile.ts
-  s_bc85724adbd064::t_f9e4628c6b709f 10
-  s_bc85724adbd064::t_c1e27d51d12eac 1-9,11-112
 scripts/docs-ask-eval/appFixtures.ts
   s_bc85724adbd064::t_f9e4628c6b709f 92
-apps/docs/reference/ai-assistants.md
-  s_bc85724adbd064::t_d86ba86f8d19d2 27
-src/agent/tools/layoutFile.test.ts
-  s_bc85724adbd064::t_d86ba86f8d19d2 1-129
 ---
 {
   "schema_version": "authorship/3.0.0",
