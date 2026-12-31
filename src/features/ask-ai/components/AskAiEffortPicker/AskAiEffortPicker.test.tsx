@@ -60,12 +60,12 @@ describe('AskAiEffortPicker', () => {
     expect(screen.getByRole('dialog', { name: 'Effort' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Quick' })).toHaveFocus();
     expect(screen.getByText('Free. Fast, and good for simple questions.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
     expect(onPick).toHaveBeenCalledWith('standard');
     expect(
       screen.getByText('Free, 15 a day. Better for changes and harder questions.')
     ).toBeInTheDocument();
-    expect(button('Effort: Standard')).toBeInTheDocument();
+    expect(button('Effort: Medium')).toBeInTheDocument();
   });
 
   it('names the free question on Deep, and offers no credits while it is there', () => {
@@ -106,7 +106,7 @@ describe('AskAiEffortPicker', () => {
     const props = { usedUp: { ...NONE, standard: true }, standardFree: false };
     const { rerender } = render(<Picker {...props} />);
     fireEvent.click(button());
-    const standard = screen.getByRole('radio', { name: 'Standard' });
+    const standard = screen.getByRole('radio', { name: 'Medium' });
     expect(standard).toBeDisabled();
     expect(standard).toHaveAttribute('title', 'Used up for now');
     rerender(<Picker {...props} standardRest={{ own: true, limit: 15, backAt }} />);
@@ -123,7 +123,7 @@ describe('AskAiEffortPicker', () => {
       </form>
     );
     fireEvent.click(button());
-    fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -169,7 +169,7 @@ describe('AskAiEffortPicker', () => {
 
   it('says what Standard costs after its free questions', () => {
     render(<Picker credits={credits(3)} standardFree={false} on="standard" wanted="standard" />);
-    fireEvent.click(button('Effort: Standard'));
+    fireEvent.click(button('Effort: Medium'));
     expect(
       screen.getByText('Uses 1 credit. The free questions of today are used up.')
     ).toBeInTheDocument();
@@ -205,7 +205,7 @@ describe('AskAiEffortPicker', () => {
     expect(
       screen.getByText('Free, 49 of 50 left today. Fast, and good for simple questions.')
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
     expect(
       screen.getByText('Free, 4 of 15 left today. Better for changes and harder questions.')
     ).toBeInTheDocument();
