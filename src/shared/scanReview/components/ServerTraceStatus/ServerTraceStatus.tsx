@@ -143,7 +143,7 @@ function TraceBand({
   const locale = useCurrentLocale();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
   const working = state.stage === 'starting';
-  const { sold, until } = useSupporterNow('traces');
+  const { counts, until } = useSupporterNow('traces');
   const left = useTraceHint();
 
   const modelText = ((): string | null => {
@@ -238,7 +238,7 @@ function TraceBand({
         <p className="max-w-3xl text-xs text-content-secondary">
           {priced
             ? t('scan.aiTrace.offer.bodyPaid', { count: state.price })
-            : sold
+            : counts
               ? [t('scan.aiTrace.offer.privacy'), left.inOffer].filter(Boolean).join(' ')
               : t('scan.aiTrace.offer.body')}
         </p>

@@ -101,7 +101,7 @@ export function checkServerTraceDoor(): Promise<boolean> {
 }
 
 onOtherAccount(() => {
-  if (!useSupporter.getState().sold) return;
+  if (!useSupporter.getState().counts) return;
   forgetModelTraceStatus();
   const { rest } = useServerTrace.getState();
   useServerTrace.setState({ credits: null, rest: rest?.reason === 'own' ? null : rest });
@@ -111,7 +111,7 @@ const COUNTS_FRESH_MS = 60_000;
 
 /** Reads again what the maker has left, because another tab or an Ask AI question can use it too. */
 export async function refreshTraceCounts(): Promise<void> {
-  if (!useSupporter.getState().sold) return;
+  if (!useSupporter.getState().counts) return;
   const { credits } = await modelTraceStatus(COUNTS_FRESH_MS);
   useServerTrace.setState({ credits });
 }

@@ -14,10 +14,10 @@ export interface TraceHint {
 export function useTraceHint(): TraceHint {
   const t = useTranslation();
   const locale = useCurrentLocale();
-  const { sold, until, low, covered } = useSupporterNow('traces');
+  const { counts, until, low, covered } = useSupporterNow('traces');
   const free = useSupporter((s) => s.freeTraces);
   const back = usePassed(free?.backAt ?? null);
-  if (!sold) return { text: t('scan.aiTrace.askHint'), inOffer: null };
+  if (!counts) return { text: t('scan.aiTrace.askHint'), inOffer: null };
   if (covered && until !== null && low === null) {
     return { text: supporterUntil(t, locale, until), inOffer: null };
   }

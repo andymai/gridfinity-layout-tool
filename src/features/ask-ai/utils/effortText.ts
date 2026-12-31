@@ -16,7 +16,7 @@ function deepText({ credits, allowance }: EffortNow, t: ReturnType<typeof useTra
   if (allowance.until !== null) {
     return t(allowance.low === null ? 'askAi.credits.deepClosed' : 'askAi.supporter.deepNeeds');
   }
-  if (allowance.sold && left === 0) return t('askAi.supporter.deepOnly');
+  if (allowance.givesDeep && left === 0) return t('askAi.supporter.deepOnly');
   return credits?.open === false
     ? t('askAi.credits.deepClosed')
     : t('askAi.credits.deepNeeds', { price: CREDIT_PRICES.deep, left });

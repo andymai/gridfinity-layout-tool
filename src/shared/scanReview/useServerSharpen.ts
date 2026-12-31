@@ -193,7 +193,7 @@ export function useServerSharpen(): {
   }, []);
 
   const recount = useCallback(() => {
-    if (!useSupporter.getState().sold) return;
+    if (!useSupporter.getState().counts) return;
     const rest = activeRest();
     setState((s) => recounted(s, rest));
   }, []);
