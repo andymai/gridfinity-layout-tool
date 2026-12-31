@@ -282,6 +282,17 @@ function outerSlotLines(part: string, totalCount: number, outer: OuterSlotNote):
   ];
 }
 
+function firstLayerSquishTip(part: 'key' | 'clip'): string[] {
+  return [
+    `      • Cancel first-layer squish (the biggest cause of an over-tight ${part}):`,
+    '        - Bambu Studio, OrcaSlicer: Quality > Elephant foot compensation,',
+    '          about 0.1 to 0.2mm',
+    '        - PrusaSlicer (Advanced or Expert mode): Print Settings > Advanced >',
+    '          Elephant foot compensation, about 0.1 to 0.2mm',
+    '        - Cura: Initial Layer Horizontal Expansion, about -0.1 to -0.2mm',
+  ];
+}
+
 function generateConnectorKeySection(
   key: { fileName: string; count: number },
   params: ResolvedBaseplateParams,
@@ -305,15 +316,13 @@ function generateConnectorKeySection(
   const tips = isSnapClip
     ? [
         '      • Use a 0.4mm nozzle — larger nozzles lose the barb detail.',
-        '      • Set initial-layer horizontal expansion to about -0.1 to -0.2mm to',
-        '        cancel first-layer squish (the biggest cause of an over-tight clip).',
+        ...firstLayerSquishTip('clip'),
         '      • Print flat on the bed (as oriented) so the barbs print in-plane; 2+ walls.',
         "      • Won't click in? Raise the Connector fit offset (looser). Too loose? Lower it.",
       ]
     : [
         '      • Use a 0.4mm nozzle — larger nozzles lose the lobe detail.',
-        '      • Set initial-layer horizontal expansion to about -0.1 to -0.2mm to',
-        '        cancel first-layer squish (the biggest cause of an over-tight key).',
+        ...firstLayerSquishTip('key'),
         '      • Print the key flat on the bed (as oriented); 2+ walls.',
         "      • Won't seat? Raise the Connector fit offset (looser). Too loose? Lower it.",
       ];

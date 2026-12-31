@@ -47,7 +47,7 @@ Some drawers need a smaller step. A half grid unit is 21 mm. In the Layout Tool,
 
 ## Check the drawer height
 
-Before you print tall bins, add up the heights. Your tallest bin plus its lip (about 4.4 mm) must fit under the closed drawer. A plain baseplate adds almost no height, because the feet sit in its pockets. Magnet holes in the plate add the magnet depth plus about 0.6 mm.
+Before you print tall bins, add up the heights. Your tallest bin plus its lip (about 4.4 mm) must fit under the closed drawer. A plain baseplate adds almost no height, because the feet sit in its pockets. Magnet holes in the plate add the magnet depth plus 0.5 mm.
 
 You don't have to do this math by hand. Give the layout editor the measured height of your drawer, and it checks the fit for you. [Plan your first drawer](../getting-started/first-drawer) shows how.
 

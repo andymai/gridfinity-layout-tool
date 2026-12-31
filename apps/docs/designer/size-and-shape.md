@@ -92,14 +92,14 @@ In a layout, a shaped bin takes only its own cells. Other bins can use the cells
 
 The <Ui k="binDesigner.base.bodyType" /> tiles at the top of the <Ui k="binDesigner.group.base" /> group decide if the bin has feet, a floor and walls. You can pick one type at a time. Not sure? Keep <Ui k="binDesigner.base.bodyType.standard" />.
 
-| Body type                                     | What you get                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------- |
-| <Ui k="binDesigner.base.bodyType.standard" /> | Feet, floor and walls: the usual Gridfinity bin.                          |
-| <Ui k="binDesigner.base.bodyType.nesting" />  | One tapered base that sits in the stacking lip of a bin of the same size. |
-| <Ui k="binDesigner.flatFloor" />              | A flat bottom that does not lock into a baseplate.                        |
-| <Ui k="binDesigner.spacer" />                 | An open riser with no floor, to lift a short bin level with taller bins.  |
-| <Ui k="binDesigner.tile" />                   | Feet and floor with no walls. It still locks into a baseplate.            |
-| <Ui k="binDesigner.lidBottom" />              | The underside is a lid, so the bin sits on top of another bin.            |
+| Body type                                     | What you get                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| <Ui k="binDesigner.base.bodyType.standard" /> | Feet, floor and walls: the usual Gridfinity bin.                                       |
+| <Ui k="binDesigner.base.bodyType.nesting" />  | One tapered base that sits in the stacking lip of a bin of the same size.              |
+| <Ui k="binDesigner.flatFloor" />              | A flat bottom that does not lock into a baseplate.                                     |
+| <Ui k="binDesigner.spacer" />                 | An open riser with no floor, to lift a short bin level with taller bins.               |
+| <Ui k="binDesigner.tile" />                   | Feet and floor with no walls. It still locks into a baseplate.                         |
+| <Ui k="binDesigner.lidBottom" />              | The underside is a lid, so the bin sits on top of another bin. Print it with supports. |
 
 <Screenshot id="designer-size-and-shape-body-type" alt="The six Body type tiles: Standard, Nesting, Flat base, Spacer, Base only and Lid base. Standard is selected, and the line under the tiles describes it." spec="Bin designer, default bin. Crop the Base group from the Body type heading to the description line under the tiles." />
 

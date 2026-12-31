@@ -9,6 +9,7 @@ sources:
   - src/core/constants.ts
   - src/shared/printSettings/gridfinityGeometry.ts
   - src/shared/utils/heightUnits.ts
+  - src/shared/utils/designSizes.ts
   - src/shared/printSettings/baseplateHeight.ts
   - src/shell/Sidebar/Sidebar.tsx
   - src/shared/components/DrawerSizeFields/
@@ -52,6 +53,28 @@ To turn your own drawer into grid units, type its size here:
 In the layout editor, the inspector gives a bin's <Ui k="common.width" /> and <Ui k="common.depth" /> in grid units, and its height in mm, under <Ui k="common.heightMm" />. Below <Ui k="common.width" /> and <Ui k="common.depth" />, a line with a ruler icon gives the size in mm, as width × depth × height. That width and depth are the size of the cells that the bin covers.
 
 The outer walls of a bin are 0.5 mm smaller than its cells, so a 1 × 1 bin measures 41.5 mm. That small gap lets the bin drop into a baseplate without force. The bin designer shows the room inside the walls on its <Ui k="binDesigner.interiorDimensions" /> line, as the width, the depth and the height in the unit that you measure in. The line counts no dividers, scoops or label tabs.
+
+### How tall a bin do you need for your item?
+
+Add 7 mm to the height of the item, for the feet and the floor. Divide by 7 mm, and round up. An item 30 mm tall needs 37 mm, so a bin of 6 units.
+
+This table is for a <Ui k="binDesigner.base.bodyType.standard" /> bin with the standard height unit of 7 mm. All sizes are in millimeters:
+
+| Height units | Room inside, up to the wall top | Height of the bin, no stacking lip | Height of the bin, with its lip |
+| ------------ | ------------------------------- | ---------------------------------- | ------------------------------- |
+| 2            | 7                               | 14                                 | 18.4                            |
+| 3            | 14                              | 21                                 | 25.4                            |
+| 4            | 21                              | 28                                 | 32.4                            |
+| 5            | 28                              | 35                                 | 39.4                            |
+| 6            | 35                              | 42                                 | 46.4                            |
+| 7            | 42                              | 49                                 | 53.4                            |
+| 8            | 49                              | 56                                 | 60.4                            |
+| 9            | 56                              | 63                                 | 67.4                            |
+| 10           | 63                              | 70                                 | 74.4                            |
+
+Each unit more adds 7 mm to every column. When another bin stacks on top, its feet reach 0.35 mm below the wall top, so leave a little room above the item.
+
+Did you print a bin, and want to know its height units? Measure it from the bottom of the feet to the top, and look in the last two columns. A bin that is 39 mm tall has 5 units and a stacking lip.
 
 ## Where you set the units
 
@@ -132,7 +155,7 @@ The height in a drawer starts at the floor of the drawer and ends at the top of 
 | Part                        | Height it adds                               |
 | --------------------------- | -------------------------------------------- |
 | Plain baseplate under a bin | Nothing, because the feet sit in the pockets |
-| Baseplate with magnet holes | About 0.6 mm more than the magnet depth      |
+| Baseplate with magnet holes | The magnet depth plus 0.5 mm                 |
 | First bin of H units        | H × 7 + 4.4 mm                               |
 | Each bin stacked on top     | H × 7 mm less 0.35 mm                        |
 | Lid base tray on top        | H × 7 + 2.1 mm, and 4.4 mm more with its lip |
@@ -145,7 +168,7 @@ A tray with the <Ui k="binDesigner.lidBottom" /> body type has no feet, and it s
 
 You don't have to do this math yourself. Two tools do it for you:
 
-- In the layout editor, <Ui k="stackSolver.title" /> in the <Ui k="sidebar.gridSize" /> group lists the tallest bin heights that fit under your measured drawer height.
+- In the layout editor, <Ui k="stackSolver.title" /> in the <Ui k="sidebar.gridSize" /> group lists the tallest bin heights that fit under your measured drawer height, for one bin and for two or three bins of the same height.
 - In the bin designer, <Ui k="assembledHeight.title" /> under the dimensions shows the height of the bin on a baseplate, with its lid.
 
 <Screenshot id="concepts-units-stack-solver" alt="Fit bins to your drawer, open in the Grid size group, for a drawer that is 80 mm high. It lists the tallest bins that fit: one bin of 10 units, two stacked bins of 5 units, or three stacked bins of 3 units." spec="Layout editor, WORKBENCH sample with a measured drawer height of 80 mm. Fit bins to your drawer expanded in the Grid size group. Crop from its button to the last row." />
@@ -153,6 +176,16 @@ You don't have to do this math yourself. Two tools do it for you:
 ::: tip
 A layout with <Ui k="baseplate.lowProfileBase" /> turned on in the baseplate generator uses feet that are 1.1 mm shorter. Each bin then gets 1.1 mm more room inside at the same height.
 :::
+
+### Find the tallest pair of bins for your drawer
+
+The two bins of a stack don't need the same height. With standard feet, they stand 7 mm for each unit of both bins together, plus 4.05 mm for the lips:
+
+1. Take the inside height of your drawer, and subtract 4.05 mm. For a plate with magnet holes, also subtract the magnet depth plus 0.5 mm.
+2. Divide by 7 mm, and round down. This is the number of units for both bins together. Below 4 units, no pair fits, because each bin needs at least 2.
+3. Share the units between the two bins as you like.
+
+For example, a 70 mm drawer has room for 9 units: 4 and 5, or 3 and 6. Such a pair stands 67.05 mm tall. <Ui k="stackSolver.title" /> counts only bins of the same height, so there it shows two bins of 4 units.
 
 ## When it goes wrong
 
