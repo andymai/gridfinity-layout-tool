@@ -193,6 +193,7 @@ describe('sharpenOnServer with the AI trace', () => {
 
     forgetModelAnswer(photo);
     expect(modelSceneFor(photo)).toBeNull();
+  });
 
   it('keeps with the rest what a credit can do: the account has some and they pay now', async () => {
     const credits = { onSale: true, left: 4, open: true };

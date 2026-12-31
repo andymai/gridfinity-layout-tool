@@ -301,6 +301,7 @@ describe('useServerSharpen with the AI trace', () => {
     await waitFor(() => expect(result.current.state.askable).toBe(true));
     act(() => result.current.keep());
     expect(mocks.forget).toHaveBeenCalledWith(INPUT);
+  });
 
   describe('when the free traces of the day are used', () => {
     const rest: TraceRest = {
