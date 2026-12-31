@@ -18,9 +18,13 @@ export interface TextureShape {
   readonly heightMm: number;
 }
 
-export function textureShape(config: TextureConfig): TextureShape {
+export function textureSquareMm(config: TextureConfig): number {
   const scale = Math.min(1, Math.max(0, config.scale ?? DEFAULT_TEXTURE_SCALE));
-  const sizeMm = LEAST_SIZE_MM + SIZE_RANGE_MM * scale;
+  return LEAST_SIZE_MM + SIZE_RANGE_MM * scale;
+}
+
+export function textureShape(config: TextureConfig): TextureShape {
+  const sizeMm = textureSquareMm(config);
   const layers = Math.round((RISE * sizeMm) / LAYER_MM);
   return { sizeMm, heightMm: TEXTURE_PAD_MM + layers * LAYER_MM };
 }

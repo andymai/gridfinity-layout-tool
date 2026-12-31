@@ -74,6 +74,7 @@ export type {
   FloorPatternConfig,
   FloorPatternType,
   TextureConfig,
+  WallTextureConfig,
   TexturePattern,
   SplitConnectorConfig,
   WallConnectorStyle,

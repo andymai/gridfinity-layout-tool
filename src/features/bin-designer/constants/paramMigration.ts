@@ -67,7 +67,7 @@ import {
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { clampNumber, isObj, withCutoutSpacing } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
-import { migrateTexture } from './paramMigrationTexture';
+import { migrateTexture, migrateWallTexture } from './paramMigrationTexture';
 import {
   migrateWalls,
   migrateClickRails,
@@ -452,6 +452,7 @@ export function migrateParams(
     labelList: rawLabelList,
     lowFront: rawLowFront,
     floorTexture: rawFloorTexture,
+    wallTexture: rawWallTexture,
     ...rest
   } = params as Record<string, unknown>;
 
@@ -647,7 +648,7 @@ export function migrateParams(
     overhang: migrateOverhang(rest.overhang, maxOverhang),
     ...optionalLabelList(rawLabelList),
     ...optionalLowFront(rawLowFront),
-    ...optionalFloorTexture(rawFloorTexture),
+    ...optionalTextures(rawFloorTexture, rawWallTexture),
   });
   return withStoreSyncs(migrated);
 }
@@ -688,9 +689,16 @@ function migrateOverhang(raw: unknown, maxOverhang: number): OverhangConfig | un
   };
 }
 
-function optionalFloorTexture(raw: unknown): Pick<BinParams, 'floorTexture'> {
-  const floorTexture = migrateTexture(raw);
-  return floorTexture === undefined ? {} : { floorTexture };
+function optionalTextures(
+  rawFloor: unknown,
+  rawWall: unknown
+): Pick<BinParams, 'floorTexture' | 'wallTexture'> {
+  const floorTexture = migrateTexture(rawFloor);
+  const wallTexture = migrateWallTexture(rawWall);
+  return {
+    ...(floorTexture === undefined ? {} : { floorTexture }),
+    ...(wallTexture === undefined ? {} : { wallTexture }),
+  };
 }
 
 function optionalLowFront(raw: unknown): Pick<BinParams, 'lowFront'> {

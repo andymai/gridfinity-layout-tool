@@ -58,6 +58,7 @@ type NotSwept =
   | 'labelList'
   | 'floorPattern'
   | 'floorTexture'
+  | 'wallTexture'
   | 'splitConnectors'
   | 'splitToFitBed'
   | 'splitMode'

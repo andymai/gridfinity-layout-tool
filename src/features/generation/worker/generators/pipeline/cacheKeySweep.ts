@@ -107,6 +107,7 @@ const PERTURBATIONS: Record<string, unknown> = {
   'wallPattern.pattern': 'grid',
   'floorPattern.pattern': 'grid',
   'floorTexture.pattern': 'ribs',
+  'wallTexture.pattern': 'ribs',
   'lid.attachment': 'magnets',
   'lid.grip.mode': 'dip',
   'slide.railMount': 'exterior',

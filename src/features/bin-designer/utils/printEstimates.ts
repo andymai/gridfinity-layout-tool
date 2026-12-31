@@ -26,6 +26,7 @@ import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootpr
 import { dividerSection } from './printDividers';
 import { taperedWalls, type TaperedWalls } from './printTaper';
 import { floorTextureVolume } from './printFloorTextureVolume';
+import { wallTextureCut } from './printWallTextureVolume';
 import { scoopRamps } from './printScoopVolume';
 import { behindLowFront, lowFrontShellCut, lowFrontStops } from './printLowFrontVolume';
 import { resolveLowFront, type LowFrontPlan } from '@/shared/utils/lowFrontPlan';
@@ -308,8 +309,18 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
     volume += computeInteriorFilletVolume(params, outerW, outerD);
   }
 
-  // Wall pattern: perforation reduces wall material (all pattern types).
   const wallShare = wallCoreShare(wallThickness, sideMm);
+  const cutIn = wallTextureCut(
+    params,
+    { innerW, innerD, innerOffsetX: 0, innerOffsetY: 0, wallMm: wallTop, taper: overhang.taper },
+    lowFront
+  );
+  volume -= cutIn.volumeMm3;
+  // The shell goes round the points, so the texture takes the core behind it while there is any.
+  const behindMm = wallThickness * (params.base.solid ? 1 : wallShare);
+  core -= Math.min(cutIn.volumeMm3, cutIn.areaMm2 * behindMm);
+
+  // Wall pattern: perforation reduces wall material (all pattern types).
   if (params.wallPattern.enabled) {
     const openings = computeWallPatternReduction(
       params,

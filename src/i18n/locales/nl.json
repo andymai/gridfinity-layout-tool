@@ -467,6 +467,7 @@
   "binDesigner.base.bodyType.tray.description": "De onderkant is een deksel, dus hij staat op een andere bak",
   "binDesigner.base.floorPattern": "Afvoergaten",
   "binDesigner.floorTexture.title": "Bodemtextuur",
+  "binDesigner.wallTexture.title": "Wandtextuur",
   "binDesigner.featureTip.floorTexture": "Kleine punten of ribbels op de bodem, zodat je platte onderdelen makkelijk oppakt.",
   "help.target.binDesigner.floorTexture.title": "Bodemtextuur",
   "help.target.binDesigner.floorTexture.description": "Zet kleine punten of schuine ribbels op de bodem van de bin, zodat je platte onderdelen zoals ringen makkelijk oppakt.",

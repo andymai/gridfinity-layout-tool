@@ -22,8 +22,29 @@ export function sanitizeTexture(value: unknown): TextureShape | null {
   return isNumber(scale) && inRange(scale, 0, 1) ? { pattern: known, scale } : null;
 }
 
+/** Mirrors the client's `WALL_PATTERN_SIDES`; pinned by the cross-boundary test. */
+export const TEXTURE_SIDES = ['left', 'right', 'front', 'back'] as const;
+
+function sanitizeWallTexture(value: unknown): object | null {
+  if (!isObject(value)) return null;
+  const { sides, ...texture } = value;
+  const clean = sanitizeTexture(texture);
+  if (!clean || sides === undefined) return clean;
+  const known: readonly string[] = TEXTURE_SIDES;
+  const valid =
+    isObject(sides) &&
+    Object.keys(sides).every((side) => known.includes(side)) &&
+    known.every((side) => typeof sides[side] === 'boolean');
+  return valid ? { ...clean, sides } : null;
+}
+
 export function withSanitizedTextures(params: Record<string, unknown>): Record<string, unknown> {
-  const { floorTexture, ...rest } = params;
-  const clean = sanitizeTexture(floorTexture);
-  return clean ? { ...rest, floorTexture: clean } : rest;
+  const { floorTexture, wallTexture, ...rest } = params;
+  const floor = sanitizeTexture(floorTexture);
+  const wall = sanitizeWallTexture(wallTexture);
+  return {
+    ...rest,
+    ...(floor && { floorTexture: floor }),
+    ...(wall && { wallTexture: wall }),
+  };
 }

@@ -491,6 +491,7 @@
   "binDesigner.base.bodyType.tray.description": "Його низ це кришка, тож він стоїть на іншому біні",
   "binDesigner.base.floorPattern": "Дренажні отвори",
   "binDesigner.floorTexture.title": "Текстура дна",
+  "binDesigner.wallTexture.title": "Текстура стінки",
   "binDesigner.featureTip.floorTexture": "Маленькі виступи або ребра на дні, щоб легко брати пласкі деталі.",
   "help.target.binDesigner.floorTexture.title": "Текстура дна",
   "help.target.binDesigner.floorTexture.description": "Додає на дно біна маленькі виступи або діагональні ребра, щоб легко брати пласкі деталі, наприклад шайби.",

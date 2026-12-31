@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { TEXTURE_PATTERNS, withSanitizedTextures } from './textureValidation.js';
+import { TEXTURE_PATTERNS, TEXTURE_SIDES, withSanitizedTextures } from './textureValidation.js';
 import * as client from '@/shared/types/bin';
 
 describe('withSanitizedTextures', () => {
@@ -28,5 +28,25 @@ describe('withSanitizedTextures', () => {
     ['a value that is no object', 'ribs'],
   ])('drops %s and keeps the design', (_name, floorTexture) => {
     expect(withSanitizedTextures({ width: 2, floorTexture })).toEqual({ width: 2 });
+  });
+
+  const sides = { left: true, right: false, front: true, back: false };
+
+  it('keeps a wall texture, with its sides', () => {
+    expect([...TEXTURE_SIDES]).toEqual([...client.WALL_PATTERN_SIDES]);
+    for (const wallTexture of [{ pattern: 'ribs' }, { pattern: 'diamond', scale: 1, sides }]) {
+      expect(withSanitizedTextures({ wallTexture })).toEqual({ wallTexture });
+    }
+  });
+
+  it.each([
+    ['an unknown side', { ...sides, top: true }],
+    ['a side that is missing', { left: true }],
+    ['a side that is no switch', { ...sides, left: 1 }],
+    ['sides that are no object', 'left'],
+  ])('drops a wall texture with %s and keeps the design', (_name, bad) => {
+    const wallTexture = { pattern: 'ribs', sides: bad };
+    const floorTexture = { pattern: 'ribs' };
+    expect(withSanitizedTextures({ floorTexture, wallTexture })).toEqual({ floorTexture });
   });
 });

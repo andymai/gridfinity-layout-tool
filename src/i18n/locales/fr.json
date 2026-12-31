@@ -467,6 +467,7 @@
   "binDesigner.base.bodyType.tray.description": "Son dessous est un couvercle, il se pose donc sur un autre bac",
   "binDesigner.base.floorPattern": "Trous de drainage",
   "binDesigner.floorTexture.title": "Texture du fond",
+  "binDesigner.wallTexture.title": "Texture de mur",
   "binDesigner.featureTip.floorTexture": "De petites pointes ou nervures sur le fond, pour saisir facilement les pièces plates.",
   "help.target.binDesigner.floorTexture.title": "Texture du fond",
   "help.target.binDesigner.floorTexture.description": "Ajoute de petites pointes ou des nervures diagonales sur le fond du bac, pour saisir facilement les pièces plates comme les rondelles.",

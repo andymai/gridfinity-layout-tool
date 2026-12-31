@@ -181,6 +181,7 @@ export const ALLOWED_PARAM_KEYS: ReadonlySet<string> = new Set<string>([
   'wallPattern',
   'floorPattern',
   'floorTexture',
+  'wallTexture',
   'splitConnectors',
   'splitToFitBed',
   'splitMode',

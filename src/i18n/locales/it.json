@@ -467,6 +467,7 @@
   "binDesigner.base.bodyType.tray.description": "Il lato inferiore è un coperchio, così si appoggia su un altro contenitore",
   "binDesigner.base.floorPattern": "Fori di drenaggio",
   "binDesigner.floorTexture.title": "Texture del fondo",
+  "binDesigner.wallTexture.title": "Texture pareti",
   "binDesigner.featureTip.floorTexture": "Piccole punte o nervature sul fondo, per prendere facilmente i pezzi piatti.",
   "help.target.binDesigner.floorTexture.title": "Texture del fondo",
   "help.target.binDesigner.floorTexture.description": "Aggiunge piccole punte o nervature diagonali sul fondo del bin, per prendere facilmente pezzi piatti come le rondelle.",

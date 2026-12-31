@@ -40,6 +40,7 @@ export const HANDLED_KEYS = [
   'wallPattern',
   'floorPattern',
   'floorTexture',
+  'wallTexture',
   'splitConnectors',
   'splitToFitBed',
   'splitMode',

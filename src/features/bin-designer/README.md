@@ -115,6 +115,7 @@ graph TB
   stack PITCH alone — `binStackSeating.kernel.test.ts` measures that on assembled solids,
   because `junctionMm` moves by design here and asserting it would assert nothing.
 - `floorTexture` — raised points or bars on a closed floor (`types/texture.ts`). `resolveFloorTexture` returns `null` for a bin with no such floor, and the stored setting stays. `utils/printFloorTextureVolume.ts` prices it from the plan that the generator builds. The switch is `FloorTextureSection`. A STEP export can leave it out: the dialog sends `smooth`, and `withoutTexture` drops the setting from the params of that export only.
+- `wallTexture` — points or bars cut into the outside of the walls, on the sides that `sides` lists or on all four. `resolveWallTexture` gives its depth, and `null` for a wall that is too thin or a bin with no walls. `utils/printWallTextureVolume.ts` prices it. It has no control in the panel: it loads from a design file.
 - `components/panel/BaseSection/` — "Drainage holes" (`floorPattern`) perforates the floor slab AND
   the feet under it. Reuses `WallsSection`'s `PatternSelector` narrowed to `FLOOR_PATTERN_TYPES` — the
   kumiko lattices are perimeter-wrapped and have no meaning on a floor. Its too-small copy comes

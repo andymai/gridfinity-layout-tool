@@ -455,6 +455,7 @@
   "binDesigner.base.bodyType.tray.description": "底面是盖子，所以放在另一个收纳盒上",
   "binDesigner.base.floorPattern": "排水孔",
   "binDesigner.floorTexture.title": "底面纹理",
+  "binDesigner.wallTexture.title": "壁纹理",
   "binDesigner.featureTip.floorTexture": "在底面加上小凸点或凸条，扁平零件更容易拿起。",
   "help.target.binDesigner.floorTexture.title": "底面纹理",
   "help.target.binDesigner.floorTexture.description": "在收纳盒底面加上小凸点或斜向凸条，垫圈等扁平零件更容易拿起。",

@@ -491,6 +491,7 @@
   "binDesigner.base.bodyType.tray.description": "Jego spód to pokrywa, więc stoi na innym binie",
   "binDesigner.base.floorPattern": "Otwory odpływowe",
   "binDesigner.floorTexture.title": "Tekstura dna",
+  "binDesigner.wallTexture.title": "Tekstura ścianki",
   "binDesigner.featureTip.floorTexture": "Małe wypustki lub żebra na dnie, dzięki którym łatwo podnieść płaskie części.",
   "help.target.binDesigner.floorTexture.title": "Tekstura dna",
   "help.target.binDesigner.floorTexture.description": "Dodaje na dnie bina małe wypustki lub ukośne żebra, dzięki którym łatwo podnieść płaskie części, na przykład podkładki.",
