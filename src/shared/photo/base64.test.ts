@@ -7,8 +7,8 @@ describe('toBase64', () => {
     expect(toBase64(new Uint8Array())).toBe('');
   });
 
-  it('encodes more bytes than one call takes as arguments', () => {
-    const bytes = new Uint8Array(0x8000 * 2 + 5).fill(255);
-    expect(atob(toBase64(bytes))).toHaveLength(bytes.length);
+  it('encodes each chunk of a long input one time, in order', () => {
+    const bytes = Uint8Array.from({ length: 0x8000 * 2 + 5 }, (_, i) => (i * 31 + (i >> 8)) % 256);
+    expect(toBase64(bytes)).toBe(Buffer.from(bytes).toString('base64'));
   });
 });

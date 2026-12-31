@@ -153,15 +153,59 @@ describe('finishModelOutline', () => {
     expect(finishModelOutline(photo(GLASS, STEEL), two)).toEqual(two);
   });
 
-  it('moves the outline of a hole onto its edge, from the other side', () => {
-    const ring = arc(W / 2 - 200, H / 2 - 24, 30, 0, 2 * Math.PI, 48).slice(0, -1);
-    const image = photo(GLASS, STEEL, [{ outline: ring, colour: GLASS }]);
-    const error = outlineError(
-      finishModelOutline(image, byEye(ring, 2, 1, 5), { hole: true }),
-      ring
-    );
+  const box = (x0: number, y0: number, x1: number, y1: number): Point[] => [
+    { x: x0, y: y0 },
+    { x: x1, y: y0 },
+    { x: x1, y: y1 },
+    { x: x0, y: y1 },
+  ];
+  const alone = (outline: readonly Point[], extra: readonly Layer[] = []): ImageDataLike =>
+    renderPhoto({
+      width: W,
+      height: H,
+      surface: GLASS,
+      layers: [{ outline, colour: STEEL }, ...extra],
+      blur: 1.2,
+      noise: 3,
+    });
+
+  it.each([
+    [14, 2],
+    [22, -3],
+  ])('moves the outline of a tool %i px wide that was drawn %i px off', (width, off) => {
+    const bar = box(200, 300, 700, 300 + width);
+    const sketch = sampleRing(box(200 - off, 300 - off, 700 + off, 300 + width + off), 24);
+    const error = outlineError(finishModelOutline(alone(bar), sketch), bar);
     expect(error.meanAbs).toBeLessThan(0.6);
-    expect(error.p95).toBeLessThan(1.5);
+  });
+
+  it('keeps the move of the whole outline when it folds in the corners', () => {
+    const tool = box(300, 250, 420, 370);
+    const sketch = sampleRing(box(295, 245, 425, 375), 20);
+    const error = outlineError(finishModelOutline(alone(tool), sketch), tool);
+    expect(error.meanAbs).toBeLessThan(0.8);
+  });
+
+  it('leaves a sketch far longer than the photo is round as it is, smoothed', () => {
+    const zigzag = Array.from({ length: 101 }, (_, i) => ({
+      x: i % 2 === 0 ? 10 : W - 10,
+      y: 10 + (i * (H - 20)) / 100,
+    }));
+    expect(finishModelOutline(photo(GLASS, STEEL), zigzag)).toEqual(
+      smoothModelOutline(zigzag, W / 1568)
+    );
+  });
+
+  it('moves the outline of a hole onto its edge, when the wall beside it is thin', () => {
+    // The wall is 5 px, so a search outward from the hole meets the edge of the tool first.
+    const tool = arc(360, 310, 60, 0, 2 * Math.PI, 64).slice(0, -1);
+    const hole = arc(360, 310, 55, 0, 2 * Math.PI, 64).slice(0, -1);
+    const image = alone(tool, [{ outline: hole, colour: GLASS }]);
+    const sketch = arc(360, 310, 57, 0, 2 * Math.PI, 40).slice(0, -1);
+    const asHole = outlineError(finishModelOutline(image, sketch, { hole: true }), hole);
+    const asTool = outlineError(finishModelOutline(image, sketch), hole);
+    expect(asHole.meanAbs).toBeLessThan(0.6);
+    expect(asTool.meanAbs).toBeGreaterThan(asHole.meanAbs * 3);
   });
 });
 
@@ -177,6 +221,18 @@ describe('outlinesOfModelTrace', () => {
     expect(tool.name).toBe('Ice cream scoop');
     expect(tool.holes).toEqual([]);
     expect(outlineError(tool.contour, SCOOP).p95).toBeLessThan(1.5);
+  });
+
+  it('drops a tool whose outline crosses itself', () => {
+    const bow: [number, number][] = [
+      [200, 200],
+      [600, 600],
+      [600, 200],
+      [200, 600],
+    ];
+    const tools = [...trace.tools, { name: 'Bow', outline: bow, holes: [] }];
+    const outlines = outlinesOfModelTrace({ tools }, { width: W, height: H });
+    expect(outlines.map((tool) => tool.name)).toEqual(['Ice cream scoop']);
   });
 
   it('only smooths the outlines for a caller with no photo', () => {

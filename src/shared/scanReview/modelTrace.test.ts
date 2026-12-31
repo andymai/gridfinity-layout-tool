@@ -75,6 +75,13 @@ describe('modelTraceEnabled', () => {
     expect(await modelTraceEnabled()).toBe(false);
   });
 
+  it('asks again after an answer of a server in trouble', async () => {
+    fetchMock.mockResolvedValueOnce(answer(500, {}));
+    expect(await modelTraceEnabled()).toBe(false);
+    fetchMock.mockResolvedValueOnce(answer(200, { enabled: true }));
+    expect(await modelTraceEnabled()).toBe(true);
+  });
+
   it('asks again after a request that did not arrive', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('offline'));
     expect(await modelTraceEnabled()).toBe(false);
@@ -152,6 +159,55 @@ describe('traceWithModel', () => {
     mocks.downscale.mockResolvedValue(err({ code: 'UNREADABLE' }));
     expect(await traceWithModel(CANVAS, { analytics: false })).toEqual(err({ code: 'unreadable' }));
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('stops the request when the maker stops', async () => {
+    const stop = new AbortController();
+    fetchMock.mockImplementation((_url, init) => {
+      const signal = init?.signal;
+      return new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+      });
+    });
+    const traced = traceWithModel(CANVAS, { analytics: false, signal: stop.signal });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    stop.abort();
+    await expect(traced).rejects.toThrow('Aborted');
+  });
+
+  it('throws for a stop that comes while the answer is read', async () => {
+    const stop = new AbortController();
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => {
+        stop.abort();
+        return Promise.reject(new DOMException('Aborted', 'AbortError'));
+      },
+    } as unknown as Response);
+    await expect(traceWithModel(CANVAS, { analytics: false, signal: stop.signal })).rejects.toThrow(
+      'Aborted'
+    );
+  });
+
+  it('moves the outline onto the edge that the canvas shows', async () => {
+    const [w, h] = [1568, 784];
+    const data = new Uint8ClampedArray(w * h * 4).fill(255);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dark = x >= 396 && x < 1172 && y >= 200 && y < 584;
+        data.set(dark ? [30, 30, 30] : [230, 230, 230], (y * w + x) * 4);
+      }
+    }
+    mocks.imageData.mockReturnValue({ width: w, height: h, data });
+    fetchMock.mockResolvedValue(answer(200, REPLY));
+    const canvas = { width: w, height: h } as HTMLCanvasElement;
+    const traced = await traceWithModel(canvas, { analytics: false });
+    if (!traced.ok) throw new Error('refused');
+    const xs = traced.value.outlines[0].contour.map((p) => p.x);
+    // Drawn at 392 to 1176, and the edge is at 396 to 1172.
+    expect(Math.min(...xs)).toBeGreaterThan(394.5);
+    expect(Math.max(...xs)).toBeLessThan(1173.5);
   });
 
   it('leaves the stop of the maker to the caller', async () => {
