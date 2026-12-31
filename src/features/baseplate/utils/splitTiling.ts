@@ -9,7 +9,7 @@ import { TONGUE_PROTRUSION } from '@/shared/constants/connectors';
 import { MARGIN_MIN_DETACH_MM } from '@/core/baseplateDefaults';
 import type { BaseplatePiece, PaddingReductionHint, PieceBedOverage } from '../types/tiling';
 import { estimateBedLoads, type Footprint } from './bedPacking';
-import { FRACTIONAL_THRESHOLD, isFractional } from './splitReorder';
+import { FRACTIONAL_THRESHOLD, isFractional } from '@/features/baseplate/utils/splitReorder';
 
 /** Float slack for bed-fit comparisons — a chunk within this of the bed fits. */
 export const TOLERANCE_MM = 0.001;

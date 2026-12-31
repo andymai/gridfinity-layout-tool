@@ -811,8 +811,6 @@ describe('computeBaseplateTiling', () => {
     expect(totalWidth).toBe(13.5);
   });
 
-  // ─── Half unit stays on the selected edge ──────────────────────────────
-
   const REPORTED_PADDING = {
     paddingLeft: 8.5,
     paddingRight: 8.5,
