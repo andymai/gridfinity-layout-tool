@@ -155,6 +155,11 @@ describe('sharpenForQuestion', () => {
     }
     expect(consent.setRest).not.toHaveBeenCalled();
   });
+
+  it('says so when the question had its trace already', async () => {
+    mockModel.mockResolvedValue(err({ code: 'used' }));
+    expect(await sharpenForQuestion(ask, question)).toBe('used');
+  });
 });
 
 describe('sharpenOnServer with the AI trace', () => {

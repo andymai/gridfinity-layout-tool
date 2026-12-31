@@ -142,6 +142,15 @@ describe('traceWithModel', () => {
     expect(traced.ok && traced.value.outlines[0].name).toBe('Chisel');
   });
 
+  it('says that the ticket of a question was used', async () => {
+    fetchMock.mockResolvedValue(answer(409, { code: 'USED' }));
+    const traced = await traceWithModel(CANVAS, {
+      analytics: false,
+      question: { photo: 'QVNLRUQ=', ticket: {} },
+    });
+    expect(traced.ok ? null : traced.error).toEqual({ code: 'used' });
+  });
+
   it('sends the credits only when the maker agreed to them', async () => {
     fetchMock.mockResolvedValue(answer(200, REPLY));
     await traceWithModel(CANVAS, { analytics: false, credits: 1 });

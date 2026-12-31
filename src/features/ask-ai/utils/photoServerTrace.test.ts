@@ -305,6 +305,63 @@ describe('sharpened with the AI trace', () => {
     read.mockRestore();
   });
 
+  it('sends nothing when the Labs switch goes off while the site answers, whatever the GPU answer is', async () => {
+    vi.mocked(checkServerTraceDoor).mockImplementation(() => {
+      vi.mocked(aiTraceOn).mockReturnValue(false);
+      return Promise.resolve(true);
+    });
+    expect(await ask()).toEqual({ scene: device });
+    expect(sharpenForQuestion).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when the photo leaves the chat while the site answers', async () => {
+    const gone = new AbortController();
+    vi.mocked(checkServerTraceDoor).mockImplementation(() => {
+      gone.abort();
+      return Promise.resolve(true);
+    });
+    expect(await sharpened(canvas, image, device, options, gone.signal, question)).toEqual({
+      scene: device,
+    });
+    expect(sharpenForQuestion).not.toHaveBeenCalled();
+  });
+
+  it('stops the request when the photo leaves the chat, and when the model takes too long', async () => {
+    vi.useFakeTimers();
+    try {
+      const stopped = async (end: (gone: AbortController) => Promise<void>): Promise<boolean> => {
+        let signal: AbortSignal | undefined;
+        vi.mocked(sharpenForQuestion).mockImplementation((_ask, _question, given) => {
+          signal = given;
+          return new Promise((resolve) => given?.addEventListener('abort', () => resolve(null)));
+        });
+        const gone = new AbortController();
+        const read = sharpened(canvas, image, device, options, gone.signal, question);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(signal?.aborted).toBe(false);
+        await end(gone);
+        await read;
+        return signal?.aborted ?? false;
+      };
+      expect(
+        await stopped((gone) => {
+          gone.abort();
+          return Promise.resolve();
+        })
+      ).toBe(true);
+      expect(await stopped(() => vi.advanceTimersByTimeAsync(55_000).then(() => undefined))).toBe(
+        true
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says nothing of a model for a question that had its trace already', async () => {
+    vi.mocked(sharpenForQuestion).mockResolvedValue('used');
+    expect(await ask()).toEqual({ scene: device });
+  });
+
   it('names no failure while the budget rests', async () => {
     vi.mocked(sharpenForQuestion).mockResolvedValue('resting');
     expect(await ask()).toEqual({ scene: device });

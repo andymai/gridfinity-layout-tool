@@ -1,3 +1,4 @@
+import { MAX_ROUNDS } from '../docsAsk/prompt.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PENDING_TTL_MS } from '../docsAsk/pending.js';
 import { checkTicket, claimTicket, issueTicket, ticketSchema } from './ticket.js';
@@ -49,7 +50,16 @@ describe('photo trace ticket', () => {
     expect(await claimTicket(redis, 'turn-1', true, NOW)).toBe('claimed');
     expect(await claimTicket(redis, 'turn-1', true, NOW)).toBe('used');
     expect(set.mock.calls[0][0]).toBe('photoTrace:ticket:turn-1');
-    expect(set.mock.calls[0].slice(2)).toEqual(['EX', expect.any(Number), 'NX']);
+    // Each round of the question issues a ticket that is good for 15 minutes.
+    const [, , , seconds] = set.mock.calls[0] as [string, string, string, number, string];
+    expect(seconds).toBeGreaterThanOrEqual(MAX_ROUNDS * 15 * 60);
+    expect(set.mock.calls[0].slice(4)).toEqual(['NX']);
+  });
+
+  it('stays claimed in development for as long as a later round can issue a ticket', async () => {
+    expect(await claimTicket(null, 'turn-long', false, NOW)).toBe('claimed');
+    const later = NOW + (MAX_ROUNDS - 1) * 15 * 60 * 1000;
+    expect(await claimTicket(null, 'turn-long', false, later)).toBe('used');
   });
 
   it('refuses in production without Redis, and counts in memory in development', async () => {
