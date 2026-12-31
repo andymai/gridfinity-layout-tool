@@ -606,6 +606,132 @@ describe('runAgent', () => {
         halves.join(''),
       ]);
     });
+
+    describe('when the stream breaks', () => {
+      const textEvent = (text: string) => ({
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'text_delta', text },
+      });
+      const broken = (events: unknown[], dropped: Error = new Error('terminated')): Dropped => ({
+        events,
+        dropped,
+      });
+      const redo = { type: 'redo', steps: [] };
+      const text = (part: string) => ({ type: 'text', text: part });
+      const resumed = (
+        rounds: Parameters<typeof scripted>[0],
+        set: (events: AgentEvent[]) => Partial<AgentOptions> = () => ({})
+      ) => {
+        const { client, calls } = scripted(rounds);
+        const events: AgentEvent[] = [];
+        const run = runAgent({
+          ...options(client, events),
+          firstRound: 1,
+          changesApplied: true,
+          ...set(events),
+        });
+        return { run, calls, events };
+      };
+
+      it('takes a short text back and tries the round again', async () => {
+        const { run, calls, events } = resumed([broken([textEvent(halves[0])]), short]);
+        expect((await run).answer).toBe(halves.join(''));
+        expect(calls).toHaveLength(2);
+        expect(events.slice(0, 4)).toEqual([text(halves[0]), redo, ...halves.map(text)]);
+      });
+
+      it('moves a round of Quick to Standard', async () => {
+        const reset = new Anthropic.APIConnectionError({ message: 'reset' });
+        const { run, calls, events } = resumed(
+          [broken([textEvent(halves[0])], reset), short],
+          () => ({
+            quick: {
+              budget: budget(),
+              start: { on: 'quick' },
+              takeStepUp: () => Promise.resolve(null),
+            },
+          })
+        );
+        expect((await run).level).toEqual({ on: 'standard', stepUp: 'failed' });
+        expect(calls.map((call) => call.model)).toEqual([QUICK_MODEL, MODEL]);
+        expect(events.slice(0, 4)).toEqual([text(halves[0]), redo, ...halves.map(text)]);
+      });
+
+      it('moves a round of the spare account to the main key', async () => {
+        const reset = new Anthropic.APIConnectionError({ message: 'reset' });
+        const spare = scripted([broken([textEvent(halves[0])], reset)]);
+        const failed = vi.fn(async (_error: unknown) => {});
+        const { run, calls, events } = resumed([short], () => ({
+          spare: { client: spare.client, budget: budget(), quickBudget: budget(), failed },
+        }));
+        expect((await run).answer).toBe(halves.join(''));
+        expect(spare.calls).toHaveLength(1);
+        expect(calls).toHaveLength(1);
+        expect(failed).toHaveBeenCalledExactlyOnceWith(reset);
+        expect(events.slice(0, 4)).toEqual([text(halves[0]), redo, ...halves.map(text)]);
+      });
+
+      it('leaves no text and gives the last error when each try fails', async () => {
+        const { run, calls, events } = resumed(
+          ['first', 'second', 'third'].map((message) =>
+            broken([textEvent(halves[0])], new Error(message))
+          )
+        );
+        await expect(run).rejects.toThrow('third');
+        expect(calls).toHaveLength(3);
+        const once = [text(halves[0]), redo];
+        expect(events).toEqual([...once, ...once, ...once]);
+      });
+
+      it('leaves no text after an API error that gets no second try', async () => {
+        const reset = new Anthropic.APIConnectionError({ message: 'reset' });
+        const { run, calls, events } = resumed([broken([textEvent(halves[0])], reset), short]);
+        await expect(run).rejects.toBe(reset);
+        expect(calls).toHaveLength(1);
+        expect(events).toEqual([text(halves[0]), redo]);
+      });
+
+      it('tries again after 279 characters', async () => {
+        const { run, calls } = resumed([broken([textEvent('a'.repeat(279))]), short]);
+        await run;
+        expect(calls).toHaveLength(2);
+      });
+
+      it.each([
+        ['a thinking text', [answerRound.events[0], textEvent('Short.')]],
+        ['a step', [textEvent('Short.'), ...toolRound.events]],
+        ['280 characters', [textEvent('a'.repeat(140)), textEvent('a'.repeat(140))]],
+      ])('does not try again after %s', async (_name, sent) => {
+        const { run, calls, events } = resumed([broken(sent), short]);
+        await expect(run).rejects.toThrow('terminated');
+        expect(calls).toHaveLength(1);
+        expect(events.some((event) => event.type === 'redo')).toBe(false);
+      });
+
+      it('sends no redo and makes no second try after a stop by the reader', async () => {
+        const reader = new AbortController();
+        const { run, calls, events } = resumed([broken([textEvent(halves[0])]), short], (sent) => ({
+          signal: reader.signal,
+          send: (event) => {
+            sent.push(event);
+            reader.abort();
+          },
+        }));
+        await expect(run).rejects.toThrow('terminated');
+        expect(calls).toHaveLength(1);
+        expect(events).toEqual([text(halves[0])]);
+      });
+
+      it('does not try a finished round again when its charge fails', async () => {
+        const held = budget();
+        held.charge.mockRejectedValueOnce(new Error('no store'));
+        const { run, calls, events } = resumed([short, short], () => ({ budget: held }));
+        await expect(run).rejects.toThrow('no store');
+        expect(calls).toHaveLength(1);
+        expect(events).toEqual(halves.map(text));
+      });
+    });
   });
 
   it.each([

@@ -1,10 +1,11 @@
 import { create } from 'zustand';
 import { leftOf, restOf } from '@/agent/client/rest';
-import type { AskOrigin } from '@/agent/contract/askFacts';
+import type { AskOrigin, StarterId } from '@/agent/contract/askFacts';
 import type { FreeLeft, Rest } from '@/agent/client/sessionTypes';
 import { useSettingsStore } from '@/core/store/settings';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
+import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import type { AskAiWay, AskedPart } from '@/shared/askAi/askAiEntry';
 import { covers, noteSupporter, useSupporter } from '@/shared/supporter';
 import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
@@ -94,6 +95,12 @@ export interface OutgoingQuestion {
   readonly way?: AskAiWay;
 }
 
+export interface HeldStarter {
+  readonly question: string;
+  readonly starter: StarterId;
+  readonly mode: AskAiMode;
+}
+
 interface AskAiState {
   /** The server's app door is open for this reader. */
   readonly door: boolean;
@@ -123,6 +130,7 @@ interface AskAiState {
   readonly outgoing: OutgoingQuestion | null;
   /** The newest question from beside the work that did not go yet, also after it moved to the draft. */
   readonly held: OutgoingQuestion | null;
+  readonly heldStarter: HeldStarter | null;
   /** Counts the writes to the draft, so a late write can tell that the reader typed since. */
   readonly draftWrites: number;
   /** Counts the requests to focus the question field, such as the shortcut's. */
@@ -163,6 +171,7 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   draftOrigin: null,
   outgoing: null,
   held: null,
+  heldStarter: null,
   draftWrites: 0,
   setOpen: (open) => {
     const { available, outgoing, hold } = get();
@@ -189,6 +198,7 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
     set({
       draft,
       draftWrites: draftWrites + 1,
+      heldStarter: null,
       draftOrigin: draft.trim() === '' ? null : (origin ?? draftOrigin),
     });
   },
@@ -377,6 +387,7 @@ export function resetAskAiAvailability(): void {
     focusTick: 0,
     outgoing: null,
     held: null,
+    heldStarter: null,
     scan: null,
   });
 }
