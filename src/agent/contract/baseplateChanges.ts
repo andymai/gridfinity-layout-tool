@@ -154,7 +154,7 @@ function plateChangeText({ before, after, cornerMagnets, wholeCellsIdle }: Plate
   const piecesBefore = piecesText(before);
   return [
     size === sizeBefore
-      ? ` The size of the plate did not change: ${size}.`
+      ? ` The width and depth of the plate did not change: ${size}.`
       : ` The plate is now ${size}, and before the change it was ${sizeBefore}.`,
     pieces === piecesBefore
       ? ` The number of pieces to print did not change: ${pieces}.`

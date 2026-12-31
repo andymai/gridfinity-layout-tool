@@ -232,11 +232,11 @@ function hasCornerMagnets(layout: Layout): boolean {
 
 function plateFactsOf(layout: Layout, splitOf: PlateSplitOf): PlateFacts {
   const { plateMm } = summarizeBaseplate(layout);
-  const { pieces, marginRails } = splitOf(layout);
+  const { pieces, marginRails, stack } = splitOf(layout);
   return {
     widthMm: roundMm(plateMm.width),
     depthMm: roundMm(plateMm.depth),
-    pieces,
+    pieces: stack?.plates ?? pieces,
     rails: marginRails,
   };
 }

@@ -11,6 +11,8 @@ import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { getStaticTranslation as t } from '@/i18n';
 import { createTestLayout, createTestLibrary, resetAllStores } from '@/test/testUtils';
+import { plateSplitOf } from '@/agent/contract';
+import { splitLayoutBaseplate } from '@/features/baseplate/domain';
 import { registerPlateSplit } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter } from '../adapter';
 import { useChatBridge } from '../hooks/useAskAiChat';
@@ -101,6 +103,20 @@ describe('the row of an applied change', () => {
     expect(useLayoutStore.getState().layout.name).toBe('Edited');
     expect(applied).toBeDefined();
     expect(undoStepOf('toolu_magnets')).toBe(applied);
+  });
+
+  it('asks the tool whether the changed plate has a shape', async () => {
+    onTestFinished(() => registerPlateSplit(null));
+    registerPlateSplit(() =>
+      Promise.resolve((layout) => plateSplitOf(splitLayoutBaseplate(layout)))
+    );
+    const card = prepareBaseplateCall({
+      id: 'toolu_whole',
+      name: 'propose_baseplate_changes',
+      input: { summary: 'Whole cells', set: [{ path: 'wholeCellsOnly', value: true }] },
+    });
+    const adapter = { ...layoutTool, plateShaped: () => false };
+    expect(await applyCall(card, contextOf({ adapter }))).toHaveProperty('plate.wholeCellsIdle');
   });
 
   it('has no undo step of the layout for a rename, which has its own Undo', async () => {

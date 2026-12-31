@@ -203,6 +203,19 @@ describe('baseplate calls', () => {
       expect(useLayoutStore.getState().layout.baseplateParams?.wholeCellsOnly).toBe(true);
     });
 
+    it('counts the plates of each set that a stacked export prints', async () => {
+      const stackPrint = { enabled: true, gapMm: 0.2, copies: 3 };
+      registerPlateSplit(() =>
+        Promise.resolve((layout) => {
+          const stack = layout.baseplateParams?.stackPrint && { sets: 3, towers: [{ copies: 3 }] };
+          return plateSplitOf(splitLayoutBaseplate(layout), stack);
+        })
+      );
+      expect(await apply([{ path: 'stackPrint', value: stackPrint }])).toMatchObject({
+        plate: { before: { pieces: 1 }, after: { pieces: 3 } },
+      });
+    });
+
     it('tells of the write before it waits for the split', async () => {
       const order: string[] = [];
       registerPlateSplit(() => {

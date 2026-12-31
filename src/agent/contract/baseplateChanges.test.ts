@@ -57,7 +57,7 @@ describe('formatProposeBaseplateChanges', () => {
 
     it('says that the size and the pieces did not change', () => {
       const text = textOf({ before: was, after: was });
-      expect(text).toContain('The size of the plate did not change: 252 × 168 mm.');
+      expect(text).toContain('The width and depth of the plate did not change: 252 × 168 mm.');
       expect(text).toContain('The number of pieces to print did not change: 1 piece.');
       expect(text).not.toContain('magnet');
       expect(text).not.toContain('whole cells');
