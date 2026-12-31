@@ -357,6 +357,9 @@ export async function applyDesignCall(
   signal?.throwIfAborted();
   const data = call.data as DesignCallData;
   const { open, prepared, pockets, packed, grown, fills } = prepareNow(call.id, data.input);
+  if (data.target !== 'new' && (open === null || !sameDesign(open, data))) {
+    return refusal(null, 'Nothing changed: the reader opened another design before applying.');
+  }
   if (prepared.kind === 'refused') return prepared.data;
   if (!sameJson(data.packed ?? null, packed ?? null)) {
     return refusal(
@@ -364,7 +367,7 @@ export async function applyDesignCall(
       'The bin changed since the card showed its packed size, so nothing changed. Propose the change again to show the new size.'
     );
   }
-  if (!sameJson(data.grown ?? null, grown ?? null)) {
+  if (!Pockets.sameGrowth(data.grown, grown)) {
     return refusal(
       'pockets',
       'The bin changed, so the tool set now needs another bin size than the card showed, and nothing changed. Propose the change again to show the new size.'
@@ -395,9 +398,6 @@ export async function applyDesignCall(
     ...(grown ? { grown } : {}),
   };
   const copy = data.target === 'copy';
-  if (data.target !== 'new' && (open === null || !sameDesign(open, data))) {
-    return refusal(null, 'Nothing changed: the reader opened another design before applying.');
-  }
   if (call.alternative === true && data.target === 'new' && data.into !== undefined) {
     const into = data.into;
     if (open === null || !sameDesign(open, into)) {

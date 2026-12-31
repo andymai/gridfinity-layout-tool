@@ -14,6 +14,7 @@ import type { DesignRules, PreparedDesign } from '@/agent/changes/designChanges'
 import { clearGhostPockets, showGhostPockets } from '@/features/bin-designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { pocketPath } from '@/agent/changes/settingsPatch';
+import { sameJson } from '@/shared/utils/stableJson';
 import type { Settings } from './designCallShared';
 import { cutoutRules } from './cutoutRules';
 import { stablePocketIds } from './pocketIds';
@@ -138,6 +139,20 @@ const binSizeOf = (params: Settings): GrownSize['from'] => ({
   depth: Number(params.depth),
   height: Number(params.height),
 });
+
+function sizesThatMove(grown: GrownSize | undefined): object | null {
+  if (grown === undefined) return null;
+  const { from, to } = grown;
+  const footprint = [from.width, from.depth, to.width, to.depth];
+  const height = [from.height, to.height];
+  return {
+    footprint: from.width === to.width && from.depth === to.depth ? null : footprint,
+    height: from.height === to.height ? null : height,
+  };
+}
+
+export const sameGrowth = (shown: GrownSize | undefined, now: GrownSize | undefined): boolean =>
+  sameJson(sizesThatMove(shown), sizesThatMove(now));
 
 function setsRoom(input: ProposeDesignChangesInput, room: readonly RoomChange[]): boolean {
   const named = new Set(input.set.map(({ path }) => path));
