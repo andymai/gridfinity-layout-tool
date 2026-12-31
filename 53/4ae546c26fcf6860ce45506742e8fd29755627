@@ -1,126 +1,126 @@
-src/features/whats-new/latest.ts
-  s_c6f74ba3ee2837::t_c3c266377f38c2 17
+src/i18n/locales/nb.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/i18n/locales/ko.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3516
+src/features/bin-designer/store/customBinRegistry.test.ts
+  s_c6f74ba3ee2837::t_1a81828668a03b 264-291,293-305
+  s_c6f74ba3ee2837::t_72a7539db705b2 292
+src/core/cqrs/v2/domain/bin/updateBin.ts
+  s_c6f74ba3ee2837::t_0740e73856bd18 174-175
+  s_c6f74ba3ee2837::t_61a424356dae4d 158-161,169-173
+  s_c6f74ba3ee2837::t_4551162974f658 17,30-31,139-157,162-168,176-181,237-239,257,259
 src/core/cqrs/v2/domain/bin/addBin.ts
   s_c6f74ba3ee2837::t_70d0efab689647 44,88-96
   s_c6f74ba3ee2837::t_d1c6e98ac06900 74,76-78
   s_c6f74ba3ee2837::t_b7270dd9973da2 25,73,75
-src/features/bin-designer/hooks/useCreateFromBin.ts
-  s_c6f74ba3ee2837::t_4eb7352a24750c 35-36,185-193,197,221-222,268-271
-src/features/supporters/year/utils/yearStats.ts
-  s_c6f74ba3ee2837::t_2ad54c3f9392f5 2,108
-src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
-  s_c6f74ba3ee2837::t_33552682878466 7,322
-  s_c6f74ba3ee2837::t_00ad71f801166c 8,287-321,323-335
-  s_c6f74ba3ee2837::t_372dc17e958c0f 336-337
-src/shared/utils/findFirstFit.test.ts
-  s_c6f74ba3ee2837::t_d6693b53b48e52 67-103
-apps/docs/designer/size-and-shape.md
-  s_c6f74ba3ee2837::t_e2b090ce1b896f 85
-apps/docs/layouts/placing-bins.md
-  s_c6f74ba3ee2837::t_e2b090ce1b896f 102
-  s_c6f74ba3ee2837::t_25779d4a3b7015 100-101,103-105
-src/core/cqrs/v2/domain/bin/addBin.test.ts
-  s_c6f74ba3ee2837::t_f25f3866f75e8e 232
-  s_c6f74ba3ee2837::t_b20a675e20db2e 16,20-21,194-231
 src/features/bin-designer/hooks/usePlaceBinInLayout.ts
   s_c6f74ba3ee2837::t_70d0efab689647 140-143
-src/i18n/locales/ko.json
+src/i18n/locales/ja.json
   s_c6f74ba3ee2837::t_ae9981965977a7 3516
-src/core/cqrs/v2/domain/bin/updateBin.test.ts
-  s_c6f74ba3ee2837::t_67bd52384fc2bb 441-444,484-486
-  s_c6f74ba3ee2837::t_f3d36314a1bfd6 472-483,487-490,499
-  s_c6f74ba3ee2837::t_4e0b6c83b26d0a 1,412-440,445-471,491-498
-  s_c6f74ba3ee2837::t_dfcc5529610680 500-501
-src/shared/utils/binShape.test.ts
-  s_c6f74ba3ee2837::t_7345dc20992d75 145-159
-  s_c6f74ba3ee2837::t_3c9442e3181e2b 191
-  s_c6f74ba3ee2837::t_c7385299535368 4,173-190
-src/i18n/locales/pl.json
-  s_c6f74ba3ee2837::t_ae9981965977a7 3702-3705
-src/i18n/locales/uk.json
-  s_c6f74ba3ee2837::t_ae9981965977a7 3702-3705
-src/shared/utils/findFirstFit.ts
-  s_c6f74ba3ee2837::t_70d0efab689647 2-3,11-12,19-20,31-32,40,42,49-51,59-60,67,72,76
-  s_c6f74ba3ee2837::t_4e386f034945be 52-58,61-63
-src/i18n/locales/de.json
+src/shell/Mobile/MobileLayersPanel/LayersTab/LayersTab.tsx
+  s_c6f74ba3ee2837::t_2ad54c3f9392f5 2,93,103,144
+src/i18n/locales/es.json
   s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
 src/i18n/locales/fr.json
   s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
-src/i18n/locales/sv.json
-  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
-apps/docs/reference/layout-file.md
-  s_c6f74ba3ee2837::t_25779d4a3b7015 77
-src/core/cqrs/v2/domain/bin/updateBin.ts
-  s_c6f74ba3ee2837::t_61a424356dae4d 158-161,169-173
-  s_c6f74ba3ee2837::t_4551162974f658 17,30-31,139-157,162-168,176-181,237-239,257,259
-  s_c6f74ba3ee2837::t_0740e73856bd18 174-175
-src/features/bin-designer/hooks/useCreateFromBin.test.ts
-  s_c6f74ba3ee2837::t_85ab8a615a7362 259-284
-src/i18n/locales/ja.json
-  s_c6f74ba3ee2837::t_ae9981965977a7 3516
-src/features/design-linking/hooks/useDesignSavedListener.test.ts
-  s_16e4c3aefa66e5::t_0023b3d3a3d30e 9,18-27,533-542,544,552,556-557,559,561,565-583,594,596-597,600,608-621
-  s_c6f74ba3ee2837::t_1eca3af7b66535 512-532,543,545-551,553-555,558,560,562-564,584-593,595,598-599,601-607,622
+src/features/design-linking/hooks/useDesignSavedListener.ts
+  s_bcf8548eff3923::t_6d12533a4f24f2 16-18,25-27,42-49,65-98
+src/shared/utils/findFirstFit.test.ts
+  s_c6f74ba3ee2837::t_d6693b53b48e52 67-103
+src/core/storage/designStorePort.ts
+  s_c6f74ba3ee2837::t_19043bfab0d4a8 99
+  s_c6f74ba3ee2837::t_4e386f034945be 19
 src/features/layers/components/LayerPanel/LayerPanel.test.tsx
   s_c6f74ba3ee2837::t_c7385299535368 416-443
-src/features/layers/components/LayerPanel/LayerPanel.tsx
-  s_c6f74ba3ee2837::t_2ad54c3f9392f5 4,54,66
-src/i18n/locales/it.json
+src/i18n/locales/sv.json
   s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
 src/i18n/locales/en.ts
-  s_c6f74ba3ee2837::t_67bd52384fc2bb 6720-6721
   s_c6f74ba3ee2837::t_ae9981965977a7 6722-6723
-src/shared/utils/binShape.ts
-  s_c6f74ba3ee2837::t_b7270dd9973da2 100-104,106-107
-  s_c6f74ba3ee2837::t_4e386f034945be 105
-  s_c6f74ba3ee2837::t_e7e90a463b42d2 52,58-60,62,69
-  s_c6f74ba3ee2837::t_976e2bf411fb6c 56-57,63-68
-  s_c6f74ba3ee2837::t_cdbb907b6aa9df 183,187-192
-  s_c6f74ba3ee2837::t_2ad54c3f9392f5 184-186
-src/features/bin-designer/store/customBinRegistry.ts
-  s_c6f74ba3ee2837::t_4e386f034945be 206-208
-  s_c6f74ba3ee2837::t_19043bfab0d4a8 31
-  s_c6f74ba3ee2837::t_c433e721921dde 30,438,489-492
-  s_c6f74ba3ee2837::t_69f385f8cde9c9 80-84,189,197,199,664
-  s_c6f74ba3ee2837::t_2ca14b11f48d4b 79
-src/i18n/locales/ka.json
-  s_c6f74ba3ee2837::t_ae9981965977a7 5305-5306
-src/shell/Mobile/MobileLayersPanel/LayersTab/LayersTab.tsx
-  s_c6f74ba3ee2837::t_2ad54c3f9392f5 2,93,103,144
-src/features/whats-new/entries.ts
-  s_c6f74ba3ee2837::t_e55ff86adc4f62 16
-  s_c6f74ba3ee2837::t_e2b090ce1b896f 23
-  s_c6f74ba3ee2837::t_25779d4a3b7015 17,19-22,24-26
-  s_c6f74ba3ee2837::t_7bfc66a35d33c1 18
-src/shared/utils/linkedDesignFacts.ts
-  s_c6f74ba3ee2837::t_ce82d1e9e05103 43-44
-  s_c6f74ba3ee2837::t_e2f1eaa582cda9 1,12-13,34-42
-src/i18n/locales/nl.json
-  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
-src/core/storage/designStorePort.ts
-  s_c6f74ba3ee2837::t_4e386f034945be 19
-  s_c6f74ba3ee2837::t_19043bfab0d4a8 99
-src/i18n/locales/cs.json
-  s_c6f74ba3ee2837::t_ae9981965977a7 3640-3642
-src/features/bin-designer/store/customBinRegistry.test.ts
-  s_c6f74ba3ee2837::t_1a81828668a03b 264-291,293-305
-  s_c6f74ba3ee2837::t_72a7539db705b2 292
-src/shell/registrations/LinkedRiseRegistration.tsx
-  s_c6f74ba3ee2837::t_e2f1eaa582cda9 94
-src/i18n/locales/es.json
-  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
-src/i18n/locales/nb.json
-  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+  s_c6f74ba3ee2837::t_67bd52384fc2bb 6720-6721
+src/features/whats-new/latest.ts
+  s_c6f74ba3ee2837::t_c3c266377f38c2 17
+src/core/cqrs/v2/domain/bin/addBin.test.ts
+  s_c6f74ba3ee2837::t_b20a675e20db2e 16,20-21,194-231
+  s_c6f74ba3ee2837::t_f25f3866f75e8e 232
+src/shared/utils/findFirstFit.ts
+  s_c6f74ba3ee2837::t_70d0efab689647 2-3,11-12,19-20,31-32,40,42,49-51,59-60,67,72,76
+  s_c6f74ba3ee2837::t_4e386f034945be 52-58,61-63
+src/i18n/locales/pl.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3702-3705
 src/core/cqrs/validation/schemas.ts
   s_c6f74ba3ee2837::t_70d0efab689647 111
+src/shared/utils/binShape.test.ts
+  s_c6f74ba3ee2837::t_7345dc20992d75 145-159
+  s_c6f74ba3ee2837::t_c7385299535368 4,173-190
+  s_c6f74ba3ee2837::t_3c9442e3181e2b 191
+apps/docs/reference/layout-file.md
+  s_c6f74ba3ee2837::t_25779d4a3b7015 77
+src/features/supporters/year/utils/yearStats.ts
+  s_c6f74ba3ee2837::t_2ad54c3f9392f5 2,108
+src/shared/utils/binShape.ts
+  s_c6f74ba3ee2837::t_2ad54c3f9392f5 184-186
+  s_c6f74ba3ee2837::t_cdbb907b6aa9df 183,187-192
+  s_c6f74ba3ee2837::t_e7e90a463b42d2 52,58-60,62,69
+  s_c6f74ba3ee2837::t_976e2bf411fb6c 56-57,63-68
+  s_c6f74ba3ee2837::t_b7270dd9973da2 100-104,106-107
+  s_c6f74ba3ee2837::t_4e386f034945be 105
+src/i18n/locales/ka.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 5305-5306
+src/i18n/locales/nl.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/features/design-linking/hooks/useDesignSavedListener.test.ts
+  s_16e4c3aefa66e5::t_e7cc3556ee0aa9 9,18-27,533-542,544,552,556-557,559,561,565-583,594,596-597,600,608-621
+  s_c6f74ba3ee2837::t_1eca3af7b66535 512-532,543,545-551,553-555,558,560,562-564,584-593,595,598-599,601-607,622
+src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
+  s_c6f74ba3ee2837::t_00ad71f801166c 8,287-321,323-335
+  s_c6f74ba3ee2837::t_372dc17e958c0f 336-337
+  s_c6f74ba3ee2837::t_33552682878466 7,322
+src/i18n/locales/cs.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3640-3642
+src/features/bin-designer/hooks/useCreateFromBin.test.ts
+  s_c6f74ba3ee2837::t_85ab8a615a7362 259-284
+src/i18n/locales/de.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+apps/docs/layouts/placing-bins.md
+  s_c6f74ba3ee2837::t_25779d4a3b7015 100-101,103-105
+  s_c6f74ba3ee2837::t_e2b090ce1b896f 102
+src/core/cqrs/v2/domain/bin/updateBin.test.ts
+  s_c6f74ba3ee2837::t_dfcc5529610680 500-501
+  s_c6f74ba3ee2837::t_4e0b6c83b26d0a 1,412-440,445-471,491-498
+  s_c6f74ba3ee2837::t_67bd52384fc2bb 441-444,484-486
+  s_c6f74ba3ee2837::t_f3d36314a1bfd6 472-483,487-490,499
+src/features/whats-new/entries.ts
+  s_c6f74ba3ee2837::t_7bfc66a35d33c1 18
+  s_c6f74ba3ee2837::t_e55ff86adc4f62 16
+  s_c6f74ba3ee2837::t_25779d4a3b7015 17,19-22,24-26
+  s_c6f74ba3ee2837::t_e2b090ce1b896f 23
+src/shared/utils/linkedDesignFacts.ts
+  s_c6f74ba3ee2837::t_e2f1eaa582cda9 1,12-13,34-42
+  s_c6f74ba3ee2837::t_ce82d1e9e05103 43-44
+src/features/bin-designer/hooks/useCreateFromBin.ts
+  s_c6f74ba3ee2837::t_4eb7352a24750c 35-36,185-193,197,221-222,268-271
+src/i18n/locales/it.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/features/bin-designer/store/customBinRegistry.ts
+  s_c6f74ba3ee2837::t_c433e721921dde 30,438,489-492
+  s_c6f74ba3ee2837::t_19043bfab0d4a8 31
+  s_c6f74ba3ee2837::t_4e386f034945be 206-208
+  s_c6f74ba3ee2837::t_69f385f8cde9c9 80-84,189,197,199,664
+  s_c6f74ba3ee2837::t_2ca14b11f48d4b 79
 src/i18n/locales/zh-CN.json
   s_c6f74ba3ee2837::t_ae9981965977a7 3516
-apps/docs/concepts/saved-designs.md
-  s_c6f74ba3ee2837::t_25779d4a3b7015 45,51,53
-src/features/design-linking/hooks/useDesignSavedListener.ts
-  s_bcf8548eff3923::t_4f4e84cc4c8b02 16-18,25-27,42-49,65-98
+apps/docs/designer/size-and-shape.md
+  s_c6f74ba3ee2837::t_e2b090ce1b896f 85
 src/i18n/locales/pt-BR.json
   s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/i18n/locales/uk.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3702-3705
+src/features/layers/components/LayerPanel/LayerPanel.tsx
+  s_c6f74ba3ee2837::t_2ad54c3f9392f5 4,54,66
+src/shell/registrations/LinkedRiseRegistration.tsx
+  s_c6f74ba3ee2837::t_e2f1eaa582cda9 94
+apps/docs/concepts/saved-designs.md
+  s_c6f74ba3ee2837::t_25779d4a3b7015 45,51,53
 ---
 {
   "schema_version": "authorship/3.0.0",
