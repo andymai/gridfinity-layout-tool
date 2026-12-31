@@ -7,6 +7,7 @@ import {
   MAX_AUTO_REFINE,
   forgetModelAnswer,
   modelRefused,
+  modelScaleFor,
   modelSceneFor,
   sharpenOnServer,
   svgFromCleaned,
@@ -300,6 +301,20 @@ describe('sharpenOnServer with the AI trace', () => {
       until: 5_000,
       pay: { left: 0, onSale: true },
     });
+  });
+
+  it('keeps the tape that the model read with the answer of its photo', async () => {
+    const scale = { a: { x: 1, y: 2 }, b: { x: 80, y: 2 }, lengthMm: 100 };
+    const sized = (): HTMLCanvasElement => ({ width: 100, height: 50 }) as HTMLCanvasElement;
+    const photo = { ...input, canvas: sized() };
+    expect(modelScaleFor(photo.canvas)).toBeNull();
+    mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [tool], scale, credits: 0 }));
+    await sharpenOnServer(photo, undefined, undefined, true);
+
+    expect(modelScaleFor(photo.canvas)).toEqual(scale);
+    expect(modelScaleFor(sized())).toBeNull();
+    forgetModelAnswer(photo);
+    expect(modelScaleFor(photo.canvas)).toBeNull();
   });
 
   it('keeps the name that the model gave a tool on its shape', async () => {
