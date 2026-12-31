@@ -13,7 +13,7 @@ import {
 } from './_lib/shared.js';
 import { supportersMessageKey } from './_lib/redisKeys.js';
 import { economy } from './_lib/credits/economy.js';
-import { rewardKofiPayment } from './_lib/credits/kofiRewards.js';
+import { rewardKofiPayment, skippedForCurrency } from './_lib/credits/kofiRewards.js';
 import {
   deriveDonorId,
   filterMessage,
@@ -38,6 +38,12 @@ async function isRedisReachable(redis: Redis): Promise<boolean> {
   }
 }
 
+/** The id of the giver, when the payment has an address. The token proves the sender, not the types: an address that is no text counts as none. */
+function giverOf(payload: KofiPayload): string | null {
+  const { email }: { readonly email?: unknown } = payload;
+  return typeof email === 'string' && email ? deriveDonorId(email) : null;
+}
+
 function donorOf(payload: KofiPayload, messageId: string): KofiPayment['donor'] {
   const displayName = normalizeDisplayName(payload.from_name, payload.is_public);
   // A message rides only with a public name: an opted-out supporter surfaces
@@ -46,9 +52,7 @@ function donorOf(payload: KofiPayload, messageId: string): KofiPayment['donor'] 
   // No email (or no salt to hash it with) means we cannot recognise this
   // person again. An id of the payment's own still gives them a bin instead of
   // a collision with someone else.
-  // The token proves the sender, not the types: an address that is no text counts as none.
-  const { email }: { readonly email?: unknown } = payload;
-  const donorId = typeof email === 'string' && email ? deriveDonorId(email) : null;
+  const donorId = giverOf(payload);
   return {
     field: donorId ?? `anon-${messageId}`,
     record: {
@@ -167,6 +171,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const recorded = await recordPayment(redis, supportersMessageKey(messageId), {
       donor: renewal ? null : donorOf(payload, messageId),
       paid: amountMinor !== null && currency ? { currency, amountMinor } : null,
+      counted: giverOf(payload),
     });
     if (recorded) {
       captureServerEvent('kofi_payment_received', 'kofi-webhook', {
@@ -179,6 +184,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             : null,
       });
     }
+    const skipped = recorded && economy() === 'v2' ? skippedForCurrency(payload) : null;
+    if (skipped !== null) captureServerEvent('kofi_reward_skipped', 'kofi-webhook', { ...skipped });
     // Also for a delivery that the wall knows: Ko-fi sends a payment again when
     // the reward failed, and the reward counts each transaction once.
     if (economy() === 'v2') await rewardKofiPayment(redis, payload);

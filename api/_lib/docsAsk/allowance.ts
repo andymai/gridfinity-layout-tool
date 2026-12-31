@@ -17,6 +17,7 @@ import { payerTag } from './keys.js';
 import type { Paid, PaidTurn } from './paid.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const NO_END_MS = 365 * DAY_MS;
 
 interface Account {
   readonly redis: Redis;
@@ -165,7 +166,9 @@ export function supporterStatus(
     ...(moreAt === undefined ? {} : { moreAt }),
   };
   return {
-    until: new Date(until).toISOString(),
+    // A time that is always ahead, so a reader that checks only the time keeps the Supporter.
+    until: new Date(supporter.noEnd ? now + NO_END_MS : until).toISOString(),
+    ...(supporter.noEnd ? { noEnd: true } : {}),
     ...(supporter.member ? { member: true } : {}),
     ...(supporter.kofiAt ? { kofiAt: new Date(supporter.kofiAt).toISOString() } : {}),
     ...(usedPercent < ALLOWANCE_NOTICE_PERCENT ? {} : { allowance }),

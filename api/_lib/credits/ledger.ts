@@ -1,11 +1,14 @@
 import type { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
-import { ALLOWANCE, GIFT_SUPPORTER_DAYS } from './economy.js';
+import { ALLOWANCE, GIFT_SUPPORTER_DAYS, USE_MICRO_USD } from './economy.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Longer than a function can run. A hold that nobody settled by then goes back to the account. */
 export const HOLD_MS = 15 * 60 * 1000;
+
+/** Under the cost of the cheapest call, an allowance pays for nothing more. */
+const MIN_USE_MICRO_USD = Math.min(...Object.values(USE_MICRO_USD));
 
 /** The start of the id that `kofiPaymentId` gives a Ko-fi payment. */
 export const KOFI_PAYMENT = 'kofi-';
@@ -64,7 +67,11 @@ return moved
 // that. `allowanceCap` is the most that the account may hold: a gift raises it.
 // Each write counts the refill up to `now` first, before it changes the pass or
 // the amount. `supporterOf` has the same rule for a read. `giftUntil` makes a
-// Supporter too, with no refill.
+// Supporter too, with no refill. So does `tip`, the mark of a gift that gave
+// no time: it counts while the allowance pays for something. A charge that
+// leaves less takes the mark off, and so does a payment that finds less, so
+// that what a later payment adds has its own end. A hold leaves the mark,
+// because a part of it can come back.
 const ALLOWANCE_LUA = `
 local now = tonumber(ARGV[1])
 local function refilled(account)
@@ -78,24 +85,29 @@ end
 local function keep(account, left)
   redis.call('HSET', account, 'allowance', left, 'allowanceAt', now)
 end
+local function usedUp(account, left)
+  if left < ${MIN_USE_MICRO_USD} then redis.call('HDEL', account, 'tip') end
+end
 local function supporterEnd(account)
+  if redis.call('HEXISTS', account, 'tip') == 1 then return math.huge end
   local pass = tonumber(redis.call('HGET', account, 'passUntil') or '0')
   return math.max(pass, tonumber(redis.call('HGET', account, 'giftUntil') or '0'))
 end
 `;
 
-// A gift adds no days: its end is a time after the gift, and the latest one
-// counts. The time of a monthly payment has its own end, so that a gift of one
-// time beside it does not end the membership. A gift adds all of its amount, up
-// to the most that an account holds. The cap rises by the gift and not to the
-// new amount: a hold that is open now is not in the amount, and must fit when
-// it comes back.
+// A monthly gift adds no days: its end is a time after the gift, and the latest
+// one counts. A gift of one time gives no time, only the mark that its
+// allowance can be used. A gift adds all of its amount, up to the most that an
+// account holds. The cap rises by the gift and not to the new amount: a hold
+// that is open now is not in the amount, and must fit when it comes back.
 const GIFT_LUA = `${ALLOWANCE_LUA}
 local gift = tonumber(redis.call('HGET', KEYS[1], 'giftMicroUsd') or '')
 if not gift then return 0 end
 local left, cap = refilled(KEYS[2])
+usedUp(KEYS[2], left)
 left = math.min(${ALLOWANCE.mostMicroUsd}, left + gift)
 redis.call('HSET', KEYS[2], 'allowanceCap', math.min(${ALLOWANCE.mostMicroUsd}, cap + gift))
+if ARGV[5] ~= '1' then redis.call('HSET', KEYS[2], 'tip', 1) end
 keep(KEYS[2], left)
 local stop = now + ${GIFT_SUPPORTER_DAYS * DAY_MS}
 -- A record of a version with one end for both kinds: the membership gets its own before this gift moves the other.
@@ -103,7 +115,7 @@ if redis.call('HGET', KEYS[2], 'member') == '1' and redis.call('HEXISTS', KEYS[2
   redis.call('HSET', KEYS[2], 'memberUntil', redis.call('HGET', KEYS[2], 'giftUntil') or '0')
 end
 redis.call('HDEL', KEYS[2], 'member')
-if stop > tonumber(redis.call('HGET', KEYS[2], 'giftUntil') or '0') then
+if ARGV[5] == '1' and stop > tonumber(redis.call('HGET', KEYS[2], 'giftUntil') or '0') then
   redis.call('HSET', KEYS[2], 'giftUntil', stop)
 end
 if ARGV[5] == '1' and stop > tonumber(redis.call('HGET', KEYS[2], 'memberUntil') or '0') then
@@ -123,6 +135,7 @@ local change = given - tonumber(redis.call('HGET', KEYS[1], 'given') or '0')
 redis.call('HSET', KEYS[1], 'given', given)
 if change == 0 or redis.call('HEXISTS', KEYS[2], KEYS[1]) == 0 then return 0 end
 local left = refilled(KEYS[2])
+usedUp(KEYS[2], left)
 local ends = tonumber(redis.call('HGET', KEYS[2], 'passUntil') or '0')
 if change > 0 then
   redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends) + change)
@@ -137,7 +150,9 @@ return change
 // A payment of no account keeps its record with an empty user, so that Stripe's
 // next try of the same event does not count as a new payment. A Ko-fi reward
 // keeps none: it waits for the next account with its address, and a record
-// would tell that account that the reward has landed.
+// would tell that account that the reward has landed. `supporterPayments`
+// counts the payments for bought days, in the step that takes each one once:
+// collect-only, for a later view of the wall. The wall counts Ko-fi's.
 const grantLua = (applyLua: string): string => `
 if redis.call('HEXISTS', KEYS[1], 'user') == 1 then return 0 end
 local open = redis.call('EXISTS', KEYS[3]) == 1
@@ -146,12 +161,16 @@ redis.call('HSET', KEYS[1], 'user', open and ARGV[2] or '', ARGV[3], ARGV[4])
 redis.call('PERSIST', KEYS[1])
 if not open then return -1 end
 redis.call('HSET', KEYS[2], KEYS[1], 1)
+if ARGV[3] == 'passMs' and not string.find(KEYS[1], ':${KOFI_PAYMENT}', 1, true) then
+  redis.call('HINCRBY', KEYS[2], 'supporterPayments', 1)
+end
 ${applyLua}`;
 
 const SPEND_LUA = `${ALLOWANCE_LUA}
 if redis.call('HEXISTS', KEYS[1], 'allowance') == 0 then return 0 end
 local left = math.max(0, refilled(KEYS[1]) - tonumber(ARGV[2]))
 keep(KEYS[1], left)
+usedUp(KEYS[1], left)
 return left
 `;
 
@@ -296,10 +315,11 @@ export const grantPass = (
 ): Promise<Grant> => grant(redis, PASS_LUA, payment, ['passMs', payment.days * DAY_MS], now);
 
 /**
- * Makes the account a Supporter for `GIFT_SUPPORTER_DAYS` from now, once for
- * each payment, and adds the whole gift to the allowance, up to
+ * Adds the whole gift to the allowance, once for each payment, up to
  * `ALLOWANCE.mostMicroUsd` in the account. `monthly`: the payment of a member,
- * which comes again.
+ * which comes again, and makes a Supporter for `GIFT_SUPPORTER_DAYS` from now.
+ * A gift of one time gives no time: the account is a Supporter with no end
+ * while that allowance pays for something.
  */
 export const grantGift = (
   redis: Redis,
@@ -316,8 +336,10 @@ export const grantGift = (
 };
 
 export interface Supporter {
-  /** When the account stops being a Supporter, in ms. */
+  /** When the account stops being a Supporter, in ms. Infinity with `noEnd`. */
   readonly until: number;
+  /** No time runs: the allowance of a gift makes the Supporter, until it pays for nothing more. */
+  readonly noEnd?: true;
   readonly allowanceMicroUsd: number;
   /** What counts as full: the usual amount, or what the account holds above it. */
   readonly capMicroUsd: number;
@@ -336,26 +358,31 @@ export async function supporterOf(
   now = Date.now()
 ): Promise<Supporter | null> {
   // `member` is the mark of a version that kept no end for the membership: its end was `giftUntil`.
-  const fields = ['passUntil', 'allowance', 'allowanceAt', 'giftUntil', 'memberUntil', 'member'];
-  const [pass, left, from, gift, memberEnd, old, kofiAt] = await redis.hmget(
+  const fields = ['passUntil', 'allowance', 'allowanceAt', 'giftUntil', 'memberUntil', 'member', 'tip'];
+  const [pass, left, from, gift, memberEnd, old, tip, kofiAt] = await redis.hmget(
     userCreditsKey(userId),
     ...fields,
     'kofiAt'
   );
   const passUntil = Number(pass);
   const giftUntil = Number(gift);
-  const until = Math.max(passUntil, giftUntil);
-  if (until <= now) return null;
+  const timed = Math.max(passUntil, giftUntil);
+  const noEnd = timed <= now && tip !== null && Number(left) >= MIN_USE_MICRO_USD;
+  if (timed <= now && !noEnd) return null;
+  const until = noEnd ? Infinity : timed;
   const passed = Math.max(0, Math.min(now, passUntil) - Number(from ?? now));
   const refill = Math.floor((passed * ALLOWANCE.refillADayMicroUsd) / DAY_MS);
-  const byGift = giftUntil > passUntil;
+  const byGift = noEnd || giftUntil > passUntil;
   const held = Number(left);
   const allowanceMicroUsd = Math.max(held, Math.min(ALLOWANCE.capMicroUsd, held + refill));
   return {
     until,
+    ...(noEnd ? { noEnd: true as const } : {}),
     allowanceMicroUsd,
     capMicroUsd: Math.max(ALLOWANCE.capMicroUsd, allowanceMicroUsd),
-    ...(byGift && Number(memberEnd ?? (old === '1' ? giftUntil : 0)) > now ? { member: true } : {}),
+    ...(byGift && !noEnd && Number(memberEnd ?? (old === '1' ? giftUntil : 0)) > now
+      ? { member: true }
+      : {}),
     ...(byGift ? { refillUntil: passUntil } : {}),
     ...(kofiAt ? { kofiAt: Number(kofiAt) } : {}),
   };

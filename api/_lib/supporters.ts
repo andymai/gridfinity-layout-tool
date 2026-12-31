@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Redis } from 'ioredis';
 import { filterDisplayName } from './contentFilter.js';
-import { supportersDonorsKey, supportersTotalsKey } from './redisKeys.js';
+import { supportersDonorsKey, supportersPaymentsKey, supportersTotalsKey } from './redisKeys.js';
 
 /**
  * One supporter as served to the page. `name` is null for anyone shown
@@ -289,6 +289,7 @@ if ARGV[1] ~= '' and ARGV[4] ~= '1'
   return ${DONOR_CHANGED}
 end
 if tonumber(ARGV[7]) > 0 then redis.call('HINCRBY', KEYS[3], ARGV[6], ARGV[7]) end
+if ARGV[8] ~= '' then redis.call('HINCRBY', KEYS[4], ARGV[8], 1) end
 if ARGV[1] ~= '' then redis.call('HSET', KEYS[2], ARGV[1], ARGV[3]) end
 redis.call('SET', KEYS[1], '1', 'EX', ARGV[5])
 return 1`;
@@ -298,13 +299,15 @@ interface PaymentRedis extends Redis {
     messageKey: string,
     donorsKey: string,
     totalsKey: string,
+    countsKey: string,
     field: string,
     expected: string,
     value: string,
     overwrite: '0' | '1',
     ttlSeconds: number,
     currency: string,
-    amountMinor: number
+    amountMinor: number,
+    counted: string
   ): Promise<number>;
 }
 
@@ -312,7 +315,7 @@ interface PaymentRedis extends Redis {
 function ensurePaymentScript(redis: Redis): PaymentRedis {
   const client = redis as PaymentRedis;
   if (typeof client.recordKofiPayment !== 'function') {
-    client.defineCommand('recordKofiPayment', { numberOfKeys: 3, lua: RECORD_PAYMENT });
+    client.defineCommand('recordKofiPayment', { numberOfKeys: 4, lua: RECORD_PAYMENT });
   }
   return client;
 }
@@ -322,6 +325,8 @@ export interface KofiPayment {
   readonly donor: { readonly field: string; readonly record: SupporterRecord } | null;
   /** Null when the amount or the currency is unknown. */
   readonly paid: { readonly currency: string; readonly amountMinor: number } | null;
+  /** The giver whose count of payments goes up, a renewal too. Absent: the payment names none. */
+  readonly counted?: string | null;
 }
 
 /**
@@ -337,7 +342,7 @@ export interface KofiPayment {
 export async function recordPayment(
   redis: Redis,
   messageKey: string,
-  { donor, paid }: KofiPayment
+  { donor, paid, counted }: KofiPayment
 ): Promise<boolean> {
   const donorsKey = supportersDonorsKey();
   const client = ensurePaymentScript(redis);
@@ -352,13 +357,15 @@ export async function recordPayment(
       messageKey,
       donorsKey,
       supportersTotalsKey(),
+      supportersPaymentsKey(),
       donor?.field ?? '',
       raw ?? '',
       value,
       attempt === RECORD_ATTEMPTS ? '1' : '0',
       MESSAGE_DEDUPE_TTL_SECONDS,
       paid?.currency ?? '',
-      paid?.amountMinor ?? 0
+      paid?.amountMinor ?? 0,
+      counted ?? ''
     );
     if (outcome !== DONOR_CHANGED) return outcome === 1;
   }
