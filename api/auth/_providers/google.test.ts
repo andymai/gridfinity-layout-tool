@@ -175,6 +175,28 @@ describe('googleProvider', () => {
       });
     });
 
+    it('signs in an account whose id_token does not say that the address is verified, and counts no address as verified', async () => {
+      mocks.validateAuthorizationCode.mockResolvedValue({
+        idToken: () => makeIdToken({ sub: 'sub-42', email: 'alice@example.com' }),
+      });
+
+      const profile = await googleProvider.exchangeCode({ code: 'c', codeVerifier: 'v' });
+
+      expect(profile.email).toBe('alice@example.com');
+      expect(profile.verifiedEmails).toEqual([]);
+    });
+
+    it('counts no address as verified for a claim that is not the boolean true', async () => {
+      mocks.validateAuthorizationCode.mockResolvedValue({
+        idToken: () =>
+          makeIdToken({ sub: 'sub-42', email: 'alice@example.com', email_verified: 'true' }),
+      });
+
+      const profile = await googleProvider.exchangeCode({ code: 'c', codeVerifier: 'v' });
+
+      expect(profile.verifiedEmails).toEqual([]);
+    });
+
     it('maps a payload with no name to an undefined displayName', async () => {
       mocks.validateAuthorizationCode.mockResolvedValue({
         idToken: () =>

@@ -15,6 +15,7 @@ import {
   kofiRewardsKey,
   supportersDonorsKey,
   supportersLinkKey,
+  supportersTotalsKey,
   userProfileKey,
 } from './_lib/redisKeys.js';
 import { deriveDonorCandidates } from './_lib/supporterLink.js';
@@ -179,7 +180,7 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
       expect(await supporter()).toMatchObject({
         until: NOW + GIFT_SUPPORTER_DAYS * DAY,
         refillUntil: NOW + 30 * DAY,
-        allowanceMicroUsd: 2_277_500,
+        allowanceMicroUsd: ALLOWANCE.startMicroUsd + 2_277_500,
       });
     });
 
@@ -248,10 +249,38 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
       expect(await redis.keys('supporters:rewards:*')).toEqual([]);
     });
 
-    it('gives nothing for an address that is no text', async () => {
-      await deliver(payment({ email: { $gt: '' } }));
+    it.each([
+      ['an object', { $gt: '' }],
+      ['a number', 7],
+      ['a list', ['jo@example.com']],
+      ['true', true],
+    ])('records a payment with %s for an address as one with none', async (_name, email) => {
+      const gift = payment({ email });
+      expect(await deliver(gift)).toBe(200);
       expect(await supporter()).toBeNull();
       expect(await redis.keys('supporters:rewards:*')).toEqual([]);
+      const bins = Object.keys(await redis.hgetall(supportersDonorsKey()));
+      expect(bins).toEqual([expect.stringMatching(/^anon-/)]);
+    });
+
+    it.each(['21abc', '1e9', '0x15', '21.00 USD', '+21', 'Infinity'])(
+      'does not count the amount %s in the total of the wall',
+      async (amount) => {
+        expect(await deliver(payment({ amount }))).toBe(200);
+        expect(await redis.exists(supportersTotalsKey())).toBe(0);
+        expect(await redis.hlen(supportersDonorsKey())).toBe(1);
+      }
+    );
+
+    it.each([
+      ['21', 2100],
+      ['21.00', 2100],
+      [' 3.5 ', 350],
+      ['0.07', 7],
+      ['1234567.891', 123456789],
+    ])('counts the amount %s in the total as before', async (amount, minor) => {
+      expect(await deliver(payment({ amount }))).toBe(200);
+      expect(await redis.hgetall(supportersTotalsKey())).toEqual({ USD: String(minor) });
     });
 
     it('lets the reward wait when the account is gone', async () => {
@@ -378,7 +407,7 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
       expect(await claim()).toBe(2);
       expect(await supporter()).toMatchObject({
         until: NOW + (80 + GIFT_SUPPORTER_DAYS) * DAY,
-        allowanceMicroUsd: 2_277_500,
+        allowanceMicroUsd: 4_555_000,
         member: true,
       });
     });

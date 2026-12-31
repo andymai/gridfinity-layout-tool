@@ -13,15 +13,19 @@ import {
   supportersDonorsKey,
   supportersLinkKey,
   supportersUserKey,
+  userCreditsKey,
   userProfileKey,
 } from '../_lib/redisKeys.js';
 import {
   accountDonorId,
   dropAccountWallRecord,
+  linkSupporterAccount,
   unlinkSupporterAccount,
   writeAccountWallRecord,
 } from '../_lib/supporterLink.js';
 import { deriveDonorId, serializeDonorRecord, supporterDepartment } from '../_lib/supporters.js';
+import { grantGift, grantPass } from '../_lib/credits/ledger.js';
+import type * as Ledger from '../_lib/credits/ledger.js';
 import handler from './me.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
@@ -39,7 +43,11 @@ const mocks = vi.hoisted(() => ({
   supporterOf: vi.fn(),
 }));
 
-vi.mock('../_lib/credits/ledger.js', () => ({ supporterOf: mocks.supporterOf }));
+// The real ledger, behind a spy that one test makes fail.
+vi.mock('../_lib/credits/ledger.js', async (original) => {
+  const real = await original<typeof Ledger>();
+  return { ...real, supporterOf: mocks.supporterOf };
+});
 vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
@@ -88,6 +96,36 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
   const badges = (): Promise<number> => redis.scard(supportersAuthorsKey());
   const own = (): string => accountDonorId(USER_ID) ?? '';
   const patch = (body: Record<string, unknown>) => handle({ method: 'PATCH', body });
+  /**
+   * Gives the handler a client that runs `before` and `after` one time, around
+   * the first call of `command` whose first argument `matches`. It tells how
+   * many calls matched, so a test can prove that its race ran.
+   */
+  const around = (
+    command: string,
+    matches: (first: string) => boolean,
+    steps: { before?: () => Promise<unknown>; after?: () => Promise<unknown> }
+  ): { readonly ran: () => number } => {
+    let ran = 0;
+    const racing = new Proxy(redis, {
+      get(target, name, receiver) {
+        const real = Reflect.get(target, name, receiver) as unknown;
+        if (name !== command || typeof real !== 'function') return real;
+        return async (...args: unknown[]) => {
+          const run = (): unknown => (real as (...all: unknown[]) => unknown).apply(target, args);
+          if (ran > 0 || !matches(String(args[0]))) return run();
+          ran += 1;
+          await steps.before?.();
+          const result: unknown = await run();
+          await steps.after?.();
+          return result;
+        };
+      },
+    });
+    mocks.getRedis.mockReturnValue(racing);
+    return { ran: () => ran };
+  };
+  const leaves = (script: string): boolean => script.includes("'HDEL'");
 
   beforeAll(() => {
     redis = new Redis(REDIS_TEST_URL as string);
@@ -106,8 +144,10 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
     mocks.readSessionCookie.mockReturnValue('token');
     mocks.readSession.mockResolvedValue({ userId: USER_ID });
     mocks.requireSession.mockResolvedValue({ userId: USER_ID });
-    mocks.supporterOf.mockResolvedValue({ until: Date.now() + 86_400_000 });
+    const real = await vi.importActual<typeof Ledger>('../_lib/credits/ledger.js');
+    mocks.supporterOf.mockImplementation(real.supporterOf);
     await redis.set(userProfileKey(USER_ID), JSON.stringify({ userId: USER_ID }));
+    await grantPass(redis, { id: 'pi_test', userId: USER_ID, days: 7 });
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -196,7 +236,7 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
 
   it('keeps the bin after the time ends, and still lets its owner change or remove it', async () => {
     await patch({ name: 'Robin' });
-    mocks.supporterOf.mockResolvedValue(null);
+    await redis.hset(userCreditsKey(USER_ID), 'passUntil', Date.now() - 1);
     expect((await handle({ method: 'GET' }))._body).toMatchObject({ supporter: true });
     expect((await patch({ name: 'Rob' }))._body).toMatchObject({ name: 'Rob' });
     const gone = await patch({ name: null });
@@ -205,10 +245,39 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
   });
 
   it('offers nothing to an account that is no Supporter', async () => {
-    mocks.supporterOf.mockResolvedValue(null);
+    await redis.del(userCreditsKey(USER_ID));
     expect((await handle({ method: 'GET' }))._body).not.toHaveProperty('canJoin');
     expect((await patch({ name: 'Robin' }))._status).toBe(403);
     expect(await bins()).toBe(0);
+  });
+
+  it('offers nothing to an account whose time ended', async () => {
+    await redis.hset(userCreditsKey(USER_ID), 'passUntil', Date.now() - 1);
+    expect((await handle({ method: 'GET' }))._body).not.toHaveProperty('canJoin');
+    expect((await patch({ name: 'Robin' }))._status).toBe(403);
+    expect(await bins()).toBe(0);
+  });
+
+  it('lets the Supporter of a gift join, with no bought days', async () => {
+    await redis.del(userCreditsKey(USER_ID));
+    await grantGift(redis, { id: 'pi_gift', userId: USER_ID, microUsd: 0, monthly: true });
+    expect((await handle({ method: 'GET' }))._body).toMatchObject({ canJoin: true });
+    expect((await patch({ name: 'Robin' }))._status).toBe(200);
+    expect(await bins()).toBe(1);
+  });
+
+  it('joins no second bin over a Ko-fi link that another request made meanwhile', async () => {
+    const kofi = deriveDonorId('kofi@example.com') ?? '';
+    await redis.hset(supportersDonorsKey(), kofi, serializeDonorRecord({ name: 'Jo' }));
+    // The gift arrives, and another tab links it, after this request found no link.
+    around('eval', (script) => script.includes("'HSET'"), {
+      before: () => linkSupporterAccount(redis, USER_ID, [kofi]),
+    });
+    expect((await patch({ name: 'Robin' }))._status).toBe(409);
+    expect(await wall()).toEqual({ [kofi]: expect.stringContaining('Jo') });
+    expect(JSON.parse((await redis.get(supportersUserKey(USER_ID))) ?? '{}')).toEqual({ d: kofi });
+    expect(await has(supportersLinkKey(own()))).toBe(false);
+    expect(await badges()).toBe(1);
   });
 
   it('offers nothing while the server sells credits, as before', async () => {
@@ -222,6 +291,26 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
     expect((await patch({ name: 'Robin' }))._status).toBe(403);
     expect(mocks.supporterOf).not.toHaveBeenCalled();
     expect(await bins()).toBe(0);
+  });
+
+  it('links lazily from the stored candidates, covering support given after sign-in', async () => {
+    const donorId = deriveDonorId('kofi@example.com') ?? '';
+    const record = { name: 'Jo', joinedAt: '2026-01-02T03:04:05.000Z', message: 'Nice tool' };
+    await redis.hset(supportersDonorsKey(), donorId, serializeDonorRecord(record));
+    await redis.set(
+      userProfileKey(USER_ID),
+      JSON.stringify({ userId: USER_ID, donorCandidates: [donorId] })
+    );
+    expect((await handle({ method: 'GET' }))._body).toMatchObject({
+      supporter: true,
+      name: 'Jo',
+      message: 'Nice tool',
+      badgePublic: true,
+      joinedAt: '2026-01-02T03:04:05.000Z',
+    });
+    // The link is persisted, so the next read costs no re-match.
+    expect(await redis.get(supportersUserKey(USER_ID))).toBe(JSON.stringify({ d: donorId }));
+    expect(await badges()).toBe(1);
   });
 
   it('prefers the Ko-fi record of the account, and marks that one as not removable', async () => {
@@ -257,29 +346,21 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
     expect(await bins()).toBe(0);
   });
 
-  it('keeps the bin off the wall when a change from another tab meets its removal', async () => {
-    await patch({ name: 'Robin' });
-    const donorId = own();
-    const racing = new Proxy(redis, {
-      get(target, name, receiver) {
-        const real = Reflect.get(target, name, receiver) as unknown;
-        if (name !== 'hdel' || typeof real !== 'function') return real;
-        return async (...args: unknown[]) => {
-          const removed: unknown = await (real as (...all: unknown[]) => unknown).apply(
-            target,
-            args
-          );
-          await writeAccountWallRecord(target, USER_ID, donorId, '{"n":"Robin H"}', false);
-          return removed;
-        };
-      },
-    });
-    mocks.getRedis.mockReturnValue(racing);
-    expect((await patch({ name: '' }))._status).toBe(200);
-    expect(await bins()).toBe(0);
-    expect(await has(supportersLinkKey(donorId))).toBe(false);
-    expect(await has(supportersUserKey(USER_ID))).toBe(false);
-  });
+  it.each(['before', 'after'] as const)(
+    'keeps the bin off the wall when a change from another tab comes %s its removal',
+    async (when) => {
+      await patch({ name: 'Robin' });
+      const donorId = own();
+      const change = () =>
+        writeAccountWallRecord(redis, USER_ID, donorId, '{"n":"Robin H"}', false);
+      const race = around('eval', leaves, { [when]: change });
+      expect((await patch({ name: '' }))._status).toBe(200);
+      expect(race.ran()).toBe(1);
+      expect(await bins()).toBe(0);
+      expect(await has(supportersLinkKey(donorId))).toBe(false);
+      expect(await has(supportersUserKey(USER_ID))).toBe(false);
+    }
+  );
 
   describe('while the account is deleted', () => {
     /** What the deletion does to the wall, in its order: the binding, the profile, then what the account made. */
@@ -349,29 +430,22 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
       await nothingLeft();
     });
 
-    it('brings no name back with a change that meets the release of the binding, also after the salt changed', async () => {
-      await patch({ name: 'Robin' });
-      const first = own();
-      vi.stubEnv('TOKEN_SALT', 'another-salt');
-      const racing = new Proxy(redis, {
-        get(target, name, receiver) {
-          const real = Reflect.get(target, name, receiver) as unknown;
-          if (name !== 'hdel' || typeof real !== 'function') return real;
-          return async (...args: unknown[]) => {
-            const removed: unknown = await (real as (...all: unknown[]) => unknown).apply(
-              target,
-              args
-            );
-            await writeAccountWallRecord(target, USER_ID, first, '{"n":"Robin H"}', false);
-            return removed;
-          };
-        },
-      });
-      await unlinkSupporterAccount(racing, USER_ID);
-      await endAccount();
-      expect(await bins()).toBe(0);
-      expect(await has(supportersLinkKey(first))).toBe(false);
-    });
+    it.each(['before', 'after'] as const)(
+      'brings no name back with a change that comes %s the release of the binding, also after the salt changed',
+      async (when) => {
+        await patch({ name: 'Robin' });
+        const first = own();
+        vi.stubEnv('TOKEN_SALT', 'another-salt');
+        const change = () =>
+          writeAccountWallRecord(redis, USER_ID, first, '{"n":"Robin H"}', false);
+        const race = around('eval', leaves, { [when]: change });
+        await unlinkSupporterAccount(mocks.getRedis() as Redis, USER_ID);
+        expect(race.ran()).toBe(1);
+        await endAccount();
+        expect(await bins()).toBe(0);
+        expect(await has(supportersLinkKey(first))).toBe(false);
+      }
+    );
 
     it('brings no name back with a change that was on its way', async () => {
       await patch({ name: 'Robin' });

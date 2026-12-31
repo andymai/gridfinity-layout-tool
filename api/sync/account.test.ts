@@ -601,6 +601,28 @@ describe('DELETE /api/sync/account', () => {
     expect(profileLeft.at(-1)).toBe(false);
   });
 
+  it('releases a Ko-fi link that a request made after the first release, when the profile is gone', async () => {
+    redisStore.set('users:user-1:profile', '{}');
+    const del = mockRedis.del.getMockImplementation();
+    mockRedis.del.mockImplementation(async (...keys: string[]) => {
+      // A request that still saw the profile links the account now.
+      if (keys.includes('users:user-1:profile')) {
+        redisStore.set('supporters:user:user-1', '{"d":"0123456789abcdef0123456789abcdef"}');
+        redisStore.set('supporters:link:0123456789abcdef0123456789abcdef', 'user-1');
+      }
+      return del ? del(...keys) : 0;
+    });
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+    mockRedis.del.mockImplementation(del ?? (async () => 0));
+
+    expect(res._status).toBe(204);
+    expect(redisStore.has('supporters:user:user-1')).toBe(false);
+    expect(redisStore.has('supporters:link:0123456789abcdef0123456789abcdef')).toBe(false);
+  });
+
   it('removes the Ask AI credits also when a later step fails', async () => {
     mockRedis.oauthRevokeAll.mockResolvedValueOnce(0).mockRejectedValueOnce(new Error('down'));
 

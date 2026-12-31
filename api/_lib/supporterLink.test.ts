@@ -2,17 +2,13 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Redis } from 'ioredis';
 import { deriveDonorId } from './supporters.js';
 import { deriveAuthorPublicId } from './communityIds.js';
-import { supportersAuthorsKey, supportersDonorsKey, supportersLinkKey } from './redisKeys.js';
+import { supportersAuthorsKey } from './redisKeys.js';
 import {
   MAX_DONOR_CANDIDATES,
   deriveDonorCandidates,
-  linkSupporterAccount,
   accountDonorId,
   isAccountDonor,
-  readSupporterLink,
   resolveSupporterAuthors,
-  setSupporterBadgePublic,
-  unlinkSupporterAccount,
 } from './supporterLink.js';
 
 describe('the wall record of an account', () => {
@@ -107,16 +103,6 @@ afterEach(() => {
   else process.env.TOKEN_SALT = originalSalt;
 });
 
-/** Seed a Ko-fi donor record keyed the way the webhook would key it. */
-function seedDonor(email: string, name = 'Jo'): string {
-  const donorId = deriveDonorId(email);
-  if (!donorId) throw new Error('salt not set');
-  const hash = redis.hashes.get(supportersDonorsKey()) ?? new Map<string, string>();
-  hash.set(donorId, JSON.stringify({ n: name, t: '2026-01-02T03:04:05.000Z' }));
-  redis.hashes.set(supportersDonorsKey(), hash);
-  return donorId;
-}
-
 describe('deriveDonorCandidates', () => {
   it('derives one id per distinct address', () => {
     const ids = deriveDonorCandidates(['a@example.com', 'b@example.com']);
@@ -143,87 +129,9 @@ describe('deriveDonorCandidates', () => {
   });
 });
 
-describe('linkSupporterAccount', () => {
-  it('links the account when a verified address matches a donor record', async () => {
-    seedDonor('kofi@example.com');
-    const link = await linkSupporterAccount(redis, 'user-1', [
-      ...deriveDonorCandidates(['work@example.com', 'kofi@example.com']),
-    ]);
-    expect(link).toEqual({ donorId: deriveDonorId('kofi@example.com'), badgePublic: true });
-  });
-
-  it('publishes the badge under the author public id, not the user id', async () => {
-    seedDonor('kofi@example.com');
-    await linkSupporterAccount(redis, 'user-1', deriveDonorCandidates(['kofi@example.com']));
-    const badged = redis.sets.get(supportersAuthorsKey());
-    expect([...(badged ?? [])]).toEqual([deriveAuthorPublicId('user-1')]);
-    expect(badged?.has('user-1')).toBe(false);
-  });
-
-  it('returns null when no candidate supported', async () => {
-    seedDonor('someone-else@example.com');
-    expect(
-      await linkSupporterAccount(redis, 'user-1', deriveDonorCandidates(['kofi@example.com']))
-    ).toBeNull();
-  });
-
-  it('returns null for an account with no candidates at all', async () => {
-    expect(await linkSupporterAccount(redis, 'user-1', [])).toBeNull();
-  });
-
-  it('is idempotent across sign-ins', async () => {
-    seedDonor('kofi@example.com');
-    const candidates = deriveDonorCandidates(['kofi@example.com']);
-    const first = await linkSupporterAccount(redis, 'user-1', candidates);
-    const second = await linkSupporterAccount(redis, 'user-1', candidates);
-    expect(second).toEqual(first);
-  });
-
-  it('does not re-publish a badge the supporter turned off', async () => {
-    seedDonor('kofi@example.com');
-    const candidates = deriveDonorCandidates(['kofi@example.com']);
-    const link = await linkSupporterAccount(redis, 'user-1', candidates);
-    if (!link) throw new Error('expected a link');
-    await setSupporterBadgePublic(redis, 'user-1', link, false);
-
-    // A later sign-in runs the same match again; the stored preference wins.
-    const relinked = await linkSupporterAccount(redis, 'user-1', candidates);
-    expect(relinked?.badgePublic).toBe(false);
-    expect(redis.sets.get(supportersAuthorsKey())?.size ?? 0).toBe(0);
-  });
-
-  it('leaves a donor record claimed by another account alone', async () => {
-    const donorId = seedDonor('shared@example.com');
-    await redis.set(supportersLinkKey(donorId), 'user-first');
-
-    expect(
-      await linkSupporterAccount(
-        redis,
-        'user-second',
-        deriveDonorCandidates(['shared@example.com'])
-      )
-    ).toBeNull();
-    expect(await redis.get(supportersLinkKey(donorId))).toBe('user-first');
-  });
-
-  it('falls through a contested candidate to one that is still free', async () => {
-    const taken = seedDonor('shared@example.com');
-    seedDonor('mine@example.com');
-    await redis.set(supportersLinkKey(taken), 'user-first');
-
-    const link = await linkSupporterAccount(
-      redis,
-      'user-second',
-      deriveDonorCandidates(['shared@example.com', 'mine@example.com'])
-    );
-    expect(link?.donorId).toBe(deriveDonorId('mine@example.com'));
-  });
-});
-
 describe('resolveSupporterAuthors', () => {
   it('returns only the badged authors', async () => {
-    seedDonor('kofi@example.com');
-    await linkSupporterAccount(redis, 'user-1', deriveDonorCandidates(['kofi@example.com']));
+    await redis.sadd(supportersAuthorsKey(), deriveAuthorPublicId('user-1') ?? '');
     const badged = await resolveSupporterAuthors(redis, [
       deriveAuthorPublicId('user-1') ?? '',
       deriveAuthorPublicId('user-2') ?? '',
@@ -233,8 +141,7 @@ describe('resolveSupporterAuthors', () => {
   });
 
   it('costs one entry per author, not one per design', async () => {
-    seedDonor('kofi@example.com');
-    await linkSupporterAccount(redis, 'user-1', deriveDonorCandidates(['kofi@example.com']));
+    await redis.sadd(supportersAuthorsKey(), deriveAuthorPublicId('user-1') ?? '');
     const author = deriveAuthorPublicId('user-1') ?? '';
     const badged = await resolveSupporterAuthors(redis, [author, author, author]);
     expect(badged.size).toBe(1);
@@ -248,57 +155,5 @@ describe('resolveSupporterAuthors', () => {
   it('degrades to no badges rather than failing the page', async () => {
     vi.mocked(redis.smismember).mockRejectedValueOnce(new Error('redis down'));
     await expect(resolveSupporterAuthors(redis, ['author-1'])).resolves.toEqual(new Set());
-  });
-});
-
-describe('setSupporterBadgePublic', () => {
-  it('retracts and restores the badge, persisting the choice', async () => {
-    seedDonor('kofi@example.com');
-    const link = await linkSupporterAccount(
-      redis,
-      'user-1',
-      deriveDonorCandidates(['kofi@example.com'])
-    );
-    if (!link) throw new Error('expected a link');
-
-    await setSupporterBadgePublic(redis, 'user-1', link, false);
-    expect((await readSupporterLink(redis, 'user-1'))?.badgePublic).toBe(false);
-    expect(redis.sets.get(supportersAuthorsKey())?.size ?? 0).toBe(0);
-
-    await setSupporterBadgePublic(redis, 'user-1', link, true);
-    expect((await readSupporterLink(redis, 'user-1'))?.badgePublic).toBe(true);
-    expect(redis.sets.get(supportersAuthorsKey())?.size).toBe(1);
-  });
-});
-
-describe('unlinkSupporterAccount', () => {
-  it('drops the binding and the badge but keeps the donor record on the wall', async () => {
-    const donorId = seedDonor('kofi@example.com', 'Jo');
-    await linkSupporterAccount(redis, 'user-1', deriveDonorCandidates(['kofi@example.com']));
-
-    await unlinkSupporterAccount(redis, 'user-1');
-
-    expect(await readSupporterLink(redis, 'user-1')).toBeNull();
-    expect(redis.sets.get(supportersAuthorsKey())?.size ?? 0).toBe(0);
-    expect(await redis.get(supportersLinkKey(donorId))).toBeNull();
-    // The wall is unchanged: deleting an account must not quietly reduce the count.
-    expect(redis.hashes.get(supportersDonorsKey())?.get(donorId)).toContain('Jo');
-  });
-
-  it('lets the same person re-claim their donor record after deleting the account', async () => {
-    seedDonor('kofi@example.com');
-    const candidates = deriveDonorCandidates(['kofi@example.com']);
-    await linkSupporterAccount(redis, 'user-1', candidates);
-    await unlinkSupporterAccount(redis, 'user-1');
-
-    const relinked = await linkSupporterAccount(redis, 'user-2', candidates);
-    expect(relinked?.donorId).toBe(deriveDonorId('kofi@example.com'));
-  });
-
-  it('never releases a claim held by a different account', async () => {
-    const donorId = seedDonor('shared@example.com');
-    await redis.set(supportersLinkKey(donorId), 'user-first');
-    await unlinkSupporterAccount(redis, 'user-second');
-    expect(await redis.get(supportersLinkKey(donorId))).toBe('user-first');
   });
 });

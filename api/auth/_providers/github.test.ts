@@ -144,7 +144,34 @@ describe('githubProvider', () => {
       const profile = await githubProvider.exchangeCode({ code: 'c' });
 
       expect(profile.email).toBe('public@example.com');
-      expect(profile.verifiedEmails).toEqual(['public@example.com']);
+      expect(profile.verifiedEmails).toEqual([]);
+    });
+
+    it('does not count the /user email as verified when /user/emails says it is not', async () => {
+      (globalThis.fetch as ReturnType<typeof vi.fn>)
+        .mockResolvedValueOnce(jsonResponse(mockUser({ email: 'other@example.com' })))
+        .mockResolvedValueOnce(
+          jsonResponse([
+            { email: 'other@example.com', primary: false, verified: false },
+            { email: 'mine@example.com', primary: true, verified: true },
+          ])
+        );
+
+      const profile = await githubProvider.exchangeCode({ code: 'c' });
+
+      expect(profile.email).toBe('other@example.com');
+      expect(profile.verifiedEmails).toEqual(['mine@example.com']);
+    });
+
+    it('does not count the /user email as verified when /user/emails does not list it', async () => {
+      (globalThis.fetch as ReturnType<typeof vi.fn>)
+        .mockResolvedValueOnce(jsonResponse(mockUser({ email: 'other@example.com' })))
+        .mockResolvedValueOnce(jsonResponse([]));
+
+      const profile = await githubProvider.exchangeCode({ code: 'c' });
+
+      expect(profile.email).toBe('other@example.com');
+      expect(profile.verifiedEmails).toEqual([]);
     });
 
     it('does not duplicate the /user email in verifiedEmails when /user/emails also returns it', async () => {
