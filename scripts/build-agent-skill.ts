@@ -111,14 +111,9 @@ export function renderToolReference(tools: readonly Tool[]): string {
   ].join('\n');
 }
 
-// The Skill describes the server as production runs it, with the photo scan
-// switches on. The trace address and secret only let the server list
-// start_photo_upload: listing tools never calls the trace service.
+// The Skill describes the server as production runs it, with the photo scan switch on.
 const PRODUCTION_SWITCHES: Readonly<Record<string, string>> = {
   MCP_PHOTO_TRACE_ENABLED: 'true',
-  TRACE_SERVER_ENABLED: 'true',
-  TRACE_SERVER_URL: 'https://trace.invalid',
-  TRACE_TOKEN_SECRET: 'skill-build',
 };
 
 function productionServer(): ReturnType<typeof createMcpServer> {

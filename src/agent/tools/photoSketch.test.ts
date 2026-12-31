@@ -55,8 +55,9 @@ describe('sketchSvg', () => {
   it('draws a wavering outline smooth, and stays close to it', () => {
     const sketched = sketchSvg(input({ tools: [{ outline: bar(600, 450, 800, 120, 4) }] }));
     const photo = read(sketched.ok ? sketched.value : '');
-    expect(photo?.tools[0].short).toBeGreaterThan(112);
-    expect(photo?.tools[0].short).toBeLessThan(124);
+    // The sketch as drawn is 128 wide at its widest and 112 at its narrowest.
+    expect(photo?.tools[0].short).toBeGreaterThan(114);
+    expect(photo?.tools[0].short).toBeLessThan(126);
   });
 
   it('gives each tool a path of its own, in the order that they came', () => {
