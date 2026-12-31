@@ -111,13 +111,16 @@ export function useTraceCleanup(
 
   const tools = useMemo(
     () =>
-      cleaned?.map(
-        (tool, i): CleanedTool =>
-          tool ?? {
+      cleaned?.map((tool, i): CleanedTool => {
+        const name = shapes[i].name;
+        return {
+          ...(tool ?? {
             path: corners(shapes[i].outputPoints),
             holes: keepHoles ? (shapes[i].holes ?? []).map((h) => corners(h.outputPoints)) : [],
-          }
-      ) ?? null,
+          }),
+          ...(name ? { name } : {}),
+        };
+      }) ?? null,
     [cleaned, shapes, keepHoles]
   );
 

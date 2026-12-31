@@ -66,6 +66,7 @@ export function toolsFromShapes(shapes: readonly SceneShape[], keepHoles: boolea
   return shapes.map((shape) => ({
     path: shape.outputPoints.map(corner),
     holes: keepHoles ? (shape.holes ?? []).map((hole) => hole.outputPoints.map(corner)) : [],
+    ...(shape.name ? { name: shape.name } : {}),
   }));
 }
 

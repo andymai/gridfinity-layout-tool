@@ -56,6 +56,7 @@ export function specToCutout(spec: ParsedCutoutSpec, options: HydrationOptions):
     cornerRadius: spec.cornerRadius,
     label: '',
     groupId: null,
+    ...(spec.name ? { name: spec.name } : {}),
   };
 
   if (spec.shape === 'path' && spec.path) {
