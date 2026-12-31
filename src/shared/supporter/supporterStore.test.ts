@@ -69,10 +69,7 @@ describe('noteSupporter', () => {
   });
 
   it('forgets the time and the counts of another account, and that the time is for sale stays', () => {
-    noteSupporter(
-      { supporter: { until: UNTIL }, freeTraces: { left: 0, backAt: MORE } },
-      'traces'
-    );
+    noteSupporter({ supporter: { until: UNTIL }, freeTraces: { left: 0, backAt: MORE } }, 'traces');
     useSessionStore.setState({ status: 'anonymous', user: null });
     expect(useSupporter.getState()).toMatchObject({ sold: true, until: null, freeTraces: null });
   });
@@ -116,7 +113,12 @@ describe('useSupporterNow', () => {
   it('ends by itself when the time is over', () => {
     noteSupporter({ supporter: { until: UNTIL } }, 'questions');
     const { result } = renderHook(() => useSupporterNow('questions'));
-    expect(result.current).toEqual({ sold: true, until: Date.parse(UNTIL), low: null, covered: true });
+    expect(result.current).toEqual({
+      sold: true,
+      until: Date.parse(UNTIL),
+      low: null,
+      covered: true,
+    });
     act(() => {
       vi.advanceTimersByTime(Date.parse(UNTIL) - NOW + 2000);
     });
