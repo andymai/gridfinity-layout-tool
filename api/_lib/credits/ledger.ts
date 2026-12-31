@@ -1,5 +1,6 @@
 import type { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
+import { economy } from './economy.js';
 
 /** Longer than a function can run. A hold that nobody settled by then goes back to the account. */
 export const HOLD_MS = 15 * 60 * 1000;
@@ -16,8 +17,46 @@ export const ANSWER_MS = 24 * 60 * 60 * 1000;
 /** Each key counts one month. */
 const BACK_SECONDS = 32 * 24 * 60 * 60;
 
+/** The credits of `v2` that one credit of the old pack is worth: it was sold for 20 cents. */
+const OLD_CREDIT_WORTH = 4;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** How long a refund waits for its payment. Stripe sends an event again for three days. */
 const EARLY_REFUND_SECONDS = 30 * 24 * 60 * 60;
+
+// Moves an account to the credits of `v2`, once: `economy` stays as its mark, also
+// while the switch is off again. The payments, holds and answers move too, because
+// a refund, a failure or a bad answer can still change the balance by them. The
+// mark names the holds, because their questions end with the old number. Each
+// payment before the mark is one of the old pack, since a new sale moves its
+// account first.
+const MOVE_LUA = `
+local function move(account)
+  if redis.call('HEXISTS', account, 'economy') == 1 then return end
+  local mark = 'v2'
+  local fields = redis.call('HGETALL', account)
+  for i = 1, #fields, 2 do
+    local name, value = fields[i], fields[i + 1]
+    local kind = string.match(name, '^%a+')
+    if kind == 'balance' then
+      redis.call('HSET', account, name, tonumber(value) * ${OLD_CREDIT_WORTH})
+    elseif kind == 'credits' then
+      local given = tonumber(redis.call('HGET', name, 'given') or '0')
+      redis.call('HSET', name, 'worth', ${OLD_CREDIT_WORTH}, 'given', given * ${OLD_CREDIT_WORTH})
+    elseif kind == 'hold' or kind == 'answer' then
+      local held, rest = string.match(value, '^(%d+)(.*)$')
+      redis.call('HSET', account, name, tonumber(held) * ${OLD_CREDIT_WORTH} .. rest)
+      if kind == 'hold' then mark = mark .. ' ' .. name end
+    end
+  end
+  redis.call('HSET', account, 'economy', mark)
+end
+`;
+
+const MOVE_ACCOUNT_LUA = `${MOVE_LUA}
+if redis.call('EXISTS', KEYS[1]) == 1 then move(KEYS[1]) end
+`;
 
 // Moves the balance to what the payment gives after its refunds. The buyer can
 // have used some of the credits already, so the balance ends at zero. A question
@@ -27,13 +66,25 @@ const EARLY_REFUND_SECONDS = 30 * 24 * 60 * 60;
 // but a failure or a bad answer can give them back too. The account keeps a mark of each payment in it: a person who deletes the
 // account and signs in again gets the same id, and an old refund must not take
 // from the new balance.
-const BALANCE_LUA = `
-local bought = tonumber(redis.call('HGET', KEYS[1], 'credits'))
+//
+// A pass moves its end in the same way, never to before `now`, and answers 0 for
+// a refund, because it takes no credits.
+const APPLY_LUA = `
+local passMs = redis.call('HGET', KEYS[1], 'passMs')
+local bought = tonumber(passMs or redis.call('HGET', KEYS[1], 'credits'))
+local worth = tonumber(redis.call('HGET', KEYS[1], 'worth') or '1')
 local refunded = tonumber(redis.call('HGET', KEYS[1], 'refunded') or '0')
-local given = bought - math.floor(bought * refunded + 0.5)
+local given = (bought - math.floor(bought * refunded + 0.5)) * worth
 local change = given - tonumber(redis.call('HGET', KEYS[1], 'given') or '0')
 redis.call('HSET', KEYS[1], 'given', given)
 if redis.call('HEXISTS', KEYS[2], KEYS[1]) == 0 then return 0 end
+if passMs then
+  local ends = tonumber(redis.call('HGET', KEYS[2], 'passUntil') or '0')
+  if change > 0 or ends > now then
+    redis.call('HSET', KEYS[2], 'passUntil', math.max(now, math.max(now, ends) + change))
+  end
+  return math.max(change, 0)
+end
 local moved = math.max(change, -tonumber(redis.call('HGET', KEYS[2], 'balance') or '0'))
 if moved ~= 0 then redis.call('HINCRBY', KEYS[2], 'balance', moved) end
 local short = moved - change
@@ -52,16 +103,26 @@ end
 return moved
 `;
 
+const REFUNDED_LUA = `
+local now = tonumber(ARGV[1])
+${APPLY_LUA}`;
+
 // A payment of no account keeps its record with an empty user, so that Stripe's
 // next try of the same event does not count as a new payment.
-const GRANT_LUA = `
+const GRANT_LUA = `${MOVE_LUA}
 if redis.call('HEXISTS', KEYS[1], 'user') == 1 then return 0 end
 local open = redis.call('EXISTS', KEYS[3]) == 1
-redis.call('HSET', KEYS[1], 'user', open and ARGV[1] or '', 'credits', ARGV[2])
+redis.call('HSET', KEYS[1], 'user', open and ARGV[1] or '', ARGV[2], ARGV[3])
 redis.call('PERSIST', KEYS[1])
 if not open then return -1 end
+local oldPack = ARGV[4] == '1'
+if ARGV[5] == '1' or not oldPack then move(KEYS[2]) end
+if oldPack and redis.call('HEXISTS', KEYS[2], 'economy') == 1 then
+  redis.call('HSET', KEYS[1], 'worth', ${OLD_CREDIT_WORTH})
+end
 redis.call('HSET', KEYS[2], KEYS[1], 1)
-${BALANCE_LUA}`;
+local now = tonumber(ARGV[6])
+${APPLY_LUA}`;
 
 const FORGET_LUA = `
 for _, field in ipairs(redis.call('HKEYS', KEYS[1])) do
@@ -99,7 +160,8 @@ local hold = redis.call('HGET', KEYS[1], ARGV[1])
 if not hold then return 0 end
 redis.call('HDEL', KEYS[1], ARGV[1])
 local held = tonumber(string.match(hold, '^%d+'))
-local used = math.min(tonumber(ARGV[2]), held)
+local old = string.find(redis.call('HGET', KEYS[1], 'economy') or '', ARGV[1], 1, true)
+local used = math.min(tonumber(ARGV[2]) * (old and ${OLD_CREDIT_WORTH} or 1), held)
 if KEYS[2] then
   local ends = redis.call('INCR', KEYS[2])
   redis.call('EXPIRE', KEYS[2], ARGV[6])
@@ -150,19 +212,61 @@ redis.call('HSET', KEYS[1], 'trial', ARGV[1] .. ' used')
 return 0
 `;
 
-/**
- * Adds the credits of a payment, once. `no-account` says that the account was
- * deleted before its payment arrived, so the buyer gets nothing for the money.
- */
-export async function grantCredits(
+/** Call it before each read or write of a number of credits. */
+async function moveToEconomy(redis: Redis, userId: string): Promise<void> {
+  if (economy() === 'v2') await redis.eval(MOVE_ACCOUNT_LUA, 1, userCreditsKey(userId));
+}
+
+/** `no-account`: the account was deleted before its payment arrived, so the buyer gets nothing for the money. */
+type Grant = 'added' | 'known' | 'no-account';
+
+async function grant(
   redis: Redis,
-  payment: { readonly id: string; readonly userId: string; readonly credits: number }
-): Promise<'added' | 'known' | 'no-account'> {
-  const { id, userId, credits } = payment;
+  payment: { readonly id: string; readonly userId: string },
+  bought: readonly [field: 'credits' | 'passMs', amount: number],
+  oldPack: boolean,
+  now = Date.now()
+): Promise<Grant> {
+  const { id, userId } = payment;
   const keys = [creditPaymentKey(id), userCreditsKey(userId), userProfileKey(userId)];
-  const added = Number(await redis.eval(GRANT_LUA, 3, ...keys, userId, credits));
+  const args = [userId, ...bought, oldPack ? 1 : 0, economy() === 'v2' ? 1 : 0, now];
+  const added = Number(await redis.eval(GRANT_LUA, 3, ...keys, ...args));
   if (added < 0) return 'no-account';
   return added > 0 ? 'added' : 'known';
+}
+
+/** Adds the credits of a payment, once. */
+export function grantCredits(
+  redis: Redis,
+  payment: {
+    readonly id: string;
+    readonly userId: string;
+    readonly credits: number;
+    /** Absent for the old pack, whose credits are worth more in `v2`. */
+    readonly product?: string;
+  }
+): Promise<Grant> {
+  return grant(redis, payment, ['credits', payment.credits], payment.product === undefined);
+}
+
+/** Adds the days of a payment to the pass of the account, once: after the ones that still run. */
+export function grantPass(
+  redis: Redis,
+  payment: { readonly id: string; readonly userId: string; readonly days: number },
+  now = Date.now()
+): Promise<Grant> {
+  return grant(redis, payment, ['passMs', payment.days * DAY_MS], false, now);
+}
+
+/** A pass that runs, and when it ends, in ms. */
+export interface Pass {
+  readonly until: number;
+}
+
+/** The pass of the account. Null: it has none, or it ended. */
+export async function passOf(redis: Redis, userId: string, now = Date.now()): Promise<Pass | null> {
+  const until = Number(await redis.hget(userCreditsKey(userId), 'passUntil'));
+  return until > now ? { until } : null;
 }
 
 /**
@@ -175,6 +279,7 @@ export async function forgetCredits(redis: Redis, userId: string): Promise<void>
 
 /** The credits that a question can use now. */
 export async function readCredits(redis: Redis, userId: string, now = Date.now()): Promise<number> {
+  await moveToEconomy(redis, userId);
   const key = userCreditsKey(userId);
   const fields = Object.entries(await redis.hgetall(key));
   const old = fields.filter(
@@ -196,6 +301,7 @@ export async function holdCredits(
   hold: { readonly id: string; readonly credits: number },
   now = Date.now()
 ): Promise<boolean> {
+  await moveToEconomy(redis, userId);
   const args = [`${HOLD}${hold.id}`, hold.credits, now, now + HOLD_MS];
   return (await redis.eval(HOLD_LUA, 1, userCreditsKey(userId), ...args)) === 1;
 }
@@ -220,6 +326,7 @@ export async function settleCredits(
   free?: FreeEnds,
   now = Date.now()
 ): Promise<number> {
+  await moveToEconomy(redis, userId);
   const keys = [userCreditsKey(userId), ...(free ? [free.key] : [])];
   // The same form as a hold that waits, so a refund takes its part from the answer too.
   const answer = [`${ANSWER}${holdId}`, now + ANSWER_MS];
@@ -253,6 +360,7 @@ export async function giveBackAnswer(
   times: { readonly key: string; readonly limit: number },
   now = Date.now()
 ): Promise<number | null> {
+  await moveToEconomy(redis, userId);
   const args = [`${ANSWER}${holdId}`, now, times.limit, BACK_SECONDS];
   const back = Number(await redis.eval(BACK_LUA, 2, userCreditsKey(userId), times.key, ...args));
   return back < 0 ? null : back;
@@ -289,20 +397,23 @@ export async function endTrial(
 }
 
 /**
- * Takes back the credits of a payment that was refunded, and gives their number.
- * `share` is the part of the price that went back in all refunds together.
+ * Takes back what a refunded payment gave: its credits, whose number this
+ * gives, or the days of a pass. `share` is the part of the price that went back
+ * in all refunds together.
  *
  * Stripe can tell of a refund before its payment, and this account also sells
  * other things. So the share of an unknown payment waits for a while, and
- * `grantCredits` counts it.
+ * the grant counts it.
  */
 export async function takeBackCredits(
   redis: Redis,
   paymentId: string,
-  share: number
+  share: number,
+  now = Date.now()
 ): Promise<number> {
   const key = creditPaymentKey(paymentId);
   const userId = await redis.eval(REFUND_LUA, 1, key, share, EARLY_REFUND_SECONDS);
   if (typeof userId !== 'string' || userId === '') return 0;
-  return 0 - Number(await redis.eval(BALANCE_LUA, 2, key, userCreditsKey(userId)));
+  await moveToEconomy(redis, userId);
+  return 0 - Number(await redis.eval(REFUNDED_LUA, 2, key, userCreditsKey(userId), now));
 }

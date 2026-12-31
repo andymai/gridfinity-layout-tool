@@ -1,5 +1,6 @@
-import { grantCredits, takeBackCredits } from './_lib/credits/ledger.js';
+import { grantCredits, grantPass, takeBackCredits } from './_lib/credits/ledger.js';
 import { creditsEvent, isSignedByStripe } from './_lib/credits/stripe.js';
+import type { CreditsEvent } from './_lib/credits/stripe.js';
 import { logger } from './_lib/logger.js';
 import { checkRateLimit, getRedis } from './_lib/rateLimit.js';
 import { captureServerEvent } from './_lib/serverEvents.js';
@@ -20,6 +21,16 @@ const refuse = (
 function rateLimited(retryAfter = 60): Response {
   const headers = { 'Retry-After': String(retryAfter) };
   return refuse(429, ErrorCode.RATE_LIMITED, 'Too many events', headers, { retryAfter });
+}
+
+function sendBought(event: Exclude<CreditsEvent, { kind: 'refunded' }>): void {
+  if (event.kind === 'pass') {
+    captureServerEvent('ask_ai_pass_bought', 'stripe-webhook', { days: event.days });
+    return;
+  }
+  const { credits, product } = event;
+  const bought = { credits, ...(product === undefined ? {} : { product }) };
+  captureServerEvent('ask_ai_credits_bought', 'stripe-webhook', bought);
 }
 
 /**
@@ -54,10 +65,9 @@ async function receive(request: Request): Promise<Response> {
         captureServerEvent('ask_ai_credits_refunded', 'stripe-webhook', { credits: taken });
       return done({ ok: true });
     }
-    const grant = await grantCredits(redis, event);
-    if (grant === 'added') {
-      captureServerEvent('ask_ai_credits_bought', 'stripe-webhook', { credits: event.credits });
-    }
+    const grant =
+      event.kind === 'pass' ? await grantPass(redis, event) : await grantCredits(redis, event);
+    if (grant === 'added') sendBought(event);
     if (grant === 'no-account') {
       logger.error('Refund this payment: its account was deleted', { payment: event.id });
     }

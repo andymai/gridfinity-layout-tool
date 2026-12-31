@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { buyerPlace, createCheckout, onSale } from './_lib/credits/stripe.js';
+import { checkoutOrder, createCheckout, onSale } from './_lib/credits/stripe.js';
 import { logger } from './_lib/logger.js';
 import { requireMethod } from './_lib/method.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
@@ -9,7 +9,7 @@ import { ErrorCode, rateLimited, sendError, serviceUnavailable } from './_lib/sh
 /**
  * Starts a payment, and answers with the address of Stripe's page.
  *
- * The credits come from `stripe-webhook.ts`, never from the page that a buyer returns to.
+ * What was bought comes from `stripe-webhook.ts`, never from the page that a buyer returns to.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (!requireMethod(req, res, ['POST'])) return;
@@ -21,17 +21,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     rateLimited(res, rate.retryAfterSeconds);
     return;
   }
-  if (!onSale(session.userId)) {
+  const order = checkoutOrder.safeParse(req.body);
+  if (!onSale(session.userId, order.data?.product)) {
     serviceUnavailable(res, 'Credits are not on sale.');
     return;
   }
-  const from = buyerPlace.safeParse(req.body);
-  if (!from.success) {
+  if (!order.success) {
     sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Unknown tool.');
     return;
   }
   try {
-    res.status(200).json({ url: await createCheckout(session.userId, from.data) });
+    res.status(200).json({ url: await createCheckout(session.userId, order.data) });
   } catch (error) {
     logger.error('credits checkout failed', { error: String(error) });
     sendError(res, 502, ErrorCode.SERVER_ERROR, 'The payment page did not open.');

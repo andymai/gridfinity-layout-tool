@@ -1,4 +1,4 @@
-export { CREDIT_PRICES, CREDITS_BACK_A_MONTH } from './credits';
+export { CREDIT_PRICES, CREDIT_PRICES_V2, CREDITS_BACK_A_MONTH } from './credits';
 export type { DrawerFitOutput, PlanLayoutOutput, ToolContext, ToolOutput } from './tool';
 export { drawerFitInput } from './drawerFit';
 export type { DrawerFitInput } from './drawerFit';

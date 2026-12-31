@@ -200,7 +200,7 @@ async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelRes
   const staff = await staffAccount(req);
   const paced = !staff;
   const levels = await openLevels('app', null, paced);
-  const payer = await payerOf(req, 'app', { credits: body.data.credits }, paced);
+  const payer = await payerOf(req, 'app', { credits: body.data.credits, trace: true }, paced);
   const paying = payer === 'resting' ? null : payer;
   // With the account's credits, so the window can offer a trace for one.
   const refuse = async (status: 402 | 429, body: Record<string, unknown>) => {

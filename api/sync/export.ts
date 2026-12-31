@@ -12,7 +12,7 @@ import {
 } from '../_lib/userIndex.js';
 import { readCommunityDesignBlob } from '../_lib/communityStore.js';
 import { listHeldMeshes, type HeldMesh } from '../_lib/meshIndex.js';
-import { readCredits } from '../_lib/credits/ledger.js';
+import { passOf, readCredits } from '../_lib/credits/ledger.js';
 import {
   communityDesignKey,
   communityPublishedKey,
@@ -26,7 +26,7 @@ import { requireSyncContext } from './_lib/requireSyncContext.js';
  *
  * Stream a ZIP of the user's live data:
  *
- *   manifest.json        : { [kind]: { [id]: IndexEntry }, community: [id], askAiCredits, indexUpdatedAt, exportedAt }
+ *   manifest.json        : { [kind]: { [id]: IndexEntry }, community: [id], askAiCredits, askAiPass?, indexUpdatedAt, exportedAt }
  *   {kind}/{id}.json     : full envelope for each non-tombstoned item of each kind
  *   community/{id}.json  : full record for each design the user published to
  *                          the community showcase (server-side user data that
@@ -43,13 +43,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const { session, redis } = context;
 
   try {
-    const [indexes, indexUpdatedAt, publishedIds, meshes, askAiCredits] = await Promise.all([
-      getIndexes(redis, session.userId, SYNC_ITEM_KINDS),
-      getIndexUpdatedAt(redis, session.userId),
-      redis.smembers(communityPublishedKey(session.userId)),
-      listHeldMeshes(redis, session.userId),
-      readCredits(redis, session.userId),
-    ]);
+    const [indexes, indexUpdatedAt, publishedIds, meshes, askAiCredits, askAiPass] =
+      await Promise.all([
+        getIndexes(redis, session.userId, SYNC_ITEM_KINDS),
+        getIndexUpdatedAt(redis, session.userId),
+        redis.smembers(communityPublishedKey(session.userId)),
+        listHeldMeshes(redis, session.userId),
+        readCredits(redis, session.userId),
+        passOf(redis, session.userId),
+      ]);
     const communityIds = [...publishedIds].sort();
 
     const live = SYNC_ITEM_KINDS.map((kind) => [kind, filterLive(indexes[kind])] as const);
@@ -73,6 +75,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
                 [...meshes].map(([hash, { sizeBytes }]) => [hash, { sizeBytes }])
               ),
               askAiCredits,
+              ...(askAiPass === null ? {} : { askAiPass }),
               indexUpdatedAt,
               exportedAt: Date.now(),
               schemaVersion: 1,
