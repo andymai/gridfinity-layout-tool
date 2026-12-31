@@ -4,11 +4,12 @@ import { CREDIT_PRICES } from '@/agent/contract/credits';
 import { Button, Popover, SegmentedControl } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import type { EffortNow } from '../../hooks/useEffort';
+import { supporterUntil } from '@/shared/supporter';
 import type { Effort } from '../../store/askAiPrefs';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { sells, takesDeep } from '../../utils/effort';
-import { restTime } from '../../utils/restTime';
+import { restTime } from '@/shared/utils/restTime';
 import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
@@ -41,6 +42,7 @@ function EffortChoice({
   quickADay,
   left: free,
   credits,
+  allowance,
   tool,
   at,
   onPick,
@@ -49,6 +51,7 @@ function EffortChoice({
   const t = useTranslation();
   const locale = useCurrentLocale();
   const root = useRef<HTMLDivElement>(null);
+  const left = credits?.left ?? 0;
   const onSale = sells(credits);
   const buyable = (level: Effort): boolean => onSale && level !== 'quick' && usedUp[level];
   const closed = (level: Effort): boolean => usedUp[level] && !buyable(level);
@@ -81,15 +84,19 @@ function EffortChoice({
       free === null || quickADay === null
         ? t('askAi.effort.quickHint')
         : t('askAi.effort.quickLeft', { left: free.quick, limit: quickADay }),
-    standard: standardFree
-      ? free === null
-        ? t('askAi.effort.standardHint', { limit: standardADay })
-        : t('askAi.effort.standardLeft', { left: free.standard, limit: standardADay })
-      : t('askAi.credits.standardHint', { count: CREDIT_PRICES.standard }),
+    standard: allowance.standard
+      ? t('askAi.supporter.standardHint')
+      : standardFree
+        ? free === null
+          ? t('askAi.effort.standardHint', { limit: standardADay })
+          : t('askAi.effort.standardLeft', { left: free.standard, limit: standardADay })
+        : t('askAi.credits.standardHint', { count: CREDIT_PRICES.standard }),
     deep:
-      credits?.trial === undefined
-        ? t('askAi.credits.deepHint', { count: CREDIT_PRICES.deep })
-        : t('askAi.credits.deepFirst', { price: CREDIT_PRICES.deep }),
+      allowance.sold && left < CREDIT_PRICES.deep
+        ? t('askAi.supporter.deepHint')
+        : credits?.trial === undefined
+          ? t('askAi.credits.deepHint', { count: CREDIT_PRICES.deep })
+          : t('askAi.credits.deepFirst', { price: CREDIT_PRICES.deep }),
   };
   // The dialog sits at the end of the page, so Tab past its last stop would leave the panel.
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -100,8 +107,8 @@ function EffortChoice({
     onClose();
   };
   const offers = onSale && (buying || buyable(looked));
-  const left = credits?.left ?? 0;
-  const showsDeep = onSale || takesDeep(credits) || left >= CREDIT_PRICES.deep;
+  const showsDeep =
+    onSale || takesDeep(credits) || left >= CREDIT_PRICES.deep || allowance.until !== null;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the radios inside take the focus and the keys
     <div ref={root} className="flex flex-col gap-2.5 text-sm" onKeyDown={onKeyDown}>
@@ -120,6 +127,11 @@ function EffortChoice({
         }}
       />
       <p className="text-balance text-content-secondary">{hints[looked]}</p>
+      {allowance.until !== null && (
+        <p className="border-t border-stroke-subtle pt-2.5 text-xs text-content-secondary">
+          {supporterUntil(t, locale, allowance.until)}
+        </p>
+      )}
       {(onSale || left > 0) && (
         <div className="flex flex-col gap-2.5 border-t border-stroke-subtle pt-2.5">
           {(left > 0 || !offers) && (

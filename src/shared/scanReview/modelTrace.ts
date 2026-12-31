@@ -10,6 +10,7 @@ import {
   type ModelOutline,
   type Point,
 } from '@/shared/scanTrace';
+import { noteSupporter } from '@/shared/supporter';
 import { eitherSignal } from '@/shared/utils/eitherSignal';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 
@@ -20,7 +21,7 @@ const STATUS_LIMIT_MS = 8_000;
 
 /**
  * Why no trace came. `dailyLimit`: the maker's free questions of the day are
- * used. `resting`: the day's budget is. `noCredits`: the maker agreed to pay
+ * used. `resting`: the day's budget is, or the allowance that pays for the question of the photo. `noCredits`: the maker agreed to pay
  * and has too few. `off`: this site has no AI trace.
  */
 export type ModelTraceRefusal =
@@ -80,27 +81,40 @@ export interface ModelTraceAsk {
   readonly question?: { readonly photo: string; readonly ticket: unknown };
 }
 
-let enabled: Promise<boolean> | null = null;
+export interface ModelTraceStatus {
+  /** This site traces with a model. */
+  readonly enabled: boolean;
+  /** The credits that the account holds. Null: none, or the first refusal names them. */
+  readonly credits: AccountCredits | null;
+}
 
-/** Whether this site traces with a model. Asked one time for each page load. */
-export function modelTraceEnabled(): Promise<boolean> {
-  enabled ??= fetch(ENDPOINT, { signal: timeoutSignal(STATUS_LIMIT_MS) })
+const NO_STATUS: ModelTraceStatus = { enabled: false, credits: null };
+
+let status: { readonly read: Promise<ModelTraceStatus>; readonly at: number } | null = null;
+
+/** What the site says of the AI trace. One answer serves each ask for `maxAgeMs`. */
+export function modelTraceStatus(maxAgeMs = Infinity): Promise<ModelTraceStatus> {
+  if (status !== null && Date.now() - status.at <= maxAgeMs) return status.read;
+  const read = fetch(ENDPOINT, { signal: timeoutSignal(STATUS_LIMIT_MS) })
     .then(async (response) => {
       // A server in trouble says nothing about the switch, so the next ask goes out again.
-      if (response.status >= 500) enabled = null;
+      if (response.status >= 500) status = null;
       const body: unknown = response.ok ? await response.json() : null;
-      return (body as { enabled?: unknown } | null)?.enabled === true;
+      noteSupporter(body, 'traces');
+      const enabled = (body as { enabled?: unknown } | null)?.enabled === true;
+      return { enabled, credits: creditsOf(body) };
     })
     .catch(() => {
       // A page that was offline for the first ask can ask again.
-      enabled = null;
-      return false;
+      status = null;
+      return NO_STATUS;
     });
-  return enabled;
+  status = { read, at: Date.now() };
+  return read;
 }
 
 export function forgetModelTraceStatus(): void {
-  enabled = null;
+  status = null;
 }
 
 function refusalOf(status: number, body: unknown): ModelTraceRefusal {
@@ -112,7 +126,8 @@ function refusalOf(status: number, body: unknown): ModelTraceRefusal {
   const credits = creditsOf(body);
   if (status === 402) return { code: 'noCredits', credits };
   if (status === 429 && said.code === 'DAILY_LIMIT') return { code: 'dailyLimit', backAt, credits };
-  if (status === 429 && said.code === 'RESTING') return { code: 'resting', backAt, credits };
+  if (status === 429 && (said.code === 'RESTING' || said.code === 'ALLOWANCE_USED'))
+    return { code: 'resting', backAt, credits };
   const charged = (body as { charged?: unknown } | null)?.charged;
   return typeof charged === 'number' && Number.isInteger(charged) && charged > 0
     ? { code: 'failed', charged }
@@ -152,6 +167,7 @@ export async function traceWithModel(
       signal: ask.signal ? eitherSignal(ask.signal, limit) : limit,
     });
     body = await response.json().catch(() => null);
+    noteSupporter(body, 'traces');
     if (ask.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   } catch (caught) {
     // The maker's own stop is theirs to handle, and not a failure to show.

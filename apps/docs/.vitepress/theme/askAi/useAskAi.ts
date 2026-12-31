@@ -28,6 +28,8 @@ const NOTICES: Readonly<Record<NoticeCode, string>> = {
   // Only the app door limits one reader's questions.
   dailyLimit: 'You reached your limit of questions for today. You can still search the docs.',
   noCredits: 'Ask AI is not available now. Try again later.',
+  supportersOnly: 'Ask AI is not available now. Try again later.',
+  allowanceUsed: 'Ask AI is not available now. Try again later.',
   rateLimited: 'You asked many questions in the last hour. Try again later.',
   tooLong: 'This chat is too long. Start a new chat.',
   busy: 'Ask AI is busy. Try again in a minute.',

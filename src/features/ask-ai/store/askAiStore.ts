@@ -7,6 +7,7 @@ import { useSessionStore } from '@/core/sync/session/useSession';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import type { AskAiWay, AskedPart } from '@/shared/askAi/askAiEntry';
+import { covers, noteSupporter, useSupporter } from '@/shared/supporter';
 import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
 import { ASK_AI_ENDPOINT } from '../constants';
 import { takeCreditsReturn } from './creditsReturn';
@@ -114,6 +115,8 @@ interface AskAiState {
   readonly rest: Rest | null;
   /** Null while the server has no levels. With Quick, `resting` and `rest` tell of Standard. */
   readonly quick: QuickStatus | null;
+  /** Until when the budget behind the Supporters rests, so that not even an allowance pays, in epoch ms. Infinity: no time is known. */
+  readonly allowanceRestsUntil: number | null;
   /** Null while credits do not concern this reader: no sale, and none left. */
   readonly credits: CreditStatus | null;
   /** The reader came back from the sign-in page or the payment page, until the panel handled it. */
@@ -157,6 +160,7 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   resting: false,
   rest: null,
   quick: null,
+  allowanceRestsUntil: null,
   credits: null,
   creditsReturn: null,
   open: false,
@@ -238,6 +242,10 @@ let reads = 0;
 let onTheirWay = 0;
 let newestRead = 0;
 
+/** The server still refuses a reader whose allowance covers a question, so the budget behind it rests. */
+const allowanceRest = (rest: Rest | null): number | null =>
+  rest !== null && covers('questions') ? (rest.backAt ?? Infinity) : null;
+
 /** Reads what the server takes now, and gives whether the door is open. Null: no answer. */
 async function readStatus(): Promise<boolean | null> {
   const read = ++reads;
@@ -254,10 +262,12 @@ async function readStatus(): Promise<boolean | null> {
     newestRead = read;
     const rest = restOf(status);
     const quick = quickOf(status);
+    noteSupporter(status, 'questions');
     useAskAiStore.setState({
       resting: rest !== null,
       rest,
       quick,
+      allowanceRestsUntil: allowanceRest(rest),
       // The menu of the levels is the only place that shows a price.
       credits: quick === null ? null : creditsOf(status),
     });
@@ -292,7 +302,18 @@ export function noteLeft(left: FreeLeft): void {
   });
 }
 
+/** Keeps what a refusal or the end of an answer says of the reader as a Supporter. */
+export function noteSaid(body: unknown): void {
+  noteSupporter(body, 'questions');
+  const allowanceRestsUntil = allowanceRest(restOf(body));
+  if (allowanceRestsUntil === null) return;
+  // A status that is still on its way was asked for before this refusal.
+  newestRead = reads + 1;
+  useAskAiStore.setState({ allowanceRestsUntil });
+}
+
 type Session = ReturnType<typeof useSessionStore.getState>;
+type Supporter = ReturnType<typeof useSupporter.getState>;
 
 /** The free questions and the credits belong to an account, and another tab can change it. */
 function followAccount({ user, status }: Session, before: Session): void {
@@ -309,8 +330,17 @@ function followAccount({ user, status }: Session, before: Session): void {
   if ((quick !== null || onTheirWay > 0) && status !== 'unknown') void refreshAskAiStatus();
 }
 
+/** Traces and questions share the allowance, and a trace that takes from it counts only traces. */
+function followTraces({ traces }: Supporter, before: Supporter): void {
+  if (traces !== null && traces !== before.traces) void refreshAskAiStatus();
+}
+
 function followAll(): () => void {
-  const stops = [useSettingsStore.subscribe(follow), useSessionStore.subscribe(followAccount)];
+  const stops = [
+    useSettingsStore.subscribe(follow),
+    useSessionStore.subscribe(followAccount),
+    useSupporter.subscribe(followTraces),
+  ];
   return () => stops.forEach((stop) => stop());
 }
 
@@ -349,6 +379,7 @@ export function resetAskAiAvailability(): void {
     resting: false,
     rest: null,
     quick: null,
+    allowanceRestsUntil: null,
     credits: null,
     creditsReturn: null,
     open: false,

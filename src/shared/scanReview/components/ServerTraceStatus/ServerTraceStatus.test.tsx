@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetSupporter, noteSupporter } from '@/shared/supporter';
 import { SHARPEN_OFF, type SharpenState } from '../../useServerSharpen';
 import { ServerTraceStatus } from './ServerTraceStatus';
 
@@ -28,6 +29,7 @@ const show = (
   return { ...view, onSwitch, onOffer, onKeep, onRetry, onAsk };
 };
 
+beforeEach(() => forgetSupporter());
 afterEach(() => vi.useRealTimers());
 
 describe('ServerTraceStatus', () => {
@@ -54,6 +56,52 @@ describe('ServerTraceStatus', () => {
       screen.getAllByText(`AI tracing reached today's limit and is back at ${time}.`)
     ).not.toHaveLength(0);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  describe('with free traces and Supporters', () => {
+    const until = new Date(2999, 0, 30, 12).toISOString();
+    const moreAt = new Date(2998, 0, 10, 15, 5).toISOString();
+    const hint = (body: unknown): string => {
+      noteSupporter(body, 'traces');
+      const { container, unmount } = show({ stage: 'off', askable: true });
+      const text = container.querySelector('[data-hint]')?.textContent ?? '';
+      unmount();
+      return text.replace(/\s+/gu, ' ');
+    };
+
+    it('says beside the button what the maker has', () => {
+      expect(hint({})).toBe('Uses 1 of your free Ask AI questions for today.');
+      const free = (left: number) => ({ supporter: null, freeTraces: { left, backAt: null } });
+      expect(hint(free(3))).toBe('3 free AI traces left.');
+      expect(hint(free(1))).toBe('1 free AI trace left.');
+      expect(hint({ supporter: { until } })).toBe('Supporter until Jan 30, 2999');
+      expect(hint({ supporter: { until, allowance: { usedPercent: 85, left: 5, moreAt } } })).toBe(
+        'You have used a lot of AI. About 5 more traces for now. More comes at 3:05 PM.'
+      );
+      expect(hint({ supporter: { until, allowance: { usedPercent: 99, left: 0, moreAt } } })).toBe(
+        'You have used all of your AI for now. More comes at 3:05 PM. 1 free AI trace left.'
+      );
+    });
+
+    it('names no question of Ask AI in the offer', () => {
+      noteSupporter({ supporter: null, freeTraces: { left: 2, backAt: null } }, 'traces');
+      show({ stage: 'offer' });
+      const offer = screen.getByRole('group');
+      expect(offer).toHaveTextContent('We do not keep it. 2 free AI traces left.');
+      expect(offer).not.toHaveTextContent('Ask AI');
+    });
+
+    it('tells a Supporter who used everything when more comes', () => {
+      noteSupporter(
+        { supporter: { until, allowance: { usedPercent: 99, left: 0, moreAt } } },
+        'traces'
+      );
+      show({ stage: 'resting', rest: { reason: 'own', until: Date.parse(moreAt) } });
+      const [text] = screen.getAllByText(/^You have used all of your AI for now\./);
+      expect(text.textContent.replace(/\s+/gu, ' ')).toBe(
+        'You have used all of your AI for now. More comes at 3:05 PM.'
+      );
+    });
   });
 
   it('lets the reader try a server that is not answering again', () => {

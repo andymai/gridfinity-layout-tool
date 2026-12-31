@@ -87,6 +87,7 @@ vi.mock('../../serverTraceConsent', () => {
     // As the real one composes the three answers above.
     serverTraceInPlay: () => Promise.resolve(allowed() || unasked() || resting() !== null),
     activeRest: () => server.rest,
+    refreshTraceCounts: () => Promise.resolve(),
     setRest: () => {},
     allowThisPhoto: () => {
       server.once = true;

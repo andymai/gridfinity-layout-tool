@@ -51,6 +51,8 @@ export interface Open {
   /** Standard has a free question. */
   readonly standard: boolean;
   readonly credits: CreditStatus | null;
+  /** The allowance of a Supporter pays for Deep. */
+  readonly deep?: boolean;
 }
 
 export const canPay = (credits: CreditStatus | null, on: keyof typeof CREDIT_PRICES): boolean =>
@@ -72,6 +74,7 @@ export interface Priced {
 
 /** The level that answers a reader who wants `wanted`: that one if it can, and else the nearest one. */
 export function answering(wanted: Effort, open: Open): Priced {
+  if (wanted === 'deep' && open.deep === true) return { on: 'deep', price: 0 };
   if (wanted === 'deep' && takesDeep(open.credits)) {
     return { on: 'deep', price: open.credits?.trial === 'now' ? 0 : CREDIT_PRICES.deep };
   }

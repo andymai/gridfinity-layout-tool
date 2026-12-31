@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { useState } from 'react';
 import { Button, Dialog } from '@/design-system';
 import { UserDock } from './UserDock';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
 import { useLibraryStore } from '@/core/store/library';
+import { noteSupporter } from '@/shared/supporter';
 import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/core/sync/signOut', () => ({
@@ -72,6 +73,20 @@ describe('UserDock', () => {
     vi.mocked(runSignOut).mockClear();
   });
   afterEach(() => cleanup());
+
+  it('says until when the account is a Supporter, in its menu only', () => {
+    const user = { userId: 'u1', provider: 'google' as const, email: 'ann@example.com' };
+    const until = new Date(2999, 0, 30, 12).toISOString();
+    setSession('authenticated', user);
+    const { rerender } = render(<UserDock />);
+    act(() => noteSupporter({ supporter: null }, 'questions'));
+    expect(screen.queryByText(/Supporter/)).toBeNull();
+    act(() => noteSupporter({ supporter: { until } }, 'questions'));
+    expect(screen.getByText('Supporter until Jan 30, 2999')).toBeInTheDocument();
+    act(() => setSession('anonymous'));
+    rerender(<UserDock />);
+    expect(screen.queryByText(/Supporter/)).toBeNull();
+  });
 
   it('renders nothing while session status is "unknown"', () => {
     const { container } = render(<UserDock />);

@@ -1,8 +1,9 @@
 import type { Rest } from '@/agent/client/sessionTypes';
 import { useAskAiStore } from '../store/askAiStore';
 import { canPay } from '../utils/effort';
+import { useAllowance } from './useAllowance';
 import { useCredits } from './useCredits';
-import { usePassed } from './usePassed';
+import { usePassed } from '@/shared/hooks/usePassed';
 
 export interface RestNow {
   readonly resting: boolean;
@@ -16,6 +17,7 @@ export interface RestNow {
 /**
  * Whether Ask AI takes no question now, and why. The chat's own refusal is
  * newer than the status, so it wins, and it says that no level takes a free one.
+ * An allowance that covers a question is newer than both, because it can come with a payment.
  * The status can rest for Standard alone. A rest with a time ends at that time, so
  * a tab that stays open does not stay off.
  */
@@ -29,6 +31,8 @@ export function useRest(chatResting: boolean, chatRest: Rest | null): RestNow {
   const over = usePassed(rest?.backAt ?? null);
   const left = quick?.left ?? null;
   const leftOver = usePassed(left?.until ?? null);
+  const covered = useAllowance().standard;
+  if (covered) return { resting: false, rest: null, standardUsedUp: false, standardRest: null };
   const resting = !over && (chatResting || statusResting);
   // An answer that takes the last free question names it at its start, before the next status does.
   const last = !resting && quick !== null && left?.standard === 0 && !leftOver;

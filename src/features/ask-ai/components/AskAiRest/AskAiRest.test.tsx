@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { trackEvent } from '@/shared/analytics/posthog';
+import { noteSupporter } from '@/shared/supporter';
 import { resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
 import { AskAiRest } from './AskAiRest';
@@ -43,6 +44,14 @@ describe('AskAiRest', () => {
     expect(block).toHaveTextContent('Each maker can ask 15 questions a day.');
     expect(block).toHaveTextContent(new RegExp(`You can ask again at ${TIME}\\.`));
     expect(block).not.toHaveTextContent('monthly budget');
+  });
+
+  it('names no count of free questions to a Supporter', () => {
+    noteSupporter({ supporter: { until: '2999-01-01T00:00:00.000Z' } }, 'questions');
+    render(<AskAiRest tool="layout" rest={{ own: true, limit: 55, backAt: BACK }} />);
+    const block = screen.getByRole('status');
+    expect(block).toHaveTextContent(new RegExp(`You can ask again at ${TIME}\\.`));
+    expect(block).not.toHaveTextContent('Each maker');
   });
 
   it('leaves out a count and a time that the server did not give', () => {

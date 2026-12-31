@@ -4,10 +4,11 @@ import type { Rest } from '@/agent/client/sessionTypes';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { DOCS_URL, KOFI_URL } from '@/shared/constants/links';
+import { useAllowance } from '../../hooks/useAllowance';
 import { useCredits } from '../../hooks/useCredits';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { sells } from '../../utils/effort';
-import { restTime } from '../../utils/restTime';
+import { restTime } from '@/shared/utils/restTime';
 import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
 
 export interface AskAiRestProps {
@@ -30,7 +31,9 @@ export function AskAiRest({ rest, tool }: AskAiRestProps): JSX.Element {
   }, []);
   const offers = sells(useCredits());
   const own = rest?.own === true;
-  const limit = own ? (rest.limit ?? null) : null;
+  // The day of a Supporter is not only the free questions.
+  const supporter = useAllowance().until !== null;
+  const limit = own && !supporter ? rest.limit : null;
   const backAt = rest?.backAt ?? null;
   const time = backAt === null ? null : restTime(locale, backAt);
   return (

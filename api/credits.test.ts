@@ -8,14 +8,25 @@ const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   onSale: vi.fn(),
   createCheckout: vi.fn(),
+  passesForSale: vi.fn(),
+  readOptionalSession: vi.fn(),
+  supporterField: vi.fn(),
 }));
 
-vi.mock('./_lib/rateLimit.js', () => ({ checkRateLimit: mocks.checkRateLimit }));
-vi.mock('./_lib/session.js', () => ({ requireSession: mocks.requireSession }));
+vi.mock('./_lib/rateLimit.js', () => ({
+  checkRateLimit: mocks.checkRateLimit,
+  getClientIP: () => '203.0.113.9',
+}));
+vi.mock('./_lib/session.js', () => ({
+  requireSession: mocks.requireSession,
+  readOptionalSession: mocks.readOptionalSession,
+}));
+vi.mock('./_lib/docsAsk/allowance.js', () => ({ supporterField: mocks.supporterField }));
 vi.mock('./_lib/credits/stripe.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Stripe>()),
   onSale: mocks.onSale,
   createCheckout: mocks.createCheckout,
+  passesForSale: mocks.passesForSale,
 }));
 
 async function call(method: string, body?: unknown): Promise<{ status: number; body: unknown }> {
@@ -39,6 +50,34 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllEnvs());
+
+describe('the offer, with AI_ECONOMY=v2', () => {
+  const PASS = { id: 'pass30', days: 30, price: { amount: 2100, currency: 'usd' } };
+  beforeEach(() => {
+    vi.stubEnv('AI_ECONOMY', 'v2');
+    mocks.readOptionalSession.mockResolvedValue(null);
+    mocks.passesForSale.mockResolvedValue([PASS]);
+    mocks.supporterField.mockResolvedValue({ supporter: null });
+  });
+
+  it('names what is on sale, about what the allowance starts with, and the time of the account', async () => {
+    expect(await call('GET')).toEqual({
+      status: 200,
+      body: { products: [PASS], start: { traces: 40, questions: 20 }, supporter: null },
+    });
+    expect(mocks.passesForSale).toHaveBeenCalledWith(null);
+    expect(mocks.checkRateLimit).toHaveBeenCalledExactlyOnceWith('203.0.113.9', 'credits.read');
+    mocks.readOptionalSession.mockResolvedValue({ userId: 'u1' });
+    await call('GET');
+    expect(mocks.passesForSale).toHaveBeenLastCalledWith('u1');
+  });
+
+  it('reads nothing for a network that asks too often', async () => {
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 9 });
+    expect((await call('GET')).status).toBe(429);
+    expect(mocks.passesForSale).not.toHaveBeenCalled();
+  });
+});
 
 describe('a purchase of a pass, with AI_ECONOMY=v2', () => {
   beforeEach(() => vi.stubEnv('AI_ECONOMY', 'v2'));
