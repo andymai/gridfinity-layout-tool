@@ -1,34 +1,34 @@
 api/_lib/docsAsk/prompt.ts
   s_37d1e98be2413d::t_43faef259716f7 125
-  s_2081e8468b72cd::t_58feee6589217f 129-131
+  s_37f74829e5f60b::t_eb93e1ad8c8b20 129-131
 api/_lib/docsAsk/condense.ts
-  s_2081e8468b72cd::t_40235ade1cda3e 136-140
+  s_37f74829e5f60b::t_7bbdc93efefb8e 136-140
 api/_lib/docsAsk/history.test.ts
-  s_aa4b7d0016c241::t_a483d6a380bc4c 832-843
+  s_918ccb6cdae438::t_3aa51c36cfc1a7 832-843
 api/_lib/docsAsk/history.ts
-  s_2081e8468b72cd::t_1cd8399e8dc1b3 269,275
+  s_918ccb6cdae438::t_f160e94ed4160a 269,275
 api/_lib/docsAsk/prompt.test.ts
-  s_2081e8468b72cd::t_c1dcb31951b987 104-106,108-115
+  s_37f74829e5f60b::t_40ce48f90cc1c6 104-106,108-115
 api/_lib/docsAsk/summary.test.ts
-  s_16e4c3aefa66e5::t_fb3e029c1db6b5 80-101
+  s_16e4c3aefa66e5::t_32f655065bd7eb 80-101
 api/_lib/docsAsk/summary.ts
-  s_aa4b7d0016c241::t_4a3533a913a659 3,42,65,70-74
+  s_aa4b7d0016c241::t_d6902cd65f28e4 3,42,65,70-74
 api/docs-ask.compact.test.ts
-  s_2081e8468b72cd::t_cfe553c7368bee 375,378-383,390-392
+  s_37f74829e5f60b::t_958364bc31d532 375,378-383,390-392
 api/docs-ask.stream.test.ts
-  s_2081e8468b72cd::t_a1b87b36816b73 1061,1100
+  s_918ccb6cdae438::t_c721b23aa1b6bf 1061,1100
 apps/docs/introduction/your-data.md
-  s_16e4c3aefa66e5::t_88fe5f0ea3ed0f 170
+  s_918ccb6cdae438::t_49a335767e742e 170
 scripts/doc-budget.json
-  s_2081e8468b72cd::t_3e8a0a676c8c65 62
+  s_b7383f3d992b9f::t_ced39010f79918 62
 src/agent/client/history.test.ts
-  s_16e4c3aefa66e5::t_dc702618a77e90 16-17,49-73
+  s_16e4c3aefa66e5::t_7be9e902ca17fa 16-17,49-73
 src/agent/client/history.ts
-  s_16e4c3aefa66e5::t_b172a1ae301b94 391-406
+  s_37f74829e5f60b::t_e963e42f74ee9d 391-406
 src/agent/client/session.test.ts
-  s_2081e8468b72cd::t_e432258566ebde 633,1103-1119
+  s_918ccb6cdae438::t_4b0b697ff0412a 633,1103-1119
 src/agent/client/session.ts
-  s_2081e8468b72cd::t_25ad1f21878067 22,336-337,348,365-366
+  s_918ccb6cdae438::t_106607a6c3e9e9 22,336-337,348,365-366
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -44,14 +44,6 @@ src/agent/client/session.ts
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_2081e8468b72cd": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
     "s_37d1e98be2413d": {
       "agent_id": {
         "tool": "claude",
@@ -60,10 +52,34 @@ src/agent/client/session.ts
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_918ccb6cdae438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_aa4b7d0016c241": {
       "agent_id": {
         "tool": "claude",
         "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_b7383f3d992b9f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e51d663-d0d7-4fca-8c74-c1fb327debc8",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
