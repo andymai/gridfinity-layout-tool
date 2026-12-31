@@ -1,19 +1,19 @@
 .claude/skills/ask-ai/SKILL.md
-  s_2081e8468b72cd::t_7b87cf933bdc09 60
+  s_918ccb6cdae438::t_c9d30afc3d2370 60
 src/shell/AskAi/adapters/cutoutChanges.test.ts
-  s_aa4b7d0016c241::t_7dd933cd7a6527 124
+  s_918ccb6cdae438::t_8b2d02f1153f8e 124
 src/shell/AskAi/adapters/cutoutChanges.ts
-  s_aa4b7d0016c241::t_b1a7554498ebfd 212-216,257
+  s_37f74829e5f60b::t_d338ae62209710 212-216,257
 src/shell/AskAi/adapters/designerAdapter.test.ts
-  s_aa4b7d0016c241::t_341bdfedfb4d2e 2-4,365-413
+  s_37f74829e5f60b::t_d16c74ff0b12cb 2-4,365-413
 src/shell/AskAi/adapters/designerAdapter.ts
-  s_aa4b7d0016c241::t_7db4d85b5b7509 117,120-121
+  s_56cdbfe7709b88::t_b2106643772dfa 117,120-121
 src/shell/AskAi/adapters/designerChanges.test.ts
-  s_16e4c3aefa66e5::t_533fcd612db382 299,309,316,319,321-329
+  s_918ccb6cdae438::t_0496fa27f4d8e1 299,309,316,319,321-329
 src/shell/AskAi/adapters/designerChanges.ts
-  s_16e4c3aefa66e5::t_89f40bb4847810 324,328-329,353,393
+  s_918ccb6cdae438::t_1cd912aec6808e 324,328-329,353,393
 src/shell/AskAi/adapters/hostileProposals.test.ts
-  s_2081e8468b72cd::t_f9bea6b0a7bd99 824
+  s_37f74829e5f60b::t_451d88df3cdf89 824
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -21,27 +21,27 @@ src/shell/AskAi/adapters/hostileProposals.test.ts
   "base_commit_sha": "201ecdd0281d6d984cdcaf49d2b7cd5b9934895d",
   "prompts": {},
   "sessions": {
-    "s_16e4c3aefa66e5": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_2081e8468b72cd": {
+    "s_56cdbfe7709b88": {
       "agent_id": {
         "tool": "claude",
-        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_aa4b7d0016c241": {
+    "s_918ccb6cdae438": {
       "agent_id": {
         "tool": "claude",
-        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
-        "model": "claude-opus-5-6"
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
