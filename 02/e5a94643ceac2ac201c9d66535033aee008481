@@ -1,0 +1,34 @@
+apps/docs/printing/troubleshooting.md
+  s_e5f1a62c496711::t_19823b03cc66d6 51,104
+apps/docs/designer/stacking.md
+  s_e5f1a62c496711::t_19823b03cc66d6 76
+apps/docs/getting-started/first-baseplate.md
+  s_e5f1a62c496711::t_70bb57d6f71a46 74
+apps/docs/designer/size-and-shape.md
+  s_e5f1a62c496711::t_19823b03cc66d6 95-102
+apps/docs/designer/lids.md
+  s_e5f1a62c496711::t_19823b03cc66d6 90
+apps/docs/baseplates/splitting.md
+  s_e5f1a62c496711::t_88857c1d1bc3a6 68-74
+  s_e5f1a62c496711::t_19823b03cc66d6 76
+  s_e5f1a62c496711::t_1c0ac33e193f3d 174-176
+  s_e5f1a62c496711::t_ac3b6bb17b2051 177
+apps/docs/printing/fit-and-tolerances.md
+  s_e5f1a62c496711::t_19823b03cc66d6 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02e5a94643ceac2ac201c9d66535033aee008481",
+  "prompts": {},
+  "sessions": {
+    "s_e5f1a62c496711": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24680e11-1753-4df3-a251-aaf603d9f6a3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
