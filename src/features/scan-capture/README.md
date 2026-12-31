@@ -151,7 +151,7 @@ Card detection, homography, and the contour/simplify tail are shared by both pat
 boundary-traces each piece of a binary mask (`toolBlobs.ts`). Either outline is first **moved onto the photo's own edge**
 (`edgeSnap.ts`), to a fraction of a pixel: a mask's one threshold sits up to a pixel outside a
 tool that stands out strongly and inside one that stands out weakly. It is then **smoothed by Bézier curve fitting**
-(`curveFit.ts`, via `fit-curve`) into clean arcs with crisp corners, and a symmetric tool's outline
+(`curveFit.ts`, via `cubicFit.ts`) into clean arcs with crisp corners, and a symmetric tool's outline
 is **auto-symmetrized** when it scores high enough (`symmetry.ts`). Both are `smooth`-gated — tests
 pass `smooth: false` to assert exact card-scale geometry.
 
