@@ -36,13 +36,19 @@ vi.mock('@/shared/scanReview/scanFlow', async (importOriginal) => ({
   modelSceneFor: (...args: unknown[]) => mockKept(...args),
 }));
 
-vi.mock('@/shared/scanReview/serverTraceConsent', async (importOriginal) => ({
-  ...(await importOriginal<typeof Consent>()),
-  aiTraceOn: () => consent.ai,
-  checkServerTraceDoor: () => Promise.resolve(consent.ai),
-  serverTraceAllowed: () => Promise.resolve(consent.ai),
-  serverTraceUnasked: () => Promise.resolve(false),
-}));
+vi.mock('@/shared/scanReview/serverTraceConsent', async (importOriginal) => {
+  const real = await importOriginal<typeof Consent>();
+  return {
+    ...real,
+    checkServerTraceDoor: () => {
+      real.useServerTrace.setState({ door: consent.ai });
+      return Promise.resolve(consent.ai);
+    },
+    serverTraceAllowed: () => Promise.resolve(consent.ai),
+    serverTraceUnasked: () => Promise.resolve(false),
+    serverTraceResting: () => Promise.resolve(null),
+  };
+});
 
 vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanTrace>()),
@@ -103,7 +109,7 @@ beforeEach(() => {
   mockSegment.mockResolvedValue(SOFT);
   mockTraceSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
   consent.ai = false;
-  useServerTrace.setState({ answer: null });
+  useServerTrace.setState({ answer: null, door: null });
   mockKept.mockReturnValue(null);
   mockSharpen.mockResolvedValue(null);
 });

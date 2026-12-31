@@ -18,9 +18,6 @@ vi.mock('zustand/shallow', () => ({
   useShallow: (fn: unknown) => fn,
 }));
 
-const flags = vi.hoisted(() => ({ aiTrace: false, saved: true }));
-vi.mock('@/shared/hooks/useFeatureFlag', () => ({ useFeatureFlag: () => flags.aiTrace }));
-
 vi.mock('@/core/store', () => ({
   useSettingsStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
@@ -39,26 +36,22 @@ vi.mock('@/design-system', async (importActual) => {
   };
 });
 
-const trace = vi.hoisted(() => ({ door: false, namedAi: undefined as boolean | undefined }));
+const trace = vi.hoisted(() => ({ door: false, selfHosted: false }));
 vi.mock('@/shared/scanReview/serverTraceConsent', async () => {
   const { create } = await import('zustand');
   type Answer = 'allowed' | 'declined' | null;
   const useServerTrace = create<{
     answer: Answer;
     door: boolean | null;
-    setAnswer: (answer: Answer, model?: boolean) => void;
+    setAnswer: (answer: Answer) => void;
   }>((set) => ({
     answer: null,
     door: null,
-    setAnswer: (answer, model) => {
-      trace.namedAi = model;
-      set({ answer });
-    },
+    setAnswer: (answer) => set({ answer }),
   }));
   return {
     useServerTrace,
-    // What the scan windows follow: the switch as the browser saved it.
-    aiTraceOn: () => flags.aiTrace && flags.saved,
+    selfHosted: () => trace.selfHosted,
     // As in production, the door's answer reaches the store after a round trip.
     checkServerTraceDoor: async () => {
       await Promise.resolve();
@@ -86,15 +79,11 @@ describe('PrivacyTab', () => {
     mockIsTrackingOptOut.mockReturnValue(false);
     mockState.analyticsEnabled = true;
     trace.door = false;
-    flags.aiTrace = false;
-    flags.saved = true;
+    trace.selfHosted = false;
     useServerTrace.setState({ answer: null, door: null });
   });
 
   describe('AI trace', () => {
-    beforeEach(() => {
-      flags.aiTrace = true;
-    });
     const choices = () => screen.queryByRole('radiogroup', { name: 'settings.aiTrace' });
     const choice = (name: string) => screen.getByRole('radio', { name });
 
@@ -105,15 +94,15 @@ describe('PrivacyTab', () => {
       expect(choices()).not.toBeInTheDocument();
     });
 
-    it('shows no choice while the trace is off in Labs, also with an answer kept', async () => {
-      flags.aiTrace = false;
+    it('shows no choice in a self-hosted copy, also with an answer kept', async () => {
+      trace.selfHosted = true;
       useServerTrace.setState({ answer: 'allowed' });
       render(<PrivacyTab />);
       await act(async () => {});
       expect(choices()).not.toBeInTheDocument();
     });
 
-    it('names the AI trace and where its photo goes, while that trace is on', async () => {
+    it('names the AI trace and where its photo goes, where the site has it', async () => {
       trace.door = true;
       render(<PrivacyTab />);
       await screen.findByRole('radiogroup', { name: 'settings.aiTrace' });
@@ -121,16 +110,6 @@ describe('PrivacyTab', () => {
       expect(choice('settings.aiTraceAsk')).toBeChecked();
       fireEvent.click(choice('settings.aiTraceAlways'));
       expect(useServerTrace.getState().answer).toBe('allowed');
-      // With the trace that the text named, so the answer cannot land on the other one.
-      expect(trace.namedAi).toBe(true);
-    });
-
-    it('shows no choice while the browser could not save the Labs switch, as the scans use it', async () => {
-      flags.saved = false;
-      trace.door = true;
-      render(<PrivacyTab />);
-      await act(async () => {});
-      expect(choices()).not.toBeInTheDocument();
     });
 
     it('asks each scan until the reader picks, and keeps the answer picked', async () => {
