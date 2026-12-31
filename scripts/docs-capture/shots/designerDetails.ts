@@ -184,19 +184,24 @@ const topRim: Shot = {
   },
 };
 
-async function orbitBelow(s: DocsSession): Promise<void> {
+async function orbit(s: DocsSession, dx: number, dy: number): Promise<void> {
   const canvas = await s.box(s.page.locator('canvas').first());
   const x = canvas.x + canvas.width / 2;
   const y = canvas.y + canvas.height * 0.75;
   await s.page.mouse.move(x, y);
   await s.page.mouse.down();
   for (let i = 1; i <= 20; i++) {
-    await s.page.mouse.move(x, y - i * 13);
+    await s.page.mouse.move(x + (i * dx) / 20, y + (i * dy) / 20);
     await s.ui.warm(1);
   }
   await s.page.mouse.up();
   await s.ui.warm(60);
 }
+
+const orbitBelow = (s: DocsSession): Promise<void> => orbit(s, 0, -260);
+
+/** Shallow relief shows best on the walls that the key light grazes. */
+const orbitToLitWalls = (s: DocsSession): Promise<void> => orbit(s, 440, -40);
 
 /**
  * On this short window, the note the switch adds to Lightweight floor is out of
@@ -234,23 +239,33 @@ const drainage: Shot = {
   },
 };
 
-const floorTexture: Shot = {
-  id: 'designer-base-floor-texture',
+interface TextureShot {
+  readonly id: string;
+  readonly bin: string;
+  readonly height: number;
+  readonly switchKey: Parameters<typeof toggle>[1];
+  readonly turn?: (s: DocsSession) => Promise<void>;
+}
+
+/** Turns on a texture, shows it, and picks the other shape. */
+const textureShot = ({ id, bin, height, switchKey, turn }: TextureShot): Shot => ({
+  id,
   kind: 'clip',
   viewport: { width: DESKTOP.width, height: 720 },
   async take(s) {
-    await openDesigner(s, 'Washers', { width: 2, depth: 2, height: 2 });
-    const sw = toggle(s, 'binDesigner.floorTexture.title');
+    await openDesigner(s, bin, { width: 2, depth: 2, height });
+    await turn?.(s);
+    const sw = toggle(s, switchKey);
     await s.ui.preReveal(sw);
     await holdStill(sw);
     const area = panelFrame((await s.box(sw)).y - 14);
-    const closeOn = async (target: Locator, settle: number): Promise<void> => {
+    const closeOn = async (act: () => Promise<void>, settle: number): Promise<void> => {
       await s.ui.park(area.x + area.width * 0.62, area.y + area.height * 0.8);
       await s.take(
         area,
         async () => {
           await s.ui.hold(0.3);
-          await s.ui.click(target);
+          await act();
           await s.ui.hold(settle);
         },
         CLIP_WIDTH / area.width
@@ -258,15 +273,35 @@ const floorTexture: Shot = {
       await s.ui.hideCursor();
       await s.ui.waitBuilt();
     };
-    await closeOn(sw, 1);
+    await closeOn(() => s.ui.click(sw), 1);
     await holdOnPart(s);
-    const ribs = s.page.getByRole('radio', { name: label('binDesigner.texture.ribs') }).first();
-    await closeOn(ribs, 0.7);
+    const shape = s.page.getByRole('combobox', { name: label('binDesigner.texture.pattern') });
+    await closeOn(async () => {
+      const box = await s.box(shape);
+      await s.ui.moveTo(box.x + box.width * 0.6, box.y + box.height / 2);
+      await s.ui.hold(0.2);
+      await shape.selectOption('ribs');
+    }, 0.9);
     await s.take(await partFrame(s), async () => {
       await s.ui.hold(2);
     });
   },
-};
+});
+
+const floorTexture = textureShot({
+  id: 'designer-base-floor-texture',
+  bin: 'Washers',
+  height: 2,
+  switchKey: 'binDesigner.floorTexture.title',
+});
+
+const wallTexture = textureShot({
+  id: 'designer-walls-texture',
+  bin: 'Crate',
+  height: 4,
+  switchKey: 'binDesigner.wallTexture.title',
+  turn: orbitToLitWalls,
+});
 
 const wallPattern: Shot = {
   id: 'designer-walls-pattern',
@@ -2121,6 +2156,7 @@ export const DESIGNER_DETAILS: readonly Shot[] = [
   drainage,
   floorTexture,
   wallPattern,
+  wallTexture,
   wallCutouts,
   handles,
   labelSlots,

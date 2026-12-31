@@ -3,8 +3,9 @@
  * finished bin.
  *
  * Each cutter is the relief of the floor with its heights turned round: the pad
- * reaches the valleys, and the tops stop just below the face of the wall. All
- * its edges run diagonally, so no part of the cut needs support in a print.
+ * reaches the valleys, and the tops stop just below the face of the wall. Its
+ * edges run diagonally, so they need no support in a print. A straight edge over
+ * the cut rests on the point of each square, a bridge of a few millimetres.
  *
  * What a wall carries comes from sections of the finished mesh, not from a list
  * of features. A square stays only where the wall is solid at its face and
@@ -14,9 +15,9 @@
 import type { BinParams } from '@/shared/types/bin';
 import { TEXTURE_BORDER_MM } from '@/shared/utils/floorTexturePlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
-import { reliefSolid } from '@/shared/utils/textureRelief';
+import { reliefSolid, type ReliefSolid } from '@/shared/utils/reliefSolid';
 import type { ReliefSection } from '@/shared/utils/reliefSections';
-import type { ReliefObstacle, ReliefSolid } from '@/shared/utils/textureRelief';
+import type { ReliefObstacle } from '@/shared/utils/textureRelief';
 import {
   planWallRelief,
   resolveWallTexture,

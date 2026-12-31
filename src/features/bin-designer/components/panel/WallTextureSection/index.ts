@@ -1,0 +1,1 @@
+export { WallTextureSection } from './WallTextureSection';

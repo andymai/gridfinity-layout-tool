@@ -92,6 +92,10 @@ export const floorTexture: ScenarioCase[] = [
   textured('ribs', { floorTexture: { pattern: 'ribs' } }),
   textured('fine diamond', { floorTexture: { pattern: 'diamond', scale: 0 } }),
   textured('bold ribs', { floorTexture: { pattern: 'ribs', scale: 1 } }),
+  textured('diamond with straight edges', {
+    floorTexture: { pattern: 'diamond', straightEdges: true },
+  }),
+  textured('ribs with straight edges', { floorTexture: { pattern: 'ribs', straightEdges: true } }),
   textured('a flat base', { base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' } }),
   textured(
     'stops at a divider',

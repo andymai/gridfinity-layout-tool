@@ -10,16 +10,22 @@ export const TEXTURE_PATTERNS = ['diamond', 'ribs'] as const;
 export interface TextureShape {
   pattern: (typeof TEXTURE_PATTERNS)[number];
   scale?: number;
+  straightEdges?: boolean;
 }
 
 export function sanitizeTexture(value: unknown): TextureShape | null {
   if (!isObject(value)) return null;
-  const { pattern, scale, ...unknown } = value;
+  const { pattern, scale, straightEdges, ...unknown } = value;
   if (Object.keys(unknown).length > 0) return null;
   const known = TEXTURE_PATTERNS.find((p) => p === pattern);
   if (!known) return null;
-  if (scale === undefined) return { pattern: known };
-  return isNumber(scale) && inRange(scale, 0, 1) ? { pattern: known, scale } : null;
+  if (scale !== undefined && !(isNumber(scale) && inRange(scale, 0, 1))) return null;
+  if (straightEdges !== undefined && typeof straightEdges !== 'boolean') return null;
+  return {
+    pattern: known,
+    ...(scale !== undefined && { scale }),
+    ...(straightEdges !== undefined && { straightEdges }),
+  };
 }
 
 /** Mirrors the client's `WALL_PATTERN_SIDES`; pinned by the cross-boundary test. */

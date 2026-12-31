@@ -219,6 +219,8 @@ const BIN = { width: 2, depth: 2, height: 4 };
 // Features on the outside of a bin hide from the raised camera that suits
 // the inside, so each of these is shot from where it shows.
 const FACING_FRONT_WALL: Camera = { ...CLIP_CAMERA, az: -65, el: 25 };
+// Shallow relief shows only on a wall that the key light grazes.
+const FACING_LIT_WALL: Camera = { ...CLIP_CAMERA, az: 155, el: 25 };
 const TOTE = { width: 3, depth: 2, height: 6 };
 
 const scoops = sweepTip({
@@ -395,6 +397,8 @@ const drainageHoles = sweepTip({
 // One cell wide, so that each point stays readable at the size of a tip.
 const PARTS_TRAY = { ...SHALLOW_BIN, width: 1, depth: 1 };
 
+const SMALL_CRATE = { ...BIN, width: 1, depth: 1, wallThickness: 2 };
+
 const floorTexture = sweepTip({
   id: 'floorTexture',
   color: CLOUD,
@@ -403,6 +407,17 @@ const floorTexture = sweepTip({
   from: 0,
   to: 1,
   step: 0.1,
+});
+
+const wallTexture = sweepTip({
+  id: 'wallTexture',
+  color: CLOUD,
+  base: SMALL_CRATE,
+  at: (scale) => ({ ...SMALL_CRATE, wallTexture: { pattern: 'diamond', scale } }),
+  from: 0,
+  to: 1,
+  step: 0.1,
+  camera: FACING_LIT_WALL,
 });
 
 const magnetHoles = sweepTip({
@@ -892,6 +907,7 @@ export const TIPS_3D: readonly Tip[] = [
   wallPattern,
   drainageHoles,
   floorTexture,
+  wallTexture,
   labelPlates,
   magnetHoles,
   multiColor,

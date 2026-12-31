@@ -63,6 +63,7 @@ export function designWork(params: BinParams, nozzleSizeMm?: number): number {
     params.wallPattern.enabled,
     params.floorPattern?.enabled === true,
     params.floorTexture !== undefined,
+    params.wallTexture !== undefined,
     params.scoop.enabled,
     params.label.enabled,
     params.handles.enabled,

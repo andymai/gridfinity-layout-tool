@@ -40,7 +40,7 @@ describe('FloorTextureSection', () => {
   it('writes the shape and the size without losing the other value', () => {
     setParams({ floorTexture: { pattern: 'diamond' } });
     render(<FloorTextureSection />);
-    fireEvent.click(screen.getByRole('radio', { name: 'binDesigner.texture.ribs' }));
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ribs' } });
     fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
     expect(params().floorTexture).toEqual({ pattern: 'ribs', scale: 0.55 });
   });
@@ -49,7 +49,7 @@ describe('FloorTextureSection', () => {
     setParams({ floorTexture: { pattern: 'diamond' } });
     render(<FloorTextureSection />);
     const before = undoSteps();
-    fireEvent.click(screen.getByRole('radio', { name: 'binDesigner.walls.pattern.diamond' }));
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'diamond' } });
     expect(undoSteps()).toBe(before);
   });
 

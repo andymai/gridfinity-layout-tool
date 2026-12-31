@@ -210,6 +210,30 @@ describe('with the AI trace on in Labs', () => {
   const AI_KEY = 'gridfinity:ai-trace';
   const on = JSON.stringify({ enabledFeatures: { ai_trace: true } });
 
+  it('lets a trace for credits past a rest that the credits of the account cover, and no other', async () => {
+    fetchMock.mockResolvedValue(door(true));
+    const consent = await load({ [LABS]: on, [AI_KEY]: 'allowed' });
+    const until = Date.now() + 60_000;
+    consent.setRest({ reason: 'own', until, pay: { left: 1, onSale: true } });
+    expect(await consent.serverTraceAllowed()).toBe(false);
+    expect(await consent.serverTraceAllowed(1)).toBe(true);
+    expect(await consent.serverTraceAllowed(2)).toBe(false);
+
+    consent.setRest({ reason: 'own', until });
+    expect(await consent.serverTraceAllowed(1)).toBe(false);
+
+    consent.setRest(null);
+    consent.useServerTrace.getState().setAnswer('declined');
+    expect(await consent.serverTraceAllowed(1)).toBe(false);
+  });
+
+  it('reads the answer of the trace that is on, also right after the switch changed', async () => {
+    const consent = await load({ [KEY]: 'declined' });
+    expect(consent.traceAnswer()).toBe('declined');
+    globalThis.localStorage.setItem(LABS, on);
+    expect(consent.traceAnswer()).toBeNull();
+  });
+
   it('keeps no answer that was given under the name of the other trace', async () => {
     // Settings named the AI trace, and another tab turned it off before the click.
     const consent = await load();

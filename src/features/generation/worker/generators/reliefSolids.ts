@@ -3,7 +3,7 @@
 import { polyhedron, setShapeOrigin, unwrap } from 'brepjs';
 import type { Shape3D, ValidSolid } from 'brepjs';
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
-import type { ReliefSolid } from '@/shared/utils/textureRelief';
+import type { ReliefSolid } from '@/shared/utils/reliefSolid';
 import { FeatureTag } from './featureTags';
 
 export const fan = (face: readonly number[]): number[] =>

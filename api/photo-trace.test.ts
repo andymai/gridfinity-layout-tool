@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   openLevels: vi.fn(),
   admit: vi.fn(),
   payerOf: vi.fn(),
+  creditStatus: vi.fn(),
   spareFor: vi.fn(),
   roundBudget: vi.fn(),
   tracePhoto: vi.fn(),
@@ -36,7 +37,10 @@ vi.mock('./_lib/docsAsk/dayLimits.js', async (importOriginal) => ({
   admit: mocks.admit,
   questionsADay: () => 15,
 }));
-vi.mock('./_lib/docsAsk/paid.js', () => ({ payerOf: mocks.payerOf }));
+vi.mock('./_lib/docsAsk/paid.js', () => ({
+  payerOf: mocks.payerOf,
+  creditStatus: mocks.creditStatus,
+}));
 vi.mock('./_lib/docsAsk/spare.js', () => ({ spareFor: mocks.spareFor }));
 vi.mock('./_lib/docsAsk/budget.js', () => ({ roundBudget: mocks.roundBudget }));
 vi.mock('./_lib/photoTrace/trace.js', async (importOriginal) => ({
@@ -128,6 +132,7 @@ describe('/api/photo-trace', () => {
     mocks.checkRateLimit.mockResolvedValue({ allowed: true });
     mocks.openLevels.mockResolvedValue(['standard']);
     mocks.payerOf.mockResolvedValue(null);
+    mocks.creditStatus.mockResolvedValue({});
     mocks.spareFor.mockResolvedValue(null);
     mocks.roundBudget.mockImplementation((pool: string) => ({ pool }));
     mocks.tracePhoto.mockResolvedValue(found);
@@ -220,6 +225,19 @@ describe('/api/photo-trace', () => {
     );
     expect((await call()).status).toBe(200);
     expect(giveBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('says what a failed trace cost, and nothing for one that cost nothing', async () => {
+    const settle = paidAdmit();
+    settle.mockResolvedValue(1);
+    mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'failed' });
+    const charged = await call({ body: { photo: PHOTO, credits: 1 } });
+    expect(charged).toMatchObject({ status: 502, body: { charged: 1 } });
+
+    settle.mockResolvedValue(0);
+    expect((await call({ body: { photo: PHOTO, credits: 1 } })).body).not.toHaveProperty('charged');
+    freeAdmit();
+    expect((await call()).body).not.toHaveProperty('charged');
   });
 
   it('ends a paid trace with no tool as a dropped one, which the ledger frees a few times a day', async () => {
@@ -321,6 +339,67 @@ describe('/api/photo-trace', () => {
       body: { code: 'NO_CREDITS' },
     });
     expect(mocks.tracePhoto).not.toHaveBeenCalled();
+  });
+
+  it('says with a refusal what credits the account has, so the window can offer one', async () => {
+    const credits = { onSale: true, left: 4, open: true };
+    mocks.creditStatus.mockResolvedValue({ credits });
+    mocks.admit.mockResolvedValue(null);
+    expect((await call()).body).toMatchObject({ code: 'DAILY_LIMIT', credits });
+
+    mocks.openLevels.mockResolvedValue([]);
+    expect((await call()).body).toMatchObject({ code: 'RESTING', credits });
+
+    mocks.payerOf.mockResolvedValue({ take: vi.fn() });
+    expect((await call({ body: { photo: PHOTO, credits: 1 } })).body).toMatchObject({
+      code: 'NO_CREDITS',
+      credits,
+    });
+    expect(mocks.creditStatus).toHaveBeenCalledWith(expect.anything(), true);
+  });
+
+  it('keeps the fields of a refusal as they were, and asks for no credits on a trace that works', async () => {
+    mocks.creditStatus.mockResolvedValue({ credits: { onSale: true, left: 4, open: true } });
+    mocks.admit.mockResolvedValue(null);
+    const { body } = await call();
+    expect(body).toMatchObject({ error: 'Too many questions today', limit: 15 });
+    expect(typeof (body as { backAt?: unknown }).backAt).toBe('string');
+
+    mocks.creditStatus.mockClear();
+    freeAdmit();
+    expect((await call()).status).toBe(200);
+    expect(mocks.creditStatus).not.toHaveBeenCalled();
+  });
+
+  it('asks about the credits of staff with no pacing, as it admits them', async () => {
+    mocks.staffAccount.mockResolvedValue(true);
+    mocks.admit.mockResolvedValue(null);
+    await call();
+    expect(mocks.creditStatus).toHaveBeenCalledWith(expect.anything(), false);
+  });
+
+  it('still refuses with its reason when the credits cannot be read', async () => {
+    mocks.creditStatus.mockRejectedValue(new Error('redis down'));
+    mocks.admit.mockResolvedValue(null);
+    const reply = await call();
+    expect(reply).toMatchObject({ status: 429, body: { code: 'DAILY_LIMIT' } });
+    expect(reply.body).not.toHaveProperty('credits');
+  });
+
+  it('says what credits the account has when a free trace found the budget resting', async () => {
+    const credits = { onSale: true, left: 4, open: true };
+    mocks.creditStatus.mockResolvedValue({ credits });
+    freeAdmit();
+    mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'resting' });
+    expect((await call()).body).toMatchObject({ code: 'RESTING', credits });
+
+    paidAdmit();
+    expect((await call({ body: { photo: PHOTO, credits: 1 } })).body).not.toHaveProperty('credits');
+  });
+
+  it('leaves the credits out of a refusal for a reader whom they do not concern', async () => {
+    mocks.admit.mockResolvedValue(null);
+    expect((await call()).body).not.toHaveProperty('credits');
   });
 
   it('sends a trace event with counts and no photo, only when the maker allows analytics', async () => {

@@ -3,7 +3,13 @@ import { useSettingsStore } from '@/core/store';
 import { SLOW, within } from '@/shared/utils/within';
 import { traceWithModel } from './modelTrace';
 import { outlinesFromServer, type ServerStep } from './serverTrace';
-import { aiTraceOn, markUnreachable, serverTraceAllowed, setRest } from './serverTraceConsent';
+import {
+  activeRest,
+  aiTraceOn,
+  markUnreachable,
+  serverTraceAllowed,
+  setRest,
+} from './serverTraceConsent';
 import {
   detectReference,
   interiorSeed,
@@ -159,12 +165,15 @@ export async function sharpenOnServer(
   onStep: (step: ServerStep) => void = () => {},
   signal?: AbortSignal,
   asked = false,
-  latest?: () => Parameters<typeof sharpenOnServer>[0]
+  latest?: () => Parameters<typeof sharpenOnServer>[0],
+  credits = 0
 ): Promise<SceneTrace | 'none' | null> {
-  if (!(await serverTraceAllowed())) return null;
+  if (!(await serverTraceAllowed(credits))) return null;
   const { canvas, image, hints, reference, foundByItself, options } = input;
   // The AI trace costs the reader a question, so it runs on their click (`asked`) and never by itself.
-  if (aiTraceOn()) return asked ? sharpenWithModel(input, onStep, signal, latest) : null;
+  if (aiTraceOn()) {
+    return asked ? sharpenWithModel(input, onStep, signal, latest, credits) : null;
+  }
   const outlines = await outlinesFromServer(canvas, hints, reference, options, onStep, signal);
   if (!outlines) return null;
   const beside = foundByItself
@@ -176,6 +185,11 @@ export async function sharpenOnServer(
 
 const REST_WITHOUT_TIME_MS = 60 * 60_000;
 
+const payOf = (credits: { readonly left: number; readonly onSale: boolean }) => ({
+  left: credits.left,
+  onSale: credits.onSale,
+});
+
 type SharpenAsk = Parameters<typeof sharpenOnServer>[0];
 
 /**
@@ -185,18 +199,36 @@ type SharpenAsk = Parameters<typeof sharpenOnServer>[0];
  * still good after a new search: the scene is made with what `latest` gives
  * when the answer comes.
  */
+const refused = new WeakSet<HTMLCanvasElement>();
+
+/** The server refused the last AI trace of this photo, where a trace that failed was let in. */
+export function modelRefused(canvas: HTMLCanvasElement): boolean {
+  return refused.has(canvas);
+}
+
+/** Takes what the server charged from the balance that the band shows. */
+function spent(credits: number): void {
+  const held = credits > 0 ? activeRest() : null;
+  if (held?.pay) {
+    setRest({ ...held, pay: { ...held.pay, left: Math.max(0, held.pay.left - credits) } });
+  }
+}
+
 async function sharpenWithModel(
   input: SharpenAsk,
   onStep: (step: ServerStep) => void,
   signal?: AbortSignal,
-  latest: () => SharpenAsk = () => input
+  latest: () => SharpenAsk = () => input,
+  credits = 0
 ): Promise<SceneTrace | 'none' | null> {
   onStep({ kind: 'starting' });
+  refused.delete(input.canvas);
   let traced: Awaited<ReturnType<typeof traceWithModel>>;
   try {
     traced = await traceWithModel(input.canvas, {
       analytics: useSettingsStore.getState().settings.analyticsEnabled,
       signal,
+      ...(credits > 0 ? { credits } : {}),
     });
   } catch {
     // The reader stopped it.
@@ -204,16 +236,30 @@ async function sharpenWithModel(
   }
   if (!isOk(traced)) {
     const refusal = traced.error;
+    if (refusal.code !== 'failed' && refusal.code !== 'unreadable') refused.add(input.canvas);
     if (refusal.code === 'dailyLimit' || refusal.code === 'resting') {
+      const pay = refusal.credits?.open ? payOf(refusal.credits) : null;
       setRest({
         reason: refusal.code === 'dailyLimit' ? 'own' : 'full',
         until: refusal.backAt ?? Date.now() + REST_WITHOUT_TIME_MS,
+        ...(pay ? { pay } : {}),
+      });
+    } else if (refusal.code === 'noCredits') {
+      const held = activeRest();
+      const pay = refusal.credits?.open ? payOf(refusal.credits) : null;
+      setRest({
+        reason: held?.reason === 'full' ? 'full' : 'own',
+        until: held?.until ?? Date.now() + REST_WITHOUT_TIME_MS,
+        ...(pay ? { pay } : {}),
       });
     } else if (refusal.code === 'off') {
       markUnreachable();
+    } else if (refusal.code === 'failed') {
+      spent(refusal.charged ?? 0);
     }
     return null;
   }
+  spent(traced.value.credits);
   answers.set(input.canvas, traced.value.outlines);
   return sceneOfAnswer(traced.value.outlines, latest());
 }

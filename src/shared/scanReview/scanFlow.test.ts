@@ -6,6 +6,7 @@ import { rulerReference, toolLengthReference } from '@/shared/scanTrace';
 import {
   MAX_AUTO_REFINE,
   forgetModelAnswer,
+  modelRefused,
   modelSceneFor,
   sharpenOnServer,
   svgFromCleaned,
@@ -22,13 +23,19 @@ const mockTraceSegmented = vi.fn();
 const mockServer = vi.fn();
 const mockDetect = vi.fn();
 const mockAllowed = vi.fn();
-const consent = vi.hoisted(() => ({ ai: false, setRest: vi.fn(), markUnreachable: vi.fn() }));
+const consent = vi.hoisted(() => ({
+  ai: false,
+  setRest: vi.fn(),
+  markUnreachable: vi.fn(),
+  rest: null as { reason: string; until: number; pay?: { left: number; onSale: boolean } } | null,
+}));
 const mockModel = vi.hoisted(() => vi.fn());
 
 vi.mock('./serverTraceConsent', () => ({
-  serverTraceAllowed: () => mockAllowed(),
+  serverTraceAllowed: (credits?: number) => mockAllowed(credits),
   aiTraceOn: () => consent.ai,
   setRest: consent.setRest,
+  activeRest: () => consent.rest,
   markUnreachable: consent.markUnreachable,
 }));
 vi.mock('./modelTrace', () => ({ traceWithModel: mockModel }));
@@ -110,6 +117,8 @@ describe('sharpenOnServer with the AI trace', () => {
     consent.setRest.mockClear();
     consent.markUnreachable.mockClear();
     mockModel.mockReset();
+    consent.rest = null;
+    consent.setRest.mockClear();
   });
   afterEach(() => {
     consent.ai = false;
@@ -187,17 +196,123 @@ describe('sharpenOnServer with the AI trace', () => {
     expect(modelSceneFor(photo)).toBeNull();
   });
 
+  it('keeps with the rest what a credit can do: the account has some and they pay now', async () => {
+    const credits = { onSale: true, left: 4, open: true };
+    mockModel.mockResolvedValue(err({ code: 'dailyLimit', backAt: 5_000, credits }));
+    await sharpenOnServer(input, undefined, undefined, true);
+    expect(consent.setRest).toHaveBeenLastCalledWith({
+      reason: 'own',
+      until: 5_000,
+      pay: { left: 4, onSale: true },
+    });
+
+    const closed = { ...credits, open: false };
+    mockModel.mockResolvedValue(err({ code: 'resting', backAt: 7_000, credits: closed }));
+    await sharpenOnServer(input, undefined, undefined, true);
+    expect(consent.setRest).toHaveBeenLastCalledWith({ reason: 'full', until: 7_000 });
+  });
+
+  it('sends the credits that the reader agreed to, and takes them from what the rest shows', async () => {
+    consent.rest = { reason: 'own', until: 5_000, pay: { left: 4, onSale: true } };
+    mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [tool], scale: null, credits: 1 }));
+
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+
+    // The rest holds a free trace, so the check must know that this one is paid for.
+    expect(mockAllowed).toHaveBeenLastCalledWith(1);
+    expect(mockModel).toHaveBeenCalledWith(input.canvas, expect.objectContaining({ credits: 1 }));
+    expect(consent.setRest).toHaveBeenLastCalledWith({
+      reason: 'own',
+      until: 5_000,
+      pay: { left: 3, onSale: true },
+    });
+  });
+
+  it('sends no credits for a trace that the reader did not agree to pay for', async () => {
+    mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [tool], scale: null, credits: 0 }));
+    await sharpenOnServer(input, undefined, undefined, true);
+    expect(mockModel.mock.calls[0][1]).not.toHaveProperty('credits');
+    expect(consent.setRest).not.toHaveBeenCalled();
+  });
+
+  it('takes what the server charged from the balance, and not the price agreed', async () => {
+    consent.rest = { reason: 'own', until: 5_000, pay: { left: 4, onSale: true } };
+    mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [tool], scale: null, credits: 0 }));
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+    expect(consent.setRest).not.toHaveBeenCalled();
+
+    mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [tool], scale: null, credits: 2 }));
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+    expect(consent.setRest).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pay: { left: 2, onSale: true } })
+    );
+  });
+
+  it('takes the credit of a trace that failed after its charge from the balance', async () => {
+    consent.rest = { reason: 'own', until: 5_000, pay: { left: 3, onSale: true } };
+    mockModel.mockResolvedValue(err({ code: 'failed', charged: 1 }));
+    expect(await sharpenOnServer(input, undefined, undefined, true, undefined, 1)).toBeNull();
+    expect(consent.setRest).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pay: { left: 2, onSale: true } })
+    );
+
+    consent.setRest.mockClear();
+    mockModel.mockResolvedValue(err({ code: 'failed' }));
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+    expect(consent.setRest).not.toHaveBeenCalled();
+  });
+
+  it('offers nothing about credits after a refusal that says they do not pay, or says nothing', async () => {
+    consent.rest = { reason: 'own', until: 5_000, pay: { left: 1, onSale: true } };
+    const closed = { onSale: true, left: 0, open: false };
+    mockModel.mockResolvedValue(err({ code: 'noCredits', credits: closed }));
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+    expect(consent.setRest).toHaveBeenLastCalledWith({ reason: 'own', until: 5_000 });
+
+    mockModel.mockResolvedValue(err({ code: 'noCredits', credits: null }));
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+    expect(consent.setRest).toHaveBeenLastCalledWith({ reason: 'own', until: 5_000 });
+  });
+
+  it('says whether the server refused the trace of a photo, or the trace failed', async () => {
+    mockModel.mockResolvedValue(err({ code: 'noCredits', credits: null }));
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+    expect(modelRefused(input.canvas)).toBe(true);
+
+    mockModel.mockResolvedValue(err({ code: 'failed', charged: 1 }));
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+    expect(modelRefused(input.canvas)).toBe(false);
+
+    mockModel.mockResolvedValue(err({ code: 'dailyLimit', backAt: null, credits: null }));
+    await sharpenOnServer(input, undefined, undefined, true);
+    expect(modelRefused(input.canvas)).toBe(true);
+  });
+
+  it('shows an account with too few credits what it has', async () => {
+    consent.rest = { reason: 'own', until: 5_000, pay: { left: 1, onSale: true } };
+    const credits = { onSale: true, left: 0, open: true };
+    mockModel.mockResolvedValue(err({ code: 'noCredits', credits }));
+
+    expect(await sharpenOnServer(input, undefined, undefined, true, undefined, 1)).toBeNull();
+
+    expect(consent.setRest).toHaveBeenLastCalledWith({
+      reason: 'own',
+      until: 5_000,
+      pay: { left: 0, onSale: true },
+    });
+  });
+
   it('says none for a photo the model found no tool in', async () => {
     mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [], scale: null, credits: 0 }));
     expect(await sharpenOnServer(input, undefined, undefined, true)).toBe('none');
   });
 
   it('keeps a refusal that lasts as the rest of the trace', async () => {
-    mockModel.mockResolvedValue(err({ code: 'dailyLimit', backAt: 5_000 }));
+    mockModel.mockResolvedValue(err({ code: 'dailyLimit', backAt: 5_000, credits: null }));
     expect(await sharpenOnServer(input, undefined, undefined, true)).toBeNull();
     expect(consent.setRest).toHaveBeenCalledWith({ reason: 'own', until: 5_000 });
 
-    mockModel.mockResolvedValue(err({ code: 'resting', backAt: 7_000 }));
+    mockModel.mockResolvedValue(err({ code: 'resting', backAt: 7_000, credits: null }));
     await sharpenOnServer(input, undefined, undefined, true);
     expect(consent.setRest).toHaveBeenLastCalledWith({ reason: 'full', until: 7_000 });
 

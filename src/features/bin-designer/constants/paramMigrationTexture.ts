@@ -5,11 +5,15 @@ import type { WallPatternSides } from '../types/walls';
 /** A stored texture in the current shape, or undefined where none can be read. */
 export function migrateTexture(raw: unknown): TextureConfig | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
-  const { pattern, scale } = raw as { readonly pattern?: unknown; readonly scale?: unknown };
+  const { pattern, scale, straightEdges } = raw as Partial<Record<keyof TextureConfig, unknown>>;
   const known = TEXTURE_PATTERNS.find((p) => p === pattern);
   if (!known) return undefined;
-  if (typeof scale !== 'number' || !Number.isFinite(scale)) return { pattern: known };
-  return { pattern: known, scale: Math.min(1, Math.max(0, scale)) };
+  const sized = typeof scale === 'number' && Number.isFinite(scale);
+  return {
+    pattern: known,
+    ...(sized && { scale: Math.min(1, Math.max(0, scale)) }),
+    ...(straightEdges === true && { straightEdges }),
+  };
 }
 
 /** A side that is not off is on, and all four on is the same as no sides. */

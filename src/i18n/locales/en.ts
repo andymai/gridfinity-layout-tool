@@ -1626,6 +1626,11 @@ const en: Record<string, string> = {
     'Raise small points or diagonal bars on the bin floor, so flat parts such as washers are easy to pick up.',
   'help.target.binDesigner.floorTexture.keywords':
     'floor texture|knurl|diamond|ribs|grip|raised|relief|pyramids|pick up|washers|small parts',
+  'help.target.binDesigner.wallTexture.title': 'Wall texture',
+  'help.target.binDesigner.wallTexture.description':
+    'Cut small points or diagonal bars into the outside of the walls, for grip and looks.',
+  'help.target.binDesigner.wallTexture.keywords':
+    'wall texture|knurl|diamond|ribs|grip|relief|pyramids|outside|rough',
   'help.target.binDesigner.floorText.title': 'Floor text',
   'help.target.binDesigner.floorText.description':
     'Engrave or emboss a caption on the inside floor of the bin.',
@@ -1947,6 +1952,8 @@ const en: Record<string, string> = {
     'An AI model looks at the photo, finds each tool and draws its outline. It leaves out the surface, rulers and reflections.',
   'scan.aiTrace.offer.body':
     'The photo goes through our server to Anthropic, which makes the Claude models. We do not keep it. A trace uses 1 of your free Ask AI questions for today.',
+  'scan.aiTrace.offer.bodyPaid':
+    'The photo goes through our server to Anthropic, which makes the Claude models. We do not keep it. This trace costs {count} credit.',
   'scan.aiTrace.offer.once': 'Trace this photo',
   'scan.aiTrace.offer.always': 'Trace, and do not ask again',
   'scan.aiTrace.status.working': 'The AI is outlining your tools… {seconds} s',
@@ -1958,6 +1965,9 @@ const en: Record<string, string> = {
   'scan.aiTrace.rest.own': "You used today's free AI traces. More at {time}.",
   'scan.aiTrace.rest.full': "AI tracing reached today's limit and is back at {time}.",
   'scan.aiTrace.rest.unavailable': 'AI tracing is not available right now.',
+  'scan.aiTrace.pay.ask': 'Trace for {count} credit',
+  'scan.aiTrace.pay.left': 'Credits left: {count}',
+  'scan.aiTrace.pay.buy': 'A credit traces one more photo. Buy credits in Ask AI.',
   'scan.aiTrace.side.ai': 'AI',
   'scan.serverTrace.ask.title': 'Get a sharper trace',
   'scan.serverTrace.ask.benefit':
@@ -2996,6 +3006,8 @@ const en: Record<string, string> = {
     'Holes through the floor and feet, so water and dust drain straight out.',
   'binDesigner.featureTip.floorTexture':
     'Raise small points or bars on the floor, so flat parts are easy to pick up.',
+  'binDesigner.featureTip.wallTexture':
+    'Cut small points or bars into the outside of the walls, for grip and looks.',
   'binDesigner.featureTip.labelPlates':
     'Print labels as plates that click into the tab, and swap them when the contents change.',
   'binDesigner.featureTip.magnetHoles':
@@ -5311,6 +5323,17 @@ const en: Record<string, string> = {
   'binDesigner.base.floorPattern': 'Drainage holes',
   'binDesigner.floorTexture.title': 'Floor texture',
   'binDesigner.wallTexture.title': 'Wall texture',
+  'binDesigner.wallTexture.sides': 'Textured walls',
+  'binDesigner.wallTexture.hint': 'Cut {depth} mm into the wall, so the bin keeps its size',
+  'binDesigner.wallTexture.noSide': 'Pick at least one wall.',
+  'binDesigner.wallTexture.noRoom': 'No wall has room for the texture.',
+  'binDesigner.wallTexture.raised':
+    'Walls went from {from} mm to {thickness} mm to make room for the texture.',
+  'binDesigner.wallTexture.thinWall':
+    'Walls thinner than {thickness} mm leave little room for the texture.',
+  'binDesigner.wallTexture.thicken': 'Use {thickness} mm walls',
+  'binDesigner.wallTexture.holes':
+    'Walls with a hole pattern get the texture only where they have wide solid areas.',
   'binDesigner.floorTexture.hint': 'Stands {height} mm high, smooth along the walls',
   'binDesigner.floorTexture.tooSmall': 'This floor is too small for the texture.',
   'binDesigner.floorTexture.noFloor': 'This bin has no closed floor for a texture.',
@@ -5318,6 +5341,9 @@ const en: Record<string, string> = {
   'binDesigner.texture.ribs': 'Ribs',
   'binDesigner.texture.size': 'Texture size',
   'binDesigner.texture.sizeHint': 'Finer to the left, bolder to the right',
+  'binDesigner.texture.straightEdges': 'Straight edges',
+  'binDesigner.texture.straightEdgesDetail':
+    'Fills the zigzag border with half shapes, so the texture ends in a straight line.',
   'binDesigner.base.bodyType': 'Body type',
   'binDesigner.base.bodyType.standard': 'Standard',
   'binDesigner.base.bodyType.standard.description':

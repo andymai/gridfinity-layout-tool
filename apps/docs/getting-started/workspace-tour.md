@@ -132,7 +132,7 @@ The panel also starts with a <Ui k="binDesigner.settingsSync.action" /> button. 
 | <Ui k="binDesigner.group.interior" />   | Compartments, dividers, label tabs, label slots, finger scoop and more                           |
 | <Ui k="binDesigner.group.base" />       | Feet, magnets, screws, drainage holes and the floor texture                                      |
 | <Ui k="binDesigner.group.text" />       | Wall, lid and floor text, and the shared look of all text                                        |
-| <Ui k="binDesigner.group.appearance" /> | Wall patterns and colors                                                                         |
+| <Ui k="binDesigner.group.appearance" /> | Wall patterns, the wall texture and colors                                                       |
 
 One group is open at a time. Click a heading to open its group, and the group that was open closes. When you search for a setting, its group opens for you.
 

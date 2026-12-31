@@ -318,6 +318,7 @@ async function setUpStage(
           'slant',
           'lowFront',
           'floorTexture',
+          'wallTexture',
           'wallLabelSlots',
           'interiorFilletMm',
         ])

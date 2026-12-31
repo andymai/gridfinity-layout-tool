@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { AI_TRACE_CREDITS } from '../../modelTrace';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import type { TraceRest } from '../../serverTraceConsent';
@@ -20,8 +21,11 @@ interface ServerTraceStatusProps {
   readonly onKeep?: () => void;
   /** Sends the photo again after the server failed. */
   readonly onRetry?: () => void;
-  /** Brings the server back for a photo the reader let it go for. */
-  readonly onAsk?: () => void;
+  /**
+   * Brings the server back for a photo the reader let it go for. `credits`: the price that the
+   * button named, for an AI trace past the free ones.
+   */
+  readonly onAsk?: (credits?: number) => void;
   readonly className?: string;
 }
 
@@ -64,6 +68,8 @@ const BAND = 'flex w-full flex-col gap-2 border-t border-stroke-subtle px-4 py-3
 // The AI trace leads with this photo alone.
 const MODEL_ANSWERS = ['once', 'always'] as const;
 const GPU_ANSWERS = ['always', 'once'] as const;
+// A yes to a price is for one photo: a standing yes is about where photos go, not about credits.
+const PAID_ANSWERS = ['once'] as const;
 
 function restText(
   rest: TraceRest | null,
@@ -189,11 +195,21 @@ export function ServerTraceStatus({
         })
       : null;
 
+  const pay = model && state.stage === 'resting' ? (state.rest?.pay ?? null) : null;
+  const payText = !pay
+    ? null
+    : pay.left >= AI_TRACE_CREDITS
+      ? t('scan.aiTrace.pay.left', { count: pay.left })
+      : pay.onSale
+        ? t('scan.aiTrace.pay.buy')
+        : null;
+  const payId = useId();
+
   // A screen reader hears each step once, the wait turning slow and the tool count, not every tick of the counters.
   const announced = useMemo(
-    () => [text, hint, change].filter(Boolean).join(' · '),
+    () => [text, hint, change, payText].filter(Boolean).join(' · '),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- see the note above
-    [state.stage, onServer, hint, change, t]
+    [state.stage, onServer, hint, change, payText, t]
   );
 
   if (text === null) {
@@ -208,7 +224,7 @@ export function ServerTraceStatus({
             type="button"
             size={model ? 'md' : 'sm'}
             variant={model && state.noTool ? 'primary' : 'secondary'}
-            onClick={onAsk}
+            onClick={() => onAsk()}
           >
             <SparkIcon className={model && state.noTool ? 'text-current' : undefined} />
             {t(model ? 'scan.aiTrace.ask' : 'scan.serverTrace.askAgain')}
@@ -222,6 +238,7 @@ export function ServerTraceStatus({
   }
 
   if (state.stage === 'offer') {
+    const priced = model && state.price > 0;
     return (
       <div
         role="group"
@@ -237,10 +254,12 @@ export function ServerTraceStatus({
           {t(model ? 'scan.aiTrace.offer.benefit' : 'scan.serverTrace.ask.benefit')}
         </p>
         <p className="max-w-3xl text-xs text-content-secondary">
-          {t(model ? 'scan.aiTrace.offer.body' : 'scan.serverTrace.ask.body')}
+          {priced
+            ? t('scan.aiTrace.offer.bodyPaid', { count: state.price })
+            : t(model ? 'scan.aiTrace.offer.body' : 'scan.serverTrace.ask.body')}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {(model ? MODEL_ANSWERS : GPU_ANSWERS).map((answer, index) => (
+          {(priced ? PAID_ANSWERS : model ? MODEL_ANSWERS : GPU_ANSWERS).map((answer, index) => (
             <Button
               key={answer}
               type="button"
@@ -248,15 +267,17 @@ export function ServerTraceStatus({
               variant={index === 0 ? 'primary' : 'secondary'}
               onClick={() => onOffer?.(answer)}
             >
-              {t(
-                model
-                  ? answer === 'once'
-                    ? 'scan.aiTrace.offer.once'
-                    : 'scan.aiTrace.offer.always'
-                  : answer === 'once'
-                    ? 'scan.serverTrace.ask.once'
-                    : 'scan.serverTrace.ask.always'
-              )}
+              {priced
+                ? t('scan.aiTrace.pay.ask', { count: state.price })
+                : t(
+                    model
+                      ? answer === 'once'
+                        ? 'scan.aiTrace.offer.once'
+                        : 'scan.aiTrace.offer.always'
+                      : answer === 'once'
+                        ? 'scan.serverTrace.ask.once'
+                        : 'scan.serverTrace.ask.always'
+                  )}
             </Button>
           ))}
           <Button type="button" size="md" variant="ghost" onClick={() => onOffer?.('no')}>
@@ -336,6 +357,26 @@ export function ServerTraceStatus({
           <Button type="button" size="sm" variant="ghost" onClick={onKeep}>
             {t('scan.serverTrace.keep')}
           </Button>
+        )}
+        {pay && pay.left >= AI_TRACE_CREDITS && onAsk && (
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <Button
+              type="button"
+              size="md"
+              variant={state.noTool ? 'primary' : 'secondary'}
+              aria-describedby={payId}
+              onClick={() => onAsk(AI_TRACE_CREDITS)}
+            >
+              <SparkIcon className={state.noTool ? 'text-current' : undefined} />
+              {t('scan.aiTrace.pay.ask', { count: AI_TRACE_CREDITS })}
+            </Button>
+            <span id={payId} className="text-xs text-content-secondary">
+              {payText}
+            </span>
+          </span>
+        )}
+        {pay && pay.left < AI_TRACE_CREDITS && payText && (
+          <span className="w-full text-xs text-content-secondary">{payText}</span>
         )}
         {(failed || (resting && state.rest?.reason === 'unavailable')) && onRetry && (
           <Button type="button" size="sm" variant="secondary" onClick={onRetry}>

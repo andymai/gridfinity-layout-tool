@@ -1,12 +1,14 @@
 ---
 title: Walls
-description: 'Set the wall thickness, add wall patterns, cut openings and handles, lower the front, add label slots, and put drainage holes in the floor.'
+description: 'Set the wall thickness, add wall patterns and textures, cut openings and handles, lower the front, add label slots, and put drainage holes in the floor.'
 questions:
   - 'Can my dividers get a honeycomb but my front wall stay plain for text?'
   - 'I added extra wall height, but the pattern stops short. Why?'
   - 'Wall notch or a tunnel under the lip for my charger cable?'
 sources:
   - src/features/bin-designer/components/panel/WallsSection/
+  - src/features/bin-designer/components/panel/WallTextureSection/
+  - src/shared/utils/wallTexturePlan.ts
   - src/features/bin-designer/components/panel/WallCutoutsSection/
   - src/features/bin-designer/components/panel/LowFrontSection/
   - src/shared/utils/lowFrontPlan.ts
@@ -23,14 +25,14 @@ sources:
 
 # Walls
 
-Thin walls print fast and leave more room inside. Thick walls survive a toolbox. Here's how to pick a thickness in the Gridfinity Layout Tool, and how to add patterns, openings, handles and label slots. Drainage holes are here too, because they use the same patterns as the walls. [Anatomy of a bin](../concepts/bin-anatomy#walls) shows where the walls sit in a bin.
+Thin walls print fast and leave more room inside. Thick walls survive a toolbox. Here's how to pick a thickness in the Gridfinity Layout Tool, and how to add patterns, a texture, openings, handles and label slots. Drainage holes are here too, because they use the same patterns as the walls. [Anatomy of a bin](../concepts/bin-anatomy#walls) shows where the walls sit in a bin.
 
 The wall controls are in four groups of the bin designer:
 
 - <Ui k="binDesigner.group.shape" />: the wall thickness, wall cutouts and handles.
 - <Ui k="binDesigner.group.interior" />: label slots, after the label tabs.
 - <Ui k="binDesigner.group.base" />: drainage holes.
-- <Ui k="binDesigner.group.appearance" />: wall patterns.
+- <Ui k="binDesigner.group.appearance" />: wall patterns and the wall texture.
 
 ## Set the wall thickness
 
@@ -84,6 +86,29 @@ A wall pattern takes longer to build on a tall bin. If an export runs out of mem
 The pattern stops below <Ui k="binDesigner.extraWallHeight" />. For a taller patterned wall, raise the height of the bin. A solid bin and a <Ui k="binDesigner.tile" /> bin cannot have a wall pattern. A wall with divider slots stays solid.
 
 <Screenshot id="designer-walls-pattern" alt="Picking Honeycomb as the wall pattern shows the scale, strut and wall controls. Under Patterned walls, the back, left and right walls turn off. Then the front view shows the honeycomb on the front wall only." spec="Bin designer, Appearance group open, bin 3 x 2 x 6. In close-up, pick Honeycomb and turn off every wall except the front under Patterned walls. Then show the bin from the front." />
+
+## Add a wall texture
+
+<Ui k="binDesigner.wallTexture.title" /> cuts small points or bars into the outside of the walls, for grip and looks. It is <Ui k="settings.experimental" />, so print one small bin first to see if you like the feel.
+
+1. In the <Ui k="binDesigner.group.appearance" /> group, turn on <Ui k="binDesigner.wallTexture.title" />.
+2. Pick the <Ui k="binDesigner.texture.pattern" />.
+3. Set the <Ui k="binDesigner.texture.size" />. A bolder texture also goes deeper.
+4. To end the texture in a straight line instead of a zigzag, turn on <Ui k="binDesigner.texture.straightEdges" />.
+5. Pick the walls in <Ui k="binDesigner.wallTexture.sides" />.
+
+| <Ui k="binDesigner.texture.pattern" />       | The wall               |
+| -------------------------------------------- | ---------------------- |
+| <Ui k="binDesigner.walls.pattern.diamond" /> | Rows of small pyramids |
+| <Ui k="binDesigner.texture.ribs" />          | Diagonal bars          |
+
+The texture goes into the wall, so the bin keeps its outside size. It needs a wall of 2 mm. When you turn it on with thinner walls, the bin designer sets them to 2 mm, and the inside gets a little smaller. The inside of the walls stays smooth.
+
+The texture leaves a smooth border round openings, handles, captions and label slots. Holes from a wall pattern leave little room, so a patterned wall gets the texture only where it has wide solid areas. For a clean look, give some walls the pattern and the others the texture.
+
+A <Ui k="binDesigner.spacer" /> and a <Ui k="binDesigner.tile" /> bin cannot have a wall texture. To texture the floor too, see [Add a floor texture](./base#add-a-floor-texture).
+
+<Screenshot id="designer-walls-texture" alt="Turning on Wall texture shows Diamond at 50 percent size and all four walls on. The bin then shows from the side, with small pyramids on its walls, and picking Ribs changes them to diagonal bars." spec="Bin designer, Appearance group open, bin 2 x 2 x 4, turned so that the light falls on two walls. Turn on Wall texture in close-up, pick Ribs, then show the bin from the side in the preview." />
 
 ## Cut openings in the walls
 
