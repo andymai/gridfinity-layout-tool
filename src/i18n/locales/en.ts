@@ -1958,6 +1958,9 @@ const en: Record<string, string> = {
   'scan.aiTrace.rest.own': "You used today's free AI traces. More at {time}.",
   'scan.aiTrace.rest.full': "AI tracing reached today's limit and is back at {time}.",
   'scan.aiTrace.rest.unavailable': 'AI tracing is not available right now.',
+  'scan.aiTrace.pay.ask': 'Trace for {count} credit',
+  'scan.aiTrace.pay.left': 'Credits left: {count}',
+  'scan.aiTrace.pay.buy': 'A credit traces one more photo. Buy credits in Ask AI.',
   'scan.aiTrace.side.ai': 'AI',
   'scan.serverTrace.ask.title': 'Get a sharper trace',
   'scan.serverTrace.ask.benefit':

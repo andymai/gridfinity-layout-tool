@@ -3,7 +3,13 @@ import { useSettingsStore } from '@/core/store';
 import { SLOW, within } from '@/shared/utils/within';
 import { traceWithModel } from './modelTrace';
 import { outlinesFromServer, type ServerStep } from './serverTrace';
-import { aiTraceOn, markUnreachable, serverTraceAllowed, setRest } from './serverTraceConsent';
+import {
+  activeRest,
+  aiTraceOn,
+  markUnreachable,
+  serverTraceAllowed,
+  setRest,
+} from './serverTraceConsent';
 import {
   detectReference,
   interiorSeed,
@@ -159,12 +165,15 @@ export async function sharpenOnServer(
   onStep: (step: ServerStep) => void = () => {},
   signal?: AbortSignal,
   asked = false,
-  latest?: () => Parameters<typeof sharpenOnServer>[0]
+  latest?: () => Parameters<typeof sharpenOnServer>[0],
+  credits = 0
 ): Promise<SceneTrace | 'none' | null> {
   if (!(await serverTraceAllowed())) return null;
   const { canvas, image, hints, reference, foundByItself, options } = input;
   // The AI trace costs the reader a question, so it runs on their click (`asked`) and never by itself.
-  if (aiTraceOn()) return asked ? sharpenWithModel(input, onStep, signal, latest) : null;
+  if (aiTraceOn()) {
+    return asked ? sharpenWithModel(input, onStep, signal, latest, credits) : null;
+  }
   const outlines = await outlinesFromServer(canvas, hints, reference, options, onStep, signal);
   if (!outlines) return null;
   const beside = foundByItself
@@ -175,6 +184,11 @@ export async function sharpenOnServer(
 }
 
 const REST_WITHOUT_TIME_MS = 60 * 60_000;
+
+const payOf = (credits: { readonly left: number; readonly onSale: boolean }) => ({
+  left: credits.left,
+  onSale: credits.onSale,
+});
 
 type SharpenAsk = Parameters<typeof sharpenOnServer>[0];
 
@@ -189,7 +203,8 @@ async function sharpenWithModel(
   input: SharpenAsk,
   onStep: (step: ServerStep) => void,
   signal?: AbortSignal,
-  latest: () => SharpenAsk = () => input
+  latest: () => SharpenAsk = () => input,
+  credits = 0
 ): Promise<SceneTrace | 'none' | null> {
   onStep({ kind: 'starting' });
   let traced: Awaited<ReturnType<typeof traceWithModel>>;
@@ -197,6 +212,7 @@ async function sharpenWithModel(
     traced = await traceWithModel(input.canvas, {
       analytics: useSettingsStore.getState().settings.analyticsEnabled,
       signal,
+      ...(credits > 0 ? { credits } : {}),
     });
   } catch {
     // The reader stopped it.
@@ -205,14 +221,29 @@ async function sharpenWithModel(
   if (!isOk(traced)) {
     const refusal = traced.error;
     if (refusal.code === 'dailyLimit' || refusal.code === 'resting') {
+      const pay = refusal.credits?.open ? payOf(refusal.credits) : null;
       setRest({
         reason: refusal.code === 'dailyLimit' ? 'own' : 'full',
         until: refusal.backAt ?? Date.now() + REST_WITHOUT_TIME_MS,
+        ...(pay ? { pay } : {}),
+      });
+    } else if (refusal.code === 'noCredits') {
+      // The free traces are used, or the reader had no price to agree to.
+      const held = activeRest();
+      setRest({
+        reason: held?.reason === 'full' ? 'full' : 'own',
+        until: held?.until ?? Date.now() + REST_WITHOUT_TIME_MS,
+        pay: payOf(refusal.credits ?? { left: 0, onSale: held?.pay?.onSale ?? false }),
       });
     } else if (refusal.code === 'off') {
       markUnreachable();
     }
     return null;
+  }
+  const held = traced.value.credits > 0 ? activeRest() : null;
+  if (held?.pay) {
+    const left = Math.max(0, held.pay.left - traced.value.credits);
+    setRest({ ...held, pay: { ...held.pay, left } });
   }
   answers.set(input.canvas, traced.value.outlines);
   return sceneOfAnswer(traced.value.outlines, latest());

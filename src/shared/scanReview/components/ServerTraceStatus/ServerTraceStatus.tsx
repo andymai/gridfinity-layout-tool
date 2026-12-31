@@ -1,3 +1,4 @@
+import { AI_TRACE_CREDITS } from '../../modelTrace';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
@@ -21,7 +22,8 @@ interface ServerTraceStatusProps {
   /** Sends the photo again after the server failed. */
   readonly onRetry?: () => void;
   /** Brings the server back for a photo the reader let it go for. */
-  readonly onAsk?: () => void;
+  /** `credits`: the price that the button named, for an AI trace past the free ones. */
+  readonly onAsk?: (credits?: number) => void;
   readonly className?: string;
 }
 
@@ -208,7 +210,7 @@ export function ServerTraceStatus({
             type="button"
             size={model ? 'md' : 'sm'}
             variant={model && state.noTool ? 'primary' : 'secondary'}
-            onClick={onAsk}
+            onClick={() => onAsk()}
           >
             <SparkIcon className={model && state.noTool ? 'text-current' : undefined} />
             {t(model ? 'scan.aiTrace.ask' : 'scan.serverTrace.askAgain')}
@@ -269,6 +271,7 @@ export function ServerTraceStatus({
 
   const failed = state.stage === 'busy';
   const resting = state.stage === 'resting';
+  const pay = model && resting ? (state.rest?.pay ?? null) : null;
 
   return (
     <div
@@ -336,6 +339,25 @@ export function ServerTraceStatus({
           <Button type="button" size="sm" variant="ghost" onClick={onKeep}>
             {t('scan.serverTrace.keep')}
           </Button>
+        )}
+        {pay && pay.left >= AI_TRACE_CREDITS && onAsk && (
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <Button
+              type="button"
+              size="md"
+              variant={state.noTool ? 'primary' : 'secondary'}
+              onClick={() => onAsk(AI_TRACE_CREDITS)}
+            >
+              <SparkIcon className={state.noTool ? 'text-current' : undefined} />
+              {t('scan.aiTrace.pay.ask', { count: AI_TRACE_CREDITS })}
+            </Button>
+            <span className="text-xs text-content-secondary">
+              {t('scan.aiTrace.pay.left', { count: pay.left })}
+            </span>
+          </span>
+        )}
+        {pay && pay.left < AI_TRACE_CREDITS && pay.onSale && (
+          <span className="w-full text-xs text-content-secondary">{t('scan.aiTrace.pay.buy')}</span>
         )}
         {(failed || (resting && state.rest?.reason === 'unavailable')) && onRetry && (
           <Button type="button" size="sm" variant="secondary" onClick={onRetry}>

@@ -24,8 +24,32 @@ const STATUS_LIMIT_MS = 8_000;
  * and has too few. `off`: this site has no AI trace.
  */
 export type ModelTraceRefusal =
-  | { readonly code: 'off' | 'noCredits' | 'unreadable' | 'failed' }
-  | { readonly code: 'resting' | 'dailyLimit'; readonly backAt: number | null };
+  | { readonly code: 'off' | 'unreadable' | 'failed' }
+  | { readonly code: 'noCredits'; readonly credits: AccountCredits | null }
+  | {
+      readonly code: 'resting' | 'dailyLimit';
+      readonly backAt: number | null;
+      readonly credits: AccountCredits | null;
+    };
+
+/** What a trace costs past the free ones. The server charges it, and this is what the button names. */
+export const AI_TRACE_CREDITS = 1;
+
+/** The credits of the reader's account, as a refusal reports them. */
+export interface AccountCredits {
+  readonly left: number;
+  /** The account can buy more. */
+  readonly onSale: boolean;
+  /** Credits pay for a trace now. */
+  readonly open: boolean;
+}
+
+function creditsOf(body: unknown): AccountCredits | null {
+  const { credits } = (body ?? {}) as { credits?: Partial<Record<keyof AccountCredits, unknown>> };
+  const left = credits?.left;
+  if (typeof left !== 'number' || !Number.isInteger(left) || left < 0) return null;
+  return { left, onSale: credits?.onSale === true, open: credits?.open === true };
+}
 
 export interface ModelTraced {
   /** Names the trace in a thumbs-down report, and the credits to give back for it. */
@@ -74,9 +98,10 @@ function refusalOf(status: number, body: unknown): ModelTraceRefusal {
   const time = typeof said.backAt === 'string' ? Date.parse(said.backAt) : Number.NaN;
   const backAt = Number.isFinite(time) ? time : null;
   if (status === 503) return { code: 'off' };
-  if (status === 402) return { code: 'noCredits' };
-  if (status === 429 && said.code === 'DAILY_LIMIT') return { code: 'dailyLimit', backAt };
-  if (status === 429 && said.code === 'RESTING') return { code: 'resting', backAt };
+  const credits = creditsOf(body);
+  if (status === 402) return { code: 'noCredits', credits };
+  if (status === 429 && said.code === 'DAILY_LIMIT') return { code: 'dailyLimit', backAt, credits };
+  if (status === 429 && said.code === 'RESTING') return { code: 'resting', backAt, credits };
   return { code: 'failed' };
 }
 
