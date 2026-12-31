@@ -42,7 +42,7 @@ function firstEffort({ chatId, exchanges, share, picked }: ChatNow): ChatEffort 
   // An opened chat goes on as it ended. One from before levels had Standard, and
   // one whose last answer stood in for Deep is still on Deep.
   if (last !== undefined)
-    return { on: last.level?.lowered ? 'deep' : (last.level?.on ?? 'standard') };
+    return { on: last.level?.lowered?.from === 'deep' ? 'deep' : (last.level?.on ?? 'standard') };
   if (picked !== null) return { on: picked, start: 'picked' };
   const start = startEffort(chatId, share);
   return { on: start, start };
