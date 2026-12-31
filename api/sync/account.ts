@@ -240,7 +240,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     // other step comes between, because its error would keep the credits.
     await forgetCredits(redis, userId);
 
-    // This must stay after the profile too: a name goes on the wall only while there is one.
+    // These must stay after the profile too: a link and a name on the wall are written
+    // only while there is one, so a request that still saw it can no longer bring them back.
+    await unlinkSupporterAccount(redis, userId);
     await dropAccountWallRecord(redis, userId);
 
     // The profile of a sign-in that came since step 1 is gone now.

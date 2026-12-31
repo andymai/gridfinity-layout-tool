@@ -40,7 +40,9 @@ function client(): GitHub {
  * (`api/_lib/supporterLink.ts`) when
  * someone paid from a different address than their public one — which is the
  * common case, not the exotic one. A failure there is soft: sign-in still
- * succeeds on `/user`'s address alone, it just matches fewer supporters.
+ * succeeds on `/user`'s address alone, and matches no supporter. The address
+ * of `/user` names the profile and proves nothing: only `/user/emails` says
+ * which addresses GitHub verified, and a match gives a paid reward.
  */
 async function fetchProfile(accessToken: string): Promise<ProviderProfile> {
   const headers = {
@@ -59,7 +61,7 @@ async function fetchProfile(accessToken: string): Promise<ProviderProfile> {
   return {
     subject: String(user.id),
     email,
-    verifiedEmails: verified.includes(email) ? verified : [email, ...verified],
+    verifiedEmails: verified,
     displayName: user.name ?? user.login,
     handle: user.login,
   };

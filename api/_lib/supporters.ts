@@ -215,7 +215,10 @@ export function filterMessage(rawMessage: string | null | undefined): string | n
  */
 export function parseAmountMinorUnits(rawAmount: string | null | undefined): number | null {
   if (typeof rawAmount !== 'string') return null;
-  const value = Number.parseFloat(rawAmount.trim());
+  const text = rawAmount.trim();
+  // `parseFloat` alone reads `21abc` as 21 and `1e9` as a billion.
+  if (!/^\d+(?:\.\d+)?$/.test(text)) return null;
+  const value = Number.parseFloat(text);
   if (!Number.isFinite(value) || value < 0) return null;
   return Math.round(value * 100);
 }
