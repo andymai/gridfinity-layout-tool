@@ -5,6 +5,7 @@ import type { Bin, DesignId } from '@/core/types';
 import { loadDesign } from '@/features/bin-designer';
 import type { BinParams } from '@/features/bin-designer';
 import { useTranslation } from '@/i18n';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import { useMutations } from '@/shared/contexts';
 import { planSteppedStack } from '../domain/steppedStack';
 import type { SteppedStackPlan } from '../domain/steppedStack';
@@ -63,6 +64,11 @@ export function useSteppedStack(bin: Bin): UseSteppedStack {
         addBin,
         addLayer,
         deleteLayer,
+      }).catch((error: unknown) => {
+        captureException(error instanceof Error ? error : new Error(String(error)), {
+          source: 'stepped_stack',
+        });
+        return null;
       });
       const top = placed?.at(-1);
       const on = useLayoutStore.getState().layout.bins.find((b) => b.id === top)?.layerId;

@@ -8,6 +8,7 @@ import { loadDesign } from '@/features/bin-designer';
 import type * as BinDesigner from '@/features/bin-designer';
 import type { SavedDesign } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { buildSteppedStack } from './buildSteppedStack';
 import type * as BuildSteppedStack from './buildSteppedStack';
@@ -17,6 +18,7 @@ vi.mock('@/features/bin-designer', async (original) => ({
   ...(await original<typeof BinDesigner>()),
   loadDesign: vi.fn(),
 }));
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
 vi.mock('./buildSteppedStack', async (original) => ({
   ...(await original<typeof BuildSteppedStack>()),
   buildSteppedStack: vi.fn(),
@@ -111,6 +113,15 @@ describe('useSteppedStack', () => {
       activeLayerId: ground,
       selectedBinIds: ['low'],
     });
+    expect(messages()).toEqual(['Could not build the stepped stack.']);
+  });
+
+  it('reports a build that throws and answers as for one that failed', async () => {
+    const fault = new Error('no command bus');
+    vi.mocked(buildSteppedStack).mockRejectedValue(fault);
+    const { result } = renderHook(() => useSteppedStack(low));
+    await act(async () => expect(await result.current.build(2)).toBe(false));
+    expect(captureException).toHaveBeenCalledWith(fault, { source: 'stepped_stack' });
     expect(messages()).toEqual(['Could not build the stepped stack.']);
   });
 });
