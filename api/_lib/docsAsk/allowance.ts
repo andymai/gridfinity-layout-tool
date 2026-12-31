@@ -115,21 +115,24 @@ export async function allowancePayer(req: VercelRequest): Promise<AllowancePayer
   const account = await supporterAccount(req);
   const by = account && payerTag(account.userId);
   if (account === null || by === null) return null;
-  const { redis, userId, supporter } = account;
+  const { redis, userId } = account;
   const asked = Date.now();
-  // Another request of the account can take the allowance after the read above.
-  const refused = new Set<AllowanceUse>();
+  let { supporter } = account;
   return {
     async take(use) {
       if (await paidRests(redis)) return null;
       const turn: PaidTurn = { id: randomUUID(), credits: 0, by, allowance: true };
       const paid = await heldPayment(redis, userId, turn, use);
-      if (paid === null) refused.add(use);
+      // Another request of the account took it after the read above, so that read says too much.
+      if (paid === null && supporter.allowanceMicroUsd >= USE_MICRO_USD[use]) {
+        const now = await supporterOf(redis, userId, asked).catch(() => null);
+        supporter = now ?? { ...supporter, allowanceMicroUsd: USE_MICRO_USD[use] - 1 };
+      }
       return paid;
     },
     coversAt: (use, paying) =>
       refillAt(supporter, USE_MICRO_USD[use] + (paying ? USE_MICRO_USD[paying] : 0), asked),
-    short: (use) => refused.has(use) || supporter.allowanceMicroUsd < USE_MICRO_USD[use],
+    short: (use) => supporter.allowanceMicroUsd < USE_MICRO_USD[use],
   };
 }
 
