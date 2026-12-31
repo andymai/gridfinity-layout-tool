@@ -20,7 +20,11 @@ async function readOffer(req: VercelRequest, res: VercelResponse): Promise<void>
     passesForSale(session?.userId ?? null),
     supporterField(req, 'trace'),
   ]);
-  res.status(200).json({ products, start: ALLOWANCE_START, aDay: ALLOWANCE_A_DAY, ...supporter });
+  // The sheet shows these amounts, so the sale is what Stripe gave, and not what is configured.
+  const sale = 'supporterOnSale' in supporter ? { supporterOnSale: products.length > 0 } : {};
+  res
+    .status(200)
+    .json({ products, start: ALLOWANCE_START, aDay: ALLOWANCE_A_DAY, ...supporter, ...sale });
 }
 
 /**

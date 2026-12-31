@@ -19,14 +19,14 @@ const mocks = vi.hoisted(() => ({
   spendAllowance: vi.fn(),
   addAllowance: vi.fn(),
   paidRests: vi.fn(),
-  passesForSale: vi.fn(),
+  passSaleNow: vi.fn(),
   claimKofiRewards: vi.fn(),
 }));
 
 vi.mock('../rateLimit.js', () => ({ getRedis: () => ({}) }));
 vi.mock('../session.js', () => ({ readOptionalSession: mocks.session }));
 vi.mock('./budget.js', () => ({ paidRests: mocks.paidRests }));
-vi.mock('../credits/stripe.js', () => ({ passesForSale: mocks.passesForSale }));
+vi.mock('../credits/stripe.js', () => ({ passSaleNow: mocks.passSaleNow }));
 vi.mock('../credits/kofiRewards.js', () => ({ claimKofiRewards: mocks.claimKofiRewards }));
 vi.mock('../credits/ledger.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Ledger>()),
@@ -61,7 +61,7 @@ beforeEach(() => {
   mocks.spendAllowance.mockResolvedValue(0);
   mocks.addAllowance.mockResolvedValue(0);
   mocks.paidRests.mockResolvedValue(false);
-  mocks.passesForSale.mockResolvedValue([{ id: 'pass30' }]);
+  mocks.passSaleNow.mockReturnValue({ onSale: true, reading: null });
   mocks.claimKofiRewards.mockResolvedValue(0);
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -185,15 +185,15 @@ describe('the status of a pass', () => {
   });
 
   it('says whether this asker can buy time, whether or not they have some', async () => {
-    mocks.passesForSale.mockResolvedValue([]);
+    mocks.passSaleNow.mockReturnValue({ onSale: false, reading: null });
     expect(await supporterField(req, 'trace')).toMatchObject({
       supporter: { until: expect.any(String) },
       supporterOnSale: false,
     });
-    expect(mocks.passesForSale).toHaveBeenLastCalledWith('u1');
+    expect(mocks.passSaleNow).toHaveBeenLastCalledWith('u1');
     mocks.session.mockResolvedValue(null);
     expect(await supporterField(req, 'trace')).toEqual({ supporter: null, supporterOnSale: false });
-    expect(mocks.passesForSale).toHaveBeenLastCalledWith(null);
+    expect(mocks.passSaleNow).toHaveBeenLastCalledWith(null);
   });
 });
 

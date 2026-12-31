@@ -10,7 +10,7 @@ const PRICES_URL = 'https://api.stripe.com/v1/prices';
 /** The first version with Managed Payments, where Stripe is the seller and handles the taxes. */
 const STRIPE_VERSION = '2025-03-31.basil';
 const STRIPE_TIMEOUT_MS = 15_000;
-/** Short, because the first status of Ask AI and of the AI trace waits for the prices. */
+/** Short, because the offer waits for the prices, and the host keeps a function for a read in the background. */
 const PRICE_TIMEOUT_MS = 3_000;
 /** How long a price that cannot be read stays off sale before Stripe is asked again. */
 const PRICE_RETRY_MS = 60_000;
@@ -151,34 +151,70 @@ async function readAmount({ secret, price }: Sale): Promise<PassForSale['price']
 }
 
 interface PriceRead {
-  /** Null: Stripe did not give it. */
+  /** Null: Stripe did not give it. Never rejects. */
   readonly amount: Promise<PassForSale['price'] | null>;
+  /** What Stripe last answered, also while a later read runs. Undefined: no answer yet. */
+  settled: PassForSale['price'] | null | undefined;
+  reading: boolean;
   retryAt: number;
 }
 
 // The amount of a Stripe price never changes: another amount is another price.
 const priceReads = new Map<string, PriceRead>();
 
-function amountOf(id: ProductId, sale: Sale): PriceRead['amount'] {
+function priceRead(id: ProductId, sale: Sale): PriceRead {
   const known = priceReads.get(sale.price);
-  if (known !== undefined && Date.now() < known.retryAt) return known.amount;
+  if (known !== undefined && Date.now() < known.retryAt) return known;
   const read: PriceRead = {
-    amount: readAmount(sale).catch((caught: unknown) => {
-      logger.error('A price of a pass cannot be read', { product: id, error: String(caught) });
-      read.retryAt = Date.now() + PRICE_RETRY_MS;
-      return null;
-    }),
+    amount: readAmount(sale)
+      .catch((caught: unknown) => {
+        logger.error('A price of a pass cannot be read', { product: id, error: String(caught) });
+        read.retryAt = Date.now() + PRICE_RETRY_MS;
+        return null;
+      })
+      .then((amount) => {
+        read.settled = amount;
+        read.reading = false;
+        return amount;
+      }),
+    settled: known?.settled,
+    reading: true,
     retryAt: Infinity,
   };
   priceReads.set(sale.price, read);
-  return read.amount;
+  return read;
+}
+
+const salesFor = (userId: string | null): (readonly [ProductId, Sale])[] =>
+  productId.options.flatMap((id) => {
+    const sale = onSale(userId, id) ? saleOf(id) : null;
+    return sale === null ? [] : [[id, sale] as const];
+  });
+
+export interface PassSaleNow {
+  readonly onSale: boolean;
+  /** The reads that still run, for the host to keep the function for. Null: none. Never rejects. */
+  readonly reading: Promise<unknown> | null;
+}
+
+/**
+ * Whether this account can buy a pass, with no wait for Stripe. A price that
+ * Stripe has not answered for yet counts as on sale, as the configuration
+ * says, and its read starts here.
+ */
+export function passSaleNow(userId: string | null): PassSaleNow {
+  const reads = salesFor(userId).map(([id, sale]) => priceRead(id, sale));
+  const running = reads.filter((read) => read.reading);
+  return {
+    onSale: reads.some((read) => read.settled !== null),
+    reading: running.length === 0 ? null : Promise.all(running.map((read) => read.amount)),
+  };
 }
 
 /** The passes that this account can buy now, with what Stripe charges for each. */
 export async function passesForSale(userId: string | null): Promise<PassForSale[]> {
-  const read = productId.options.map(async (id): Promise<PassForSale | null> => {
-    const sale = onSale(userId, id) ? saleOf(id) : null;
-    const price = sale && (await amountOf(id, sale));
+  const read = salesFor(userId).map(async ([id, sale]): Promise<PassForSale | null> => {
+    const price = await priceRead(id, sale).amount;
     return price && { id, days: PASSES[id].days, price };
   });
   return (await Promise.all(read)).filter((pass) => pass !== null);
