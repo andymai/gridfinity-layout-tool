@@ -1,6 +1,7 @@
 import type { AskPhoto, Exchange } from '@/agent/client/session';
 import { downscalePhoto } from '@/shared/photo';
 import { toBase64 } from '@/shared/photo/base64';
+import { hasHeicName, heicToJpeg, looksLikeHeic } from '@/shared/scanTrace/heic';
 
 export { toBase64 };
 
@@ -12,7 +13,6 @@ export const sentFile = (photo: AskPhoto): Blob =>
 
 const originals = new WeakMap<AskPhoto, Blob>();
 
-/** The file as the reader picked it, which the page keeps in memory for a trace at its full size. */
 export const originalOf = (photo: AskPhoto): Blob | undefined => originals.get(photo);
 
 /** By id, since a condensed chat keeps the question of a waiting change behind newer ones. */
@@ -24,13 +24,20 @@ export function newestPhoto(exchanges: readonly Exchange[]): AskPhoto | null {
   return newest?.photo ?? null;
 }
 
-/** A picked or pasted file, scaled and stripped of its metadata on this device, or why it cannot go. */
 export async function readyPhoto(file: Blob): Promise<AskPhoto | 'unreadable' | 'tooLarge'> {
-  if (!file.type.startsWith('image/')) return 'unreadable';
-  const result = await downscalePhoto(file);
+  const named = file instanceof File && hasHeicName(file.name);
+  if (!file.type.startsWith('image/') && !named) return 'unreadable';
+  let source = file;
+  let result = await downscalePhoto(file);
+  if (!result.ok && result.error.code === 'UNREADABLE' && (await looksLikeHeic(file))) {
+    const jpeg = await heicToJpeg(file);
+    if (jpeg === null) return 'unreadable';
+    source = jpeg;
+    result = await downscalePhoto(jpeg);
+  }
   if (!result.ok) return result.error.code === 'TOO_LARGE' ? 'tooLarge' : 'unreadable';
   const { bytes, width, height } = result.value;
   const photo: AskPhoto = { data: toBase64(bytes), width, height };
-  originals.set(photo, file);
+  originals.set(photo, source);
   return photo;
 }

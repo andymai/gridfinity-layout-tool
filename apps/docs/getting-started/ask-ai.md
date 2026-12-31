@@ -233,7 +233,7 @@ When the checks find something, Ask AI explains each finding in a short line, an
 
 ## Send a photo
 
-Click <Ui k="askAi.photo.add" /> beside the question field to send a photo of your tools with a question. You can also paste a photo. On a computer, you can drag a photo from a folder and drop it anywhere on the Ask AI panel. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.aiTraceAlways" /> for <Ui k="settings.aiTrace" /> in Settings, an AI model can outline the tools too, and it finds tools that this device misses.
+Click <Ui k="askAi.photo.add" /> beside the question field to send a photo of your tools with a question. You can also paste a photo. On a computer, you can drag a photo from a folder and drop it anywhere on the Ask AI panel. A HEIC photo from an iPhone works in every browser. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.aiTraceAlways" /> for <Ui k="settings.aiTrace" /> in Settings, an AI model can outline the tools too, and it finds tools that this device misses.
 
 Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. A bank card beside the tools works too. Ask AI then knows the real size of each tool. With no paper or card, measure the longest tool and type its length in <Ui k="askAi.photo.length" />, below the photo. The field takes the unit that you picked for <Ui k="settings.measureUnit" /> in Settings. It is optional. With nothing for scale and no length, Ask AI asks you for it.
 
