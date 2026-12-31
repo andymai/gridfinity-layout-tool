@@ -8,6 +8,37 @@ function svgWrap(content: string, width = 100, height = 100): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
 }
 
+describe('parseSvgString names', () => {
+  const named = (name: string) =>
+    parseSvgString(svgWrap(`<path data-scan-name="${name}" d="M 0 0 L 40 0 L 40 20 L 0 20 Z"/>`));
+
+  it('reads the name that a scan gave a tool', () => {
+    const result = named('Ice cream scoop');
+    expect(isOk(result) && result.value[0].name).toBe('Ice cream scoop');
+  });
+
+  it('gives no name to a shape without one, or with a blank one', () => {
+    const plain = parseSvgString(svgWrap('<path d="M 0 0 L 40 0 L 40 20 L 0 20 Z"/>'));
+    expect(isOk(plain) && 'name' in plain.value[0]).toBe(false);
+    const blank = named('  &#9; ');
+    expect(isOk(blank) && 'name' in blank.value[0]).toBe(false);
+  });
+
+  it('reads a name as one short line', () => {
+    const result = named(`  A&#10;B&#x202E;C   ${'x'.repeat(200)}`);
+    const name = isOk(result) ? result.value[0].name : undefined;
+    expect(name?.startsWith('A B C x')).toBe(true);
+    expect(name).toHaveLength(40);
+  });
+
+  it('gives each pocket of one named path the name', () => {
+    const result = parseSvgString(
+      svgWrap('<path data-scan-name="Pair" d="M 0 0 L 10 0 L 10 10 Z M 50 50 L 60 50 L 60 60 Z"/>')
+    );
+    expect(isOk(result) && result.value.map((s) => s.name)).toEqual(['Pair', 'Pair']);
+  });
+});
+
 describe('parseSvgString', () => {
   describe('error handling', () => {
     it('returns SVG_PARSE_FAILED for malformed XML', () => {

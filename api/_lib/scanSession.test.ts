@@ -33,6 +33,13 @@ describe('validateScanSvg', () => {
     if (result.valid) expect(result.svg).toBe(VALID_SVG);
   });
 
+  it('accepts an outline whose path carries the name of its tool', () => {
+    const named =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" data-scan-units="mm">' +
+      '<path data-scan-name="Clip onload x javascript 1 href y" d="M 0 0 L 10 0 L 10 10 Z"/></svg>';
+    expect(validateScanSvg(named).valid).toBe(true);
+  });
+
   it('trims surrounding whitespace', () => {
     const result = validateScanSvg(`\n  ${VALID_SVG}  \n`);
     expect(result.valid).toBe(true);

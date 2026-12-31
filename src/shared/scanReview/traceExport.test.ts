@@ -82,6 +82,25 @@ function stlTriangles(buffer: ArrayBuffer): number[][][] {
   return triangles;
 }
 
+describe('toolsFromShapes names', () => {
+  it('keeps the name of a tool, and gives none to a tool without one', () => {
+    const outputPoints = [
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      { x: 5, y: 5 },
+    ];
+    const tools = toolsFromShapes(
+      [
+        { imagePoints: [], outputPoints, name: 'Scoop' },
+        { imagePoints: [], outputPoints },
+      ],
+      false
+    );
+    expect(tools[0].name).toBe('Scoop');
+    expect(tools[1]).not.toHaveProperty('name');
+  });
+});
+
 describe('toolsFromShapes', () => {
   const shape: SceneShape = {
     imagePoints: [],

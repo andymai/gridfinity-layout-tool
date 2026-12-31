@@ -712,12 +712,58 @@ describe('svgFromCleaned', () => {
   });
 });
 
+describe('svgFromCleaned names', () => {
+  it('writes the name of a cleaned tool on its path', () => {
+    const corner = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const path = [corner(0, 0), corner(10, 0), corner(10, 10)];
+    expect(
+      svgFromCleaned([
+        { path, holes: [], name: 'Pliers' },
+        { path, holes: [] },
+      ])
+    ).toContain('<path data-scan-name="Pliers" d="');
+  });
+});
+
 describe('svgFromShapes', () => {
   it('writes one path per tool in a shared frame', () => {
     const svg = svgFromShapes([box(10, 20, 40, 30), box(60, 20, 70, 50)], 'mm');
     expect(svg.match(/<path /g)).toHaveLength(2);
     expect(svg).toContain('viewBox="0 0 60 30"');
     expect(svg).toContain('data-scan-units="mm"');
+  });
+
+  it('writes the name of a tool on its path, and none on a tool without one', () => {
+    const svg = svgFromShapes(
+      [{ ...box(10, 20, 40, 30), name: 'Ice cream scoop' }, box(60, 20, 70, 50)],
+      'mm'
+    );
+    expect(svg.match(/data-scan-name=/g)).toHaveLength(1);
+    expect(svg).toContain('<path data-scan-name="Ice cream scoop" d="');
+  });
+
+  it('writes a name as plain words, so it can end no attribute and start none', () => {
+    const svg = svgFromShapes(
+      [{ ...box(0, 0, 5, 5), name: 'Clip" onload="x <b>&amp; javascript:1 href=y 8\u2033 wrench' }],
+      'mm'
+    );
+    const name = /data-scan-name="([^"]*)"/.exec(svg)?.[1];
+    expect(name).toBe('Clip onload x b amp javascript 1 href y 8 wrench');
+    expect(svg.match(/"/g)).toHaveLength(
+      (svgFromShapes([box(0, 0, 5, 5)], 'mm').match(/"/g) ?? []).length + 2
+    );
+  });
+
+  it('writes no name that holds no letter or digit', () => {
+    expect(svgFromShapes([{ ...box(0, 0, 5, 5), name: ' "<>= ' }], 'mm')).not.toContain(
+      'data-scan-name'
+    );
   });
 
   it('leaves an unscaled outline untagged', () => {
