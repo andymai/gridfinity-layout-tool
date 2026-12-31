@@ -39,7 +39,7 @@ Want to plan a drawer in a chat with Claude or another AI assistant? The Layout 
 | `design_bins`        | Designs up to 8 custom bins in one call, each with a drawing and a link                |
 | `start_photo_scan`   | Opens a photo scan, and gives a link and a QR code to the scan page                    |
 | `read_photo_scan`    | Reads the outlines that the scan page sent, with the size of each tool                 |
-| `start_photo_upload` | Gives a command that sends a photo file from your computer to a photo scan             |
+| `add_photo_outlines` | Adds outlines that the assistant drew from a photo that you gave it                    |
 | `docs_search`        | Searches these docs for a question about the app                                       |
 | `docs_read`          | Reads one page of these docs                                                           |
 | `send_feedback`      | Reports a missing tool, a problem or something that worked well to the developers      |
@@ -152,7 +152,7 @@ The assistant can make pockets in the shape of your tools. It opens a photo scan
 
 The assistant then reads the size of each outline, and `design_bin` cuts a pocket in the shape of a tool. A photo shows no thickness, so the assistant asks you how thick each tool is.
 
-An assistant that can run commands on your computer, such as Claude Code, can also send a photo file that you have. Our GPU server traces the photo and sends the outlines to the scan. The assistant then shows you a picture of the outlines on your photo, each with a name such as t1. Tell it which outlines are right, and it cuts pockets only from those.
+You can also give the assistant a photo that you have. It looks at the photo, draws the outline of each tool by eye, and sends only those outlines with `add_photo_outlines`. We never get the photo. For sizes in millimetres, the photo needs a known length, such as a tape measure that lies flat beside the tools. The assistant then shows you a picture of the outlines, each with a name such as t1. Tell it which outlines are right, and it cuts pockets only from those. An outline by eye is less exact than the scan page, so ask for some clearance.
 
 At the [account address](#connect-your-account), the assistant can also save the pockets of a design to your [cutout library](../cutouts/library) when you ask it to.
 

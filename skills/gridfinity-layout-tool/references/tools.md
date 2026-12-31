@@ -4,6 +4,22 @@
 
 Every tool of the Gridfinity Layout Tool MCP server, with its inputs. The calculator tools only compute from their input. The docs tools read the public docs. No tool reads or changes the data of a person.
 
+## `add_photo_outlines`: Add outlines that you drew to a photo scan
+
+Add outlines that you drew yourself to an open photo scan, when the person gave you the photo and you can see it. The app never gets the photo: you look at it, find each tool, and give the edge of each as points in px of the photo. Leave out the surface, the tape or ruler, a hand and a shadow. Give a scale when the photo shows a known length, such as two marks of a tape measure that lies flat beside the tool, measured along the tape. The app draws each outline smooth, adds them to the scan as one photo, and answers as read_photo_scan does, with a trace id for each tool and a picture of the outlines. Show the picture to the person and ask whether each outline is right before you cut a pocket from it. An outline by eye is off by a millimetre or more, so set a clearance on the pocket. A scan takes up to 8 photos and up to 12 tools in each. When the person can use the app's page instead, the link of start_photo_scan traces more exactly.
+
+| Input             | Type            | Required | Notes                                                                                                                                                                                                                      |
+| ----------------- | --------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scan`            | string          | yes      | The scan id that start_photo_scan gave.                                                                                                                                                                                    |
+| `width`           | integer         | yes      | The width in px of the photo as you see it. Every point is in these px. 16 to 8000.                                                                                                                                        |
+| `height`          | integer         | yes      | Its height in px. 16 to 8000.                                                                                                                                                                                              |
+| `tools`           | object list     | yes      | 1 to 12 items.                                                                                                                                                                                                             |
+| `tools[].outline` | value list list | yes      | The edge of one tool as [x, y] points in order round it, x from the left and y from the top. 30 to 80 points, closer together where the edge curves. 3 to 400 items. Each item: 2 to 2 items.                              |
+| `scale`           | object          | no       | Two points in the photo and the real distance between them in mm: two marks of a tape or ruler, the long side of a bank card (85.6), or a tool whose length the person gave. Without it the sizes stay in px of the photo. |
+| `scale.a`         | value list      | yes      | One end of a length that you know, in px. 2 to 2 items.                                                                                                                                                                    |
+| `scale.b`         | value list      | yes      | The other end. 2 to 2 items.                                                                                                                                                                                               |
+| `scale.lengthMm`  | number          | yes      | 1 to 5000.                                                                                                                                                                                                                 |
+
 ## `baseplate_setup`: Set up a baseplate
 
 Set up the baseplate for a drawer or a grid with the baseplate generator's own code. Give the measured drawer or the grid, the print bed, and the settings to change, each as a path and a value. A measured drawer gets the most whole units that fit, and the spare room becomes padding. Common settings: magnetHoles, the four paddings in mm (paddingLeft, paddingRight, paddingFront, paddingBack), connectorNubs for connectors between the pieces with connectorStyle, overTile to fill the padding with grid, solidFloor and screwHoles. The result lists every setting that the plate stores, and BaseplateParams in the layout JSON Schema resource names all of them. The app refuses a value that it cannot make, and names the setting. Returns the plate size, whether the plate is larger than the drawer, the split for the bed, the settings that moved, and a link that opens the setup on the baseplate page as a new layout.
@@ -251,11 +267,3 @@ Open a photo scan: a page of the app where the person photographs tools on a she
 
 | Input | Type | Required | Notes |
 | ----- | ---- | -------- | ----- |
-
-## `start_photo_upload`: Send a photo file to a photo scan
-
-Send one photo file from this computer to an open photo scan, when you can run a shell command and the person has the photo as a file. Returns a curl command for one photo. The app's trace service traces the photo as the scan page does, adds the outlines to the scan, and answers with a picture of the outlines on the photo. The service does not keep the photo: only the outlines reach the scan. Show the picture to the person and ask which outlines are right, then call read_photo_scan and cut pockets only from those. When you cannot run a command, give the person the link of start_photo_scan.
-
-| Input  | Type   | Required | Notes                                   |
-| ------ | ------ | -------- | --------------------------------------- |
-| `scan` | string | yes      | The scan id that start_photo_scan gave. |

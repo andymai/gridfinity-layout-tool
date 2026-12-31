@@ -55,7 +55,7 @@ describe('the published Agent Skill', () => {
     try {
       const names = (await listServerTools()).map((tool) => tool.name);
       expect(names).toEqual(
-        expect.arrayContaining(['start_photo_scan', 'read_photo_scan', 'start_photo_upload'])
+        expect.arrayContaining(['start_photo_scan', 'read_photo_scan', 'add_photo_outlines'])
       );
       const after = Object.fromEntries(Object.keys(before).map((key) => [key, process.env[key]]));
       expect(after).toEqual(before);

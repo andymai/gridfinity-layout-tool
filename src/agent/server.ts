@@ -16,6 +16,7 @@ export { checkLayoutData, checkLayoutInput } from './contract/layoutFile';
 export type { CheckLayoutData, CheckLayoutInput } from './contract/layoutFile';
 export { runCheckLayout } from './tools/layoutFile';
 export { runReadPhotoScan } from './tools/photoScan';
+export { sketchSvg } from './tools/photoSketch';
 export type { StoredPhotoScan } from './tools/photoScan';
 export {
   SAVE_CUTOUTS_DESCRIPTION,
