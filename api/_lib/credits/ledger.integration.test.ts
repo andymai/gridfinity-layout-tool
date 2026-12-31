@@ -521,6 +521,20 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect(await redis.ttl(creditPaymentKey('pi_1'))).toBe(-1);
     });
 
+    it.each([
+      [1, null],
+      [0.5, String(START / 2)],
+    ])(
+      'gives the allowance less a refund of %s that arrived before its payment',
+      async (share, left) => {
+        expect(await refund('pi_9', share)).toBeNull();
+        await pass('pi_9');
+        expect(await redis.hget(userCreditsKey(USER), 'allowance')).toBe(left);
+        expect(await refund('pi_9', share)).toBeNull();
+        expect(await redis.hget(userCreditsKey(USER), 'allowance')).toBe(left);
+      }
+    );
+
     it('stays apart from the credits, also in a refund', async () => {
       await buy('pi_1');
       await pass('pi_2');
