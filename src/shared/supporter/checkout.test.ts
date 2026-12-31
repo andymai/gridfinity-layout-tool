@@ -32,6 +32,8 @@ const server = {
   offer: {} as Record<string, unknown> | null,
   payment: (): Promise<Response> => Promise.resolve(Response.json({ url: PAY_URL })),
   me: null as Record<string, unknown> | null,
+  /** What an answer about the offer waits for. */
+  slow: Promise.resolve(),
 };
 const posts = vi.fn();
 interface Sent {
@@ -45,6 +47,7 @@ const fetchMock = vi.fn(async (input: string, init?: Sent): Promise<Response> =>
     posts(JSON.parse(init.body ?? 'null'));
     return server.payment();
   }
+  await server.slow;
   if (server.offer === null) throw new TypeError('Failed to fetch');
   return Response.json({ products: PRODUCTS, start: START, ...server.offer });
 });
@@ -89,6 +92,8 @@ beforeEach(() => {
   server.offer = { supporter: null };
   server.payment = () => Promise.resolve(Response.json({ url: PAY_URL }));
   server.me = USER;
+  server.slow = Promise.resolve();
+  window.history.replaceState(null, '', '/');
   tab = {
     closed: false,
     close: vi.fn(() => {
@@ -125,6 +130,27 @@ describe('the choices', () => {
     server.offer = { supporter: null, products: [PRODUCTS[0]] };
     await open();
     expect(useCheckout.getState().choice).toBe('pass7');
+  });
+
+  it('keeps the choice and the offer when a later answer leaves one out', async () => {
+    await open();
+    void payForChoice('designer', '');
+    await pass(0);
+    server.offer = { supporter: null, products: [PRODUCTS[0]] };
+    await pass(3_000);
+    expect(useCheckout.getState()).toMatchObject({
+      offer: { products: PRODUCTS },
+      choice: 'pass30',
+    });
+  });
+
+  it('waits for the session before it says who saw them', async () => {
+    useSessionStore.setState({ status: 'unknown', user: null });
+    await open();
+    expect(events.track).toHaveBeenCalledExactlyOnceWith('supporter_sheet', {
+      from: 'trace',
+      signed_in: true,
+    });
   });
 
   it('says when they did not load, and loads them again', async () => {
@@ -176,6 +202,13 @@ describe('the payment', () => {
     fetchMock.mockClear();
     await pass(60_000);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('names the open design, so that the tab that comes back can open it', async () => {
+    window.history.replaceState(null, '', '/designer?id=d-1');
+    await open();
+    await payForChoice('designer', '');
+    expect(posts).toHaveBeenCalledWith({ tool: 'designer', design: 'd-1', product: 'pass30' });
   });
 
   it('starts one payment for a double click', async () => {
@@ -271,6 +304,26 @@ describe('the payment', () => {
     server.offer = { supporter: { until: UNTIL } };
     await pass(15_000);
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('does not say that no payment came while the answer about it is on its way', async () => {
+    const onSupporter = await open();
+    void payForChoice('designer', '');
+    await pass(0);
+    look(false);
+    await pass(1_000);
+    let answer = (): void => {};
+    server.slow = new Promise((resolve) => {
+      answer = resolve;
+    });
+    look(true);
+    await pass(10_000);
+    expect(stage().at).toBe('waiting');
+    server.offer = { supporter: { until: UNTIL } };
+    answer();
+    await pass(0);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+    expect(names()).not.toContain('supporter_cancelled');
   });
 
   it('stays when the maker only looks in for a moment', async () => {
