@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '@/core/store';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { SegmentedControl, Switch } from '@/design-system';
 import {
   clearEmailContact,
@@ -12,9 +13,10 @@ import {
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useTranslation } from '@/i18n';
 import {
+  aiTraceOn,
   checkServerTraceDoor,
-  useServerTrace,
   type ServerTraceAnswer,
+  useServerTrace,
 } from '@/shared/scanReview/serverTraceConsent';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
 
@@ -47,9 +49,13 @@ export function PrivacyTab() {
   const { traceAnswer, traceDoor, setTraceAnswer } = useServerTrace(
     useShallow((s) => ({ traceAnswer: s.answer, traceDoor: s.door, setTraceAnswer: s.setAnswer }))
   );
+  // The AI trace has its own answer and its own text: it sends the photo to another company.
+  // Also as the scans read the switch: a browser that could not save it keeps the GPU trace.
+  const labsAiTrace = useFeatureFlag('ai_trace');
+  const aiTrace = labsAiTrace && aiTraceOn();
   useEffect(() => {
     void checkServerTraceDoor();
-  }, []);
+  }, [aiTrace]);
   // Shows while the trace server is on, and while the reader's yes is kept, so
   // it can always be turned off. A self-hosted copy has no server.
   const showServerTrace = traceDoor === true || traceAnswer !== null;
@@ -92,14 +98,16 @@ export function PrivacyTab() {
           {showServerTrace && (
             <div className="space-y-2">
               <div>
-                <span className="text-sm text-content">{t('settings.serverTrace')}</span>
+                <span className="text-sm text-content">
+                  {t(aiTrace ? 'settings.aiTrace' : 'settings.serverTrace')}
+                </span>
                 <p className="mt-0.5 text-xs text-content-disabled">
-                  {t('settings.serverTraceHint')}
+                  {t(aiTrace ? 'settings.aiTraceHint' : 'settings.serverTraceHint')}
                 </p>
                 <p className="mt-1 text-xs text-content-disabled">
-                  {t('settings.serverTraceData')}
+                  {t(aiTrace ? 'settings.aiTraceData' : 'settings.serverTraceData')}
                 </p>
-                {askAiOn && (
+                {askAiOn && !aiTrace && (
                   <p className="mt-1 text-xs text-content-disabled">
                     {t('settings.serverTraceAskAi')}
                   </p>
@@ -108,13 +116,19 @@ export function PrivacyTab() {
               <SegmentedControl
                 size="sm"
                 value={traceChoice}
-                onChange={(choice) => setTraceAnswer(ANSWER_OF[choice])}
+                onChange={(choice) => setTraceAnswer(ANSWER_OF[choice], aiTrace)}
                 options={[
-                  { value: 'ask', label: t('settings.serverTraceAsk') },
-                  { value: 'always', label: t('settings.serverTraceAlways') },
+                  {
+                    value: 'ask',
+                    label: t(aiTrace ? 'settings.aiTraceAsk' : 'settings.serverTraceAsk'),
+                  },
+                  {
+                    value: 'always',
+                    label: t(aiTrace ? 'settings.aiTraceAlways' : 'settings.serverTraceAlways'),
+                  },
                   { value: 'never', label: t('settings.serverTraceNever') },
                 ]}
-                aria-label={t('settings.serverTrace')}
+                aria-label={t(aiTrace ? 'settings.aiTrace' : 'settings.serverTrace')}
               />
             </div>
           )}

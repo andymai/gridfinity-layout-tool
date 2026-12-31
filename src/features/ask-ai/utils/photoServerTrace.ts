@@ -3,6 +3,7 @@ import { sharpenOnServer } from '@/shared/scanReview/scanFlow';
 import { serverTraces, warmServerTrace } from '@/shared/scanReview/serverTrace';
 import {
   activeRest,
+  aiTraceOn,
   checkServerTraceDoor,
   useServerTrace,
 } from '@/shared/scanReview/serverTraceConsent';
@@ -24,6 +25,7 @@ function failed(device: SceneTrace | null): Sharpened {
 
 /** Starts the GPU server while the device traces. Its token stays for the photo, so the read takes one. */
 export function wakeServer(): void {
+  if (aiTraceOn()) return;
   if (useServerTrace.getState().answer === 'allowed') void warmServerTrace();
 }
 
@@ -39,6 +41,8 @@ export async function sharpened(
   options: SceneTraceOptions,
   gone?: AbortSignal
 ): Promise<Sharpened> {
+  // The AI trace runs on a click in the scan window, and a question to Ask AI is no such click.
+  if (aiTraceOn()) return { scene: device };
   const { answer } = useServerTrace.getState();
   // While the server rests, the model must not offer it or report it failed.
   if (answer === 'declined' || !(await checkServerTraceDoor()) || activeRest() !== null) {

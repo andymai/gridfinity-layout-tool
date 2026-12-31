@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkServerTraceDoor, useServerTrace } from './serverTraceConsent';
 import { useServerTraceUpload, useServerTraceWake } from './useServerTraceWake';
 
-const server = vi.hoisted(() => ({ on: true }));
+const server = vi.hoisted(() => ({ on: true, ai: false }));
 
 const warm = vi.hoisted(() => vi.fn(async () => {}));
 const keepWarm = vi.hoisted(() => vi.fn(async () => {}));
@@ -16,6 +16,7 @@ vi.mock('./serverTraceConsent', async () => {
     door: null,
   }));
   return {
+    aiTraceOn: () => server.ai,
     useServerTrace: store,
     // As in production, the door's answer reaches the store after a round trip.
     checkServerTraceDoor: vi.fn(async () => {
@@ -32,6 +33,7 @@ function Line() {
 
 beforeEach(() => {
   server.on = true;
+  server.ai = false;
   useServerTrace.setState({ answer: null, door: null });
   vi.mocked(checkServerTraceDoor).mockClear();
 });
@@ -90,6 +92,14 @@ describe('useServerTraceUpload', () => {
     useServerTrace.setState({ answer: 'allowed' });
     render(<Line />);
     expect(screen.getByText('server')).toBeInTheDocument();
+    await act(async () => {});
+    expect(screen.getByText('device')).toBeInTheDocument();
+  });
+
+  it('says the photo stays while the AI trace is on, which sends on a click only', async () => {
+    server.ai = true;
+    useServerTrace.setState({ answer: 'allowed' });
+    render(<Line />);
     await act(async () => {});
     expect(screen.getByText('device')).toBeInTheDocument();
   });
