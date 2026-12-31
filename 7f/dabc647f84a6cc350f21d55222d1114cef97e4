@@ -1,18 +1,18 @@
-src/shared/generation/meshPersistence.ts
-  s_bc85724adbd064::t_879cde95187929 99-100,187
-src/features/generation/worker/generators/spanningDividerClips.ts
-  s_bc85724adbd064::t_b34be1f891f427 135-137
-  s_bc85724adbd064::t_854ae6f17844f1 7-12,66-68,86-88,90-91
-  s_bc85724adbd064::t_11cf5f37957b43 25-26,40-46,64-65,69,75,81-85,89,92-94,116,134,138
 src/features/generation/worker/generators/labelTabBuilder.test.ts
-  s_bc85724adbd064::t_854ae6f17844f1 999-1001,1031
-  s_bc85724adbd064::t_5521b7c93684a0 1014
-  s_bc85724adbd064::t_b34be1f891f427 956-960,975-981,986,992-998,1002-1013
   s_bc85724adbd064::t_b9e758b07bab60 1026-1030,1032-1034
+  s_bc85724adbd064::t_b34be1f891f427 956-960,975-981,986,992-998,1002-1013
+  s_bc85724adbd064::t_5521b7c93684a0 1014
+  s_bc85724adbd064::t_854ae6f17844f1 999-1001,1031
+src/features/generation/worker/generators/spanningDividerClips.ts
+  s_bc85724adbd064::t_854ae6f17844f1 7-12,66-68,86-88,90-91
+  s_bc85724adbd064::t_b34be1f891f427 135-137
+  s_bc85724adbd064::t_11cf5f37957b43 25-26,40-46,64-65,69,75,81-85,89,92-94,116,134,138
 src/features/generation/worker/generators/compartmentBuilder.scenario.manifold.test.ts
-  s_bc85724adbd064::t_585b277ed8b515 231-234
   s_bc85724adbd064::t_b34be1f891f427 83-101,177-214,228-230
   s_bc85724adbd064::t_854ae6f17844f1 215-227
+  s_bc85724adbd064::t_585b277ed8b515 231-234
+src/shared/generation/meshPersistence.ts
+  s_bc85724adbd064::t_879cde95187929 99-100,187
 ---
 {
   "schema_version": "authorship/3.0.0",
