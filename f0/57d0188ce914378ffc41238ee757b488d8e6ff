@@ -1,0 +1,27 @@
+src/features/generation/worker/generators/binGenerator.scenario.groupedScoop.test.ts
+  s_21c06d7a48e32c::t_6249f45b863c4b 32
+src/features/generation/worker/generators/scenarios/groupedScoop.ts
+  s_21c06d7a48e32c::t_9685ef0b5db762 266-295
+src/shared/generation/meshCacheRevisions.ts
+  s_21c06d7a48e32c::t_ae9255200e14a0 26
+package.json
+  s_21c06d7a48e32c::t_ae9255200e14a0 164,178
+pnpm-lock.yaml
+  s_21c06d7a48e32c::t_2405a73a6395f6 124-125,166-167,3990-3991,5578-5579,10264,10270,11889
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f057d0188ce914378ffc41238ee757b488d8e6ff",
+  "prompts": {},
+  "sessions": {
+    "s_21c06d7a48e32c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "889a33e4-f88d-47aa-b5d3-10523ef2244a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
