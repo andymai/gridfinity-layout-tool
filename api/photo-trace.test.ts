@@ -1,8 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { jpegFile } from '../src/shared/photo/testing/photoFixtures.js';
 import type * as DayLimits from './_lib/docsAsk/dayLimits.js';
 import type * as TraceModule from './_lib/photoTrace/trace.js';
+import { freeTracesSchema } from './_lib/agent/index.js';
 import { readPhoto } from './_lib/docsAsk/photo.js';
 import { issueTicket } from './_lib/photoTrace/ticket.js';
 import { traceCeilingUsd } from './_lib/photoTrace/trace.js';
@@ -22,6 +23,10 @@ const mocks = vi.hoisted(() => ({
   tracePhoto: vi.fn(),
   capture: vi.fn(),
   clientIp: vi.fn(),
+  allowancePayer: vi.fn(),
+  supporterField: vi.fn(),
+  takeTrace: vi.fn(),
+  freeTracesLeft: vi.fn(),
 }));
 
 vi.mock('@anthropic-ai/sdk', () => ({ default: vi.fn(function Fake() {}) }));
@@ -42,6 +47,14 @@ vi.mock('./_lib/docsAsk/dayLimits.js', async (importOriginal) => ({
 vi.mock('./_lib/docsAsk/paid.js', () => ({
   payerOf: mocks.payerOf,
   creditStatus: mocks.creditStatus,
+}));
+vi.mock('./_lib/docsAsk/allowance.js', () => ({
+  allowancePayer: mocks.allowancePayer,
+  supporterField: mocks.supporterField,
+}));
+vi.mock('./_lib/photoTrace/freeTraces.js', () => ({
+  takeTrace: mocks.takeTrace,
+  freeTracesLeft: mocks.freeTracesLeft,
 }));
 vi.mock('./_lib/docsAsk/spare.js', () => ({ spareFor: mocks.spareFor }));
 vi.mock('./_lib/docsAsk/budget.js', () => ({ roundBudget: mocks.roundBudget }));
@@ -138,7 +151,9 @@ describe('/api/photo-trace', () => {
     mocks.spareFor.mockResolvedValue(null);
     mocks.roundBudget.mockImplementation((pool: string) => ({ pool }));
     mocks.tracePhoto.mockResolvedValue(found);
+    mocks.allowancePayer.mockResolvedValue(null);
   });
+  afterEach(() => vi.unstubAllEnvs());
 
   it('tells whether the trace is on, and takes no other method', async () => {
     expect(await call({ method: 'GET' })).toMatchObject({ status: 200, body: { enabled: true } });
@@ -420,6 +435,136 @@ describe('/api/photo-trace', () => {
       $ai_span_name: 'photo-trace',
       photo_trace_end: 'used',
       photo_trace_tools: 1,
+    });
+  });
+
+  describe('with AI_ECONOMY=v2', () => {
+    const NONE = { left: 0, backAt: '2027-01-01T00:00:00.000Z' };
+    const PASS = { until: '2027-01-30T00:00:00.000Z' };
+    const paidPool = { pool: 'paid' };
+    const metered = { pool: 'paid', metered: true };
+    const budgets = (): unknown[] =>
+      (mocks.tracePhoto.mock.calls[0]?.[0] as { budget: unknown }[]).map(({ budget }) => budget);
+    const allowance = () => {
+      const settle = vi.fn(() => Promise.resolve(0));
+      const meter = vi.fn(() => metered);
+      const take = vi.fn(() =>
+        Promise.resolve({ id: 'own', credits: 0, by: 'tag', settle, meter })
+      );
+      mocks.allowancePayer.mockResolvedValue({ take });
+      mocks.supporterField.mockResolvedValue({ supporter: PASS });
+      return { settle, meter, take };
+    };
+    const free = () => {
+      const giveBack = vi.fn(() => Promise.resolve());
+      mocks.takeTrace.mockResolvedValue(giveBack);
+      return giveBack;
+    };
+
+    beforeEach(() => {
+      vi.stubEnv('AI_ECONOMY', 'v2');
+      mocks.supporterField.mockResolvedValue({ supporter: null });
+      mocks.takeTrace.mockResolvedValue(null);
+      mocks.freeTracesLeft.mockResolvedValue({ left: 2, backAt: null });
+    });
+
+    it('counts a free trace apart from the questions, and says what is left', async () => {
+      const giveBack = free();
+      const { status, body } = await call();
+      expect(status).toBe(200);
+      expect(body).toMatchObject({ credits: 0, supporter: null });
+      const { freeTraces } = body as { freeTraces: unknown };
+      expect(freeTracesSchema.parse(freeTraces)).toEqual({ left: 2, backAt: null });
+      expect(mocks.supporterField).toHaveBeenCalledWith(expect.anything(), 'trace');
+      expect(mocks.admit).not.toHaveBeenCalled();
+      expect(budgets()).toEqual([{ pool: 'app' }]);
+      expect(giveBack).not.toHaveBeenCalled();
+    });
+
+    it('says in its status what is left, and nothing while it is off', async () => {
+      expect((await call({ method: 'GET' })).body).toEqual({
+        enabled: true,
+        supporter: null,
+        freeTraces: { left: 2, backAt: null },
+      });
+      mocks.freeTracesLeft.mockResolvedValue(null);
+      expect((await call({ method: 'GET' })).body).toEqual({ enabled: true, supporter: null });
+      mocks.access.mockResolvedValue('closed');
+      expect((await call({ method: 'GET' })).body).toEqual({ enabled: false });
+    });
+
+    it('refuses with a code and the time of the next free trace', async () => {
+      mocks.freeTracesLeft.mockResolvedValue(NONE);
+      const { status, body } = await call();
+      expect(status).toBe(429);
+      expect(body).toMatchObject({
+        code: 'DAILY_LIMIT',
+        limit: 1,
+        backAt: expect.any(String),
+        freeTraces: NONE,
+        supporter: null,
+      });
+      expect(mocks.tracePhoto).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['failed', { ok: false, reason: 'failed' }, 502],
+      ['found no tool', empty, 200],
+    ])('gives the free trace back when it %s', async (_name, traced, status) => {
+      const giveBack = free();
+      mocks.tracePhoto.mockResolvedValue(traced);
+      const reply = await call();
+      expect(reply.status).toBe(status);
+      expect(reply.body).toHaveProperty('freeTraces');
+      expect(giveBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes the cost of a trace of a Supporter from the allowance, and counts none', async () => {
+      const { settle, meter, take } = allowance();
+      mocks.openLevels.mockResolvedValue([]);
+      const { status, body } = await call();
+      expect(status).toBe(200);
+      expect(body).toMatchObject({ traceId: 'own', credits: 0, supporter: PASS });
+      expect(take).toHaveBeenCalledWith('trace');
+      expect(meter).toHaveBeenCalledWith(paidPool);
+      expect(budgets()).toEqual([metered]);
+      expect(settle).toHaveBeenCalledTimes(1);
+      expect(mocks.takeTrace).not.toHaveBeenCalled();
+    });
+
+    it('goes back to the free traces when the allowance does not cover one', async () => {
+      const { take } = allowance();
+      take.mockResolvedValue(null as never);
+      free();
+      expect((await call()).status).toBe(200);
+      expect(budgets()).toEqual([{ pool: 'app' }]);
+      mocks.takeTrace.mockResolvedValue(null);
+      expect((await call()).body).toMatchObject({ code: 'DAILY_LIMIT', supporter: PASS });
+      mocks.openLevels.mockResolvedValue([]);
+      expect((await call()).body).toMatchObject({ code: 'RESTING', supporter: PASS });
+    });
+
+    it('uses a credit that is left only after the free traces, and as agreed', async () => {
+      const settle = paidAdmit();
+      const paid = { id: 'credit', credits: 1, by: 'tag', settle };
+      mocks.payerOf.mockResolvedValue({ take: () => Promise.resolve(paid) });
+      free();
+      expect((await call({ body: { photo: PHOTO, credits: 1 } })).body).toMatchObject({
+        credits: 0,
+      });
+      mocks.takeTrace.mockResolvedValue(null);
+      expect((await call({ body: { photo: PHOTO, credits: 1 } })).body).toMatchObject({
+        traceId: 'credit',
+        credits: 1,
+      });
+    });
+
+    it('keeps a good trace when the count cannot be read', async () => {
+      free();
+      mocks.freeTracesLeft.mockRejectedValue(new Error('redis down'));
+      const { status, body } = await call();
+      expect(status).toBe(200);
+      expect(body).not.toHaveProperty('freeTraces');
     });
   });
 
