@@ -97,9 +97,9 @@ async function heldPayment(
     async settle() {
       const unused = held.microUsd;
       held.microUsd = 0;
-      // Also with nothing to give back: the account counts the gift's money in an open hold.
-      const ends = open && (unused > 0 || hold.gift > 0);
+      const ends = open;
       open = false;
+      // Also with nothing to give back: the account counts the money of each open hold.
       if (ends) await addAllowance(redis, userId, unused, hold);
       return 0;
     },
