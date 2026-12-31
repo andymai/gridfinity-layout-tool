@@ -1,0 +1,14 @@
+apps/docs/concepts/preview-and-export.md
+  h_b755e1950659f4 252-256,258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "535aa01d4f0a0ed3e0eace5741965407e6e1dbac",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
