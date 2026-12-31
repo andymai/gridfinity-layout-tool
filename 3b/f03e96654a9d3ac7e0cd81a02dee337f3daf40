@@ -1,35 +1,35 @@
-src/features/generation/worker/generators/bedSplitParts.kernel.test.ts
-  s_1656c38c3f3630::t_fd33097dcfbe2b 2-207
-  s_1656c38c3f3630::t_6b4a0436966885 208-225
-src/features/generation/worker/generators/flatPartExport.ts
-  s_1656c38c3f3630::t_a4c59bcc4852e9 1-69
-  s_1656c38c3f3630::t_8f3ba108bb7036 70-85
-src/features/generation/worker/generators/knifeRestBuilder.ts
-  s_1656c38c3f3630::t_0f0f635a1569f0 283-298
-  s_1656c38c3f3630::t_806bca51d700c8 32,44-45,256-282
-  s_1656c38c3f3630::t_cecd3cf56bf5b5 299-300
-src/features/generation/worker/handlers/exportHandler.combinedParts.test.ts
-  s_1656c38c3f3630::t_c037481577cdeb 76-79,86-87
 src/features/generation/worker/generators/lidOrchestrator.ts
   s_1656c38c3f3630::t_806bca51d700c8 22,289-304,306,310-312,325-329
-  s_37d1e98be2413d::t_1ae63212ae7f6c 330
+  s_37f74829e5f60b::t_406d4b7bc50dd9 330
 src/features/generation/worker/handlers/exportHandler.ts
   s_1656c38c3f3630::t_0f0f635a1569f0 48,51,395-397,399-401
+src/features/bin-designer/utils/binDownloadHelpers.test.ts
+  s_1656c38c3f3630::t_c0406e8dc329be 208-214
+src/features/generation/worker/generators/slideOrchestrator.ts
+  s_1656c38c3f3630::t_61bd3cd25fc3dd 137
+  s_1656c38c3f3630::t_0f0f635a1569f0 136,138-151
+  s_1656c38c3f3630::t_a4c59bcc4852e9 16,27-34,111-135
+  s_1656c38c3f3630::t_ff9869683acaa8 152-154
+src/features/generation/worker/generators/bedSplitParts.kernel.test.ts
+  s_1656c38c3f3630::t_fd33097dcfbe2b 2-207
+  s_1656c38c3f3630::t_1436f2019a9822 208-225
 src/features/bin-designer/utils/binDownloadHelpers.ts
   s_1656c38c3f3630::t_806bca51d700c8 127-128,139,152,154
 src/features/bin-designer/utils/binDownloadNaming.ts
   s_1656c38c3f3630::t_1df1d708b22222 9-10
-src/features/generation/worker/generators/slideOrchestrator.ts
-  s_1656c38c3f3630::t_a4c59bcc4852e9 16,27-34,111-135
-  s_1656c38c3f3630::t_0f0f635a1569f0 136,138-151
-  s_1656c38c3f3630::t_61bd3cd25fc3dd 137
-  s_1656c38c3f3630::t_240235c6977b4d 152-154
-src/features/bin-designer/utils/binDownloadHelpers.test.ts
-  s_1656c38c3f3630::t_c0406e8dc329be 208-214
+src/features/generation/worker/generators/flatPartExport.ts
+  s_1656c38c3f3630::t_a4c59bcc4852e9 1-69
+  s_37f74829e5f60b::t_14967d3f32f351 70-85
+src/features/generation/worker/generators/knifeRestBuilder.ts
+  s_1656c38c3f3630::t_0f0f635a1569f0 283-298
+  s_1656c38c3f3630::t_806bca51d700c8 32,44-45,256-282
+  s_1656c38c3f3630::t_6126f33369565f 299-300
+src/features/generation/worker/handlers/exportHandler.combinedParts.test.ts
+  s_1656c38c3f3630::t_c037481577cdeb 76-79,86-87
 src/shell/layoutExport/buildLayoutManifest.test.ts
-  s_16e4c3aefa66e5::t_fbd3f001c372bd 87-88,93
+  s_16e4c3aefa66e5::t_a7235b25650e63 87-88,93
 src/shell/layoutExport/planLayoutBinExport.ts
-  s_16e4c3aefa66e5::t_bc151327ccd82c 165,167
+  s_37f74829e5f60b::t_ce75d3413f78c5 165,167
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -53,11 +53,11 @@ src/shell/layoutExport/planLayoutBinExport.ts
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_37d1e98be2413d": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
-        "model": "claude-opus-5-5"
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
