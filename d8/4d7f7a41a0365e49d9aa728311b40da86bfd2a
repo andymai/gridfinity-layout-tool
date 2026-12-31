@@ -1,48 +1,48 @@
-apps/docs/introduction/your-data.md
-  s_37d1e98be2413d::t_238d95aeb38cad 178-180
-src/features/generation/bridge/meshDelivery.ts
-  s_37d1e98be2413d::t_55fa2bdb385af8 48,77,79,89-91,94,96,99,117,122-124,136,138
-  s_37d1e98be2413d::t_571b600aa11810 95
-  s_37d1e98be2413d::t_280710feaae552 92-93,97-98
-src/features/generation/bridge/meshDelivery.test.ts
-  s_37d1e98be2413d::t_87321ab3fb52f1 132
-  s_37d1e98be2413d::t_280710feaae552 118-122,131
-src/shell/AskAi/adapters/designScreen.test.ts
-  s_37d1e98be2413d::t_05ef4f6e761737 238
-  s_37d1e98be2413d::t_471acec53a49b7 52-58,143-146,160,167-175,244
-  s_37d1e98be2413d::t_e3a27c5fc46a7f 140-142,147-157
-  s_37d1e98be2413d::t_280710feaae552 158-159,161-166
-src/features/generation/bridge/bridgeTypes.ts
-  s_37d1e98be2413d::t_55fa2bdb385af8 36
-src/features/generation/bridge/bridgeGeneration.ts
-  s_37d1e98be2413d::t_55fa2bdb385af8 89-91
-src/features/bin-designer/utils/generationPayload.ts
-  s_37d1e98be2413d::t_0a2a38267403ec 19
-  s_37d1e98be2413d::t_b8f7b942d65f82 15-18,20
-src/features/bin-designer/utils/generationPayload.test.ts
-  s_37d1e98be2413d::t_87321ab3fb52f1 28-34
-src/agent/contract/designScreen.ts
-  s_37d1e98be2413d::t_dca4c0a8bdf5ef 130-132
-  s_37d1e98be2413d::t_05ef4f6e761737 164-168
-  s_37d1e98be2413d::t_0303d472370df5 49-58,63,161-163,169
-src/shell/AskAi/adapters/designScreen.ts
-  s_37d1e98be2413d::t_280710feaae552 26-27
-  s_37d1e98be2413d::t_fd19a3970be4ff 5,22-24
-  s_37d1e98be2413d::t_71df3486a26549 25,28-29
-  s_37d1e98be2413d::t_febaf3c7bd948e 114-119,122,128
-src/features/bin-designer/hooks/useGeneration.test.ts
-  s_37d1e98be2413d::t_ba04b996673c14 669,681-682
+src/shell/AskAi/adapters/appliedBuild.test.ts
+  s_37d1e98be2413d::t_714fe4364685c6 74,77-87
+  s_37d1e98be2413d::t_471acec53a49b7 75-76
+src/agent/contract/designScreenLimits.ts
+  s_37d1e98be2413d::t_0303d472370df5 6
 src/agent/contract/designScreen.test.ts
   s_37d1e98be2413d::t_05ef4f6e761737 153
   s_37d1e98be2413d::t_e3a27c5fc46a7f 150-152,154-160
+src/features/generation/bridge/bridgeGeneration.ts
+  s_37d1e98be2413d::t_55fa2bdb385af8 89-91
 src/features/bin-designer/types/generation.ts
   s_37d1e98be2413d::t_b8f7b942d65f82 79
   s_37d1e98be2413d::t_0a2a38267403ec 80
-src/agent/contract/designScreenLimits.ts
-  s_37d1e98be2413d::t_0303d472370df5 6
-src/shell/AskAi/adapters/appliedBuild.test.ts
-  s_37d1e98be2413d::t_471acec53a49b7 75-76
-  s_37d1e98be2413d::t_714fe4364685c6 74,77-87
+src/features/generation/bridge/meshDelivery.ts
+  s_37d1e98be2413d::t_55fa2bdb385af8 48,77,79,89-91,94,96,99,117,122-124,136,138
+  s_37d1e98be2413d::t_280710feaae552 92-93,97-98
+  s_37d1e98be2413d::t_571b600aa11810 95
+apps/docs/introduction/your-data.md
+  s_37d1e98be2413d::t_238d95aeb38cad 178-180
+src/features/generation/bridge/meshDelivery.test.ts
+  s_37d1e98be2413d::t_280710feaae552 118-122,131
+  s_37d1e98be2413d::t_87321ab3fb52f1 132
+src/features/bin-designer/utils/generationPayload.ts
+  s_37d1e98be2413d::t_0a2a38267403ec 19
+  s_37d1e98be2413d::t_b8f7b942d65f82 15-18,20
+src/features/generation/bridge/bridgeTypes.ts
+  s_37d1e98be2413d::t_55fa2bdb385af8 36
+src/shell/AskAi/adapters/designScreen.ts
+  s_37d1e98be2413d::t_280710feaae552 26-27
+  s_37d1e98be2413d::t_febaf3c7bd948e 114-119,122,128
+  s_37d1e98be2413d::t_fd19a3970be4ff 5,22-24
+  s_37d1e98be2413d::t_71df3486a26549 25,28-29
+src/agent/contract/designScreen.ts
+  s_37d1e98be2413d::t_05ef4f6e761737 164-168
+  s_37d1e98be2413d::t_0303d472370df5 49-58,63,161-163,169
+  s_37d1e98be2413d::t_dca4c0a8bdf5ef 130-132
+src/shell/AskAi/adapters/designScreen.test.ts
+  s_37d1e98be2413d::t_e3a27c5fc46a7f 140-142,147-157
+  s_37d1e98be2413d::t_05ef4f6e761737 238
+  s_37d1e98be2413d::t_280710feaae552 158-159,161-166
+  s_37d1e98be2413d::t_471acec53a49b7 52-58,143-146,160,167-175,244
+src/features/bin-designer/hooks/useGeneration.test.ts
+  s_37d1e98be2413d::t_ba04b996673c14 669,681-682
+src/features/bin-designer/utils/generationPayload.test.ts
+  s_37d1e98be2413d::t_87321ab3fb52f1 28-34
 ---
 {
   "schema_version": "authorship/3.0.0",
