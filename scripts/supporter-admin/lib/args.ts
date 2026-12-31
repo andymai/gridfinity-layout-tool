@@ -17,7 +17,9 @@ function daysOf(value: string): number {
 }
 
 function allowanceOf(value: string): number {
-  const microUsd = /^\d+(?:\.\d{1,2})?$/.test(value) ? Math.round(Number(value) * MICRO_USD_PER_USD) : 0;
+  const microUsd = /^\d+(?:\.\d{1,2})?$/.test(value)
+    ? Math.round(Number(value) * MICRO_USD_PER_USD)
+    : 0;
   if (microUsd < 1 || microUsd > ALLOWANCE.mostMicroUsd) {
     const most = ALLOWANCE.mostMicroUsd / MICRO_USD_PER_USD;
     throw new Error(`--allowance expects dollars from 0.01 to ${most}, got "${value}"`);
