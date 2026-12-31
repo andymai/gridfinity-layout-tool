@@ -1,0 +1,29 @@
+src/features/bin-designer/constants/__snapshots__/paramMigration.test.ts.snap
+  s_37f74829e5f60b::t_8dc6f19ca79823 256-270
+src/features/community/components/CommunityGalleryTab/CommunityTechniquePills.test.tsx
+  s_37f74829e5f60b::t_9006c673ea7879 4,11,14-16,21-23
+src/features/community/components/CommunityGalleryTab/galleryFilterOptions.ts
+  s_37f74829e5f60b::t_b1aba4c8793028 10,27-29
+src/shared/components/GlbViewer/ensureVertexNormals.test.ts
+  s_37f74829e5f60b::t_694026963456cd 109,119-120
+src/shared/components/GlbViewer/ensureVertexNormals.ts
+  s_37f74829e5f60b::t_028ec0eef69744 36-37,42-44
+src/shared/types/exampleTechniques.ts
+  s_37f74829e5f60b::t_3c8454beafb54f 40-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e6e70d6a0f711fbe1eb00c4511a5debd15c9f964",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
