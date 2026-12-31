@@ -9,14 +9,6 @@ import type * as RateLimit from '../_lib/rateLimit.js';
 
 const mocks = vi.hoisted(() => ({ loaded: [] as string[] }));
 
-vi.mock('zod', async (importOriginal) => {
-  mocks.loaded.push('zod');
-  return importOriginal();
-});
-vi.mock('posthog-node', async (importOriginal) => {
-  mocks.loaded.push('posthog-node');
-  return importOriginal();
-});
 vi.mock('../_lib/rateLimit.js', async (importOriginal) => ({
   ...(await importOriginal<typeof RateLimit>()),
   checkRateLimit: () => Promise.resolve({ allowed: true }),
@@ -50,8 +42,15 @@ async function me(): Promise<{ user?: { userId: string; supporter?: unknown } }>
 }
 
 beforeEach(() => {
+  // A new graph and new factories for each test, so each one sees its own loads, alone or in any order.
   vi.resetModules();
   mocks.loaded.length = 0;
+  for (const name of ['zod', 'posthog-node']) {
+    vi.doMock(name, () => {
+      mocks.loaded.push(name);
+      return vi.importActual(name);
+    });
+  }
 });
 afterEach(() => vi.unstubAllEnvs());
 

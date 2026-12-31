@@ -20,7 +20,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const mocks = vi.hoisted(() => ({
   values: new Map<string, string | number>(),
-  reads: { session: 0, paidSpend: 0 },
+  reads: { session: 0, paidSpend: 0, tracesLeft: 0 },
   /** The questions of the day, on each count. */
   asked: 0,
   supporterOf: vi.fn(),
@@ -45,7 +45,10 @@ vi.mock('./_lib/rateLimit.js', () => {
     del: () => Promise.resolve(1),
     incrbyfloat: (key: string, by: number) => Promise.resolve(add(key, by)),
     // The free traces: three left, none taken before.
-    eval: () => Promise.resolve([3, 0]),
+    eval(...sent: unknown[]) {
+      if (sent.includes('read')) mocks.reads.tracesLeft += 1;
+      return Promise.resolve([3, 0]);
+    },
     multi() {
       const replies: [null, number][] = [];
       const chain = {
@@ -186,6 +189,7 @@ beforeEach(() => {
   mocks.values.clear();
   mocks.reads.session = 0;
   mocks.reads.paidSpend = 0;
+  mocks.reads.tracesLeft = 0;
   mocks.asked = 0;
   mocks.values.set(
     'session:token1',
@@ -278,9 +282,24 @@ describe('the reads of one request', () => {
     expect(mocks.reads.session).toBe(1);
   });
 
-  it('reads the session once for the offer', async () => {
+  it('reads the free traces that are left while it reads the account, for the end of a trace', async () => {
+    const account = await mocks.supporterOf();
+    let answer = (): void => undefined;
+    // The first read is of who pays, before the trace. The second is for its answer.
+    mocks.supporterOf
+      .mockResolvedValueOnce(account)
+      .mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve(account))));
+    const asked = trace();
+    expect(await settlesSoon(asked)).toBe(false);
+    expect(mocks.reads.tracesLeft).toBe(1);
+    answer();
+    expect(await asked).toMatchObject({ freeTraces: { left: 3 } });
+  });
+
+  it('reads the session once for the offer, and keeps the function for no read that it awaits', async () => {
     expect(await offer()).toMatchObject({ supporterOnSale: true });
     expect(mocks.reads.session).toBe(1);
+    expect(mocks.waitUntil).not.toHaveBeenCalled();
   });
 });
 
@@ -323,9 +342,7 @@ describe('the prices at Stripe', () => {
 
   it('are still awaited by the offer, which shows the amounts', async () => {
     const waiting: ((price: Response) => void)[] = [];
-    mocks.fetch.mockImplementation(
-      () => new Promise<Response>((resolve) => waiting.push(resolve))
-    );
+    mocks.fetch.mockImplementation(() => new Promise<Response>((resolve) => waiting.push(resolve)));
     const asked = offer();
     expect(await settlesSoon(asked)).toBe(false);
     for (const answer of waiting) answer(price());
