@@ -1,60 +1,60 @@
-src/shell/DragPreview/DragPreview.tsx
-  s_c6f74ba3ee2837::t_dee54ab0a28b2a 138-143
-  s_c6f74ba3ee2837::t_b9242867ad5270 7-8,100,111,113,117-125
-src/features/grid-editor/components/Grid/Bin/binVisualStyles.test.ts
-  s_c6f74ba3ee2837::t_8343ad6516e01a 1-49
-src/shared/utils/binShape.ts
-  s_c6f74ba3ee2837::t_4afbf6258cbd6d 164-166,171
-  s_c6f74ba3ee2837::t_9a9a3a92aecdc1 167-170
-src/features/grid-editor/components/Grid/Bin/Bin.test.tsx
-  s_c6f74ba3ee2837::t_b28349c9f4da38 245-253
-  s_c6f74ba3ee2837::t_033e6eb91634d6 242
-  s_c6f74ba3ee2837::t_5d179daaf4381b 227-241,243-244,254-255
-src/features/grid-editor/components/Grid/Bin/binVisualStyles.ts
-  s_c6f74ba3ee2837::t_b59ff554b2f55e 1-79
 src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.test.ts
-  s_c6f74ba3ee2837::t_00aa14d89ac8f7 99-107,115-126
   s_c6f74ba3ee2837::t_f33e7999eff135 108-114
-src/features/grid-editor/components/Grid/Bin/binPropsAreEqual.ts
-  s_c6f74ba3ee2837::t_532fc8163d0e30 48
-src/shared/utils/binShapeOutline.test.ts
-  s_c6f74ba3ee2837::t_8343ad6516e01a 36-42
-  s_c6f74ba3ee2837::t_5d179daaf4381b 1-34,43-53
-  s_c6f74ba3ee2837::t_033e6eb91634d6 35
+  s_c6f74ba3ee2837::t_00aa14d89ac8f7 99-107,115-126
 src/features/grid-editor/components/Grid/Overlay/Overlay.tsx
   s_c6f74ba3ee2837::t_cefeca5820c6d1 13-14,337,349,351,353-363,498,510,512,514-525
-src/shared/utils/restingStack.ts
-  s_c6f74ba3ee2837::t_4afbf6258cbd6d 16,393,399
-src/shared/components/BinShapeFill/BinShapeFill.tsx
-  s_c6f74ba3ee2837::t_f941371972b5f6 1-2,4-7,9-12,14-30,32-65,67-72
-  s_c6f74ba3ee2837::t_52b36ba945cd5e 3,8,13,31,66
-src/features/grid-editor/components/Grid/Overlay/Overlay.test.tsx
-  s_c6f74ba3ee2837::t_a4e23d130541fd 79-125
-src/shared/components/BinShapeFill/index.ts
-  s_c6f74ba3ee2837::t_52b36ba945cd5e 1
-src/features/grid-editor/components/Grid/Bin/Bin.tsx
-  s_c6f74ba3ee2837::t_412cf05535f1d6 273-274,390-496,498-502,510,527
-  s_c6f74ba3ee2837::t_52b36ba945cd5e 22,24
-  s_c6f74ba3ee2837::t_b59ff554b2f55e 23,271
-  s_c6f74ba3ee2837::t_aa2889db358f00 260,264-265,270
-  s_c6f74ba3ee2837::t_c49d40508e7747 181-183,497
-  s_c6f74ba3ee2837::t_51e1909139ebf3 178-180,184,196-200,204-214,238,240-241
-src/shared/utils/binShapeOutline.ts
-  s_c6f74ba3ee2837::t_cefeca5820c6d1 27-28,33-34,56,69-70
-  s_c6f74ba3ee2837::t_d87f8326e69a78 3-16,25-26,29-32,35-49,57-59,67-68,71
-  s_c6f74ba3ee2837::t_c49d40508e7747 17-24,50-55,60-66
-  s_c6f74ba3ee2837::t_52b36ba945cd5e 1-2
-src/shared/utils/restingStack.test.ts
-  s_c6f74ba3ee2837::t_3c616fdb479466 523-533,537-538
-  s_c6f74ba3ee2837::t_d7ad9b9529065e 534-536
 src/shell/DragPreview/DragPreview.test.tsx
   s_c6f74ba3ee2837::t_2512f4f2b40817 192-213
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.ts
+  s_c6f74ba3ee2837::t_538dcabd1d64e6 2-3,70,75-95
+  s_bcf8548eff3923::t_33043cb8e5b659 96
+src/features/grid-editor/components/Grid/Bin/binVisualStyles.test.ts
+  s_c6f74ba3ee2837::t_8343ad6516e01a 1-49
 src/shared/components/BinShapeFill/BinShapeFill.test.tsx
   s_c6f74ba3ee2837::t_52b36ba945cd5e 4
   s_c6f74ba3ee2837::t_d7ad9b9529065e 1-3,5-48
-src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.ts
-  s_c6f74ba3ee2837::t_538dcabd1d64e6 2-3,70,75-95
-  s_bcf8548eff3923::t_f12757d6327bb1 96
+src/features/grid-editor/components/Grid/Bin/Bin.test.tsx
+  s_c6f74ba3ee2837::t_033e6eb91634d6 242
+  s_c6f74ba3ee2837::t_5d179daaf4381b 227-241,243-244,254-255
+  s_c6f74ba3ee2837::t_b28349c9f4da38 245-253
+src/features/grid-editor/components/Grid/Bin/Bin.tsx
+  s_c6f74ba3ee2837::t_c49d40508e7747 181-183,497
+  s_c6f74ba3ee2837::t_412cf05535f1d6 273-274,390-496,498-502,510,527
+  s_c6f74ba3ee2837::t_aa2889db358f00 260,264-265,270
+  s_c6f74ba3ee2837::t_b59ff554b2f55e 23,271
+  s_c6f74ba3ee2837::t_51e1909139ebf3 178-180,184,196-200,204-214,238,240-241
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 22,24
+src/shared/utils/restingStack.test.ts
+  s_c6f74ba3ee2837::t_d7ad9b9529065e 534-536
+  s_c6f74ba3ee2837::t_3c616fdb479466 523-533,537-538
+src/shared/utils/restingStack.ts
+  s_c6f74ba3ee2837::t_4afbf6258cbd6d 16,393,399
+src/shared/components/BinShapeFill/BinShapeFill.tsx
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 3,8,13,31,66
+  s_c6f74ba3ee2837::t_f941371972b5f6 1-2,4-7,9-12,14-30,32-65,67-72
+src/shared/components/BinShapeFill/index.ts
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 1
+src/shared/utils/binShape.ts
+  s_c6f74ba3ee2837::t_4afbf6258cbd6d 164-166,171
+  s_c6f74ba3ee2837::t_9a9a3a92aecdc1 167-170
+src/features/grid-editor/components/Grid/Bin/binVisualStyles.ts
+  s_c6f74ba3ee2837::t_b59ff554b2f55e 1-79
+src/shell/DragPreview/DragPreview.tsx
+  s_c6f74ba3ee2837::t_dee54ab0a28b2a 138-143
+  s_c6f74ba3ee2837::t_b9242867ad5270 7-8,100,111,113,117-125
+src/shared/utils/binShapeOutline.ts
+  s_c6f74ba3ee2837::t_cefeca5820c6d1 27-28,33-34,56,69-70
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 1-2
+  s_c6f74ba3ee2837::t_d87f8326e69a78 3-16,25-26,29-32,35-49,57-59,67-68,71
+  s_c6f74ba3ee2837::t_c49d40508e7747 17-24,50-55,60-66
+src/shared/utils/binShapeOutline.test.ts
+  s_c6f74ba3ee2837::t_033e6eb91634d6 35
+  s_c6f74ba3ee2837::t_8343ad6516e01a 36-42
+  s_c6f74ba3ee2837::t_5d179daaf4381b 1-34,43-53
+src/features/grid-editor/components/Grid/Bin/binPropsAreEqual.ts
+  s_c6f74ba3ee2837::t_532fc8163d0e30 48
+src/features/grid-editor/components/Grid/Overlay/Overlay.test.tsx
+  s_c6f74ba3ee2837::t_a4e23d130541fd 79-125
 ---
 {
   "schema_version": "authorship/3.0.0",
