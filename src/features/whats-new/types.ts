@@ -1,4 +1,5 @@
 import type { FeatureId } from '@/core/labs';
+import type { GalleryTabRequest } from '@/core/store/binExampleGallery';
 import type { Locale } from '@/i18n/types';
 
 /**
@@ -18,7 +19,9 @@ export type WhatsNewKind = 'new' | 'improved' | 'fixed';
  */
 export type WhatsNewAction =
   | { kind: 'openTool'; tool: 'layout' | 'designer' | 'baseplate' }
-  | { kind: 'openModal'; modal: 'baseplateLibrary' | 'print' | 'designGallery' | 'labels' }
+  | { kind: 'openModal'; modal: 'baseplateLibrary' | 'print' | 'labels' }
+  /** With no `tab`, the gallery opens on the tab that the maker used last. */
+  | { kind: 'openModal'; modal: 'designGallery'; tab?: GalleryTabRequest }
   | { kind: 'scanTool' }
   /** Your 2026. Its label shows only while the year review is open. */
   | { kind: 'yearReview' }

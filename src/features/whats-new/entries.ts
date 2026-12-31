@@ -22,7 +22,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     body: {
       en: 'Turn on Low front in the bin designer to lower one wall, so you can see and reach small parts, also in a stack. The front can hold a label plate, and the dividers follow the slope. The floor, the walls and the top of a lid can have a diamond or rib texture, and walls can now be up to 8 mm thick. In Layout, select a bin with a low front and choose Build a stepped stack: each bin on top is one grid unit shorter, so every front stays open. For a quick start, open the Parts Bin in the Examples tab of the gallery. Low front and the textures are marked Experimental, so print one bin before you print a full set.',
     },
-    action: { kind: 'openModal', modal: 'designGallery' },
+    action: { kind: 'openModal', modal: 'designGallery', tab: 'examples' },
   },
   {
     id: 'export-button',

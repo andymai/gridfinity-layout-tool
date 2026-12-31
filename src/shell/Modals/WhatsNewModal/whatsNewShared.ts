@@ -98,14 +98,14 @@ export function useEntryActivation(onNavigate: () => void): Activate {
               setPrintModalOpen(true);
               return;
             case 'designGallery':
-              openGallery();
+              openGallery(action.tab);
               return;
             case 'labels':
               setLabelsOpen(true);
               return;
             default: {
-              const _exhaustive: never = action.modal;
-              throw new Error(`whats-new: unknown modal ${_exhaustive as string}`);
+              const _exhaustive: never = action;
+              throw new Error(`whats-new: unknown modal ${JSON.stringify(_exhaustive)}`);
             }
           }
         case 'scanTool':

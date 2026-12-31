@@ -66,7 +66,18 @@ describe('useEntryActivation', () => {
 
   it('opens the design gallery', () => {
     activateWith(entry({ action: { kind: 'openModal', modal: 'designGallery' } }));
-    expect(useBinExampleGalleryStore.getState().isOpen).toBe(true);
+    expect(useBinExampleGalleryStore.getState()).toMatchObject({
+      isOpen: true,
+      requestedTab: null,
+    });
+  });
+
+  it('opens the design gallery on the tab that the entry names', () => {
+    activateWith(entry({ action: { kind: 'openModal', modal: 'designGallery', tab: 'examples' } }));
+    expect(useBinExampleGalleryStore.getState()).toMatchObject({
+      isOpen: true,
+      requestedTab: 'examples',
+    });
   });
 
   it('opens the labels dialog', () => {
