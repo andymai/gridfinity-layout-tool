@@ -5078,6 +5078,7 @@
   "scan.aiTrace.offer.titleNoTool": "Inget verktyg hittades. Kalkera det här fotot med AI?",
   "scan.aiTrace.offer.benefit": "En AI-modell tittar på fotot, hittar varje verktyg och ritar dess kontur. Den utelämnar underlaget, linjaler och reflexer.",
   "scan.aiTrace.offer.body": "Fotot går via vår server till Anthropic, som gör Claude-modellerna. Vi sparar det inte. En kalkering använder 1 av dagens kostnadsfria Ask AI-frågor.",
+  "scan.aiTrace.offer.bodyPaid": "Fotot går via vår server till Anthropic, som gör Claude-modellerna. Vi sparar det inte. Den här kalkeringen kostar {count} kredit.",
   "scan.aiTrace.offer.once": "Kalkera det här fotot",
   "scan.aiTrace.offer.always": "Kalkera och fråga inte igen",
   "scan.aiTrace.status.working": "AI:n ritar av dina verktyg… {seconds} s",

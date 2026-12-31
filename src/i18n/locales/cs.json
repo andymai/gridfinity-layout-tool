@@ -5225,6 +5225,7 @@
   "scan.aiTrace.offer.titleNoTool": "Žádný nástroj nenalezen. Obkreslit tuto fotku pomocí AI?",
   "scan.aiTrace.offer.benefit": "Model AI se podívá na fotku, najde každý nástroj a nakreslí jeho obrys. Vynechá podložku, pravítka a odlesky.",
   "scan.aiTrace.offer.body": "Fotka jde přes náš server do společnosti Anthropic, která vyvíjí modely Claude. Neuchováváme ji. Obkreslení použije 1 z dnešních bezplatných dotazů Ask AI.",
+  "scan.aiTrace.offer.bodyPaid": "Fotka jde přes náš server do společnosti Anthropic, která vyvíjí modely Claude. Neuchováváme ji. Toto obkreslení stojí {count} kredit.",
   "scan.aiTrace.offer.once": "Obkreslit tuto fotku",
   "scan.aiTrace.offer.always": "Obkreslit a příště se neptat",
   "scan.aiTrace.status.working": "AI obkresluje tvoje nástroje… {seconds} s",

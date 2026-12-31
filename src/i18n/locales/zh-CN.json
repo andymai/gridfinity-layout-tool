@@ -4932,6 +4932,7 @@
   "scan.aiTrace.offer.titleNoTool": "没有找到工具。用 AI 描摹这张照片？",
   "scan.aiTrace.offer.benefit": "AI 模型查看照片，找出每件工具并画出轮廓。台面、尺子和反光不会被画进去。",
   "scan.aiTrace.offer.body": "照片经由我们的服务器发送给开发 Claude 模型的 Anthropic。我们不保存照片。每次描摹会用掉今天 1 次免费的 Ask AI 提问。",
+  "scan.aiTrace.offer.bodyPaid": "照片经由我们的服务器发送给开发 Claude 模型的 Anthropic。我们不保存照片。本次描摹需要 {count} 积分。",
   "scan.aiTrace.offer.once": "描摹这张照片",
   "scan.aiTrace.offer.always": "描摹，以后不再询问",
   "scan.aiTrace.status.working": "AI 正在描摹你的工具… {seconds} 秒",

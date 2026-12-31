@@ -1947,6 +1947,8 @@ const en: Record<string, string> = {
     'An AI model looks at the photo, finds each tool and draws its outline. It leaves out the surface, rulers and reflections.',
   'scan.aiTrace.offer.body':
     'The photo goes through our server to Anthropic, which makes the Claude models. We do not keep it. A trace uses 1 of your free Ask AI questions for today.',
+  'scan.aiTrace.offer.bodyPaid':
+    'The photo goes through our server to Anthropic, which makes the Claude models. We do not keep it. This trace costs {count} credit.',
   'scan.aiTrace.offer.once': 'Trace this photo',
   'scan.aiTrace.offer.always': 'Trace, and do not ask again',
   'scan.aiTrace.status.working': 'The AI is outlining your tools… {seconds} s',

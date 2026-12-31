@@ -5078,6 +5078,7 @@
   "scan.aiTrace.offer.titleNoTool": "No se encontró ninguna herramienta. ¿Trazar esta foto con IA?",
   "scan.aiTrace.offer.benefit": "Un modelo de IA mira la foto, encuentra cada herramienta y dibuja su contorno. Deja fuera la superficie, las reglas y los reflejos.",
   "scan.aiTrace.offer.body": "La foto pasa por nuestro servidor hasta Anthropic, que crea los modelos Claude. No la guardamos. Un trazado usa 1 de tus preguntas gratuitas de Ask AI de hoy.",
+  "scan.aiTrace.offer.bodyPaid": "La foto pasa por nuestro servidor hasta Anthropic, que crea los modelos Claude. No la guardamos. Este trazado cuesta {count} crédito.",
   "scan.aiTrace.offer.once": "Trazar esta foto",
   "scan.aiTrace.offer.always": "Trazar y no volver a preguntar",
   "scan.aiTrace.status.working": "La IA está trazando tus herramientas… {seconds} s",

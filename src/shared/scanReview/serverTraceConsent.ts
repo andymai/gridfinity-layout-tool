@@ -221,6 +221,12 @@ export async function serverTraceAllowed(credits = 0): Promise<boolean> {
   return rest === null || (credits > 0 && (rest.pay?.left ?? 0) >= credits);
 }
 
+/** The reader's answer for the trace that is on, also right after the Labs switch changed. */
+export function traceAnswer(): ServerTraceAnswer | null {
+  followMode();
+  return useServerTrace.getState().answer;
+}
+
 /** A scan may offer the server: the server is on and does not rest, and the reader kept no answer. */
 export async function serverTraceUnasked(): Promise<boolean> {
   followMode();

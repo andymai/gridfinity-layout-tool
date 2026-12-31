@@ -4932,6 +4932,7 @@
   "scan.aiTrace.offer.titleNoTool": "工具が見つかりませんでした。この写真を AI でトレースしますか？",
   "scan.aiTrace.offer.benefit": "AI モデルが写真を見て、それぞれの工具を見つけ、輪郭を描きます。台の面、定規、映り込みは除きます。",
   "scan.aiTrace.offer.body": "写真は当社のサーバーを経由して、Claude モデルを開発する Anthropic に送られます。当社は写真を保存しません。トレース 1 回で、本日の Ask AI 無料質問を 1 回分使います。",
+  "scan.aiTrace.offer.bodyPaid": "写真は当社のサーバーを経由して、Claude モデルを開発する Anthropic に送られます。当社は写真を保存しません。このトレースには {count} クレジットかかります。",
   "scan.aiTrace.offer.once": "この写真をトレース",
   "scan.aiTrace.offer.always": "トレースして、次回から確認しない",
   "scan.aiTrace.status.working": "AI が工具の輪郭を描いています… {seconds} 秒",

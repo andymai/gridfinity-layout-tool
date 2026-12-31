@@ -143,8 +143,13 @@ async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelRes
   const payer = await payerOf(req, 'app', { credits: body.data.credits }, paced);
   const paying = payer === 'resting' ? null : payer;
   // With the account's credits, so the window can offer a trace for one.
-  const refuse = async (status: 402 | 429, body: Record<string, unknown>) =>
-    res.status(status).json({ ...body, ...(await creditStatus(req, paced)) });
+  const refuse = async (status: 402 | 429, body: Record<string, unknown>) => {
+    const credits = await creditStatus(req, paced).catch((caught: unknown) => {
+      logger.error('Photo trace credits read failed', { error: String(caught) });
+      return {};
+    });
+    return res.status(status).json({ ...body, ...credits });
+  };
   if (levels.length === 0 && paying === null) return refuse(429, restBody('RESTING'));
   // The last gate, so a trace that another gate refuses does not use the maker's day.
   const admitted = await admit(req, null, levels, paying);
@@ -175,7 +180,10 @@ async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelRes
     });
   }
   if (!traced.ok) {
-    if (traced.reason === 'resting') return rests(res);
+    if (traced.reason === 'resting') {
+      // After a paid trace, the paid budget is what rests, so there is no credit to offer.
+      return admitted.paid === undefined ? refuse(429, restBody('RESTING')) : rests(res);
+    }
     return sendError(res, 502, ErrorCode.SERVER_ERROR, 'The AI trace failed.');
   }
   res.setHeader('Cache-Control', 'no-store');

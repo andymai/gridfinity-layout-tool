@@ -5078,6 +5078,7 @@
   "scan.aiTrace.offer.titleNoTool": "Geen gereedschap gevonden. Deze foto overtrekken met AI?",
   "scan.aiTrace.offer.benefit": "Een AI-model bekijkt de foto, vindt elk stuk gereedschap en tekent de omtrek. Het laat de ondergrond, linialen en spiegelingen weg.",
   "scan.aiTrace.offer.body": "De foto gaat via onze server naar Anthropic, de maker van de Claude-modellen. Wij bewaren hem niet. Eén keer overtrekken gebruikt 1 van je gratis Ask AI-vragen van vandaag.",
+  "scan.aiTrace.offer.bodyPaid": "De foto gaat via onze server naar Anthropic, de maker van de Claude-modellen. Wij bewaren hem niet. Dit overtrekken kost {count} credit.",
   "scan.aiTrace.offer.once": "Deze foto overtrekken",
   "scan.aiTrace.offer.always": "Overtrekken en niet meer vragen",
   "scan.aiTrace.status.working": "De AI trekt je gereedschap over… {seconds} s",

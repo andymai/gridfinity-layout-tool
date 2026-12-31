@@ -228,12 +228,12 @@ async function sharpenWithModel(
         ...(pay ? { pay } : {}),
       });
     } else if (refusal.code === 'noCredits') {
-      // The free traces are used, or the reader had no price to agree to.
       const held = activeRest();
+      const pay = refusal.credits?.open ? payOf(refusal.credits) : null;
       setRest({
         reason: held?.reason === 'full' ? 'full' : 'own',
         until: held?.until ?? Date.now() + REST_WITHOUT_TIME_MS,
-        pay: payOf(refusal.credits ?? { left: 0, onSale: held?.pay?.onSale ?? false }),
+        ...(pay ? { pay } : {}),
       });
     } else if (refusal.code === 'off') {
       markUnreachable();

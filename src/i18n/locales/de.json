@@ -5078,6 +5078,7 @@
   "scan.aiTrace.offer.titleNoTool": "Kein Werkzeug gefunden. Dieses Foto mit KI nachzeichnen?",
   "scan.aiTrace.offer.benefit": "Ein KI-Modell sieht sich das Foto an, findet jedes Werkzeug und zeichnet seine Kontur. Untergrund, Lineale und Spiegelungen lässt es weg.",
   "scan.aiTrace.offer.body": "Das Foto geht über unseren Server an Anthropic, den Hersteller der Claude-Modelle. Wir speichern es nicht. Ein Nachzeichnen verbraucht 1 deiner kostenlosen Ask-AI-Fragen für heute.",
+  "scan.aiTrace.offer.bodyPaid": "Das Foto geht über unseren Server an Anthropic, den Hersteller der Claude-Modelle. Wir speichern es nicht. Dieses Nachzeichnen kostet {count} Credit.",
   "scan.aiTrace.offer.once": "Dieses Foto nachzeichnen",
   "scan.aiTrace.offer.always": "Nachzeichnen und nicht mehr fragen",
   "scan.aiTrace.status.working": "Die KI zeichnet deine Werkzeuge nach… {seconds} s",
