@@ -13,6 +13,9 @@ sources:
   - src/features/bin-designer/types/compartments.ts
   - src/features/bin-designer/types/dividers.ts
   - src/features/bin-designer/utils/dividerAngle.ts
+  - src/features/bin-designer/utils/compartmentDimensions.ts
+  - src/features/bin-designer/utils/bentoDraw.ts
+  - src/shared/utils/raisedShapes.ts
   - src/features/bin-designer/constants/gridfinity.ts
   - src/features/bin-designer/utils/validation.ts
   - src/features/bin-designer/store/slices/paramSlice/compartmentActions.ts
@@ -45,7 +48,7 @@ The first three styles need a rectangular footprint. Not sure which to pick? Sta
 
 <Ui k="binDesigner.columns" /> make dividers that run from front to back, and <Ui k="binDesigner.rows" /> make dividers that run from left to right. To turn the dividers the other way, swap the two numbers. For example, change 3 columns and 1 row to 1 column and 3 rows.
 
-Know the size you need instead? Open <Ui k="binDesigner.compartmentEditor.setBySize" /> and type the smallest opening you need in millimeters. The bin designer picks the largest number of columns and rows that keeps every compartment at that size or larger. The compartments at the edges can be wider.
+Know the size you need instead? Open <Ui k="binDesigner.compartmentEditor.setBySize" /> and type the smallest opening you need in millimeters. The bin designer picks the largest number of columns and rows that keeps every compartment at that size or larger. The compartments at the edges can be [a little wider](#why-the-inner-compartments-are-smaller-than-the-outer-ones).
 
 With two or more compartments, two more controls appear:
 
@@ -67,6 +70,18 @@ One column and one row take the space that is left. Click <Ui k="binDesigner.exa
 If a size does not fit, a message under the list tells you why, and the bin stays as it was. When a divider has to leave the grid, the bin moves to <Ui k="binDesigner.interior.bento.title" />. Set the bin size and <Ui k="binDesigner.dividerThickness" /> first, because a change to them moves the dividers. Merged, tilted or leaning dividers have no single column and row sizes, so the list does not show for them.
 
 [Ask AI](../getting-started/ask-ai) can set the sizes too, for example "put the divider so one side is 54 mm wide". Its card lists the inside width of each column and the inside depth of each row.
+
+### Why the inner compartments are smaller than the outer ones
+
+The dividers stand on evenly spaced lines, and each one takes half its thickness from the compartment on each side. An inner compartment has a divider on both sides, and an outer one has a divider on one side only. So with three or more columns, the outer ones are wider by half the <Ui k="binDesigner.dividerThickness" />: 0.6 mm for a 1.2 mm divider. Rows work the same way.
+
+To make all compartments the same size:
+
+1. Open <Ui k="binDesigner.exactSizes.title" /> and add up the widths in the list.
+2. Divide the sum by the number of columns.
+3. Type the result in every column but the last one, which takes the space that is left.
+
+For equal rows, turn off the label tabs first. A label tab can't hang on a divider that is off the grid.
 
 ## See the size of a compartment
 
@@ -119,16 +134,27 @@ Bento gives you a large canvas where you draw each compartment, like a bento box
 
 A few more moves:
 
-- <kbd>Shift</kbd>+click a second compartment that touches the first to fuse them into one L, S or U shape.
 - <kbd>Alt</kbd>+drag a compartment to make a copy.
 - Drop a compartment on the <Ui k="binDesigner.bento.stashTitle" /> shelf to keep it for later. The shelf holds up to 36 compartments.
 - Use <Ui k="binDesigner.bento.wallsTitle" /> in the compartment panel to shift or turn a wall between two compartments.
 - Type an exact <Ui k="binDesigner.bento.widthField" /> or <Ui k="binDesigner.bento.depthField" /> in the compartment panel. The panel moves the wall to one drawn compartment next to it. For Width, that compartment must have the same depth. For Depth, it must have the same width. A leaning wall, or a shifted wall that meets the moved one, locks the size. The panel moves the right or back wall first, so you can size compartments from left to right. The last compartment gets the space that remains.
-- To give one compartment its own color, open <Ui k="common.color" /> in the compartment panel. Pick <Ui k="binDesigner.cutouts.color.floor" /> or <Ui k="binDesigner.cutouts.color.floorAndWalls" />. The color prints in a second filament.
+- To give one compartment its own color, go to <Ui k="common.color" /> in the compartment panel. Pick <Ui k="binDesigner.cutouts.color.floor" /> or <Ui k="binDesigner.cutouts.color.floorAndWalls" />. The color prints in a second filament.
 
 Each empty cell prints as its own small pocket. Turn on <Ui k="binDesigner.bento.mergeBackground" /> to make one pocket from each open area instead.
 
 <Screenshot id="designer-compartments-bento" alt="The Bento workspace with five drawn compartments of different sizes and the compartment panel open." spec="Bin designer on a desktop window, Interior group open, bin 4 x 3 x 6. Pick Bento and open the Bento workspace. Draw five compartments of different sizes, including one L shape. Select one compartment so the compartment panel shows its Floor raise. Capture the full workspace." />
+
+### Remove part of a divider
+
+A divider stands only between two different compartments. Fuse the two, and the wall between them goes while the other dividers stay. This is also how you make an L-shaped, S-shaped or U-shaped compartment.
+
+1. In the <Ui k="binDesigner.openBentoWorkspace" />, draw each compartment that you want to fuse.
+2. Click the first compartment.
+3. <kbd>Shift</kbd>+click a second one that touches it.
+
+For example, fuse the two front compartments of a 2 x 2 grid. The divider between left and right then stops halfway, at the divider that runs across the bin.
+
+Want a divider that stops in the open, with one compartment around it? Draw a thin rectangle with <Ui k="binDesigner.raisedShapes.title" /> instead. It can be as tall as a divider at <Ui k="binDesigner.dividerAutoHeight" />. See [Stand pegs and walls on the floor](#stand-pegs-and-walls-on-the-floor).
 
 ## Raise a compartment floor
 
@@ -218,6 +244,12 @@ With the lip on, <Ui k="binDesigner.dividerAutoHeight" /> stops a little below t
 Set <Ui k="binDesigner.wallThickness" /> to 0.8 mm or more, in the <Ui k="binDesigner.group.shape" /> group. While the wall is thinner, a warning shows above the slot controls.
 
 The bin designer cuts slots only in walls of 0.8 mm or thicker.
+
+### You can't select a compartment in Bento
+
+Click the cell to draw a compartment there. You can select only the compartments that you drew. A plain cell of the grid does not count until you click it, and a bin with no dividers has nothing to select.
+
+To select the whole floor of a bin with no dividers, pick a drawing grid, then drag from one corner of the canvas to the opposite corner. The bin still has one open space, and the panel now shows <Ui k="binDesigner.bento.floorRaise" /> and <Ui k="common.color" /> for it.
 
 ### The column or row count won't go higher
 
