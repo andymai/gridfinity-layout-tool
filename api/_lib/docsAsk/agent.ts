@@ -77,7 +77,6 @@ export type AgentEvent =
     }
   /** A plan for the panel to draw where the answer writes its handle. */
   | { type: 'plan'; plan: PlanView }
-  /** Standard does a round of Quick again: the panel takes back the round's text and these steps. */
   | { type: 'redo'; steps: string[] };
 type StepEvent = Extract<AgentEvent, { type: 'step' }>;
 
@@ -289,8 +288,11 @@ async function streamRound(
   // A second attempt has its own input and its own output limit.
   let fellBack = false;
   let charged = false;
+  const sent = { textOnly: true, textLength: 0 };
   const send = (event: AgentEvent): void => {
     shown.visible = true;
+    if (event.type === 'text') sent.textLength += event.text.length;
+    else sent.textOnly = false;
     options.send(event);
   };
   const hold = { text: '', flowing: options.changesApplied === true };
@@ -377,6 +379,12 @@ async function streamRound(
         : unfinishedCostUsd(model, inputTokens, MAX_TOKENS, counted);
       options.progress.unfinishedUsd = (options.progress.unfinishedUsd ?? 0) + usd;
       await options.budget.charge(usd).catch(() => undefined);
+    }
+    const canTakeBack =
+      options.changesApplied === true && !charged && sent.textOnly && sent.textLength < HELD_CHARS;
+    if (shown.visible && canTakeBack && !options.signal.aborted) {
+      options.send({ type: 'redo', steps: [] });
+      shown.visible = false;
     }
     throw error;
   }
