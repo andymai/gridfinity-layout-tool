@@ -50,7 +50,7 @@ while IFS= read -r FILE; do
 
   # Skip lowercase files (utilities like panelUtils.ts, not components)
   case "$BASENAME" in
-    [a-z]*) continue ;;
+    [[:lower:]]*) continue ;;
   esac
 
   DIR=$(dirname "$FILE")
