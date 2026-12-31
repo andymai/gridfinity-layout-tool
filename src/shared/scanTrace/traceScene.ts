@@ -72,6 +72,8 @@ export interface SceneRuler {
   readonly lengthMm: number;
   /** Laid along a tool's long side from a length the reader typed, not drawn by hand. */
   readonly fromTool?: boolean;
+  /** Read by an AI trace off a tape or ruler in the photo, not drawn by hand. */
+  readonly fromPhoto?: boolean;
 }
 
 /** A sheet of paper's corners as marked, ordered [TL, TR, BR, BL]. */

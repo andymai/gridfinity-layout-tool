@@ -5391,6 +5391,7 @@
   "scan.aiTrace.scale.read": "ШІ прочитав {length} {unit} на рулетці або лінійці на фото.",
   "scan.aiTrace.scale.use": "Використати як масштаб",
   "scan.aiTrace.scale.no": "Ні",
+  "scan.aiTrace.scale.measured": "Виміряно в масштабі за рулеткою або лінійкою на фото ({length} {unit}).",
   "scan.aiTrace.side.ai": "ШІ",
   "scan.serverTrace.ask.title": "Отримайте чіткіший контур",
   "scan.serverTrace.ask.benefit": "Наш GPU-сервер знаходить більше інструментів і малює чистіші краї, зазвичай менш ніж за 30 секунд.",

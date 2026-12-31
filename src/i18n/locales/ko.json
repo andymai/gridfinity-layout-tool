@@ -4953,6 +4953,7 @@
   "scan.aiTrace.scale.read": "AI가 사진 속 줄자 또는 자에서 {length} {unit}를 읽었습니다.",
   "scan.aiTrace.scale.use": "축척으로 사용",
   "scan.aiTrace.scale.no": "아니요",
+  "scan.aiTrace.scale.measured": "사진 속 줄자 또는 자를 기준으로 축척에 맞게 측정했습니다({length} {unit}).",
   "scan.aiTrace.side.ai": "AI",
   "scan.serverTrace.ask.title": "더 선명한 트레이스 받기",
   "scan.serverTrace.ask.benefit": "저희 GPU 서버는 더 많은 공구를 찾고 가장자리를 더 깔끔하게 그립니다. 보통 30초 안에 끝납니다.",

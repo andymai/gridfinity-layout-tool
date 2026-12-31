@@ -5391,6 +5391,7 @@
   "scan.aiTrace.scale.read": "AI odczytała {length} {unit} na miarce lub linijce na zdjęciu.",
   "scan.aiTrace.scale.use": "Użyj jako skali",
   "scan.aiTrace.scale.no": "Nie",
+  "scan.aiTrace.scale.measured": "Zmierzono w skali na podstawie miarki lub linijki na zdjęciu ({length} {unit}).",
   "scan.aiTrace.side.ai": "AI",
   "scan.serverTrace.ask.title": "Uzyskaj ostrzejszy obrys",
   "scan.serverTrace.ask.benefit": "Nasz serwer GPU znajduje więcej narzędzi i rysuje czystsze krawędzie, zwykle w mniej niż 30 sekund.",

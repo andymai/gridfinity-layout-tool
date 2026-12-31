@@ -4953,6 +4953,7 @@
   "scan.aiTrace.scale.read": "AI 在照片中的卷尺或直尺上读到 {length} {unit}。",
   "scan.aiTrace.scale.use": "用作比例",
   "scan.aiTrace.scale.no": "否",
+  "scan.aiTrace.scale.measured": "根据照片中的卷尺或直尺按比例测量（{length} {unit}）。",
   "scan.aiTrace.side.ai": "AI",
   "scan.serverTrace.ask.title": "获得更清晰的描摹",
   "scan.serverTrace.ask.benefit": "我们的 GPU 服务器能找到更多工具，并画出更干净的边缘，通常不到 30 秒。",

@@ -82,15 +82,20 @@ function Measured({ scene }: { readonly scene: SceneTrace }) {
     }
     case 'ruler':
       lines.push({
-        text: reference.ruler.fromTool
-          ? t('scan.toolLengthMeasured', {
+        text: reference.ruler.fromPhoto
+          ? t('scan.aiTrace.scale.measured', {
               length: readoutValue(reference.ruler.lengthMm),
               unit: symbol,
             })
-          : t('binDesigner.cutouts.traceView.scale.ruler', {
-              length: format(reference.ruler.lengthMm),
-              unit: symbol,
-            }),
+          : reference.ruler.fromTool
+            ? t('scan.toolLengthMeasured', {
+                length: readoutValue(reference.ruler.lengthMm),
+                unit: symbol,
+              })
+            : t('binDesigner.cutouts.traceView.scale.ruler', {
+                length: format(reference.ruler.lengthMm),
+                unit: symbol,
+              }),
         tone: 'text-success',
       });
       break;

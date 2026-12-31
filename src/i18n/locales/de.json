@@ -5099,6 +5099,7 @@
   "scan.aiTrace.scale.read": "Die KI hat {length} {unit} auf einem Maßband oder Lineal im Foto abgelesen.",
   "scan.aiTrace.scale.use": "Als Maßstab verwenden",
   "scan.aiTrace.scale.no": "Nein",
+  "scan.aiTrace.scale.measured": "Maßstabsgetreu gemessen anhand des Maßbands oder Lineals im Foto ({length} {unit}).",
   "scan.aiTrace.side.ai": "KI",
   "scan.serverTrace.ask.title": "Schärfere Kontur erhalten",
   "scan.serverTrace.ask.benefit": "Unser GPU-Server findet mehr Werkzeuge und zeichnet sauberere Kanten, meist in unter 30 Sekunden.",

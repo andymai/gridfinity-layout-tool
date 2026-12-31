@@ -24,10 +24,12 @@ interface ScanPhotoProps {
   readonly trace: ScanPhotoTrace | null;
   /** Where the reader tapped, as a share of the photo's width and height. A tap does nothing without it. */
   readonly onTap?: (seed: Point) => void;
+  /** The marks of a tape that an AI trace read, while the reader is asked about them. */
+  readonly marks?: readonly [Point, Point] | null;
 }
 
 /** The scan's photo with its outlines and the server's live trace. */
-export function ScanPhoto({ photoUrl, image, sharpen, trace, onTap }: ScanPhotoProps) {
+export function ScanPhoto({ photoUrl, image, sharpen, trace, onTap, marks }: ScanPhotoProps) {
   const t = useTranslation();
   const box = useRef<HTMLDivElement | null>(null);
   const area = useRef<HTMLDivElement | null>(null);
@@ -87,7 +89,7 @@ export function ScanPhoto({ photoUrl, image, sharpen, trace, onTap }: ScanPhotoP
             pointed={trace.pointed}
           />
         )}
-        <ServerTraceLayer width={image.width} height={image.height} state={sharpen} />
+        <ServerTraceLayer width={image.width} height={image.height} state={sharpen} marks={marks} />
         {trace?.redrawing && (
           <div className="absolute inset-0 flex items-center justify-center bg-surface/40">
             <Spinner size="sm" label={t('common.loading')} />

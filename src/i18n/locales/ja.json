@@ -4953,6 +4953,7 @@
   "scan.aiTrace.scale.read": "AI が写真内のメジャーまたは定規で {length} {unit} を読み取りました。",
   "scan.aiTrace.scale.use": "スケールとして使う",
   "scan.aiTrace.scale.no": "いいえ",
+  "scan.aiTrace.scale.measured": "写真内のメジャーまたは定規から縮尺を合わせて測定しました（{length} {unit}）。",
   "scan.aiTrace.side.ai": "AI",
   "scan.serverTrace.ask.title": "より鮮明なトレースを取得",
   "scan.serverTrace.ask.benefit": "当社の GPU サーバーは、より多くの工具を検出し、輪郭をきれいに描きます。通常は 30 秒以内です。",

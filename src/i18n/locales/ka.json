@@ -1546,6 +1546,7 @@
   "scan.aiTrace.scale.read": "AI-მ ფოტოზე რულეტზე ან სახაზავზე {length} {unit} წაიკითხა.",
   "scan.aiTrace.scale.use": "მასშტაბად გამოყენება",
   "scan.aiTrace.scale.no": "არა",
+  "scan.aiTrace.scale.measured": "გაზომილია მასშტაბით ფოტოზე არსებული რულეტით ან სახაზავით ({length} {unit}).",
   "scan.aiTrace.side.ai": "AI",
   "scan.serverTrace.ask.title": "მიიღეთ უფრო მკვეთრი კონტური",
   "scan.serverTrace.ask.benefit": "ჩვენი GPU სერვერი მეტ ხელსაწყოს პოულობს და უფრო სუფთა კიდეებს ხაზავს, ჩვეულებრივ 30 წამზე ნაკლებ დროში.",

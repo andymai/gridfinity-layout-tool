@@ -5099,6 +5099,7 @@
   "scan.aiTrace.scale.read": "L’IA ha letto {length} {unit} su un metro o un righello nella foto.",
   "scan.aiTrace.scale.use": "Usala come scala",
   "scan.aiTrace.scale.no": "No",
+  "scan.aiTrace.scale.measured": "Misurato in scala dal metro o dal righello nella foto ({length} {unit}).",
   "scan.aiTrace.side.ai": "IA",
   "scan.serverTrace.ask.title": "Ottieni un tracciato più nitido",
   "scan.serverTrace.ask.benefit": "Il nostro server GPU trova più utensili e disegna bordi più puliti, di solito in meno di 30 secondi.",

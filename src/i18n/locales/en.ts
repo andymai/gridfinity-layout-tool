@@ -1972,6 +1972,8 @@ const en: Record<string, string> = {
   'scan.aiTrace.scale.read': 'The AI read {length} {unit} on a tape or ruler in the photo.',
   'scan.aiTrace.scale.use': 'Use it as the scale',
   'scan.aiTrace.scale.no': 'No',
+  'scan.aiTrace.scale.measured':
+    'Measured to scale from the tape or ruler in the photo ({length} {unit}).',
   'scan.aiTrace.side.ai': 'AI',
   'scan.serverTrace.ask.title': 'Get a sharper trace',
   'scan.serverTrace.ask.benefit':

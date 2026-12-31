@@ -5099,6 +5099,7 @@
   "scan.aiTrace.scale.read": "AI-en leste {length} {unit} på et målebånd eller en linjal i bildet.",
   "scan.aiTrace.scale.use": "Bruk som målestokk",
   "scan.aiTrace.scale.no": "Nei",
+  "scan.aiTrace.scale.measured": "Målt i målestokk fra målebåndet eller linjalen i bildet ({length} {unit}).",
   "scan.aiTrace.side.ai": "KI",
   "scan.serverTrace.ask.title": "Få en skarpere kontur",
   "scan.serverTrace.ask.benefit": "GPU-serveren vår finner flere verktøy og tegner renere kanter, vanligvis på under 30 sekunder.",
