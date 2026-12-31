@@ -67,7 +67,7 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
 
   async function run(seed: number): Promise<void> {
     const next = random(seed);
-    const pick = <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)] as T;
+    const pick = <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)];
     const between = (low: number, high: number): number => low + Math.floor(next() * (high - low));
     await redis.del(key, ...(await redis.keys(creditPaymentKey(`s${seed}-*`))));
     await redis.set(userProfileKey(USER), '{}');
