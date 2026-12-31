@@ -54,7 +54,7 @@ Type your question, then press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kb
 
 A new chat shows suggestions under <Ui k="askAi.try" />. They fit the tool and the state of your work:
 
-- **A change.** Click it to send it, and Ask AI prepares the change for you to review.
+- **A change.** Click it to send it, and Ask AI prepares the change for you to review. It can [ask to read your work](#let-ask-ai-read-your-work) first.
 - **A smaller bin.** When the pockets of the open design fit in a smaller bin, one suggestion offers to pack them into the smallest one. The app looks for that size first, so you see it only when there is one.
 - **A fix.** When the app's own checks find problems in the open layout, bin or baseplate, one suggestion offers to fix them. It says how many there are.
 - **A page of these docs.** It has an arrow at its end. It opens in a new tab and uses none of your questions.
@@ -114,9 +114,9 @@ You can ask from any tool. When a change is for another tool, the app opens that
 
 ## Let Ask AI read your work
 
-Ask AI doesn't see your layouts, your designs or your settings by itself. When the answer to a question that you typed needs one of them, a card shows what Ask AI wants to read.
+Ask AI doesn't see your layouts, your designs or your settings by itself. When the answer to a question, such as one that you typed, needs one of them, a card shows what Ask AI wants to read.
 
-When you click an example request in a new chat, the card asks first, before the request goes out. Ask AI doesn't know yet what it needs, so this card shows no data. An example that needs none of your data goes out without a card.
+When you click an example request that needs your data, and you didn't allow reads yet, the card asks before the request goes out. Ask AI doesn't know yet what it needs, so this card shows no data.
 
 <Screenshot id="getting-started-ask-ai-read" alt="A card in Ask AI with the title Ask AI wants to read your saved data. It lists the layout Workbench, and it has the buttons Allow for this chat, Always allow and Not now." spec="Layout editor, desktop 1440 px, the Workbench sample layout, Ask AI open. Ask which bin is the largest. Crop to the Ask AI column, with the card that asks to read the layout." />
 

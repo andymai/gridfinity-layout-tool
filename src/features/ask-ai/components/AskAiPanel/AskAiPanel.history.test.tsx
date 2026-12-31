@@ -126,6 +126,17 @@ describe('the chat history in the panel', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('ends the read card of an example when a saved chat opens', async () => {
+    await twoChats();
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    fireEvent.click(await screen.findByText('Add a 1 × 1 bin for M3 screws to this layout.'));
+    expect(screen.getByRole('group', { name: /wants to read/ })).toBeInTheDocument();
+    fireEvent.click(titleButton('New chat'));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Alpha/ }));
+    await screen.findByText('About Alpha?');
+    expect(screen.queryByRole('group', { name: /wants to read/ })).toBeNull();
+  });
+
   it('shows a saved chat, gives the question field the focus, and goes on with that chat', async () => {
     const { first } = await twoChats();
     useAskAiPrefs.getState().allowReadsForChat();

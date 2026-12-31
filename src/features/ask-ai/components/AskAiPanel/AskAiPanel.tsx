@@ -323,10 +323,8 @@ export function AskAiPanel({
   }
 
   function refuseReads({ question, starter }: HeldStarter): void {
-    setDraft(draft.trim() === '' ? question : `${question}\n${draft}`, {
-      from: 'suggestion',
-      starter,
-    });
+    const rest = draft.startsWith(question) ? draft.slice(question.length) : `\n${draft}`;
+    setDraft(`${question}${rest}`.trimEnd(), { from: 'suggestion', starter });
     focusField();
   }
 
@@ -616,9 +614,10 @@ export function AskAiPanel({
             <AskAiReadConsent
               request={readCard.question}
               disabled={working || attached.preparing || resting}
-              onAllow={(allowReads) =>
-                submit(readCard.question, { starter: readCard.starter, allowReads })
-              }
+              onAllow={(allowReads) => {
+                submit(readCard.question, { starter: readCard.starter, allowReads });
+                focusField();
+              }}
               onNotNow={() => refuseReads(readCard)}
             />
           )}

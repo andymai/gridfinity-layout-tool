@@ -664,9 +664,11 @@ describe('AskAiPanel', () => {
       render(panel());
       await pick(ADD);
       fetchMock.mockResolvedValueOnce(readFirst()).mockResolvedValueOnce(says('Fine.'));
+      screen.getByRole('button', { name: button }).focus();
       press(button);
       expect(useAskAiPrefs.getState()).toMatchObject(saved);
       expect(card()).toBeNull();
+      expect(field()).toHaveFocus();
       await screen.findByText('Fine.');
       expect(bodyOf(0)).toMatchObject({
         question: ADD,
@@ -683,8 +685,11 @@ describe('AskAiPanel', () => {
     it('puts the request in the field after Not now, and its answer asks as before', async () => {
       render(panel());
       fireEvent.change(field(), { target: { value: 'My own words' } });
-      await pick(ADD);
-      press('Not now');
+      for (let click = 0; click < 2; click++) {
+        await pick(ADD);
+        screen.getByRole('button', { name: 'Not now' }).focus();
+        press('Not now');
+      }
       expect(card()).toBeNull();
       expect(field()).toHaveValue(`${ADD}\nMy own words`);
       expect(field()).toHaveFocus();
@@ -718,16 +723,12 @@ describe('AskAiPanel', () => {
       await screen.findByText('Fine.');
     });
 
-    it('ends the card on an edit, new text in the field, a tool switch and a new chat', async () => {
+    it('ends the card on an edit, new text in the field and a tool switch', async () => {
       const { rerender } = render(panel());
       const ends: (() => void)[] = [
         () => fireEvent.change(field(), { target: { value: 'x' } }),
         () => act(() => useAskAiStore.getState().prefill('My bin is too large.', 'warning')),
         () => rerender(panel('designer')),
-        () => {
-          fireEvent.change(field(), { target: { value: '/new' } });
-          fireEvent.keyDown(field(), { key: 'Enter' });
-        },
       ];
       for (const end of ends) {
         rerender(panel());
