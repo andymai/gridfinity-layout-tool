@@ -6478,7 +6478,7 @@
   "askAi.effort.quick": "빠름",
   "askAi.effort.standard": "중간",
   "askAi.effort.deep": "심층",
-  "askAi.effort.quickHint": "무료. 빠르고 간단한 질문에 적합합니다.",
+  "askAi.effort.quickHint": "무료. 간단한 질문에 적합합니다.",
   "askAi.effort.standardHint": "무료, 하루 {limit}개. 변경과 어려운 질문에 더 적합합니다.",
   "askAi.effort.quickLeft": "무료, 오늘 {limit}개 중 {left}개 남음. 빠르고 간단한 질문에 적합합니다.",
   "askAi.effort.standardLeft": "무료, 오늘 {limit}개 중 {left}개 남음. 변경과 어려운 질문에 더 적합합니다.",

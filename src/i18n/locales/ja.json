@@ -6478,7 +6478,7 @@
   "askAi.effort.quick": "クイック",
   "askAi.effort.standard": "ミディアム",
   "askAi.effort.deep": "ディープ",
-  "askAi.effort.quickHint": "無料。速く、簡単な質問に向いています。",
+  "askAi.effort.quickHint": "無料。簡単な質問に向いています。",
   "askAi.effort.standardHint": "無料、1 日 {limit} 件まで。変更や難しい質問に向いています。",
   "askAi.effort.quickLeft": "無料、今日は残り {left}/{limit} 件。速く、簡単な質問に向いています。",
   "askAi.effort.standardLeft": "無料、今日は残り {left}/{limit} 件。変更や難しい質問に向いています。",

@@ -7135,7 +7135,7 @@
   "askAi.effort.quick": "Szybki",
   "askAi.effort.standard": "Średni",
   "askAi.effort.deep": "Dogłębny",
-  "askAi.effort.quickHint": "Za darmo. Szybki i dobry do prostych pytań.",
+  "askAi.effort.quickHint": "Za darmo. Dobry do prostych pytań.",
   "askAi.effort.standardHint": "Za darmo, {limit} dziennie. Lepszy do zmian i trudniejszych pytań.",
   "askAi.effort.quickLeft": "Za darmo, dziś zostało {left} z {limit}. Szybki i dobry do prostych pytań.",
   "askAi.effort.standardLeft": "Za darmo, dziś zostało {left} z {limit}. Lepszy do zmian i trudniejszych pytań.",

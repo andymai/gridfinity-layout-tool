@@ -6697,7 +6697,7 @@
   "askAi.effort.quick": "Snabb",
   "askAi.effort.standard": "Medel",
   "askAi.effort.deep": "Grundlig",
-  "askAi.effort.quickHint": "Gratis. Snabb och bra för enkla frågor.",
+  "askAi.effort.quickHint": "Gratis. Bra för enkla frågor.",
   "askAi.effort.standardHint": "Gratis, {limit} om dagen. Bättre för ändringar och svårare frågor.",
   "askAi.effort.quickLeft": "Gratis, {left} av {limit} kvar i dag. Snabb och bra för enkla frågor.",
   "askAi.effort.standardLeft": "Gratis, {left} av {limit} kvar i dag. Bättre för ändringar och svårare frågor.",

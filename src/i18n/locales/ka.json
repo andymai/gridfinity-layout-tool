@@ -6697,7 +6697,7 @@
   "askAi.effort.quick": "სწრაფი",
   "askAi.effort.standard": "საშუალო",
   "askAi.effort.deep": "ღრმა",
-  "askAi.effort.quickHint": "უფასოა. სწრაფია და კარგია მარტივი კითხვებისთვის.",
+  "askAi.effort.quickHint": "უფასოა. კარგია მარტივი კითხვებისთვის.",
   "askAi.effort.standardHint": "უფასოა, დღეში {limit}. უკეთესია ცვლილებებისა და რთული კითხვებისთვის.",
   "askAi.effort.quickLeft": "უფასოა, დღეს დარჩა {left} / {limit}. სწრაფია და კარგია მარტივი კითხვებისთვის.",
   "askAi.effort.standardLeft": "უფასოა, დღეს დარჩა {left} / {limit}. უკეთესია ცვლილებებისა და რთული კითხვებისთვის.",
