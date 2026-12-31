@@ -393,6 +393,8 @@ describe('the AI model of the app, in a read', () => {
     expect(text).toContain('Trace with AI, in Settings, Privacy');
     expect(text).toContain('Do not ask');
     expect(text).toContain('with a new question');
+    expect(text).toContain('through this site to Anthropic, and this site keeps no copy');
+    expect(text).not.toContain('neither keeps');
     expect(text).not.toContain('GPU');
   });
 });
