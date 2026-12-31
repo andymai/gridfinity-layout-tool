@@ -1,0 +1,14 @@
+apps/docs/printing/fit-and-tolerances.md
+  h_b755e1950659f4 100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b84e34fe8736e5a09f615da46ac12f7d96b0fb7",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
