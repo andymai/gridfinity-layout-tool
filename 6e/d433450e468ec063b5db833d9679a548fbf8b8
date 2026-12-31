@@ -1,32 +1,32 @@
-src/agent/contract/edits.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 2,36-43,47-56
-  s_bc85724adbd064::t_6477157db408ce 57
-  s_bc85724adbd064::t_1835d10e46b441 44-46
+api/lib/mcp/editTools.integration.test.ts
+  s_bc85724adbd064::t_e5172983f4ce73 753-754
+  s_bc85724adbd064::t_1835d10e46b441 51-52,78,83,160-161,695-752
 api/lib/mcp/accountInstructions.ts
   s_bc85724adbd064::t_5ee3567662ffa7 21
-api/lib/agent/index.ts
-  s_bc85724adbd064::t_fda0add848e0f0 80
-  s_bc85724adbd064::t_5ee3567662ffa7 22-23,164
-api/lib/mcp/editTools.test.ts
-  s_bc85724adbd064::t_fda0add848e0f0 233-235
-  s_bc85724adbd064::t_a908723d7ad5a7 114-115,145,641-649
-  s_bc85724adbd064::t_1835d10e46b441 6,9,45-49,119-120,128,142-144,146-148,259,269,571-640,650-657
-  s_bc85724adbd064::t_1cdc36af497298 658-659
-api/lib/mcp/editTools.integration.test.ts
-  s_bc85724adbd064::t_f1a82387c4c6fc 753-754
-  s_bc85724adbd064::t_1835d10e46b441 51-52,78,83,160-161,695-752
-api/lib/mcp/door.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 50
 src/agent/server.ts
   s_bc85724adbd064::t_5ee3567662ffa7 41,172-173
-  s_bcf8548eff3923::t_68f5e451b26684 40
+  s_37f74829e5f60b::t_e857d00d6f0421 40
+src/agent/contract/edits.ts
+  s_bc85724adbd064::t_1835d10e46b441 44-46
+  s_bc85724adbd064::t_5ee3567662ffa7 2,36-43,47-56
+  s_bc85724adbd064::t_cac06b3954c4e4 57
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_5ee3567662ffa7 22-23,164
+  s_bc85724adbd064::t_fda0add848e0f0 80
 api/lib/mcp/editTools.ts
-  s_bc85724adbd064::t_fda0add848e0f0 7
-  s_bc85724adbd064::t_5203230a8143ee 315-317
+  s_bc85724adbd064::t_a908723d7ad5a7 27,264-271
   s_bc85724adbd064::t_1835d10e46b441 298-302
   s_bc85724adbd064::t_5ee3567662ffa7 6,13-14,25,31,39,94-95,252-263,272-297,303-314
-  s_bc85724adbd064::t_a908723d7ad5a7 27,264-271
-  s_bc85724adbd064::t_4e46c56cb52833 318
+  s_bc85724adbd064::t_fda0add848e0f0 7
+  s_bc85724adbd064::t_1189725eb92c05 315-317
+  s_bc85724adbd064::t_8d7b9b92885feb 318
+api/lib/mcp/door.ts
+  s_bc85724adbd064::t_5ee3567662ffa7 50
+api/lib/mcp/editTools.test.ts
+  s_bc85724adbd064::t_1835d10e46b441 6,9,45-49,119-120,128,142-144,146-148,259,269,571-640,650-657
+  s_bc85724adbd064::t_fda0add848e0f0 233-235
+  s_bc85724adbd064::t_49ffad7b40af20 658-659
+  s_bc85724adbd064::t_a908723d7ad5a7 114-115,145,641-649
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -34,19 +34,19 @@ api/lib/mcp/editTools.ts
   "base_commit_sha": "6ed433450e468ec063b5db833d9679a548fbf8b8",
   "prompts": {},
   "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_bc85724adbd064": {
       "agent_id": {
         "tool": "claude",
         "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
         "model": "claude-fable-5-2"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_bcf8548eff3923": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
-        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
