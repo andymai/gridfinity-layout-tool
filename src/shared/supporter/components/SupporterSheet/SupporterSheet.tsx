@@ -6,6 +6,8 @@ import { useToastStore } from '@/core/store/toast';
 import { Button, cn, Dialog } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import type { SupporterSheetFrom } from '@/shared/analytics/posthog/events';
+import { trackEvent } from '@/shared/analytics/posthog';
+import { KOFI_NAME, KOFI_URL } from '@/shared/constants/links';
 import {
   openCheckout,
   payForChoice,
@@ -128,6 +130,7 @@ export function SupporterSheet({
   };
   const title = t(has ? 'supporter.sheet.titleMore' : 'supporter.sheet.title');
   const [beforeLink, afterLink] = t('supporter.sheet.agree', { terms: LINK }).split(LINK);
+  const [beforeKofi, afterKofi] = t('supporter.sheet.kofi', { kofi: LINK }).split(LINK);
 
   return (
     <Dialog.Root
@@ -229,6 +232,19 @@ export function SupporterSheet({
                       {t('settings.termsOfService')}
                     </a>
                     {afterLink}
+                  </p>
+                  <p className="text-xs text-content-tertiary">
+                    {beforeKofi}
+                    <a
+                      className="underline underline-offset-2 hover:text-content pointer-coarse:py-4"
+                      href={KOFI_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackEvent('kofi_clicked', { source: 'supporter_sheet' })}
+                    >
+                      {KOFI_NAME}
+                    </a>
+                    {afterKofi}
                   </p>
                 </div>
               </div>
