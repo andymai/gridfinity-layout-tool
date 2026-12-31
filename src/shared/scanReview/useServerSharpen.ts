@@ -1,5 +1,6 @@
 import { abandon } from '@/shared/utils/abandon';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onOtherAccount, useSupporter } from '@/shared/supporter';
 import type {
   ImageDataLike,
   SceneReference,
@@ -20,6 +21,7 @@ import {
   allowThisPhoto,
   checkServerTraceDoor,
   endThisPhoto,
+  refreshTraceCounts,
   serverTraceAllowed,
   serverTraceResting,
   serverTraceUnasked,
@@ -93,6 +95,16 @@ function idle(input: SharpenInput): SharpenState {
   return rest !== null && rest.reason !== 'unavailable'
     ? { ...off(), stage: 'resting', rest, noTool: input.hints.length === 0 }
     : letGo();
+}
+
+/** The band after a change of what the maker has: a payment, another account, or a trace in another tab. */
+function recounted(state: SharpenState, rest: TraceRest | null): SharpenState {
+  const { stage, askable, noTool } = state;
+  if (stage === 'resting') return rest === null ? { ...letGo(), noTool } : { ...state, rest };
+  const asks = stage === 'off' && askable;
+  return asks && rest !== null && rest.reason !== 'unavailable'
+    ? { ...off(), stage: 'resting', rest, noTool }
+    : state;
 }
 
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -178,6 +190,17 @@ export function useServerSharpen(): {
     setState({ ...off(), stage: 'done', scene });
   }, []);
 
+  const recount = useCallback(() => {
+    if (!useSupporter.getState().sold) return;
+    const rest = activeRest();
+    setState((s) => recounted(s, rest));
+  }, []);
+  useEffect(() => {
+    // The rest of an account ends after its counts, so the second one sees the whole change.
+    const stops = [useSupporter.subscribe(recount), onOtherAccount(recount)];
+    return () => stops.forEach((stop) => stop());
+  }, [recount]);
+
   const start = useCallback(
     (input: SharpenInput, onSettled?: Settle, asked = false, credits = 0) => {
       if (paid.current && !asked) {
@@ -206,6 +229,7 @@ export function useServerSharpen(): {
             onSettled?.(found);
             return;
           }
+          void refreshTraceCounts().then(recount);
           const rest = await serverTraceResting();
           if (stopped()) return;
           if (rest) {
@@ -286,7 +310,7 @@ export function useServerSharpen(): {
         else settle?.(result === 'none' ? null : result);
       })();
     },
-    []
+    [recount]
   );
 
   const answerOffer = useCallback(
@@ -367,7 +391,10 @@ export function useServerSharpen(): {
     // A longer delay overflows setTimeout, which then fires at once.
     if (wait > MAX_TIMER_MS) return;
     const timer = setTimeout(
-      () => setState((s) => (s.stage === 'resting' ? letGo() : s)),
+      () => {
+        void refreshTraceCounts();
+        setState((s) => (s.stage === 'resting' ? letGo() : s));
+      },
       Math.max(0, wait)
     );
     return () => clearTimeout(timer);

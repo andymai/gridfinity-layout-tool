@@ -497,6 +497,14 @@ describe('/api/photo-trace', () => {
       expect((await call({ method: 'GET' })).body).toEqual({ enabled: false });
     });
 
+    it('names in its status the credits that an account still holds', async () => {
+      const credits = { onSale: false, left: 3, open: true };
+      mocks.creditStatus.mockResolvedValue({ credits });
+      expect((await call({ method: 'GET' })).body).toMatchObject({ enabled: true, credits });
+      mocks.creditStatus.mockRejectedValue(new Error('redis is down'));
+      expect((await call({ method: 'GET' })).body).not.toHaveProperty('credits');
+    });
+
     it('refuses with a code and the time of the next free trace', async () => {
       mocks.freeTracesLeft.mockResolvedValue(NONE);
       const { status, body } = await call();

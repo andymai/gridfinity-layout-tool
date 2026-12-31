@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { err, ok } from '@/core/result';
 import type * as ScanTrace from '@/shared/scanTrace';
+import { forgetSupporter, useSupporter } from '@/shared/supporter';
 import {
   AI_TRACE_CREDITS,
   forgetModelTraceStatus,
-  modelTraceEnabled,
+  modelTraceStatus,
   traceWithModel,
 } from './modelTrace';
 import { CREDIT_PRICES } from '@/agent/contract/credits';
@@ -49,6 +50,7 @@ const sentBody = (): Record<string, unknown> => {
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   forgetModelTraceStatus();
+  forgetSupporter();
   mocks.decodedPhoto.mockReturnValue({ blob: new Blob(['x']), width: W, height: H });
   mocks.downscale.mockResolvedValue(
     ok({ bytes: new Uint8Array([65, 66, 67]), width: W, height: H })
@@ -65,12 +67,38 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
-describe('modelTraceEnabled', () => {
+describe('modelTraceStatus', () => {
+  const modelTraceEnabled = async (): Promise<boolean> => (await modelTraceStatus()).enabled;
+
   it('asks the site one time', async () => {
     fetchMock.mockResolvedValue(answer(200, { enabled: true }));
     expect(await modelTraceEnabled()).toBe(true);
     expect(await modelTraceEnabled()).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps what the site says of the maker, and reads it again once it is old', async () => {
+    vi.useFakeTimers({ now: 0, toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const credits = { onSale: false, left: 3, open: true };
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        answer(200, {
+          enabled: true,
+          supporter: null,
+          freeTraces: { left: 2, backAt: null },
+          credits,
+        })
+      )
+    );
+    expect(await modelTraceStatus(60_000)).toEqual({ enabled: true, credits });
+    expect(useSupporter.getState()).toMatchObject({ sold: true, freeTraces: { left: 2 } });
+    vi.setSystemTime(59_000);
+    await modelTraceStatus(60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(61_000);
+    await modelTraceStatus(60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('is off for a site that says so, or that has no such endpoint', async () => {
@@ -182,6 +210,7 @@ describe('traceWithModel', () => {
     ],
     [429, { code: 'RESTING' }, { code: 'resting', backAt: null, credits: null }],
     [429, { code: 'RATE_LIMITED' }, { code: 'failed' }],
+    [429, { code: 'ALLOWANCE_USED' }, { code: 'resting', backAt: null, credits: null }],
     [500, null, { code: 'failed' }],
     [502, { code: 'SERVER_ERROR', charged: 1 }, { code: 'failed', charged: 1 }],
     [502, { code: 'SERVER_ERROR', charged: -1 }, { code: 'failed' }],
@@ -189,6 +218,17 @@ describe('traceWithModel', () => {
   ])('names the refusal of a %i answer', async (status, body, refusal) => {
     fetchMock.mockResolvedValue(answer(status, body));
     expect(await traceWithModel(CANVAS, { analytics: false })).toEqual(err(refusal));
+  });
+
+  it('keeps what each answer says of the maker, a refusal too', async () => {
+    const until = '2999-01-01T00:00:00.000Z';
+    fetchMock.mockResolvedValue(answer(200, { ...REPLY, supporter: { until } }));
+    await traceWithModel(CANVAS, { analytics: false });
+    expect(useSupporter.getState().until).toBe(Date.parse(until));
+    const freeTraces = { left: 0, backAt: until };
+    fetchMock.mockResolvedValue(answer(429, { code: 'DAILY_LIMIT', supporter: null, freeTraces }));
+    await traceWithModel(CANVAS, { analytics: false });
+    expect(useSupporter.getState()).toMatchObject({ until: null, freeTraces: { left: 0 } });
   });
 
   it('fails on an answer that holds no trace', async () => {

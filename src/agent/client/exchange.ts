@@ -50,8 +50,6 @@ export function poster(
     });
 }
 
-export const statusOf = (exchange: Exchange): Exchange['status'] => exchange.status;
-
 export function isLive(exchange: Exchange): boolean {
   return exchange.status === 'waiting' || exchange.status === 'streaming';
 }
@@ -116,6 +114,8 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
   if (code === 'RESTING') return 'resting';
   if (code === 'DAILY_LIMIT') return 'dailyLimit';
   if (code === 'NO_CREDITS') return 'noCredits';
+  if (code === 'SUPPORTERS_ONLY') return 'supportersOnly';
+  if (code === 'ALLOWANCE_USED') return 'allowanceUsed';
   if (status === 429) return 'rateLimited';
   if (status === 413) return 'tooLong';
   if (code === 'busy') return 'busy';
@@ -167,13 +167,34 @@ export async function failed(
   state: Pick<SessionState, 'resting' | 'rest'>,
   target: Exchange,
   response: Response,
-  expired: boolean
+  expired: boolean,
+  said?: SessionHost['said']
 ): Promise<void> {
-  const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+  const body = (await response.json().catch(() => null)) as {
+    code?: unknown;
+    backAt?: unknown;
+  } | null;
+  said?.(body);
   noteRest(state, body, target);
-  target.status = 'error';
-  target.notice =
+  const notice =
     expired && response.status === 410 ? 'expired' : errorNotice(response.status, body?.code);
+  const at = typeof body?.backAt === 'string' ? Date.parse(body.backAt) : Number.NaN;
+  if (notice === 'allowanceUsed' && Number.isFinite(at)) target.moreAt = at;
+  target.status = 'error';
+  target.notice = notice;
+}
+
+/**
+ * Whether the envelope of a resume that ended can go to the server again. Changes that applied
+ * without their answer get their own words. `gone`: the server never takes the envelope again.
+ */
+export function goesAgain(target: Exchange, gone: boolean): boolean {
+  const { applied, notice, status } = target;
+  if (notice === 'allowanceUsed') return true;
+  if (!applied || status === 'done' || status === 'asking') return false;
+  target.status = 'error';
+  target.notice = gone ? 'appliedNoAnswer' : 'appliedRetry';
+  return !gone;
 }
 
 /** A photo as the server takes it, in an ask and in each resume of its turn. */

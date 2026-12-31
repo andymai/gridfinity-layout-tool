@@ -398,6 +398,9 @@ const en: Record<string, string> = {
   'dock.savedOnDeviceCount_other': 'Saved on this device · {count} layouts',
   'dock.readyWhenYouAre': 'Ready when you are',
   'dock.signInTooltip': 'Working locally · Sign in to sync',
+  'supporter.until': 'Supporter until {date}',
+  'supporter.usedUp': 'You have used all of your AI for now.',
+  'supporter.more': 'More comes at {time}.',
   'dock.yearReview.ready': 'Your 2026 is ready.',
   'dock.yearReview.hide': 'Hide Your 2026',
 
@@ -1938,6 +1941,10 @@ const en: Record<string, string> = {
     'Your photo stays on your phone, and only the outline is sent, unless you ask for Trace with AI.',
   'scan.aiTrace.ask': 'Trace with AI',
   'scan.aiTrace.askHint': 'Uses 1 of your free Ask AI questions for today.',
+  'scan.aiTrace.free_one': '{count} free AI trace left.',
+  'scan.aiTrace.free_other': '{count} free AI traces left.',
+  'scan.aiTrace.low_one': 'You have used a lot of AI. About {count} more trace for now.',
+  'scan.aiTrace.low_other': 'You have used a lot of AI. About {count} more traces for now.',
   'scan.aiTrace.askNoTool': 'No tool found on this device.',
   'scan.aiTrace.offer.title': 'Trace this photo with AI?',
   'scan.aiTrace.offer.titleNoTool': 'No tool found. Trace this photo with AI?',
@@ -1945,6 +1952,8 @@ const en: Record<string, string> = {
     'An AI model looks at the photo, finds each tool and draws its outline. It leaves out the surface, rulers and reflections.',
   'scan.aiTrace.offer.body':
     'The photo goes through our server to Anthropic, which makes the Claude models. We do not keep it. A trace uses 1 of your free Ask AI questions for today.',
+  'scan.aiTrace.offer.privacy':
+    'The photo goes through our server to Anthropic, which makes the Claude models. We do not keep it.',
   'scan.aiTrace.offer.bodyPaid':
     'The photo goes through our server to Anthropic, which makes the Claude models. We do not keep it. This trace costs {count} credit.',
   'scan.aiTrace.offer.once': 'Trace this photo',
@@ -8263,6 +8272,12 @@ const en: Record<string, string> = {
   'askAi.credits.ready_one': 'Your credits are ready. You have {count} credit.',
   'askAi.credits.ready_other': 'Your credits are ready. You have {count} credits.',
   'askAi.credits.onTheWay': 'Thanks! Your credits are on their way.',
+  'askAi.supporter.standardHint': 'Better for changes and harder questions.',
+  'askAi.supporter.deepHint': 'For big changes and the hardest questions.',
+  'askAi.supporter.deepOnly': 'Deep is for Supporters.',
+  'askAi.supporter.deepNeeds': 'Too little is left for Deep now.',
+  'askAi.supporter.low_one': 'You have used a lot of AI. About {count} more question for now.',
+  'askAi.supporter.low_other': 'You have used a lot of AI. About {count} more questions for now.',
   'askAi.costLine':
     'One person builds this tool. Ask AI runs on a fixed monthly budget that supporters on Ko-fi pay for.',
   'askAi.applyThanks':
@@ -8299,6 +8314,10 @@ const en: Record<string, string> = {
   'askAi.notice.resting': "Ask AI used today's share of its monthly budget.",
   'askAi.notice.dailyLimit': 'You reached your limit of questions for today.',
   'askAi.notice.noCredits': 'You have too few credits for this question.',
+  'askAi.notice.supportersOnly':
+    'Deep is for Supporters. Press Retry to ask this question without Deep.',
+  'askAi.notice.allowanceUsed':
+    'You have used all of your AI for now, so Ask AI stopped here. Its work so far stays.',
   'askAi.notice.rateLimited':
     'You asked many questions in the last hour. Wait a few minutes, then ask again.',
   'askAi.notice.tooLong': 'This chat is too long. Start a new chat.',

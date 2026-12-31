@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { SceneTrace } from '@/shared/scanTrace';
 import type * as ScanFlow from './scanFlow';
+import { useSessionStore } from '@/core/sync/session/useSession';
+import { noteSupporter, onOtherAccount } from '@/shared/supporter';
 import type { ServerStep } from './serverStep';
 import type { TraceRest } from './serverTraceConsent';
 import { toolsGained, useServerSharpen, type SharpenInput } from './useServerSharpen';
@@ -34,6 +36,7 @@ vi.mock('./serverTraceConsent', () => ({
   serverTraceUnasked: () => mocks.unasked(),
   serverTraceResting: () => Promise.resolve(mocks.answer !== 'declined' ? mocks.rest : null),
   activeRest: () => mocks.rest,
+  refreshTraceCounts: () => Promise.resolve(),
   setRest: (rest: TraceRest | null) => {
     mocks.rest = rest;
   },
@@ -120,6 +123,50 @@ async function sent() {
   expect(view.result.current.state.stage).toBe('starting');
   return { ...view, run };
 }
+
+describe('useServerSharpen, when what the maker has changes under a photo', () => {
+  const rest: TraceRest = { reason: 'own', until: Date.now() + DAY_MS };
+  // The other tab's answer reaches this one through the counts.
+  const counted = (left: number) =>
+    act(() => noteSupporter({ supporter: null, freeTraces: { left, backAt: null } }, 'traces'));
+
+  it('takes the button away when another tab used the last free trace', async () => {
+    const { result } = await traced();
+    expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
+    mocks.rest = rest;
+    counted(0);
+    expect(result.current.state).toMatchObject({ stage: 'resting', rest, noTool: false });
+  });
+
+  it('gives the button back when the rest is lifted, as after a payment', async () => {
+    mocks.rest = rest;
+    const { result } = await traced();
+    expect(result.current.state.stage).toBe('resting');
+    mocks.rest = null;
+    counted(1);
+    expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
+  });
+
+  it('drops the rest of another account', async () => {
+    const user = { userId: 'u1', provider: 'github', email: 'maker@example.com' } as const;
+    useSessionStore.setState({ status: 'authenticated', user });
+    // The rest goes in the same change, but after the counts.
+    onTestFinished(onOtherAccount(() => (mocks.rest = null)));
+    counted(0);
+    mocks.rest = rest;
+    const { result } = await traced();
+    expect(result.current.state.stage).toBe('resting');
+    act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
+    expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
+  });
+
+  it('leaves a trace under way alone', async () => {
+    const { result } = await sent();
+    mocks.rest = rest;
+    counted(0);
+    expect(result.current.state.stage).toBe('starting');
+  });
+});
 
 describe('useServerSharpen with the AI trace', () => {
   it('sends nothing by itself, also for a reader who said yes before, and shows the button', async () => {

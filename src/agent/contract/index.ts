@@ -1,5 +1,10 @@
 export { CREDIT_PRICES, CREDITS_BACK_A_MONTH } from './credits';
-export { ALLOWANCE_NOTICE_PERCENT, freeTracesSchema, supporterSchema } from './supporter';
+export {
+  ALLOWANCE_NOTICE_PERCENT,
+  DEEP_IN_QUESTIONS,
+  freeTracesSchema,
+  supporterSchema,
+} from './supporter';
 export type { FreeTraces, SupporterStatus } from './supporter';
 export type { DrawerFitOutput, PlanLayoutOutput, ToolContext, ToolOutput } from './tool';
 export { drawerFitInput } from './drawerFit';

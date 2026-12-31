@@ -21,7 +21,7 @@ import { countAskAiQuestion } from '@/shared/support/kofiAsk';
 import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
-import { noteLeft, refreshAskAiStatus } from '../store/askAiStore';
+import { noteLeft, noteSaid, refreshAskAiStatus } from '../store/askAiStore';
 import { keepChat } from './chatPlace';
 import { levelToAsk, noteAnswered } from './effort';
 import { nameChat } from './chatTitle';
@@ -185,6 +185,7 @@ export function chatSession(): Session {
       }),
     leveled: noteAnswered,
     counted: noteLeft,
+    said: noteSaid,
     prepareCalls: (calls, signal) =>
       bridge ? bridge.prepareCalls(calls, signal) : Promise.resolve(calls.map(unavailable)),
     apply: (call, signal) =>

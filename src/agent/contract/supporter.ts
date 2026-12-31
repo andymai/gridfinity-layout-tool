@@ -3,6 +3,9 @@ import { z } from 'zod';
 /** The app says nothing of the allowance while less than this part of it is used. */
 export const ALLOWANCE_NOTICE_PERCENT = 80;
 
+/** About how many questions on Standard one on Deep takes from the allowance. */
+export const DEEP_IN_QUESTIONS = 3;
+
 /**
  * What a response says of the asker's pass, as `supporter`. Null: this account
  * has none. Absent: the server still sells credits, or it could not read the pass.
