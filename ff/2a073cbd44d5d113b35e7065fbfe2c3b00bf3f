@@ -1,123 +1,123 @@
-scripts/doc-budget.json
-  s_bc85724adbd064::t_398ee345d4c1ec 9
-src/shared/scanReview/scanPhoneStep.test.ts
-  s_bc85724adbd064::t_d30f5bffdbc5c4 9-12
-  s_bc85724adbd064::t_81fdb0e473c1a1 1-8,13-23
-src/i18n/locales/ko.json
-  s_bc85724adbd064::t_3ab349abd5040f 1116-1121
-  s_bc85724adbd064::t_d2ba3cad65dbf3 1112-1115
-src/shared/scanReview/scanPhoneStep.ts
-  s_bc85724adbd064::t_81fdb0e473c1a1 1-16,19-26
-  s_bc85724adbd064::t_5463af14c87193 17
-  s_bc85724adbd064::t_ced40c8f892c25 18
-api/scan-session/[token].ts
-  s_bc85724adbd064::t_5463af14c87193 15-16,27-28,57,60,65-78,103,117-118,120,141,144
-  s_bc85724adbd064::t_709e44263b9982 119,121
-  s_bc85724adbd064::t_3a2f20e0d1f2eb 11-14,17-21,30-31,50-56,58-59,61-64,79-81
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.test.tsx
-  s_bc85724adbd064::t_7ed66f0e8fb3d8 20,30,84,118,140,203,213,286
-src/i18n/locales/cs.json
-  s_bc85724adbd064::t_d2ba3cad65dbf3 1160-1163
-  s_bc85724adbd064::t_3ab349abd5040f 1164-1169
-src/i18n/locales/uk.json
-  s_bc85724adbd064::t_3ab349abd5040f 1188-1193
-  s_bc85724adbd064::t_d2ba3cad65dbf3 1184-1187
-api/lib/scanSession.test.ts
-  s_bc85724adbd064::t_ac9bb2f903db4f 2-3,5,7-9,11,83-91,99,107,110-112,123-124,129-130,134-135,141-142
-  s_bc85724adbd064::t_36324fde755ed1 140
-  s_bc85724adbd064::t_d30f5bffdbc5c4 4,6,10,92-98,100-106,108-109,113-122,125-128,131-133,136-139
-src/i18n/locales/en.ts
-  s_bc85724adbd064::t_d2ba3cad65dbf3 4190-4193
-  s_bc85724adbd064::t_5463af14c87193 4151
-  s_bc85724adbd064::t_3ab349abd5040f 4194-4199
-  s_bc85724adbd064::t_b63e36cb9d4b58 4200
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanSession.test.ts
-  s_bc85724adbd064::t_f825ca179107dc 126-226
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanSession.ts
+  s_bc85724adbd064::t_af713dfd3ee3d5 7-8,19-23,27,41,84-89,91,119,146,150
+  s_bc85724adbd064::t_91c6e38199f23d 67-70,72,92-99
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanPhoneRoute.tsx
+  s_bc85724adbd064::t_3ab349abd5040f 66
+  s_bc85724adbd064::t_91c6e38199f23d 1-65,67-93,108-122,124,127-225
+  s_bc85724adbd064::t_c0203d0788653a 94-107
+  s_bc85724adbd064::t_4171468a180e79 226-233
+  s_bc85724adbd064::t_d2ba3cad65dbf3 123,125-126
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_bc85724adbd064::t_81fdb0e473c1a1 67,85-86,89,112-115
+  s_bc85724adbd064::t_ec6316c323ca9f 116
+api/scan-session/[token].test.ts
+  s_bc85724adbd064::t_a198ef77692de6 17,83-84,86,89-91,155,158-159,165-166,168-169,184,186-187,200-201,203-204,206-209,211,213-214,217-218,232-234,238-239,242-243,249-252,257-263,268
+  s_bc85724adbd064::t_709e44263b9982 77-78,85,265,272,281,288
+  s_bc85724adbd064::t_2083712a0143f6 189,191,194-199,245,248,253,256
+  s_bc85724adbd064::t_d30f5bffdbc5c4 18-23,73-76,87-88,92-103,156-157,160-164,167,170-183,185,188,190,192-193,202,205,210,212,215-216,219-231,236-237,240-241,244,246-247,254-255
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.tsx
+  s_bc85724adbd064::t_91c6e38199f23d 11,30-31
 src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanPhoneRoute.test.tsx
   s_bc85724adbd064::t_c0203d0788653a 69-73
-  s_bc85724adbd064::t_f825ca179107dc 1-28,31-36,38-43,45-47,49-51,53-55,57-68,74-93,95-104
   s_bc85724adbd064::t_7ed66f0e8fb3d8 37,44,48,52,56,94
+  s_bc85724adbd064::t_f825ca179107dc 1-28,31-36,38-43,45-47,49-51,53-55,57-68,74-93,95-104
   s_bc85724adbd064::t_088c39cbda3914 29-30
-src/i18n/locales/ja.json
-  s_bc85724adbd064::t_3ab349abd5040f 1116-1121
-  s_bc85724adbd064::t_d2ba3cad65dbf3 1112-1115
-src/features/scan-capture/README.md
-  s_bc85724adbd064::t_c0203d0788653a 219-220
-src/i18n/locales/de.json
+src/i18n/locales/ka.json
+  s_bc85724adbd064::t_3ab349abd5040f 3354-3359
+  s_bc85724adbd064::t_d2ba3cad65dbf3 3350-3353
+src/shared/scanReview/scanPhoneStep.ts
+  s_bc85724adbd064::t_5463af14c87193 17
+  s_bc85724adbd064::t_81fdb0e473c1a1 1-16,19-26
+  s_bc85724adbd064::t_ced40c8f892c25 18
+src/shared/scanReview/scanPhoneStep.test.ts
+  s_bc85724adbd064::t_81fdb0e473c1a1 1-8,13-23
+  s_bc85724adbd064::t_d30f5bffdbc5c4 9-12
+api/lib/scanSession.ts
+  s_bc85724adbd064::t_5463af14c87193 24-25,36-58,62-64,67-68,70-73,75
+  s_bc85724adbd064::t_3a2f20e0d1f2eb 26,28-35,59-61,65-66,69,74
+  s_bc85724adbd064::t_4f38ceb1e721ec 27
+src/i18n/locales/en.ts
+  s_bc85724adbd064::t_5463af14c87193 4151
+  s_bc85724adbd064::t_d2ba3cad65dbf3 4190-4193
+  s_bc85724adbd064::t_3ab349abd5040f 4194-4199
+  s_bc85724adbd064::t_b63e36cb9d4b58 4200
+src/i18n/locales/fr.json
   s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
   s_bc85724adbd064::t_3ab349abd5040f 1140-1145
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanSession.ts
-  s_bc85724adbd064::t_91c6e38199f23d 67-70,72,92-99
-  s_bc85724adbd064::t_af713dfd3ee3d5 7-8,19-23,27,41,84-89,91,119,146,150
-src/i18n/locales/it.json
+src/i18n/locales/de.json
   s_bc85724adbd064::t_3ab349abd5040f 1140-1145
   s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
 src/features/scan-capture/components/ScanPage/ScanPage.test.tsx
   s_bc85724adbd064::t_d30f5bffdbc5c4 608-632,637,639-640
   s_bc85724adbd064::t_2bdabb79153284 578-607,633-636,638,641-666
   s_bc85724adbd064::t_2baa52c6d47517 667
-src/i18n/locales/pt-BR.json
-  s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
-  s_bc85724adbd064::t_3ab349abd5040f 1140-1145
 src/i18n/locales/sv.json
   s_bc85724adbd064::t_3ab349abd5040f 1140-1145
   s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
 src/i18n/locales/es.json
-  s_bc85724adbd064::t_3ab349abd5040f 1140-1145
   s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanPhoneRoute.tsx
-  s_bc85724adbd064::t_c0203d0788653a 94-107
-  s_bc85724adbd064::t_d2ba3cad65dbf3 123,125-126
-  s_bc85724adbd064::t_91c6e38199f23d 1-65,67-93,108-122,124,127-225
-  s_bc85724adbd064::t_3ab349abd5040f 66
-  s_bc85724adbd064::t_4171468a180e79 226-233
-api/lib/rateLimit.ts
-  s_bc85724adbd064::t_3a2f20e0d1f2eb 23,98
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.tsx
-  s_bc85724adbd064::t_91c6e38199f23d 11,30-31
-src/features/scan-capture/components/ScanPage/ScanPage.tsx
-  s_bc85724adbd064::t_5463af14c87193 18-25,32,43,45,48-53,55
-  s_bc85724adbd064::t_81fdb0e473c1a1 6,9,46-47,54,56-58
-src/i18n/locales/ka.json
-  s_bc85724adbd064::t_3ab349abd5040f 3354-3359
-  s_bc85724adbd064::t_d2ba3cad65dbf3 3350-3353
+  s_bc85724adbd064::t_3ab349abd5040f 1140-1145
+scripts/doc-budget.json
+  s_bc85724adbd064::t_398ee345d4c1ec 9
+api/lib/redisKeys.ts
+  s_bc85724adbd064::t_5463af14c87193 173
+  s_bc85724adbd064::t_3a2f20e0d1f2eb 174-177
 src/shared/scanReview/components/ScanCaptureFlow/index.ts
   s_bc85724adbd064::t_81fdb0e473c1a1 2
-src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
-  s_bc85724adbd064::t_81fdb0e473c1a1 67,85-86,89,112-115
-  s_bc85724adbd064::t_ec6316c323ca9f 116
-api/lib/scanSession.ts
-  s_bc85724adbd064::t_5463af14c87193 24-25,36-58,62-64,67-68,70-73,75
-  s_bc85724adbd064::t_3a2f20e0d1f2eb 26,28-35,59-61,65-66,69,74
-  s_bc85724adbd064::t_7d2de7f41219b9 27
-src/i18n/locales/zh-CN.json
-  s_bc85724adbd064::t_3ab349abd5040f 1116-1121
-  s_bc85724adbd064::t_d2ba3cad65dbf3 1112-1115
-src/i18n/locales/nl.json
-  s_bc85724adbd064::t_3ab349abd5040f 1140-1145
-  s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
-api/lib/redisKeys.ts
-  s_bc85724adbd064::t_3a2f20e0d1f2eb 174-177
-  s_bc85724adbd064::t_5463af14c87193 173
-apps/docs/cutouts/phone-scan.md
-  s_bc85724adbd064::t_0ad701a5655a27 72
-  s_bc85724adbd064::t_398ee345d4c1ec 73
 .claude/skills/content-and-seo/SKILL.md
   s_bc85724adbd064::t_398ee345d4c1ec 55
-src/i18n/locales/fr.json
-  s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
-  s_bc85724adbd064::t_3ab349abd5040f 1140-1145
-src/i18n/locales/pl.json
-  s_bc85724adbd064::t_d2ba3cad65dbf3 1184-1187
-  s_bc85724adbd064::t_3ab349abd5040f 1188-1193
-api/scan-session/[token].test.ts
-  s_bc85724adbd064::t_a198ef77692de6 17,83-84,86,89-91,155,158-159,165-166,168-169,184,186-187,200-201,203-204,206-209,211,213-214,217-218,232-234,238-239,242-243,249-252,257-263,268
-  s_bc85724adbd064::t_709e44263b9982 77-78,85,265,272,281,288
-  s_bc85724adbd064::t_d30f5bffdbc5c4 18-23,73-76,87-88,92-103,156-157,160-164,167,170-183,185,188,190,192-193,202,205,210,212,215-216,219-231,236-237,240-241,244,246-247,254-255
-  s_bc85724adbd064::t_2083712a0143f6 189,191,194-199,245,248,253,256
 src/i18n/locales/nb.json
   s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
   s_bc85724adbd064::t_3ab349abd5040f 1140-1145
+src/i18n/locales/cs.json
+  s_bc85724adbd064::t_d2ba3cad65dbf3 1160-1163
+  s_bc85724adbd064::t_3ab349abd5040f 1164-1169
+src/i18n/locales/it.json
+  s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
+  s_bc85724adbd064::t_3ab349abd5040f 1140-1145
+src/i18n/locales/ja.json
+  s_bc85724adbd064::t_3ab349abd5040f 1116-1121
+  s_bc85724adbd064::t_d2ba3cad65dbf3 1112-1115
+api/scan-session/[token].ts
+  s_bc85724adbd064::t_709e44263b9982 119,121
+  s_bc85724adbd064::t_5463af14c87193 15-16,27-28,57,60,65-78,103,117-118,120,141,144
+  s_bc85724adbd064::t_3a2f20e0d1f2eb 11-14,17-21,30-31,50-56,58-59,61-64,79-81
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.test.tsx
+  s_bc85724adbd064::t_7ed66f0e8fb3d8 20,30,84,118,140,203,213,286
+src/i18n/locales/pt-BR.json
+  s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
+  s_bc85724adbd064::t_3ab349abd5040f 1140-1145
+src/i18n/locales/uk.json
+  s_bc85724adbd064::t_d2ba3cad65dbf3 1184-1187
+  s_bc85724adbd064::t_3ab349abd5040f 1188-1193
+src/i18n/locales/zh-CN.json
+  s_bc85724adbd064::t_d2ba3cad65dbf3 1112-1115
+  s_bc85724adbd064::t_3ab349abd5040f 1116-1121
+apps/docs/cutouts/phone-scan.md
+  s_bc85724adbd064::t_0ad701a5655a27 72
+  s_bc85724adbd064::t_398ee345d4c1ec 73
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanSession.test.ts
+  s_bc85724adbd064::t_f825ca179107dc 126-226
+api/lib/scanSession.test.ts
+  s_bc85724adbd064::t_36324fde755ed1 140
+  s_bc85724adbd064::t_d30f5bffdbc5c4 4,6,10,92-98,100-106,108-109,113-122,125-128,131-133,136-139
+  s_bc85724adbd064::t_ac9bb2f903db4f 2-3,5,7-9,11,83-91,99,107,110-112,123-124,129-130,134-135,141-142
+api/lib/rateLimit.ts
+  s_bc85724adbd064::t_3a2f20e0d1f2eb 23,98
+src/i18n/locales/nl.json
+  s_bc85724adbd064::t_3ab349abd5040f 1140-1145
+  s_bc85724adbd064::t_d2ba3cad65dbf3 1136-1139
+src/i18n/locales/ko.json
+  s_bc85724adbd064::t_3ab349abd5040f 1116-1121
+  s_bc85724adbd064::t_d2ba3cad65dbf3 1112-1115
+src/i18n/locales/pl.json
+  s_bc85724adbd064::t_d2ba3cad65dbf3 1184-1187
+  s_bc85724adbd064::t_3ab349abd5040f 1188-1193
+src/features/scan-capture/README.md
+  s_bc85724adbd064::t_c0203d0788653a 219-220
+src/features/scan-capture/components/ScanPage/ScanPage.tsx
+  s_bc85724adbd064::t_5463af14c87193 18-25,32,43,45,48-53,55
+  s_bc85724adbd064::t_81fdb0e473c1a1 6,9,46-47,54,56-58
 ---
 {
   "schema_version": "authorship/3.0.0",
