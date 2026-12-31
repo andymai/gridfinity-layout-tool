@@ -271,6 +271,7 @@ const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
   extraWallHeightMm: 'binDesigner.extraWallHeight',
   floorPattern: 'binDesigner.base.floorPattern',
   floorTexture: 'binDesigner.floorTexture.title',
+  wallTexture: 'binDesigner.wallTexture.title',
   overhang: 'binDesigner.overhang.title',
   slant: 'binDesigner.slant.title',
   lowFront: 'binDesigner.lowFront.title',

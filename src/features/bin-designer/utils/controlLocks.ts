@@ -42,6 +42,7 @@ import {
   detachableFeetFitFloor,
   hasDetachableFeet,
   hasMountingMagnets,
+  isEffectiveTile,
   isNestingBase,
   isSocketlessBase,
 } from '@/features/bin-designer/types/base';
@@ -532,6 +533,17 @@ export const floorTextureUnavailable = (params: BinParams, t: TFunction): Lock =
 export const floorTextureLock = (params: BinParams, t: TFunction): Lock =>
   params.floorTexture === undefined ? floorTextureUnavailable(params, t) : undefined;
 
+/** Why the walls cannot carry a texture. */
+export function wallTextureUnavailable({ base }: BinParams, t: TFunction): Lock {
+  if (!base.spacer && !isEffectiveTile(base)) return undefined;
+  const feature = t(base.spacer ? 'binDesigner.spacer' : 'binDesigner.tile');
+  return t('binDesigner.lowFront.unavailable', { feature });
+}
+
+/** A texture that is on stays live, so it can be turned off. */
+export const wallTextureLock = (params: BinParams, t: TFunction): Lock =>
+  params.wallTexture === undefined ? wallTextureUnavailable(params, t) : undefined;
+
 /** Why the low front cannot build with these settings. */
 export function lowFrontUnavailable(params: BinParams, t: TFunction): Lock {
   const blocker = lowFrontBlocker(params);
@@ -679,6 +691,7 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   if (params.wallPattern.enabled && wallPattern === undefined) {
     add('wallPattern.dividers', dividerPatternLock(params, t));
   }
+  add('wallTexture', wallTextureLock(params, t));
   add(
     'wallLabelSlots.enabled',
     wallLabelSlotsLockFrom(wallLabelSlotProbe(params, facts.nozzleSizeMm), t)

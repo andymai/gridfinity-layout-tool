@@ -281,6 +281,20 @@ describe('controlLocks', () => {
     ).toBeUndefined();
   });
 
+  it('locks the wall texture on a bin with no walls, and keeps one that is on live', () => {
+    expect(locked(bin()).wallTexture).toBeUndefined();
+    const because = (feature: string): string =>
+      `binDesigner.lowFront.unavailable ${JSON.stringify({ feature })}`;
+    const spacer = { base: base({ spacer: true }) };
+    expect(locked(bin(spacer)).wallTexture).toBe(because('binDesigner.spacer'));
+    expect(locked(bin({ base: base({ tile: true }) })).wallTexture).toBe(
+      because('binDesigner.tile')
+    );
+    expect(
+      locked(bin({ ...spacer, wallTexture: { pattern: 'ribs' } })).wallTexture
+    ).toBeUndefined();
+  });
+
   it('names the feature that keeps a slant off, and keeps a slant that is on live', () => {
     const lightweight = base({ lightweight: true });
     expect(locked(bin({ base: lightweight })).slant).toBe(

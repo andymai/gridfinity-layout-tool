@@ -20,6 +20,7 @@ export const BUILD_FEATURE_NAMES = {
   overhang: 'Overhang',
   interiorFillet: 'Interior fillet',
   wallPattern: 'Wall pattern',
+  wallTexture: 'Wall texture',
   floorPattern: 'Floor pattern',
   floorTexture: 'Floor texture',
   handles: 'Handles',

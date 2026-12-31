@@ -7218,5 +7218,17 @@
   "binDesigner.settingsSync.copyTo_other": "In {count} Designs kopieren",
   "binDesigner.settingsSync.copied_other": "Einstellungen in {count} Designs kopiert.",
   "binDesigner.settingsSync.undone_other": "{count} Designs sind wieder wie vorher.",
-  "binDesigner.settingsSync.undoKept_other": "{count} Designs wurden nach dem Kopieren geändert und bleiben, wie sie sind. Die alten Einstellungen stehen in ihren Versionen."
+  "binDesigner.settingsSync.undoKept_other": "{count} Designs wurden nach dem Kopieren geändert und bleiben, wie sie sind. Die alten Einstellungen stehen in ihren Versionen.",
+  "binDesigner.wallTexture.sides": "Wände mit Textur",
+  "binDesigner.wallTexture.hint": "{depth} mm tief in der Wand, der Bin behält seine Größe",
+  "binDesigner.wallTexture.noSide": "Wähle mindestens eine Wand.",
+  "binDesigner.wallTexture.noRoom": "Keine Wand hat Platz für die Textur.",
+  "binDesigner.wallTexture.raised": "Wandstärke von {from} mm auf {thickness} mm erhöht, damit die Textur Platz hat.",
+  "binDesigner.wallTexture.thinWall": "Wände unter {thickness} mm lassen wenig Platz für die Textur.",
+  "binDesigner.wallTexture.thicken": "{thickness} mm Wandstärke nehmen",
+  "binDesigner.wallTexture.holes": "Wände mit Lochmuster erhalten die Textur nur auf breiten, geschlossenen Flächen.",
+  "help.target.binDesigner.wallTexture.description": "Schneidet kleine Spitzen oder schräge Rippen in die Außenseite der Wände, für Griff und Aussehen.",
+  "help.target.binDesigner.wallTexture.keywords": "Wandtextur|Rändel|Raute|Rippen|Griff|Relief|Pyramiden|Außenseite|rau",
+  "binDesigner.featureTip.wallTexture": "Kleine Spitzen oder Rippen in der Außenseite der Wände, für Griff und Aussehen.",
+  "help.target.binDesigner.wallTexture.title": "Wandtextur"
 }

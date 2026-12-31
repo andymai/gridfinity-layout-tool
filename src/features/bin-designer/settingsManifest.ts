@@ -47,6 +47,7 @@ export const DESIGNER_SETTINGS: readonly DesignerSettingEntry[] = [
   { controlId: 'bd-floor-text', group: 'text' },
   { controlId: 'bd-type', group: 'text' },
   { controlId: 'bd-wall-style', group: 'appearance' },
+  { controlId: 'bd-wall-texture', group: 'appearance' },
   { controlId: 'bd-colors', group: 'appearance' },
 ];
 

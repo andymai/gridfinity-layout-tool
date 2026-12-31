@@ -7218,5 +7218,17 @@
   "binDesigner.settingsSync.copyTo_other": "Copier vers {count} designs",
   "binDesigner.settingsSync.copied_other": "Réglages copiés vers {count} designs.",
   "binDesigner.settingsSync.undone_other": "{count} designs sont redevenus comme avant.",
-  "binDesigner.settingsSync.undoKept_other": "{count} designs ont changé après la copie et restent tels quels. Leurs anciens réglages sont dans leurs versions."
+  "binDesigner.settingsSync.undoKept_other": "{count} designs ont changé après la copie et restent tels quels. Leurs anciens réglages sont dans leurs versions.",
+  "binDesigner.wallTexture.sides": "Parois texturées",
+  "binDesigner.wallTexture.hint": "Creusée de {depth} mm dans la paroi, le bac garde sa taille",
+  "binDesigner.wallTexture.noSide": "Choisissez au moins une paroi.",
+  "binDesigner.wallTexture.noRoom": "Aucune paroi n'a la place pour la texture.",
+  "binDesigner.wallTexture.raised": "Les parois passent de {from} mm à {thickness} mm pour faire place à la texture.",
+  "binDesigner.wallTexture.thinWall": "Les parois de moins de {thickness} mm laissent peu de place à la texture.",
+  "binDesigner.wallTexture.thicken": "Passer à {thickness} mm",
+  "binDesigner.wallTexture.holes": "Les parois ajourées n'ont la texture que sur leurs larges zones pleines.",
+  "help.target.binDesigner.wallTexture.description": "Creuse de petites pointes ou des nervures diagonales à l'extérieur des parois, pour la prise en main et l'allure.",
+  "help.target.binDesigner.wallTexture.keywords": "texture de mur|moletage|losange|nervures|prise|relief|pyramides|extérieur|rugueux",
+  "binDesigner.featureTip.wallTexture": "De petites pointes ou nervures creusées à l'extérieur des parois, pour la prise et l'allure.",
+  "help.target.binDesigner.wallTexture.title": "Texture de mur"
 }

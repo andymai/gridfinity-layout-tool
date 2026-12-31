@@ -6969,5 +6969,17 @@
   "binDesigner.settingsSync.copyTo_other": "디자인 {count}개에 복사",
   "binDesigner.settingsSync.copied_other": "디자인 {count}개에 설정을 복사했습니다.",
   "binDesigner.settingsSync.undone_other": "디자인 {count}개를 이전 상태로 되돌렸습니다.",
-  "binDesigner.settingsSync.undoKept_other": "디자인 {count}개는 복사 후에 바뀌어 그대로 두었습니다. 이전 설정은 버전에 있습니다."
+  "binDesigner.settingsSync.undoKept_other": "디자인 {count}개는 복사 후에 바뀌어 그대로 두었습니다. 이전 설정은 버전에 있습니다.",
+  "binDesigner.wallTexture.sides": "텍스처 적용 벽",
+  "binDesigner.wallTexture.hint": "벽 안쪽으로 {depth} mm 파내므로 크기는 그대로입니다",
+  "binDesigner.wallTexture.noSide": "벽을 하나 이상 선택하세요.",
+  "binDesigner.wallTexture.noRoom": "텍스처를 넣을 자리가 있는 벽이 없습니다.",
+  "binDesigner.wallTexture.raised": "텍스처 자리를 만들기 위해 벽을 {from} mm에서 {thickness} mm로 늘렸습니다.",
+  "binDesigner.wallTexture.thinWall": "{thickness} mm보다 얇은 벽에는 텍스처를 넣을 자리가 거의 없습니다.",
+  "binDesigner.wallTexture.thicken": "벽 두께 {thickness} mm 사용",
+  "binDesigner.wallTexture.holes": "구멍 패턴이 있는 벽에는 넓고 막힌 부분에만 텍스처가 들어갑니다.",
+  "help.target.binDesigner.wallTexture.description": "벽 바깥쪽에 작은 돌기나 대각선 리브를 파내어 잡기 좋고 보기 좋게 만듭니다.",
+  "help.target.binDesigner.wallTexture.keywords": "벽 텍스처|널링|마름모|리브|그립|릴리프|피라미드|바깥쪽|거친",
+  "binDesigner.featureTip.wallTexture": "벽 바깥쪽에 작은 돌기나 리브를 파내어 잡기 좋고 보기 좋게 만듭니다.",
+  "help.target.binDesigner.wallTexture.title": "벽 텍스처"
 }

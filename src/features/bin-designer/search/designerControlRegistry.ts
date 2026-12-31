@@ -176,6 +176,12 @@ export const DESIGNER_CONTROL_SEARCH: readonly DesignerControlSearchEntry[] = [
     keywordsKey: 'help.target.binDesigner.wallStyle.keywords',
   },
   {
+    controlId: 'bd-wall-texture',
+    titleKey: 'help.target.binDesigner.wallTexture.title',
+    descriptionKey: 'help.target.binDesigner.wallTexture.description',
+    keywordsKey: 'help.target.binDesigner.wallTexture.keywords',
+  },
+  {
     controlId: 'bd-floor-pattern',
     titleKey: 'help.target.binDesigner.floorPattern.title',
     descriptionKey: 'help.target.binDesigner.floorPattern.description',

@@ -6969,5 +6969,17 @@
   "binDesigner.settingsSync.copyTo_other": "{count}件のデザインにコピー",
   "binDesigner.settingsSync.copied_other": "{count}件のデザインに設定をコピーしました。",
   "binDesigner.settingsSync.undone_other": "{count}件のデザインを元に戻しました。",
-  "binDesigner.settingsSync.undoKept_other": "{count}件のデザインはコピー後に変更されたため、そのまま残しました。以前の設定はバージョンにあります。"
+  "binDesigner.settingsSync.undoKept_other": "{count}件のデザインはコピー後に変更されたため、そのまま残しました。以前の設定はバージョンにあります。",
+  "binDesigner.wallTexture.sides": "テクスチャを付ける壁",
+  "binDesigner.wallTexture.hint": "壁に{depth} mm彫り込むため、ビンの大きさは変わりません",
+  "binDesigner.wallTexture.noSide": "壁を1つ以上選んでください。",
+  "binDesigner.wallTexture.noRoom": "テクスチャを付けられる壁がありません。",
+  "binDesigner.wallTexture.raised": "テクスチャのために壁を{from} mmから{thickness} mmに厚くしました。",
+  "binDesigner.wallTexture.thinWall": "{thickness} mm未満の壁では、テクスチャの余地がほとんどありません。",
+  "binDesigner.wallTexture.thicken": "壁を{thickness} mmにする",
+  "binDesigner.wallTexture.holes": "穴パターンのある壁では、広い平らな部分だけにテクスチャが付きます。",
+  "help.target.binDesigner.wallTexture.description": "壁の外側に小さな突起や斜めのリブを彫り込み、握りやすさと見た目を良くします。",
+  "help.target.binDesigner.wallTexture.keywords": "壁のテクスチャ|ローレット|ひし形|リブ|グリップ|レリーフ|ピラミッド|外側|ざらざら",
+  "binDesigner.featureTip.wallTexture": "壁の外側に小さな突起やリブを彫り込み、握りやすさと見た目を良くします。",
+  "help.target.binDesigner.wallTexture.title": "壁のテクスチャ"
 }

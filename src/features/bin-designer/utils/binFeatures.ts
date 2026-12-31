@@ -76,6 +76,11 @@ const ENTRIES: readonly Entry[] = [
     isOn: ({ wallPattern }) => wallPattern.enabled,
   },
   {
+    name: 'help.target.binDesigner.wallTexture.title',
+    controlId: 'bd-wall-texture',
+    isOn: ({ wallTexture }) => wallTexture !== undefined,
+  },
+  {
     name: 'help.target.binDesigner.wallText.title',
     controlId: 'bd-wall-text',
     isOn: ({ surfaceText }) => Object.values(surfaceText?.walls ?? {}).some(isWritten),

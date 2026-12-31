@@ -26,6 +26,7 @@ const ON: Record<BuildFeatureId, Partial<BinParams>> = {
   interiorFillet: { interiorFilletMm: 2 },
   wallPattern: { wallPattern: { ...base.wallPattern, enabled: true } },
   floorPattern: base.floorPattern ? { floorPattern: { ...base.floorPattern, enabled: true } } : {},
+  wallTexture: { wallTexture: { pattern: 'diamond' } },
   floorTexture: { floorTexture: { pattern: 'diamond' } },
   handles: { handles: { ...base.handles, enabled: true } },
   wallCutouts: { walls: { ...base.walls, enabled: true } },

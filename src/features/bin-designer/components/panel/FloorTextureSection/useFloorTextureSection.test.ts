@@ -13,21 +13,24 @@ beforeEach(() => {
 });
 
 describe('useFloorTextureSection', () => {
-  it('keeps the size inside its range, and ignores a size that is no number', () => {
+  it('changes one value and keeps the other', () => {
     const { result } = renderHook(() => useFloorTextureSection());
-    expect(result.current.state.scalePercent).toBe(50);
-    act(() => result.current.handlers.setScalePercent(140));
-    expect(stored()?.scale).toBe(1);
-    act(() => result.current.handlers.setScalePercent(-5));
-    expect(stored()?.scale).toBe(0);
-    act(() => result.current.handlers.setScalePercent(Number.NaN));
-    expect(stored()?.scale).toBe(0);
+    act(() => result.current.handlers.write({ scale: 1 }));
+    act(() => result.current.handlers.write({ pattern: 'ribs' }));
+    expect(stored()).toEqual({ pattern: 'ribs', scale: 1 });
+  });
+
+  it('writes nothing while the texture is off', () => {
+    useDesignerStore.setState({ params: DEFAULT_BIN_PARAMS });
+    const { result } = renderHook(() => useFloorTextureSection());
+    act(() => result.current.handlers.write({ scale: 1 }));
+    expect(stored()).toBeUndefined();
   });
 
   it('shows a texture that grows with its size', () => {
     const { result } = renderHook(() => useFloorTextureSection());
     const middle = result.current.state.heightMm;
-    act(() => result.current.handlers.setScalePercent(100));
+    act(() => result.current.handlers.write({ scale: 1 }));
     expect(result.current.state.heightMm).toBeGreaterThan(middle);
   });
 });

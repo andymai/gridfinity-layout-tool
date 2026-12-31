@@ -5,6 +5,7 @@ import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveFloorTexture } from '@/shared/utils/textureShape';
 import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { resolveWallTexture } from '@/shared/utils/wallTexturePlan';
 import { isDefaultWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { BinParams } from '../types';
 import { hasDetachableFeet } from '../types/base';
@@ -59,6 +60,11 @@ const FEATURES = {
     on: (p) => p.floorPattern?.enabled === true,
     off: (p) => (p.floorPattern ? { floorPattern: { ...p.floorPattern, enabled: false } } : {}),
     labelKey: 'binDesigner.base.section.floorPattern',
+  },
+  wallTexture: {
+    on: (p) => resolveWallTexture(p) !== null,
+    off: () => ({ wallTexture: undefined }),
+    labelKey: 'binDesigner.wallTexture.title',
   },
   floorTexture: {
     on: (p) => resolveFloorTexture(p) !== null,

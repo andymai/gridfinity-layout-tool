@@ -7218,5 +7218,17 @@
   "binDesigner.settingsSync.copyTo_other": "Naar {count} ontwerpen kopiëren",
   "binDesigner.settingsSync.copied_other": "Instellingen naar {count} ontwerpen gekopieerd.",
   "binDesigner.settingsSync.undone_other": "{count} ontwerpen zijn weer zoals ze waren.",
-  "binDesigner.settingsSync.undoKept_other": "{count} ontwerpen zijn na het kopiëren gewijzigd en blijven zoals ze zijn. De oude instellingen staan in de versies."
+  "binDesigner.settingsSync.undoKept_other": "{count} ontwerpen zijn na het kopiëren gewijzigd en blijven zoals ze zijn. De oude instellingen staan in de versies.",
+  "binDesigner.wallTexture.sides": "Wanden met textuur",
+  "binDesigner.wallTexture.hint": "{depth} mm diep in de wand, dus de bin houdt zijn maat",
+  "binDesigner.wallTexture.noSide": "Kies minstens één wand.",
+  "binDesigner.wallTexture.noRoom": "Geen enkele wand heeft ruimte voor de textuur.",
+  "binDesigner.wallTexture.raised": "De wanden gingen van {from} mm naar {thickness} mm om ruimte te maken voor de textuur.",
+  "binDesigner.wallTexture.thinWall": "Wanden onder {thickness} mm laten weinig ruimte voor de textuur.",
+  "binDesigner.wallTexture.thicken": "Wanden van {thickness} mm",
+  "binDesigner.wallTexture.holes": "Wanden met een gatenpatroon krijgen alleen textuur op brede, dichte vlakken.",
+  "help.target.binDesigner.wallTexture.description": "Snijdt kleine punten of schuine ribbels in de buitenkant van de wanden, voor grip en uiterlijk.",
+  "help.target.binDesigner.wallTexture.keywords": "wandtextuur|kartel|ruit|ribbels|grip|reliëf|piramides|buitenkant|ruw",
+  "binDesigner.featureTip.wallTexture": "Kleine punten of ribbels in de buitenkant van de wanden, voor grip en uiterlijk.",
+  "help.target.binDesigner.wallTexture.title": "Wandtextuur"
 }

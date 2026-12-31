@@ -26,6 +26,7 @@ export const LOCKED_CONTROLS = [
   'label.mode.socket',
   'wallPattern.enabled',
   'wallPattern.dividers',
+  'wallTexture',
   'wallLabelSlots.enabled',
   'surfaceText.walls',
   'surfaceText.lidText',
