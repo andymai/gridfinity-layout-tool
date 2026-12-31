@@ -318,9 +318,13 @@ export async function resolveSupporterAuthors(
  */
 export async function unlinkSupporterAccount(redis: Redis, userId: string): Promise<void> {
   const link = await readSupporterLink(redis, userId);
-  // A record that the account made is the account's own text, so it goes too.
-  if (link && isAccountDonor(link.donorId)) await redis.hdel(supportersDonorsKey(), link.donorId);
   await applyBadgeVisibility(redis, userId, false);
+  // A record that the account made is the account's own text, so it goes with
+  // the binding, in one step: a change that is on its way then finds no binding.
+  if (link && isAccountDonor(link.donorId)) {
+    await leaveWall(redis, userId, link.donorId);
+    return;
+  }
   await redis.del(supportersUserKey(userId));
   if (link) {
     // Only clear the claim if it is still ours: another account can never hold

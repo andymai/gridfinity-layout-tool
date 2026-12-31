@@ -102,8 +102,8 @@ export function SupportersPage() {
   const layout = useMemo(() => computeZonedLayout(plan.zoneSizes), [plan.zoneSizes]);
   const departmentLabels = useMemo(() => DEPARTMENT_TITLE_KEYS.map((key) => t(key)), [t]);
   const palette = useMemo(() => getSupportersPalette(theme, accent), [theme, accent]);
-  const total = getSupporterCount(supporters);
-  const thisMonth = useMemo(() => joinedThisMonth(supporters), [supporters]);
+  const total = getSupporterCount(effective);
+  const thisMonth = useMemo(() => joinedThisMonth(effective), [effective]);
   const stacked = isMobile;
 
   // Your 2026 ends by rolling the credits, so it opens on the roll even for a return visit.

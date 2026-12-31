@@ -28,9 +28,8 @@ function withOwnBin(
   edit: SavedEdit,
   status: UseSupporterStatus['status']
 ): SupportersData['supporters'] {
-  const at = edit.removable
-    ? loaded.findIndex((r) => r.name === edit.prevName && r.joinedAt === edit.joinedAt)
-    : -1;
+  // By the moment it was made alone: the cached list can still carry an older name.
+  const at = edit.removable ? loaded.findIndex((r) => r.joinedAt === edit.joinedAt) : -1;
   const now =
     status.supporter && status.name !== null
       ? [

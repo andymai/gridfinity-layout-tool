@@ -2,12 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Redis } from 'ioredis';
 import { deriveDonorId } from './supporters.js';
 import { deriveAuthorPublicId } from './communityIds.js';
-import {
-  supportersAuthorsKey,
-  supportersDonorsKey,
-  supportersLinkKey,
-  supportersUserKey,
-} from './redisKeys.js';
+import { supportersAuthorsKey, supportersDonorsKey, supportersLinkKey } from './redisKeys.js';
 import {
   MAX_DONOR_CANDIDATES,
   deriveDonorCandidates,
@@ -85,11 +80,6 @@ function makeRedisMock() {
     hset: vi.fn(async (k: string, f: string, v: string) => {
       hashOf(k).set(f, v);
       return 1;
-    }),
-    hdel: vi.fn(async (k: string, ...fields: string[]) => {
-      let removed = 0;
-      for (const f of fields) if (hashOf(k).delete(f)) removed++;
-      return removed;
     }),
     hmget: vi.fn(async (k: string, ...fields: string[]) => {
       const h = hashOf(k);
@@ -303,19 +293,6 @@ describe('unlinkSupporterAccount', () => {
 
     const relinked = await linkSupporterAccount(redis, 'user-2', candidates);
     expect(relinked?.donorId).toBe(deriveDonorId('kofi@example.com'));
-  });
-
-  it('takes the bin of an account-made record off the wall with the account', async () => {
-    const donorId = accountDonorId('user-1') ?? '';
-    await redis.set(supportersLinkKey(donorId), 'user-1');
-    await redis.set(supportersUserKey('user-1'), JSON.stringify({ d: donorId, b: 0 }));
-    await redis.hset(supportersDonorsKey(), donorId, '{"n":"Robin"}');
-
-    await unlinkSupporterAccount(redis, 'user-1');
-
-    expect(redis.hashes.get(supportersDonorsKey())?.has(donorId)).toBe(false);
-    expect(await redis.get(supportersLinkKey(donorId))).toBeNull();
-    expect(await readSupporterLink(redis, 'user-1')).toBeNull();
   });
 
   it('never releases a claim held by a different account', async () => {

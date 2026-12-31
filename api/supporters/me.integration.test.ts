@@ -322,6 +322,12 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
       await nothingLeft();
     });
 
+    it('takes the bin off with the release of the binding, before the profile goes', async () => {
+      await patch({ name: 'Robin' });
+      await unlink();
+      await nothingLeft();
+    });
+
     it('leaves no name when the account goes after the write', async () => {
       expect((await patch({ name: 'Robin' }))._status).toBe(200);
       await unlink();
