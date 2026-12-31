@@ -278,20 +278,22 @@ export async function admit(
   allowance: AllowancePayer | null = null
 ): Promise<Admitted | null> {
   const wanted = asked?.wanted ?? 'standard';
-  const onLevel = (on: Level): Pick<Admitted, 'level'> => {
-    // A Deep question that goes on lower must not turn Quick on.
-    if (asked === null || (on !== 'deep' && quickShare() === null)) return {};
-    if (wanted === 'deep' && on !== 'deep') {
-      const until = allowance?.coversAt('deep');
+  const onLevel = (on: Level, paying?: 'standard' | 'deep'): Pick<Admitted, 'level'> => {
+    if (asked === null) return {};
+    // Only a short allowance is a reason to name: the paid money can rest too.
+    if (wanted === 'deep' && on !== 'deep' && allowance?.short('deep')) {
+      const until = allowance.coversAt('deep', paying);
       return {
         level: { on, lowered: { from: 'deep', ...(until === undefined ? {} : { until }) } },
       };
     }
+    // With Quick off, only the note above gives a lower answer a level: the turn then runs with no Quick.
+    if (on !== 'deep' && quickShare() === null) return {};
     return { level: asked.stepUp ? { on, stepUp: 'asked' } : { on } };
   };
   const covered = async (on: 'standard' | 'deep'): Promise<Admitted | null> => {
     const paid = (await allowance?.take(on)) ?? null;
-    return paid && { ...onLevel(on), paid };
+    return paid && { ...onLevel(on, on), paid };
   };
   const free = async (open: readonly FreeLevel[]): Promise<Admitted | null> => {
     for (const on of open) {

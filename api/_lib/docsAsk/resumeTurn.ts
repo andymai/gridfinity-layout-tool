@@ -112,7 +112,8 @@ export async function handleResume(
   const pictures = picturesById(body.data.pictures);
   if (photo === null || pictures === null)
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
-  const leveled = pending.level?.on === 'deep' || quickShare() !== null;
+  const leveled =
+    pending.level?.on === 'deep' || pending.level?.lowered !== undefined || quickShare() !== null;
   const waited = leveled ? pending.level : undefined;
   const pool = pending.paid === undefined ? await answerPool(door, who.paced) : 'paid';
   if (pool === null || (pool === 'quick' && waited === undefined)) {

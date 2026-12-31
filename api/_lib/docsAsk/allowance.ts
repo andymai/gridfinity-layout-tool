@@ -101,8 +101,13 @@ async function heldPayment(
 export interface AllowancePayer {
   /** Null: the allowance does not cover it now, or the paid budget rests. */
   readonly take: (use: AllowanceUse) => Promise<Paid | null>;
-  /** When the refill covers one, as the account was when the request came. Undefined: no refill brings it. */
-  readonly coversAt: (use: AllowanceUse) => string | undefined;
+  /**
+   * When the refill covers one, as the account was when the request came, less
+   * what this request takes for `paying`. Undefined: no refill brings it.
+   */
+  readonly coversAt: (use: AllowanceUse, paying?: AllowanceUse) => string | undefined;
+  /** Whether the allowance held too little for one when the request came. */
+  readonly short: (use: AllowanceUse) => boolean;
 }
 
 /** Pays for the calls of a Supporter. Null: the asker is none. */
@@ -117,7 +122,9 @@ export async function allowancePayer(req: VercelRequest): Promise<AllowancePayer
       if (await paidRests(redis)) return null;
       return heldPayment(redis, userId, { id: randomUUID(), credits: 0, by, allowance: true }, use);
     },
-    coversAt: (use) => refillAt(supporter, USE_MICRO_USD[use], asked),
+    coversAt: (use, paying) =>
+      refillAt(supporter, USE_MICRO_USD[use] + (paying ? USE_MICRO_USD[paying] : 0), asked),
+    short: (use) => supporter.allowanceMicroUsd < USE_MICRO_USD[use],
   };
 }
 
@@ -136,6 +143,7 @@ export async function resumedAllowance(
   return {
     take: (use) => heldPayment(redis, session.userId, turn, use),
     coversAt: () => undefined,
+    short: () => false,
   };
 }
 
