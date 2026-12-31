@@ -5,6 +5,7 @@ import {
   formatProposeCutoutChanges,
   holdsOwnCallOps,
   proposeCutoutChangesData,
+  proposeCutoutChangesInput,
 } from '@/agent/contract';
 import type { NewPathPocket } from '@/agent/contract';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
@@ -527,6 +528,93 @@ describe('prepareCutoutChanges', () => {
     expect(run([{ path: 'n1.sides', value: 6 }], row)).toMatchObject({
       kind: 'refused',
       data: { path: 'n1.sides', reason: expect.stringContaining('0.77 mm past the floor') },
+    });
+  });
+
+  describe('the size of a round pocket', () => {
+    const disc = { id: 'c1', shape: 'circle', x: 30, y: 10, width: 20, depth: 20 };
+    const sized = (set: Readonly<Record<string, number>>, from: Record<string, unknown> = disc) => {
+      const done = run(
+        Object.entries(set).map(([field, value]) => ({ path: `c1.${field}`, value })),
+        { cutouts: [{ rotation: 0, cutDepth: 5, ...from }] }
+      );
+      if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+      return list(done.params)[0];
+    };
+
+    it.each(['width', 'depth'])('stays round about its middle when a call sets only %s', (side) => {
+      expect(sized({ [side]: 24 })).toMatchObject({ x: 28, y: 8, width: 24, depth: 24 });
+      expect(sized({ [side]: 10 })).toMatchObject({ x: 35, y: 15, width: 10, depth: 10 });
+    });
+
+    it('becomes an ellipse when a call sets both sides, in either order', () => {
+      const ellipse = { x: 28, y: 14, width: 24, depth: 12 };
+      expect(sized({ width: 24, depth: 12 })).toMatchObject(ellipse);
+      expect(sized({ depth: 12, width: 24 })).toMatchObject(ellipse);
+    });
+
+    it('keeps the corner that the call names, in either order', () => {
+      const named = { x: 40, y: 8, width: 24, depth: 24 };
+      expect(sized({ x: 40, width: 24 })).toMatchObject(named);
+      expect(sized({ width: 24, x: 40 })).toMatchObject(named);
+      const low = { x: 28, y: 2, width: 24, depth: 24 };
+      expect(sized({ y: 2, width: 24 })).toMatchObject(low);
+      expect(sized({ width: 24, y: 2 })).toMatchObject(low);
+    });
+
+    it('stays round when its sides differ by less than a read of the pocket shows', () => {
+      expect(sized({ width: 24 }, { ...disc, width: 20.004 })).toMatchObject({
+        width: 24,
+        depth: 24,
+      });
+    });
+
+    it('says how to place a hidden pocket that the new size starts off the floor', () => {
+      const hidden = { ...disc, x: 0, hidden: true };
+      const wider = { path: 'c1.width', value: 24 };
+      const refusal = run([wider], { cutouts: [{ ...hidden, rotation: 0, cutDepth: 5 }] });
+      expect(refusal).toMatchObject({
+        kind: 'refused',
+        data: { path: 'c1.width', reason: expect.stringContaining('start off the floor') },
+      });
+      expect(refusal).toMatchObject({
+        data: {
+          reason: expect.stringContaining(
+            'Give x and y values that keep the whole pocket on the floor'
+          ),
+        },
+      });
+      expect(sized({ width: 24, x: 0, y: 8 }, hidden)).toMatchObject({ x: 0, y: 8, depth: 24 });
+    });
+
+    it('changes only the named side of an ellipse, also once its sides are equal', () => {
+      const ellipse = { ...disc, depth: 12 };
+      expect(sized({ width: 24 }, ellipse)).toMatchObject({ ...ellipse, width: 24 });
+      expect(sized({ depth: 14 }, ellipse)).toMatchObject({ ...ellipse, depth: 14 });
+      const twice = run(
+        [
+          { path: 'c1.width', value: 12 },
+          { path: 'c1.width', value: 16 },
+        ],
+        { cutouts: [{ ...ellipse, rotation: 0, cutDepth: 5 }] }
+      );
+      if (twice.kind !== 'preview') throw new Error(JSON.stringify(twice));
+      expect(list(twice.params)[0]).toMatchObject({ ...ellipse, width: 16 });
+    });
+
+    it.each(['rectangle', 'slot', 'polygon', 'trapezoid'])(
+      'changes only the named side of a %s with equal sides',
+      (shape) => {
+        const other = { ...disc, shape };
+        expect(sized({ width: 24 }, other)).toMatchObject({ ...other, width: 24 });
+        expect(sized({ depth: 24 }, other)).toMatchObject({ ...other, depth: 24 });
+      }
+    );
+
+    it('says in the tool text that one side is enough and both sides make an ellipse', () => {
+      const text = proposeCutoutChangesInput.shape.set.description;
+      expect(text).toContain('width or depth alone is enough for a round pocket or raised shape');
+      expect(text).toContain('both set to different sizes make an ellipse');
     });
   });
 

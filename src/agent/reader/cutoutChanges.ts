@@ -23,7 +23,13 @@ import {
 } from './cutoutArrange';
 import { addFingerAccess, isFingerHead, type FingerAccess } from './cutoutFinger';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
-import { sidesUpdate } from './cutoutSides';
+import {
+  isRound,
+  roundCall,
+  roundUpdate,
+  sidesUpdate,
+  type RoundCall,
+} from '@/agent/reader/cutoutSides';
 import { prepareRaisedChanges, type RaisedRules } from './raisedChanges';
 import {
   refused,
@@ -169,7 +175,7 @@ const PLACE_RULES: readonly {
       return Math.min(minX, minY) < -FLUSH_MM || minX >= floor.width || minY >= floor.depth;
     },
     reason: (floor) =>
-      `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm.`,
+      `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm. Give x and y values that keep the whole pocket on the floor, with a smaller size when it does not fit.`,
   },
   {
     fields: ['cutDepth', 'leanDeg'],
@@ -192,11 +198,10 @@ function placeProblem(
   pocket: Cutout,
   earlier: Cutout | undefined,
   floor: Floor,
-  arranged: boolean
+  floorCheckedLater: boolean
 ): string | null {
   for (const rule of PLACE_RULES) {
-    // The arrange checks place a pocket that an op moved, with the room that holds it.
-    if (arranged && rule.fields.includes('x')) continue;
+    if (floorCheckedLater && rule.fields.includes('x')) continue;
     if (!rule.fails(pocket, floor)) continue;
     const kept =
       earlier !== undefined &&
@@ -282,7 +287,8 @@ function applyChange(
   value: unknown,
   rules: CutoutRules,
   added: Map<string, string>,
-  run: ArrangeRun
+  run: ArrangeRun,
+  call: RoundCall
 ): Step {
   const parts = path.split('.');
   const set = parts.slice(0, 2).join('.');
@@ -354,6 +360,11 @@ function applyChange(
       ? { params: rules.update(params, id, made.value) }
       : { path, reason: made.error };
   }
+  if (named === 'width' || named === 'depth') {
+    return {
+      params: rules.update(params, id, roundUpdate(pocket, named, value as number, call)),
+    };
+  }
   return { params: rules.update(params, id, { [named]: value }) };
 }
 
@@ -404,6 +415,7 @@ function runChanges(
     smooths: new Map(),
     smoothCost: new Map(),
   };
+  const call = roundCall(cutoutsOf(open), set);
   let params = open;
   try {
     if (bench) params = rules.design.write(open, { ...bench });
@@ -411,7 +423,7 @@ function runChanges(
       if (bench && change.path === PACK_HEAD) {
         params = rules.design.write(params, { width: open.width, depth: open.depth });
       }
-      const step = applyChange(params, change.path, change.value, rules, added, run);
+      const step = applyChange(params, change.path, change.value, rules, added, run, call);
       if ('reason' in step) return no(refused(step.path, step.reason, step.room));
       params = step.params;
     }
@@ -525,7 +537,13 @@ function prepareOn(
     if (named === undefined) continue;
     const arranged =
       (run.moved.has(pocket.id) || smoothed.has(pocket.id)) && !run.placed.has(pocket.id);
-    const place = placeProblem(pocket, was.get(pocket.id), floor, arranged);
+    const earlier = was.get(pocket.id);
+    const resizedRound =
+      earlier !== undefined &&
+      isRound(earlier) &&
+      pocket.hidden !== true &&
+      set.some(({ path }) => path === `${pocket.id}.width` || path === `${pocket.id}.depth`);
+    const place = placeProblem(pocket, earlier, floor, arranged || resizedRound);
     if (place !== null) return refused(named, place);
   }
   // The changes again on the bin at a new size, as propose_design_changes would write it.
