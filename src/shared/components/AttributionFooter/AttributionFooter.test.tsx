@@ -1,10 +1,17 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { AttributionFooter } from './AttributionFooter';
 import { reloadSeenState } from '@/features/whats-new';
 import { useViewStore } from '@/core/store/view';
+import type * as Posthog from '@/shared/analytics/posthog';
 import { resetAllStores } from '@/test/testUtils';
+
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog', async (original) => ({
+  ...(await original<typeof Posthog>()),
+  trackEvent,
+}));
 
 describe('AttributionFooter', () => {
   beforeEach(() => {
@@ -55,6 +62,12 @@ describe('AttributionFooter', () => {
     const text = privacy.closest('div')?.textContent ?? '';
     expect(text).not.toMatch(/ ·/);
     expect(text.match(/\u00a0· /g)).toHaveLength(4);
+  });
+
+  it('records a click on the Ko-fi link', () => {
+    render(<AttributionFooter />);
+    fireEvent.click(screen.getByRole('link', { name: /tip/i }));
+    expect(trackEvent).toHaveBeenCalledWith('kofi_clicked', { source: 'attribution_footer' });
   });
 
   it('opens all external links in a new tab', () => {

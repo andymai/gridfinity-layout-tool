@@ -139,8 +139,6 @@
     "dock.yearReview.hide",
     "drawerShape.corners.kindNone",
     "drawerShape.trace",
-    "export.support.githubImpact",
-    "export.support.redditImpact",
     "exportDestination.folder.allowAgain",
     "exportDestination.folder.forget",
     "featureTip.play",
@@ -241,6 +239,7 @@
     "your2026.empty.sample"
   ],
   "exempt": {
-    "askAi.credits.opening": "Replaces the text of the buy button for the moment before Stripe's page opens"
+    "askAi.credits.opening": "Replaces the text of the buy button for the moment before Stripe's page opens",
+    "kofiHelp.continue": "Shows only in the other languages, and the docs are in English"
   }
 }
