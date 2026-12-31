@@ -77,6 +77,24 @@ describe('the walls in textureStepMb', () => {
     expect(size(walls({ wallPattern: holes(left) }))).toBeLessThan(size(walls()));
     expect(textureStepMb(walls({ wallPattern: holes() }))).toBe(0);
   });
+
+  it('counts the walls that a hole pattern leaves whole', () => {
+    const { slotConfig } = DEFAULT_BIN_PARAMS;
+    const slotted: Partial<BinParams> = {
+      style: 'slotted',
+      slotConfig: {
+        ...slotConfig,
+        x: { ...slotConfig.x, enabled: true },
+        y: { ...slotConfig.y, enabled: false },
+      },
+    };
+    const all = size(walls(slotted));
+    expect(size(walls({ ...slotted, wallPattern: holes() }))).toBeCloseTo(all / 2, 1);
+    const kumiko = { ...holes(), pattern: 'mitsukude' } as const;
+    expect(size(walls({ wallThickness: 4, wallPattern: kumiko }))).toBe(
+      size(walls({ wallThickness: 4 }))
+    );
+  });
 });
 
 describe('withoutTexture', () => {

@@ -123,6 +123,14 @@ describe('the print estimate of textured walls', () => {
     ['wall cutouts', { depth: 2, walls }],
     ['handles', { depth: 2, height: 6, handles: { ...DEFAULTS.handles, enabled: true } }],
     ['a hole pattern', { wallPattern: { ...DEFAULTS.wallPattern, enabled: true } }],
+    [
+      'divider slots, which keep the holes away',
+      {
+        style: 'slotted',
+        slotConfig: { ...DEFAULTS.slotConfig, x: { ...DEFAULTS.slotConfig.x, enabled: true } },
+        wallPattern: { ...DEFAULTS.wallPattern, enabled: true },
+      },
+    ],
     ['a thick wall', { depth: 2, wallThickness: 6 }],
     ['a solid bin', { style: 'solid', base: { ...DEFAULTS.base, solid: true } }],
     ['a hole in its shape', { width: 3, depth: 3, cellMask: RING }],

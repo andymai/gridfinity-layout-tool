@@ -1,9 +1,11 @@
 import type { BinParams } from '../types';
-import { WALL_PATTERN_SIDES } from '../types';
+import { isKumikoPattern, WALL_PATTERN_SIDES } from '../types';
+import { MAX_PLATE_THICKNESS_MM } from '../types/base';
 import { binDimensions, collarHeightMm } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { lowFrontReachMm, resolveLowFront, type LowFrontPlan } from '@/shared/utils/lowFrontPlan';
 import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
+import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
 import { reliefVolume, type ReliefObstacle, type ReliefPlan } from '@/shared/utils/textureRelief';
 import { wallOpeningRects } from '@/shared/utils/wallOpenings';
@@ -52,12 +54,15 @@ function wallDims(params: BinParams): WallTextureDims {
   };
 }
 
-/** The textured walls that also have a hole pattern. */
+/** The textured walls that also have a hole pattern. A wall with divider slots gets no holes. */
 export function wallTextureHoleSides(params: BinParams): readonly WallSide[] {
+  const { wallPattern, wallThickness } = params;
   const texture = resolveWallTexture(params);
-  if (!texture || !params.wallPattern.enabled) return [];
-  const holes = resolveWallPatternSides(params.wallPattern);
-  return WALL_PATTERN_SIDES.filter((side) => texture.sides[side] && holes[side]);
+  if (!texture || !wallPattern.enabled) return [];
+  if (isKumikoPattern(wallPattern.pattern) && wallThickness > MAX_PLATE_THICKNESS_MM) return [];
+  const holes = resolveWallPatternSides(wallPattern);
+  const free = getSlotFreeWalls(params);
+  return WALL_PATTERN_SIDES.filter((side) => texture.sides[side] && holes[side] && free[side]);
 }
 
 /**
