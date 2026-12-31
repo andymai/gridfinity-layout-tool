@@ -1,7 +1,7 @@
 src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry.test.ts
-  s_37d1e98be2413d::t_40568fda08b6f6 6-7,29-42
+  s_37d1e98be2413d::t_874e0dc80c8f9e 6-7,29-42
 src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry.ts
-  s_044f3da04bc450::t_c4cbe4c7bd066e 19-27,39-40,60,93-94,114,138-139,159
+  s_044f3da04bc450::t_eb111f70c9b078 19-27,39-40,60,93-94,114,138-139,159
 ---
 {
   "schema_version": "authorship/3.0.0",
