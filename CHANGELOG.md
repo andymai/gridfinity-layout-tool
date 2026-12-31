@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.618.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.617.0...gridfinity-layout-tool-v4.618.0) (2026-12-31)
+
+
+### Features
+
+* **scan:** take Trace with AI out of Labs ([#7463](https://github.com/andymai/gridfinity-layout-tool/issues/7463)) ([77a5199](https://github.com/andymai/gridfinity-layout-tool/commit/77a51996192d5059982dbc69b89b2391f0385eea))
+* **whats-new:** tell makers about the parts bin ([#7460](https://github.com/andymai/gridfinity-layout-tool/issues/7460)) ([0959d07](https://github.com/andymai/gridfinity-layout-tool/commit/0959d079e6cf8f7f4959097099c475a2730a2327))
+
+
+### Bug Fixes
+
+* **generation:** end the fill of a solid bin below the feet of a stacked bin ([#7465](https://github.com/andymai/gridfinity-layout-tool/issues/7465)) ([0ce0aca](https://github.com/andymai/gridfinity-layout-tool/commit/0ce0aca0c39397614b22e4a832d25787889991dd))
+* **generation:** round the floor of a group of cutouts when the kernel refuses its scoop ([#7464](https://github.com/andymai/gridfinity-layout-tool/issues/7464)) ([ac481f4](https://github.com/andymai/gridfinity-layout-tool/commit/ac481f44afa8aad2a3af501db0ffbaae2b18683c))
+
 ## [4.617.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.616.0...gridfinity-layout-tool-v4.617.0) (2026-12-31)
 
 
