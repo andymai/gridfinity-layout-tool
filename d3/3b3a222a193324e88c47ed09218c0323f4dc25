@@ -1,11 +1,11 @@
-src/features/print-export/components/PrintBin/PrintBin.test.tsx
-  s_c6f74ba3ee2837::t_2dd27394beef37 626-668
-src/features/print-export/components/PrintBin/PrintBin.tsx
-  s_c6f74ba3ee2837::t_5e83e9be6e28a9 5-6,61-68,116-222,229-230,241-248,250-257
-src/core/storage/preview.test.ts
-  s_c6f74ba3ee2837::t_e84fa6d2679cc1 48-75
 src/core/storage/preview.ts
   s_c6f74ba3ee2837::t_fccabaeeb825a0 10-11,28-43
+src/core/storage/preview.test.ts
+  s_c6f74ba3ee2837::t_e84fa6d2679cc1 48-75
+src/features/print-export/components/PrintBin/PrintBin.tsx
+  s_c6f74ba3ee2837::t_5e83e9be6e28a9 5-6,61-68,116-222,229-230,241-248,250-257
+src/features/print-export/components/PrintBin/PrintBin.test.tsx
+  s_c6f74ba3ee2837::t_2dd27394beef37 626-668
 ---
 {
   "schema_version": "authorship/3.0.0",
