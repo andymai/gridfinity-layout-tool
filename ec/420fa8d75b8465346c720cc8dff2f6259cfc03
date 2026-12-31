@@ -1,86 +1,86 @@
-src/features/generation/worker/handlers/exportHandler.ts
-  s_1656c38c3f3630::t_0f0f635a1569f0 43,46,368-370,372-374
-  s_1656c38c3f3630::t_e7287204486f14 360-361
-  s_1656c38c3f3630::t_aa8cb2c791e02d 35
-src/shared/utils/flatPartSeams.test.ts
-  s_1656c38c3f3630::t_aa64b142683427 29-32
-src/shell/layoutExport/buildLayoutManifest.test.ts
-  s_16e4c3aefa66e5::t_e4d894bf6fea15 87-88,93
-src/shared/utils/binSplitFit.ts
-  s_1656c38c3f3630::t_1d7efad05632cd 226-228,231,233
-  s_1656c38c3f3630::t_9bedf1bae95be8 28,216-225,230,232,234
-  s_1656c38c3f3630::t_1e9db281ebe7dc 229
-  s_1656c38c3f3630::t_7755a35aa293a5 235
+apps/docs/concepts/print-bed-fit.md
+  s_1656c38c3f3630::t_81629912912cd4 73
+  s_37f74829e5f60b::t_f6b1df14561fda 74
+src/shell/layoutExport/buildLayoutManifest.ts
+  s_37f74829e5f60b::t_3d3409b504fe0f 37-38
+src/features/generation/worker/generators/slideOrchestrator.ts
+  s_1656c38c3f3630::t_0f0f635a1569f0 121
+  s_1656c38c3f3630::t_716d8e99955687 13,81,91-92
+  s_1656c38c3f3630::t_a4c59bcc4852e9 16,25,27-32,95,99,101-103,107-108,114-118
+  s_1656c38c3f3630::t_e7287204486f14 26,96-98,100,104-106,109-113,119-120,122
+  s_1656c38c3f3630::t_6444269d09b17d 93-94
 src/features/bin-designer/utils/binDownloadHelpers.test.ts
   s_1656c38c3f3630::t_c0406e8dc329be 208-214
-src/shell/layoutExport/planLayoutBinExport.ts
-  s_16e4c3aefa66e5::t_4e1956b37b125c 165,167
-src/features/bin-designer/utils/binDownloadHelpers.ts
-  s_1656c38c3f3630::t_716d8e99955687 193-194
-  s_1656c38c3f3630::t_806bca51d700c8 127-128,139,152,154
-src/features/generation/worker/handlers/exportHandler.combined.test.ts
-  s_1656c38c3f3630::t_716d8e99955687 48,57,85-87,101,115
-apps/docs/concepts/print-bed-fit.md
-  s_19c1e8547e0d4e::t_e2d803b673e2f8 74
-  s_1656c38c3f3630::t_81629912912cd4 73
-src/shared/utils/binSplitFit.test.ts
-  s_1656c38c3f3630::t_1d7efad05632cd 364,368,370,377,381
-  s_1656c38c3f3630::t_82a99ee53c3d65 4-10,359-363,365-367,369,371-376,378-380,382
-  s_1656c38c3f3630::t_a62afb9a2fa51b 383
 src/features/bin-designer/hooks/useExport.ts
-  s_1656c38c3f3630::t_1d7efad05632cd 383-384
   s_1656c38c3f3630::t_9bedf1bae95be8 30,461-462
   s_1656c38c3f3630::t_dee06b0b6ce0bc 385-386,397
-src/features/generation/worker/generators/lidOrchestrator.ts
-  s_37d1e98be2413d::t_1ae63212ae7f6c 318
-  s_1656c38c3f3630::t_806bca51d700c8 302-307,309-315
-  s_1656c38c3f3630::t_161fc0a5995fa2 196-198,200
-  s_1656c38c3f3630::t_e7287204486f14 22,201-207,250,252,254-256,279-282,286-288,290,294-297,299-301,308,316-317,319-338,340-341
-  s_1656c38c3f3630::t_11d83cba11ad32 244
-src/shell/layoutExport/useLayoutExport.ts
-  s_1656c38c3f3630::t_1e9db281ebe7dc 21
-  s_1656c38c3f3630::t_26bd7007992fce 226,233-234
-  s_1656c38c3f3630::t_dee06b0b6ce0bc 227-231
-apps/docs/designer/special-bins.md
-  s_1656c38c3f3630::t_d2ff6cc0f817a8 72,115
-  s_37d1e98be2413d::t_485c0ebd51f4c6 116
-  s_37d1e98be2413d::t_abe89738ba218e 27,73
-src/shell/layoutExport/buildLayoutManifest.ts
-  s_16e4c3aefa66e5::t_08c0a31ef17152 37-38
+  s_1656c38c3f3630::t_1d7efad05632cd 383-384
+src/features/generation/worker/generators/flatPartExport.ts
+  s_1656c38c3f3630::t_a4c59bcc4852e9 1-44,48,50-55,57-63,65
+  s_1656c38c3f3630::t_e7287204486f14 45-47,49,56,64,82,84-124
+  s_1656c38c3f3630::t_aa8cb2c791e02d 83
+  s_37f74829e5f60b::t_14967d3f32f351 66-81
 apps/docs/designer/lids.md
   s_1656c38c3f3630::t_0fa27f0d031e3b 170
-src/features/generation/worker/generators/knifeRestBuilder.ts
-  s_1656c38c3f3630::t_806bca51d700c8 31,41,220-221,237,240-245
-  s_1656c38c3f3630::t_0f0f635a1569f0 248
-  s_1656c38c3f3630::t_e7287204486f14 42,224-226,228,232-234,236,238-239,246-247,249
-src/features/generation/worker/generators/bedSplitParts.kernel.test.ts
-  s_1656c38c3f3630::t_55aa56c1e7bc3f 18-22,108-150,209,211-214,218-225,236-249,253,257-259,293-297
-  s_1656c38c3f3630::t_6b4a0436966885 279-292,298
-  s_1656c38c3f3630::t_82a99ee53c3d65 250-252,254-256,260-261
-  s_1656c38c3f3630::t_fd33097dcfbe2b 2-17,23-107,151-208,210,215-217,226-235,262-278
 src/features/whats-new/entries.ts
-  s_19c1e8547e0d4e::t_7b45c3b8427d1a 23
-src/features/generation/worker/generators/slideOrchestrator.ts
-  s_1656c38c3f3630::t_a4c59bcc4852e9 16,25,27-32,95,99,101-103,107-108,114-118
-  s_1656c38c3f3630::t_0f0f635a1569f0 121
-  s_1656c38c3f3630::t_e7287204486f14 26,96-98,100,104-106,109-113,119-120,122
-  s_1656c38c3f3630::t_716d8e99955687 13,81,91-92
-  s_1656c38c3f3630::t_d88b90d55cd530 93-94
-src/features/design-linking/hooks/useQuickExport.ts
-  s_1656c38c3f3630::t_9bedf1bae95be8 82
-  s_1656c38c3f3630::t_82871b165fb137 49
-  s_1656c38c3f3630::t_1d7efad05632cd 81
-  s_1656c38c3f3630::t_1e9db281ebe7dc 17
-src/features/generation/worker/generators/flatPartExport.ts
-  s_1656c38c3f3630::t_aa8cb2c791e02d 83
-  s_1656c38c3f3630::t_a4c59bcc4852e9 1-44,48,50-55,57-63,65
-  s_1656c38c3f3630::t_8f3ba108bb7036 66-81
-  s_1656c38c3f3630::t_e7287204486f14 45-47,49,56,64,82,84-124
+  s_47fff9c8ad3241::t_de46402e3e484b 23
+src/shared/utils/flatPartSeams.test.ts
+  s_1656c38c3f3630::t_aa64b142683427 29-32
+src/shared/utils/binSplitFit.ts
+  s_1656c38c3f3630::t_7755a35aa293a5 235
+  s_1656c38c3f3630::t_1e9db281ebe7dc 229
+  s_1656c38c3f3630::t_1d7efad05632cd 226-228,231,233
+  s_1656c38c3f3630::t_9bedf1bae95be8 28,216-225,230,232,234
+apps/docs/designer/special-bins.md
+  s_37f74829e5f60b::t_37a5ceb8b6e48d 27,73
+  s_37f74829e5f60b::t_f3ec5e9fe02bd1 116
+  s_1656c38c3f3630::t_d2ff6cc0f817a8 72,115
+src/features/generation/worker/generators/bedSplitParts.kernel.test.ts
+  s_1656c38c3f3630::t_82a99ee53c3d65 250-252,254-256,260-261
+  s_1656c38c3f3630::t_55aa56c1e7bc3f 18-22,108-150,209,211-214,218-225,236-249,253,257-259,293-297
+  s_1656c38c3f3630::t_fd33097dcfbe2b 2-17,23-107,151-208,210,215-217,226-235,262-278
+  s_1656c38c3f3630::t_1436f2019a9822 279-292,298
+src/features/generation/worker/handlers/exportHandler.combined.test.ts
+  s_1656c38c3f3630::t_716d8e99955687 48,57,85-87,101,115
+src/shell/layoutExport/useLayoutExport.ts
+  s_1656c38c3f3630::t_dee06b0b6ce0bc 227-231
+  s_1656c38c3f3630::t_26bd7007992fce 226,233-234
+  s_1656c38c3f3630::t_1e9db281ebe7dc 21
+src/shared/utils/binSplitFit.test.ts
+  s_1656c38c3f3630::t_1d7efad05632cd 364,368,370,377,381
+  s_1656c38c3f3630::t_a62afb9a2fa51b 383
+  s_1656c38c3f3630::t_82a99ee53c3d65 4-10,359-363,365-367,369,371-376,378-380,382
 src/features/generation/worker/handlers/exportHandler.combinedParts.test.ts
-  s_1656c38c3f3630::t_c1f20e4cbfd400 61-65
   s_1656c38c3f3630::t_c037481577cdeb 79-82,89-90
+  s_1656c38c3f3630::t_c1f20e4cbfd400 61-65
+src/features/generation/worker/generators/lidOrchestrator.ts
+  s_1656c38c3f3630::t_11d83cba11ad32 244
+  s_1656c38c3f3630::t_806bca51d700c8 302-307,309-315
+  s_37f74829e5f60b::t_406d4b7bc50dd9 318
+  s_1656c38c3f3630::t_e7287204486f14 22,201-207,250,252,254-256,279-282,286-288,290,294-297,299-301,308,316-317,319-338,340-341
+  s_1656c38c3f3630::t_161fc0a5995fa2 196-198,200
 src/features/bin-designer/utils/binDownloadNaming.ts
   s_1656c38c3f3630::t_1df1d708b22222 9-10
+src/shell/layoutExport/planLayoutBinExport.ts
+  s_37f74829e5f60b::t_d1f094c052850a 165,167
+src/features/generation/worker/handlers/exportHandler.ts
+  s_1656c38c3f3630::t_0f0f635a1569f0 43,46,368-370,372-374
+  s_1656c38c3f3630::t_aa8cb2c791e02d 35
+  s_1656c38c3f3630::t_e7287204486f14 360-361
+src/shell/layoutExport/buildLayoutManifest.test.ts
+  s_16e4c3aefa66e5::t_0beee2cbac2106 87-88,93
+src/features/design-linking/hooks/useQuickExport.ts
+  s_1656c38c3f3630::t_9bedf1bae95be8 82
+  s_1656c38c3f3630::t_1e9db281ebe7dc 17
+  s_1656c38c3f3630::t_1d7efad05632cd 81
+  s_1656c38c3f3630::t_82871b165fb137 49
+src/features/generation/worker/generators/knifeRestBuilder.ts
+  s_1656c38c3f3630::t_e7287204486f14 42,224-226,228,232-234,236,238-239,246-247,249
+  s_1656c38c3f3630::t_806bca51d700c8 31,41,220-221,237,240-245
+  s_1656c38c3f3630::t_0f0f635a1569f0 248
+src/features/bin-designer/utils/binDownloadHelpers.ts
+  s_1656c38c3f3630::t_806bca51d700c8 127-128,139,152,154
+  s_1656c38c3f3630::t_716d8e99955687 193-194
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -104,19 +104,19 @@ src/features/bin-designer/utils/binDownloadNaming.ts
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_19c1e8547e0d4e": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_37d1e98be2413d": {
+    "s_47fff9c8ad3241": {
       "agent_id": {
         "tool": "claude",
-        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
-        "model": "claude-opus-5-5"
+        "id": "8e120a2b-3921-4806-8f7b-d9c372692977",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
