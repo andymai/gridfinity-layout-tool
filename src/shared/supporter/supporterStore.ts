@@ -67,6 +67,9 @@ function allowanceOf(value: unknown): AllowanceLeft | null {
   return typeof left === 'number' ? { left, moreAt: timeOf(moreAt) } : null;
 }
 
+/** When an answer of an AI endpoint last told of the time, in epoch ms. */
+let notedAt = 0;
+
 type Time = Pick<SupporterState, 'until' | 'member' | 'noEnd' | 'kofiAt'>;
 
 /** Null: a shape that tells nothing. */
@@ -90,6 +93,7 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
   }
   const time = timeFields(supporter);
   if (time === null) return;
+  notedAt = Date.now();
   const low = allowanceOf(record(supporter).allowance);
   useSupporter.setState({
     counts: true,
@@ -108,12 +112,17 @@ export function onOtherAccount(forget: () => void): () => void {
   });
 }
 
-onOtherAccount(() => useSupporter.setState(NOTHING_KNOWN));
+onOtherAccount(() => {
+  notedAt = 0;
+  useSupporter.setState(NOTHING_KNOWN);
+});
 
 // The session names the time with no word of the allowance, so what an AI answer told of it stays.
 // After the line above: another account forgets first, and then takes its own time.
 useSessionStore.subscribe(({ user }, before) => {
   if (user === before.user || user?.supporter === undefined) return;
+  // The server read this one before the answer that the store holds, so it can lack a payment.
+  if (user.supporterAskedAt !== undefined && user.supporterAskedAt < notedAt) return;
   const time = timeFields(user.supporter);
   if (time === null) return;
   useSupporter.setState(time.until === null ? { ...time, traces: null, questions: null } : time);
@@ -156,5 +165,6 @@ export function useSupporterNow(unit: AllowanceUnit): SupporterNow {
 
 /** Test seam: the store as a page load starts it. */
 export function forgetSupporter(): void {
+  notedAt = 0;
   useSupporter.setState(NO_SERVER);
 }

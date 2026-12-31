@@ -130,7 +130,8 @@ function choices(note: ChoiceNote | null): void {
 
 /** Starts to wait for a time that ends later than the one that the account has. */
 function expectLaterEnd(): void {
-  before = isSupporter() ? useSupporter.getState().until : null;
+  const { until, noEnd } = useSupporter.getState();
+  before = isSupporter() ? (noEnd ? 0 : until) : null;
   unread = true;
 }
 
@@ -174,7 +175,12 @@ interface Answer {
   readonly start?: unknown;
   readonly aDay?: unknown;
   /** Absent: the server could not read it. */
-  readonly supporter?: { readonly until: string; readonly allowance?: { left: number } } | null;
+  readonly supporter?: {
+    readonly until: string;
+    /** `until` is then only a time ahead, and later in each answer. */
+    readonly noEnd?: boolean;
+    readonly allowance?: { left: number };
+  } | null;
 }
 
 async function read(): Promise<Answer | null> {
@@ -223,8 +229,9 @@ async function check(): Promise<void> {
   if (!answer || answer.supporter === undefined) return;
   const until = answer.supporter === null ? 0 : Date.parse(answer.supporter.until);
   const usable = until > 0 && answer.supporter?.allowance?.left !== 0;
-  if (before === null ? usable : until > before) arrive(answer);
-  else before ??= until;
+  const bought = answer.supporter?.noEnd ? 0 : until;
+  if (before === null ? usable : bought > before) arrive(answer);
+  else before ??= bought;
 }
 
 /** Asks again and again, faster while the maker waits in front of the sheet. */

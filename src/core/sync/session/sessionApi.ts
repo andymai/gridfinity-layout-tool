@@ -17,6 +17,8 @@ export interface SessionUser {
    * without the allowance. Null: it is none. Absent: the server does not tell.
    */
   supporter?: unknown;
+  /** When this browser asked for `supporter`, in epoch ms: another answer can be newer. */
+  supporterAskedAt?: number;
 }
 
 interface MeResponse {
@@ -26,10 +28,12 @@ interface MeResponse {
 
 /** Returns the user if authenticated, null when anonymous, throws on transport/server errors. */
 export async function getMe(): Promise<SessionUser | null> {
+  const askedAt = Date.now();
   const res = await apiFetch('/api/auth/me');
   if (!res.ok) throw new Error(`/api/auth/me failed (${res.status})`);
-  const body = (await res.json()) as MeResponse;
-  return body.authenticated ? body.user : null;
+  const { authenticated, user } = (await res.json()) as MeResponse;
+  if (!authenticated || user === null) return null;
+  return user.supporter === undefined ? user : { ...user, supporterAskedAt: askedAt };
 }
 
 /** The cookie can belong to a later sign-in by the time that a request gets to the server. */
