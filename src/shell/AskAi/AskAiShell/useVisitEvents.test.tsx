@@ -154,6 +154,7 @@ describe('useVisitEvents', () => {
     openPanel();
     await wait(2);
     rerender(<App mode="layout" />);
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     fireEvent(document, new Event('visibilitychange'));
     await wait(2);
     expect(closedEvents()).toEqual([]);
