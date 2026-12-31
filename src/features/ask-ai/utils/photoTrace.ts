@@ -267,7 +267,7 @@ async function trace(photo: AskPhoto, gone?: AbortSignal, ticket?: unknown): Pro
   const image = imageDataFromCanvas(canvas);
   const options = cardOptions(DEFAULT_CARD_SIZE);
   const device = await onDevice(photo, canvas, image, options);
-  const { scene, server } = await sharpened(
+  const { scene, server, by } = await sharpened(
     canvas,
     image,
     device === 'failed' ? null : device,
@@ -275,7 +275,7 @@ async function trace(photo: AskPhoto, gone?: AbortSignal, ticket?: unknown): Pro
     gone,
     ticket === undefined ? undefined : { photo: photo.data, ticket }
   );
-  const use = server === undefined ? {} : { server };
+  const use = server === undefined ? {} : { server, ...(by === undefined ? {} : { by }) };
   if (scene === null) {
     return untraced({ ...(device === 'failed' && server !== 'noTool' ? FAILED : NO_TOOL), ...use });
   }

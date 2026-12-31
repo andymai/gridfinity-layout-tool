@@ -19,6 +19,8 @@ const MODEL_LIMIT_MS = 75_000;
 export interface Sharpened {
   readonly scene: SceneTrace | null;
   readonly server?: ReadPhotoOutlinesData['server'];
+  /** `server` tells of the AI model, and not of the GPU server. */
+  readonly by?: 'model';
 }
 
 /** A token refused for a rest saves the rest, and then the server did not fail: it rests. */
@@ -55,7 +57,7 @@ async function byModel(
   if (!(await checkServerTraceDoor())) return { scene: device };
   // Read after the wait: the reader can say Never, or change the Labs switch, while the site answers.
   const answer = traceAnswer();
-  if (answer === null) return { scene: device, server: 'unasked' };
+  if (answer === null) return { scene: device, server: 'unasked', by: 'model' };
   if (answer !== 'allowed' || gone?.aborted) return { scene: device };
   const limit = new AbortController();
   const stop = (): void => limit.abort();
@@ -64,10 +66,12 @@ async function byModel(
   try {
     const scene = await sharpenForQuestion(ask, question, limit.signal);
     if (scene === 'resting') return { scene: device };
-    if (scene === null) return { scene: device, server: 'failed' };
-    return scene === 'none' ? { scene: device, server: 'noTool' } : { scene, server: 'used' };
+    if (scene === null) return { scene: device, server: 'failed', by: 'model' };
+    return scene === 'none'
+      ? { scene: device, server: 'noTool', by: 'model' }
+      : { scene, server: 'used', by: 'model' };
   } catch {
-    return { scene: device, server: 'failed' };
+    return { scene: device, server: 'failed', by: 'model' };
   } finally {
     clearTimeout(timer);
     gone?.removeEventListener('abort', stop);
