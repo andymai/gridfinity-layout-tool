@@ -20,4 +20,9 @@ describe('supporterUntil', () => {
     noteSupporter({ supporter: { until: UNTIL.toISOString(), member: true } }, 'questions');
     expect(supporterUntil(t, 'en', UNTIL.getTime())).toBe('supporter.member');
   });
+
+  it('names no day for a Supporter with no end, whose time the server only sets ahead', () => {
+    noteSupporter({ supporter: { until: UNTIL.toISOString(), noEnd: true } }, 'questions');
+    expect(supporterUntil(t, 'en', UNTIL.getTime())).toBe('supporter.noEnd');
+  });
 });

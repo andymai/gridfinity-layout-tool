@@ -49,6 +49,25 @@ describe('useKofiThanks', () => {
     ]);
   });
 
+  it('thanks for a gift that gave no days, with no date', () => {
+    renderHook(() => useKofiThanks());
+    note({ until: UNTIL, noEnd: true, kofiAt: landed(0) });
+    expect(said()).toEqual(['Thank you for your gift on Ko-fi! It added AI to your account.']);
+  });
+
+  it('thanks from the time that the session names, with no answer of Ask AI', () => {
+    renderHook(() => useKofiThanks());
+    act(() =>
+      useSessionStore.setState({
+        status: 'authenticated',
+        user: { ...user('a'), supporter: { until: UNTIL, kofiAt: landed(1) } },
+      })
+    );
+    expect(said()).toEqual([
+      'Thank you for your gift on Ko-fi! You are a Supporter until Feb\u00A09,\u00A02027.',
+    ]);
+  });
+
   it('says nothing again after a reload, and thanks again for a newer gift', () => {
     const first = renderHook(() => useKofiThanks());
     note({ until: UNTIL, kofiAt: landed(3) });
