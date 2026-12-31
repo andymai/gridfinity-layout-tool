@@ -40,15 +40,22 @@ vi.mock('@/design-system', async (importActual) => {
   };
 });
 
-const trace = vi.hoisted(() => ({ door: false }));
+const trace = vi.hoisted(() => ({ door: false, namedAi: undefined as boolean | undefined }));
 vi.mock('@/shared/scanReview/serverTraceConsent', async () => {
   const { create } = await import('zustand');
   type Answer = 'allowed' | 'declined' | null;
   const useServerTrace = create<{
     answer: Answer;
     door: boolean | null;
-    setAnswer: (answer: Answer) => void;
-  }>((set) => ({ answer: null, door: null, setAnswer: (answer) => set({ answer }) }));
+    setAnswer: (answer: Answer, model?: boolean) => void;
+  }>((set) => ({
+    answer: null,
+    door: null,
+    setAnswer: (answer, model) => {
+      trace.namedAi = model;
+      set({ answer });
+    },
+  }));
   return {
     useServerTrace,
     // As in production, the door's answer reaches the store after a round trip.
@@ -104,6 +111,8 @@ describe('PrivacyTab', () => {
         expect(choice('settings.aiTraceAsk')).toBeChecked();
         fireEvent.click(choice('settings.aiTraceAlways'));
         expect(useServerTrace.getState().answer).toBe('allowed');
+        // With the trace that the text named, so the answer cannot land on the other one.
+        expect(trace.namedAi).toBe(true);
       } finally {
         flags.aiTrace = false;
       }

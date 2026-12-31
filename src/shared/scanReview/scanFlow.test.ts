@@ -5,6 +5,8 @@ import type { SceneReference, SceneShape, SceneTrace } from '@/shared/scanTrace'
 import { rulerReference, toolLengthReference } from '@/shared/scanTrace';
 import {
   MAX_AUTO_REFINE,
+  forgetModelAnswer,
+  modelSceneFor,
   sharpenOnServer,
   svgFromCleaned,
   svgFromShapes,
@@ -159,6 +161,30 @@ describe('sharpenOnServer with the AI trace', () => {
     const scene = await sharpenOnServer(input, undefined, undefined, true, latest);
 
     expect(scene === 'none' || scene === null ? 0 : scene.shapes.length).toBe(1);
+  });
+
+  it('keeps the answer of a photo for its later searches, and of no other photo', async () => {
+    const far = { name: 'Far', contour: rect(49, 4, 91, 41), holes: [] };
+    mockModel.mockResolvedValue(
+      ok({ traceId: 't', outlines: [tool, far], scale: null, credits: 0 })
+    );
+    const sized = (): HTMLCanvasElement => ({ width: 100, height: 50 }) as HTMLCanvasElement;
+    const photo = { ...input, canvas: sized() };
+    expect(modelSceneFor(photo)).toBeNull();
+    await sharpenOnServer(photo, undefined, undefined, true);
+    mockModel.mockClear();
+
+    const both = modelSceneFor(photo);
+    expect(both === 'none' || both === null ? 0 : both.shapes.length).toBe(2);
+    const one = modelSceneFor({ ...photo, options: { region: rect(45, 0, 95, 45) } });
+    expect(one === 'none' || one === null ? 0 : one.shapes.length).toBe(1);
+    expect(modelSceneFor({ ...photo, options: { region: rect(0, 46, 10, 49) } })).toBe('none');
+    expect(mockModel).not.toHaveBeenCalled();
+
+    expect(modelSceneFor({ ...photo, canvas: sized() })).toBeNull();
+
+    forgetModelAnswer(photo);
+    expect(modelSceneFor(photo)).toBeNull();
   });
 
   it('says none for a photo the model found no tool in', async () => {

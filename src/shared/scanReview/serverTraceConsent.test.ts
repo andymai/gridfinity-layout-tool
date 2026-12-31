@@ -210,6 +210,23 @@ describe('with the AI trace on in Labs', () => {
   const AI_KEY = 'gridfinity:ai-trace';
   const on = JSON.stringify({ enabledFeatures: { ai_trace: true } });
 
+  it('keeps no answer that was given under the name of the other trace', async () => {
+    // Settings named the AI trace, and another tab turned it off before the click.
+    const consent = await load();
+    consent.useServerTrace.getState().setAnswer('allowed', true);
+    expect(consent.useServerTrace.getState().answer).toBeNull();
+    expect(globalThis.localStorage.getItem(KEY)).toBeNull();
+    expect(globalThis.localStorage.getItem(AI_KEY)).toBeNull();
+
+    const ai = await load({ [LABS]: on });
+    ai.useServerTrace.getState().setAnswer('allowed', false);
+    expect(ai.useServerTrace.getState().answer).toBeNull();
+    expect(globalThis.localStorage.getItem(AI_KEY)).toBeNull();
+
+    ai.useServerTrace.getState().setAnswer('allowed', true);
+    expect(globalThis.localStorage.getItem(AI_KEY)).toBe('allowed');
+  });
+
   it('keeps its own answer, apart from the yes to the GPU server', async () => {
     const consent = await load({ [LABS]: on, [KEY]: 'allowed' });
     expect(consent.aiTraceOn()).toBe(true);
