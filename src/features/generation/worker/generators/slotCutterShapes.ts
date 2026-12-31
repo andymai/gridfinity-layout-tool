@@ -92,6 +92,7 @@ export interface FilletSlotSizes {
   readonly clearance: number;
   /** Height of a wall slot above the seat. */
   readonly slotHeight: number;
+  readonly collarHeight: number;
   readonly seatZ: number;
   readonly floorTop: number;
 }
@@ -191,11 +192,12 @@ export function filletLineCutters(
   line: DividerLine,
   grooveDepth: number
 ): Shape3D[] {
-  const { fillet, slotDepth, slotWidth, slotHeight, seatZ } = sizes;
+  const { fillet, slotDepth, slotWidth, slotHeight, collarHeight, seatZ } = sizes;
   const lock = getDividerLockPlan(sizes.thickness, sizes.clearance);
   const headTop = fillet.lockLift + lock.headHeight;
   const lockFits = slotHeight > headTop + lock.throatHeight;
-  const channelTop = seatZ + (lockFits ? headTop : slotHeight);
+  const fullHeight = slotHeight + collarHeight;
+  const channelTop = seatZ + (lockFits ? headTop : fullHeight);
   const along = (u: number): [number, number] =>
     line.axis === 'x' ? [u, line.crossPos] : [line.crossPos, u];
 
@@ -222,7 +224,7 @@ export function filletLineCutters(
   if (!lockFits) return cutters;
   for (const [width, segmentHeight, segmentZ] of [
     [lock.throatWidth, lock.throatHeight, seatZ + headTop],
-    [slotWidth, slotHeight - headTop - lock.throatHeight, seatZ + headTop + lock.throatHeight],
+    [slotWidth, fullHeight - headTop - lock.throatHeight, seatZ + headTop + lock.throatHeight],
   ] as const) {
     const [low, high] = createMirroredCutters(
       slotDepth,
