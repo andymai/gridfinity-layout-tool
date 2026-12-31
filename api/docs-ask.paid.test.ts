@@ -103,7 +103,7 @@ vi.mock('./_lib/credits/ledger.js', () => ({
     mocks.otherTakes = 0;
     const covered = (mocks.supporter?.allowanceMicroUsd ?? 0) >= microUsd;
     if (covered) moveAllowance(-microUsd);
-    return Promise.resolve(covered ? 0 : null);
+    return Promise.resolve(covered ? { given: 0, gift: 0 } : null);
   },
   spendAllowance: (_redis: unknown, _user: string, microUsd: number) =>
     Promise.resolve(moveAllowance(-microUsd)),
@@ -509,7 +509,13 @@ describe('a question with AI_ECONOMY=v2', () => {
   const START = 1_500_000;
   const until = Date.now() + 30 * 24 * 60 * 60 * 1000;
   const pass = (allowanceMicroUsd = START): void => {
-    mocks.supporter = { until, allowanceMicroUsd, capMicroUsd: START };
+    mocks.supporter = {
+      until,
+      allowanceMicroUsd,
+      capMicroUsd: START,
+      boughtUntil: until,
+      refillRoomMicroUsd: START - allowanceMicroUsd,
+    };
   };
   const left = (): number | undefined => mocks.supporter?.allowanceMicroUsd;
   const level = (sent: { events: Events }): unknown => sent.events[0]?.data.level;
@@ -692,7 +698,7 @@ describe('a question with AI_ECONOMY=v2', () => {
     });
 
     it('names no time for Deep when no refill comes, as with the allowance of a gift', async () => {
-      mocks.supporter = { until, allowanceMicroUsd: 100_000, capMicroUsd: START, refillUntil: 0 };
+      mocks.supporter = { until, allowanceMicroUsd: 100_000, capMicroUsd: START };
       expect(level(await ask({ level: 'deep' }))).toEqual({
         on: 'standard',
         lowered: { from: 'deep' },
@@ -854,7 +860,8 @@ describe('a question with AI_ECONOMY=v2', () => {
     const open = await status();
     expect(open).toMatchObject({ enabled: true, resting: false });
     expect(open).not.toHaveProperty('limited');
-    expect(statusOfPass(open)).toEqual({ until: new Date(until).toISOString() });
+    const ends = new Date(until).toISOString();
+    expect(statusOfPass(open)).toEqual({ until: ends, boughtUntil: ends });
     pass(0);
     expect(await status()).toMatchObject({ resting: true });
     vi.stubEnv('AI_ECONOMY', undefined);
@@ -1338,7 +1345,13 @@ describe('a chat that condenses while the free money rests', () => {
     mocks.balance = 0;
     mocks.rests.add('quick');
     const until = Date.now() + 30 * 24 * 60 * 60 * 1000;
-    mocks.supporter = { until, allowanceMicroUsd: 69_000, capMicroUsd: 1_500_000 };
+    mocks.supporter = {
+      until,
+      allowanceMicroUsd: 69_000,
+      capMicroUsd: 1_500_000,
+      boughtUntil: until,
+      refillRoomMicroUsd: 1_431_000,
+    };
     const midnight = new Date(new Date().setUTCHours(24, 0, 0, 0)).toISOString();
     const replies = [await condense(6), await ask({ level: 'standard' }), await send('GET')].map(
       ({ body }) => body as { backAt: string; supporter: SupporterStatus }

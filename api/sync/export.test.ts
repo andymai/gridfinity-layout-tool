@@ -187,6 +187,8 @@ describe('GET /api/sync/export', () => {
       until: now + 60_000,
       allowanceMicroUsd: 200_000,
       capMicroUsd: 1_500_000,
+      boughtUntil: now + 60_000,
+      refillRoomMicroUsd: 1_300_000,
     });
   });
 
@@ -205,7 +207,6 @@ describe('GET /api/sync/export', () => {
       noEnd: true,
       allowanceMicroUsd: 400_000,
       capMicroUsd: 1_500_000,
-      refillUntil: 0,
     });
   });
 

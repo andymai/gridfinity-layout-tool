@@ -40,6 +40,20 @@ describe('the time of a Supporter', () => {
     });
   });
 
+  it('names the end of bought days apart, so that a member who buys days moves a time', () => {
+    const both = {
+      ...pass,
+      until: NOW + 33 * DAY,
+      member: true as const,
+      boughtUntil: NOW + 7 * DAY,
+    };
+    expect(supporterTime(both, NOW)).toEqual({
+      until: '2027-02-03T00:00:00.000Z',
+      member: true,
+      boughtUntil: '2027-01-08T00:00:00.000Z',
+    });
+  });
+
   it('gives a Supporter with no end a time that is always ahead', () => {
     const open = { ...pass, until: Infinity, noEnd: true as const };
     expect(supporterTime(open, NOW)).toEqual({ until: '2028-01-01T00:00:00.000Z', noEnd: true });

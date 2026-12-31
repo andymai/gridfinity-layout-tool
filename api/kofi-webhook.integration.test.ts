@@ -137,6 +137,8 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
         until: NOW + days * DAY,
         allowanceMicroUsd: ALLOWANCE.startMicroUsd,
         capMicroUsd: ALLOWANCE.capMicroUsd,
+        boughtUntil: NOW + days * DAY,
+        refillRoomMicroUsd: 0,
         kofiAt: NOW,
       });
       expect(await waiting()).toBe(0);
@@ -155,7 +157,6 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
         allowanceMicroUsd: 4_705_000,
         capMicroUsd: 4_705_000,
         member: true,
-        refillUntil: 0,
         kofiAt: NOW,
       });
     });
@@ -167,7 +168,6 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
         noEnd: true,
         allowanceMicroUsd: 1_306_500,
         capMicroUsd: ALLOWANCE.capMicroUsd,
-        refillUntil: 0,
         kofiAt: NOW,
       });
       expect(await holdAllowance(redis, USER, USE_MICRO_USD.deep)).toBe(true);
@@ -278,7 +278,7 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
       // The days of the gift end before the time of the member does.
       expect(await supporter()).toMatchObject({
         until: NOW + GIFT_SUPPORTER_DAYS * DAY,
-        refillUntil: NOW + 30 * DAY,
+        boughtUntil: NOW + 30 * DAY,
         allowanceMicroUsd: ALLOWANCE.startMicroUsd + 2_277_500,
       });
     });
@@ -305,8 +305,8 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
       await deliver(monthly('999999.99'));
       expect(await supporter()).toMatchObject({
         until: NOW + 90 * DAY,
-        allowanceMicroUsd: KOFI.maxGiftMicroUsd,
-        capMicroUsd: KOFI.maxGiftMicroUsd,
+        allowanceMicroUsd: ALLOWANCE.startMicroUsd + KOFI.maxGiftMicroUsd,
+        capMicroUsd: ALLOWANCE.startMicroUsd + KOFI.maxGiftMicroUsd,
       });
     });
 

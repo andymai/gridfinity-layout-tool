@@ -40,11 +40,15 @@ const NOW = Date.parse('2027-01-01T00:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
 const CAP = 1_500_000;
 let req = {} as VercelRequest;
+/** Bought days only: all of what is left is bought money. */
 const withLeft = (allowanceMicroUsd: number, days = 30, capMicroUsd = CAP) => ({
   until: NOW + days * DAY,
   allowanceMicroUsd,
   capMicroUsd,
+  boughtUntil: NOW + days * DAY,
+  refillRoomMicroUsd: Math.max(0, CAP - allowanceMicroUsd),
 });
+const NO_HOLD = { given: 0, gift: 0 };
 
 beforeEach(() => {
   req = {} as VercelRequest;
@@ -53,7 +57,7 @@ beforeEach(() => {
   vi.stubEnv('TOKEN_SALT', 'salt');
   mocks.session.mockResolvedValue({ userId: 'u1' });
   mocks.supporterOf.mockResolvedValue(withLeft(CAP));
-  mocks.takeAllowance.mockResolvedValue(0);
+  mocks.takeAllowance.mockResolvedValue(NO_HOLD);
   mocks.spendAllowance.mockResolvedValue(0);
   mocks.addAllowance.mockResolvedValue(0);
   mocks.paidRests.mockResolvedValue(false);
@@ -80,14 +84,21 @@ describe('the status of a pass', () => {
   });
 
   it('names a member, and promises a refill only while bought days run', () => {
-    const member = { ...withLeft(100_000, 35), member: true as const, refillUntil: 0 };
+    const given = { until: NOW + 35 * DAY, allowanceMicroUsd: 100_000, capMicroUsd: CAP };
+    const member = { ...given, member: true as const };
     const status = supporterSchema.parse(supporterStatus(member, 'trace', NOW));
     expect(status.member).toBe(true);
     expect(status.allowance).toEqual({ usedPercent: 93, left: 2 });
-    const beside = { ...withLeft(100_000, 35), refillUntil: NOW + DAY };
+    const beside = { ...member, boughtUntil: NOW + DAY, refillRoomMicroUsd: CAP };
     expect(supporterStatus(beside, 'trace', NOW).allowance?.moreAt).toBe(
       new Date(NOW + 96 * 60 * 1000).toISOString()
     );
+    expect(supporterSchema.parse(supporterStatus(beside, 'trace', NOW)).boughtUntil).toBe(
+      new Date(NOW + DAY).toISOString()
+    );
+    // The bought money is full, so the days bring no more.
+    const full = { ...beside, refillRoomMicroUsd: 19_999 };
+    expect(supporterStatus(full, 'trace', NOW).allowance).not.toHaveProperty('moreAt');
     expect(supporterStatus(withLeft(100_000, 35), 'trace', NOW)).not.toHaveProperty('member');
   });
 
@@ -97,7 +108,6 @@ describe('the status of a pass', () => {
       noEnd: true as const,
       allowanceMicroUsd: 100_000,
       capMicroUsd: CAP,
-      refillUntil: 0,
     };
     const status = supporterSchema.parse(supporterStatus(open, 'trace', NOW));
     expect(status.noEnd).toBe(true);
@@ -211,22 +221,32 @@ describe('the payment from an allowance', () => {
     await cheap?.meter?.(base).charge(0.015);
     await cheap?.settle('failed');
     await cheap?.settle('failed');
-    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 25_000, { toGift: 0 }]]);
+    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 25_000, NO_HOLD]]);
   });
 
   it('gives the gift its part of a hold back, after what the call cost', async () => {
-    // The money of bought days pays first, so the unused end of a hold is the gift's.
-    mocks.takeAllowance.mockResolvedValueOnce(50_000).mockResolvedValueOnce(10_000);
-    const most = await (await allowancePayer(req))?.take('standard');
-    await most?.meter?.(base).charge(0.03);
-    await most?.settle('used');
-    const little = await (await allowancePayer(req))?.take('standard');
-    await little?.meter?.(base).charge(0.03);
-    await little?.settle('used');
+    const most = { given: 50_000, gift: 50_000 };
+    const little = { given: 30_000, gift: 10_000 };
+    mocks.takeAllowance.mockResolvedValueOnce(most).mockResolvedValueOnce(little);
+    for (const _hold of [most, little]) {
+      const paid = await (await allowancePayer(req))?.take('standard');
+      await paid?.meter?.(base).charge(0.03);
+      await paid?.settle('used');
+    }
     expect(mocks.addAllowance.mock.calls).toEqual([
-      [{}, 'u1', 40_000, { toGift: 40_000 }],
-      [{}, 'u1', 40_000, { toGift: 10_000 }],
+      [{}, 'u1', 40_000, most],
+      [{}, 'u1', 40_000, little],
     ]);
+  });
+
+  it('ends a hold on the money of a gift one time, also when the call used all of it', async () => {
+    const hold = { given: 70_000, gift: 70_000 };
+    mocks.takeAllowance.mockResolvedValueOnce(hold);
+    const paid = await (await allowancePayer(req))?.take('standard');
+    await paid?.meter?.(base).charge(0.07);
+    await paid?.settle('used');
+    await paid?.settle('used');
+    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 0, hold]]);
   });
 
   it('does not fail an answer whose charge could not be written', async () => {
