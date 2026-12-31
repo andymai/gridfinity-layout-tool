@@ -37,6 +37,12 @@ describe('useTraceCleanup', () => {
     expect(result.current.tools).toBeNull();
   });
 
+  it('keeps the name of a tool on its cleaned shape', () => {
+    const { result } = hook([{ ...disc(20), name: 'Scoop' }, disc(60)]);
+    act(() => result.current.set({ ...NO_CLEANUP, curves: true }, true));
+    expect(result.current.shapes.map((s) => s.name)).toEqual(['Scoop', undefined]);
+  });
+
   it('fits curves and draws them back over the photo', () => {
     const { result } = hook([disc(20)]);
     act(() => result.current.set({ ...NO_CLEANUP, curves: true }, true));

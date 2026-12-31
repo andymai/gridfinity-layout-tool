@@ -185,12 +185,13 @@ describe('TraceCanvas', () => {
   });
 
   it.each([
-    [false, '5.906 in'],
-    [true, '5.91 in'],
-  ])('gives the length as the scale line does (from a tool: %s)', (fromTool, label) => {
+    [{}, '5.906 in'],
+    [{ fromTool: true }, '5.91 in'],
+    [{ fromPhoto: true }, '5.91 in'],
+  ])('gives the length as the scale line does (%o)', (source, label) => {
     speakEnglishInThisTest();
     setMeasureUnit('in');
-    const ruler = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, lengthMm: 150, fromTool };
+    const ruler = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, lengthMm: 150, ...source };
     renderCanvas({ scene: { ...SCENE, units: 'mm', reference: { kind: 'ruler', ruler } } });
     expect(screen.getByText(label)).toBeInTheDocument();
   });
