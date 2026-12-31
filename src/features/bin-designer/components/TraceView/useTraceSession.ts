@@ -91,6 +91,7 @@ export interface TraceSession {
   readonly keepDevice: () => void;
   readonly retrySharpen: () => void;
   readonly askSharpen: (credits?: number) => void;
+  readonly sendSharpen: () => void;
   /** The scene shown starts from the server's trace. */
   readonly fromServer: boolean;
   /** The other side's trace is there to switch to. */
@@ -122,6 +123,7 @@ export function useTraceSession(): TraceSession {
     keep: keepDevice,
     retry: retrySharpen,
     ask: askSharpen,
+    send: sendSharpen,
   } = useServerSharpen();
 
   useEffect(() => {
@@ -484,6 +486,7 @@ export function useTraceSession(): TraceSession {
     keepDevice,
     retrySharpen,
     askSharpen,
+    sendSharpen,
     fromServer: session.fromServer,
     canSwitch: session.parked !== null && !session.working,
     switchSide,

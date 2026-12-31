@@ -11,6 +11,7 @@ import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { restTime } from '@/shared/utils/restTime';
 import { stepSentence, stepText } from '../../utils/stepText';
+import type { Support } from '../../hooks/useSupport';
 import { AskAiAnswerBody } from '../AskAiAnswerBody';
 import { AskAiCostLine } from '../AskAiCostLine';
 import { AskAiDecisionRow } from '../AskAiDecisionRow';
@@ -38,6 +39,8 @@ export interface AskAiAnswerProps {
   readonly reviewDisabled?: boolean;
   /** Absent while a new try cannot work, such as while Ask AI rests. */
   readonly onRetry?: () => void;
+  /** The way to go on after a refusal that Supporter time ends. */
+  readonly support?: Support | null;
   /** Asks the question of a Quick answer again on Standard. Absent while Standard takes none. */
   readonly onMoreEffort?: () => void;
   /** Opens the Effort menu, which explains the levels. */
@@ -76,6 +79,9 @@ const RETRY_IN_NOTICE: ReadonlySet<string> = new Set([
   'allowanceUsed',
 ]);
 
+/** Supporter time ends these. */
+const NEEDS_TIME: ReadonlySet<string | null> = new Set(['supportersOnly', 'allowanceUsed']);
+
 /** After these, the changes that applied stay, and Retry goes on without them. */
 const GOES_ON: ReadonlySet<string | null> = new Set(['appliedRetry', 'allowanceUsed']);
 
@@ -96,6 +102,7 @@ export function AskAiAnswer({
   onReview,
   reviewDisabled = false,
   onRetry,
+  support = null,
   onMoreEffort,
   onShowEffort,
   onFeedback,
@@ -157,7 +164,10 @@ export function AskAiAnswer({
     !exchange.photoGone &&
     !exchange.local &&
     (!exchange.applied || GOES_ON.has(exchange.notice));
+  const offered = last && NEEDS_TIME.has(notice) ? support : null;
   const retryInNotice = canRetry && notice !== null && RETRY_IN_NOTICE.has(notice);
+  // Without the time, the same question ends the same way.
+  const retries = retryInNotice && !(offered !== null && notice === 'supportersOnly');
   const { level } = exchange;
   const canTryMore =
     canRetry && level?.on === 'quick' && exchange.status === 'done' && exchange.text !== '';
@@ -333,12 +343,25 @@ export function AskAiAnswer({
             paths={['M8 2.6l5.9 10.3H2.1z', 'M8 6.7v2.8', 'M8 11.4v.1']}
             className="mt-[3px] h-3.5 w-3.5 flex-none stroke-[1.5] text-warning"
           />
-          <p className="min-w-0 flex-1">
-            {noticeText}
-            {exchange.moreAt !== undefined &&
-              ` ${t('supporter.more', { time: restTime(locale, exchange.moreAt) })}`}
-          </p>
-          {retryInNotice && (
+          <div className="min-w-0 flex-1 space-y-2">
+            <p>
+              {noticeText}
+              {exchange.moreAt !== undefined &&
+                ` ${t('supporter.more', { time: restTime(locale, exchange.moreAt) })}`}
+            </p>
+            {offered !== null && (
+              <Button
+                size="sm"
+                variant={retries ? 'secondary' : 'primary'}
+                touchTarget={touch}
+                className={cn('h-7 px-2.5', COARSE_TARGET)}
+                onClick={() => offered.open(notice === 'supportersOnly' ? 'deep' : 'question')}
+              >
+                {offered.label}
+              </Button>
+            )}
+          </div>
+          {retries && (
             <Button
               size="sm"
               variant="secondary"

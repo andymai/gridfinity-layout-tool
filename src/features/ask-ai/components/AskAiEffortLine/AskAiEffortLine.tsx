@@ -11,6 +11,7 @@ import {
   standardOut,
 } from '../../hooks/useEffort';
 import type { EffortNow } from '../../hooks/useEffort';
+import type { Support } from '../../hooks/useSupport';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { sells } from '../../utils/effort';
 import { effortText } from '../../utils/effortText';
@@ -20,6 +21,8 @@ export interface AskAiEffortLineProps extends EffortNow {
   readonly id: string;
   readonly onGetCredits: () => void;
   readonly onUseQuick: () => void;
+  /** Null: Supporter time is not on sale, or would not help now. */
+  readonly support?: Support | null;
 }
 
 /** Tells the analytics that the reader saw their last free questions, or that they are used up. */
@@ -62,6 +65,7 @@ export function AskAiEffortLine({
   id,
   onGetCredits,
   onUseQuick,
+  support = null,
   ...effort
 }: AskAiEffortLineProps): JSX.Element {
   const t = useTranslation();
@@ -87,6 +91,12 @@ export function AskAiEffortLine({
       {offersQuick(effort) && <LineLink label={t('askAi.free.useQuick')} onClick={takeQuick} />}
       {offersQuick(effort) && offersCredits && ' ·'}
       {offersCredits && <LineLink label={t('askAi.credits.get')} onClick={onGetCredits} />}
+      {support !== null && (missesDeep(effort) || standardOut(effort)) && (
+        <LineLink
+          label={support.label}
+          onClick={() => support.open(missesDeep(effort) ? 'deep' : 'question')}
+        />
+      )}
     </p>
   );
 }
