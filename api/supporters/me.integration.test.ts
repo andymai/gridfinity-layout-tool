@@ -19,6 +19,7 @@ import {
   accountDonorId,
   dropAccountWallRecord,
   unlinkSupporterAccount,
+  writeAccountWallRecord,
 } from '../_lib/supporterLink.js';
 import { deriveDonorId, serializeDonorRecord, supporterDepartment } from '../_lib/supporters.js';
 import handler from './me.js';
@@ -243,6 +244,43 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
     expect(res._body).toMatchObject({ supporter: false });
     expect(res._body).not.toHaveProperty('canJoin');
   });
+  it('still changes and removes the bin after the salt changed', async () => {
+    await patch({ name: 'Robin' });
+    const first = own();
+    vi.stubEnv('TOKEN_SALT', 'another-salt');
+    expect(own()).not.toBe(first);
+    const renamed = await patch({ name: 'Robin H' });
+    expect(renamed._status).toBe(200);
+    expect(renamed._body).toMatchObject({ name: 'Robin H', removable: true });
+    expect(await wall()).toEqual({ [first]: expect.stringContaining('Robin H') });
+    expect((await patch({ name: '' }))._body).toMatchObject({ supporter: false });
+    expect(await bins()).toBe(0);
+  });
+
+  it('keeps the bin off the wall when a change from another tab meets its removal', async () => {
+    await patch({ name: 'Robin' });
+    const donorId = own();
+    const racing = new Proxy(redis, {
+      get(target, name, receiver) {
+        const real = Reflect.get(target, name, receiver) as unknown;
+        if (name !== 'hdel' || typeof real !== 'function') return real;
+        return async (...args: unknown[]) => {
+          const removed: unknown = await (real as (...all: unknown[]) => unknown).apply(
+            target,
+            args
+          );
+          await writeAccountWallRecord(target, USER_ID, donorId, '{"n":"Robin H"}', false);
+          return removed;
+        };
+      },
+    });
+    mocks.getRedis.mockReturnValue(racing);
+    expect((await patch({ name: '' }))._status).toBe(200);
+    expect(await bins()).toBe(0);
+    expect(await has(supportersLinkKey(donorId))).toBe(false);
+    expect(await has(supportersUserKey(USER_ID))).toBe(false);
+  });
+
   describe('while the account is deleted', () => {
     /** What the deletion does to the wall, in its order: the binding, the profile, then what the account made. */
     const unlink = () => unlinkSupporterAccount(redis, USER_ID);
