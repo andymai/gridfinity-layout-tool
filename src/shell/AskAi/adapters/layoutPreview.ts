@@ -4,10 +4,9 @@ import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { useLayoutStore, useSharedPreviewStore } from '@/core/store';
 import { cardLayout } from '@/features/ask-ai/utils/browserCalls';
 import type { ChangeCallData } from '@/features/ask-ai/utils/browserCalls';
-import { placeChanges } from '@/features/ask-ai/utils/changePreview';
+import { frameChanges, placeChanges } from '@/features/ask-ai/utils/changePreview';
 import { clearProposedBins, showProposedBins } from '@/features/grid-editor';
 import type { ProposedBins } from '@/features/grid-editor';
-import { sameOutline } from '@/core/cqrs/changeSet';
 import { outlineOnGrid } from '@/shared/utils/outlineOnGrid';
 
 let stop: (() => void) | null = null;
@@ -29,9 +28,7 @@ function proposalOf(data: ChangeCallData): ProposedBins | null {
   const after = prepared.result.layout;
   const colors = new Map(after.categories.map((category) => [category.id, category.color]));
   const { bins, leaving } = placeChanges(layout, after);
-  const resized =
-    after.drawer.width !== layout.drawer.width || after.drawer.depth !== layout.drawer.depth;
-  const reshaped = !sameOutline(layout, after);
+  const { resized, reshaped } = frameChanges(layout, after);
   if (bins.length === 0 && leaving.length === 0 && !resized && !reshaped) return null;
   const outline = reshaped ? (outlineOnGrid(after) ?? null) : undefined;
   return {

@@ -15,6 +15,7 @@ import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
 import { _resetDesignPreview } from '@/features/bin-designer/utils/designPreview';
 import { ProposalBar } from '@/shared/components/preview/bars/ProposalBar';
 import { ToastContainer } from '@/shared/components/Toast';
+import { shownAppearance } from '@/shared/hooks/appearancePreview';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { AskAiMount } from './AskAiMount';
 
@@ -118,6 +119,19 @@ describe('the card on a phone, where the chat covers the model', () => {
     act(() => useAskAiStore.getState().setOpen(true));
     expect(await screen.findByText(BEHIND)).toBeInTheDocument();
     expect(screen.queryByText(/shows these changes until you choose/)).toBeNull();
+  });
+
+  it('says the same of an appearance change, which stays on screen as Ask AI closes', async () => {
+    useSettingsStore.getState().updateSetting('theme', 'dark');
+    render(<AskAiMount variant="phone" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByRole('textbox', { name: 'Your question' });
+    const input = { summary: 'Light', set: [{ path: 'theme', value: 'light' }] };
+    answers.push(proposed('toolu_a', 0, input, 'propose_appearance_changes'));
+    await act(() => chatSession().ask('Light theme', 'app/layout'));
+    expect(await screen.findByText('Close Ask AI to see these changes.')).toBeInTheDocument();
+    act(() => useAskAiStore.getState().setOpen(false));
+    expect(shownAppearance('theme')).toBe('light');
   });
 });
 

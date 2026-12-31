@@ -5,7 +5,10 @@ import { usePreviewAnswer } from '@/shared/askAi/previewAnswer';
 import type * as analyticsEvents from '@/shared/analytics/posthog/events';
 import { trackAskAiChange } from '@/shared/analytics/posthog/events';
 import { ProposalBar } from '@/shared/components/preview/bars/ProposalBar';
-import { resetAllStores } from '@/test/testUtils';
+import { useLayoutStore, useSettingsStore } from '@/core/store';
+import { layoutId } from '@/core/types';
+import { shownAppearance } from '@/shared/hooks/appearancePreview';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
@@ -57,16 +60,29 @@ interface HostProps {
   readonly mode?: AskAiMode;
   readonly open?: boolean;
   readonly paused?: boolean;
+  readonly coversTool?: boolean;
 }
 
-function Host({ tool, mode = 'designer', open = true, paused = false }: HostProps) {
+function Host({
+  tool,
+  mode = 'designer',
+  open = true,
+  paused = false,
+  coversTool = false,
+}: HostProps) {
   const adapter = tool as unknown as AskAiAdapter;
   return (
     <>
       <div data-testid="view">
         <ProposalBar />
       </div>
-      <AskAiChangePreview mode={mode} adapter={adapter} panelOpen={open} paused={paused} />
+      <AskAiChangePreview
+        mode={mode}
+        adapter={adapter}
+        panelOpen={open}
+        coversTool={coversTool}
+        paused={paused}
+      />
       {open && (
         <AskAiPanel variant="docked" mode={mode} adapter={adapter} onClose={() => undefined} />
       )}
@@ -248,6 +264,46 @@ describe('AskAiChangePreview', () => {
     );
     await waitFor(() => expect(barButton('Apply')).toBeNull());
   });
+
+  it.each([
+    { what: 'keeps', where: 'covers', coversTool: true, clears: 0, theme: 'light' },
+    { what: 'ends', where: 'sits beside', coversTool: false, clears: 1, theme: 'dark' },
+  ])(
+    '$what a layout and an appearance preview as a chat that $where the tool closes',
+    async ({ coversTool, clears, theme }) => {
+      useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
+      useSettingsStore.getState().updateSetting('theme', 'dark');
+      const tool = designer();
+      const host = (open: boolean) => (
+        <Host tool={tool} mode="layout" open={open} coversTool={coversTool} />
+      );
+      const { rerender } = render(host(true));
+      const bin = { op: 'addBin', layer: { id: 'layer1' }, x: 0, y: 0, width: 1, depth: 1 };
+      await propose([
+        {
+          id: 'toolu_l',
+          name: 'propose_changes',
+          input: { summary: 'Add a bin', ops: [{ ...bin, height: 3 }] },
+        },
+      ]);
+      expect(tool.preview).toHaveBeenCalledOnce();
+      rerender(host(false));
+      expect(tool.clearPreview).toHaveBeenCalledTimes(clears);
+
+      rerender(host(true));
+      act(() => chatSession().newChat());
+      await propose([
+        {
+          id: 'toolu_a',
+          name: 'propose_appearance_changes',
+          input: { summary: 'Light', set: [{ path: 'theme', value: 'light' }] },
+        },
+      ]);
+      expect(shownAppearance('theme')).toBe('light');
+      rerender(host(false));
+      expect(shownAppearance('theme')).toBe(theme);
+    }
+  );
 
   it('applies in the tool on screen after a tool switch with the panel closed', async () => {
     const tool = designer();

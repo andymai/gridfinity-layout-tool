@@ -5,6 +5,7 @@ import type { PreparedCall } from '@/agent/client/session';
 import { proposeChangesInput } from '@/agent/contract';
 import type { ChangeChecks } from '@/agent/contract';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
+import type { LayerId, Layout } from '@/core/types';
 import { cn } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
@@ -12,8 +13,14 @@ import { useLinkedDesignsKeptWhole } from '@/shared/hooks/useLinkedDesignsKeptWh
 import type { TFunction } from '@/i18n';
 import { changeGroups } from '../../utils/changeGroups';
 import type { ChangeGroup } from '../../utils/changeGroups';
-import { gridReach, halfUnitTitles, placeChanges, previewChanges } from '../../utils/changePreview';
-import type { ChangePreview, GridReach } from '../../utils/changePreview';
+import {
+  frameChanges,
+  gridReach,
+  halfUnitTitles,
+  placeChanges,
+  previewChanges,
+} from '@/features/ask-ai/utils/changePreview';
+import type { ChangePreview, GridReach, PlaceChanges } from '@/features/ask-ai/utils/changePreview';
 import { unitList } from '../../utils/listFormat';
 import { cardLayout, runChangeCheck } from '../../utils/browserCalls';
 import type { ChangeCallData } from '../../utils/browserCalls';
@@ -61,6 +68,37 @@ const PREVIEWING = {
   layers: 'askAi.change.previewingLayers',
   newLayer: 'askAi.change.previewingNewLayer',
 } as const satisfies Record<GridReach, string>;
+
+function besideLine(
+  changes: PlaceChanges,
+  before: Layout,
+  activeLayerId: LayerId,
+  t: TFunction
+): string | null {
+  if (changes.bins.length + changes.leaving.length === 0) return null;
+  return t(PREVIEWING[gridReach(changes, before, activeLayerId)]);
+}
+
+function behindLine(
+  changes: PlaceChanges,
+  before: Layout,
+  after: Layout,
+  activeLayerId: LayerId,
+  t: TFunction
+): string | null {
+  const live = new Set(before.layers.map((layer) => layer.id));
+  const visible = { ...changes, bins: changes.bins.filter((bin) => live.has(bin.layerId)) };
+  const { resized, reshaped } = frameChanges(before, after);
+  const lines: string[] = [];
+  if (resized || reshaped || visible.bins.length + visible.leaving.length > 0) {
+    const layers = gridReach(visible, before, activeLayerId) === 'layers';
+    lines.push(t(layers ? 'askAi.change.closeToSeeLayers' : 'askAi.change.closeToSee'));
+  }
+  if (after.layers.some((layer) => !live.has(layer.id))) {
+    lines.push(t('askAi.change.newLayerAfterApply'));
+  }
+  return lines.length > 0 ? lines.join(' ') : null;
+}
 
 function GroupRow({
   group,
@@ -279,15 +317,13 @@ function GroupRow({
   );
 }
 
-/** A proposed layout change: the map of the layout after it, and the change set grouped by kind. */
-export function AskAiLayoutChanges({
-  call,
-  previewing,
-}: {
+interface AskAiLayoutChangesProps {
   readonly call: PreparedCall;
-  /** The grid shows the set as ghost bins. */
   readonly previewing: boolean;
-}) {
+  readonly behind?: boolean;
+}
+
+export function AskAiLayoutChanges({ call, previewing, behind = false }: AskAiLayoutChangesProps) {
   const t = useTranslation();
   const { locale } = useLocale();
   const { activeLayoutId, layout } = useLayoutStore(
@@ -324,10 +360,13 @@ export function AskAiLayoutChanges({
   }, [input, layout, preview, t, locale, designs]);
   const list = useMemo(() => unitList(locale), [locale]);
   const activeLayerId = useSelectionStore((s) => s.activeLayerId);
-  const onGrid = useMemo(
-    () => (preview.kind === 'preview' ? placeChanges(layout, preview.after) : null),
-    [layout, preview]
-  );
+  const previewLine = useMemo(() => {
+    if (!previewing || preview.kind !== 'preview') return null;
+    const changes = placeChanges(layout, preview.after);
+    return behind
+      ? behindLine(changes, layout, preview.after, activeLayerId, t)
+      : besideLine(changes, layout, activeLayerId, t);
+  }, [previewing, behind, layout, preview, activeLayerId, t]);
   // Only added bins and categories: the dashed bins are new, not changed.
   const allNew = groups.every((group) => ['add', 'category', 'layer'].includes(group.kind));
   return (
@@ -393,11 +432,7 @@ export function AskAiLayoutChanges({
             <p className="text-xs text-content-secondary">{t('askAi.change.layoutChecksClean')}</p>
           )
         )}
-        {previewing && onGrid !== null && onGrid.bins.length + onGrid.leaving.length > 0 && (
-          <p className="text-xs text-content-tertiary">
-            {t(PREVIEWING[gridReach(onGrid, layout, activeLayerId)])}
-          </p>
-        )}
+        {previewLine !== null && <p className="text-xs text-content-tertiary">{previewLine}</p>}
         {preview.kind === 'refused' && (
           <p className="text-xs text-warning" role="status">
             {t('askAi.change.refused', { reason: preview.reason })}

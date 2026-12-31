@@ -10,7 +10,7 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 - `utils/changePreview.ts` and `utils/changeGroups.ts`: the change card's map and its summary by kind.
 - `utils/cardKinds.ts`: one row for each kind of change card: the tool that applies it, where its preview shows (`null`: nowhere, as for new designs), and the label when the reader does not take it.
 - `utils/requestCard.ts`: what a waiting card offers (`cardParts`) and the answer of a press on it (`changesAnswer`). The card and the bar on the 3D view both use it.
-- `components/AskAiChangePreview`: shows the change that waits, also while the panel is closed, and offers the card's answers to the bar (`offerPreviewAnswer` in `src/shared/askAi/previewAnswer.ts`). The shell mounts it beside the panel once the panel has loaded.
+- `components/AskAiChangePreview`: shows the change that waits, and offers the card's answers to the bar (`offerPreviewAnswer` in `src/shared/askAi/previewAnswer.ts`). With the panel closed, 3D views keep the change; the grid and the appearance only on a phone. The shell mounts it beside the panel once the panel has loaded.
 - `store/readsAnswers.ts`: the answer to the reads of a card that also proposes a change. The card and the bar share it.
 - `hooks/useChangeUndo.ts`: when an applied change still has an Undo. The Applied row and the message of `hooks/useApplyMessage.ts`, which shows after an Apply with the panel closed (`store/applyReport.ts`), share it.
 - `utils/applyCall.ts`: applies a card's change and leaves its row. A row with no undo step has no layout Undo (`recordApplied`). A refusal at Apply leaves a declined row (`declinedDecision`), but not after Stop or a partial change. `forgetDeclined` removes it when the card comes back.
