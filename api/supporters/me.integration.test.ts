@@ -508,6 +508,26 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
         await nothingOfTheAccount();
       });
 
+      it('writes no name to the bin once the profile is gone, before the link is released', async () => {
+        interleave(async () => {
+          await unlink();
+          await redis.del(userProfileKey(USER_ID));
+        });
+        expect((await patch({ name: 'Robin', message: 'Late' }))._status).toBe(403);
+        expect(await wall()).toEqual({ [donorId()]: serializeDonorRecord({ name: 'Jo' }) });
+      });
+
+      it('shows the badge again on request after a deletion that failed took it', async () => {
+        await unlink();
+        expect(await badges()).toBe(0);
+        // The stored choice is still on.
+        expect((await handle({ method: 'GET' }))._body).toMatchObject({ badgePublic: true });
+        const res = await patch({ badgePublic: true });
+        expect(res._status).toBe(200);
+        expect(res._body).toMatchObject({ badgePublic: true });
+        expect(await badges()).toBe(1);
+      });
+
       it('still changes the badge and the bin while the account is there', async () => {
         const res = await patch({ badgePublic: false, name: 'Joanne' });
         expect(res._status).toBe(200);
