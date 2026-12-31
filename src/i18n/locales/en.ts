@@ -8277,7 +8277,7 @@ const en: Record<string, string> = {
   'askAi.effort.quick': 'Quick',
   'askAi.effort.standard': 'Medium',
   'askAi.effort.deep': 'Deep',
-  'askAi.effort.quickHint': 'Free. Fast, and good for simple questions.',
+  'askAi.effort.quickHint': 'Free. Good for simple questions.',
   'askAi.effort.standardHint': 'Free, {limit} a day. Better for changes and harder questions.',
   'askAi.effort.quickLeft':
     'Free, {left} of {limit} left today. Fast, and good for simple questions.',

@@ -73,15 +73,15 @@ Answers can be wrong. Check each change before you apply it, and check each size
 
 ## Choose the effort
 
-The <Ui k="askAi.effort.label" /> button below the question field sets how much work goes into an answer. A new chat starts on <Ui k="askAi.effort.quick" /> or <Ui k="askAi.effort.standard" />, and the button shows which one.
+The <Ui k="askAi.effort.label" /> button below the question field sets how much work goes into an answer. A new chat starts on <Ui k="askAi.effort.standard" /> until you pick a level. The button shows the level of the chat.
 
 | Effort                           | Good for                           | Cost                                    |
 | -------------------------------- | ---------------------------------- | --------------------------------------- |
-| <Ui k="askAi.effort.quick" />    | Fast answers to simple questions   | Free up to a daily limit                |
+| <Ui k="askAi.effort.quick" />    | Simple questions                   | Free up to a daily limit                |
 | <Ui k="askAi.effort.standard" /> | Changes and harder questions       | Free up to a daily limit, then 1 credit |
 | <Ui k="askAi.effort.deep" />     | Big changes, the hardest questions | First question free, then 2 credits     |
 
-When you pick <Ui k="askAi.effort.quick" /> or <Ui k="askAi.effort.standard" />, new chats in this browser start on it too. Until you pick one, a question with a photo or from the cutout editor uses <Ui k="askAi.effort.standard" />.
+When you pick <Ui k="askAi.effort.quick" /> or <Ui k="askAi.effort.standard" />, new chats in this browser start on it too.
 
 If an answer on <Ui k="askAi.effort.quick" /> isn't good enough, click <Ui k="askAi.effort.more" /> under it. Ask AI then answers the question again on <Ui k="askAi.effort.standard" />. It also does this by itself when the app can't use a change from <Ui k="askAi.effort.quick" />. Both are free up to a daily limit. After a second answer, the chat stays on <Ui k="askAi.effort.standard" />.
 
