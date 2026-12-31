@@ -235,6 +235,20 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
       expect(await usable()).toBe(300_000);
     });
 
+    it('keeps what gifts added in an earlier layout, also after its days', async () => {
+      await redis.hset(key, {
+        passUntil: NOW - DAY,
+        giftUntil: NOW + 20 * DAY,
+        memberUntil: NOW + 20 * DAY,
+        allowance: 2_800_000,
+        allowanceCap: START + 2_800_000,
+        allowanceAt: NOW - DAY,
+      });
+      expect(await usable()).toBe(2_800_000);
+      await gift('pi_m', 300_000, true);
+      expect(await usable()).toBe(3_100_000);
+    });
+
     it('remembers what an account of an earlier layout used of its start', async () => {
       await redis.hset(key, {
         passUntil: NOW + 30 * DAY,
@@ -270,15 +284,26 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
         expect(await usable()).toBe(START - HELD);
       });
 
-      it('brings nothing back after a refund of one of two', async () => {
+      it('comes back whole when the days that were bought during it go back', async () => {
         await pass('pi_1');
+        const hold = await takeAllowance(redis, USER, 70_000, NOW);
         await pass('pi_2');
-        const hold = await takeAllowance(redis, USER, HELD, NOW);
-        await refund('pi_1');
-        await pass('pi_3');
-        await returns();
-        await addAllowance(redis, USER, HELD, hold ?? undefined, NOW);
-        expect(await usable()).toBe(START - HELD);
+        await refund('pi_2');
+        expect(await usable()).toBe(START - 70_000);
+        await addAllowance(redis, USER, 70_000, hold ?? undefined, NOW);
+        expect(await usable()).toBe(START);
+      });
+
+      it('takes nothing of a hold that began after the new days', async () => {
+        await pass('pi_1', 7);
+        const old = await takeAllowance(redis, USER, HELD, NOW + 7 * DAY - 1);
+        const later = NOW + 7 * DAY + 60_000;
+        await pass('pi_2', 7, later);
+        const hold = await takeAllowance(redis, USER, 70_000, later);
+        await addAllowance(redis, USER, 40_000, hold ?? undefined, later);
+        expect(await usable(later)).toBe(START - 30_000);
+        await addAllowance(redis, USER, HELD, old ?? undefined, later);
+        expect(await usable(later)).toBe(START - 30_000);
       });
 
       it('brings nothing back after the end of its days', async () => {
