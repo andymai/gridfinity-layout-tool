@@ -11,10 +11,14 @@ const SEEN_KEY = 'gridfinity-kofi-thanks-v1';
 const NEWS_MS = 14 * 24 * 60 * 60 * 1000;
 const SHOWN_MS = 10_000;
 
-function seenMark(): { readonly user?: unknown; readonly at?: unknown } {
+/** How many accounts keep a mark in one browser. */
+const MARKS = 8;
+
+/** When each account of this browser was thanked last, the newest at the end. */
+function seenMarks(): Record<string, unknown> {
   try {
     const seen: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null');
-    return typeof seen === 'object' && seen !== null ? seen : {};
+    return typeof seen === 'object' && seen !== null ? { ...seen } : {};
   } catch {
     // A mark that cannot be read is no mark.
     return {};
@@ -26,10 +30,11 @@ function seenMark(): { readonly user?: unknown; readonly at?: unknown } {
  * no news, or the mark cannot be kept and each page load would thank again.
  */
 export function claimKofiThanks(userId: string, kofiAt: number, now = Date.now()): boolean {
-  const { user, at } = seenMark();
-  if (user === userId && typeof at === 'number' && at >= kofiAt) return false;
+  const { [userId]: at, ...others } = seenMarks();
+  if (typeof at === 'number' && at >= kofiAt) return false;
+  const marks = [...Object.entries(others), [userId, kofiAt]].slice(-MARKS);
   try {
-    localStorage.setItem(SEEN_KEY, JSON.stringify({ user: userId, at: kofiAt }));
+    localStorage.setItem(SEEN_KEY, JSON.stringify(Object.fromEntries(marks)));
   } catch {
     return false;
   }
