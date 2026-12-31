@@ -236,7 +236,7 @@ const quick = (standard: number, left: number): string =>
   `"left":{"standard":${standard},"quick":${left},"until":"2027-01-02T00:00:00.000Z"}}`;
 const CREDITS = '"credits":{"onSale":false,"left":3,"open":true}';
 const UNTIL = '"until":"2027-01-31T12:00:00.000Z"';
-const USED = `${UNTIL},"allowance":{"usedPercent":100,"left":0,"moreAt":"2027-01-01T17:36:00.000Z"}`;
+const USED = `${UNTIL},"boughtUntil":"2027-01-31T12:00:00.000Z","allowance":{"usedPercent":100,"left":0,"moreAt":"2027-01-01T17:36:00.000Z"}`;
 const limited = (backAt: string): string =>
   `{"enabled":true,"resting":false,"limited":true,"limit":5,"backAt":"${backAt}",${quick(0, 45)},${CREDITS}`;
 
@@ -263,7 +263,13 @@ describe('the reads of one request', () => {
     ['no Supporter', null, `${limited('2027-01-02T00:00:00.000Z')},"supporter":null`],
     [
       'a Supporter with an empty allowance',
-      { until: NOW + 30 * DAY, allowanceMicroUsd: 0, capMicroUsd: 1_500_000 },
+      {
+        until: NOW + 30 * DAY,
+        boughtUntil: NOW + 30 * DAY,
+        refillRoomMicroUsd: 1_500_000,
+        allowanceMicroUsd: 0,
+        capMicroUsd: 1_500_000,
+      },
       `${limited('2027-01-01T17:36:00.000Z')},"supporter":{${USED}}`,
     ],
   ])('answers a status the same for %s whose day is full', async (_name, supporter, expected) => {
