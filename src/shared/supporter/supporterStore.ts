@@ -30,6 +30,8 @@ interface SupporterState {
   readonly member: boolean;
   /** No time runs, and `until` is only a time ahead: the allowance of a gift makes the Supporter. */
   readonly noEnd: boolean;
+  /** The end of the bought days, in epoch ms: a payment for days moves it, and not always `until`. Null: none run. */
+  readonly boughtUntil: number | null;
   /** When a Ko-fi gift last landed on the account, in epoch ms. */
   readonly kofiAt: number | null;
   /** Null: nothing to tell, because most of the allowance is there. */
@@ -43,6 +45,7 @@ const NOTHING_KNOWN = {
   until: null,
   member: false,
   noEnd: false,
+  boughtUntil: null,
   kofiAt: null,
   traces: null,
   questions: null,
@@ -70,14 +73,22 @@ function allowanceOf(value: unknown): AllowanceLeft | null {
 /** When an answer of an AI endpoint last told of the time, in epoch ms. */
 let notedAt = 0;
 
-type Time = Pick<SupporterState, 'until' | 'member' | 'noEnd' | 'kofiAt'>;
+type Time = Pick<SupporterState, 'until' | 'member' | 'noEnd' | 'boughtUntil' | 'kofiAt'>;
 
-/** Null: a shape that tells nothing. */
-function timeFields(supporter: unknown): Time | null {
-  const { until: ends, member, noEnd, kofiAt } = record(supporter);
+/** What a response says of the time of a Supporter. Null: a shape that tells nothing. */
+export function supporterTimeOf(supporter: unknown): Time | null {
+  const { until: ends, member, noEnd, boughtUntil, kofiAt } = record(supporter);
   const until = timeOf(ends);
   if (until === null && supporter !== null) return null;
-  return { until, member: member === true, noEnd: noEnd === true, kofiAt: timeOf(kofiAt) };
+  // With no end of their own named, bought days give `until` unless a membership or a gift does.
+  const bought = timeOf(boughtUntil) ?? (member === true || noEnd === true ? null : until);
+  return {
+    until,
+    member: member === true,
+    noEnd: noEnd === true,
+    boughtUntil: bought,
+    kofiAt: timeOf(kofiAt),
+  };
 }
 
 /**
@@ -91,7 +102,7 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
   if (typeof free.left === 'number') {
     useSupporter.setState({ freeTraces: { left: free.left, backAt: timeOf(free.backAt) } });
   }
-  const time = timeFields(supporter);
+  const time = supporterTimeOf(supporter);
   if (time === null) return;
   notedAt = Date.now();
   const low = allowanceOf(record(supporter).allowance);
@@ -123,7 +134,7 @@ useSessionStore.subscribe(({ user }, before) => {
   if (user === before.user || user?.supporter === undefined) return;
   // The server read this one before the answer that the store holds, so it can lack a payment.
   if (user.supporterAskedAt !== undefined && user.supporterAskedAt < notedAt) return;
-  const time = timeFields(user.supporter);
+  const time = supporterTimeOf(user.supporter);
   if (time === null) return;
   useSupporter.setState(time.until === null ? { ...time, traces: null, questions: null } : time);
 });

@@ -15,7 +15,13 @@ import { openDesignId } from '@/shared/utils/communityReturnPath';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { markingSignInTab, onReturn } from './returnTab';
 import type { ReturnKind } from './returnTab';
-import { isSupporter, noteSupporter, onOtherAccount, useSupporter } from './supporterStore';
+import {
+  isSupporter,
+  noteSupporter,
+  onOtherAccount,
+  supporterTimeOf,
+  useSupporter,
+} from './supporterStore';
 
 export const PRODUCT_IDS = ['pass7', 'pass30', 'pass90'] as const;
 export type ProductId = (typeof PRODUCT_IDS)[number];
@@ -128,10 +134,9 @@ function choices(note: ChoiceNote | null): void {
   if (opened === null) stopWatching();
 }
 
-/** Starts to wait for a time that ends later than the one that the account has. */
+/** Starts to wait for bought days that end later than the ones that the account has. */
 function expectLaterEnd(): void {
-  const { until, noEnd } = useSupporter.getState();
-  before = isSupporter() ? (noEnd ? 0 : until) : null;
+  before = isSupporter() ? (useSupporter.getState().boughtUntil ?? 0) : null;
   unread = true;
 }
 
@@ -175,12 +180,7 @@ interface Answer {
   readonly start?: unknown;
   readonly aDay?: unknown;
   /** Absent: the server could not read it. */
-  readonly supporter?: {
-    readonly until: string;
-    /** `until` is then only a time ahead, and later in each answer. */
-    readonly noEnd?: boolean;
-    readonly allowance?: { left: number };
-  } | null;
+  readonly supporter?: { readonly until: string; readonly allowance?: { left: number } } | null;
 }
 
 async function read(): Promise<Answer | null> {
@@ -227,9 +227,10 @@ async function check(): Promise<void> {
     useCheckout.setState({ offerFailed: true });
   }
   if (!answer || answer.supporter === undefined) return;
-  const until = answer.supporter === null ? 0 : Date.parse(answer.supporter.until);
-  const usable = until > 0 && answer.supporter?.allowance?.left !== 0;
-  const bought = answer.supporter?.noEnd ? 0 : until;
+  const time = supporterTimeOf(answer.supporter);
+  const usable = (time?.until ?? 0) > 0 && answer.supporter?.allowance?.left !== 0;
+  // A payment moves the end of the bought days. The last day stays where a membership ends later.
+  const bought = time?.boughtUntil ?? 0;
   if (before === null ? usable : bought > before) arrive(answer);
   else before ??= bought;
 }
