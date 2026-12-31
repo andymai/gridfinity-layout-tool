@@ -1,11 +1,11 @@
 src/features/bin-designer/components/panel/CutoutsSection/equalGaps.test.ts
-  s_be889b4b0a110f::t_c1746ac4edba44 85-90,119-139
+  s_be889b4b0a110f::t_35e080379a8345 85-90,119-139
 src/features/bin-designer/components/panel/CutoutsSection/equalGaps.ts
-  s_be889b4b0a110f::t_49c9868133ba50 43-44,79-83,92-93,97-99,102-108,112-122,136,145,155-156,164
+  s_be889b4b0a110f::t_e6826335865fcb 43-44,79-83,92-93,97-99,102-108,112-122,136,145,155-156,164
 src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.test.ts
-  s_be889b4b0a110f::t_33823a16c39fef 75-84,111-115
+  s_be889b4b0a110f::t_a55bc74c156028 75-84,111-115
 src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.ts
-  s_0cdb0d9d5c1db8::t_3a426d8b51cfcb 84-85,170-171
+  s_0cdb0d9d5c1db8::t_419ab6b369f13c 84-85,170-171
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -13,43 +13,11 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLin
   "base_commit_sha": "74eaa3b0de7a06b1f9cab76d20e9d3e35a2405c2",
   "prompts": {},
   "sessions": {
-    "s_044f3da04bc450": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
-        "model": "claude-opus-5-5"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
     "s_0cdb0d9d5c1db8": {
       "agent_id": {
         "tool": "claude",
         "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
         "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_16e4c3aefa66e5": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_19c1e8547e0d4e": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_37d1e98be2413d": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
-        "model": "claude-opus-5-5"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
