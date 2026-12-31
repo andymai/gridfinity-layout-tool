@@ -47,26 +47,58 @@ function usdCents(amount: unknown, currency: unknown): number | null {
   return Number(whole) * 100 + Number(part.padEnd(2, '0'));
 }
 
+type Payment = Unchecked<
+  Pick<KofiPayload, 'type' | 'amount' | 'currency' | 'is_subscription_payment'>
+>;
+
+// A shop order or a commission pays for something else.
+const isGift = ({ type }: Payment): boolean =>
+  type === undefined || type === null || type === 'Donation' || type === 'Subscription';
+
+const isMonthly = (payment: Payment): boolean =>
+  payment.type === 'Subscription' || payment.is_subscription_payment === true;
+
 /**
  * What a payment gives an account. Null: only the name on the wall, as for
  * another currency, because nothing here converts one.
  */
-export function kofiReward(
-  payment: Unchecked<Pick<KofiPayload, 'type' | 'amount' | 'currency' | 'is_subscription_payment'>>
-): KofiReward | null {
-  const { type } = payment;
-  // A shop order or a commission pays for something else.
-  if (type !== undefined && type !== null && type !== 'Donation' && type !== 'Subscription') {
-    return null;
-  }
+export function kofiReward(payment: Payment): KofiReward | null {
+  if (!isGift(payment)) return null;
   const cents = usdCents(payment.amount, payment.currency);
   if (cents === null || cents === 0) return null;
-  const monthly = type === 'Subscription' || payment.is_subscription_payment === true;
+  const monthly = isMonthly(payment);
   const tier = monthly ? undefined : KOFI.days.find(([atLeast]) => cents >= atLeast);
   if (tier !== undefined) return { kind: 'days', days: tier[1] };
   const afterFee = cents * KOFI.microUsdOfACentAfterFee - KOFI.feeMicroUsd;
   const microUsd = Math.min(KOFI.maxGiftMicroUsd, Math.floor(Math.max(0, afterFee) / 2));
   return { kind: 'gift', microUsd, monthly };
+}
+
+export interface SkippedReward {
+  readonly reason: 'currency';
+  readonly currency: string;
+  /** Against the prices of the days, in the units of that currency, which nothing converts. */
+  readonly amount_band: 'under_7' | '7_to_21' | '21_to_42' | '42_or_more' | 'unknown';
+  readonly monthly: boolean;
+}
+
+/**
+ * A gift that gives no reward only because of its currency, as an event tells
+ * it: a person grants that one by hand. It names no giver and no payment.
+ */
+export function skippedForCurrency(payment: Payment): SkippedReward | null {
+  const currency =
+    typeof payment.currency === 'string' ? normalizeCurrency(payment.currency) : null;
+  if (!isGift(payment) || currency === null || currency === 'USD') return null;
+  const cents = usdCents(payment.amount, 'USD');
+  const [most, , least] = KOFI.days.map(([atLeast]) => atLeast);
+  const band = (): SkippedReward['amount_band'] => {
+    if (cents === null) return 'unknown';
+    if (cents < least) return 'under_7';
+    if (cents >= most) return '42_or_more';
+    return cents < KOFI.days[1][0] ? '7_to_21' : '21_to_42';
+  };
+  return { reason: 'currency', currency, amount_band: band(), monthly: isMonthly(payment) };
 }
 
 /**
@@ -130,12 +162,18 @@ async function land(
   if (waits.every((entries) => Object.keys(entries).length === 0)) return 0;
   if ((await redis.exists(userProfileKey(userId))) === 0) return 0;
   let landed = 0;
+  let news = false;
   for (const [index, entries] of waits.entries()) {
     for (const [id, raw] of Object.entries(entries)) {
       const waiting = waitingOf(raw);
       // The key lives on with each new payment, so an old reward ends here.
       if (waiting !== null && now - waiting.at <= WAIT_MS) {
         const { reward } = waiting;
+        // Of a membership only the first payment is news, not the one of each month.
+        const renews =
+          reward.kind === 'gift' &&
+          reward.monthly &&
+          Number(await redis.hget(userCreditsKey(userId), 'memberUntil')) > now;
         const grant =
           reward.kind === 'days'
             ? await grantPass(redis, { id, userId, days: reward.days }, now)
@@ -143,12 +181,15 @@ async function land(
         // The account went away after the look at its profile. The ledger kept
         // no record, so the reward still waits for the next account.
         if (grant === 'no-account') return 0;
-        if (grant === 'added') landed += 1;
+        if (grant === 'added') {
+          landed += 1;
+          news ||= !renews;
+        }
       }
       await redis.hdel(kofiRewardsKey(donorIds[index]), id);
     }
   }
-  if (landed > 0) {
+  if (news) {
     await redis.eval(MARK_LUA, 2, userCreditsKey(userId), userProfileKey(userId), now);
   }
   return landed;
@@ -157,12 +198,16 @@ async function land(
 function donorCandidatesOf(profile: string | null): string[] {
   if (profile === null) return [];
   try {
+    // A list with no mark can hold an address that no provider verified, and it pays nothing.
     const { donorCandidates } = z
-      .object({ donorCandidates: z.array(z.string().regex(/^[0-9a-f]{32}$/)) })
+      .object({
+        donorCandidates: z.array(z.string().regex(/^[0-9a-f]{32}$/)),
+        donorCandidatesVerified: z.literal(true),
+      })
       .parse(JSON.parse(profile));
     return donorCandidates.slice(0, MAX_DONOR_CANDIDATES);
   } catch {
-    // A profile with no candidates matches no giver.
+    // A profile with no verified candidates matches no giver.
     return [];
   }
 }
@@ -204,7 +249,10 @@ export async function rewardKofiPayment(
   const keys = [kofiRewardsKey(donorId), creditPaymentKey(id)];
   const held = await redis.eval(HOLD_LUA, 2, ...keys, id, waiting, WAIT_MS / 1000, now - WAIT_MS);
   const owner = await redis.get(supportersLinkKey(donorId));
-  const landed = owner === null ? 0 : await land(redis, owner, [donorId], now);
+  // The wall can know an account by an address that it never verified.
+  const verified =
+    owner !== null && donorCandidatesOf(await redis.get(userProfileKey(owner))).includes(donorId);
+  const landed = verified ? await land(redis, owner, [donorId], now) : 0;
   if (held !== 1) return;
   captureServerEvent('kofi_reward', 'kofi-webhook', {
     kind: reward.kind,

@@ -85,6 +85,119 @@ describe('noteSupporter', () => {
     }
   });
 
+  it('keeps the end of the bought days, which is the last day with nothing else', () => {
+    const bought = '2027-01-12T12:00:00.000Z';
+    noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+    expect(useSupporter.getState().boughtUntil).toBe(Date.parse(UNTIL));
+    noteSupporter({ supporter: { until: UNTIL, member: true } }, 'questions');
+    expect(useSupporter.getState().boughtUntil).toBeNull();
+    noteSupporter({ supporter: { until: UNTIL, member: true, boughtUntil: bought } }, 'questions');
+    expect(useSupporter.getState().boughtUntil).toBe(Date.parse(bought));
+    noteSupporter({ supporter: { until: UNTIL, noEnd: true } }, 'questions');
+    expect(useSupporter.getState().boughtUntil).toBeNull();
+    noteSupporter({ supporter: null }, 'questions');
+    expect(useSupporter.getState().boughtUntil).toBeNull();
+  });
+
+  it('keeps that a Supporter has no end', () => {
+    noteSupporter({ supporter: { until: UNTIL, noEnd: true } }, 'questions');
+    expect(useSupporter.getState()).toMatchObject({ until: Date.parse(UNTIL), noEnd: true });
+    for (const noEnd of [undefined, false, 'yes', 1]) {
+      noteSupporter({ supporter: { until: UNTIL, noEnd } }, 'questions');
+      expect(useSupporter.getState().noEnd).toBe(false);
+    }
+  });
+
+  describe('from the session', () => {
+    const kofiAt = '2027-01-09T12:00:00.000Z';
+    const signIn = (supporter?: unknown, userId = 'a'): void =>
+      useSessionStore.setState({
+        status: 'authenticated',
+        user: { ...user(userId), ...(supporter === undefined ? {} : { supporter }) },
+      });
+
+    it('keeps the time, the member and the gift that the session names', () => {
+      signIn({ until: UNTIL, member: true, kofiAt });
+      expect(useSupporter.getState()).toMatchObject({
+        until: Date.parse(UNTIL),
+        member: true,
+        noEnd: false,
+        kofiAt: Date.parse(kofiAt),
+      });
+      signIn({ until: UNTIL, noEnd: true });
+      expect(useSupporter.getState()).toMatchObject({ member: false, noEnd: true, kofiAt: null });
+    });
+
+    it('keeps what an AI answer told of the allowance, the free traces and the sale', () => {
+      const allowance = { usedPercent: 90, left: 2, moreAt: MORE };
+      const free = { freeTraces: { left: 1, backAt: null } };
+      noteSupporter(
+        { supporter: { until: UNTIL, allowance }, supporterOnSale: true, ...free },
+        'traces'
+      );
+      signIn({ until: UNTIL, kofiAt });
+      expect(useSupporter.getState()).toMatchObject({
+        counts: true,
+        sold: true,
+        traces: { left: 2, moreAt: Date.parse(MORE) },
+        freeTraces: { left: 1, backAt: null },
+        kofiAt: Date.parse(kofiAt),
+      });
+    });
+
+    it('ends the time and what was left of it when the session says that the account is none', () => {
+      noteSupporter(
+        { supporter: { until: UNTIL, allowance: { usedPercent: 90, left: 2 } } },
+        'traces'
+      );
+      signIn(null);
+      expect(useSupporter.getState()).toMatchObject({ until: null, traces: null, questions: null });
+    });
+
+    it('drops a read of the session that was asked for before a newer answer came', () => {
+      const asked = (supporter: unknown, supporterAskedAt: number): void =>
+        useSessionStore.setState({
+          status: 'authenticated',
+          user: { ...user('a'), supporter, supporterAskedAt },
+        });
+      noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+      asked(null, NOW - 1);
+      asked({ until: MORE }, NOW - 1);
+      expect(useSupporter.getState().until).toBe(Date.parse(UNTIL));
+      asked({ until: MORE }, NOW);
+      expect(useSupporter.getState().until).toBe(Date.parse(MORE));
+    });
+
+    it('takes an older read of the session for another account', () => {
+      noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+      useSessionStore.setState({
+        status: 'authenticated',
+        user: { ...user('b'), supporter: { until: MORE }, supporterAskedAt: NOW - 1 },
+      });
+      expect(useSupporter.getState().until).toBe(Date.parse(MORE));
+    });
+
+    it('says nothing of a server that still sells credits, and reads no unknown shape', () => {
+      noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+      signIn();
+      signIn({ until: 'soon' });
+      signIn(7);
+      expect(useSupporter.getState().until).toBe(Date.parse(UNTIL));
+      forgetSupporter();
+      signIn({ until: UNTIL });
+      // Only an AI answer says that the server counts free traces and Supporter time.
+      expect(useSupporter.getState().counts).toBe(false);
+    });
+
+    it('takes the time of the new account when the browser changes to it', () => {
+      signIn({ until: UNTIL, member: true });
+      signIn({ until: MORE }, 'b');
+      expect(useSupporter.getState()).toMatchObject({ until: Date.parse(MORE), member: false });
+      signIn(null, 'c');
+      expect(useSupporter.getState().until).toBeNull();
+    });
+  });
+
   it('forgets the membership and the gift of another account', () => {
     const supporter = { until: UNTIL, member: true, kofiAt: '2027-01-09T12:00:00.000Z' };
     noteSupporter({ supporter }, 'questions');

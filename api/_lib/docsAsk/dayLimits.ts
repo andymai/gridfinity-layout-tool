@@ -235,7 +235,7 @@ function freeLevels({ wanted, stepUp }: LevelAsk, supporter: boolean): FreeLevel
  * The levels with free money for a question, the wanted one first. The other
  * one answers when the wanted one is used up, but not for a step up: the reader
  * has the answer of Quick already. Deep has no free money, so a Supporter whose
- * allowance is used up goes on with the free levels.
+ * allowance does not cover it goes on with the free levels.
  */
 export async function openLevels(
   door: Door,
@@ -262,10 +262,13 @@ export interface Admitted {
 /**
  * Counts the question on the level that the reader wants, while they have a
  * free one there. A step up that they asked for uses a question on Standard
- * once its own free ones are gone. Then their credits pay, if they agreed to
- * that. Only then the other level answers. Null: none of these can. The
- * allowance of a Supporter pays before all of these, so nothing is counted, and
- * for Standard when it holds too little for Deep.
+ * once its own free ones are gone. Then the allowance of a Supporter pays, and
+ * then their credits, if they agreed to that. Only then the other level
+ * answers, for free or from the allowance. Null: none of these can.
+ *
+ * Deep is never free: the allowance or the credits pay for it. With neither,
+ * the question of a Supporter goes on Standard or Quick in the same order, and
+ * its level says so.
  */
 export async function admit(
   req: VercelRequest,
@@ -275,14 +278,22 @@ export async function admit(
   allowance: AllowancePayer | null = null
 ): Promise<Admitted | null> {
   const wanted = asked?.wanted ?? 'standard';
-  const onLevel = (on: Level): Pick<Admitted, 'level'> => {
-    // A Deep question that goes on lower must not turn Quick on.
-    if (asked === null || (on !== 'deep' && quickShare() === null)) return {};
+  const onLevel = (on: Level, paying?: 'standard' | 'deep'): Pick<Admitted, 'level'> => {
+    if (asked === null) return {};
+    // Only a short allowance is a reason to name: the paid money can rest too.
+    if (wanted === 'deep' && on !== 'deep' && allowance?.short('deep')) {
+      const until = allowance.coversAt('deep', paying);
+      return {
+        level: { on, lowered: { from: 'deep', ...(until === undefined ? {} : { until }) } },
+      };
+    }
+    // With Quick off, only the note above gives a lower answer a level: the turn then runs with no Quick.
+    if (on !== 'deep' && quickShare() === null) return {};
     return { level: asked.stepUp ? { on, stepUp: 'asked' } : { on } };
   };
   const covered = async (on: 'standard' | 'deep'): Promise<Admitted | null> => {
     const paid = (await allowance?.take(on)) ?? null;
-    return paid && { ...onLevel(on), paid };
+    return paid && { ...onLevel(on, on), paid };
   };
   const free = async (open: readonly FreeLevel[]): Promise<Admitted | null> => {
     for (const on of open) {
@@ -292,14 +303,27 @@ export async function admit(
     }
     return null;
   };
-  const own = wanted === 'quick' ? null : await covered(wanted);
-  if (own !== null) return own;
-  const first = await free(levels.filter((level) => level === wanted));
-  if (first !== null) return first;
-  const paid = (await payer?.take()) ?? null;
-  if (paid !== null) return { ...onLevel(wanted), paid };
-  const lower = wanted === 'deep' ? await covered('standard') : null;
-  return lower ?? free(levels.filter((level) => level !== wanted));
+  const credits = async (): Promise<Admitted | null> => {
+    const paid = (await payer?.take()) ?? null;
+    return paid && { ...onLevel(wanted), paid };
+  };
+  const only = (on: FreeLevel): FreeLevel[] => levels.filter((level) => level === on);
+  if (wanted === 'deep') {
+    return (
+      (await covered('deep')) ??
+      (await credits()) ??
+      (await free(only('standard'))) ??
+      (await covered('standard')) ??
+      free(only('quick'))
+    );
+  }
+  return (
+    (await free(only(wanted))) ??
+    (wanted === 'standard' ? await covered('standard') : null) ??
+    (await credits()) ??
+    (await free(levels.filter((level) => level !== wanted))) ??
+    (wanted === 'quick' ? covered('standard') : null)
+  );
 }
 
 /** The questions that the asker had today, when no level has room for one more. */

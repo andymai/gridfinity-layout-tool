@@ -531,21 +531,43 @@ describe('/api/photo-trace', () => {
       expect(giveBack).toHaveBeenCalledTimes(1);
     });
 
-    it('takes the cost of a trace of a Supporter from the allowance, and counts none', async () => {
-      const { settle, meter, take } = allowance();
-      mocks.openLevels.mockResolvedValue([]);
+    it('uses the free trace of a Supporter first, and leaves the allowance alone', async () => {
+      const { take, settle } = allowance();
+      const giveBack = free();
       const { status, body } = await call();
       expect(status).toBe(200);
-      expect(body).toMatchObject({ traceId: 'own', credits: 0, supporter: PASS });
-      expect(take).toHaveBeenCalledWith('trace');
-      expect(meter).toHaveBeenCalledWith(paidPool);
-      expect(budgets()).toEqual([metered]);
-      expect(settle).toHaveBeenCalledTimes(1);
-      expect(mocks.takeTrace).not.toHaveBeenCalled();
+      expect(body).toMatchObject({ credits: 0, supporter: PASS, freeTraces: { left: 2 } });
+      expect(take).not.toHaveBeenCalled();
+      expect(settle).not.toHaveBeenCalled();
+      expect(budgets()).toEqual([{ pool: 'app' }]);
+      // A free trace that failed goes back to the free ones, not to the allowance.
+      mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'failed' });
+      await call();
+      expect(giveBack).toHaveBeenCalledTimes(1);
+      expect(take).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['no free trace is left', () => mocks.takeTrace.mockResolvedValue(null)],
+      ['the free money rests', () => mocks.openLevels.mockResolvedValue([])],
+    ])(
+      'takes the cost of a trace of a Supporter from the allowance when %s',
+      async (_name, set) => {
+        const { settle, meter, take } = allowance();
+        set();
+        const { status, body } = await call();
+        expect(status).toBe(200);
+        expect(body).toMatchObject({ traceId: 'own', credits: 0, supporter: PASS });
+        expect(take).toHaveBeenCalledWith('trace');
+        expect(meter).toHaveBeenCalledWith(paidPool);
+        expect(budgets()).toEqual([metered]);
+        expect(settle).toHaveBeenCalledTimes(1);
+      }
+    );
 
     it('says what is left also when the paid budget refuses the trace of a Supporter', async () => {
       const { settle } = allowance();
+      mocks.openLevels.mockResolvedValue([]);
       mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'resting' });
       const { status, body } = await call();
       expect(status).toBe(429);
@@ -557,14 +579,11 @@ describe('/api/photo-trace', () => {
       expect(settle).toHaveBeenCalledWith('failed');
     });
 
-    it('goes back to the free traces when the allowance does not cover one', async () => {
+    it('refuses a Supporter only when neither a free trace nor the allowance covers one', async () => {
       const { take } = allowance();
       take.mockResolvedValue(null as never);
-      free();
-      expect((await call()).status).toBe(200);
-      expect(budgets()).toEqual([{ pool: 'app' }]);
-      mocks.takeTrace.mockResolvedValue(null);
       expect((await call()).body).toMatchObject({ code: 'DAILY_LIMIT', supporter: PASS });
+      expect(take).toHaveBeenCalledWith('trace');
       mocks.openLevels.mockResolvedValue([]);
       expect((await call()).body).toMatchObject({ code: 'RESTING', supporter: PASS });
     });

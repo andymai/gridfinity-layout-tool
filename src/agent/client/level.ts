@@ -6,9 +6,18 @@ const isLevel = (value: unknown): value is AnswerLevel['on'] =>
 
 /** The level of an answer as the server tells it, or null for another shape. */
 export function levelOf(value: unknown): AnswerLevel | null {
-  const { on, stepUp } = (value ?? {}) as { on?: unknown; stepUp?: unknown };
+  const { on, stepUp, lowered } = (value ?? {}) as Record<string, unknown>;
   if (!isLevel(on)) return null;
-  return typeof stepUp === 'string' ? { on, stepUp } : { on };
+  const { from, until } = (typeof lowered === 'object' && lowered !== null ? lowered : {}) as {
+    from?: unknown;
+    until?: unknown;
+  };
+  const timed = typeof until === 'string' && Number.isFinite(Date.parse(until));
+  return {
+    on,
+    ...(typeof stepUp === 'string' ? { stepUp } : {}),
+    ...(from === 'deep' ? { lowered: { from, ...(timed ? { until } : {}) } } : {}),
+  };
 }
 
 /** The level fields of an ask request. */

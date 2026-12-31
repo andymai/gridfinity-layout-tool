@@ -10,6 +10,30 @@ import {
   standardOut,
 } from '../hooks/useEffort';
 import type { EffortNow } from '../hooks/useEffort';
+import type { AnswerLevel } from '@/agent/client/sessionTypes';
+
+/**
+ * The line under an answer that a lower level gave to a Deep question. It names
+ * the time only while that is ahead: under an old answer it would be a time of
+ * another day.
+ */
+export function loweredText(
+  { on, lowered }: AnswerLevel,
+  t: ReturnType<typeof useTranslation>,
+  locale: string
+): string {
+  const efforts = {
+    quick: t('askAi.effort.quick'),
+    standard: t('askAi.effort.standard'),
+    deep: t('askAi.effort.deep'),
+  };
+  const effort = efforts[on];
+  const { deep } = efforts;
+  const until = Date.parse(lowered?.until ?? '');
+  return until > Date.now()
+    ? t('askAi.lowered', { effort, deep, time: restTime(locale, until) })
+    : t('askAi.loweredNoTime', { effort, deep });
+}
 
 function deepText({ credits, allowance }: EffortNow, t: ReturnType<typeof useTranslation>): string {
   const left = credits?.left ?? 0;

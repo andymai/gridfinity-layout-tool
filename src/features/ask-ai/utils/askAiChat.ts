@@ -22,7 +22,7 @@ import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
 import { readsAllowed, useAskAiPrefs } from '@/features/ask-ai/store/askAiPrefs';
-import { noteLeft, noteSaid, refreshAskAiStatus } from '../store/askAiStore';
+import { noteLeft, noteSaid, readerAccount, refreshAskAiStatus } from '../store/askAiStore';
 import { askAiVisit } from '@/features/ask-ai/store/askAiVisit';
 import { openReadFor } from '@/features/ask-ai/utils/askAiMode';
 import { keepChat } from './chatPlace';
@@ -192,6 +192,7 @@ export function chatSession(): Session {
     leveled: noteAnswered,
     counted: noteLeft,
     said: noteSaid,
+    account: readerAccount,
     prepareCalls: (calls, signal) =>
       bridge ? bridge.prepareCalls(calls, signal) : Promise.resolve(calls.map(unavailable)),
     apply: (call, signal) =>

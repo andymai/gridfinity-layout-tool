@@ -4,6 +4,7 @@ export {
   isSupporter,
   noteSupporter,
   onOtherAccount,
+  supporterNoteFor,
   useSupporter,
   useSupporterNow,
 } from './supporterStore';

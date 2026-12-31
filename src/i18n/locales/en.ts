@@ -129,9 +129,10 @@ const en: Record<string, string> = {
     'Rename your bin, change your message, or go anonymous whenever you like.',
   'supporters.panel.noTiers': 'No tiers and no amounts. Every bin on this wall is the same size.',
   'supporters.panel.alreadySupported': 'Already supported?',
-  'supporters.panel.signInPrompt': 'Sign in and your bin is matched automatically.',
+  'supporters.panel.signInPrompt':
+    'Sign in with the email you used on Ko-fi, and your bin is matched automatically.',
   'supporters.panel.unmatched':
-    "This account isn't matched to a Ko-fi payment. If you paid from an email address that isn't on this account, get in touch and I'll link it.",
+    "This account isn't matched to a Ko-fi payment. If you gave with another email, reply to your Ko-fi receipt, and your gift is matched by hand.",
   'supporters.panel.yoursTitle': 'Your bin',
   'supporters.panel.yoursBody': "You're on the wall. Here's what it shows about you.",
   'supporters.panel.findMine': 'Show me my bin',
@@ -405,9 +406,11 @@ const en: Record<string, string> = {
   'dock.signInTooltip': 'Working locally · Sign in to sync',
   'supporter.until': 'Supporter until {date}',
   'supporter.member': 'Supporter with a Ko-fi membership',
+  'supporter.noEnd': 'Supporter',
   'supporter.kofi.thanks': 'Thank you for your gift on Ko-fi! You are a Supporter until {date}.',
   'supporter.kofi.thanksMember':
     'Thank you for your Ko-fi membership! You are a Supporter while it runs.',
+  'supporter.kofi.thanksGift': 'Thank you for your gift on Ko-fi! It added AI to your account.',
   'supporter.usedUp': 'You have used all of your AI for now.',
   'supporter.more': 'More comes at {time}.',
   'supporter.sheet.title': 'Become a Supporter',
@@ -426,7 +429,7 @@ const en: Record<string, string> = {
     'One payment, no renewal. If you pay again, the days add up. Stripe adds sales tax or VAT where it applies.',
   'supporter.sheet.agree': 'By paying, you agree to the {terms}.',
   'supporter.sheet.kofi':
-    'Or give on {kofi}: a gift of the same amount gives the same days, and a monthly membership makes you a Supporter while it runs, with about half of each payment for your AI. Sign in here with the email you use there.',
+    'Or give on {kofi}: a gift of the same amount gives the same days, and a monthly membership makes you a Supporter while it runs, with about half of each payment for your AI. Sign in here with the email you used on Ko-fi. If you used another one, reply to your Ko-fi receipt, and the time is added by hand.',
   'supporter.sheet.buy': 'Get {days} days for {price}',
   'supporter.sheet.newTab': 'You pay with Stripe, in a new tab.',
   'supporter.sheet.signIn': 'Sign in first, so that the time belongs to your account.',
@@ -8313,6 +8316,8 @@ const en: Record<string, string> = {
   'askAi.free.standardAnswers': 'Medium still answers.',
   'askAi.free.useQuick': 'Use Quick for free',
   'askAi.free.stoodIn': 'Quick answered this, because Medium is used up.',
+  'askAi.lowered': 'Answered on {effort}: not enough AI left for {deep} until {time}.',
+  'askAi.loweredNoTime': 'Answered on {effort}: not enough AI left for {deep}.',
   'askAi.credits.standardHint_one': 'Uses {count} credit. The free questions of today are used up.',
   'askAi.credits.standardHint_other':
     'Uses {count} credits. The free questions of today are used up.',

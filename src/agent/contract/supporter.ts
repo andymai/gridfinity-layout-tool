@@ -13,8 +13,18 @@ export const DEEP_IN_QUESTIONS = 3;
 export const supporterSchema = z.object({
   /** When the account stops being a Supporter. */
   until: z.iso.datetime(),
+  /**
+   * No time runs: the allowance of a gift makes the Supporter, until it pays for
+   * nothing more. `until` is then only a time that is always ahead.
+   */
+  noEnd: z.literal(true).optional(),
   /** A monthly payment gives the time up to `until`, and the next one moves it. */
   member: z.literal(true).optional(),
+  /**
+   * The end of the bought days, while they run. A payment for days moves it,
+   * and `until` only when no membership ends later.
+   */
+  boughtUntil: z.iso.datetime().optional(),
   /** When a Ko-fi reward last landed on the account. */
   kofiAt: z.iso.datetime().optional(),
   /** Absent under `ALLOWANCE_NOTICE_PERCENT`. */

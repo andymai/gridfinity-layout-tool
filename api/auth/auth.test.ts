@@ -34,6 +34,8 @@ vi.mock('./_providers/index', async (importOriginal) => {
 
 const claimKofiRewards = vi.hoisted(() => vi.fn());
 vi.mock('../_lib/credits/kofiRewards', () => ({ claimKofiRewards }));
+const sessionSupporter = vi.hoisted(() => vi.fn());
+vi.mock('../_lib/credits/supporterTime', () => ({ sessionSupporter }));
 
 let redisStore: Map<string, string>;
 let redisSets: Map<string, Set<string>>;
@@ -367,12 +369,34 @@ describe('callback/[provider]', () => {
         .donorCandidates;
     };
 
+    const verified = (): unknown => {
+      const key = [...redisStore.keys()].find((k) => k.endsWith(':profile')) ?? '';
+      return (JSON.parse(redisStore.get(key) ?? '{}') as { donorCandidatesVerified?: unknown })
+        .donorCandidatesVerified;
+    };
+
     it('keeps the addresses that an earlier sign-in verified', async () => {
       await signIn(githubProfile());
       const known = candidates();
       expect(known).toHaveLength(2);
+      expect(verified()).toBe(true);
       await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
       expect(candidates()).toEqual(known);
+      expect(verified()).toBe(true);
+    });
+
+    it('does not mark a list of an earlier rule as verified when it cannot ask again', async () => {
+      await signIn(githubProfile());
+      const key = [...redisStore.keys()].find((k) => k.endsWith(':profile')) ?? '';
+      const { donorCandidatesVerified: _mark, ...before } = JSON.parse(
+        redisStore.get(key) ?? '{}'
+      ) as Record<string, unknown>;
+      redisStore.set(key, JSON.stringify(before));
+      await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
+      expect(candidates()).toHaveLength(2);
+      expect(verified()).toBeUndefined();
+      await signIn(githubProfile());
+      expect(verified()).toBe(true);
     });
 
     it('drops them when the provider says that none is verified now', async () => {
@@ -771,6 +795,55 @@ describe('me', () => {
         displayName: 'A',
         signedInAt: expect.any(Number),
       },
+    });
+  });
+
+  describe('with the time of a Supporter', () => {
+    beforeEach(() => sessionSupporter.mockReset());
+    afterEach(() => sessionSupporter.mockReset());
+
+    const visit = async (): Promise<Record<string, unknown>> => {
+      seedSession('tok', 'u1');
+      seedProfile('u1', 'a@example.com');
+      const { default: handler } = await import('./me');
+      const res = makeRes();
+      await handler(
+        makeReq({ method: 'GET', fetchSite: 'same-origin', cookie: '__Host-gflt_session=tok' }),
+        res as unknown as VercelResponse
+      );
+      expect(res._status).toBe(200);
+      return (res._body as { user: Record<string, unknown> }).user;
+    };
+
+    it('names it for the account of the session, so the app can thank for a gift anywhere', async () => {
+      const time = { until: '2027-02-01T00:00:00.000Z', kofiAt: '2027-01-01T00:00:00.000Z' };
+      sessionSupporter.mockResolvedValue(time);
+      expect((await visit()).supporter).toEqual(time);
+      expect(sessionSupporter).toHaveBeenCalledWith(mockRedis, 'u1');
+    });
+
+    it('says that an account is no Supporter', async () => {
+      sessionSupporter.mockResolvedValue(null);
+      expect(await visit()).toMatchObject({ userId: 'u1', supporter: null });
+    });
+
+    it.each([
+      ['while the server still sells credits', () => sessionSupporter.mockResolvedValue(undefined)],
+      ['when the time cannot be read', () => sessionSupporter.mockRejectedValue(new Error('down'))],
+    ])('leaves it out %s, and still names the account', async (_name, set) => {
+      set();
+      const user = await visit();
+      expect(user).toMatchObject({ userId: 'u1', email: 'a@example.com' });
+      expect(user).not.toHaveProperty('supporter');
+    });
+
+    it('asks for no time without a session', async () => {
+      const { default: handler } = await import('./me');
+      await handler(
+        makeReq({ method: 'GET', fetchSite: 'same-origin' }),
+        makeRes() as unknown as VercelResponse
+      );
+      expect(sessionSupporter).not.toHaveBeenCalled();
     });
   });
 

@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnswerLevel, Exchange } from '@/agent/client/sessionTypes';
+import { forgetSupporter, noteSupporter } from '@/shared/supporter';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
 import type * as store from '../store/askAiStore';
@@ -73,6 +74,8 @@ describe('the level that a chat starts on', () => {
       });
     expect(opened(answered({ on: 'quick' }))).toEqual({ on: 'quick' });
     expect(opened(answered())).toEqual({ on: 'standard' });
+    // A lower level stood in for Deep one time, and the chat is still on Deep.
+    expect(opened(answered({ on: 'standard', lowered: { from: 'deep' } }))).toEqual({ on: 'deep' });
   });
 
   it.each([
@@ -174,6 +177,37 @@ describe('the level that answers, and its price', () => {
     // The panel fell back to a free level, so the chat's own level does not go.
     showPriced({ on: 'standard', price: 0 });
     expect(levelToAsk({ page }, false, question)).toEqual({ level: 'standard', start: 'quick' });
+  });
+
+  describe('of a Supporter whose chat is on Deep', () => {
+    const question = { chatId: QUICK_CHAT, exchanges: [] };
+    const until = new Date(Date.now() + 86_400_000).toISOString();
+
+    beforeEach(() => {
+      useAskAiPrefs.getState().pickEffort('deep');
+      showPriced({ on: 'standard', price: 0 });
+    });
+    afterEach(() => forgetSupporter());
+
+    it('asks for Deep also when the panel expects a lower level, so the server says what answered', () => {
+      noteSupporter({ supporter: { until, allowance: { usedPercent: 95, left: 1 } } }, 'questions');
+      expect(levelToAsk({ page }, false, question)).toMatchObject({ level: 'deep' });
+    });
+
+    it('asks as the panel shows once the time is over, or with none', () => {
+      expect(levelToAsk({ page }, false, question)).toMatchObject({ level: 'standard' });
+      noteSupporter(
+        { supporter: { until: new Date(Date.now() - 1000).toISOString() } },
+        'questions'
+      );
+      expect(levelToAsk({ page }, false, question)).toMatchObject({ level: 'standard' });
+    });
+
+    it('agrees to the credits that the panel shows, as before', () => {
+      noteSupporter({ supporter: { until } }, 'questions');
+      showPriced({ on: 'deep', price: 2 });
+      expect(levelToAsk({ page }, false, question)).toMatchObject({ level: 'deep', credits: 2 });
+    });
   });
 });
 

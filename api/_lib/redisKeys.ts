@@ -39,9 +39,9 @@
  *   users:{uid}:meshes              → HASH of mesh file hash → JSON {sizeBytes,url} the account holds
  *   users:{uid}:proposals           → HASH of proposal id → JSON record of a change that an assistant proposed, 30-day TTL
  *   users:{uid}:meshUsage           → HASH {bytes,count}: running totals of users:{uid}:meshes
- *   users:{uid}:credits             → HASH {balance, hold:{id}, answer:{id}, trial, passUntil, giftUntil, memberUntil, kofiAt, allowance, allowanceAt, allowanceCap, traces, traceDay, traceUses, credits:payment:{id}}: Ask AI credits, which never expire, the pass of a Supporter, and the free AI traces that the account used. No TTL
+ *   users:{uid}:credits             → HASH {balance, hold:{id}, answer:{id}, trial, passUntil, passUnits, passEpoch, boughtIn, boughtStamp, boughtHeld, boughtHeldUntil, giftUntil, memberUntil, supporterPayments, kofiAt, allowance, allowanceAt, givenLeft, giftLeft, giftHeld, giftHeldUntil, traces, traceDay, traceUses, credits:payment:{id}}: Ask AI credits, which never expire, the pass of a Supporter with its bought and given money (see ledger.ts), and the free AI traces that the account used. No TTL
  *   photoTrace:free:{person}        → HASH {traces, traceDay, traceUses}: the free AI traces of one address, 90-day TTL
- *   credits:payment:{id}            → HASH {user,credits|passMs|giftMicroUsd,given,refunded}: a payment that bought credits or a pass, or a gift. `user` is empty after its account was deleted
+ *   credits:payment:{id}            → HASH {user,credits|passMs|giftMicroUsd,given,unit,epoch,refunded}: a payment that bought credits or a pass, or a gift. `given` is what it gives after its refunds, and `unit` the part of a pass that it counts in the account's `passUnits` while the account's `passEpoch` is its `epoch`. `user` is empty after its account was deleted
  *   mesh:holders:{hash}             → SET of holder ids referencing a stored mesh file (refcount via SCARD)
  *   supporters:donors               → HASH of donorId → JSON {n,t,m} record (legacy: bare name)
  *   supporters:totals               → HASH of currency → received minor units (collect-only)
@@ -425,6 +425,14 @@ export function supportersDonorsKey(): string {
  */
 export function supportersTotalsKey(): string {
   return 'supporters:totals';
+}
+
+/**
+ * HASH of donor id → how many Ko-fi payments that giver made. Collect-only,
+ * for a later view of the wall, and never served. It carries no account.
+ */
+export function supportersPaymentsKey(): string {
+  return 'supporters:payments';
 }
 
 /** Dedupe marker for a Ko-fi webhook delivery (their retries reuse `message_id`). */

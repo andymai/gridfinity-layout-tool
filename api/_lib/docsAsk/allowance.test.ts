@@ -15,7 +15,7 @@ import {
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
   supporterOf: vi.fn(),
-  holdAllowance: vi.fn(),
+  takeAllowance: vi.fn(),
   spendAllowance: vi.fn(),
   addAllowance: vi.fn(),
   paidRests: vi.fn(),
@@ -31,7 +31,7 @@ vi.mock('../credits/kofiRewards.js', () => ({ claimKofiRewards: mocks.claimKofiR
 vi.mock('../credits/ledger.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Ledger>()),
   supporterOf: mocks.supporterOf,
-  holdAllowance: mocks.holdAllowance,
+  takeAllowance: mocks.takeAllowance,
   spendAllowance: mocks.spendAllowance,
   addAllowance: mocks.addAllowance,
 }));
@@ -40,11 +40,15 @@ const NOW = Date.parse('2027-01-01T00:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
 const CAP = 1_500_000;
 let req = {} as VercelRequest;
+/** Bought days only: all of what is left is bought money. */
 const withLeft = (allowanceMicroUsd: number, days = 30, capMicroUsd = CAP) => ({
   until: NOW + days * DAY,
   allowanceMicroUsd,
   capMicroUsd,
+  boughtUntil: NOW + days * DAY,
+  refillRoomMicroUsd: Math.max(0, CAP - allowanceMicroUsd),
 });
+const NO_HOLD = { given: 0, gift: 0 };
 
 beforeEach(() => {
   req = {} as VercelRequest;
@@ -53,7 +57,7 @@ beforeEach(() => {
   vi.stubEnv('TOKEN_SALT', 'salt');
   mocks.session.mockResolvedValue({ userId: 'u1' });
   mocks.supporterOf.mockResolvedValue(withLeft(CAP));
-  mocks.holdAllowance.mockResolvedValue(true);
+  mocks.takeAllowance.mockResolvedValue(NO_HOLD);
   mocks.spendAllowance.mockResolvedValue(0);
   mocks.addAllowance.mockResolvedValue(0);
   mocks.paidRests.mockResolvedValue(false);
@@ -80,15 +84,36 @@ describe('the status of a pass', () => {
   });
 
   it('names a member, and promises a refill only while bought days run', () => {
-    const member = { ...withLeft(100_000, 35), member: true as const, refillUntil: 0 };
+    const given = { until: NOW + 35 * DAY, allowanceMicroUsd: 100_000, capMicroUsd: CAP };
+    const member = { ...given, member: true as const };
     const status = supporterSchema.parse(supporterStatus(member, 'trace', NOW));
     expect(status.member).toBe(true);
     expect(status.allowance).toEqual({ usedPercent: 93, left: 2 });
-    const beside = { ...withLeft(100_000, 35), refillUntil: NOW + DAY };
+    const beside = { ...member, boughtUntil: NOW + DAY, refillRoomMicroUsd: CAP };
     expect(supporterStatus(beside, 'trace', NOW).allowance?.moreAt).toBe(
       new Date(NOW + 96 * 60 * 1000).toISOString()
     );
+    expect(supporterSchema.parse(supporterStatus(beside, 'trace', NOW)).boughtUntil).toBe(
+      new Date(NOW + DAY).toISOString()
+    );
+    // The bought money is full, so the days bring no more.
+    const full = { ...beside, refillRoomMicroUsd: 19_999 };
+    expect(supporterStatus(full, 'trace', NOW).allowance).not.toHaveProperty('moreAt');
     expect(supporterStatus(withLeft(100_000, 35), 'trace', NOW)).not.toHaveProperty('member');
+  });
+
+  it('names a Supporter with no end, with a time that is always ahead', () => {
+    const open = {
+      until: Infinity,
+      noEnd: true as const,
+      allowanceMicroUsd: 100_000,
+      capMicroUsd: CAP,
+    };
+    const status = supporterSchema.parse(supporterStatus(open, 'trace', NOW));
+    expect(status.noEnd).toBe(true);
+    expect(Date.parse(status.until)).toBeGreaterThan(NOW + 300 * DAY);
+    expect(status.allowance).toEqual({ usedPercent: 93, left: 2 });
+    expect(supporterStatus(withLeft(100_000), 'trace', NOW)).not.toHaveProperty('noEnd');
   });
 
   it('covers a call only with enough of it, and while the paid budget is open', async () => {
@@ -182,7 +207,7 @@ describe('the payment from an allowance', () => {
 
   it('uses the held part first, then the allowance, and gives an unused part back once', async () => {
     const paid = await (await allowancePayer(req))?.take('standard');
-    expect(mocks.holdAllowance).toHaveBeenCalledWith({}, 'u1', 70_000);
+    expect(mocks.takeAllowance).toHaveBeenCalledWith({}, 'u1', 70_000);
     const budget = paid?.meter?.(base);
     await budget?.charge(0.05);
     expect(mocks.spendAllowance).not.toHaveBeenCalled();
@@ -196,7 +221,32 @@ describe('the payment from an allowance', () => {
     await cheap?.meter?.(base).charge(0.015);
     await cheap?.settle('failed');
     await cheap?.settle('failed');
-    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 25_000]]);
+    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 25_000, NO_HOLD]]);
+  });
+
+  it('gives the gift its part of a hold back, after what the call cost', async () => {
+    const most = { given: 50_000, gift: 50_000 };
+    const little = { given: 30_000, gift: 10_000 };
+    mocks.takeAllowance.mockResolvedValueOnce(most).mockResolvedValueOnce(little);
+    for (const _hold of [most, little]) {
+      const paid = await (await allowancePayer(req))?.take('standard');
+      await paid?.meter?.(base).charge(0.03);
+      await paid?.settle('used');
+    }
+    expect(mocks.addAllowance.mock.calls).toEqual([
+      [{}, 'u1', 40_000, most],
+      [{}, 'u1', 40_000, little],
+    ]);
+  });
+
+  it('ends a hold on the money of a gift one time, also when the call used all of it', async () => {
+    const hold = { given: 70_000, gift: 70_000 };
+    mocks.takeAllowance.mockResolvedValueOnce(hold);
+    const paid = await (await allowancePayer(req))?.take('standard');
+    await paid?.meter?.(base).charge(0.07);
+    await paid?.settle('used');
+    await paid?.settle('used');
+    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 0, hold]]);
   });
 
   it('does not fail an answer whose charge could not be written', async () => {
@@ -206,23 +256,23 @@ describe('the payment from an allowance', () => {
   });
 
   it('is not there when the allowance holds too little, or the paid budget rests', async () => {
-    mocks.holdAllowance.mockResolvedValueOnce(false);
+    mocks.takeAllowance.mockResolvedValueOnce(null);
     expect(await (await allowancePayer(req))?.take('deep')).toBeNull();
     mocks.paidRests.mockResolvedValue(true);
     expect(await (await allowancePayer(req))?.take('deep')).toBeNull();
-    expect(mocks.holdAllowance).toHaveBeenCalledTimes(1);
+    expect(mocks.takeAllowance).toHaveBeenCalledTimes(1);
   });
 
   it('goes on for the account that began it alone, and holds the cost of each request again', async () => {
     const paid = await (await allowancePayer(req))?.take('deep');
     const turn = { id: 't', credits: 0, by: paid?.by ?? '', allowance: true } as const;
-    mocks.holdAllowance.mockClear();
+    mocks.takeAllowance.mockClear();
     const resumed = await (await resumedAllowance(req, turn))?.take('deep');
     expect(resumed).toMatchObject(turn);
-    expect(mocks.holdAllowance).toHaveBeenCalledWith({}, 'u1', 200_000);
+    expect(mocks.takeAllowance).toHaveBeenCalledWith({}, 'u1', 200_000);
     await resumed?.meter?.(base).charge(0.25);
     expect(mocks.spendAllowance).toHaveBeenCalledWith({}, 'u1', 50_000);
-    mocks.holdAllowance.mockResolvedValueOnce(false);
+    mocks.takeAllowance.mockResolvedValueOnce(null);
     expect(await (await resumedAllowance(req, turn))?.take('deep')).toBeNull();
     mocks.session.mockResolvedValue({ userId: 'u2' });
     expect(await resumedAllowance(req, turn)).toBeNull();

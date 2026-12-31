@@ -1,6 +1,7 @@
 import { lastSent } from '@/agent/client/exchange';
 import type { AnswerLevel, AskLevel, Exchange } from '@/agent/client/sessionTypes';
 import { CREDIT_PRICES } from '@/agent/contract/credits';
+import { isSupporter } from '@/shared/supporter';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import type { ChatEffort, Effort, FreeEffort } from '../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
@@ -38,8 +39,10 @@ export function nextEffort(chat: ChatNow, asked: Pick<Exchange, 'page' | 'photo'
 
 function firstEffort({ chatId, exchanges, share, picked }: ChatNow): ChatEffort {
   const last = lastSent(exchanges);
-  // An opened chat goes on as it ended. One from before levels had Standard.
-  if (last !== undefined) return { on: last.level?.on ?? 'standard' };
+  // An opened chat goes on as it ended. One from before levels had Standard, and
+  // one whose last answer stood in for Deep is still on Deep.
+  if (last !== undefined)
+    return { on: last.level?.lowered?.from === 'deep' ? 'deep' : (last.level?.on ?? 'standard') };
   if (picked !== null) return { on: picked, start: 'picked' };
   const start = startEffort(chatId, share);
   return { on: start, start };
@@ -114,7 +117,9 @@ export function levelToAsk(
   const start = next.start === undefined ? {} : { start: next.start };
   if (moreEffort) return { level: 'standard', stepUp: true, ...start };
   if (shown.price > 0) return { level: shown.on, credits: shown.price, ...start };
-  if (next.on === 'deep') return { level: shown.on, ...start };
+  // A Supporter asks for Deep also when the panel expects a lower level: the server knows the
+  // allowance, and its answer says which level it used and why.
+  if (next.on === 'deep') return { level: isSupporter() ? 'deep' : shown.on, ...start };
   const told = next.on === 'standard' && shown.on === 'quick';
   return { level: next.on, ...start, ...(told ? { told: true } : {}) };
 }

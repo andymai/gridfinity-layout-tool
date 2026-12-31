@@ -28,6 +28,10 @@ interface SupporterState {
   readonly until: number | null;
   /** A monthly payment gives the time, and the next one moves `until`. */
   readonly member: boolean;
+  /** No time runs, and `until` is only a time ahead: the allowance of a gift makes the Supporter. */
+  readonly noEnd: boolean;
+  /** The end of the bought days, in epoch ms: a payment for days moves it, and not always `until`. Null: none run. */
+  readonly boughtUntil: number | null;
   /** When a Ko-fi gift last landed on the account, in epoch ms. */
   readonly kofiAt: number | null;
   /** Null: nothing to tell, because most of the allowance is there. */
@@ -40,6 +44,8 @@ interface SupporterState {
 const NOTHING_KNOWN = {
   until: null,
   member: false,
+  noEnd: false,
+  boughtUntil: null,
   kofiAt: null,
   traces: null,
   questions: null,
@@ -64,6 +70,27 @@ function allowanceOf(value: unknown): AllowanceLeft | null {
   return typeof left === 'number' ? { left, moreAt: timeOf(moreAt) } : null;
 }
 
+/** When an answer of an AI endpoint last told of the time, in epoch ms. */
+let notedAt = 0;
+
+type Time = Pick<SupporterState, 'until' | 'member' | 'noEnd' | 'boughtUntil' | 'kofiAt'>;
+
+/** What a response says of the time of a Supporter. Null: a shape that tells nothing. */
+export function supporterTimeOf(supporter: unknown): Time | null {
+  const { until: ends, member, noEnd, boughtUntil, kofiAt } = record(supporter);
+  const until = timeOf(ends);
+  if (until === null && supporter !== null) return null;
+  // With no end of their own named, bought days give `until` unless a membership or a gift does.
+  const bought = timeOf(boughtUntil) ?? (member === true || noEnd === true ? null : until);
+  return {
+    until,
+    member: member === true,
+    noEnd: noEnd === true,
+    boughtUntil: bought,
+    kofiAt: timeOf(kofiAt),
+  };
+}
+
 /**
  * Keeps what a response says of the asker, in the fields of
  * `@/agent/contract/supporter`. `unit`: what its endpoint counts. Read by hand,
@@ -75,30 +102,56 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
   if (typeof free.left === 'number') {
     useSupporter.setState({ freeTraces: { left: free.left, backAt: timeOf(free.backAt) } });
   }
-  const { until: ends, allowance, member, kofiAt } = record(supporter);
-  const until = timeOf(ends);
-  if (until === null && supporter !== null) return;
-  const low = allowanceOf(allowance);
+  const time = supporterTimeOf(supporter);
+  if (time === null) return;
+  notedAt = Date.now();
+  const low = allowanceOf(record(supporter).allowance);
   useSupporter.setState({
     counts: true,
     ...(typeof supporterOnSale === 'boolean' && { sold: supporterOnSale }),
-    until,
-    member: member === true,
-    kofiAt: timeOf(kofiAt),
+    ...time,
     ...(low === null ? { traces: null, questions: null } : { [unit]: low }),
   });
 }
 
+/**
+ * `noteSupporter` for the account that is here now: call it before the request
+ * goes out. An answer that comes after a change to another account is dropped,
+ * because it tells of the account that asked.
+ */
+export function supporterNoteFor(unit: AllowanceUnit): (body: unknown) => void {
+  const { status, user } = useSessionStore.getState();
+  return (body) => {
+    // The first answer about the session names the account that the server answered already.
+    const same = status === 'unknown' || useSessionStore.getState().user?.userId === user?.userId;
+    if (same) noteSupporter(body, unit);
+  };
+}
+
 /** Runs `forget` when this browser changes to another account. */
-export function onOtherAccount(forget: () => void): () => void {
+export function onOtherAccount(forget: (signedIn: boolean) => void): () => void {
   return useSessionStore.subscribe(({ user }, before) => {
     // The first answer about the session names the account that the server told of already.
     if (before.status === 'unknown' || user?.userId === before.user?.userId) return;
-    forget();
+    forget(before.user === null && user !== null);
   });
 }
 
-onOtherAccount(() => useSupporter.setState(NOTHING_KNOWN));
+onOtherAccount(() => {
+  notedAt = 0;
+  useSupporter.setState(NOTHING_KNOWN);
+});
+
+// The session names the time with no word of the allowance, so what an AI answer told of it stays.
+// After the line above: another account forgets first, and then takes its own time.
+useSessionStore.subscribe(({ user }, before) => {
+  if (user === before.user || user?.supporter === undefined) return;
+  // The server read this one before the answer that the store holds, so it can lack a payment.
+  if (user.supporterAskedAt !== undefined && user.supporterAskedAt < notedAt) return;
+  const time = supporterTimeOf(user.supporter);
+  if (time === null) return;
+  useSupporter.setState(time.until === null ? { ...time, traces: null, questions: null } : time);
+});
 
 export function isSupporter(): boolean {
   const { until } = useSupporter.getState();
@@ -137,5 +190,6 @@ export function useSupporterNow(unit: AllowanceUnit): SupporterNow {
 
 /** Test seam: the store as a page load starts it. */
 export function forgetSupporter(): void {
+  notedAt = 0;
   useSupporter.setState(NO_SERVER);
 }

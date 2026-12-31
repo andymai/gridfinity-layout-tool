@@ -296,6 +296,64 @@ describe('the payment', () => {
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
   });
 
+  it('goes on for a member who buys days, whose last day does not move', async () => {
+    const END = '2027-02-04T12:00:00.000Z';
+    const member = (boughtUntil?: string) => ({
+      supporter: {
+        until: END,
+        member: true,
+        ...(boughtUntil === undefined ? {} : { boughtUntil }),
+      },
+    });
+    noteSupporter(member(), 'questions');
+    server.offer = member();
+    const onSupporter = await open('trace', 'trace');
+    expect(onSupporter).not.toHaveBeenCalled();
+    void payForChoice('layout', '');
+    await pass(6_000);
+    expect(onSupporter).not.toHaveBeenCalled();
+    server.offer = member('2027-01-09T12:00:00.000Z');
+    await pass(3_000);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+    expect(stage()).toEqual({ at: 'choose', note: null });
+  });
+
+  it('waits for more bought days of a member who has some', async () => {
+    const END = '2027-02-04T12:00:00.000Z';
+    const member = (boughtUntil: string) => ({
+      supporter: { until: END, member: true, boughtUntil, allowance: { usedPercent: 99, left: 0 } },
+    });
+    noteSupporter(member('2027-01-05T12:00:00.000Z'), 'traces');
+    server.offer = member('2027-01-05T12:00:00.000Z');
+    const onSupporter = await open();
+    void payForChoice('layout', '');
+    await pass(6_000);
+    expect(onSupporter).not.toHaveBeenCalled();
+    server.offer = member('2027-01-12T12:00:00.000Z');
+    await pass(3_000);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('sells days to a Supporter with no end, whose time ahead is no bought time', async () => {
+    const ahead = (at: string) => ({ supporter: { until: at, noEnd: true } });
+    noteSupporter(ahead(UNTIL), 'questions');
+    server.offer = ahead(LATER);
+    const onSupporter = await open();
+    expect(onSupporter).not.toHaveBeenCalled();
+    expect(stage()).toEqual({ at: 'choose', note: null });
+    void payForChoice('layout', '');
+    await pass(6_000);
+    expect(onSupporter).not.toHaveBeenCalled();
+    server.offer = { supporter: { until: UNTIL } };
+    await pass(3_000);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('ends at once for a Supporter with no end of whom the browser did not know', async () => {
+    server.offer = { supporter: { until: LATER, noEnd: true } };
+    expect(await open()).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it.each([
     ['at once', (): void => {}],
     ['after the first read of the session', () => useSessionStore.setState({ status: 'unknown' })],
@@ -686,13 +744,30 @@ describe('the sign-in', () => {
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(false);
   });
 
-  it('goes on at once when the account is a Supporter already', async () => {
-    const onSupporter = await open();
+  it.each([
+    ['bought days', { until: UNTIL }],
+    ['a membership', { until: UNTIL, member: true }],
+    ['a gift with no end', { until: LATER, noEnd: true }],
+  ])('goes on at once when the account is a Supporter already, by %s', async (_name, supporter) => {
+    const onSupporter = await open('trace', 'trace');
     signInForChoice('google');
-    server.me = USER;
-    server.offer = { supporter: { until: UNTIL } };
+    // The session names the time before the checkout hears of the account.
+    server.me = { ...USER, supporter };
+    server.offer = { supporter };
     await pass(3_000);
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+    expect(stage()).toEqual({ at: 'choose', note: null });
+  });
+
+  it('stays on the choices after a sign-in when the allowance of the account is used up', async () => {
+    const supporter = { until: UNTIL, allowance: { usedPercent: 100, left: 0 } };
+    const onSupporter = await open('trace', 'trace');
+    signInForChoice('google');
+    server.me = { ...USER, supporter: { until: UNTIL } };
+    server.offer = { supporter };
+    await pass(3_000);
+    expect(onSupporter).not.toHaveBeenCalled();
+    expect(stage()).toEqual({ at: 'choose', note: null });
   });
 
   it('keeps the payment when the first read of the session ends after the click', async () => {

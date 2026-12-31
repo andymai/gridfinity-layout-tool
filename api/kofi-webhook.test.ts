@@ -31,6 +31,7 @@ const recordKofiPayment = async (
   messageKey: string,
   _donorsKey: string,
   _totalsKey: string,
+  _countsKey: string,
   field: string,
   expected: string,
   value: string,

@@ -7,7 +7,13 @@
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Redis } from 'ioredis';
-import { creditPaymentKey, kofiRewardsKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
+import {
+  creditPaymentKey,
+  kofiRewardsKey,
+  supportersLinkKey,
+  userCreditsKey,
+  userProfileKey,
+} from '../redisKeys.js';
 import { deriveDonorCandidates } from '../supporterLink.js';
 import type { KofiPayload } from '../supporters.js';
 import { KOFI } from './economy.js';
@@ -69,6 +75,16 @@ describe.skipIf(!REDIS_TEST_URL)('a Ko-fi reward beside other requests (real Red
   const signIn = (userId: string): Promise<unknown> =>
     redis.set(
       userProfileKey(userId),
+      JSON.stringify({
+        userId,
+        donorCandidates: deriveDonorCandidates([EMAIL]),
+        donorCandidatesVerified: true,
+      })
+    );
+  /** A profile of a sign-in before the list held verified addresses only. */
+  const signedInBefore = (userId: string): Promise<unknown> =>
+    redis.set(
+      userProfileKey(userId),
       JSON.stringify({ userId, donorCandidates: deriveDonorCandidates([EMAIL]) })
     );
   /** The steps of `api/sync/account.ts` that touch the ledger. */
@@ -127,6 +143,47 @@ describe.skipIf(!REDIS_TEST_URL)('a Ko-fi reward beside other requests (real Red
     await signIn('next-account');
     expect(await claimKofiRewards(redis, 'next-account', NOW)).toBe(1);
     expect((await supporterOf(redis, 'next-account', NOW))?.until).toBe(NOW + 30 * DAY);
+  });
+
+  describe('for a list of addresses that no sign-in verified', () => {
+    it('gives nothing, and the reward waits on', async () => {
+      await rewardKofiPayment(redis, payment(), NOW);
+      await signedInBefore(USER);
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(0);
+      expect(await supporterOf(redis, USER, NOW)).toBeNull();
+      expect(await waiting()).toBe(1);
+    });
+
+    it('gives nothing through the name on the wall either', async () => {
+      await signedInBefore(USER);
+      await redis.set(supportersLinkKey(deriveDonorCandidates([EMAIL])[0]), USER);
+      await rewardKofiPayment(redis, payment(), NOW);
+      expect(await supporterOf(redis, USER, NOW)).toBeNull();
+      expect(await waiting()).toBe(1);
+    });
+
+    it('gives the reward at the next sign-in, which verifies the list', async () => {
+      await signedInBefore(USER);
+      await rewardKofiPayment(redis, payment(), NOW);
+      await signIn(USER);
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(1);
+      expect((await supporterOf(redis, USER, NOW))?.until).toBe(NOW + 30 * DAY);
+    });
+
+    it('gives nothing to the account on the wall for an address that is not in its list', async () => {
+      await redis.set(
+        userProfileKey(USER),
+        JSON.stringify({
+          userId: USER,
+          donorCandidates: deriveDonorCandidates(['other@example.com']),
+          donorCandidatesVerified: true,
+        })
+      );
+      await redis.set(supportersLinkKey(deriveDonorCandidates([EMAIL])[0]), USER);
+      await rewardKofiPayment(redis, payment(), NOW);
+      expect(await supporterOf(redis, USER, NOW)).toBeNull();
+      expect(await waiting()).toBe(1);
+    });
   });
 
   it('adds the half of each payment that waited', async () => {

@@ -10,6 +10,8 @@ import { useInteractionStore } from '@/core/store/interaction';
 import { useSelectionStore } from '@/core/store/selection';
 import { useLayoutConflictStore } from '@/core/store/layoutConflict';
 import { useLayoutStore } from '@/core/store/layout';
+import { useToastStore } from '@/core/store/toast';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import { binId, designId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import { commandBus, createCommand } from '@/core/cqrs';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -307,6 +309,39 @@ describe('App conflict dialog', () => {
 
     expect(await screen.findByText('This layout changed in another window')).toBeInTheDocument();
   }, 30_000);
+});
+
+describe('App with a Ko-fi gift that landed on the account', () => {
+  afterEach(() => {
+    act(() => {
+      useSessionStore.setState({ status: 'anonymous', user: null });
+      useToastStore.setState({ toasts: [] });
+    });
+    window.history.replaceState(null, '', '/');
+  });
+
+  it.each(['/', '/designer', '/supporters'])(
+    'thanks on %s from what the session says, with no answer of Ask AI',
+    (path) => {
+      localStorage.removeItem('gridfinity-kofi-thanks-v1:u1');
+      window.history.replaceState(null, '', path);
+      render(<App />);
+      const supporter = {
+        until: new Date(Date.now() + 86_400_000).toISOString(),
+        kofiAt: new Date().toISOString(),
+      };
+      act(() =>
+        useSessionStore.setState({
+          status: 'authenticated',
+          user: { userId: 'u1', provider: 'google', email: 'maker@example.com', supporter },
+        })
+      );
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+        expect.stringContaining('Thank you for your gift on Ko-fi!'),
+      ]);
+    },
+    30_000
+  );
 });
 
 describe('App command palette', () => {

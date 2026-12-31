@@ -57,6 +57,20 @@ describe('the pending envelope', () => {
     expect(check(undefined)).toBe('forged');
   });
 
+  it('signs that a Deep question went lower, so a resume cannot add, drop or change it', () => {
+    const lowered = { from: 'deep' as const, until: '2027-01-01T08:00:00.000Z' };
+    const went = { ...fields, level: { on: 'standard' as const, lowered } };
+    const sent = { ...went, signature: pendingSignature(KEY, went, SESSION) };
+    const check = (level: TurnLevel) =>
+      pendingCheck(KEY, { ...sent, level }, fields.issuedAt, SESSION);
+    expect(check({ on: 'standard', lowered })).toBe('ok');
+    expect(check({ on: 'standard' })).toBe('forged');
+    expect(check({ on: 'standard', lowered: { from: 'deep' } })).toBe('forged');
+    expect(
+      check({ on: 'standard', lowered: { ...lowered, until: '2027-01-02T08:00:00.000Z' } })
+    ).toBe('forged');
+  });
+
   it('signs the photo of the turn only when there is one, so a resume cannot swap it', () => {
     expect(pendingSignature(KEY, { ...fields, photo: undefined }, SESSION)).toBe(signed.signature);
     const photo = { sha256: 'a'.repeat(64), width: 640, height: 480 };

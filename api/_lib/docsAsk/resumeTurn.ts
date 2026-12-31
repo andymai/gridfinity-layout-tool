@@ -15,7 +15,7 @@ import {
   resumeRequestSchema,
 } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
-import { quickShare } from './levels.js';
+import { keepLowered, quickShare } from './levels.js';
 import type { TurnLevel } from './levels.js';
 import { resumedPayment } from './paid.js';
 import type { MoneyPool } from './spend.js';
@@ -63,7 +63,9 @@ async function resumedLevel(
   takeStepUp: Asker['takeStepUp']
 ): Promise<TurnLevel | undefined> {
   if (level?.on !== 'quick' || pool !== 'app' || !results.some(refusedChange)) return level;
-  return (await takeStepUp()) === null ? level : { on: 'standard', stepUp: 'refused' };
+  return (await takeStepUp()) === null
+    ? level
+    : keepLowered({ on: 'standard', stepUp: 'refused' }, level);
 }
 
 const expired = (res: VercelResponse): VercelResponse =>
@@ -110,7 +112,8 @@ export async function handleResume(
   const pictures = picturesById(body.data.pictures);
   if (photo === null || pictures === null)
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
-  const leveled = pending.level?.on === 'deep' || quickShare() !== null;
+  const leveled =
+    pending.level?.on === 'deep' || pending.level?.lowered !== undefined || quickShare() !== null;
   const waited = leveled ? pending.level : undefined;
   const pool = pending.paid === undefined ? await answerPool(door, who.paced) : 'paid';
   if (pool === null || (pool === 'quick' && waited === undefined)) {

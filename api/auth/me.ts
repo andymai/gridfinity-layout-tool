@@ -6,6 +6,8 @@ import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
 import { checkCsrfDefense, readSession, renewSession } from '../_lib/session.js';
 import { readSessionCookie } from '../_lib/cookies.js';
 import { userProfileKey } from '../_lib/redisKeys.js';
+import { sessionSupporter } from '../_lib/credits/supporterTime.js';
+import type { SupporterTime } from '../_lib/credits/supporterTime.js';
 import type { AuthProvider } from '../_lib/userId.js';
 
 interface UserProfileRecord {
@@ -26,6 +28,8 @@ interface MeResponse {
     handle?: string;
     /** Lets the app tell this session from one that it already ended. */
     signedInAt: number;
+    /** Null: no Supporter. Absent: the server still sells credits, or could not read the time. */
+    supporter?: SupporterTime | null;
   } | null;
 }
 
@@ -87,6 +91,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       res.status(200).json(ANONYMOUS_RESPONSE);
       return;
     }
+    // The time is an extra of the answer: no failure of it may sign the person out.
+    let supporter: SupporterTime | null | undefined;
+    try {
+      supporter = await sessionSupporter(redis, session.userId);
+    } catch {
+      supporter = undefined;
+    }
     const body: MeResponse = {
       authenticated: true,
       user: {
@@ -96,6 +107,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         displayName: profile.displayName,
         handle: profile.handle,
         signedInAt: session.createdAt,
+        ...(supporter === undefined ? {} : { supporter }),
       },
     };
     res.status(200).json(body);
