@@ -42,6 +42,21 @@ describe('ScanScaleStatus', () => {
     expect(screen.getByText('binDesigner.cutouts.scanImport.resultSize')).toBeInTheDocument();
   });
 
+  it.each([
+    ['a tape that the AI read', { fromPhoto: true }, 'scan.aiTrace.scale.measured'],
+    ['the length of a tool', { fromTool: true }, 'scan.toolLengthMeasured'],
+  ] as const)('names %s as what sized the scan', (_name, source, key) => {
+    const ruler = { a: points[0], b: points[1], lengthMm: 80, ...source };
+    render(
+      <ScanScaleStatus
+        scene={scene({ reference: { kind: 'ruler', ruler } })}
+        shown={[TOOL]}
+        cardSteep={false}
+      />
+    );
+    expect(screen.getByText(key)).toBeInTheDocument();
+  });
+
   it('counts the tools when there are several', () => {
     render(<ScanScaleStatus scene={scene({})} shown={[TOOL, TOOL]} cardSteep={false} />);
     expect(screen.getByText('scan.review.toolsFound')).toBeInTheDocument();

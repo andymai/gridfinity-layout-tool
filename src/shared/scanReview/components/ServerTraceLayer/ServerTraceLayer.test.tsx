@@ -12,6 +12,38 @@ const layer = (state: Partial<SharpenState>) =>
   render(<ServerTraceLayer width={100} height={50} state={{ ...SHARPEN_OFF, ...state }} />);
 
 describe('ServerTraceLayer', () => {
+  it('draws the two marks of a tape that the AI read, once the trace is done', () => {
+    const marks = [
+      { x: 10, y: 20 },
+      { x: 90, y: 22 },
+    ] as const;
+    const { container } = render(
+      <ServerTraceLayer
+        width={100}
+        height={50}
+        state={{ ...SHARPEN_OFF, stage: 'done', model: true }}
+        marks={marks}
+      />
+    );
+    expect(container.querySelectorAll('circle')).toHaveLength(2);
+    expect(container.querySelector('line.stroke-success')).toHaveAttribute('x2', '90');
+  });
+
+  it('draws no marks over a trace that is under way', () => {
+    const { container } = render(
+      <ServerTraceLayer
+        width={100}
+        height={50}
+        state={{ ...SHARPEN_OFF, stage: 'starting', model: true }}
+        marks={[
+          { x: 10, y: 20 },
+          { x: 90, y: 22 },
+        ]}
+      />
+    );
+    expect(container.querySelector('[data-testid="ai-scale-marks"]')).toBeNull();
+  });
+
   it.each([['sending'], ['starting'], ['finding']] as const)(
     'sweeps the whole photo, and draws no box, while the server is %s',
     (stage) => {
