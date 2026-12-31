@@ -557,6 +557,24 @@ describe('prepareCutoutChanges', () => {
       const named = { x: 40, y: 8, width: 24, depth: 24 };
       expect(sized({ x: 40, width: 24 })).toMatchObject(named);
       expect(sized({ width: 24, x: 40 })).toMatchObject(named);
+      const low = { x: 28, y: 2, width: 24, depth: 24 };
+      expect(sized({ y: 2, width: 24 })).toMatchObject(low);
+      expect(sized({ width: 24, y: 2 })).toMatchObject(low);
+    });
+
+    it('stays round when its sides differ by less than a read of the pocket shows', () => {
+      expect(sized({ width: 24 }, { ...disc, width: 20.004 })).toMatchObject({
+        width: 24,
+        depth: 24,
+      });
+    });
+
+    it('refuses a hidden pocket that the new size starts off the floor', () => {
+      const hidden = { ...disc, x: 0, hidden: true, rotation: 0, cutDepth: 5 };
+      expect(run([{ path: 'c1.width', value: 24 }], { cutouts: [hidden] })).toMatchObject({
+        kind: 'refused',
+        data: { path: 'c1.width', reason: expect.stringContaining('start off the floor') },
+      });
     });
 
     it('changes only the named side of an ellipse, also once its sides are equal', () => {

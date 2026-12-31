@@ -14,7 +14,7 @@ interface Floor {
 }
 
 export const isRound = ({ shape, width, depth }: Cutout): boolean =>
-  shape === 'circle' && Math.abs(width - depth) <= EDGE_MM;
+  shape === 'circle' && round(width) === round(depth);
 
 export function roundUpdate(
   pocket: Cutout,

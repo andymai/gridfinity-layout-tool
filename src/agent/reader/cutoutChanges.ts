@@ -192,11 +192,10 @@ function placeProblem(
   pocket: Cutout,
   earlier: Cutout | undefined,
   floor: Floor,
-  arranged: boolean
+  floorCheckedLater: boolean
 ): string | null {
   for (const rule of PLACE_RULES) {
-    // The arrange checks place a pocket that an op moved, with the room that holds it.
-    if (arranged && rule.fields.includes('x')) continue;
+    if (floorCheckedLater && rule.fields.includes('x')) continue;
     if (!rule.fails(pocket, floor)) continue;
     const kept =
       earlier !== undefined &&
@@ -540,7 +539,13 @@ function prepareOn(
     if (named === undefined) continue;
     const arranged =
       (run.moved.has(pocket.id) || smoothed.has(pocket.id)) && !run.placed.has(pocket.id);
-    const place = placeProblem(pocket, was.get(pocket.id), floor, arranged);
+    const earlier = was.get(pocket.id);
+    const resizedRound =
+      earlier !== undefined &&
+      isRound(earlier) &&
+      pocket.hidden !== true &&
+      set.some(({ path }) => path === `${pocket.id}.width` || path === `${pocket.id}.depth`);
+    const place = placeProblem(pocket, earlier, floor, arranged || resizedRound);
     if (place !== null) return refused(named, place);
   }
   // The changes again on the bin at a new size, as propose_design_changes would write it.
