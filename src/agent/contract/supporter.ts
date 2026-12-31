@@ -1,0 +1,35 @@
+import { z } from 'zod';
+
+/** The app says nothing of the allowance while less than this part of it is used. */
+export const ALLOWANCE_NOTICE_PERCENT = 80;
+
+/**
+ * What a response says of the asker's pass, as `supporter`. Null: this account
+ * has none. Absent: the server still sells credits, or it could not read the pass.
+ */
+export const supporterSchema = z.object({
+  /** The end of the pass. */
+  until: z.iso.datetime(),
+  /** Absent under `ALLOWANCE_NOTICE_PERCENT`. */
+  allowance: z
+    .object({
+      usedPercent: z.number().int().min(ALLOWANCE_NOTICE_PERCENT).max(100),
+      /**
+       * About how many more it pays for: traces from `/api/photo-trace`, and
+       * questions on Standard from `/api/docs-ask`. 0: the free amounts apply.
+       */
+      left: z.number().int().min(0),
+      /** When it pays for one more than `left`. Absent: the pass ends before that. */
+      moreAt: z.iso.datetime().optional(),
+    })
+    .optional(),
+});
+export type SupporterStatus = z.infer<typeof supporterSchema>;
+
+/** The free AI traces of the asker, as `freeTraces` from `/api/photo-trace`. Absent for staff, who have no limit. */
+export const freeTracesSchema = z.object({
+  left: z.number().int().min(0),
+  /** When the next one comes. Null while some are left. */
+  backAt: z.iso.datetime().nullable(),
+});
+export type FreeTraces = z.infer<typeof freeTracesSchema>;

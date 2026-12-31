@@ -24,7 +24,7 @@ import {
   askAiPaidDropsKey,
 } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
-import type { AgentResult } from './agent.js';
+import type { AgentResult, RoundBudget } from './agent.js';
 import { paidRests } from './budget.js';
 import { addressTag, payerTag } from './keys.js';
 import type { Level } from './levels.js';
@@ -64,13 +64,15 @@ export type PaidEnd = 'used' | 'waits' | 'failed' | 'dropped';
 export interface PaidTurn {
   /** The hold in the ledger, and the trace of the question. */
   readonly id: string;
-  /** 0: the free question on Deep of the account. */
+  /** 0: the free question on Deep of the account, or a call that an allowance pays for. */
   readonly credits: number;
   readonly by: string;
 }
 
-/** A question that credits pay for, or the free one on Deep. */
+/** A call that credits or an allowance pays for, or the free question on Deep. */
 export interface Paid extends PaidTurn {
+  /** Makes each charge of a budget come out of the allowance too. Only for one that pays. */
+  readonly meter?: (budget: RoundBudget) => RoundBudget;
   /** Ends the payment, and gives the credits that it used. */
   readonly settle: (end: PaidEnd) => Promise<number>;
 }
