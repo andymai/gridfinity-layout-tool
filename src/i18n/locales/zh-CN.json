@@ -6398,6 +6398,7 @@
   "askAi.docs.magnets": "如何选择磁铁和螺丝",
   "askAi.docs.plateBuild": "底板无法生成时怎么办",
   "askAi.question": "你的问题",
+  "askAi.placeholder": "提问或描述更改",
   "askAi.send": "发送",
   "askAi.stop": "停止",
   "askAi.fine": "回答可能有误。应用前请检查每项更改。",

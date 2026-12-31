@@ -7046,6 +7046,7 @@
   "askAi.docs.magnets": "Jak wybrać magnesy i śruby",
   "askAi.docs.plateBuild": "Co zrobić, gdy płyta bazowa nie daje się wygenerować",
   "askAi.question": "Twoje pytanie",
+  "askAi.placeholder": "Zapytaj lub opisz zmianę",
   "askAi.send": "Wyślij",
   "askAi.stop": "Zatrzymaj",
   "askAi.fine": "Odpowiedzi mogą być błędne. Sprawdź każdą zmianę, zanim ją zastosujesz.",

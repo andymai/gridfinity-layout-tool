@@ -6398,6 +6398,7 @@
   "askAi.docs.magnets": "자석과 나사를 고르는 방법",
   "askAi.docs.plateBuild": "베이스플레이트가 생성되지 않을 때 할 일",
   "askAi.question": "질문",
+  "askAi.placeholder": "질문하거나 변경 내용 설명하기",
   "askAi.send": "보내기",
   "askAi.stop": "중지",
   "askAi.fine": "답변이 틀릴 수 있습니다. 적용하기 전에 각 변경 사항을 확인하세요.",

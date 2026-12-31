@@ -6614,6 +6614,7 @@
   "askAi.docs.magnets": "Slik velger du magneter og skruer",
   "askAi.docs.plateBuild": "Hva du gjør når en bunnplate ikke lar seg generere",
   "askAi.question": "Spørsmålet ditt",
+  "askAi.placeholder": "Spør eller be om endring",
   "askAi.send": "Send",
   "askAi.stop": "Stopp",
   "askAi.fine": "Svar kan være feil. Sjekk hver endring før du tar den i bruk.",

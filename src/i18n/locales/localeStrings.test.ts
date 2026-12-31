@@ -107,6 +107,18 @@ describe('name of the middle effort level of Ask AI', () => {
   });
 });
 
+describe('text of the empty question field of Ask AI', () => {
+  const lists = [['en.ts', en] as [string, Record<string, string>], ...locales];
+
+  it.each(lists)('%s keeps it within the longest heading of the first screen', (_file, strings) => {
+    const headings = ['layout', 'designer', 'baseplate'].map(
+      (tool) => strings[`askAi.empty.${tool}.title`].length
+    );
+    expect(strings['askAi.placeholder']).toBeTruthy();
+    expect(strings['askAi.placeholder'].length).toBeLessThanOrEqual(Math.max(...headings));
+  });
+});
+
 describe('search keywords', () => {
   const lists = [['en.ts', en] as [string, Record<string, string>], ...locales];
 

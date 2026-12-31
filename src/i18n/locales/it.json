@@ -6614,6 +6614,7 @@
   "askAi.docs.magnets": "Come scegliere magneti e viti",
   "askAi.docs.plateBuild": "Cosa fare quando una baseplate non viene generata",
   "askAi.question": "La tua domanda",
+  "askAi.placeholder": "Fai domande o descrivi una modifica",
   "askAi.send": "Invia",
   "askAi.stop": "Interrompi",
   "askAi.fine": "Le risposte possono essere sbagliate. Controlla ogni modifica prima di applicarla.",

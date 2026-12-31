@@ -71,12 +71,6 @@ type PlanMap = Record<string, PlanView>;
 const SHOW_ME_ICON =
   '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg>';
 
-const PLACEHOLDERS: Record<AskAiMode, string> = {
-  layout: 'askAi.empty.layout.title',
-  designer: 'askAi.empty.designer.title',
-  baseplate: 'askAi.empty.baseplate.title',
-};
-
 const COMPACT_ERRORS: Record<CompactEnd, string | null> = {
   done: null,
   none: null,
@@ -665,7 +659,7 @@ export function AskAiPanel({
             working={working}
             onStop={() => chatSession().stop()}
             touch={variant === 'sheet'}
-            placeholder={t(PLACEHOLDERS[mode])}
+            placeholder={t('askAi.placeholder')}
             fill={chat.fill}
             onCompact={chatSession().canCompact() ? () => void condense() : undefined}
             effort={

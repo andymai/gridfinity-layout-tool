@@ -6614,6 +6614,7 @@
   "askAi.docs.magnets": "Cómo elegir imanes y tornillos",
   "askAi.docs.plateBuild": "Qué hacer cuando una base no se puede generar",
   "askAi.question": "Tu pregunta",
+  "askAi.placeholder": "Pregunta o di qué cambiar",
   "askAi.send": "Enviar",
   "askAi.stop": "Detener",
   "askAi.fine": "Las respuestas pueden tener errores. Revisa cada cambio antes de aplicarlo.",

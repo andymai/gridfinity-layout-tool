@@ -6614,6 +6614,7 @@
   "askAi.docs.magnets": "Como escolher ímãs e parafusos",
   "askAi.docs.plateBuild": "O que fazer quando uma placa base não pode ser gerada",
   "askAi.question": "Sua pergunta",
+  "askAi.placeholder": "Pergunte ou descreva mudanças",
   "askAi.send": "Enviar",
   "askAi.stop": "Parar",
   "askAi.fine": "As respostas podem estar erradas. Confira cada alteração antes de aplicá-la.",

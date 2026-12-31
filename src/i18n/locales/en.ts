@@ -8185,6 +8185,7 @@ const en: Record<string, string> = {
   'askAi.docs.magnets': 'How to choose magnets and screws',
   'askAi.docs.plateBuild': 'What to do when a baseplate fails to build',
   'askAi.question': 'Your question',
+  'askAi.placeholder': 'Ask or describe a change',
   'askAi.send': 'Send',
   'askAi.stop': 'Stop',
   'askAi.fine': 'Answers can be wrong. Check each change before you apply it.',
