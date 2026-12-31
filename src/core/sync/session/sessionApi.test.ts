@@ -41,10 +41,13 @@ describe('sessionApi', () => {
           authenticated: true,
           user: { userId: 'u1', provider: 'google', email: 'a@example.com', supporter },
         });
-      fetchMock.mockImplementationOnce(() => {
+      const late = answer(null);
+      const body = late.json.bind(late);
+      late.json = () => {
         vi.setSystemTime(5_000);
-        return Promise.resolve(answer(null));
-      });
+        return body();
+      };
+      fetchMock.mockResolvedValueOnce(late);
       expect(await getMe()).toMatchObject({ supporter: null, supporterAskedAt: 1_000 });
       fetchMock.mockResolvedValueOnce(answer());
       expect(await getMe()).not.toHaveProperty('supporterAskedAt');
