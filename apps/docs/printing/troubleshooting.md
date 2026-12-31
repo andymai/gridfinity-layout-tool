@@ -48,7 +48,7 @@ Something went wrong with a print or an export? Find what you see below. Each pr
 | Slicer                   | Setting                                                                            |
 | ------------------------ | ---------------------------------------------------------------------------------- |
 | PrusaSlicer              | Print Settings > Advanced > Elephant foot compensation, in Advanced or Expert mode |
-| Bambu Studio, OrcaSlicer | Quality > Elephant foot compensation                                               |
+| Bambu Studio, OrcaSlicer | Quality > Precision > Elephant foot compensation                                   |
 | Cura                     | Initial Layer Horizontal Expansion, as a value below zero                          |
 
 For a 0.4 mm nozzle, a value near 0.2 mm usually works, or −0.2 mm in Cura. If the bin is still tight, raise the value a little at a time. In Cura, make it a little more negative.
@@ -101,7 +101,7 @@ The first layers look good. Then, about 5 mm above the bed, a foot comes loose o
 **Fix:**
 
 1. Print the connector fit test, and set <Ui k="baseplate.connectorFit.label" /> to the best value.
-2. In your slicer, set the initial layer horizontal expansion to about −0.1 to −0.2 mm.
+2. In your slicer, set the elephant foot compensation to about 0.1 to 0.2 mm. In Cura, set Initial Layer Horizontal Expansion to about −0.1 to −0.2 mm. The [table of slicers](#still-tight-with-the-same-grid) shows where the setting is.
 3. Use a 0.4 mm nozzle for the keys if you can.
 
 The same steps help when the plate pieces are too tight. See [Fit and tolerances](./fit-and-tolerances#when-a-connector-key-is-too-tight).
