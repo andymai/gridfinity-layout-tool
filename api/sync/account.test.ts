@@ -579,7 +579,7 @@ describe('DELETE /api/sync/account', () => {
 
   it('releases the Ko-fi link also when the step after the profile fails, and the repeat goes through', async () => {
     vi.stubEnv('TOKEN_SALT', 'test-salt');
-    onTestFinished(() => vi.unstubAllEnvs());
+    onTestFinished(() => void vi.unstubAllEnvs());
     const { deriveAuthorPublicId } = await import('../_lib/communityIds');
     const donor = 'a'.repeat(32);
     const author = deriveAuthorPublicId('user-1') ?? '';
