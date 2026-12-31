@@ -102,9 +102,13 @@ describe('claimKofiThanks', () => {
 
   it('keeps the mark of an account when a tab of another account writes at the same moment', () => {
     // The other tab read the storage before this claim and writes its own mark after it.
-    const before = { ...localStorage };
+    const before: Record<string, string> = {};
+    for (let n = 0; n < localStorage.length; n++) {
+      const key = localStorage.key(n) ?? '';
+      before[key] = localStorage.getItem(key) ?? '';
+    }
     expect(claimKofiThanks('a', at, NOW)).toBe(true);
-    for (const [key, value] of Object.entries(before)) localStorage.setItem(key, String(value));
+    for (const [key, value] of Object.entries(before)) localStorage.setItem(key, value);
     expect(claimKofiThanks('b', at, NOW)).toBe(true);
     expect(claimKofiThanks('a', at, NOW)).toBe(false);
     expect(claimKofiThanks('b', at, NOW)).toBe(false);
