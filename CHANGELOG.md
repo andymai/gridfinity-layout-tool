@@ -1,5 +1,39 @@
 # Changelog
 
+## [4.617.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.616.0...gridfinity-layout-tool-v4.617.0) (2026-12-31)
+
+
+### Features
+
+* **ask-ai:** make a parts bin with a low front and textures in one call ([#7453](https://github.com/andymai/gridfinity-layout-tool/issues/7453)) ([f4a54a6](https://github.com/andymai/gridfinity-layout-tool/commit/f4a54a660522d2861ccf512d912d0f819b4c65f1))
+* **ask-ai:** trace the photo of a question with the AI model, as part of that question ([#7449](https://github.com/andymai/gridfinity-layout-tool/issues/7449)) ([e96a77b](https://github.com/andymai/gridfinity-layout-tool/commit/e96a77bb8d6ae353187ac45761162379857d1819))
+* **bin-designer:** add a parts bin to the example gallery ([#7456](https://github.com/andymai/gridfinity-layout-tool/issues/7456)) ([c9b6578](https://github.com/andymai/gridfinity-layout-tool/commit/c9b6578abe3566d93ef4f7de302ceacd8adff83d))
+* **bin-designer:** add straight edges to the floor and wall textures ([#7443](https://github.com/andymai/gridfinity-layout-tool/issues/7443)) ([1368387](https://github.com/andymai/gridfinity-layout-tool/commit/1368387acfe48a9f2a9d59d99790a9e7adbbc29c))
+* **bin-designer:** add the lid texture to the panel, the docs and each language ([#7450](https://github.com/andymai/gridfinity-layout-tool/issues/7450)) ([2b3a836](https://github.com/andymai/gridfinity-layout-tool/commit/2b3a836a44cc85d6e5d1d74a7079b83d3aef291e))
+* **bin-designer:** add wall texture controls and a dropdown for the texture shape ([#7442](https://github.com/andymai/gridfinity-layout-tool/issues/7442)) ([429f9d1](https://github.com/andymai/gridfinity-layout-tool/commit/429f9d1c0d362c73e1923b43b65c46312a9d142a))
+* **bin-designer:** let a design store a wall texture ([#7437](https://github.com/andymai/gridfinity-layout-tool/issues/7437)) ([fa1c466](https://github.com/andymai/gridfinity-layout-tool/commit/fa1c466db07223cce6753bc262988e9e0cee6893))
+* **bin-designer:** let the bottom accent band follow the floor ([#7435](https://github.com/andymai/gridfinity-layout-tool/issues/7435)) ([f6ad657](https://github.com/andymai/gridfinity-layout-tool/commit/f6ad6571062700c2afa56050c7f00911a2c9c62b))
+* **design-linking:** build a stepped stack from the inspector ([#7455](https://github.com/andymai/gridfinity-layout-tool/issues/7455)) ([83a0f77](https://github.com/andymai/gridfinity-layout-tool/commit/83a0f77c53b933413615a95ea2ba83551d99e5ae))
+* **design-linking:** plan and build a stepped stack of bins with a low front ([#7452](https://github.com/andymai/gridfinity-layout-tool/issues/7452)) ([070c84c](https://github.com/andymai/gridfinity-layout-tool/commit/070c84c99558a248950164e02ab6493fc69a1346))
+* **generation:** cut a texture into the top of a lid ([#7447](https://github.com/andymai/gridfinity-layout-tool/issues/7447)) ([7d2bb73](https://github.com/andymai/gridfinity-layout-tool/commit/7d2bb730e5177ba1ffa593b56f8014f61812bd48))
+* **generation:** cut the wall texture into the preview and the exports ([#7438](https://github.com/andymai/gridfinity-layout-tool/issues/7438)) ([6a42d66](https://github.com/andymai/gridfinity-layout-tool/commit/6a42d66d6c900a839a60e30ddcbfc2a9f3e3601c))
+* **mcp:** take the outlines that an assistant drew from a photo, in place of the upload to the GPU service ([#7451](https://github.com/andymai/gridfinity-layout-tool/issues/7451)) ([69e555c](https://github.com/andymai/gridfinity-layout-tool/commit/69e555cf6053ab169336978e07ebff3d7ad93165))
+* **scan:** add a Trace with AI button to the scan windows, behind a Labs flag ([#7439](https://github.com/andymai/gridfinity-layout-tool/issues/7439)) ([132295c](https://github.com/andymai/gridfinity-layout-tool/commit/132295ce4ddf4ca1a1c4168e172ec44f02f5801f))
+* **scan:** add an endpoint that outlines the tools in a photo with a model ([#7434](https://github.com/andymai/gridfinity-layout-tool/issues/7434)) ([e5d8d15](https://github.com/andymai/gridfinity-layout-tool/commit/e5d8d15bb35a316d3b6535792d77582ca364cef3))
+* **scan:** finish a model's by-eye outline and ask for it from the browser ([#7436](https://github.com/andymai/gridfinity-layout-tool/issues/7436)) ([961cf2b](https://github.com/andymai/gridfinity-layout-tool/commit/961cf2b040367a9c83358daaacf1a7bab12512b2))
+* **scan:** give a cutout from a scan the name that the AI gave its tool ([#7448](https://github.com/andymai/gridfinity-layout-tool/issues/7448)) ([e78938c](https://github.com/andymai/gridfinity-layout-tool/commit/e78938c7ffc277b17c870ff4e38355886ab16d8f))
+* **scan:** name the tools of an AI trace, and offer the tape it read as the scale ([#7446](https://github.com/andymai/gridfinity-layout-tool/issues/7446)) ([41e3147](https://github.com/andymai/gridfinity-layout-tool/commit/41e3147d4316026488bc8890680b9831628f6df7))
+* **scan:** trace a photo with AI for a credit when the free traces are used ([#7441](https://github.com/andymai/gridfinity-layout-tool/issues/7441)) ([1e8e873](https://github.com/andymai/gridfinity-layout-tool/commit/1e8e873e6738ba1b5834d57d4437d5248d01265c))
+
+
+### Bug Fixes
+
+* **ask-ai:** say where a layout change shows on a phone ([#7428](https://github.com/andymai/gridfinity-layout-tool/issues/7428)) ([429cc7a](https://github.com/andymai/gridfinity-layout-tool/commit/429cc7a1051bff4a183cbacd2d5280d185b2ecda))
+* **generation:** run divider slots up through extra wall height ([#7444](https://github.com/andymai/gridfinity-layout-tool/issues/7444)) ([b589997](https://github.com/andymai/gridfinity-layout-tool/commit/b58999750fc8209da83a922da1b8996c927b9958))
+* **i18n:** name the bin correctly in the Korean warning about missing letters ([#7459](https://github.com/andymai/gridfinity-layout-tool/issues/7459)) ([1b495d6](https://github.com/andymai/gridfinity-layout-tool/commit/1b495d6bf56f0af6ee49bf60b7fc0989ee878a41)), refs [#7457](https://github.com/andymai/gridfinity-layout-tool/issues/7457)
+* **scan:** draw an AI outline smooth along a straight edge, also beside a reflection ([#7445](https://github.com/andymai/gridfinity-layout-tool/issues/7445)) ([7f94f3a](https://github.com/andymai/gridfinity-layout-tool/commit/7f94f3af1c1d3162d0e8201812ad0297e15d212b))
+* **scan:** show the photo and the step while a phone scan is traced ([#7433](https://github.com/andymai/gridfinity-layout-tool/issues/7433)) ([c0ba45b](https://github.com/andymai/gridfinity-layout-tool/commit/c0ba45b09cdfb0a95684cd5d16d03aa2efce308e))
+
 ## [4.616.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.615.0...gridfinity-layout-tool-v4.616.0) (2026-12-30)
 
 
