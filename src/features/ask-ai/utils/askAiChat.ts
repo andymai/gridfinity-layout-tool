@@ -21,7 +21,9 @@ import { countAskAiQuestion } from '@/shared/support/kofiAsk';
 import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
+import { readsAllowed, useAskAiPrefs } from '@/features/ask-ai/store/askAiPrefs';
 import { noteLeft, noteSaid, refreshAskAiStatus } from '../store/askAiStore';
+import { openReadFor } from '@/features/ask-ai/utils/askAiMode';
 import { keepChat } from './chatPlace';
 import { levelToAsk, noteAnswered } from './effort';
 import { nameChat } from './chatTitle';
@@ -178,6 +180,7 @@ export function chatSession(): Session {
     settings: chatSettings,
     countQuestion: () => countAskAiQuestion(),
     onScreen: () => bridge?.onScreen?.(),
+    firstRead: (page) => (readsAllowed(useAskAiPrefs.getState()) ? openReadFor(page) : null),
     levelFor: (asked, moreEffort) =>
       levelToAsk(asked, moreEffort, {
         chatId: chatSession().chatId(),

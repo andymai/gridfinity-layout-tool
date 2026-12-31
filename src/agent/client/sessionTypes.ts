@@ -165,6 +165,7 @@ export interface Exchange {
   readonly command?: AskCommand;
   /** The photo that it carries, in this page only, so a resume and Retry send it again. */
   readonly photo?: AskPhoto;
+  read?: { readonly name: string; readonly data: unknown };
   /** The part of the model that it was asked at, in this page only, so Retry is about the same part. */
   askedAt?: AskedPart;
   /** How it started, in this page only, for its trace. */
@@ -278,6 +279,7 @@ export interface SessionHost {
   readonly countQuestion?: () => number;
   /** What the tool on screen shows, with no content. Absent for the docs panel. */
   readonly onScreen?: () => OnScreen | undefined;
+  readonly firstRead?: (page: string) => string | null;
   /** The level for a question. Null, or absent for the docs panel: the server's own model answers. */
   readonly levelFor?: (
     asked: Pick<Exchange, 'page' | 'photo'>,

@@ -27,6 +27,7 @@ import { photoNoteSchema, photoSchema, questionContent, signedPhoto } from './ph
 import { picturesField } from './picture.js';
 import type { PhotoNote, SentPhoto } from './photo.js';
 import { LAST_ROUND_NOTE, contextMessage, feedsLastRound } from './prompt.js';
+import { opensWithRead, sentReadSchema } from './sentRead.js';
 import { answerOnly, storedMessages, toParam } from './storedBlocks.js';
 import type { StoredBlock } from './storedBlocks.js';
 import { toolResult } from './tools.js';
@@ -138,6 +139,7 @@ const pendingSchema = z.object({
   signature: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type PendingTurn = z.infer<typeof pendingSchema>;
+type OpenTurn = Omit<PendingTurn, 'rounds' | 'tokens' | 'issuedAt' | 'nonce' | 'signature'>;
 
 /** Facts for the trace alone, so a bad value drops them and never the question. */
 const clientField = askFactsSchema.optional().catch(undefined);
@@ -156,6 +158,7 @@ export const askRequestSchema = z.object({
   photo: photoSchema.optional(),
   /** What the tool on screen shows, from the app panel. */
   onScreen: onScreenField,
+  read: sentReadSchema.optional(),
   /** The envelope of a request that the reader passed with this question, for the server to close. */
   passed: pendingSchema.optional(),
   /** The reader's analytics switch, as the app keeps it. Absent means no trace. */
@@ -390,6 +393,7 @@ function answerMessages(
   let answered = 0;
   let shown = 0;
   let named = 0;
+  const unasked = opensWithRead(messages) ? 1 : 0;
   for (const [round, content] of messages.entries()) {
     out.push({ role: 'assistant', content: content.map(toParam) });
     const calls = content.filter((block) => block.type === 'tool_use');
@@ -419,7 +423,8 @@ function answerMessages(
       blocks.push(toolResult(call.id, ran));
     }
     out.push({ role: 'user', content: blocks });
-    if (!closed && feedsLastRound(round)) out.push({ role: 'system', content: LAST_ROUND_NOTE });
+    if (!closed && feedsLastRound(round - unasked))
+      out.push({ role: 'system', content: LAST_ROUND_NOTE });
   }
   if (pictures === undefined) return out;
   // A picture that no call of the turn took would be bytes that nothing checked.
@@ -550,7 +555,7 @@ export function awaitedCalls(
  */
 export function pendingMessages(
   corpus: AskCorpus,
-  pending: PendingTurn,
+  pending: OpenTurn,
   results: readonly ClientResult[],
   run: ToolRunner,
   clientTools: ClientTools = CLIENT_TOOLS,
