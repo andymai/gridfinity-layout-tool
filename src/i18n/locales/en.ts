@@ -3014,6 +3014,8 @@ const en: Record<string, string> = {
     'Raise small points or bars on the floor, so flat parts are easy to pick up.',
   'binDesigner.featureTip.wallTexture':
     'Cut small points or bars into the outside of the walls, for grip and looks.',
+  'binDesigner.featureTip.lidTexture':
+    'Cut small pits or grooves into the top of the lid, for grip and looks.',
   'binDesigner.featureTip.labelPlates':
     'Print labels as plates that click into the tab, and swap them when the contents change.',
   'binDesigner.featureTip.magnetHoles':
@@ -5340,6 +5342,14 @@ const en: Record<string, string> = {
   'binDesigner.wallTexture.thicken': 'Use {thickness} mm walls',
   'binDesigner.wallTexture.holes':
     'Walls with a hole pattern get the texture only where they have wide solid areas.',
+  'binDesigner.lidTexture.title': 'Lid texture',
+  'binDesigner.lidTexture.hint': 'Cut {depth} mm into the top, so a bin still stands flat on it',
+  'binDesigner.lidTexture.noRoom': 'This lid is too small for the texture.',
+  'binDesigner.lidTexture.raised':
+    'The top went from {from} mm to {thickness} mm to make room for the texture.',
+  'binDesigner.lidTexture.thin':
+    'A top thinner than {thickness} mm leaves little room for the texture.',
+  'binDesigner.lidTexture.thicken': 'Use a {thickness} mm top',
   'binDesigner.floorTexture.hint': 'Stands {height} mm high, smooth along the walls',
   'binDesigner.floorTexture.tooSmall': 'This floor is too small for the texture.',
   'binDesigner.floorTexture.noFloor': 'This bin has no closed floor for a texture.',

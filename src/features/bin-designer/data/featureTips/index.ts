@@ -45,6 +45,10 @@ import wallTextureDark from './clips/wallTexture.dark.mp4';
 import wallTextureDarkPoster from './clips/wallTexture.dark.webp';
 import wallTextureLight from './clips/wallTexture.light.mp4';
 import wallTextureLightPoster from './clips/wallTexture.light.webp';
+import lidTextureDark from './clips/lidTexture.dark.mp4';
+import lidTextureDarkPoster from './clips/lidTexture.dark.webp';
+import lidTextureLight from './clips/lidTexture.light.mp4';
+import lidTextureLightPoster from './clips/lidTexture.light.webp';
 import floorTextureDark from './clips/floorTexture.dark.mp4';
 import floorTextureDarkPoster from './clips/floorTexture.dark.webp';
 import floorTextureLight from './clips/floorTexture.light.mp4';
@@ -186,6 +190,7 @@ export type FeatureTipId =
   | 'drainageHoles'
   | 'floorTexture'
   | 'wallTexture'
+  | 'lidTexture'
   | 'labelPlates'
   | 'magnetHoles'
   | 'multiColor'
@@ -348,6 +353,13 @@ export const FEATURE_TIPS: Readonly<Record<FeatureTipId, FeatureTipEntry>> = {
     clips: {
       light: { video: wallTextureLight, poster: wallTextureLightPoster },
       dark: { video: wallTextureDark, poster: wallTextureDarkPoster },
+    },
+  },
+  lidTexture: {
+    captionKey: 'binDesigner.featureTip.lidTexture',
+    clips: {
+      light: { video: lidTextureLight, poster: lidTextureLightPoster },
+      dark: { video: lidTextureDark, poster: lidTextureDarkPoster },
     },
   },
   floorTexture: {

@@ -173,6 +173,14 @@ describe('binComplexity', () => {
     const textured = { ...bin, floorTexture: texture, wallTexture: texture };
     expect(binComplexity(textured) - binComplexity(bin)).toBe(2);
     expect(binComplexity({ ...textured, wallThickness: 0.8 }) - binComplexity(bin)).toBe(1);
+
+    const lid = { ...bin.lid, enabled: true, stackableTop: false, topThicknessMm: 2 };
+    const withLid = binComplexity({ ...bin, lid });
+    expect(binComplexity({ ...bin, lid: { ...lid, texture } }) - withLid).toBe(1);
+    const grid = { ...lid, stackableTop: true };
+    expect(binComplexity({ ...bin, lid: { ...grid, texture } })).toBe(
+      binComplexity({ ...bin, lid: grid })
+    );
   });
 
   it('counts an interior fillet, a lightweight base and each caption', () => {

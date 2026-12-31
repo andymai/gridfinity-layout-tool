@@ -116,7 +116,7 @@ graph TB
   because `junctionMm` moves by design here and asserting it would assert nothing.
 - `floorTexture` — raised points or bars on a closed floor (`types/texture.ts`). `resolveFloorTexture` returns `null` for a bin with no such floor, and the stored setting stays. `utils/printFloorTextureVolume.ts` prices it from the plan that the generator builds. The switch is `FloorTextureSection`.
 - `wallTexture` — points or bars cut into the outside of the walls, on the sides that `sides` lists or on all four. `resolveWallTexture` gives its depth, and `null` for a wall that is too thin or a bin with no walls. `utils/printWallTextureVolume.ts` prices it. The switch is `WallTextureSection`, which raises walls under 2 mm in the same undo step. It shares `TextureControls` (shape, size and `straightEdges`) with the floor section.
-- `lid.texture` — pits or grooves cut into the top of the lid. `resolveLidTexture` returns `null` under a stack grid or on a thin plate.
+- `lid.texture` — pits or grooves cut into the top of the lid. `resolveLidTexture` returns `null` under a stack grid or on a thin plate. `LidTextureControls` raises a plate under 2 mm in the same undo step.
 - **Textures in a STEP file** — `textureStepMb(params, parts)` gives the size that they add to the exported parts, or `null`. Only when it is not `null`, the dialog offers "Include the texture". Without it, `withoutTexture` drops `floorTexture`, `wallTexture` and `lid.texture` for that export.
 - `components/panel/BaseSection/` — "Drainage holes" (`floorPattern`) perforates the floor slab AND
   the feet under it. Reuses `WallsSection`'s `PatternSelector` narrowed to `FLOOR_PATTERN_TYPES` — the

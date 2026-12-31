@@ -18,7 +18,15 @@ import { lidOuterFootprint } from './lidOuterFootprint';
 import { reliefTopInset, type ReliefHeights } from './reliefSolid';
 import { textureSquareMm } from './textureShape';
 import { planRelief, type ReliefPlan, type ReliefSpec } from './textureRelief';
-import { cutTextureDepthMm, LEAST_TEXTURE_PATCH, WALL_TEXTURE_BACK_MM } from './wallTexturePlan';
+import {
+  cutTextureDepthMm,
+  LEAST_TEXTURE_PATCH,
+  WALL_TEXTURE_BACK_MM,
+  WALL_TEXTURE_WALL_MM,
+} from './wallTexturePlan';
+
+/** A plate as thick as this gives each size of texture its full depth (mm). */
+export const LID_TEXTURE_PLATE_MM = WALL_TEXTURE_WALL_MM;
 
 /** Width of the flat strip between two pits, which is two lines of a common nozzle (mm). */
 const STRIP_MM = 0.8;
@@ -78,6 +86,10 @@ export function lidTopFace(params: BinParams): LidTopFace | null {
     topZ,
   };
 }
+
+/** Thickness of the plate under the top: the floor of a tray, or the whole plate (mm). */
+export const lidPlateMm = (params: BinParams): number =>
+  Math.round(lidCutoutHostFace(params).thickness * 100) / 100;
 
 export function resolveLidTexture(params: BinParams): LidTexture | null {
   const { texture } = params.lid;

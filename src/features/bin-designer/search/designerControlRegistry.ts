@@ -128,7 +128,7 @@ export const DESIGNER_CONTROL_SEARCH: readonly DesignerControlSearchEntry[] = [
     descriptionKey: 'help.target.binDesigner.lid.description',
     keywordsKey: 'help.target.binDesigner.lid.keywords',
   },
-  // bd-lid-grip is intentionally omitted: its marker is a bare node inside
+  // bd-lid-grip and bd-lid-texture are intentionally omitted: each marker is a bare node inside
   // LidSection that mounts only when the lid is effectively enabled (and is
   // display:none for slide lids), so a search result would dead-end in the
   // common no-lid case. The lid itself (bd-lid) stays searchable and lands the
@@ -395,6 +395,13 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     labelKey: 'binDesigner.lid.section.topSurface',
     section: 'bd-lid',
     keywords: ['top surface', 'flat top', 'stackable top', 'tray top', 'recessed'],
+  },
+  {
+    id: 'opt-lid-texture',
+    labelKey: 'binDesigner.lidTexture.title',
+    section: 'bd-lid',
+    target: 'bd-lid-texture',
+    keywords: ['lid texture', 'knurl', 'grip', 'diamond', 'ribs', 'non-slip', 'textured top'],
   },
   {
     id: 'opt-lid-extra-height',

@@ -6,7 +6,7 @@ const SECTION_IDS = new Set(DESIGNER_CONTROL_SEARCH.map((s) => s.controlId));
 
 // Controls the manifest knows about but the search deliberately does not index,
 // because they lack an always-mounted anchor to jump to.
-const EXCLUDED_FROM_SEARCH = ['bd-lid-grip'];
+const EXCLUDED_FROM_SEARCH = ['bd-lid-grip', 'bd-lid-texture'];
 
 describe('designerControlRegistry', () => {
   it('covers every manifest control except the documented exclusions', () => {

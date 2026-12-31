@@ -23,6 +23,7 @@ export const BUILD_FEATURE_NAMES = {
   wallTexture: 'Wall texture',
   floorPattern: 'Floor pattern',
   floorTexture: 'Floor texture',
+  lidTexture: 'Lid texture',
   handles: 'Handles',
   wallCutouts: 'Wall cutouts',
   scoop: 'Finger scoop',

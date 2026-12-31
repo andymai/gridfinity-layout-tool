@@ -30,6 +30,7 @@ const LOCK_OF: Readonly<Partial<Record<string, LockedControl>>> = {
   'bd-low-front': 'lowFront',
   'bd-wall-text': 'surfaceText.walls',
   'bd-lid-text': 'surfaceText.lidText',
+  'opt-lid-texture': 'lid.texture',
   'bd-floor-text': 'surfaceText.floorText',
   'opt-lightweight': 'base.lightweight',
   'opt-stacking-lip': 'base.stackingLip',
@@ -69,6 +70,7 @@ const NEEDS_LID: ReadonlySet<string> = new Set([
   'opt-lid-attachment',
   'opt-lid-grip',
   'opt-lid-top-surface',
+  'opt-lid-texture',
   'opt-lid-extra-height',
 ]);
 const NEEDS_TEXT: ReadonlySet<string> = new Set(['bd-type', 'opt-font', 'opt-text-mode']);

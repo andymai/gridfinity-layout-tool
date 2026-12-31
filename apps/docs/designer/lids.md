@@ -16,6 +16,8 @@ sources:
   - src/features/generation/worker/generators/slideLidPlate.ts
   - src/features/bin-designer/components/panel/HingeControls/
   - src/features/bin-designer/components/panel/LidGripControls/
+  - src/features/bin-designer/components/panel/LidTextureControls/
+  - src/shared/utils/lidTexturePlan.ts
   - src/shared/utils/lidCompatibility.ts
   - src/shared/utils/lidInteriorRelief.ts
   - src/shared/utils/hingeLidPlan.ts
@@ -115,6 +117,28 @@ Tall contents? <Ui k="binDesigner.lid.extraHeight" /> raises the lid by up to 10
 A lid needs about 6.3 mm of depth to take the stacking lip of the bin. If the <Ui k="sidebar.heightUnit" /> is less than that, the app adds the missing depth, and the first few millimeters of <Ui k="binDesigner.lid.extraHeight" /> then change nothing. The same is true for a tray with the <Ui k="binDesigner.lidBottom" /> body type.
 
 <Screenshot id="designer-lids-height" alt="A bin with its lid raised above it. The switch beside Extra lid height changes to u, two clicks on the plus button set Lid height to 3, and the lid grows taller." spec="Bin designer, bin 2 x 2 x 3 with a lid. Show the bin and its lid. In close-up, switch the lid height to u and click plus twice, then show the taller lid." />
+
+## Add a texture to the top
+
+<Ui k="binDesigner.lidTexture.title" /> cuts small pits or grooves into the top of the lid, so it is easier to hold and looks less plain. It is <Ui k="settings.experimental" />, so print one small lid first to see if you like the feel.
+
+1. In the <Ui k="binDesigner.group.top" /> group, turn on <Ui k="binDesigner.lidTexture.title" />.
+2. Pick the <Ui k="binDesigner.texture.pattern" />.
+3. Set the <Ui k="binDesigner.texture.size" />. A bolder texture also goes deeper.
+4. To end the texture in a straight line instead of a zigzag, turn on <Ui k="binDesigner.texture.straightEdges" />.
+
+| <Ui k="binDesigner.texture.pattern" />       | The top of the lid |
+| -------------------------------------------- | ------------------ |
+| <Ui k="binDesigner.walls.pattern.diamond" /> | Rows of small pits |
+| <Ui k="binDesigner.texture.ribs" />          | Diagonal grooves   |
+
+Nothing stands up from the lid: flat strips stay between the pits. A lid that prints upside down lies flat on the print bed, and a bin stands level on top.
+
+The texture needs a <Ui k="binDesigner.lid.topThickness" /> of 2 mm. When you turn it on with a thinner top, the bin designer sets it to 2 mm. The top stays smooth round lid text and holes.
+
+A full stack grid covers the whole top, so it leaves no room for a texture. Turn on <Ui k="binDesigner.lid.stackLipOnly" /> to keep the lid stackable and texture the face inside the lip.
+
+<Screenshot id="designer-lids-texture" alt="Turning on Lid texture shows Diamond at 50 percent size. The lid then shows from above, with rows of small pits in its top, and picking Ribs changes them to diagonal grooves." spec="Bin designer, Top group open, bin 2 x 2 x 3 with a lid. Turn on Lid texture in close-up, pick Ribs, then show the lid from above in the preview." />
 
 ## Add a grip
 

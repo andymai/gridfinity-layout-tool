@@ -544,6 +544,16 @@ export function wallTextureUnavailable({ base }: BinParams, t: TFunction): Lock 
 export const wallTextureLock = (params: BinParams, t: TFunction): Lock =>
   params.wallTexture === undefined ? wallTextureUnavailable(params, t) : undefined;
 
+/** Why the top of the lid cannot carry a texture. */
+export const lidTextureUnavailable = ({ lid }: BinParams, t: TFunction): Lock =>
+  lid.stackableTop && !isSlideLid(lid) && (!lid.stackLipOnly || lid.separateStackPlate)
+    ? t('binDesigner.lid.text.disabledStackable')
+    : undefined;
+
+/** A texture that is on stays live, so it can be turned off. */
+export const lidTextureLock = (params: BinParams, t: TFunction): Lock =>
+  params.lid.texture === undefined ? lidTextureUnavailable(params, t) : undefined;
+
 /** Why the low front cannot build with these settings. */
 export function lowFrontUnavailable(params: BinParams, t: TFunction): Lock {
   const blocker = lowFrontBlocker(params);
@@ -727,6 +737,7 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   if (params.lid.enabled) {
     add('lid.cutouts', lidCutoutsLock(params, t));
     add('lid.relieveInterior', relieveInteriorLock(params, t));
+    add('lid.texture', lidTextureLock(params, t));
   }
   add('splitConnectors.enabled', splitAlignmentLock(params, t));
 
