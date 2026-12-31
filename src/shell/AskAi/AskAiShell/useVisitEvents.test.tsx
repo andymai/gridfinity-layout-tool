@@ -20,11 +20,7 @@ vi.mock('@/shared/analytics/posthog/trackEvent', () => ({
   getDeviceType: () => 'desktop',
 }));
 vi.mock('@/shared/hooks/useResponsive', () => ({
-  useResponsive: () => ({
-    isMobile: env.isMobile,
-    isTablet: env.isTablet,
-    viewportWidth: 1440,
-  }),
+  useResponsive: () => ({ ...env, viewportWidth: 1440 }),
 }));
 
 const adapter: AskAiAdapter = {
@@ -205,21 +201,16 @@ describe('useVisitEvents', () => {
     expect(closedEvents()).toMatchObject([{ state: 'permission' }]);
   });
 
-  it('says resting before the text in the field', () => {
-    useAskAiStore.setState({ resting: true, draft: 'How tall?' });
+  const quick = { share: 100, open: true, standardADay: 5, quickADay: null, left: null };
+  it.each([
+    ['resting', 'before the text in the field', { resting: true, draft: 'How tall?' }],
+    ['start', 'while Quick still answers', { resting: true, quick }],
+  ])('says %s %s', (state, _when, store) => {
+    useAskAiStore.setState(store);
     render(<App mode="layout" />);
     openPanel();
     closePanel();
-    expect(closedEvents()).toMatchObject([{ state: 'resting' }]);
-  });
-
-  it('does not say resting while Quick still answers', () => {
-    const quick = { share: 100, open: true, standardADay: 5, quickADay: null, left: null };
-    useAskAiStore.setState({ resting: true, quick });
-    render(<App mode="layout" />);
-    openPanel();
-    closePanel();
-    expect(closedEvents()).toMatchObject([{ state: 'start' }]);
+    expect(closedEvents()).toMatchObject([{ state }]);
   });
 
   it('says draft for text in the field, and sends none of it', () => {
