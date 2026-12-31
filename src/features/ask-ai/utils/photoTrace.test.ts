@@ -634,6 +634,54 @@ describe('readPhotoOutlines', () => {
     });
   });
 
+  describe('with the AI model', () => {
+    const sharp = scene([tool(158, 50)]);
+    const ticket = { turn: 'turn-1' };
+
+    it('gives the trace the photo as the question sent it, with the ticket of the turn', async () => {
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used', by: 'model' });
+      const sent = photo();
+
+      const data = await readPhotoOutlines(sent, undefined, undefined, ticket);
+
+      expect(vi.mocked(sharpened).mock.calls[0][5]).toEqual({ photo: sent.data, ticket });
+      expect(data).toMatchObject({ server: 'used', by: 'model' });
+    });
+
+    it('gives the trace no question for a read with no ticket', async () => {
+      await readPhotoOutlines(photo());
+      expect(vi.mocked(sharpened).mock.calls[0][5]).toBeUndefined();
+    });
+
+    it('still names the model when the given length finds no tool to scale by', async () => {
+      const surface = scene([tool(1000, 500, box(0, 0, 1000, 500))]);
+      vi.mocked(sharpened).mockResolvedValue({ scene: surface, server: 'noTool', by: 'model' });
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 200 });
+
+      expect(data).toEqual({ photo: null, missing: 'noTool', server: 'noTool', by: 'model' });
+    });
+
+    it('asks the model again for the next question, after it gave no trace for this one', async () => {
+      vi.mocked(sharpened).mockResolvedValueOnce({
+        scene: traced.value.scene,
+        server: 'failed',
+        by: 'model',
+      });
+      const sent = photo();
+      expect(await readPhotoOutlines(sent, undefined, undefined, ticket)).toMatchObject({
+        server: 'failed',
+      });
+      vi.mocked(sharpened).mockResolvedValueOnce({ scene: sharp, server: 'used', by: 'model' });
+      const next = { turn: 'turn-2' };
+
+      const data = await readPhotoOutlines(sent, undefined, undefined, next);
+
+      expect(vi.mocked(sharpened).mock.calls[1][5]).toEqual({ photo: sent.data, ticket: next });
+      expect(data).toMatchObject({ server: 'used', by: 'model' });
+    });
+  });
+
   describe('with the GPU server', () => {
     const sharp = scene([tool(158, 50), tool(40, 12, box(600, 100, 100, 30))]);
 
@@ -853,7 +901,7 @@ describe('readPhotoOutlines', () => {
       vi.mocked(sharpened).mockReturnValue(new Promise(() => undefined));
 
       const reading = readPhotoOutlines(photo());
-      await vi.advanceTimersByTimeAsync(119_000);
+      await vi.advanceTimersByTimeAsync(129_000);
       const early = await Promise.race([reading, Promise.resolve('still waits')]);
       await vi.advanceTimersByTimeAsync(1_000);
 

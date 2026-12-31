@@ -35,8 +35,8 @@ export interface TraceFrame {
 
 // The tracer's own model loads on the first trace, and a stalled download must not hold the answer.
 const TRACE_LIMIT_MS = 60_000;
-// Room for the device's trace and then the GPU server's, which has its own limit.
-const READ_LIMIT_MS = 2 * TRACE_LIMIT_MS;
+// The trace of the device, then the wait for the server or the model (`photoServerTrace.ts`).
+const READ_LIMIT_MS = TRACE_LIMIT_MS + 70_000;
 
 // A speck of the trace, of a few pixels, is no tool that a pocket can hold.
 const MIN_SIDE_PX = 8;
@@ -261,20 +261,21 @@ function onDevice(
   return within(scene, TRACE_LIMIT_MS, 'failed' as const);
 }
 
-async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
+async function trace(photo: AskPhoto, gone?: AbortSignal, ticket?: unknown): Promise<Traced> {
   wakeServer();
   const canvas = await canvasOf(photo);
   const image = imageDataFromCanvas(canvas);
   const options = cardOptions(DEFAULT_CARD_SIZE);
   const device = await onDevice(photo, canvas, image, options);
-  const { scene, server } = await sharpened(
+  const { scene, server, by } = await sharpened(
     canvas,
     image,
     device === 'failed' ? null : device,
     options,
-    gone
+    gone,
+    ticket === undefined ? undefined : { photo: photo.data, ticket }
   );
-  const use = server === undefined ? {} : { server };
+  const use = server === undefined ? {} : { server, ...(by === undefined ? {} : { by }) };
   if (scene === null) {
     return untraced({ ...(device === 'failed' && server !== 'noTool' ? FAILED : NO_TOOL), ...use });
   }
@@ -355,7 +356,8 @@ function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutline
   const given = givenScale(traced, known);
   if (given === undefined) {
     if (known.tool !== LONGEST_TOOL) return UNKNOWN_TOOL;
-    return data.server === undefined ? NO_TOOL : { ...NO_TOOL, server: data.server };
+    if (data.server === undefined) return NO_TOOL;
+    return { ...NO_TOOL, server: data.server, ...(data.by === undefined ? {} : { by: data.by }) };
   }
   const { named, sizeOf, pointsOf } = given;
   const frame = { width: traced.widthPx, height: traced.heightPx };
@@ -389,7 +391,8 @@ function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutline
 export async function readPhotoOutlines(
   photo: AskPhoto | null,
   gone?: AbortSignal,
-  known?: KnownLength
+  known?: KnownLength,
+  ticket?: unknown
 ): Promise<ReadPhotoOutlinesData> {
   if (photo === null) return { photo: null, missing: 'noPhoto' };
   const { answer } = useServerTrace.getState();
@@ -397,7 +400,7 @@ export async function readPhotoOutlines(
   // A reader who changed the answer for the GPU server gets a trace by the new answer.
   if (reading === undefined || (reading.answer !== 'reviewed' && reading.answer !== answer)) {
     const traced = within(
-      trace(photo, gone).catch(() => untraced(FAILED)),
+      trace(photo, gone, ticket).catch(() => untraced(FAILED)),
       READ_LIMIT_MS,
       untraced(FAILED)
     );
@@ -412,7 +415,8 @@ export async function readPhotoOutlines(
     // Only a trace with tools stays. The tracer also finds no tool when its model did not load, and the next read can mend that.
     void started.traced.then(({ data }) => {
       gone?.removeEventListener('abort', drop);
-      if (data.photo === null) drop();
+      // A model that gave no trace can give one for the next question, which brings a new ticket.
+      if (data.photo === null || (data.by === 'model' && data.server === 'failed')) drop();
     });
     reading = started;
   }

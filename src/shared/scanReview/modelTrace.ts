@@ -25,6 +25,8 @@ const STATUS_LIMIT_MS = 8_000;
  */
 export type ModelTraceRefusal =
   | { readonly code: 'off' | 'unreadable' }
+  /** The question whose ticket came with the photo had its one trace. */
+  | { readonly code: 'used' }
   /** `charged`: the credits that the trace cost all the same. */
   | { readonly code: 'failed'; readonly charged?: number }
   | { readonly code: 'noCredits'; readonly credits: AccountCredits | null }
@@ -70,6 +72,12 @@ export interface ModelTraceAsk {
   /** The maker allows analytics, so the server may record the call's cost. */
   readonly analytics: boolean;
   readonly signal?: AbortSignal;
+  /**
+   * A question of Ask AI that waits for its photo's outlines: the photo as it was asked, in
+   * base64, and the server's ticket for it. The trace is part of that question, and takes no
+   * question or credit of its own.
+   */
+  readonly question?: { readonly photo: string; readonly ticket: unknown };
 }
 
 let enabled: Promise<boolean> | null = null;
@@ -100,6 +108,7 @@ function refusalOf(status: number, body: unknown): ModelTraceRefusal {
   const time = typeof said.backAt === 'string' ? Date.parse(said.backAt) : Number.NaN;
   const backAt = Number.isFinite(time) ? time : null;
   if (status === 503) return { code: 'off' };
+  if (status === 409) return { code: 'used' };
   const credits = creditsOf(body);
   if (status === 402) return { code: 'noCredits', credits };
   if (status === 429 && said.code === 'DAILY_LIMIT') return { code: 'dailyLimit', backAt, credits };
@@ -119,9 +128,14 @@ export async function traceWithModel(
   canvas: HTMLCanvasElement,
   ask: ModelTraceAsk
 ): Promise<Result<ModelTraced, ModelTraceRefusal>> {
-  const photo = decodedPhoto(canvas);
-  const sent = photo && (await downscalePhoto(photo.blob));
-  if (!sent || !isOk(sent)) return err({ code: 'unreadable' });
+  let data = ask.question?.photo;
+  if (data === undefined) {
+    const photo = decodedPhoto(canvas);
+    const sent = photo && (await downscalePhoto(photo.blob));
+    if (!sent || !isOk(sent)) return err({ code: 'unreadable' });
+    data = toBase64(sent.value.bytes);
+  }
+  const paying = ask.question === undefined && ask.credits !== undefined;
   let response: Response;
   let body: unknown;
   try {
@@ -130,8 +144,9 @@ export async function traceWithModel(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        photo: { mediaType: 'image/jpeg', data: toBase64(sent.value.bytes) },
-        ...(ask.credits === undefined ? {} : { credits: ask.credits }),
+        photo: { mediaType: 'image/jpeg', data },
+        ...(paying ? { credits: ask.credits } : {}),
+        ...(ask.question === undefined ? {} : { ticket: ask.question.ticket }),
         analytics: ask.analytics,
       }),
       signal: ask.signal ? eitherSignal(ask.signal, limit) : limit,

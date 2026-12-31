@@ -11,13 +11,16 @@ import type { Admitted } from './_lib/docsAsk/dayLimits.js';
 import { originAllowed } from './_lib/docsAsk/origin.js';
 import { creditStatus, payerOf } from './_lib/docsAsk/paid.js';
 import { photoSchema, readPhoto } from './_lib/docsAsk/photo.js';
+import type { SentPhoto } from './_lib/docsAsk/photo.js';
 import { spareFor } from './_lib/docsAsk/spare.js';
 import type { Account } from './_lib/docsAsk/spare.js';
 import { logger } from './_lib/logger.js';
 import { photoTraceAccess } from './_lib/photoTrace/access.js';
+import { checkTicket, claimTicket, releaseTicket, ticketSchema } from './_lib/photoTrace/ticket.js';
+import type { TraceTicket } from './_lib/photoTrace/ticket.js';
 import { traceCeilingUsd, tracePhoto } from './_lib/photoTrace/trace.js';
 import type { TraceCall, Traced } from './_lib/photoTrace/trace.js';
-import { checkRateLimit, getClientIP } from './_lib/rateLimit.js';
+import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
 import { captureServerEvent } from './_lib/serverEvents.js';
 import {
   ErrorCode,
@@ -37,11 +40,13 @@ const requestSchema = z
     /** The credits that the maker agreed to spend, as the panel showed the price. */
     credits: z.number().int().min(0).max(100).optional(),
     analytics: z.boolean().optional(),
+    /** From a question of Ask AI that waits: the trace is part of that question. */
+    ticket: ticketSchema.optional(),
   })
   .strict();
 
-async function accountsFor(admitted: Admitted, paced: boolean): Promise<Account[]> {
-  if (admitted.paid !== undefined) {
+async function accountsFor(paid: boolean, paced: boolean): Promise<Account[]> {
+  if (paid) {
     return [{ client: new Anthropic(), budget: roundBudget('paid', paced, traceCeilingUsd) }];
   }
   // Not freeAccounts: with Standard at rest it would pay from the budget of Quick.
@@ -122,6 +127,58 @@ function sendTrace(
   });
 }
 
+/**
+ * The trace of a question's photo, as part of that question. The question was
+ * counted or paid when it was asked, so this takes nothing from the asker.
+ */
+async function traceForQuestion(
+  req: VercelRequest,
+  res: VercelResponse,
+  photo: SentPhoto,
+  ticket: TraceTicket,
+  analytics: boolean
+): Promise<VercelResponse> {
+  if (checkTicket(ticket, photo.sha256, Date.now()) !== 'ok') {
+    return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'No question waits for this photo');
+  }
+  const staff = await staffAccount(req);
+  const paced = !staff;
+  // Before the claim, so the question can trace when the budget is back.
+  if (!ticket.paid && (await openLevels('app', null, paced)).length === 0) {
+    return res.status(429).json(restBody('RESTING'));
+  }
+  const claim = await claimTicket(
+    getRedis(),
+    ticket.turn,
+    process.env.VERCEL_ENV === 'production',
+    Date.now()
+  );
+  if (claim === 'unavailable') return serviceUnavailable(res, 'The AI trace is not available.');
+  if (claim === 'used') {
+    return res.status(409).json({ error: 'This question traced its photo.', code: 'USED' });
+  }
+  const traced = await tracePhoto(await accountsFor(ticket.paid, paced), photo);
+  if (analytics && traced.call !== undefined) {
+    sendTrace(ticket.turn, traced.call, {
+      end: endOf(traced),
+      tools: traced.ok ? traced.trace.tools.length : 0,
+      scale: traced.ok && traced.trace.scale !== null,
+      staff,
+      credits: 0,
+    });
+  }
+  if (!traced.ok) {
+    if (traced.reason === 'resting') {
+      // No model call was made, so the question keeps its trace for when the budget is back.
+      await releaseTicket(getRedis(), ticket.turn).catch(() => undefined);
+      return ticket.paid ? rests(res) : res.status(429).json(restBody('RESTING'));
+    }
+    return res.status(502).json({ error: 'The AI trace failed.', code: ErrorCode.SERVER_ERROR });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({ traceId: ticket.turn, ...traced.trace, credits: 0 });
+}
+
 async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
   if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
   if (bodyBytes(req) > MAX_BODY_BYTES) {
@@ -136,6 +193,9 @@ async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelRes
   const photo = body.success ? readPhoto(body.data.photo) : null;
   if (!body.success || photo === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo trace request');
+  }
+  if (body.data.ticket !== undefined) {
+    return traceForQuestion(req, res, photo, body.data.ticket, body.data.analytics === true);
   }
   const staff = await staffAccount(req);
   const paced = !staff;
@@ -162,7 +222,7 @@ async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelRes
   }
   let traced: Traced;
   try {
-    traced = await tracePhoto(await accountsFor(admitted, paced), photo);
+    traced = await tracePhoto(await accountsFor(admitted.paid !== undefined, paced), photo);
   } catch (caught) {
     await settle(req, admitted, 'failed');
     throw caught;

@@ -2,6 +2,7 @@
  * Questions that credits pay for, through the endpoint. The agent and the
  * ledger are stand-ins: `ledger.integration.test.ts` covers the ledger's scripts.
  */
+import { jpegFile } from '../src/shared/photo/testing/photoFixtures.js';
 import { randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -406,6 +407,32 @@ describe('a Standard question', () => {
     mocks.balance = 0;
     await ask({ level: 'standard', credits: 1 });
     expect(lastOptions().quick?.start).toEqual({ on: 'quick' });
+  });
+
+  it('hands out no paid trace of the photo when Quick stood in and the credit went back', async () => {
+    vi.stubEnv('ASK_AI_QUICK_SHARE', '100');
+    await ask({ level: 'standard' });
+    const call = { id: 'toolu_b', name: 'read_photo_outlines', input: {} };
+    mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+      options.progress.generations.push({} as never);
+      options.send({ type: 'message', content: [{ type: 'tool_use', ...call }] } as never);
+      return Promise.resolve(
+        result('', { pending: { calls: [call], rounds: 1 }, level: { on: 'quick' } })
+      );
+    });
+    const photo = {
+      mediaType: 'image/jpeg',
+      data: Buffer.from(jpegFile(640, 480)).toString('base64'),
+    };
+    const { events } = await ask({ level: 'standard', credits: 1, photo });
+    const waits = events.find((e) => e.event === 'pending')?.data as {
+      pending: Record<string, unknown>;
+      photoTrace?: { paid: boolean };
+    };
+    expect(mocks.balance).toBe(25);
+    expect(waits.pending).not.toHaveProperty('paid');
+    // Quick gets no ticket at all, and never one that the paid budget would pay for.
+    expect(waits.photoTrace?.paid ?? false).toBe(false);
   });
 
   it('never asks for a credit on Quick', async () => {

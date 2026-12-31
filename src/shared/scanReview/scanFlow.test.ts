@@ -9,6 +9,7 @@ import {
   modelRefused,
   modelScaleFor,
   modelSceneFor,
+  sharpenForQuestion,
   sharpenOnServer,
   svgFromCleaned,
   svgFromShapes,
@@ -100,6 +101,65 @@ beforeEach(() => {
   mockServer.mockResolvedValue(null);
   mockAllowed.mockResolvedValue(true);
   mockDetect.mockReturnValue(null);
+});
+
+describe('sharpenForQuestion', () => {
+  const canvas = { width: 60, height: 60 } as HTMLCanvasElement;
+  const image = { width: 60, height: 60, data: new Uint8ClampedArray(60 * 60 * 4) };
+  const ask = { canvas, image, hints: [], reference: null, foundByItself: true, options: {} };
+  const question = { photo: 'QVNLRUQ=', ticket: { turn: 'turn-1' } };
+  const contour = [
+    { x: 4, y: 4 },
+    { x: 31, y: 4 },
+    { x: 31, y: 41 },
+    { x: 4, y: 41 },
+  ];
+
+  beforeEach(() => {
+    mockModel.mockReset();
+    consent.setRest.mockClear();
+  });
+
+  it('makes the scene of what the model drew for the question, and sends its ticket', async () => {
+    mockModel.mockResolvedValue(
+      ok({
+        traceId: 't',
+        outlines: [{ name: 'Chisel', contour, holes: [] }],
+        scale: null,
+        credits: 0,
+      })
+    );
+    const stop = new AbortController().signal;
+    const scene = await sharpenForQuestion(ask, question, stop);
+    expect(typeof scene === 'object' && scene?.shapes).toHaveLength(1);
+    expect(mockModel).toHaveBeenCalledWith(
+      canvas,
+      expect.objectContaining({ question, signal: stop })
+    );
+    expect(mockModel.mock.calls[0][1]).not.toHaveProperty('credits');
+  });
+
+  it('says none for a photo with no tool, and nothing for a trace that failed or was stopped', async () => {
+    mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [], scale: null, credits: 0 }));
+    expect(await sharpenForQuestion(ask, question)).toBe('none');
+    mockModel.mockResolvedValue(err({ code: 'failed' }));
+    expect(await sharpenForQuestion(ask, question)).toBeNull();
+    mockModel.mockRejectedValue(new DOMException('Aborted', 'AbortError'));
+    expect(await sharpenForQuestion(ask, question)).toBeNull();
+  });
+
+  it('says that the budget rests, and leaves the scan window with no rest of its own', async () => {
+    for (const code of ['resting', 'dailyLimit'] as const) {
+      mockModel.mockResolvedValue(err({ code, backAt: 5_000, credits: null }));
+      expect(await sharpenForQuestion(ask, question)).toBe('resting');
+    }
+    expect(consent.setRest).not.toHaveBeenCalled();
+  });
+
+  it('says so when the question had its trace already', async () => {
+    mockModel.mockResolvedValue(err({ code: 'used' }));
+    expect(await sharpenForQuestion(ask, question)).toBe('used');
+  });
 });
 
 describe('sharpenOnServer with the AI trace', () => {

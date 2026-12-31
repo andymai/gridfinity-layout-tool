@@ -125,6 +125,8 @@ export const readPhotoOutlinesData = z
     missing: z.enum(['noPhoto', 'noTool', 'failed', 'unknownTool']).optional(),
     // The GPU trace server of the app, where it is on. A page with no such server sends none.
     server: z.enum(['used', 'failed', 'noTool', 'unasked']).optional(),
+    // What `server` tells of: an AI model that outlines the photo of the question. Absent: the GPU server.
+    by: z.literal('model').optional(),
     // The trace is the reader's own scan, as they left it in the scan review.
     reviewed: z.literal(true).optional(),
   })
@@ -142,12 +144,39 @@ const REVIEWED_FRAME = `The trace of the reader's own scan of this photo, as the
 
 const SETTING = 'Sharper tool outlines, in Settings, Privacy';
 
-function frameOf({ reviewed, server }: ReadPhotoOutlinesData): string {
+const MODEL_FRAME = `A trace of the reader's own photo: an AI model outlined the tools by eye in the photo of this question, and the app moved each outline onto the tool's edge, as the reader's setting allows. ${UNSEEN}`;
+const MODEL_SETTING = 'Trace with AI, in Settings, Privacy';
+
+function frameOf({ reviewed, server, by }: ReadPhotoOutlinesData): string {
   if (reviewed) return REVIEWED_FRAME;
-  return server === 'used' ? SERVER_FRAME : FRAME;
+  if (server !== 'used') return FRAME;
+  return by === 'model' ? MODEL_FRAME : SERVER_FRAME;
 }
 
-function serverLine({ server, photo: traced }: ReadPhotoOutlinesData): string[] {
+function modelLine({ server, photo: traced }: ReadPhotoOutlinesData): string[] {
+  switch (server) {
+    case 'failed':
+      return [
+        `The reader's setting (${MODEL_SETTING}) allows an AI model to outline the tools, which finds tools that the device misses, but it gave no trace now. So this is the trace of the device. For the model's trace, the reader can send the photo again with a new question.`,
+      ];
+    case 'noTool':
+      return [
+        traced === null
+          ? 'An AI model looked at the photo too, and it found no tool.'
+          : 'An AI model looked at the photo too and found no tool, so each outline here is in doubt.',
+      ];
+    case 'unasked':
+      return [
+        `An AI model can outline the tools in a photo, and it finds tools that this trace misses. It is off for this reader. Tell the reader about it when the app found no tool or an outline is in doubt: with ${MODEL_SETTING}, set to Do not ask, the app sends the photo of a question through this site to Anthropic, and this site keeps no copy. The trace is part of the question and costs no other. It needs the photo with a new question: a new read of this photo does not use the model.`,
+      ];
+    default:
+      return [];
+  }
+}
+
+function serverLine(data: ReadPhotoOutlinesData): string[] {
+  if (data.by === 'model') return modelLine(data);
+  const { server, photo: traced } = data;
   switch (server) {
     case 'failed':
       return [

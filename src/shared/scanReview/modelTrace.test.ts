@@ -124,6 +124,33 @@ describe('traceWithModel', () => {
     expect(Math.max(...ys)).toBeLessThan(155);
   });
 
+  it('sends the photo of a question as it was asked, with the ticket of the question and no credits', async () => {
+    fetchMock.mockResolvedValue(answer(200, { ...REPLY, credits: 0 }));
+    const ticket = { turn: 'turn-1' };
+
+    const traced = await traceWithModel(CANVAS, {
+      analytics: false,
+      credits: 1,
+      question: { photo: 'QVNLRUQ=', ticket },
+    });
+
+    expect(sentBody()).toEqual({
+      photo: { mediaType: 'image/jpeg', data: 'QVNLRUQ=' },
+      ticket,
+      analytics: false,
+    });
+    expect(traced.ok && traced.value.outlines[0].name).toBe('Chisel');
+  });
+
+  it('says that the ticket of a question was used', async () => {
+    fetchMock.mockResolvedValue(answer(409, { code: 'USED' }));
+    const traced = await traceWithModel(CANVAS, {
+      analytics: false,
+      question: { photo: 'QVNLRUQ=', ticket: {} },
+    });
+    expect(traced.ok ? null : traced.error).toEqual({ code: 'used' });
+  });
+
   it('sends the credits only when the maker agreed to them', async () => {
     fetchMock.mockResolvedValue(answer(200, REPLY));
     await traceWithModel(CANVAS, { analytics: false, credits: 1 });

@@ -745,6 +745,20 @@ describe('the read of the tools in a photo', () => {
     expect(readPhotoOutlines).toHaveBeenCalledWith(photo, expect.any(AbortSignal), known);
   });
 
+  it('passes the ticket of the turn to the read, so a model can trace the photo for it', async () => {
+    const ticket = { turn: 'turn-1' };
+    await prepareCalls([{ id: 'p', name: 'read_photo_outlines', input: {}, ticket }], t, {
+      photo: () => photo,
+      gone: () => gone,
+    });
+    expect(readPhotoOutlines).toHaveBeenCalledWith(
+      photo,
+      expect.any(AbortSignal),
+      undefined,
+      ticket
+    );
+  });
+
   it('stops the trace when its photo leaves the chat, and on Stop or a new question', async () => {
     const during = async (
       end: (leave: AbortController, stop: AbortController) => void

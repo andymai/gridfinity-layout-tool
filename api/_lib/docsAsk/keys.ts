@@ -23,5 +23,8 @@ export function addressTag(ip: string): string | null {
   return key && createHmac('sha256', key).update(addressGroup(ip)).digest('hex');
 }
 
+/** Signs the ticket that lets a waiting question trace its photo with a model. */
+export const photoTraceKey = (): string | null => derivedKey('app-ask photo trace');
+
 export const pendingKey = (door: Door): string | null =>
   derivedKey(door === 'app' ? 'app-ask pending signature' : 'docs-ask pending signature');

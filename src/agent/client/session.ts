@@ -42,7 +42,7 @@ import {
   noteStart,
   photoField,
   poster,
-  isCall,
+  callsOf,
   isDecided,
   keptTurn,
   lastSent,
@@ -206,9 +206,9 @@ export function createSession(host: SessionHost): Session {
     return state.exchanges[state.exchanges.length - 1];
   }
 
-  async function prepare(current: Exchange, calls: unknown[]): Promise<void> {
+  async function prepare(current: Exchange, calls: unknown, ticket?: unknown): Promise<void> {
     const started = generation;
-    const asked = calls.filter(isCall);
+    const asked = callsOf(calls, ticket);
     const abort = new AbortController();
     preparing = abort;
     let prepared: PreparedCall[];
@@ -268,7 +268,7 @@ export function createSession(host: SessionHost): Session {
       } else if (event === 'pending') {
         current.status = 'asking';
         current.request = loadingRequest(payload.pending, messages);
-        void prepare(current, Array.isArray(payload.calls) ? payload.calls : []);
+        void prepare(current, payload.calls, payload.photoTrace);
       } else if (event === 'done') {
         current.status = 'done';
         // A reload shows only the last message, so the live view does too.

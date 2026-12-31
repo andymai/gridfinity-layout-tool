@@ -20,6 +20,8 @@ import { pendingSignature } from './_lib/docsAsk/pending.js';
 import { SYSTEM_PROMPT } from './_lib/docsAsk/prompt.js';
 import { SIZE_BUDGET_TOKENS } from './_lib/docsAsk/size.js';
 import { photoTokens } from './_lib/docsAsk/photo.js';
+import { checkTicket } from './_lib/photoTrace/ticket.js';
+import type { TraceTicket } from './_lib/photoTrace/ticket.js';
 import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '../src/agent/contract/prepareFailure.js';
 import { jpegFile, pngFile } from '../src/shared/photo/testing/photoFixtures.js';
 
@@ -1254,6 +1256,56 @@ describe('docs-ask streaming', () => {
         400
       );
       expect(mocks.runAgent).not.toHaveBeenCalled();
+    });
+
+    it('hands a ticket to trace the photo to a turn that waits to read its outlines, and to no other', async () => {
+      const waitsFor = (name: string) =>
+        mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+          options.send({ type: 'message', content: [{ ...browserCall, name }] } as never);
+          return Promise.resolve({
+            ...result(''),
+            pending: { calls: [{ id: 'toolu_b', name, input: {} }], rounds: 1 },
+          });
+        });
+      waitsFor('read_photo_outlines');
+      const reads = (await post(asked)).events.find((e) => e.event === 'pending')?.data as {
+        traceId: string;
+        photoTrace?: TraceTicket;
+      };
+      expect(reads.photoTrace).toMatchObject({
+        sha256: note.sha256,
+        turn: reads.traceId,
+        paid: false,
+      });
+      expect(reads.photoTrace && checkTicket(reads.photoTrace, note.sha256, Date.now())).toBe('ok');
+
+      waitsFor('read_my_layout');
+      const other = (await post(asked)).events.find((e) => e.event === 'pending')?.data;
+      expect(other).not.toHaveProperty('photoTrace');
+
+      waitsFor('read_photo_outlines');
+      const { photo: _photo, ...bare } = asked;
+      const none = (await post(bare)).events.find((e) => e.event === 'pending')?.data;
+      expect(none).not.toHaveProperty('photoTrace');
+    });
+
+    it('hands no ticket to a turn that Quick answers, whose question costs less than the trace', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({
+          type: 'message',
+          content: [{ ...browserCall, name: 'read_photo_outlines' }],
+        } as never);
+        return Promise.resolve({
+          ...result(''),
+          level: { on: 'quick' },
+          pending: {
+            calls: [{ id: 'toolu_b', name: 'read_photo_outlines', input: {} }],
+            rounds: 1,
+          },
+        });
+      });
+      const quick = (await post(asked)).events.find((e) => e.event === 'pending')?.data;
+      expect(quick).not.toHaveProperty('photoTrace');
     });
 
     it('signs its note into the envelope, and goes on only with the same photo again', async () => {

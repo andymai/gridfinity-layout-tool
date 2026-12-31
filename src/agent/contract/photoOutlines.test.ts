@@ -356,6 +356,49 @@ describe('the key of a photo, and the id of a trace', () => {
   });
 });
 
+describe('the AI model of the app, in a read', () => {
+  it('takes the mark of a model with each state, and no other value for it', () => {
+    for (const server of ['used', 'failed', 'noTool', 'unasked']) {
+      expect(readPhotoOutlinesData.safeParse({ ...traced(), server, by: 'model' }).success).toBe(
+        true
+      );
+    }
+    expect(
+      readPhotoOutlinesData.safeParse({ ...traced(), server: 'used', by: 'gpu' }).success
+    ).toBe(false);
+  });
+
+  it('says that a model outlined the tools, and names no GPU server', () => {
+    const text = formatReadPhotoOutlines({ ...traced(), server: 'used', by: 'model' });
+    expect(text).toContain('an AI model outlined the tools');
+    expect(text).not.toContain('GPU');
+    expect(text).not.toContain('on their device');
+  });
+
+  it('says of a model that gave no trace, or found no tool, that the trace is the device’s', () => {
+    const failed = formatReadPhotoOutlines({ ...traced(), server: 'failed', by: 'model' });
+    expect(failed).toContain('Trace with AI, in Settings, Privacy');
+    expect(failed).toContain('gave no trace now');
+    expect(failed).not.toContain('GPU');
+    expect(formatReadPhotoOutlines({ ...traced(), server: 'noTool', by: 'model' })).toContain(
+      'An AI model looked at the photo too and found no tool, so each outline here is in doubt.'
+    );
+    expect(
+      formatReadPhotoOutlines({ photo: null, missing: 'noTool', server: 'noTool', by: 'model' })
+    ).toContain('An AI model looked at the photo too, and it found no tool.');
+  });
+
+  it('tells how the reader turns the model on, and that it needs the photo with a new question', () => {
+    const text = formatReadPhotoOutlines({ ...traced(), server: 'unasked', by: 'model' });
+    expect(text).toContain('Trace with AI, in Settings, Privacy');
+    expect(text).toContain('Do not ask');
+    expect(text).toContain('with a new question');
+    expect(text).toContain('through this site to Anthropic, and this site keeps no copy');
+    expect(text).not.toContain('neither keeps');
+    expect(text).not.toContain('GPU');
+  });
+});
+
 describe('the GPU server of the app, in a read', () => {
   const DEVICE = 'which the app made on their device';
   const SERVER = 'which the GPU server of the app made from the photo at its full size';

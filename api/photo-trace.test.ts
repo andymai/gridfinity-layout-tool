@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { jpegFile } from '../src/shared/photo/testing/photoFixtures.js';
 import type * as DayLimits from './_lib/docsAsk/dayLimits.js';
 import type * as TraceModule from './_lib/photoTrace/trace.js';
+import { readPhoto } from './_lib/docsAsk/photo.js';
+import { issueTicket } from './_lib/photoTrace/ticket.js';
 import { traceCeilingUsd } from './_lib/photoTrace/trace.js';
 import handler from './photo-trace.js';
 
@@ -418,6 +420,85 @@ describe('/api/photo-trace', () => {
       $ai_span_name: 'photo-trace',
       photo_trace_end: 'used',
       photo_trace_tools: 1,
+    });
+  });
+
+  describe('with the ticket of a question that waits', () => {
+    const sha256 = readPhoto(PHOTO)?.sha256 ?? '';
+    let turn = 0;
+    const ticket = (over: { paid?: boolean; sha256?: string } = {}) => {
+      vi.stubEnv('TOKEN_SALT', 'salt');
+      const issued = issueTicket({
+        sha256: over.sha256 ?? sha256,
+        turn: `turn-${++turn}`,
+        paid: over.paid ?? false,
+      });
+      if (issued === null) throw new Error('no ticket');
+      return issued;
+    };
+
+    it('traces as part of the question, and takes no question and no credit', async () => {
+      const issued = ticket();
+      const reply = await call({ body: { photo: PHOTO, ticket: issued } });
+      expect(reply.status).toBe(200);
+      expect(reply.body).toMatchObject({ traceId: issued.turn, tools: [TOOL], credits: 0 });
+      expect(mocks.admit).not.toHaveBeenCalled();
+      expect(mocks.payerOf).not.toHaveBeenCalled();
+      const accounts = mocks.tracePhoto.mock.calls[0]?.[0] as { budget: unknown }[];
+      expect(accounts.map((account) => account.budget)).toEqual([{ pool: 'app' }]);
+    });
+
+    it('pays from the paid budget for a question that credits paid', async () => {
+      mocks.openLevels.mockResolvedValue([]);
+      const reply = await call({ body: { photo: PHOTO, ticket: ticket({ paid: true }) } });
+      expect(reply.status).toBe(200);
+      const accounts = mocks.tracePhoto.mock.calls[0]?.[0] as { budget: unknown }[];
+      expect(accounts.map((account) => account.budget)).toEqual([{ pool: 'paid' }]);
+      expect(mocks.spareFor).not.toHaveBeenCalled();
+    });
+
+    it('refuses a ticket of another photo, a changed one and one that does not parse', async () => {
+      const other = ticket({ sha256: 'b'.repeat(64) });
+      expect((await call({ body: { photo: PHOTO, ticket: other } })).status).toBe(403);
+      const changed = { ...ticket(), paid: true };
+      expect((await call({ body: { photo: PHOTO, ticket: changed } })).status).toBe(403);
+      expect((await call({ body: { photo: PHOTO, ticket: { turn: 'x' } } })).status).toBe(400);
+      expect(mocks.tracePhoto).not.toHaveBeenCalled();
+    });
+
+    it('traces one time for a question', async () => {
+      const issued = ticket();
+      expect((await call({ body: { photo: PHOTO, ticket: issued } })).status).toBe(200);
+      const again = await call({ body: { photo: PHOTO, ticket: issued } });
+      expect(again.status).toBe(409);
+      expect(again.body).toMatchObject({ code: 'USED' });
+      expect(mocks.tracePhoto).toHaveBeenCalledTimes(1);
+    });
+
+    it('rests with the budget, and keeps the ticket for when it is back', async () => {
+      const issued = ticket();
+      mocks.openLevels.mockResolvedValue([]);
+      const rested = await call({ body: { photo: PHOTO, ticket: issued } });
+      expect(rested.status).toBe(429);
+      expect(rested.body).toMatchObject({ code: 'RESTING' });
+      mocks.openLevels.mockResolvedValue(['standard']);
+      expect((await call({ body: { photo: PHOTO, ticket: issued } })).status).toBe(200);
+    });
+
+    it('says that a trace failed, with no charge to name', async () => {
+      mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'unusable', call: CALL });
+      const reply = await call({ body: { photo: PHOTO, ticket: ticket() } });
+      expect(reply.status).toBe(502);
+      expect(reply.body).not.toHaveProperty('charged');
+    });
+
+    it('rests when the budget refused the call, and keeps the ticket for when it is back', async () => {
+      const issued = ticket();
+      mocks.tracePhoto.mockResolvedValueOnce({ ok: false, reason: 'resting' });
+      const reply = await call({ body: { photo: PHOTO, ticket: issued } });
+      expect(reply.status).toBe(429);
+      expect(reply.body).toMatchObject({ code: 'RESTING' });
+      expect((await call({ body: { photo: PHOTO, ticket: issued } })).status).toBe(200);
     });
   });
 });
