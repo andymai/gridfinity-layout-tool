@@ -6,12 +6,45 @@ api/mcp/account.test.ts
   s_bcf8548eff3923::t_6fddd9b2f96282 14,129-141,169,180,183-186,191-232,242-249
 scripts/doc-budget.json
   s_b7383f3d992b9f::t_5407dfb5bd2735 30
+api/lib/mcp/accountInstructions.ts
+  h_b755e1950659f4 8-14,23,26,29-32,34-36
+api/lib/mcp/accountAuth.ts
+  h_b755e1950659f4 5-6,8-9,11-13,25-30,32-53,91-97
+api/lib/mcp/accountWriteTools.ts
+  h_b755e1950659f4 13,32-35,37-42
+api/lib/mcp/editTools.test.ts
+  h_b755e1950659f4 13,248,254-255,275,278-286,288
+api/lib/mcp/accountTools.test.ts
+  h_b755e1950659f4 8,106,111-120
+api/lib/mcp/proposalTools.ts
+  h_b755e1950659f4 17,38-41,43-48
+api/lib/mcp/editTools.ts
+  h_b755e1950659f4 33,98-101,103-108
+api/lib/mcp/accountWriteTools.test.ts
+  h_b755e1950659f4 6,60,65-74,78-86
+api/lib/mcp/accountTools.ts
+  h_b755e1950659f4 26,62-65,67
+api/lib/mcp/scopeGate.ts
+  h_b755e1950659f4 1-45
+api/lib/mcp/proposalTools.test.ts
+  h_b755e1950659f4 9,128,133-155
+api/lib/mcp/accountAuth.test.ts
+  h_b755e1950659f4 1-71
+api/lib/mcp/accountInstructions.test.ts
+  h_b755e1950659f4 1-54
+api/lib/mcp/scopeGate.test.ts
+  h_b755e1950659f4 1-95
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.8",
   "base_commit_sha": "ba80e9f237e83b2468f4a3634700f6acc575dfd8",
   "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  },
   "sessions": {
     "s_92ac8ecdf864f5": {
       "agent_id": {
