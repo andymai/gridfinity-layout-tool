@@ -3,17 +3,17 @@ src/shared/utils/flatPartSeams.ts
 src/shared/utils/flatPartSeams.test.ts
   s_1656c38c3f3630::t_191c9c97549805 1-35
 apps/docs/concepts/print-bed-fit.md
-  s_19c1e8547e0d4e::t_3e2ea9117361b9 12,71
+  s_37f74829e5f60b::t_73eb89199a1cbc 12,71
 apps/docs/designer/lids.md
-  s_bcf8548eff3923::t_203d6df088a9d5 22,168,170
+  s_918ccb6cdae438::t_627db3de044ed1 22,168,170
 src/features/generation/worker/generators/flatPartSplit.ts
-  s_1656c38c3f3630::t_76e1d11ba67572 28-30,274-284,286-287,304-315
+  s_1656c38c3f3630::t_d7cbb98f58c376 28-30,274-284,286-287,304-315
 src/features/generation/worker/generators/lidOrchestrator.ts
-  s_37d1e98be2413d::t_915ddd0cc97a2f 24,313-317,348,361-365
+  s_37f74829e5f60b::t_b8c40d4381dee7 24,313-317,348,361-365
 src/shell/layoutExport/buildLayoutManifest.test.ts
-  s_16e4c3aefa66e5::t_31e7521bf8d859 87
+  s_16e4c3aefa66e5::t_bb952f00e347bd 87
 src/shell/layoutExport/planLayoutBinExport.ts
-  s_16e4c3aefa66e5::t_c8b5a21044e942 165,167
+  s_37f74829e5f60b::t_4e6ccec34052c0 165,167
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -37,27 +37,19 @@ src/shell/layoutExport/planLayoutBinExport.ts
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_19c1e8547e0d4e": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_37d1e98be2413d": {
+    "s_918ccb6cdae438": {
       "agent_id": {
         "tool": "claude",
-        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
-        "model": "claude-opus-5-5"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_bcf8548eff3923": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
-        "model": "unknown"
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
