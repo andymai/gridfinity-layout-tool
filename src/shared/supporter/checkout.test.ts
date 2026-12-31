@@ -297,7 +297,7 @@ describe('the payment', () => {
   });
 
   it('sells days to a Supporter with no end, whose time ahead is no bought time', async () => {
-    const ahead = (at: string): object => ({ supporter: { until: at, noEnd: true } });
+    const ahead = (at: string) => ({ supporter: { until: at, noEnd: true } });
     noteSupporter(ahead(UNTIL), 'questions');
     server.offer = ahead(LATER);
     const onSupporter = await open();
