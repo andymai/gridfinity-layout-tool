@@ -52,6 +52,7 @@ import { serverTraceInPlay } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanReviewBar } from './ScanReviewBar';
 import { ScanReviewDetails } from './ScanReviewDetails';
+import { AiScaleOffer } from '../AiScaleOffer';
 import { ServerTraceStatus } from '../ServerTraceStatus';
 import { useListEdits } from './useListEdits';
 import { useScanSearch } from './useScanSearch';
@@ -260,12 +261,11 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
     );
   }, [status, cardSize, paper, search]);
 
-  const { remove: handleRemove, setLength: handleSetLength } = useListEdits(
-    setStatus,
-    cardSize,
-    keepHoles,
-    paper
-  );
+  const {
+    remove: handleRemove,
+    setLength: handleSetLength,
+    setScale: handleSetScale,
+  } = useListEdits(setStatus, cardSize, keepHoles, paper);
 
   // A change of the paper choice is undone with the outlines it replaced.
   const handleUndo = useCallback(() => {
@@ -488,6 +488,15 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
           }
           className="shrink-0"
           {...serverActions}
+        />
+      )}
+      {status.kind === 'review' && scene && !busy(status) && (
+        <AiScaleOffer
+          canvas={status.canvas}
+          state={sharpenState}
+          units={scene.units}
+          onUse={handleSetScale}
+          className="shrink-0"
         />
       )}
 

@@ -39,6 +39,7 @@ export { usePointedTool } from './usePointedTool';
 export { TraceExportMenu, type TraceExportMenuProps } from './components/TraceExportMenu';
 export { useServerTraceUpload, useServerTraceWake } from './useServerTraceWake';
 export { ServerTraceLayer } from './components/ServerTraceLayer';
+export { AiScaleOffer } from './components/AiScaleOffer';
 export { ServerTraceStatus } from './components/ServerTraceStatus';
 export {
   toolsGained,

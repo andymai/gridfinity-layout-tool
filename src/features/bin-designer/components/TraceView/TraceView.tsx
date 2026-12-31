@@ -11,6 +11,7 @@ import { NO_CLEANUP } from '@/shared/outlineCleanup';
 import { AskAiScanButton } from '@/shared/scanReview/components/AskAiScanButton';
 import { reviewedScan } from '@/shared/scanReview/reviewedScan';
 import {
+  AiScaleOffer,
   ServerTraceLayer,
   ServerTraceStatus,
   TraceExportMenu,
@@ -229,6 +230,14 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
               onKeep={session.keepDevice}
               onRetry={session.retrySharpen}
               onAsk={session.askSharpen}
+            />
+          )}
+          {photo && scene && !session.loading && !busy && (
+            <AiScaleOffer
+              canvas={photo.canvas}
+              state={session.sharpen}
+              units={scene.units}
+              onUse={session.setScale}
             />
           )}
         </div>
