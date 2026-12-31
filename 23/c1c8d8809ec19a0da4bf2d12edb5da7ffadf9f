@@ -1,34 +1,34 @@
+src/agent/contract/cutoutChangeLimits.ts
+  s_37d1e98be2413d::t_3e50663b3ce75a 1-56
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_37d1e98be2413d::t_64e1fbf206375b 109
+  s_37d1e98be2413d::t_34a4b1dd7fa788 100-108,110-111
+src/features/ask-ai/utils/pocketRows.ts
+  s_37d1e98be2413d::t_f1cccfde23a459 51,183-187,193
+src/agent/contract/designBin.ts
+  s_37d1e98be2413d::t_bcedae286bc254 62
+src/agent/tools/designBin.test.ts
+  s_37d1e98be2413d::t_99bfddf40a4b53 748-770
 src/agent/contract/cutoutChanges.ts
   s_37d1e98be2413d::t_3e50663b3ce75a 5,17
   s_37d1e98be2413d::t_f1cccfde23a459 35,484
 src/agent/reader/cutoutChanges.ts
   s_37d1e98be2413d::t_f1cccfde23a459 118-125,147,357
-src/agent/reader/cutoutChanges.test.ts
-  s_37d1e98be2413d::t_34a4b1dd7fa788 325-366
-  s_37d1e98be2413d::t_348d126b7a21bc 21
-  s_aa4b7d0016c241::t_186393d3774b84 131-132,136
 src/shell/AskAi/adapters/cutoutRules.test.ts
   s_37d1e98be2413d::t_d2c211fe7bb2e0 124-134,136,146
-  s_aa4b7d0016c241::t_029001d10eb091 135,137-145,147-149
-src/agent/contract/designBin.ts
-  s_37d1e98be2413d::t_bcedae286bc254 62
+  s_56cdbfe7709b88::t_bf74d43089ca0e 135,137-145,147-149
 apps/docs/getting-started/ask-ai.md
   s_37d1e98be2413d::t_fffbd804709603 70
-src/features/ask-ai/utils/pocketRows.test.ts
-  s_37d1e98be2413d::t_34a4b1dd7fa788 100-108,110-111
-  s_37d1e98be2413d::t_64e1fbf206375b 109
-src/agent/contract/cutoutChangeLimits.ts
-  s_37d1e98be2413d::t_3e50663b3ce75a 1-56
-src/features/ask-ai/utils/pocketRows.ts
-  s_37d1e98be2413d::t_f1cccfde23a459 51,183-187,193
-src/agent/tools/designBin.test.ts
-  s_37d1e98be2413d::t_99bfddf40a4b53 748-770
-src/agent/reader/cutoutArrange.ts
-  s_aa4b7d0016c241::t_8ca6fb51f71174 89-91,93
+src/agent/reader/cutoutChanges.test.ts
+  s_37d1e98be2413d::t_348d126b7a21bc 21
+  s_37d1e98be2413d::t_34a4b1dd7fa788 325-366
+  s_918ccb6cdae438::t_27c0ca73fbd3f4 131-132,136
 api/_lib/mcp/__snapshots__/server.test.ts.snap
-  s_0cdb0d9d5c1db8::t_6d81d1e6ea3b2c 2211,3141
+  s_37f74829e5f60b::t_0cf517e3439b4b 2211,3141
 skills/gridfinity-layout-tool/references/tools.md
-  s_0cdb0d9d5c1db8::t_6c31219ce33801 51-73,79-102
+  s_37f74829e5f60b::t_2576a175635285 51-73,79-102
+src/agent/reader/cutoutArrange.ts
+  s_37f74829e5f60b::t_5dfd5185b07ba0 89-91,93
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -36,14 +36,6 @@ skills/gridfinity-layout-tool/references/tools.md
   "base_commit_sha": "23c1c8d8809ec19a0da4bf2d12edb5da7ffadf9f",
   "prompts": {},
   "sessions": {
-    "s_0cdb0d9d5c1db8": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
-        "model": "unknown"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
     "s_37d1e98be2413d": {
       "agent_id": {
         "tool": "claude",
@@ -52,10 +44,26 @@ skills/gridfinity-layout-tool/references/tools.md
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_aa4b7d0016c241": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_918ccb6cdae438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
