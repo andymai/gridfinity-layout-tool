@@ -1,5 +1,35 @@
 # Changelog
 
+## [4.620.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.619.0...gridfinity-layout-tool-v4.620.0) (2026-12-31)
+
+
+### Features
+
+* **ask-ai:** ask for the read permission when a person clicks an example ([#7509](https://github.com/andymai/gridfinity-layout-tool/issues/7509)) ([ca740f1](https://github.com/andymai/gridfinity-layout-tool/commit/ca740f1bd71741003fb18a0d694fd72288be7db2))
+* **ask-ai:** make the bin bigger when a tool set does not fit in it ([#7506](https://github.com/andymai/gridfinity-layout-tool/issues/7506)) ([2cddc71](https://github.com/andymai/gridfinity-layout-tool/commit/2cddc71b0cae7eb61cd380ef9d96b1998b4ab0fd))
+* **ask-ai:** show Supporter status, what is left, and the new refusals ([#7493](https://github.com/andymai/gridfinity-layout-tool/issues/7493)) ([dc51886](https://github.com/andymai/gridfinity-layout-tool/commit/dc51886a9815de9214bfda5cc601b4d8815441ab))
+* **ask-ai:** take a photo that a person drops on the chat ([#7512](https://github.com/andymai/gridfinity-layout-tool/issues/7512)) ([65ed0d1](https://github.com/andymai/gridfinity-layout-tool/commit/65ed0d19c68c6fec970b702f565470a55697c5dc))
+* **supporter:** open the sheet where the free AI ends ([#7504](https://github.com/andymai/gridfinity-layout-tool/issues/7504)) ([fb542f3](https://github.com/andymai/gridfinity-layout-tool/commit/fb542f33c2a6ba0dc58be80fc72c02fdd404f0c8))
+* **supporter:** pay for Supporter time in a new tab ([#7502](https://github.com/andymai/gridfinity-layout-tool/issues/7502)) ([16be8c2](https://github.com/andymai/gridfinity-layout-tool/commit/16be8c2d7ab980f78029b7737c3340c548333557))
+* **supporter:** the Supporter sheet and the page of a returned tab ([#7503](https://github.com/andymai/gridfinity-layout-tool/issues/7503)) ([41ebfa4](https://github.com/andymai/gridfinity-layout-tool/commit/41ebfa4374ac5587f567db0b16a7a073713433b7))
+
+
+### Bug Fixes
+
+* **ask-ai:** change two example questions so that a click fills the open drawer ([#7508](https://github.com/andymai/gridfinity-layout-tool/issues/7508)) ([c0aaf72](https://github.com/andymai/gridfinity-layout-tool/commit/c0aaf726b73cd38b4e448dc6ef8a38275c9dbdd8))
+* **ask-ai:** say in the question field that it takes a question or a change ([#7494](https://github.com/andymai/gridfinity-layout-tool/issues/7494)) ([fa9b383](https://github.com/andymai/gridfinity-layout-tool/commit/fa9b3833eef2924f298a34c716629f6185df0461))
+* **ask-ai:** send the size, the pieces and the magnet holes of a changed baseplate to Ask AI ([#7490](https://github.com/andymai/gridfinity-layout-tool/issues/7490)) ([10b530b](https://github.com/andymai/gridfinity-layout-tool/commit/10b530b9a0970881f488b505e145eb1e7fb1df9e))
+* **ask-ai:** try the answer after an applied change again when its connection breaks ([#7499](https://github.com/andymai/gridfinity-layout-tool/issues/7499)) ([26ad2b0](https://github.com/andymai/gridfinity-layout-tool/commit/26ad2b0407fe87d86969ee522f4d1b5dd1f60c2f))
+* **deps:** move glob to 15.x past two advisories ([#7519](https://github.com/andymai/gridfinity-layout-tool/issues/7519)) ([ec6c2d7](https://github.com/andymai/gridfinity-layout-tool/commit/ec6c2d7e5c849ae6650233b9783b6a8e8f3b3a0b))
+* **generation:** move to occt-wasm 5.32.0 ([#7511](https://github.com/andymai/gridfinity-layout-tool/issues/7511)) ([487a505](https://github.com/andymai/gridfinity-layout-tool/commit/487a5057a18b01b9d11ae073d18afc0ef6a9a4d4)), refs [#7510](https://github.com/andymai/gridfinity-layout-tool/issues/7510)
+* **hooks:** check component structure the same under every locale ([#7523](https://github.com/andymai/gridfinity-layout-tool/issues/7523)) ([d8065d4](https://github.com/andymai/gridfinity-layout-tool/commit/d8065d4e4e51cd1209bd488c1fc990f3b2a79703))
+* **supporter:** let a payment add time, hold a cancel, and keep the sheet in view ([#7515](https://github.com/andymai/gridfinity-layout-tool/issues/7515)) ([7aca9d1](https://github.com/andymai/gridfinity-layout-tool/commit/7aca9d157436f953a4e48f1cac7abcdc282d5f90))
+
+
+### Performance
+
+* **ask-ai:** send the open work with the first question when the person allowed the reads ([#7513](https://github.com/andymai/gridfinity-layout-tool/issues/7513)) ([a6633e9](https://github.com/andymai/gridfinity-layout-tool/commit/a6633e9242708e3fbaff2eae5b3cb04e32a14772))
+
 ## [4.619.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.618.0...gridfinity-layout-tool-v4.619.0) (2026-12-31)
 
 

@@ -27,9 +27,12 @@ minimumReleaseAgeExclude:
   # versions exempted takes a single `||` union entry, never a second line (see
   # SECURITY.md).
   #
-  # GHSA-p9q2-3w37-w9wr, GHSA-q375-c72j-q2hj and GHSA-h4px-73qx-fmc4. Only the
-  # lint and build tools load these packages. TODO: remove after 2027-01-03.
-  - minimatch@11.0.25
+  # GHSA-p9q2-3w37-w9wr, GHSA-q375-c72j-q2hj, GHSA-h4px-73qx-fmc4,
+  # GHSA-ph72-6qx5-m2gq and GHSA-w4g8-mp59-hhc3. glob 15.0.14 needs a minimatch
+  # past 11.0.25. Only the lint and build tools load these packages.
+  # TODO: remove after 2027-01-03.
+  - glob@15.0.14
+  - minimatch@11.0.25||11.0.28
   - '@isaacs/nonrecursive-glob-match@1.1.13'
   - tar@8.2.2
 
@@ -109,14 +112,15 @@ overrides:
   '@typescript-eslint/typescript-estree>minimatch': '^11.0.25'
   '@ts-morph/common>minimatch': '^11.0.25'
   'filelist>minimatch': '^11.0.25'
-  # glob 14 already takes minimatch 11; this floor only keeps it past the advisories.
-  'glob>minimatch': '^11.0.25'
+  # An override replaces the range that glob asks for, so this floor must not go
+  # below the ^11.0.26 of glob 15.
+  'glob>minimatch': '^11.0.28'
   '@vercel/static-config>ajv': '^8.18.0'
-  # GHSA-3g3m-2fjr-6pw4 covers glob 9.0.0 through 14.0.1, and GHSA-qxr8-q827-836c
-  # 13.0.5 through 14.0.5. Both consumers call glob() or globSync() with options
-  # 14 keeps.
-  'workbox-build>glob': '^14.0.6'
-  '@vercel/nft>glob': '^14.0.6'
+  # GHSA-ph72-6qx5-m2gq is fixed at 15.0.5 and GHSA-w4g8-mp59-hhc3 at 15.0.14,
+  # with no fix on the 14 line. glob 15 removed the stream functions. Both
+  # consumers call only glob() or globSync(), with options that 15 keeps.
+  'workbox-build>glob': '^15.0.14'
+  '@vercel/nft>glob': '^15.0.14'
   'flatted@>=3.0.0 <3.4.2': '^3.4.2'
   # posthog-js (^3.3.2) and @cesium/engine (^3.3.0) both sit on 3.x.
   # 3.5.0 fixes GHSA-hrxw-jjj6-2g2j; GHSA-qm7q-q8h9-jg8q is fixed at 3.4.18.
