@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
+import { GRIDFINITY } from '@/shared/constants/bin';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
 import {
   columnCrossings,
@@ -59,8 +60,9 @@ describe('the floor of rectangles in line', () => {
       const mesh = getGenerateBin()(params, undefined, true);
       const [first, second] = params.cutouts;
       const overlapX = (second.x + first.x + first.width) / 2;
-      const innerW = params.width * 42 - 0.5 - 2 * params.wallThickness;
-      const innerD = params.depth * 42 - 0.5 - 2 * params.wallThickness;
+      const outsideInterior = GRIDFINITY.TOLERANCE + 2 * params.wallThickness;
+      const innerW = params.width * params.gridUnitMm - outsideInterior;
+      const innerD = params.depth * params.gridUnitMm - outsideInterior;
       const floorAt = (x: number): number => {
         const top = columnCrossings(mesh, x - innerW / 2, first.y + 6.1 - innerD / 2).at(-1);
         if (top === undefined) throw new Error('no floor');
