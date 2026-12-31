@@ -1,99 +1,99 @@
-apps/docs/designer/save-and-reuse.md
-  s_c6f74ba3ee2837::t_6457db50a1ef0a 169
-  s_c6f74ba3ee2837::t_6d661cdb1aba55 165-168
-src/features/bin-designer/components/DesignerPage/useDesignNameEditor.ts
-  s_c6f74ba3ee2837::t_87b360579832a4 16-17,28,129-130
-src/features/bin-designer/hooks/useAddToLayout.test.ts
-  s_c6f74ba3ee2837::t_bc6c71bd964f66 196,255-279,281-285
-  s_c6f74ba3ee2837::t_27a8bbde0daaed 54,132-140,148-160
-  s_c6f74ba3ee2837::t_b502c23a1eb9c4 42,96-97,305
-  s_c6f74ba3ee2837::t_67a22a3a36fb2b 11,34-37,101,176-195
-  s_c6f74ba3ee2837::t_6e06de2e5c07d0 197
-  s_c6f74ba3ee2837::t_6696fb6c373b5c 1-10,12-33,38-41,43-46,48,50-53,55-95,98-100,102-103,105-131,141-147,161-175,198-254,286-292,295-304,306-334
-  s_c6f74ba3ee2837::t_cd6f403b315267 47,293-294
-  s_c6f74ba3ee2837::t_f61d57eefb78bb 104
-  s_c6f74ba3ee2837::t_5953c04830af24 49,280
-src/features/bin-designer/hooks/useImportedDesignAutoSave.test.ts
-  s_c6f74ba3ee2837::t_bc6c71bd964f66 33,99-116
-  s_c6f74ba3ee2837::t_ed18d3c3818a0d 117-118
-src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
-  s_c6f74ba3ee2837::t_5c4749949d7b41 52-64
-src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
-  s_c6f74ba3ee2837::t_877a319d873653 393
-  s_c6f74ba3ee2837::t_998470d9a3fcec 22,207-208,392
-src/features/bin-designer/utils/saveFirstDesign.ts
-  s_c6f74ba3ee2837::t_d6f4f36967f408 29-36,46-47,49,52-56,75
-  s_c6f74ba3ee2837::t_992fe11360ae37 73-74
-  s_c6f74ba3ee2837::t_9ba137b23a1867 1-28,37-45,48,50-51,57-72,76-85
+scripts/i18n-values-allowlist.json
+  s_c6f74ba3ee2837::t_261e50e4fcb160 4
 src/i18n/locales/nb.json
   s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/features/bin-designer/hooks/useAddToLayout.ts
+  s_c6f74ba3ee2837::t_565cb36dbac714 14,24-25,35,37,52-56,60,115,119,125-128
+  s_c6f74ba3ee2837::t_d471c3ec5ffc2e 15,109-114,122,132-133
+  s_c6f74ba3ee2837::t_6ce0f07221cb84 116-118
+  s_c6f74ba3ee2837::t_20c9eee8a4cce7 166-172
+  s_c6f74ba3ee2837::t_37fcf0442deb7f 1-13,16-23,26-34,36,38-51,61-98,102,106-108,120-121,124,129-130,134-137,139-153,155-157,159-165
+  s_c6f74ba3ee2837::t_3a8d10e966d4d3 154,158
+  s_c6f74ba3ee2837::t_d6f4f36967f408 57-59,99-101,103-105,123,131,138
+src/features/bin-designer/components/AddToLayoutButton/index.ts
+  s_c6f74ba3ee2837::t_abc5e33e7d7816 1
+src/i18n/locales/cs.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2053-2062
+src/features/bin-designer/hooks/useWorkshopAutoSave.ts
+  s_c6f74ba3ee2837::t_bd82970a5a11bc 33,59,61,70-71,87,108,117-121,125-130,134,143,156,158-159,162,164,174,180,186-188
+src/i18n/locales/pt-BR.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/features/bin-designer/hooks/useImportedDesignAutoSave.ts
+  s_c6f74ba3ee2837::t_b45114df4cc7d3 26,34,36,43-44,55,69,79-83,85,87,97,102,104-106
+src/i18n/locales/sv.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/features/bin-designer/hooks/useImportedDesignAutoSave.test.ts
+  s_c6f74ba3ee2837::t_ed18d3c3818a0d 117-118
+  s_c6f74ba3ee2837::t_bc6c71bd964f66 33,99-116
+src/features/bin-designer/components/AddToLayoutButton/AddToLayoutButton.test.tsx
+  s_c6f74ba3ee2837::t_5faed5bc786f30 1-85,100-116,118-120,122,124-125,127-137
+  s_c6f74ba3ee2837::t_bf6600a12c9b8e 86-99
+  s_c6f74ba3ee2837::t_6ce0f07221cb84 117,121,123,126
+src/features/bin-designer/hooks/useDebouncedDesignWrite.test.ts
+  s_c6f74ba3ee2837::t_bc6c71bd964f66 1-67
+src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
+  s_c6f74ba3ee2837::t_5c4749949d7b41 52-64
+src/i18n/locales/fr.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/i18n/locales/pl.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2085-2094
+src/features/bin-designer/hooks/designSaveGate.ts
+  s_c6f74ba3ee2837::t_151f9924adb952 23-24,31,33,37-40,56,77,88
+src/features/bin-designer/hooks/useWorkshopAutoSave.test.ts
+  s_c6f74ba3ee2837::t_474c7d1f128367 79-82
+  s_c6f74ba3ee2837::t_bc6c71bd964f66 26,66-78
+src/features/bin-designer/components/AddToLayoutButton/AddToLayoutButton.tsx
+  s_c6f74ba3ee2837::t_40394262aff40d 34-35,58-64,85,119,165,186
+  s_c6f74ba3ee2837::t_e71cb29a91058f 14,31,89,123
+  s_c6f74ba3ee2837::t_565cb36dbac714 54,109-112
+  s_c6f74ba3ee2837::t_54e2d1f8e4fa01 1-13,15-30,32-33,36-53,55-57,65-84,86-88,90-108,113-118,120-122,124-164,166-185,187-197
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_c6f74ba3ee2837::t_998470d9a3fcec 22,207-208,392
+  s_c6f74ba3ee2837::t_877a319d873653 393
+src/i18n/locales/en.ts
+  s_c6f74ba3ee2837::t_abc5e33e7d7816 5100-5109
+src/i18n/locales/it.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/i18n/locales/nl.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/i18n/locales/ja.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 1989-1998
+src/i18n/locales/zh-CN.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 1989-1998
+src/features/bin-designer/utils/saveFirstDesign.ts
+  s_c6f74ba3ee2837::t_992fe11360ae37 73-74
+  s_c6f74ba3ee2837::t_d6f4f36967f408 29-36,46-47,49,52-56,75
+  s_c6f74ba3ee2837::t_9ba137b23a1867 1-28,37-45,48,50-51,57-72,76-85
+src/features/bin-designer/hooks/useAddToLayout.test.ts
+  s_c6f74ba3ee2837::t_27a8bbde0daaed 54,132-140,148-160
+  s_c6f74ba3ee2837::t_b502c23a1eb9c4 42,96-97,305
+  s_c6f74ba3ee2837::t_bc6c71bd964f66 196,255-279,281-285
+  s_c6f74ba3ee2837::t_cd6f403b315267 47,293-294
+  s_c6f74ba3ee2837::t_6696fb6c373b5c 1-10,12-33,38-41,43-46,48,50-53,55-95,98-100,102-103,105-131,141-147,161-175,198-254,286-292,295-304,306-334
+  s_c6f74ba3ee2837::t_6e06de2e5c07d0 197
+  s_c6f74ba3ee2837::t_67a22a3a36fb2b 11,34-37,101,176-195
+  s_c6f74ba3ee2837::t_f61d57eefb78bb 104
+  s_c6f74ba3ee2837::t_5953c04830af24 49,280
+src/features/bin-designer/components/DesignerPage/useDesignNameEditor.ts
+  s_c6f74ba3ee2837::t_87b360579832a4 16-17,28,129-130
+src/i18n/locales/ko.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 1989-1998
+src/i18n/locales/uk.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2085-2094
+src/i18n/locales/ka.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 4065-4074
 src/features/bin-designer/hooks/useDebouncedDesignWrite.ts
   s_c6f74ba3ee2837::t_151f9924adb952 1-26,29-55
   s_c6f74ba3ee2837::t_b45114df4cc7d3 27-28
 src/features/bin-designer/hooks/usePlaceBinInLayout.ts
   s_c6f74ba3ee2837::t_5c4749949d7b41 26,91-94
-src/i18n/locales/ka.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 4065-4074
-src/i18n/locales/it.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
 src/i18n/locales/de.json
   s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
-src/i18n/locales/cs.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 2053-2062
-src/i18n/locales/pt-BR.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
-src/features/bin-designer/hooks/useWorkshopAutoSave.ts
-  s_c6f74ba3ee2837::t_bd82970a5a11bc 33,59,61,70-71,87,108,117-121,125-130,134,143,156,158-159,162,164,174,180,186-188
 src/i18n/locales/es.json
   s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
-src/features/bin-designer/hooks/designSaveGate.ts
-  s_c6f74ba3ee2837::t_151f9924adb952 23-24,31,33,37-40,56,77,88
-src/features/bin-designer/hooks/useImportedDesignAutoSave.ts
-  s_c6f74ba3ee2837::t_b45114df4cc7d3 26,34,36,43-44,55,69,79-83,85,87,97,102,104-106
-src/i18n/locales/pl.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 2085-2094
-src/features/bin-designer/components/AddToLayoutButton/index.ts
-  s_c6f74ba3ee2837::t_abc5e33e7d7816 1
-src/i18n/locales/ko.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 1989-1998
-src/i18n/locales/zh-CN.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 1989-1998
-scripts/i18n-values-allowlist.json
-  s_c6f74ba3ee2837::t_261e50e4fcb160 4
-src/features/bin-designer/hooks/useAddToLayout.ts
-  s_c6f74ba3ee2837::t_d6f4f36967f408 57-59,99-101,103-105,123,131,138
-  s_c6f74ba3ee2837::t_37fcf0442deb7f 1-13,16-23,26-34,36,38-51,61-98,102,106-108,120-121,124,129-130,134-137,139-153,155-157,159-165
-  s_c6f74ba3ee2837::t_d471c3ec5ffc2e 15,109-114,122,132-133
-  s_c6f74ba3ee2837::t_3a8d10e966d4d3 154,158
-  s_c6f74ba3ee2837::t_565cb36dbac714 14,24-25,35,37,52-56,60,115,119,125-128
-  s_c6f74ba3ee2837::t_6ce0f07221cb84 116-118
-  s_c6f74ba3ee2837::t_20c9eee8a4cce7 166-172
-src/features/bin-designer/hooks/useWorkshopAutoSave.test.ts
-  s_c6f74ba3ee2837::t_bc6c71bd964f66 26,66-78
-  s_c6f74ba3ee2837::t_474c7d1f128367 79-82
-src/i18n/locales/en.ts
-  s_c6f74ba3ee2837::t_abc5e33e7d7816 5100-5109
-src/features/bin-designer/components/AddToLayoutButton/AddToLayoutButton.tsx
-  s_c6f74ba3ee2837::t_565cb36dbac714 54,109-112
-  s_c6f74ba3ee2837::t_54e2d1f8e4fa01 1-13,15-30,32-33,36-53,55-57,65-84,86-88,90-108,113-118,120-122,124-164,166-185,187-197
-  s_c6f74ba3ee2837::t_e71cb29a91058f 14,31,89,123
-  s_c6f74ba3ee2837::t_40394262aff40d 34-35,58-64,85,119,165,186
-src/i18n/locales/nl.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
-src/i18n/locales/sv.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
-src/features/bin-designer/hooks/useDebouncedDesignWrite.test.ts
-  s_c6f74ba3ee2837::t_bc6c71bd964f66 1-67
-src/i18n/locales/uk.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 2085-2094
-src/i18n/locales/ja.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 1989-1998
-src/features/bin-designer/components/AddToLayoutButton/AddToLayoutButton.test.tsx
-  s_c6f74ba3ee2837::t_6ce0f07221cb84 117,121,123,126
-  s_c6f74ba3ee2837::t_bf6600a12c9b8e 86-99
-  s_c6f74ba3ee2837::t_5faed5bc786f30 1-85,100-116,118-120,122,124-125,127-137
-src/i18n/locales/fr.json
-  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+apps/docs/designer/save-and-reuse.md
+  s_c6f74ba3ee2837::t_6d661cdb1aba55 165-168
+  s_c6f74ba3ee2837::t_6457db50a1ef0a 169
 ---
 {
   "schema_version": "authorship/3.0.0",
