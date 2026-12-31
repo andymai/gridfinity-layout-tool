@@ -67,7 +67,11 @@ export function ScanToolList({
                 {index}
               </span>
               <span className="flex min-w-0 flex-1 flex-col text-sm text-content">
-                {t('scan.review.toolLabel', { index })}
+                {shape.name ? (
+                  <span className="truncate">{shape.name}</span>
+                ) : (
+                  t('scan.review.toolLabel', { index })
+                )}
                 {size && (
                   <span
                     className="whitespace-nowrap text-xs tabular-nums text-content-secondary"

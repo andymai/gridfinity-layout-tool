@@ -112,6 +112,8 @@ export interface SceneShape extends SceneRing {
   readonly underStrip?: boolean;
   /** Runs past the sheet of paper, where the search stops, so its outline is cut at the sheet's edge. */
   readonly offSheet?: boolean;
+  /** What the tool is, as an AI trace named it. */
+  readonly name?: string;
 }
 
 /** Narrowest hole kept, across its short axis, once the reference gives millimetres. */
@@ -140,6 +142,7 @@ interface Outline {
   /** Bridged under a strip before, so still worth a look once the scale changes. */
   readonly underStrip?: boolean;
   readonly offSheet?: boolean;
+  readonly name?: string;
 }
 
 export interface SceneTrace {
@@ -394,6 +397,7 @@ export function finishTrace(
     readonly holes?: readonly (readonly Point[])[];
     readonly inHole?: boolean;
     readonly offSheet?: boolean;
+    readonly name?: string;
   }[],
   width: number,
   height: number,
@@ -414,7 +418,7 @@ export function finishTrace(
   const smooth = (ring: readonly Point[], hole = false): Point[] =>
     smoothRing(onEdge(ring, hole), tolerance, options.smooth !== false);
   const outlines: Outline[] = [];
-  for (const { contour: rawContour, holes = [], inHole = false, offSheet = false } of raw) {
+  for (const { contour: rawContour, holes = [], inHole = false, offSheet = false, name } of raw) {
     // The curve fit reads the RAW contour, not the simplified one. Its error
     // metric only samples the points it is given, so fitting the RDP polygon lets
     // a cubic bow far outside a long straight edge while scoring a perfect fit at
@@ -431,7 +435,7 @@ export function finishTrace(
       .map((hole) => smooth(hole, true))
       .filter((h) => h.length >= 3 && polygonArea(h) >= 1);
     if (imagePoints.length >= 3 && polygonArea(imagePoints) >= 1) {
-      outlines.push({ imagePoints, holes: kept, inHole, offSheet });
+      outlines.push({ imagePoints, holes: kept, inHole, offSheet, ...(name ? { name } : {}) });
     }
   }
   if (outlines.length === 0) {
@@ -453,8 +457,9 @@ function sized(
     outputPoints: toMm ? toMm(imagePoints) : imagePoints,
   });
   const shapes = outlines.map(
-    ({ imagePoints, holes, inHole, underStrip, offSheet }): SceneShape => ({
+    ({ imagePoints, holes, inHole, underStrip, offSheet, name }): SceneShape => ({
       ...ring(imagePoints),
+      ...(name ? { name } : {}),
       ...(holes.length > 0 ? { holes: holes.map(ring) } : {}),
       ...(inHole ? { inHole: true } : {}),
       ...(offSheet ? { offSheet: true } : {}),
@@ -497,6 +502,7 @@ export function sizedShape(
         inHole: shape.inHole === true,
         underStrip: shape.underStrip === true,
         offSheet: shape.offSheet === true,
+        ...(shape.name ? { name: shape.name } : {}),
       },
     ],
     reference,
