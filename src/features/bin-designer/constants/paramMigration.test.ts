@@ -1950,7 +1950,7 @@ describe('migrateParams', () => {
           ...fields,
         }) as unknown as BinParams['cutouts'][number];
 
-      // The default bin: 3u on a 4.75mm socket, 16.25mm of fill.
+      // The default bin: 3u on a 4.75mm socket, 15.55mm of fill under its lip.
       it('re-derives a stored depth from its mode on load', () => {
         const [floored, through] = migrateParams({
           cutouts: [
@@ -1958,7 +1958,7 @@ describe('migrateParams', () => {
             pocket({ id: 'q', depthMode: 'through', cutDepth: 2 }),
           ],
         }).cutouts;
-        expect([floored.cutDepth, through.cutDepth]).toEqual([13, 16.25]);
+        expect([floored.cutDepth, through.cutDepth]).toEqual([12.3, 15.55]);
       });
 
       it('reads an unknown mode as a fixed depth, floor and all', () => {
@@ -1971,14 +1971,14 @@ describe('migrateParams', () => {
       });
 
       // 3u on a 4.75mm socket: the default floor is 0.6mm over the socket, so
-      // the pocket takes 15.65mm of the 16.25mm of fill.
+      // the pocket takes 14.95mm of the 15.55mm of fill.
       it('falls back to the default floor when the stored one is broken', () => {
         const [badFloor] = migrateParams({
           cutouts: [pocket({ depthMode: 'floor', floorMm: -3 })],
         }).cutouts;
         expect(badFloor.depthMode).toBe('floor');
         expect('floorMm' in badFloor).toBe(false);
-        expect(badFloor.cutDepth).toBe(15.65);
+        expect(badFloor.cutDepth).toBe(14.95);
       });
 
       it('drops an entry edge shape the generator does not know', () => {

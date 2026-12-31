@@ -46,6 +46,7 @@ import {
   openSideChannelRun,
   openSideChannels,
 } from '@/shared/utils/cutoutOpenSides';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import type { OpenSideChannel } from '@/shared/utils/cutoutOpenSides';
 import { buildCradlePrism, buildCradleRun } from './cutoutCradleTool';
 import { buildLeanedEntryTool } from './cutoutLeanedEntry';
@@ -2006,9 +2007,7 @@ export function buildCutoutCuts(
   const originX = -innerW / 2;
   const originY = -innerD / 2;
 
-  // Global top offset: the solid fill surface is at wallHeight - topOffset
-  const topOffset = params.cutoutConfig.topOffset;
-  const solidSurfaceZ = wallHeight - topOffset;
+  const solidSurfaceZ = wallHeight - solidFillOffsetMm(params);
 
   // Guard: if solidSurfaceZ is non-positive, there's no valid cutting surface
   // (the solid fill is at or below floor level). Skip all cutouts.

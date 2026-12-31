@@ -31,7 +31,12 @@ import {
 } from '../panel/CutoutsSection/offBoardCutouts';
 import { computeGrowToFit } from '../panel/CutoutsSection/growBinToFit';
 import { cutoutDepthShortfall } from '../panel/CutoutsSection/cutoutDepthShortfall';
-import { cutoutDepthFrame, isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import {
+  cutoutDepthFrame,
+  isThroughCut,
+  maxPocketDepthMm,
+  pocketRoomMm,
+} from '@/shared/utils/cutoutDepth';
 import { raisedShapeMaxHeightMm } from '@/shared/utils/raisedShapes';
 import { CutoutCanvas3D } from '../panel/CutoutsSection/renderer';
 import { WorkspaceHeader } from './WorkspaceHeader';
@@ -227,10 +232,10 @@ export function CutoutWorkspace() {
     let count = 0;
     for (const c of cutouts) {
       if (c.hidden === true || isThroughCut(c, params)) continue;
-      if (cutoutDepthShortfall(c, binWidth, binDepth, maxCutDepth)) count++;
+      if (cutoutDepthShortfall(c, binWidth, binDepth, pocketRoomMm(c, params))) count++;
     }
     return count;
-  }, [onBin, cutouts, params, binWidth, binDepth, maxCutDepth]);
+  }, [onBin, cutouts, params, binWidth, binDepth]);
 
   const t = useTranslation();
   const { triggerImport: triggerSvgImport } = useSvgImport();
@@ -480,6 +485,7 @@ export function CutoutWorkspace() {
   useEffect(() => {
     if (splitDrawingId !== null && !selection.has(splitDrawingId)) setMode({ type: 'idle' });
   }, [splitDrawingId, selection, setMode]);
+  const onlySelected = selection.size === 1 ? cutouts.find((c) => selection.has(c.id)) : undefined;
   const splitTool = useMemo(
     () =>
       onBin
@@ -904,7 +910,7 @@ export function CutoutWorkspace() {
           preview={preview}
           binWidth={binWidth}
           binDepth={binDepth}
-          maxCutDepth={maxCutDepth}
+          maxCutDepth={onBin && onlySelected ? pocketRoomMm(onlySelected, params) : maxCutDepth}
           throughOnly={isLid}
           raised={isRaised}
           onUpdate={updateCutout}

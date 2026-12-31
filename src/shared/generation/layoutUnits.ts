@@ -1,5 +1,5 @@
 import type { Layout } from '@/core/types';
-import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
+import { heldCutoutFill, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
 import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
 import type { BinParams } from '@/shared/types/bin';
@@ -68,7 +68,7 @@ export function layoutUnitsKey(units: LayoutUnits): string {
 // param action (`applyCutoutFillAnchor`).
 function withHeldCutoutFill(next: BinParams, prev: BinParams): BinParams {
   if (next === prev) return next;
-  const topOffset = reanchorCutoutFill(next, heldCutoutFillMm(prev));
+  const topOffset = reanchorCutoutFill(next, heldCutoutFill(prev));
   return topOffset === undefined
     ? next
     : { ...next, cutoutConfig: { ...next.cutoutConfig, topOffset } };

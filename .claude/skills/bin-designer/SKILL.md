@@ -177,6 +177,11 @@ wall flare, a bottom band on the floor); a new path that stores params needs it 
 `depthMode` means fixed (`mergeCutoutUpdate`); otherwise the next sync
 overwrites the number the user typed.
 
+With a stacking lip, the fill ends 0.7 mm below the wall top or lower, so that a
+stacked bin seats on the lip. The stored `cutoutConfig.topOffset` does not show
+that: read the built plane from `solidFillOffsetMm`, and built pocket depths from
+`withSeatedPockets`.
+
 `floorMm` is measured from the bin's underside. A standard socket counts toward
 it, so `floor` mode never cuts into one; flat, tray, lightweight and
 detachable-foot bases count nothing. A through cut is ONE tool, built on a surface

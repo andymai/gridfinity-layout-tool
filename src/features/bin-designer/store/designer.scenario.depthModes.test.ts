@@ -25,8 +25,8 @@ function cutout(id = 'p1'): Cutout {
   return found;
 }
 
-// The default bin: 3u on a 4.75mm socket, 16.25mm of fill. A floor 8mm above
-// the underside leaves a 13mm pocket.
+// The default bin: 3u on a 4.75mm socket, 15.55mm of fill under its lip. A floor
+// 8mm above the underside leaves a 12.3mm pocket.
 describe('DesignerStore - cutout depth modes', () => {
   beforeEach(() => {
     useDesignerStore.setState(useDesignerStore.getInitialState());
@@ -34,7 +34,7 @@ describe('DesignerStore - cutout depth modes', () => {
 
   it('derives a floored depth as soon as the cutout lands', () => {
     useDesignerStore.getState().addCutout(pocket({ depthMode: 'floor', floorMm: 8 }));
-    expect(cutout().cutDepth).toBe(13);
+    expect(cutout().cutDepth).toBe(12.3);
   });
 
   it('holds a floored pocket to its floor and a fixed one to its depth as the bin grows', () => {
@@ -42,13 +42,13 @@ describe('DesignerStore - cutout depth modes', () => {
     addCutout(pocket({ depthMode: 'floor', floorMm: 8 }));
     addCutout(pocket({ id: 'p2', cutDepth: 6 }));
     setParam('height', 5);
-    expect(cutout('p1').cutDepth).toBe(27);
+    expect(cutout('p1').cutDepth).toBe(26.3);
     expect(cutout('p2').cutDepth).toBe(6);
   });
 
   it('cuts a through pocket through all the fill', () => {
     useDesignerStore.getState().addCutout(pocket({ depthMode: 'through' }));
-    expect(cutout().cutDepth).toBe(16.25);
+    expect(cutout().cutDepth).toBe(15.55);
   });
 
   it('re-derives a pocket merged back in from an earlier state', () => {
@@ -57,7 +57,7 @@ describe('DesignerStore - cutout depth modes', () => {
     const earlier = useDesignerStore.getState().params.cutouts;
     setParams({ cutouts: [] });
     setParams({ height: 5, cutouts: earlier });
-    expect(cutout().cutDepth).toBe(30.25);
+    expect(cutout().cutDepth).toBe(29.55);
   });
 
   it('makes a pocket fixed when a depth is typed for it', () => {
@@ -74,7 +74,7 @@ describe('DesignerStore - cutout depth modes', () => {
     addCutout(pocket({ depthMode: 'floor', floorMm: 8 }));
     updateCutout('p1', { depthMode: undefined });
     expect(cutout()).not.toHaveProperty('depthMode');
-    expect(cutout().cutDepth).toBe(13);
+    expect(cutout().cutDepth).toBe(12.3);
   });
 
   it('makes every pocket in a batch fixed when one depth is typed for all', () => {
@@ -107,7 +107,7 @@ describe('DesignerStore - cutout depth modes', () => {
     updateCutout('p1', { cutDepth: 6 });
     useDesignerStore.getState().undo();
     expect(cutout().depthMode).toBe('floor');
-    expect(cutout().cutDepth).toBe(13);
+    expect(cutout().cutDepth).toBe(12.3);
   });
 
   describe('thickness prompt queue', () => {

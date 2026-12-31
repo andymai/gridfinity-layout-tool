@@ -22,6 +22,7 @@ import {
   cutoutDepthFrame,
   floorUnderCutout,
   isThroughCut,
+  seatedDepthMm,
   splitSideB,
   type CutoutDepthFrame as Frame,
 } from '@/shared/utils/cutoutDepth';
@@ -529,20 +530,22 @@ function checkWalls(
   if (!isPartialMask(board.mask)) checkBoxWalls(pockets, params, board, book);
 }
 
-function floorFix(c: Cutout, floor: number): Partial<Cutout> {
+function floorFix(c: Cutout, floor: number, frame: Frame): Partial<Cutout> {
   if (c.depthMode === 'floor') return { floorMm: MIN_FLOOR_MM };
   const tilt = (resolveCutoutLeanDeg(c) * Math.PI) / 180;
   const shallower = (MIN_FLOOR_MM - floor) / Math.cos(tilt);
+  const built = seatedDepthMm(c, c.cutDepth, frame);
   // Rounded down, to the hundredths the field shows, so the fix clears its own warning.
-  return { cutDepth: Math.floor(Math.max(0.5, c.cutDepth - shallower) * 100 + 1e-6) / 100 };
+  return { cutDepth: Math.floor(Math.max(0.5, built - shallower) * 100 + 1e-6) / 100 };
 }
 
 /** The same fix for side B of a split, written back into the split. */
-function splitFloorFix(c: Cutout, floor: number): Partial<Cutout> | undefined {
+function splitFloorFix(c: Cutout, floor: number, frame: Frame): Partial<Cutout> | undefined {
   const { split } = c;
   if (!split) return undefined;
   if (split.depthMode === 'floor') return { split: { ...split, floorMm: MIN_FLOOR_MM } };
-  const cutDepth = Math.floor(Math.max(0.5, split.cutDepth - (MIN_FLOOR_MM - floor)) * 100 + 1e-6);
+  const built = seatedDepthMm(splitSideB(c), split.cutDepth, frame);
+  const cutDepth = Math.floor(Math.max(0.5, built - (MIN_FLOOR_MM - floor)) * 100 + 1e-6);
   return { split: { ...split, cutDepth: cutDepth / 100 } };
 }
 
@@ -568,8 +571,8 @@ function checkFloors(
     if (!thinA && !thinB) continue;
     // One issue per pocket, its fix leaving both sides of a split whole.
     const fix = owner && {
-      ...(thinA ? floorFix(owner, floor) : {}),
-      ...(thinB ? splitFloorFix(owner, floorB) : {}),
+      ...(thinA ? floorFix(owner, floor, frame) : {}),
+      ...(thinB ? splitFloorFix(owner, floorB, frame) : {}),
     };
     const worst = Math.min(thinA ? floor : Infinity, thinB ? floorB : Infinity);
     book.note('floor', [p.owner], [p.cutout.id], worst, fix);

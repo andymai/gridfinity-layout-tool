@@ -1480,6 +1480,7 @@
   "binDesigner.cutouts.fillHeight": "Висота заповнення",
   "binDesigner.cutouts.fillBelowRim": "{mm} нижче краю",
   "binDesigner.cutouts.fillAboveFloor": "{mm} над дном",
+  "binDesigner.cutouts.fillSeatHint": "Біну, поставленому зверху, потрібен цей проміжок, щоб він стояв на бортику, а не на заповненні.",
   "binDesigner.cutouts.fillHintRim": "Заглиблення над заповненням зберігає глибину, тож заповнення росте разом із висотою біна.",
   "binDesigner.cutouts.fillHintFloor": "Заповнення зберігає висоту, тож глибини гнізд переживуть зміну висоти біна.",
   "binDesigner.cutouts.keepApart": "Тримати вирізи окремо",

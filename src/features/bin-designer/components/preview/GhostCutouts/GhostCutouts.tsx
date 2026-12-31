@@ -13,6 +13,7 @@
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { useMemo } from 'react';
 import { baseFloorZ } from '@/shared/utils/binDimensions';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { useShallow } from 'zustand/react/shallow';
 import {
   useDisplayedCutoutSelection,
@@ -38,6 +39,7 @@ export function GhostCutouts() {
     gridUnitMmY,
     heightUnitMm,
     wallThickness,
+    extraWallHeightMm,
     cutouts,
     cutoutConfig,
     base,
@@ -54,6 +56,7 @@ export function GhostCutouts() {
       gridUnitMmY: s.params.gridUnitMmY,
       heightUnitMm: s.params.heightUnitMm,
       wallThickness: s.params.wallThickness,
+      extraWallHeightMm: s.params.extraWallHeightMm,
       cutouts: s.params.cutouts,
       cutoutConfig: s.params.cutoutConfig,
       base: s.params.base,
@@ -70,9 +73,18 @@ export function GhostCutouts() {
   const totalH = height * heightUnitMm;
   const wallHeight = baseWallHeight(base, totalH);
   const floorZ = baseFloorZ(base, heightUnitMm, lid, cellMask);
-  // The worker cuts from the solid FILL surface, which the global top offset
-  // lowers below the rim — and skips every cutout when nothing of it remains.
-  const fillSurface = wallHeight - cutoutConfig.topOffset;
+  // The worker cuts from the solid FILL surface, and skips every cutout when
+  // nothing of it remains.
+  const fillSurface =
+    wallHeight -
+    solidFillOffsetMm({
+      base,
+      height,
+      heightUnitMm,
+      wallThickness,
+      extraWallHeightMm,
+      cutoutConfig,
+    });
 
   const outerW = width * gridUnitMm - GRIDFINITY.TOLERANCE;
   const outerD = depth * (gridUnitMmY ?? gridUnitMm) - GRIDFINITY.TOLERANCE;

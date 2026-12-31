@@ -655,7 +655,8 @@ describe('what the generator cuts, in the read text', () => {
     expect(text).toContain('cut 0.4 mm larger on each side for fit');
     // The mesh stage cuts down to the bed at most: the base under the floor and the fill.
     const dims = binDimensions(settings([]) as unknown as BinParams);
-    const reach = Math.round((dims.floorZ + dims.wallHeight) * 100) / 100;
+    // The fill ends 0.7 mm below the wall top, for the feet of a stacked bin.
+    const reach = Math.round((dims.floorZ + dims.wallHeight - 0.7) * 100) / 100;
     expect(reach).toBeLessThan(60);
     expect(text).toContain(
       `cut to its model's shape from the top of the fill, at most ${reach} mm deep and never below the bed`

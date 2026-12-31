@@ -13,6 +13,7 @@
  */
 
 import { bodyMask } from '@/shared/utils/bodyShape';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import polygonClipping, { type MultiPolygon, type Polygon, type Ring } from 'polygon-clipping';
 import { err, ok, type Result } from '@/core/result';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
@@ -306,7 +307,7 @@ function wallInsets(params: BinParams): TaperBandSides {
   const { taper } = resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang);
   if (!taper) return { left: 0, right: 0, front: 0, back: 0 };
   const { wallHeight } = binDimensions(params);
-  const surface = wallHeight - params.cutoutConfig.topOffset;
+  const surface = wallHeight - solidFillOffsetMm(params);
   const at = (side: number): number =>
     taperInsetAt(taper, side, surface, wallHeight + collarHeightMm(params));
   return {

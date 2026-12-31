@@ -72,6 +72,17 @@ describe('knifeDepthClamp', () => {
     expect(clamp).toEqual({ availableMm: 55, neededHeightUnits: 9 });
   });
 
+  it('counts the floor that the build keeps', () => {
+    const clamp = knifeDepthClamp({ ...bin, floorMm: 0.6, cutDepth: 50 });
+    expect(clamp?.availableMm).toBeCloseTo(49.4, 6);
+    expect(clamp?.neededHeightUnits).toBe(9);
+  });
+
+  it('still warns where the floor takes the whole fill', () => {
+    const clamp = knifeDepthClamp({ ...bin, topOffset: 50.5, floorMm: 0.6, cutDepth: 50 });
+    expect(clamp).toEqual({ availableMm: 0, neededHeightUnits: 16 });
+  });
+
   it('stays quiet when there is no cutting surface at all', () => {
     // A base-only bin has no wall, so every cutout is dropped — a different
     // problem than a slot that is merely too deep.

@@ -27,6 +27,7 @@ import {
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { isOk } from '@/core/result';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
+import { withSeatedPockets } from '@/shared/utils/cutoutDepth';
 import {
   cutoutColorTag,
   cutoutUnitKey,
@@ -193,11 +194,12 @@ export function imprintArrays(
   positions: Float32Array,
   indices: Uint32Array,
   faceGroups: readonly FaceGroupData[] | undefined,
-  params: BinParams,
+  design: BinParams,
   frame: ImprintFrame,
   clip?: Bounds2D,
   options: ImprintOptions = {}
 ): TaggedArrays | null {
+  const params = withSeatedPockets(design);
   const cutouts = visibleMeshCutouts(params);
   if (cutouts.length === 0) return null;
   const module = activeModule ?? getLoadedManifoldModule();

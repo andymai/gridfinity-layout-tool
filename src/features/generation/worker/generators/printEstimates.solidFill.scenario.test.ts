@@ -110,11 +110,11 @@ describe('print estimate — solid bin fill', () => {
     const blank = estimatePrint(solidBin()).volumeMm3;
     const carved = estimatePrint(
       solidBin({}, [
-        cutout({ id: 'd', shape: 'rectangle', x: 8, y: 8, width: 40, depth: 20, cutDepth: 14 }),
+        cutout({ id: 'd', shape: 'rectangle', x: 8, y: 8, width: 40, depth: 20, cutDepth: 13 }),
       ])
     ).volumeMm3;
     expect(carved).toBeLessThan(blank);
-    // 40 x 20 x 14 of material, so the drop is the pocket, not a rounding wobble.
-    expect(blank - carved).toBeCloseTo(40 * 20 * 14, -2);
+    // 40 x 20 x 13 of material, so the drop is the pocket, not a rounding wobble.
+    expect(blank - carved).toBeCloseTo(40 * 20 * 13, -2);
   });
 });

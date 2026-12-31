@@ -226,7 +226,7 @@ function growStep(path: string, step: Grow, what: string): Step {
   const height = step.height === null ? null : `${step.height} height units tall`;
   const needs = [size, height].filter((part) => part !== null).join(', ');
   const mm = Number(step.topOffset.toFixed(2));
-  const top = mm === 0 ? 'at the rim' : `${mm} mm under the rim`;
+  const top = mm === 0 ? 'as high as the bin takes it' : `${mm} mm under the rim`;
   const held = keepTop
     ? ` This fill keeps its height from the floor, so the room also keeps cutoutConfig.topOffset, the fill top ${top}: the fill then deepens with the bin.`
     : '';

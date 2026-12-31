@@ -17,7 +17,8 @@ import { FEATURE_MANIFESTS, getFeatureStatus, resolveConstraints } from '@/share
 import type { FeatureKey } from '@/shared/constraints';
 import type { BinParams, BodyTypeMemory, ClearedBodySetting } from '@/features/bin-designer/types';
 import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
-import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
+import { heldCutoutFill, heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
+import type { HeldCutoutFill } from '@/shared/utils/cutoutFill';
 import { isOk } from '@/core/result';
 import { bodyTypeParams, deriveBodyType } from './bodyType';
 import type { BodyType } from './bodyType';
@@ -193,9 +194,9 @@ function sameMm(a: number, b: number): boolean {
   return Math.abs(a - b) < 1e-6;
 }
 
-/** `next` with a floor-referenced fill held at `heldMm`, as `setParams` holds one. */
-function holdFill(next: BinParams, heldMm: number | null): BinParams {
-  const topOffset = reanchorCutoutFill(next, heldMm);
+/** `next` with a floor-referenced fill held at `held`, as `setParams` holds one. */
+function holdFill(next: BinParams, held: HeldCutoutFill | null): BinParams {
+  const topOffset = reanchorCutoutFill(next, held);
   return topOffset === undefined
     ? next
     : { ...next, cutoutConfig: { ...next.cutoutConfig, topOffset } };
@@ -244,16 +245,16 @@ export function switchBodyType(
   // A floor-referenced fill is a height in mm, and `topOffset` only expresses
   // it against one body's wall, so the fill is remembered in mm. Base only's
   // slab clamps it, and the user's fill comes back once a body has the room.
-  const currentFill = heldCutoutFillMm(params);
+  const currentFill = heldCutoutFill(params);
   const wantFill =
-    currentFill !== null && remembered?.fill && sameMm(currentFill, remembered.fill.leftMm)
-      ? remembered.fill.originalMm
+    currentFill !== null && remembered?.fill && sameMm(currentFill.fillMm, remembered.fill.leftMm)
+      ? { fillMm: remembered.fill.originalMm }
       : currentFill;
   const result = holdFill(finalizeBaseParams(restored), wantFill);
   const reachedFill = heldCutoutFillMm(result);
   const fill =
-    wantFill !== null && reachedFill !== null && !sameMm(reachedFill, wantFill)
-      ? { originalMm: wantFill, leftMm: reachedFill }
+    wantFill !== null && reachedFill !== null && !sameMm(reachedFill, wantFill.fillMm)
+      ? { originalMm: wantFill.fillMm, leftMm: reachedFill }
       : undefined;
 
   const carried = kept.map((setting) => ({

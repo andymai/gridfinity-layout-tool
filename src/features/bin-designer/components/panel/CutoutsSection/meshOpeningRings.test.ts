@@ -129,7 +129,7 @@ describe('meshCutDepth', () => {
 
   it('cuts as far down as the solid under the fill top reaches', () => {
     // A shelled base counts nothing toward a floor, but the worker cuts through it.
-    const frame = { fillDepthMm: 3, baseMm: 0, solidTopMm: 8 };
+    const frame = { fillDepthMm: 3, baseMm: 0, solidTopMm: 8, seatMm: 0 };
     expect(meshCutDepth(at(7), frame)).toBe(7);
     expect(meshCutDepth(at(20), frame)).toBe(8);
     expect(meshCutDepth(at(-1), frame)).toBe(0);

@@ -5,7 +5,7 @@ import { checkSpacing } from '../components/panel/CutoutsSection/cutoutSpacing';
 import { binBoard, offFloorIds } from '../components/panel/CutoutsSection/packIntoBin';
 import { checkPockets, type PrintIssueKind } from '../components/panel/CutoutsSection/pocketChecks';
 import type { BinParams, Cutout } from '../types';
-import { isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import { isThroughCut, pocketRoomMm } from '@/shared/utils/cutoutDepth';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
@@ -102,10 +102,9 @@ function findingsOf(params: BinParams, withMembers: boolean): MemberedFinding[] 
     found.push({ code: 'pocketOffFloor', ids: [id], mm: null, margin: null, through: true });
   }
   const { innerW, innerD } = cutoutInterior(params);
-  const fill = maxPocketDepthMm(params);
   for (const c of params.cutouts) {
     if (c.hidden === true || isThroughCut(c, params)) continue;
-    const short = cutoutDepthShortfall(c, innerW, innerD, fill);
+    const short = cutoutDepthShortfall(c, innerW, innerD, pocketRoomMm(c, params));
     if (short) {
       const missed = short.requested - short.achievable;
       found.push({

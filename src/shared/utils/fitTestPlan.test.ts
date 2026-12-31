@@ -131,7 +131,10 @@ describe('thickness', () => {
     // 2x2x4u solid: wallHeight = 28 - SOCKET_HEIGHT. A through cut at the full wall.
     const wallHeight = 28 - GRIDFINITY_SPEC.SOCKET_HEIGHT;
     const params = board({}, [cutout({ cutDepth: wallHeight })]);
-    expect(fitTestThicknessRangeMm(params).max).toBe(wallHeight);
+    expect(fitTestThicknessRangeMm(params).max).toBeCloseTo(
+      wallHeight - GRIDFINITY_SPEC.LIP_SMALL_TAPER,
+      6
+    );
   });
 
   it('charges the top offset against the usable material', () => {

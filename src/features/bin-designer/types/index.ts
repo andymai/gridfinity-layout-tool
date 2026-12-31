@@ -344,7 +344,6 @@ export {
   knifeRestStyle,
   knifeRestGrooveWidthMm,
   knifeRestSaddleZMm,
-  knifeBlockTopZMm,
   knifeSlotAxis,
   snapKnifeRotation,
 } from './knifeBlock';

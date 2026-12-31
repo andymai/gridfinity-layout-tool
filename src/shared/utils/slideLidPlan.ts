@@ -549,7 +549,7 @@ export interface SlideLidBinDims {
   readonly wallHeight: number;
   readonly hasLip: boolean;
   /**
-   * How far a solid bin's fill sits below the wall top (`cutoutConfig.topOffset`),
+   * How far a solid bin's fill sits below the wall top (`solidFillOffsetMm`),
    * or null for a hollow bin. The recess above the fill is a solid bin's only cavity.
    */
   readonly solidRecessMm: number | null;

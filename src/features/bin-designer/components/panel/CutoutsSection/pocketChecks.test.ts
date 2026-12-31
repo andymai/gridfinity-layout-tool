@@ -619,6 +619,18 @@ describe('checkPockets under the floor', () => {
     expect(check([{ ...split, ...issues[0].fix }])).toEqual([]);
   });
 
+  it('fixes a floor that the seat of a stacked bin holds up', () => {
+    const lipped = bin({
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true, style: 'flat', stackingLip: true },
+    });
+    const deep = cutoutDepthFrame(lipped).fillDepthMm + 0.2;
+    const line = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 } };
+    const saved = pocket('a', { cutDepth: deep, split: { ...line, cutDepth: deep - 0.1 } });
+    const issues = check([saved], lipped);
+    expect(issues).toMatchObject([{ kind: 'floor', mm: expect.closeTo(0.6, 6) }]);
+    expect(check([{ ...saved, ...issues[0].fix }], lipped)).toEqual([]);
+  });
+
   it('raises the floor of a split side held to one', () => {
     const line = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 } };
     const floored = { ...line, cutDepth: fill - 0.6, depthMode: 'floor' as const, floorMm: 0.6 };

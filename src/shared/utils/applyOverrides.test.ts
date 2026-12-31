@@ -101,8 +101,8 @@ describe('applyOverrides', () => {
       parent([cutout('bit', { depthMode: 'floor', floorMm: 8, cutDepth: 1 })]),
       undefined
     );
-    // 6u on a 4.75mm socket: 37.25mm of fill, so an 8mm floor leaves 34mm.
-    expect(params.cutouts[0].cutDepth).toBe(34);
+    // 6u on a 4.75mm socket: 36.55mm of fill under a lip, so an 8mm floor leaves 33.3mm.
+    expect(params.cutouts[0].cutDepth).toBe(33.3);
   });
 
   it('pins a claimed cut depth as a fixed one', () => {
@@ -119,8 +119,8 @@ describe('applyOverrides', () => {
     const { params } = applyOverrides(parent([cutout('bit', { depthMode: 'floor', floorMm: 8 })]), {
       dimensions: { height: 8 },
     });
-    // 8u on a 4.75mm socket: 51.25mm of fill, so an 8mm floor leaves 48mm.
-    expect(params.cutouts[0].cutDepth).toBe(48);
+    // 8u on a 4.75mm socket: 50.55mm of fill under a lip, so an 8mm floor leaves 47.3mm.
+    expect(params.cutouts[0].cutDepth).toBe(47.3);
   });
 
   // Each return of applyOverrides derives on its own, so each is checked.

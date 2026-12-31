@@ -1412,6 +1412,7 @@
   "binDesigner.cutouts.fillHeight": "Altura do preenchimento",
   "binDesigner.cutouts.fillBelowRim": "{mm} abaixo da borda",
   "binDesigner.cutouts.fillAboveFloor": "{mm} acima do fundo",
+  "binDesigner.cutouts.fillSeatHint": "Um bin empilhado precisa desse espaço para se apoiar na borda de empilhamento, e não no preenchimento.",
   "binDesigner.cutouts.fillHintRim": "O rebaixo acima do preenchimento mantém sua profundidade, então o preenchimento cresce com a caixa.",
   "binDesigner.cutouts.fillHintFloor": "O preenchimento mantém sua altura, então as profundidades dos encaixes sobrevivem a uma mudança de altura.",
   "binDesigner.cutouts.keepApart": "Manter recortes afastados",

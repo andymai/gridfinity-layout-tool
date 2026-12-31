@@ -90,7 +90,7 @@ describe('the values that follow from other settings', () => {
     ['a leaning wall', { overhang: leaning(5) }, (p) => p.overhang?.right, 5.1],
     ['a slanted bin', { slant }, (p) => p.base.stackingLip, false],
     ['a lid in height units', { lid: unitLid }, (p) => p.lid.extraHeightMm > 0, true],
-    ['a pocket held to its floor', { cutouts: [pocket] }, (p) => p.cutouts[0].cutDepth, 55],
+    ['a pocket held to its floor', { cutouts: [pocket] }, (p) => p.cutouts[0].cutDepth, 54.3],
     [
       'a slant, a lid in units and a lean past 45 degrees in a disabled overhang',
       { slant, lid: unitLid, overhang: leaning(60, false) },

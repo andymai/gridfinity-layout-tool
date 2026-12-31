@@ -28,6 +28,7 @@ import {
   socketHeightMm,
 } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask, maskToPolygon } from '@/shared/utils/cellMask';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { hasAnyPatternedWall } from '@/shared/utils/wallPatternSides';
 import { railFoulingLabelFootprints } from '@/shared/utils/labelTabPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
@@ -569,15 +570,15 @@ export function checkLidCompatibility(params: BinParams): readonly LidCompatibil
   }
 
   // 8. Top-down cutouts on solid bins. When a cutout's `cutDepth`
-  //    reaches into the lip Z range (cutout top sits at `wallTop -
-  //    cutoutConfig.topOffset`, descending by `cutDepth`), it locally
+  //    reaches into the lip Z range (cutout top sits at the fill's top,
+  //    descending by `cutDepth`), it locally
   //    removes lip material at the cutout footprint. Only solid bins
   //    apply top-down cutouts; normal-style bins use floor inserts and
   //    don't carve into the rim.
   if (params.style === 'solid' && !isPolygon && lipHoldsLid && params.cutouts.length > 0) {
     const interiorHeight = computeInteriorHeight(params);
     const lipBottom = lipBottomZ(interiorHeight);
-    const topZ = interiorHeight - params.cutoutConfig.topOffset;
+    const topZ = interiorHeight - solidFillOffsetMm(params);
     const anyReachesLip = params.cutouts.some(
       (c) => !c.hidden && topZ - c.cutDepth < interiorHeight && topZ > lipBottom
     );

@@ -49,6 +49,7 @@ import {
   type FitTestSplitPlan,
   type FitTestStampContext,
 } from '@/shared/utils/fitTestPlan';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { getSplitPlanePositionsMm } from '@/shared/utils/splitPositions';
 import type { ExportFormat } from '../../bridge/types';
 import { generateBin } from './binOrchestrator';
@@ -152,7 +153,7 @@ function stampLine(
  *
  * The rim is NOT the fill surface. `wallTopZ` is
  * `baseOffsetZ + wallHeight + tileFloorHeight + collarHeight`, while
- * `buildCutoutCuts` places every tool against `wallHeight - topOffset`, so an
+ * `buildCutoutCuts` places every tool against the fill top, so an
  * exterior-wall collar (`extraWallHeightMm`) raises the rim above the material
  * the cutouts are cut into. Anchoring the band to the rim put the card mostly
  * above its own openings: a 3mm collar left a 4mm card with 1mm-deep holes,
@@ -164,7 +165,7 @@ function stampLine(
  */
 export function fitTestBandTopZ(params: BinParams): number {
   const dims = deriveDimensions(params, true);
-  return dims.wallTopZ - dims.collarHeight - dims.tileFloorHeight - params.cutoutConfig.topOffset;
+  return dims.wallTopZ - dims.collarHeight - dims.tileFloorHeight - solidFillOffsetMm(params);
 }
 
 export function cutFitTestBand(

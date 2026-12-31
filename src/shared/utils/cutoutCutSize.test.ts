@@ -37,7 +37,7 @@ function bin(cutouts: Cutout[], height = 6): BinParams {
     depth: 3,
     height,
     style: 'solid',
-    base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+    base: { ...DEFAULT_BIN_PARAMS.base, solid: true, stackingLip: false },
     cutouts,
   };
 }

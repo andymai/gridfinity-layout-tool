@@ -152,7 +152,6 @@ export {
   MAX_CUTOUT_HOLES,
   DEFAULT_KNIFE_SPEC,
   knifeSlotDimensions,
-  knifeBlockTopZMm,
   knifeRestStyle,
   knifeRestGrooveWidthMm,
   knifeRestSaddleZMm,

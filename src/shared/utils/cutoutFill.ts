@@ -1,9 +1,10 @@
 /**
  * The solid fill level of a cutout bin, in both directions.
  *
- * `cutoutConfig.topOffset` is the only value stored, and every consumer reads
- * it: the generator's `solidSurfaceZ`, the shape cache key, the print estimate,
- * the knife-depth clamp and the server payload. So the "from the floor" the
+ * `cutoutConfig.topOffset` is the only value stored. {@link solidFillOffsetMm}
+ * turns it into the plane that gets built, and every consumer of that plane
+ * reads it there: the generator's `solidSurfaceZ`, the shape cache key, the
+ * print estimate and the knife-depth clamp. So the "from the floor" the
  * user asked for (#3697) is a VIEW of that number plus a rule about what to
  * hold fixed when the bin resizes, never a second stored geometry value that
  * could disagree with it.
@@ -14,8 +15,10 @@
  * survive a bump from 3 to 4 height units.
  */
 
-import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
+import { baseWallHeight, GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { plateThicknessMm } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
+import { collarHeightMm } from '@/shared/utils/binDimensions';
 
 /**
  * Thinnest fill the generator can be asked for.
@@ -33,6 +36,30 @@ export function cutoutWallHeightMm(
   params: Pick<BinParams, 'base' | 'height' | 'heightUnitMm'>
 ): number {
   return baseWallHeight(params.base, params.height * params.heightUnitMm);
+}
+
+export type SolidFillParams = Pick<
+  BinParams,
+  'base' | 'height' | 'heightUnitMm' | 'wallThickness' | 'extraWallHeightMm'
+> & { readonly cutoutConfig: Pick<BinParams['cutoutConfig'], 'topOffset'> };
+
+/**
+ * The least that a fill ends below the wall top. The feet of a stacked bin reach
+ * past the lip into the top of the walls, so a fill level with them would carry
+ * the bin in place of the lip. Extra wall height gives the same room.
+ */
+export function fillSeatMm(params: Omit<SolidFillParams, 'cutoutConfig'>): number {
+  if (!params.base.stackingLip) return 0;
+  const aboveFloor = cutoutWallHeightMm(params) - plateThicknessMm(params.wallThickness);
+  return Math.max(
+    0,
+    Math.min(GRIDFINITY_SPEC.LIP_SMALL_TAPER - collarHeightMm(params), aboveFloor)
+  );
+}
+
+/** How far below the wall top the solid fill is built. */
+export function solidFillOffsetMm(params: SolidFillParams): number {
+  return Math.max(params.cutoutConfig.topOffset, fillSeatMm(params));
 }
 
 /** Largest offset that still leaves a fill for cutouts to cut into. */
@@ -55,28 +82,51 @@ function clampFillHeight(wallHeightMm: number, fillHeightMm: number): number {
   return Math.min(wallHeightMm, Math.max(MIN_CUTOUT_FILL_MM, fillHeightMm));
 }
 
-/**
- * Fill height (mm) to hold across a param change, or null when nothing is held.
- *
- * Captured as a NUMBER before the change, never as a reference into the params:
- * `updateBase` mutates `params.base` in place, so a snapshot holding that
- * object would read the new style back and conclude nothing moved.
- */
-export function heldCutoutFillMm(params: BinParams): number | null {
-  if (params.cutoutConfig.fillReference !== 'floor') return null;
-  return cutoutFillHeightMm(cutoutWallHeightMm(params), params.cutoutConfig.topOffset);
+/** A fill to hold across a param change, with the wall and the setting that gave it. */
+export interface HeldCutoutFill {
+  readonly fillMm: number;
+  readonly wallHeightMm?: number;
+  readonly topOffset?: number;
 }
 
 /**
- * The `topOffset` that restores `heldMm` at the new wall height, or `undefined`
+ * The fill to hold across a param change, or null when nothing is held.
+ *
+ * Captured as NUMBERS before the change, never as a reference into the params:
+ * `updateBase` mutates `params.base` in place, so a snapshot holding that
+ * object would read the new style back and conclude nothing moved.
+ */
+export function heldCutoutFill(params: BinParams): HeldCutoutFill | null {
+  if (params.cutoutConfig.fillReference !== 'floor') return null;
+  const wallHeightMm = cutoutWallHeightMm(params);
+  return {
+    fillMm: cutoutFillHeightMm(wallHeightMm, solidFillOffsetMm(params)),
+    wallHeightMm,
+    topOffset: params.cutoutConfig.topOffset,
+  };
+}
+
+/** Height (mm) of a fill that is held to the floor, or null when nothing is held. */
+export function heldCutoutFillMm(params: BinParams): number | null {
+  return heldCutoutFill(params)?.fillMm ?? null;
+}
+
+/**
+ * The `topOffset` that restores `held` at the new wall height, or `undefined`
  * to leave it alone.
  *
- * Takes the held height rather than the previous params so it cannot be fooled
- * by an in-place mutation, and so a rim-anchored design (the default) costs one
- * property read instead of a snapshot of the whole param tree.
+ * A change that moves neither the wall nor the setting leaves the setting as
+ * stored, also when it moves the seat ({@link fillSeatMm}): the fill that a lip
+ * held down rises again when the lip goes.
  */
-export function reanchorCutoutFill(next: BinParams, heldMm: number | null): number | undefined {
-  if (heldMm === null) return undefined;
-  const topOffset = topOffsetForFillHeight(cutoutWallHeightMm(next), heldMm);
-  return topOffset === next.cutoutConfig.topOffset ? undefined : topOffset;
+export function reanchorCutoutFill(
+  next: BinParams,
+  held: HeldCutoutFill | null
+): number | undefined {
+  if (held === null) return undefined;
+  const { topOffset: stored } = next.cutoutConfig;
+  const wallHeight = cutoutWallHeightMm(next);
+  if (held.wallHeightMm === wallHeight && held.topOffset === stored) return undefined;
+  const topOffset = topOffsetForFillHeight(wallHeight, held.fillMm);
+  return topOffset === stored ? undefined : topOffset;
 }

@@ -12,6 +12,8 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type { Cutout, KnifeSlotAxis, KnifeSpec } from '@/features/bin-designer/types';
 import { DEFAULT_KNIFE_SPEC, knifeSlotAxis } from '@/features/bin-designer/types';
 import { binDimensions } from '@/shared/utils/binDimensions';
+import { maxPocketDepthMm, pocketRoomMm } from '@/shared/utils/cutoutDepth';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { knifeSlotSize, withKnifeHandleSide } from '@/features/bin-designer/utils/knifeSlotCutout';
 import type { KnifeSlotHandleSide } from '@/features/bin-designer/utils/knifeSlotCutout';
 import { useTranslation } from '@/i18n';
@@ -76,15 +78,18 @@ export function CutoutKnifeControls({
   const knife = cutout.knife ?? DEFAULT_KNIFE_SPEC;
 
   const { wallHeight, totalH } = binDimensions(params);
-  const clamp = throughOnly
-    ? null
-    : knifeDepthClamp({
-        cutDepth: cutout.cutDepth,
-        wallHeight,
-        totalHeight: totalH,
-        topOffset: params.cutoutConfig.topOffset,
-        heightUnitMm: params.heightUnitMm,
-      });
+  const topOffset = solidFillOffsetMm(params);
+  const clamp =
+    throughOnly || cutout.cutDepth <= pocketRoomMm(cutout, params)
+      ? null
+      : knifeDepthClamp({
+          cutDepth: cutout.cutDepth,
+          wallHeight,
+          totalHeight: totalH,
+          topOffset,
+          floorMm: Math.max(0, wallHeight - topOffset - maxPocketDepthMm(params)),
+          heightUnitMm: params.heightUnitMm,
+        });
 
   /**
    * Resize to the derived slot, keeping the centre. The ceilings are lifted to

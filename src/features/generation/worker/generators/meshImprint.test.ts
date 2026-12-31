@@ -17,6 +17,7 @@ import { encodeMeshFile } from '@/shared/generation/meshFile';
 import { sha256Hex } from '@/shared/generation/sha256';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { isOk, unwrap } from '@/core/result';
 import { __clearMeshFilesForTests, receiveMeshFile } from '../meshFiles';
 import { SOCKET_HEIGHT } from './generatorConstants';
@@ -156,7 +157,7 @@ describe('mesh imprint open sides', () => {
     const enclosed = generate(closed, undefined, true);
 
     const { innerW, innerD, wallHeight } = deriveDimensions(open, true);
-    const solidTop = SOCKET_HEIGHT + wallHeight;
+    const solidTop = SOCKET_HEIGHT + wallHeight - GRIDFINITY_SPEC.LIP_SMALL_TAPER;
     const wall = {
       minX: -innerW / 2 - DEFAULT_BIN_PARAMS.wallThickness,
       maxX: -innerW / 2 + 10 - 1,
@@ -210,7 +211,7 @@ describe('mesh imprint generation (occt + manifold)', () => {
     // Pocket floor: inside the footprint the surface drops by cutDepth from
     // the solid top. Solid bin: interior top = SOCKET_HEIGHT + wallHeight.
     const { innerW, innerD, wallHeight } = deriveDimensions(params, true);
-    const solidTop = SOCKET_HEIGHT + wallHeight;
+    const solidTop = SOCKET_HEIGHT + wallHeight - GRIDFINITY_SPEC.LIP_SMALL_TAPER;
     const region = {
       minX: -innerW / 2 + 10 + 4,
       maxX: -innerW / 2 + 10 + toolAsset.sizeMm.x - 4,
@@ -242,7 +243,7 @@ describe('mesh imprint generation (occt + manifold)', () => {
     const looseMesh = generate(loose, undefined, true);
 
     const { innerD, wallHeight } = deriveDimensions(tight, true);
-    const solidTop = SOCKET_HEIGHT + wallHeight;
+    const solidTop = SOCKET_HEIGHT + wallHeight - GRIDFINITY_SPEC.LIP_SMALL_TAPER;
     // Compare pocket FLOOR extents (vertices sit on the floor plane at
     // zBottom; a box pocket has no intermediate-z wall vertices), along the
     // cutout's Y midline: the loose floor reaches `clearance` further out.
@@ -308,7 +309,7 @@ describe('mesh imprint generation (occt + manifold)', () => {
     const imprinted = getGenerateBin()(params, undefined, true);
 
     const { innerW, innerD, wallHeight } = deriveDimensions(params, true);
-    const solidTop = SOCKET_HEIGHT + wallHeight;
+    const solidTop = SOCKET_HEIGHT + wallHeight - GRIDFINITY_SPEC.LIP_SMALL_TAPER;
     const cx = -innerW / 2 + 10 + lAsset.sizeMm.x / 2;
     const cy = -innerD / 2 + 10 + lAsset.sizeMm.y / 2;
     // Only the top surface: the window also covers the underside, and where
@@ -590,7 +591,7 @@ describe('mesh imprint generation (occt + manifold)', () => {
     const imprinted = generate(params, undefined, true);
 
     const { innerW, innerD, wallHeight } = deriveDimensions(params, true);
-    const solidTop = SOCKET_HEIGHT + wallHeight;
+    const solidTop = SOCKET_HEIGHT + wallHeight - GRIDFINITY_SPEC.LIP_SMALL_TAPER;
     for (const instanceX of [5, 35]) {
       const region = {
         minX: -innerW / 2 + instanceX + 4,
@@ -820,7 +821,7 @@ describe('mesh imprint clearance and chamfer on curved tools', () => {
   beforeAll(async () => {
     spool = await importTool('spool', buildSpool(), { x: 90, y: 0, z: 0 });
     const { innerW, innerD, wallHeight } = deriveDimensions(spoolBin({}), true);
-    solidTop = SOCKET_HEIGHT + wallHeight;
+    solidTop = SOCKET_HEIGHT + wallHeight - GRIDFINITY_SPEC.LIP_SMALL_TAPER;
     within = {
       minX: -innerW / 2 + 10 - 5,
       maxX: -innerW / 2 + 10 + spool.sizeMm.x + 5,

@@ -8,6 +8,7 @@ import {
 } from '@/shared/generation/meshSection';
 import { meshToolShape } from '@/shared/generation/meshToolShapeCache';
 import { simplifyRdp } from '@/shared/scanTrace/simplify';
+import { seatedDepthMm } from '@/shared/utils/cutoutDepth';
 import type { CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { meshOutlineRings, type OutlineRing } from '@/shared/utils/cutoutOutline';
@@ -15,7 +16,7 @@ import { unionRings } from './roundDilation';
 
 /** How deep the worker cuts a mesh imprint: as far as the solid under the fill top reaches. */
 export function meshCutDepth(c: Cutout, frame: CutoutDepthFrame): number {
-  return Math.min(Math.max(0, c.cutDepth), frame.solidTopMm);
+  return Math.min(Math.max(0, seatedDepthMm(c, c.cutDepth, frame)), frame.solidTopMm);
 }
 
 /** Sections by tool, then by depth and clearance: a drag only moves them. */

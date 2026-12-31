@@ -24,6 +24,7 @@ import {
   floorUnderCutout,
   hasDepthModes,
   heldFloorMm,
+  openingDepthMm,
   throughBlockedReason,
 } from '@/shared/utils/cutoutDepth';
 
@@ -103,7 +104,7 @@ export function CutoutDepthControl({
       indeterminate={depth === null}
       onChange={(cutDepth) => writeAll(() => ({ cutDepth }))}
       min={0.5}
-      max={leaned ? MAX_LEANED_CUT_DEPTH_MM : maxCutDepth}
+      max={leaned ? MAX_LEANED_CUT_DEPTH_MM : Math.max(maxCutDepth, openingDepthMm(frame) ?? 0)}
       disabled={disabled}
     />
   );

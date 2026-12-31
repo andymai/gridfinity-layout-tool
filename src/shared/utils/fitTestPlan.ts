@@ -23,6 +23,7 @@ import {
   plateThicknessMm,
 } from '@/shared/types/bin';
 import { regularPolygonPoints } from '@/shared/utils/cutoutPolygon';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { trapezoidBox, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { deeperDepth, effectiveSplit, sideBShare, splitSides } from '@/shared/utils/cutoutSplit';
@@ -241,7 +242,7 @@ function openingHalfExtents(cutout: Cutout, usableDepthMm: number): { hx: number
 /** The material below the fill surface — what the builder clamps a pocket's
  *  depth against (its `solidSurfaceZ`). */
 function usableCutDepthMm(params: BinParams): number {
-  return Math.max(0, binDimensions(params).wallHeight - Math.max(0, params.cutoutConfig.topOffset));
+  return Math.max(0, binDimensions(params).wallHeight - Math.max(0, solidFillOffsetMm(params)));
 }
 
 /**

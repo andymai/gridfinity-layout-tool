@@ -302,7 +302,7 @@ describe('useSyncPhysicalUnits', () => {
         });
       });
 
-      expect(useDesignerStore.getState().params.cutouts[0]?.cutDepth).toBe(22);
+      expect(useDesignerStore.getState().params.cutouts[0]?.cutDepth).toBe(21.3);
     });
 
     it("gives a restored version the layout's units, and undo keeps them", () => {

@@ -12,6 +12,7 @@ import { box, faceGeomType, getBounds, getFaces, measureVolume } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import { isOk } from '@/core/result';
 import { findBottomEdges, buildCutoutCuts } from './cutoutBuilder';
+import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import type { BinParams, Cutout } from '@/shared/types/bin';
@@ -103,6 +104,8 @@ describe('buildCutoutCuts follows the shared cut plan', () => {
     cutoutConfig: { topOffset: 0 },
     cutouts: MIXED_CUTOUTS.filter((c) => c.shape !== 'text'),
   };
+  // The fill of a lipped bin ends 0.7 mm below its 16 mm wall.
+  const FILL_TOP = 15.3;
   const plan = planCutoutCuts(params.cutouts, params, { through: true });
   const isThrough = (u: CutoutCutUnit): boolean => u.kind === 'single' && u.through;
   // Each copy's footprint in the tool frame: the 80 mm floor is centred on the origin.
@@ -115,7 +118,7 @@ describe('buildCutoutCuts follows the shared cut plan', () => {
         y:
           (Math.min(...copy.map((c) => c.y)) + Math.max(...copy.map((c) => c.y + c.depth))) / 2 -
           40,
-        floorZ: 16 - Math.max(...copy.map((c) => cutToolDepth(c, 16))),
+        floorZ: FILL_TOP - Math.max(...copy.map((c) => cutToolDepth(c, FILL_TOP))),
       }))
     );
   const pockets = footprints([
@@ -225,7 +228,7 @@ describe('round pocket with an entry edge', () => {
       expect(cutTools).toHaveLength(2);
       const hole = getBounds(cutTools[1]);
       expect(hole.xMax - hole.xMin).toBeCloseTo(size + 1.6, 1);
-      expect(hole.zMax).toBeGreaterThanOrEqual(35);
+      expect(hole.zMax).toBeGreaterThanOrEqual(35 - GRIDFINITY_SPEC.LIP_SMALL_TAPER);
     } finally {
       for (const tool of [...cutTools, ...fuseTools]) tool.delete();
     }
