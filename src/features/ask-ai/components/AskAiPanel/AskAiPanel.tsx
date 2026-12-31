@@ -29,7 +29,7 @@ import { useRest } from '../../hooks/useRest';
 import { useAnnounced } from '../../hooks/useAnnounced';
 import { effortText } from '../../utils/effortText';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
-import { readsAllowed, useAskAiPrefs } from '../../store/askAiPrefs';
+import { readsAllowed, useAskAiPrefs } from '@/features/ask-ai/store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../../store/askAiStore';
 import { chatSession, liveExchange, rateExchange } from '../../utils/askAiChat';
 import { checkErrorKey, cleanAnswerKey, freshCheck } from '../../utils/askCheck';
