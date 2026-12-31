@@ -546,7 +546,6 @@ async function leveledRound(
       return message.content.some(changesCutouts) ? 'cutouts' : null;
     },
     takeStepUp: () => quick?.takeStepUp() ?? Promise.resolve(null),
-    // The reader saw nothing of the round, so Standard repeats nothing.
     canRedo: () => !options.signal.aborted && !shown.visible,
     redo: ({ message }) => {
       const steps = message.content.flatMap((block) =>
