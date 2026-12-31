@@ -399,9 +399,9 @@ describe('the AI model of the app, in a read', () => {
   });
 });
 
-describe('the GPU server of the app, in a read', () => {
+describe('a read from before the AI trace, which a saved chat or an older page can send', () => {
   const DEVICE = 'which the app made on their device';
-  const SERVER = 'which the GPU server of the app made from the photo at its full size';
+  const SERVER = 'which a GPU server of the app made from the photo at its full size';
 
   it('takes each state of the server, with a trace and with none', () => {
     for (const server of ['used', 'failed', 'noTool', 'unasked']) {
@@ -424,7 +424,7 @@ describe('the GPU server of the app, in a read', () => {
   it('says that the server made the trace, and not the device', () => {
     const text = formatReadPhotoOutlines({ ...traced(), server: 'used' });
 
-    expect(text).toContain(`${SERVER}, as the reader's setting allows`);
+    expect(text).toContain(`${SERVER}. The app no longer has that server.`);
     expect(text).not.toContain(DEVICE);
     expect(text).toContain('- t1: 160.2 x 52.1 mm');
   });
@@ -433,8 +433,8 @@ describe('the GPU server of the app, in a read', () => {
     const text = formatReadPhotoOutlines({ ...traced(), server: 'failed' });
 
     expect(text).toContain(DEVICE);
-    expect(text).toContain('but the server gave no trace now');
-    expect(text).toContain('the reader can send the photo again later');
+    expect(text).toContain('which the app no longer has, gave no trace of this photo');
+    expect(text).not.toContain('send the photo again');
   });
 
   it('doubts the outlines of the device where the server found no tool', () => {
@@ -444,20 +444,18 @@ describe('the GPU server of the app, in a read', () => {
     const none = formatReadPhotoOutlines({ photo: null, missing: 'noTool', server: 'noTool' });
     expect(none).toContain('The app found no tool in the photo.');
     expect(none).toContain(
-      'The GPU server of the app looked at the photo too, and it found no tool.'
+      'A GPU server of the app, which the app no longer has, looked at the photo too, and it found no tool.'
     );
   });
 
-  it('tells the model of the setting for a reader with no standing answer, and what it sends', () => {
+  it('names no setting for a reader whom the old server was never asked for', () => {
     for (const data of [
       { ...traced(), server: 'unasked' as const },
       { photo: null, missing: 'noTool' as const, server: 'unasked' as const },
     ]) {
       const text = formatReadPhotoOutlines(data);
-      expect(text).toContain(DEVICE);
-      expect(text).toContain('Sharper tool outlines, in Settings, Privacy, set to Always');
-      expect(text).toContain('the app sends each tool photo to that server, which keeps no copy');
-      expect(text).toContain('a new read of this photo uses the server');
+      expect(text).not.toContain('GPU');
+      expect(text).not.toContain('Settings');
     }
   });
 });

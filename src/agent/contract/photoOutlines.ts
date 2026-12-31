@@ -123,9 +123,11 @@ export const readPhotoOutlinesData = z
   .object({
     photo: photo.nullable(),
     missing: z.enum(['noPhoto', 'noTool', 'failed', 'unknownTool']).optional(),
-    // The GPU trace server of the app, where it is on. A page with no such server sends none.
+    // A stronger trace than the device's, where the page has one. A page with none sends none.
     server: z.enum(['used', 'failed', 'noTool', 'unasked']).optional(),
-    // What `server` tells of: an AI model that outlines the photo of the question. Absent: the GPU server.
+    // What `server` tells of: an AI model that outlines the photo of the question. Absent in a read
+    // from before the AI trace, which a saved chat or an older page can still send: a GPU server
+    // that the app no longer has.
     by: z.literal('model').optional(),
     // The trace is the reader's own scan, as they left it in the scan review.
     reviewed: z.literal(true).optional(),
@@ -138,11 +140,9 @@ export type PhotoScale = z.infer<typeof scale>;
 
 const UNSEEN = 'The reader does not see it, so give the sizes that matter in your answer.';
 const FRAME = `A trace of the reader's own photo, which the app made on their device. ${UNSEEN}`;
-const SERVER_FRAME = `A trace of the reader's own photo, which the GPU server of the app made from the photo at its full size, as the reader's setting allows. ${UNSEEN}`;
+const SERVER_FRAME = `A trace of the reader's own photo, which a GPU server of the app made from the photo at its full size. The app no longer has that server. ${UNSEEN}`;
 
 const REVIEWED_FRAME = `The trace of the reader's own scan of this photo, as the reader left it in the scan review of the app. The reader can have taken outlines out there, so the photo can show things that this list leaves out on purpose. ${UNSEEN}`;
-
-const SETTING = 'Sharper tool outlines, in Settings, Privacy';
 
 const MODEL_FRAME = `A trace of the reader's own photo: an AI model outlined the tools by eye in the photo of this question, and the app moved each outline onto the tool's edge, as the reader's setting allows. ${UNSEEN}`;
 const MODEL_SETTING = 'Trace with AI, in Settings, Privacy';
@@ -180,17 +180,13 @@ function serverLine(data: ReadPhotoOutlinesData): string[] {
   switch (server) {
     case 'failed':
       return [
-        `The reader's setting (${SETTING}) allows the GPU server of the app, which draws sharper outlines, but the server gave no trace now. So this is the trace of the device. For a sharper one, the reader can send the photo again later.`,
+        'A GPU server of the app, which the app no longer has, gave no trace of this photo. So this is the trace of the device.',
       ];
     case 'noTool':
       return [
         traced === null
-          ? 'The GPU server of the app looked at the photo too, and it found no tool.'
-          : 'The GPU server of the app looked at the photo too and found no tool, so each outline here is in doubt.',
-      ];
-    case 'unasked':
-      return [
-        `The GPU server of the app draws sharper outlines, and it finds tools that this trace misses. It is off for this reader. Tell the reader about it when the app found no tool or an outline is in doubt: with ${SETTING}, set to Always, the app sends each tool photo to that server, which keeps no copy. After that, a new read of this photo uses the server.`,
+          ? 'A GPU server of the app, which the app no longer has, looked at the photo too, and it found no tool.'
+          : 'A GPU server of the app, which the app no longer has, looked at the photo too and found no tool, so each outline here is in doubt.',
       ];
     default:
       return [];

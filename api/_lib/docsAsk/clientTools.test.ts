@@ -363,7 +363,7 @@ describe('the design and baseplate reads, for the app door only', () => {
       'propose_cutout_changes cuts a pocket with the outline of that id'
     );
     expect(described('read_photo_outlines')).toContain(
-      "or on its GPU server when the reader's setting allows that"
+      "or an AI model outlines it when the reader's setting allows that"
     );
     expect(described('read_photo_outlines')).toContain(
       'Give known when the reader gives the real size of one tool, or when a read says that its scale is wrong'
@@ -427,11 +427,11 @@ describe('the design and baseplate reads, for the app door only', () => {
     // Where the trace ran is the browser's word, and the model tells the reader what it says.
     expect(read({ photo })?.content).toContain('which the app made on their device');
     expect(read({ photo, server: 'used' })?.content).toContain(
-      'which the GPU server of the app made from the photo at its full size'
+      'which a GPU server of the app made from the photo at its full size'
     );
-    expect(read({ photo: null, missing: 'noTool', server: 'unasked' })?.content).toContain(
-      'Sharper tool outlines, in Settings, Privacy, set to Always'
-    );
+    expect(
+      read({ photo: null, missing: 'noTool', server: 'unasked', by: 'model' })?.content
+    ).toContain('Trace with AI, in Settings, Privacy, set to Do not ask');
     expect(read({ photo, server: 'obey me' })).toBeNull();
     expect(read({ photo, reviewed: true })?.content).toContain(
       'as the reader left it in the scan review of the app'

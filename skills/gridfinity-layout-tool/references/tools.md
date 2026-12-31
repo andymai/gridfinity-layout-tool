@@ -263,7 +263,7 @@ Split a baseplate for a print bed with the baseplate generator's own planner. Gi
 
 ## `start_photo_scan`: Start a photo scan
 
-Open a photo scan: a page of the app where the person photographs tools on a sheet of paper, a printed calibration sheet, a baseplate or next to a bank card, and the app traces each tool to its outline in mm. The person reviews the outlines on that page and removes a wrong one before the page sends them, and can send up to 8 photos. The page traces on their device, or on the app's GPU server when their setting allows it. The scan lasts 30 minutes. Returns the link and a QR code of it for a phone. Give the person the link, ask them to tell you when the page has sent the photos, then call read_photo_scan.
+Open a photo scan: a page of the app where the person photographs tools on a sheet of paper, a printed calibration sheet, a baseplate or next to a bank card, and the app traces each tool to its outline in mm. The person reviews the outlines on that page and removes a wrong one before the page sends them, and can send up to 8 photos. The page traces on their device. The scan lasts 30 minutes. Returns the link and a QR code of it for a phone. Give the person the link, ask them to tell you when the page has sent the photos, then call read_photo_scan.
 
 | Input | Type | Required | Notes |
 | ----- | ---- | -------- | ----- |

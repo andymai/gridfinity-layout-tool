@@ -1230,15 +1230,6 @@ const en: Record<string, string> = {
     'The photo goes through our server to Anthropic, a company based in the United States that makes the Claude models. We keep no copy. Each trace uses 1 of your free Ask AI questions for the day.',
   'settings.aiTraceAsk': 'Ask each time',
   'settings.aiTraceAlways': 'Do not ask',
-  'settings.serverTrace': 'Sharper tool outlines',
-  'settings.serverTraceHint':
-    'Trace tool photos at high resolution on our GPU server. Thin tips and shiny steel usually come out sharper.',
-  'settings.serverTraceData':
-    "Sends each tool photo to our GPU server on Modal, a cloud company based in the United States. The server traces it and keeps no copy. This device traces first, and its trace stays when the server doesn't answer.",
-  'settings.serverTraceAskAi':
-    'With Always, a photo that Ask AI measures also goes to this server.',
-  'settings.serverTraceAsk': 'Ask each scan',
-  'settings.serverTraceAlways': 'Always',
   'settings.serverTraceNever': 'Never',
   'settings.browserPrivacySignal':
     'Analytics disabled based on your browser privacy setting. You can override this below.',
@@ -1327,8 +1318,7 @@ const en: Record<string, string> = {
   'settings.search.keywords.print':
     'filament, nozzle, infill, layer height, cost, material, build height, max height',
   'settings.search.keywords.account': 'sign in, sync, login, profile, delete account',
-  'settings.search.keywords.privacy':
-    'analytics, telemetry, tracking, data, photos, scan, trace, GPU server',
+  'settings.search.keywords.privacy': 'analytics, telemetry, tracking, data, photos, scan, trace',
   'settings.search.keywords.storageDanger': 'clear data, reset, delete, wipe',
   'settings.search.keywords.labs': 'experimental, beta, feature flags',
   'settings.search.keywords.spacemouse': '3dconnexion, 3d mouse, puck, navigation',
@@ -1941,8 +1931,6 @@ const en: Record<string, string> = {
   'scan.capture.exampleAlt':
     'Example photo: a tool and a bank card laid flat on a plain surface, photographed from straight above',
   'scan.capture.privacy': 'Your photo stays on your phone. Only the outline is sent.',
-  'scan.capture.privacyServer':
-    'Your photo goes to our server for a sharper trace. The server keeps no copy.',
   'scan.aiTrace.ask': 'Trace with AI',
   'scan.aiTrace.askHint': 'Uses 1 of your free Ask AI questions for today.',
   'scan.aiTrace.askNoTool': 'No tool found on this device.',
@@ -1975,44 +1963,12 @@ const en: Record<string, string> = {
   'scan.aiTrace.scale.measured':
     'Measured to scale from the tape or ruler in the photo ({length} {unit}).',
   'scan.aiTrace.side.ai': 'AI',
-  'scan.serverTrace.ask.title': 'Get a sharper trace',
-  'scan.serverTrace.ask.benefit':
-    'Our GPU server finds more tools and draws cleaner edges, usually in under 30 seconds.',
-  'scan.serverTrace.ask.titleNoTool': 'No tool found. Look again on our GPU server?',
-  'scan.serverTrace.ask.body':
-    'This photo goes to our GPU server on Modal, a cloud company based in the United States, with no location or time data. The server keeps no copy. You can change your answer in Settings, Privacy.',
-  'scan.serverTrace.ask.always': 'Always',
-  'scan.serverTrace.ask.once': 'Just this one',
   'scan.serverTrace.ask.notNow': 'Not now',
-  'scan.serverTrace.status.sending': 'Sending the photo · {percent}%',
-  'scan.serverTrace.status.starting': 'Starting our GPU server… {seconds} s',
-  'scan.serverTrace.status.finding': 'Finding tools…',
-  'scan.serverTrace.status.found_one': 'Found {count} tool',
-  'scan.serverTrace.status.found_other': 'Found {count} tools',
-  'scan.serverTrace.status.tracing': 'Tracing edges · tool {index} of {count}',
-  'scan.serverTrace.status.done': 'Sharpened on our GPU server',
   'scan.serverTrace.status.device': 'Traced on this device',
-  'scan.serverTrace.status.busy': "Our GPU server didn't answer. Keeping this device's trace.",
-  'scan.serverTrace.status.busyNoTool': "Our GPU server didn't answer.",
-  'scan.serverTrace.rest.paused':
-    'GPU tracing is paused until {date}. This device traced your photo.',
-  'scan.serverTrace.rest.pausedNoTool': 'GPU tracing is paused until {date}.',
-  'scan.serverTrace.rest.full':
-    "GPU tracing reached today's limit and is back at {time}. This device traced your photo.",
-  'scan.serverTrace.rest.fullNoTool': "GPU tracing reached today's limit and is back at {time}.",
-  'scan.serverTrace.rest.unavailable':
-    "Our GPU server isn't answering. This device traced your photo.",
-  'scan.serverTrace.rest.unavailableNoTool': "Our GPU server isn't answering.",
-  'scan.serverTrace.status.usual': 'usually under 30 s',
   'scan.serverTrace.status.slow': 'taking longer than usual',
-  'scan.serverTrace.step.send': 'Send photo',
-  'scan.serverTrace.step.find': 'Find tools',
-  'scan.serverTrace.step.trace': 'Trace edges',
-  'scan.serverTrace.askAgain': 'Sharpen on our GPU server',
   'scan.serverTrace.keep': "Keep this device's trace",
   'scan.serverTrace.side.label': 'Trace to use',
   'scan.serverTrace.side.device': 'This device',
-  'scan.serverTrace.side.server': 'Our GPU server',
   'scan.serverTrace.change.more_one': '{count} more tool found',
   'scan.serverTrace.change.more_other': '{count} more tools found',
   'scan.serverTrace.change.fewer_one': '{count} tool fewer',

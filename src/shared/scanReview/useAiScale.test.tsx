@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('./scanFlow', () => ({ modelScaleFor: () => mocks.scale }));
 
 const CANVAS = {} as HTMLCanvasElement;
-const done: SharpenState = { ...SHARPEN_OFF, stage: 'done', model: true };
+const done: SharpenState = { ...SHARPEN_OFF, stage: 'done' };
 
 describe('useAiScale', () => {
   beforeEach(() => {
@@ -48,7 +48,6 @@ describe('useAiScale', () => {
   it.each([
     ['the photo has a scale already', CANVAS, done, 'mm' as const],
     ['the AI trace is not done', CANVAS, { ...done, stage: 'starting' as const }, 'px' as const],
-    ['the trace is not the AI trace', CANVAS, { ...done, model: false }, 'px' as const],
     ['there is no photo', null, done, 'px' as const],
   ])('offers nothing while %s', (_name, canvas, state, units) => {
     expect(renderHook(() => useAiScale(canvas, state, units)).result.current.offer).toBeNull();

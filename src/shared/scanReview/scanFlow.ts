@@ -2,7 +2,7 @@ import { err, isOk, ok, type Result } from '@/core/result';
 import { useSettingsStore } from '@/core/store';
 import { SLOW, within } from '@/shared/utils/within';
 import { traceWithModel, type ModelTraced } from './modelTrace';
-import { outlinesFromServer, type ServerStep } from './serverTrace';
+import type { ServerStep } from './serverStep';
 import {
   activeRest,
   aiTraceOn,
@@ -72,8 +72,8 @@ export interface TracedScene {
  * `reference` sizes the photo when one is already settled, such as a ruler
  * the user drew; left out, the photo's own reference is found.
  *
- * The GPU trace service sharpens the result afterwards, beside it
- * (`sharpenOnServer`), so the reader never waits on the server.
+ * The AI trace can replace the result afterwards, beside it
+ * (`sharpenOnServer`), so the reader never waits on it.
  */
 class SlowModel extends Error {}
 
@@ -147,7 +147,7 @@ export async function traceAll(
 }
 
 /**
- * The scene as the GPU trace service draws it: `none` when it found no tool,
+ * The scene as the AI trace draws it: `none` when it found no tool,
  * null when it cannot trace the photo or the reader did not allow it. The
  * device's tools, when it found any, go as hints. A reference found in the
  * photo is checked against the tools the server drew; one the reader set is
@@ -169,18 +169,8 @@ export async function sharpenOnServer(
   credits = 0
 ): Promise<SceneTrace | 'none' | null> {
   if (!(await serverTraceAllowed(credits))) return null;
-  const { canvas, image, hints, reference, foundByItself, options } = input;
   // The AI trace costs the reader a question, so it runs on their click (`asked`) and never by itself.
-  if (aiTraceOn()) {
-    return asked ? sharpenWithModel(input, onStep, signal, latest, credits) : null;
-  }
-  const outlines = await outlinesFromServer(canvas, hints, reference, options, onStep, signal);
-  if (!outlines) return null;
-  const beside = foundByItself
-    ? referenceBesideOutlines(image, outlines, reference, options)
-    : { reference, outlines };
-  const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
-  return isOk(scene) ? scene.value : 'none';
+  return aiTraceOn() && asked ? sharpenWithModel(input, onStep, signal, latest, credits) : null;
 }
 
 const REST_WITHOUT_TIME_MS = 60 * 60_000;

@@ -3,8 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SHARPEN_OFF, type SharpenState } from '../../useServerSharpen';
 import { ServerTraceStatus } from './ServerTraceStatus';
 
-const BOX = { x0: 0, y0: 0, x1: 1, y1: 1 };
-
 const show = (
   state: Partial<SharpenState>,
   props: { onServer?: boolean; canSwitch?: boolean; gained?: number | null } = {}
@@ -39,30 +37,13 @@ describe('ServerTraceStatus', () => {
   });
 
   it.each([
-    [{ stage: 'sending', percent: 42 }, 'Sending the photo · 42%'],
-    [{ stage: 'finding' }, 'Finding tools…'],
-    [{ stage: 'found', boxes: [BOX] }, 'Found 1 tool'],
-    [{ stage: 'found', boxes: [BOX, BOX, BOX] }, 'Found 3 tools'],
-    [{ stage: 'tracing', boxes: [BOX, BOX, BOX], tracing: 1 }, 'Tracing edges · tool 2 of 3'],
-    // Past the last box, until the result comes.
-    [{ stage: 'tracing', boxes: [BOX, BOX, BOX], tracing: 3 }, 'Tracing edges · tool 3 of 3'],
-    [{ stage: 'device' }, 'Traced on this device'],
-    [{ stage: 'busy' }, "Our GPU server didn't answer. Keeping this device's trace."],
-    [{ stage: 'busy', noTool: true }, "Our GPU server didn't answer."],
+    [{ stage: 'device' }, "The AI found no tool. Keeping this device's trace."],
+    [{ stage: 'device', noTool: true }, 'The AI found no tool in this photo.'],
+    [{ stage: 'busy' }, "The AI trace did not work. Keeping this device's trace."],
+    [{ stage: 'busy', noTool: true }, 'The AI trace did not work.'],
   ] as const)('says what the server does: %o', (state, text) => {
     show(state);
     expect(screen.getAllByText(text)).not.toHaveLength(0);
-  });
-
-  it('says that GPU tracing is paused until its UTC day, with no button', () => {
-    const rest = { reason: 'paused', until: Date.parse('2027-01-01T00:00:00Z') } as const;
-    show({ stage: 'resting', rest });
-    expect(
-      screen.getAllByText('GPU tracing is paused until January 1. This device traced your photo.')
-    ).not.toHaveLength(0);
-    expect(screen.queryByRole('button')).toBeNull();
-    show({ stage: 'resting', rest, noTool: true });
-    expect(screen.getAllByText('GPU tracing is paused until January 1.')).not.toHaveLength(0);
   });
 
   it("says when the day's limit opens again, in local time", () => {
@@ -70,9 +51,7 @@ describe('ServerTraceStatus', () => {
     const time = new Intl.DateTimeFormat('en', { timeStyle: 'short' }).format(until);
     show({ stage: 'resting', rest: { reason: 'full', until } });
     expect(
-      screen.getAllByText(
-        `GPU tracing reached today's limit and is back at ${time}. This device traced your photo.`
-      )
+      screen.getAllByText(`AI tracing reached today's limit and is back at ${time}.`)
     ).not.toHaveLength(0);
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -82,40 +61,31 @@ describe('ServerTraceStatus', () => {
       stage: 'resting',
       rest: { reason: 'unavailable', until: Date.now() + 600_000 },
     });
-    expect(
-      screen.getAllByText("Our GPU server isn't answering. This device traced your photo.")
-    ).not.toHaveLength(0);
+    expect(screen.getAllByText('AI tracing is not available right now.')).not.toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('counts the seconds while a GPU starts', () => {
+  it('says that a trace is slow only once it takes longer than usual', () => {
     vi.useFakeTimers();
     show({ stage: 'starting', waitingSince: Date.now() });
-    expect(screen.getAllByText('Starting our GPU server… 0 s')).not.toHaveLength(0);
-    act(() => vi.advanceTimersByTime(3000));
-    expect(screen.getAllByText('Starting our GPU server… 3 s')).not.toHaveLength(0);
-  });
-
-  it('says how long a GPU usually takes to start, then that this one is slow', () => {
-    vi.useFakeTimers();
-    show({ stage: 'starting', waitingSince: Date.now() });
-    expect(screen.getByText('· usually under 30 s')).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(30_000));
-    expect(screen.getByText('· taking longer than usual')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(29_000));
+    expect(screen.queryByText(/taking longer than usual/)).toBeNull();
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(screen.getByText('taking longer than usual')).toBeInTheDocument();
     expect(
       screen.getByText(/taking longer than usual/, { selector: '.sr-only' })
     ).toBeInTheDocument();
   });
 
-  it('offers the server with what it gives, what it sends, and three answers', () => {
+  it('offers the trace with what it gives, what it sends, and three answers', () => {
     const { onOffer } = show({ stage: 'offer' });
-    expect(screen.getByRole('group', { name: 'Get a sharper trace' })).toBeInTheDocument();
-    expect(screen.getByText(/finds more tools/)).toBeInTheDocument();
-    expect(screen.getByText(/keeps no copy/)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Trace this photo with AI?' })).toBeInTheDocument();
+    expect(screen.getByText(/finds each tool/)).toBeInTheDocument();
+    expect(screen.getByText(/We do not keep it/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Always' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Just this one' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Trace, and do not ask again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Trace this photo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(onOffer.mock.calls).toEqual([['always'], ['once'], ['no']]);
   });
@@ -123,18 +93,18 @@ describe('ServerTraceStatus', () => {
   it('offers to look again for a photo the device found no tool in', () => {
     show({ stage: 'offer', noTool: true });
     expect(
-      screen.getByRole('group', { name: 'No tool found. Look again on our GPU server?' })
+      screen.getByRole('group', { name: 'No tool found. Trace this photo with AI?' })
     ).toBeInTheDocument();
   });
 
   it("lets the reader keep this device's trace while the server works", () => {
-    const { onKeep } = show({ stage: 'finding' });
+    const { onKeep } = show({ stage: 'starting' });
     fireEvent.click(screen.getByRole('button', { name: "Keep this device's trace" }));
     expect(onKeep).toHaveBeenCalledTimes(1);
   });
 
   it('offers no device trace to keep when the device found no tool', () => {
-    show({ stage: 'finding', noTool: true });
+    show({ stage: 'starting', noTool: true });
     expect(screen.queryByRole('button', { name: "Keep this device's trace" })).toBeNull();
   });
 
@@ -144,9 +114,9 @@ describe('ServerTraceStatus', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it("says the trace is the server's only while it is", () => {
+  it("says the trace is the AI's only while it is", () => {
     show({ stage: 'done' }, { onServer: true });
-    expect(screen.getAllByText('Sharpened on our GPU server')).not.toHaveLength(0);
+    expect(screen.getAllByText('Traced with AI')).not.toHaveLength(0);
   });
 
   it("says the trace is this device's once the reader edits before the server comes", () => {
@@ -162,7 +132,7 @@ describe('ServerTraceStatus', () => {
     show({ stage: 'done' }, { onServer: true, gained });
     expect(screen.getByText(text, { selector: '[aria-hidden]' })).toBeInTheDocument();
     expect(
-      screen.getByText(`Sharpened on our GPU server ${text}`, { selector: '.sr-only' })
+      screen.getByText(`Traced with AI ${text}`, { selector: '.sr-only' })
     ).toBeInTheDocument();
   });
 
@@ -171,43 +141,13 @@ describe('ServerTraceStatus', () => {
     expect(screen.queryByText(/more tool|fewer/)).toBeNull();
   });
 
-  it.each([
-    ['sending', ['current', 'next', 'next']],
-    ['starting', ['current', 'next', 'next']],
-    ['finding', ['done', 'current', 'next']],
-    ['tracing', ['done', 'done', 'current']],
-  ] as const)('marks the step the server is on: %s', (stage, steps) => {
-    const { container } = show({ stage });
-    const shown = [...container.querySelectorAll('[data-step]')];
-    expect(shown.map((step) => step.textContent)).toEqual([
-      'Send photo',
-      'Find tools',
-      'Trace edges',
-    ]);
-    expect(shown.map((step) => step.getAttribute('data-step'))).toEqual(steps);
-  });
-
-  it('shows no steps once the server is done or failed', () => {
-    for (const stage of ['done', 'busy', 'device'] as const) {
-      const { container, unmount } = show({ stage });
-      expect(container.querySelector('[data-step]')).toBeNull();
-      unmount();
-    }
-  });
-
-  it('brings the server back for a photo the reader let it go for', () => {
-    const { onAsk } = show({ stage: 'off', askable: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Sharpen on our GPU server' }));
-    expect(onAsk).toHaveBeenCalledTimes(1);
-  });
-
   it('switches to the other side, and does nothing for the side on screen', () => {
     const { onSwitch } = show({ stage: 'done' }, { onServer: true, canSwitch: true });
     const sides = screen.getByRole('radiogroup', { name: 'Trace to use' });
     expect(sides).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Our GPU server' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'AI' })).toBeChecked();
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Our GPU server' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'AI' }));
     expect(onSwitch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('radio', { name: 'This device' }));
     expect(onSwitch).toHaveBeenCalledTimes(1);
@@ -216,13 +156,13 @@ describe('ServerTraceStatus', () => {
   it('offers no switch without another side, or before the server is done', () => {
     show({ stage: 'done' }, { onServer: true, canSwitch: false });
     expect(screen.queryByRole('radiogroup', { name: 'Trace to use' })).toBeNull();
-    show({ stage: 'finding' }, { canSwitch: true });
+    show({ stage: 'starting' }, { canSwitch: true });
     expect(screen.queryByRole('radiogroup', { name: 'Trace to use' })).toBeNull();
   });
 });
 
 describe('ServerTraceStatus with the AI trace', () => {
-  const ai = { model: true } as const;
+  const ai = {} as const;
 
   it('shows the button with what a trace uses, and asks on a click', () => {
     const { onAsk } = show({ ...ai, askable: true });

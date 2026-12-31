@@ -3,11 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { SHARPEN_OFF, type SharpenState } from '../../useServerSharpen';
 import { ServerTraceLayer } from './ServerTraceLayer';
 
-const boxes = [
-  { x0: 10, y0: 10, x1: 40, y1: 30 },
-  { x0: 50, y0: 10, x1: 90, y1: 30 },
-];
-
 const layer = (state: Partial<SharpenState>) =>
   render(<ServerTraceLayer width={100} height={50} state={{ ...SHARPEN_OFF, ...state }} />);
 
@@ -21,7 +16,7 @@ describe('ServerTraceLayer', () => {
       <ServerTraceLayer
         width={100}
         height={50}
-        state={{ ...SHARPEN_OFF, stage: 'done', model: true }}
+        state={{ ...SHARPEN_OFF, stage: 'done' }}
         marks={marks}
       />
     );
@@ -34,7 +29,7 @@ describe('ServerTraceLayer', () => {
       <ServerTraceLayer
         width={100}
         height={50}
-        state={{ ...SHARPEN_OFF, stage: 'starting', model: true }}
+        state={{ ...SHARPEN_OFF, stage: 'starting' }}
         marks={[
           { x: 10, y: 20 },
           { x: 90, y: 22 },
@@ -44,70 +39,24 @@ describe('ServerTraceLayer', () => {
     expect(container.querySelector('[data-testid="ai-scale-marks"]')).toBeNull();
   });
 
-  it.each([['sending'], ['starting'], ['finding']] as const)(
-    'sweeps the whole photo, and draws no box, while the server is %s',
-    (stage) => {
-      const { container } = layer({ stage, boxes });
-      expect(container.querySelector('.motion-safe\\:animate-trace-wait')).not.toBeNull();
-      expect(container.querySelectorAll('rect[rx]')).toHaveLength(0);
-    }
-  );
-
-  it.each([['off'], ['done'], ['busy']] as const)(
-    'draws nothing while the server is %s',
-    (stage) => {
-      expect(layer({ stage, boxes }).container).toBeEmptyDOMElement();
-    }
-  );
-
-  it('dims the photo around every box it found, before it traces any', () => {
-    const { container } = layer({ stage: 'found', boxes });
-    const holes = container.querySelectorAll('mask rect[fill="black"]');
-    expect(holes).toHaveLength(2);
-    expect(container.querySelector('rect[mask]')).not.toBeNull();
-    // The first box is the one the server traces first.
-    expect(
-      container.querySelectorAll('g > rect[rx]')[0].getAttribute('stroke-dasharray')
-    ).toBeNull();
+  it('sweeps the whole photo while the AI works', () => {
+    const { container } = layer({ stage: 'starting' });
+    expect(container.querySelector('.motion-safe\\:animate-trace-wait')).not.toBeNull();
   });
 
-  it('draws each box the server found, the one it traces now marked out', () => {
-    const { container } = layer({ stage: 'tracing', boxes, tracing: 1 });
-    const drawn = container.querySelectorAll('g > rect[rx]');
-    expect(drawn).toHaveLength(2);
-    expect(drawn[0].getAttribute('stroke-dasharray')).not.toBeNull();
-    expect(drawn[1].getAttribute('stroke-dasharray')).toBeNull();
-    expect(drawn[1].getAttribute('x')).toBe('50');
+  it.each([['off'], ['done'], ['busy']] as const)('draws nothing while the AI is %s', (stage) => {
+    expect(layer({ stage }).container).toBeEmptyDOMElement();
   });
 
-  it('draws each outline as it comes, and none for a box that held no tool', () => {
-    const ring = [
-      { x: 12, y: 12 },
-      { x: 38, y: 12 },
-      { x: 38, y: 28 },
-    ];
-    const { container } = layer({ stage: 'tracing', boxes, tracing: 2, outlines: [ring, null] });
-    // The line, over a halo of the same path.
-    const paths = [...container.querySelectorAll('path')].map((p) => p.getAttribute('d'));
-    expect(paths).toEqual(['M 12 12 L 38 12 L 38 28 Z', 'M 12 12 L 38 12 L 38 28 Z']);
-  });
-
-  it('keeps its clip and gradient ids apart from another layer on the page', () => {
+  it('keeps its gradient id apart from another layer on the page', () => {
     const { container } = render(
       <>
-        <ServerTraceLayer
-          width={100}
-          height={50}
-          state={{ ...SHARPEN_OFF, stage: 'found', boxes }}
-        />
-        <ServerTraceLayer
-          width={100}
-          height={50}
-          state={{ ...SHARPEN_OFF, stage: 'found', boxes }}
-        />
+        <ServerTraceLayer width={100} height={50} state={{ ...SHARPEN_OFF, stage: 'starting' }} />
+        <ServerTraceLayer width={100} height={50} state={{ ...SHARPEN_OFF, stage: 'starting' }} />
       </>
     );
     const ids = [...container.querySelectorAll('[id]')].map((el) => el.id);
+    expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(ids.length);
   });
 });

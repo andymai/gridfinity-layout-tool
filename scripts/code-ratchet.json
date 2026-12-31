@@ -197,7 +197,6 @@
     "src/shared/scanReview/cardSize.ts": 1,
     "src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx": 1,
     "src/shared/scanReview/scanFlow.ts": 3,
-    "src/shared/scanReview/serverTrace.ts": 3,
     "src/shared/scanReview/serverTraceConsent.ts": 1,
     "src/shared/scanReview/traceExport.ts": 1,
     "src/shared/scanTrace/curveFit.ts": 1,

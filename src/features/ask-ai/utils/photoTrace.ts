@@ -26,7 +26,7 @@ import type {
 } from '@/shared/scanTrace';
 import { originalOf, sentFile } from './askAiPhoto';
 import { keepPhotoOutlines } from './photoOutlineStore';
-import { sharpened, wakeServer } from './photoServerTrace';
+import { sharpened } from './photoServerTrace';
 
 export interface TraceFrame {
   readonly width: number;
@@ -220,7 +220,7 @@ async function canvasOf(photo: AskPhoto): Promise<HTMLCanvasElement> {
   const sent = sentFile(photo);
   const original = originalOf(photo);
   if (original === undefined) return decodeImageToCanvas(sent);
-  // The GPU server traces the file that the canvas came from, so the file at its full size goes first.
+  // The file at its full size traces better than the smaller copy that the question sent.
   return decodeImageToCanvas(original).catch(() => decodeImageToCanvas(sent));
 }
 
@@ -262,7 +262,6 @@ function onDevice(
 }
 
 async function trace(photo: AskPhoto, gone?: AbortSignal, ticket?: unknown): Promise<Traced> {
-  wakeServer();
   const canvas = await canvasOf(photo);
   const image = imageDataFromCanvas(canvas);
   const options = cardOptions(DEFAULT_CARD_SIZE);
@@ -291,7 +290,7 @@ async function trace(photo: AskPhoto, gone?: AbortSignal, ticket?: unknown): Pro
 }
 
 interface Reading {
-  /** The reader's answer for the GPU server at the trace. A scan that the reader reviewed stands with each answer. */
+  /** The reader's answer for the AI trace at the trace. A scan that the reader reviewed stands with each answer. */
   readonly answer: ServerTraceAnswer | 'reviewed' | null;
   readonly traced: Promise<Traced>;
 }
@@ -385,7 +384,7 @@ function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutline
 
 /**
  * `gone` fires when the photo leaves the chat, or when Stop or a new question
- * ends the read. The photo then stays off the GPU server, and a later read
+ * ends the read. The photo then goes to no AI trace, and a later read
  * traces it again.
  */
 export async function readPhotoOutlines(
@@ -397,7 +396,7 @@ export async function readPhotoOutlines(
   if (photo === null) return { photo: null, missing: 'noPhoto' };
   const { answer } = useServerTrace.getState();
   let reading = traces.get(photo);
-  // A reader who changed the answer for the GPU server gets a trace by the new answer.
+  // A reader who changed the answer for the AI trace gets a trace by the new answer.
   if (reading === undefined || (reading.answer !== 'reviewed' && reading.answer !== answer)) {
     const traced = within(
       trace(photo, gone, ticket).catch(() => untraced(FAILED)),

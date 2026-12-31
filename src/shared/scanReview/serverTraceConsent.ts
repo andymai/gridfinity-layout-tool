@@ -1,18 +1,13 @@
 import { create } from 'zustand';
 import { LABS_STORAGE_KEY } from '@/core/store/labs';
-import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { modelTraceEnabled } from './modelTrace';
 
-export const TRACE_TOKEN_ENDPOINT = '/api/trace-token';
-
-const ANSWER_KEY = 'gridfinity:server-trace';
-// A yes to our GPU server is no yes to a model company, so the AI trace asks for its own.
-const AI_ANSWER_KEY = 'gridfinity:ai-trace';
+const ANSWER_KEY = 'gridfinity:ai-trace';
 
 const selfHosted = (): boolean => (import.meta.env.VITE_SELF_HOSTED as string | undefined) === '1';
 
 /**
- * Whether the scan windows trace with an AI model in place of the GPU server.
+ * Whether the scan windows offer the trace by an AI model.
  * Read from storage and not from the Labs store, which this module must not
  * call while it loads.
  */
@@ -28,11 +23,6 @@ export function aiTraceOn(): boolean {
   }
 }
 
-const answerKey = (): string => (aiTraceOn() ? AI_ANSWER_KEY : ANSWER_KEY);
-
-/** A scan waits on this check, so a server that never answers counts as off after this long. */
-const DOOR_TIMEOUT_MS = 5_000;
-
 /**
  * The reader's standing answer: `allowed` (Always) sends every scan, and
  * `declined` (Never) sends none and stops the offer. No answer means each scan
@@ -43,7 +33,7 @@ export type ServerTraceAnswer = 'allowed' | 'declined';
 /** Why the server takes no photo now, and when it is back, in ms since the epoch. */
 export interface TraceRest {
   /** `own`: the reader's own free AI traces of the day are used. */
-  readonly reason: 'paused' | 'full' | 'unavailable' | 'own';
+  readonly reason: 'full' | 'unavailable' | 'own';
   readonly until: number;
   /** A credit still pays for an AI trace: what the account has, and whether it can buy more. */
   readonly pay?: { readonly left: number; readonly onSale: boolean };
@@ -52,18 +42,9 @@ export interface TraceRest {
 /** After a photo that the server never took, this tab sends no photo for this long. */
 const UNREACHABLE_MS = 10 * 60_000;
 
-/** A rest as the token endpoint reports it, with an ISO time; null for anything else. */
-export function restFrom(value: unknown): TraceRest | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const { reason, until } = value as Record<string, unknown>;
-  if (reason !== 'paused' && reason !== 'full' && reason !== 'unavailable') return null;
-  const at = typeof until === 'string' ? Date.parse(until) : Number.NaN;
-  return Number.isFinite(at) ? { reason, until: at } : null;
-}
-
 function readAnswer(): ServerTraceAnswer | null {
   try {
-    const value = globalThis.localStorage.getItem(answerKey());
+    const value = globalThis.localStorage.getItem(ANSWER_KEY);
     return value === 'allowed' || value === 'declined' ? value : null;
   } catch {
     return null;
@@ -72,8 +53,8 @@ function readAnswer(): ServerTraceAnswer | null {
 
 function writeAnswer(answer: ServerTraceAnswer | null): void {
   try {
-    if (answer) globalThis.localStorage.setItem(answerKey(), answer);
-    else globalThis.localStorage.removeItem(answerKey());
+    if (answer) globalThis.localStorage.setItem(ANSWER_KEY, answer);
+    else globalThis.localStorage.removeItem(ANSWER_KEY);
   } catch {
     // A blocked store keeps the answer for this page only.
   }
@@ -87,8 +68,8 @@ interface ServerTraceState {
   /** The rest that holds the server: the server's own, or this tab's after a photo it never took. */
   readonly rest: TraceRest | null;
   /**
-   * `model`: the trace that the text beside the choice named. An answer under the name of the
-   * other trace, after the Labs switch changed in another tab, is not kept.
+   * `model`: the trace that the text beside the choice named. An answer given
+   * under another state of the Labs switch, which changed in another tab, is not kept.
    */
   readonly setAnswer: (answer: ServerTraceAnswer | null, model?: boolean) => void;
 }
@@ -108,7 +89,7 @@ export const useServerTrace = create<ServerTraceState>((set) => ({
 // Another tab's answer, or a cleared store, reaches this tab too.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key !== null && event.key !== answerKey() && event.key !== LABS_STORAGE_KEY) return;
+    if (event.key !== null && event.key !== ANSWER_KEY && event.key !== LABS_STORAGE_KEY) return;
     followMode();
     useServerTrace.setState({ answer: readAnswer() });
   });
@@ -119,13 +100,13 @@ let mode = aiTraceOn();
 /** 'Just this one': the reader allowed the photo on screen, and nothing after it. */
 let thisPhoto = false;
 
-/** The Labs switch can change while the page is open. What was learned for the other trace goes. */
+/** The Labs switch can change while the page is open. What was learned before goes. */
 function followMode(): void {
   const now = aiTraceOn();
   if (mode === now) return;
   mode = now;
   checked = null;
-  // That yes was for the other trace, which sends the photo somewhere else.
+  // That yes was given before the switch changed.
   thisPhoto = false;
   useServerTrace.setState({ answer: readAnswer(), door: null, rest: null });
 }
@@ -136,33 +117,15 @@ export function checkServerTraceDoor(): Promise<boolean> {
   const asked = mode;
   if (checked) return checked;
   const mine: Promise<boolean> = (async () => {
-    let open = false;
-    let rest: TraceRest | null = null;
-    if (asked) {
-      open = await modelTraceEnabled();
-      // The AI trace asks again after a failed check, so a no is not kept either.
-      if (!open)
-        queueMicrotask(() => {
-          if (checked === mine) checked = null;
-        });
-    } else if (!selfHosted()) {
-      try {
-        const response = await fetch(TRACE_TOKEN_ENDPOINT, {
-          headers: { Accept: 'application/json' },
-          signal: timeoutSignal(DOOR_TIMEOUT_MS),
-        });
-        if (response.ok) {
-          const body = (await response.json()) as { enabled?: unknown; rest?: unknown };
-          rest = restFrom(body.rest);
-          open = body.enabled === true || rest !== null;
-        }
-      } catch {
-        // Offline, or a server without the endpoint: scans stay on the device.
-      }
-    }
-    // An answer for the other trace, which the Labs switch left behind, changes nothing.
+    const open = asked && (await modelTraceEnabled());
+    // The AI trace asks again after a failed check, so a no is not kept.
+    if (asked && !open)
+      queueMicrotask(() => {
+        if (checked === mine) checked = null;
+      });
+    // An answer from before the Labs switch changed tells nothing of now.
     if (asked !== mode) return false;
-    useServerTrace.setState(rest ? { door: open, rest } : { door: open });
+    useServerTrace.setState({ door: open });
     return open;
   })();
   checked = mine;

@@ -1,7 +1,6 @@
 import type * as DesignSystem from '@/design-system';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
 import { PrivacyTab } from './PrivacyTab';
 
@@ -87,69 +86,67 @@ describe('PrivacyTab', () => {
     mockIsTrackingOptOut.mockReturnValue(false);
     mockState.analyticsEnabled = true;
     trace.door = false;
+    flags.aiTrace = false;
+    flags.saved = true;
     useServerTrace.setState({ answer: null, door: null });
-    useAskAiStore.setState({ available: false });
   });
 
-  describe('server trace', () => {
-    const choices = () => screen.queryByRole('radiogroup', { name: 'settings.serverTrace' });
+  describe('AI trace', () => {
+    beforeEach(() => {
+      flags.aiTrace = true;
+    });
+    const choices = () => screen.queryByRole('radiogroup', { name: 'settings.aiTrace' });
     const choice = (name: string) => screen.getByRole('radio', { name });
 
-    it('shows no choice while the trace server is off and no answer is kept', async () => {
+    it('shows no choice while the site has no AI trace and no answer is kept', async () => {
       render(<PrivacyTab />);
       await act(async () => {});
       expect(useServerTrace.getState().door).toBe(false);
       expect(choices()).not.toBeInTheDocument();
     });
 
-    it('names the AI trace and where its photo goes, while that trace is on', async () => {
-      flags.aiTrace = true;
-      trace.door = true;
-      try {
-        render(<PrivacyTab />);
-        await screen.findByRole('radiogroup', { name: 'settings.aiTrace' });
-        expect(screen.getByText('settings.aiTraceData')).toBeInTheDocument();
-        expect(screen.queryByText('settings.serverTraceData')).not.toBeInTheDocument();
-        expect(choice('settings.aiTraceAsk')).toBeChecked();
-        fireEvent.click(choice('settings.aiTraceAlways'));
-        expect(useServerTrace.getState().answer).toBe('allowed');
-        // With the trace that the text named, so the answer cannot land on the other one.
-        expect(trace.namedAi).toBe(true);
-      } finally {
-        flags.aiTrace = false;
-      }
+    it('shows no choice while the trace is off in Labs, also with an answer kept', async () => {
+      flags.aiTrace = false;
+      useServerTrace.setState({ answer: 'allowed' });
+      render(<PrivacyTab />);
+      await act(async () => {});
+      expect(choices()).not.toBeInTheDocument();
     });
 
-    it('names the GPU trace while the browser could not save the Labs switch, as the scans use it', async () => {
-      flags.aiTrace = true;
+    it('names the AI trace and where its photo goes, while that trace is on', async () => {
+      trace.door = true;
+      render(<PrivacyTab />);
+      await screen.findByRole('radiogroup', { name: 'settings.aiTrace' });
+      expect(screen.getByText('settings.aiTraceData')).toBeInTheDocument();
+      expect(choice('settings.aiTraceAsk')).toBeChecked();
+      fireEvent.click(choice('settings.aiTraceAlways'));
+      expect(useServerTrace.getState().answer).toBe('allowed');
+      // With the trace that the text named, so the answer cannot land on the other one.
+      expect(trace.namedAi).toBe(true);
+    });
+
+    it('shows no choice while the browser could not save the Labs switch, as the scans use it', async () => {
       flags.saved = false;
       trace.door = true;
-      try {
-        render(<PrivacyTab />);
-        await screen.findByRole('radiogroup', { name: 'settings.serverTrace' });
-        expect(screen.queryByText('settings.aiTraceData')).not.toBeInTheDocument();
-        fireEvent.click(choice('settings.serverTraceAlways'));
-        expect(trace.namedAi).toBe(false);
-      } finally {
-        flags.aiTrace = false;
-        flags.saved = true;
-      }
+      render(<PrivacyTab />);
+      await act(async () => {});
+      expect(choices()).not.toBeInTheDocument();
     });
 
     it('asks each scan until the reader picks, and keeps the answer picked', async () => {
       trace.door = true;
       render(<PrivacyTab />);
-      await screen.findByRole('radiogroup', { name: 'settings.serverTrace' });
-      expect(choice('settings.serverTraceAsk')).toBeChecked();
+      await screen.findByRole('radiogroup', { name: 'settings.aiTrace' });
+      expect(choice('settings.aiTraceAsk')).toBeChecked();
 
-      fireEvent.click(choice('settings.serverTraceAlways'));
+      fireEvent.click(choice('settings.aiTraceAlways'));
       expect(useServerTrace.getState().answer).toBe('allowed');
-      expect(choice('settings.serverTraceAlways')).toBeChecked();
+      expect(choice('settings.aiTraceAlways')).toBeChecked();
 
       fireEvent.click(choice('settings.serverTraceNever'));
       expect(useServerTrace.getState().answer).toBe('declined');
 
-      fireEvent.click(choice('settings.serverTraceAsk'));
+      fireEvent.click(choice('settings.aiTraceAsk'));
       expect(useServerTrace.getState().answer).toBeNull();
     });
 
@@ -158,17 +155,6 @@ describe('PrivacyTab', () => {
       render(<PrivacyTab />);
       await act(async () => {});
       expect(choice('settings.serverTraceNever')).toBeChecked();
-    });
-
-    it('says that the choice also covers a photo that Ask AI measures, while Ask AI is there', async () => {
-      trace.door = true;
-      render(<PrivacyTab />);
-      await screen.findByRole('radiogroup', { name: 'settings.serverTrace' });
-      expect(screen.queryByText('settings.serverTraceAskAi')).not.toBeInTheDocument();
-
-      act(() => useAskAiStore.setState({ available: true }));
-
-      expect(screen.getByText('settings.serverTraceAskAi')).toBeInTheDocument();
     });
   });
 

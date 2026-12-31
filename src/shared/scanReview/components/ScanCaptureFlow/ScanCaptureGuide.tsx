@@ -80,14 +80,7 @@ const MORE_TIP_KEYS = [
   'scan.capture.tip.several',
 ] as const;
 
-export function CaptureGuide({
-  t,
-  serverUpload = false,
-}: {
-  readonly t: ReturnType<typeof useTranslation>;
-  /** The photo goes to the trace server, so the line says so. */
-  readonly serverUpload?: boolean;
-}) {
+export function CaptureGuide({ t }: { readonly t: ReturnType<typeof useTranslation> }) {
   const [more, setMore] = useState(false);
   const moreId = useId();
   return (
@@ -133,7 +126,7 @@ export function CaptureGuide({
           ))}
         </ul>
       )}
-      <PrivacyNote text={t(serverUpload ? 'scan.capture.privacyServer' : 'scan.capture.privacy')} />
+      <PrivacyNote text={t('scan.capture.privacy')} />
     </div>
   );
 }

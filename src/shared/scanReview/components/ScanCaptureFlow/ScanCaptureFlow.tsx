@@ -2,8 +2,8 @@
  * The phone's scan flow: photograph one or more tools, find every one
  * in-browser (the colour segmenter, each outline then redrawn by the
  * tap-prompted model), let the user remove or retap, then hand the outlines on
- * as one SVG through `onUse`. The photo leaves the device only for the GPU
- * trace or the AI trace, when the reader allows it (`useServerSharpen`).
+ * as one SVG through `onUse`. The photo leaves the device only for the
+ * AI trace, when the reader allows it (`useServerSharpen`).
  *
  * When a size reference is in frame (the printed calibration sheet, or a
  * wallet card) the outline is rectified to true millimetres; otherwise it is a
@@ -47,7 +47,6 @@ import {
   toolsGained,
 } from '../..';
 import { ProgressSteps, CaptureGuide, ProcessingScreen, SentScreen } from './ScanCaptureGuide';
-import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWake';
 import { serverTraceInPlay } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanReviewBar } from './ScanReviewBar';
@@ -108,8 +107,6 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
   const detailsId = useId();
   // The user's word on the sheet under the tools; null until they give one.
   const [paper, setPaper] = useState<PaperChoice | null>(null);
-  useServerTraceWake();
-  const serverUpload = useServerTraceUpload();
   const {
     state: sharpenState,
     start: startSharpen,
@@ -422,7 +419,7 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
           </div>
         )}
         <div className="m-auto flex w-full flex-col items-center px-5 py-4 empty:hidden">
-          {status.kind === 'capture' && <CaptureGuide t={t} serverUpload={serverUpload} />}
+          {status.kind === 'capture' && <CaptureGuide t={t} />}
 
           {status.kind === 'processing' && (
             <ProcessingScreen t={t} photoUrl={status.photoUrl} stage={status.stage} />

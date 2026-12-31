@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { err, ok } from '@/core/result';
-import type * as ScanReview from '@/shared/scanReview';
 import type * as ScanFlow from '@/shared/scanReview/scanFlow';
 import type * as Consent from '@/shared/scanReview/serverTraceConsent';
 import type * as ScanTrace from '@/shared/scanTrace';
@@ -31,25 +30,23 @@ vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   segmentAt: async () => SOFT,
 }));
 
-// The question before a server upload: answered at once unless a test holds it.
-const serverAsk = vi.hoisted(() => ({ upload: false }));
-vi.mock('@/shared/scanReview', async (importOriginal) => ({
-  ...(await importOriginal<typeof ScanReview>()),
-  useServerTraceWake: () => {},
-  useServerTraceUpload: () => serverAsk.upload,
-}));
-
-// The GPU server's trace, when a test lets one come.
-const server = vi.hoisted(() => ({ sharpen: vi.fn(), allowed: vi.fn(), unasked: vi.fn() }));
+// The AI trace, where a test turns it on.
+const server = vi.hoisted(() => ({ sharpen: vi.fn(), ai: false }));
 vi.mock('@/shared/scanReview/scanFlow', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanFlow>()),
   sharpenOnServer: server.sharpen,
 }));
-vi.mock('@/shared/scanReview/serverTraceConsent', async (importOriginal) => ({
-  ...(await importOriginal<typeof Consent>()),
-  serverTraceAllowed: server.allowed,
-  serverTraceUnasked: server.unasked,
-}));
+vi.mock('@/shared/scanReview/serverTraceConsent', async (importOriginal) => {
+  const real = await importOriginal<typeof Consent>();
+  const answer = () => real.useServerTrace.getState().answer;
+  return {
+    ...real,
+    aiTraceOn: () => server.ai,
+    checkServerTraceDoor: () => Promise.resolve(server.ai),
+    serverTraceAllowed: () => Promise.resolve(server.ai && answer() === 'allowed'),
+    serverTraceUnasked: () => Promise.resolve(server.ai && answer() === null),
+  };
+});
 
 // The canvas of a test has no file behind it, so the scan for Ask AI comes from here.
 const reviewed = vi.hoisted(() => ({ scan: vi.fn() }));
@@ -100,24 +97,19 @@ describe('TraceView', () => {
     URL.revokeObjectURL = vi.fn();
     mockDecode.mockResolvedValue({});
     mockTrace.mockReturnValue(ok(SCENE));
-    serverAsk.upload = false;
-    server.allowed.mockResolvedValue(false);
-    server.unasked.mockResolvedValue(false);
+    server.ai = false;
     useServerTrace.getState().setAnswer(null);
     server.sharpen.mockResolvedValue(null);
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('traces a photo at once, then offers the server to a reader with no answer', async () => {
-    server.unasked.mockResolvedValue(true);
-    // The gate reads the answer the offer keeps.
-    server.allowed.mockImplementation(() =>
-      Promise.resolve(useServerTrace.getState().answer === 'allowed')
-    );
+  it('traces a photo at once, then asks a reader with no answer before the AI gets it', async () => {
+    server.ai = true;
     render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
     choosePhoto();
 
-    const always = await screen.findByRole('button', { name: 'scan.serverTrace.ask.always' });
+    fireEvent.click(await screen.findByRole('button', { name: 'scan.aiTrace.ask' }));
+    const always = screen.getByRole('button', { name: 'scan.aiTrace.offer.always' });
     expect(mockTrace).toHaveBeenCalled();
     expect(server.sharpen).not.toHaveBeenCalled();
 
@@ -126,33 +118,33 @@ describe('TraceView', () => {
     await waitFor(() => expect(server.sharpen).toHaveBeenCalledTimes(1));
   });
 
-  it("starts each new photo on the server's side, whatever side the last one kept", async () => {
+  it('puts each new AI trace on the photo, whatever side the last photo kept', async () => {
     let photos = 0;
     URL.createObjectURL = vi.fn(() => `blob:photo-${++photos}`);
-    server.allowed.mockResolvedValue(true);
+    server.ai = true;
+    useServerTrace.getState().setAnswer('allowed');
     server.sharpen.mockResolvedValue({ ...SCENE, shapes: [box(12, 12, 48, 38)] });
     render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
-    const side = (name: 'device' | 'server') =>
-      screen.getByRole('radio', { name: `scan.serverTrace.side.${name}` });
+    const device = () => screen.getByRole('radio', { name: 'scan.serverTrace.side.device' });
+    const ai = () => screen.getByRole('radio', { name: 'scan.aiTrace.side.ai' });
+    const traceWithAi = async () =>
+      fireEvent.click(await screen.findByRole('button', { name: 'scan.aiTrace.ask' }));
 
     choosePhoto();
-    await waitFor(() => expect(side('server')).toBeChecked());
-    fireEvent.click(side('device'));
-    expect(side('device')).toBeChecked();
+    await traceWithAi();
+    await waitFor(() => expect(ai()).toBeChecked());
+    fireEvent.click(device());
+    expect(device()).toBeChecked();
 
     choosePhoto();
     await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(side('server')).toBeChecked());
+    await traceWithAi();
+    await waitFor(() => expect(ai()).toBeChecked());
   });
 
-  it('says where the photo goes', () => {
-    const { unmount } = render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
-    expect(screen.getByText('binDesigner.cutouts.traceView.privacy')).toBeInTheDocument();
-    unmount();
-
-    serverAsk.upload = true;
+  it('says where the photo stays', () => {
     render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
-    expect(screen.getByText('scan.capture.privacyServer')).toBeInTheDocument();
+    expect(screen.getByText('binDesigner.cutouts.traceView.privacy')).toBeInTheDocument();
   });
 
   describe('with a way to Ask AI', () => {
