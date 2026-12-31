@@ -8,19 +8,25 @@ import { randomUUID } from 'crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
+import { ALLOWANCE } from './economy.js';
 import {
+  addAllowance,
   ANSWER_MS,
   beginTrial,
   endTrial,
   forgetCredits,
   giveBackAnswer,
   grantCredits,
+  grantPass,
   hasTrial,
   HOLD_MS,
   holdCredits,
   readCredits,
   settleCredits,
+  spendAllowance,
+  supporterOf,
   takeBackCredits,
+  takeBackPass,
   waitCredits,
 } from './ledger.js';
 
@@ -434,5 +440,195 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
   it('forgets the refund of something else after a while', async () => {
     expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(0);
     expect(await redis.ttl(creditPaymentKey('pi_1'))).toBeGreaterThan(3 * 24 * 60 * 60);
+  });
+
+  describe('a pass', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const { startMicroUsd: START, refillADayMicroUsd: REFILL, capMicroUsd: CAP } = ALLOWANCE;
+    const pass = (id: string, days = 30, now = NOW): Promise<string> =>
+      grantPass(redis, { id, userId: USER, days }, now);
+    const until = async (now = NOW): Promise<number | null> =>
+      (await supporterOf(redis, USER, now))?.until ?? null;
+    const allowance = async (now = NOW): Promise<number | null> =>
+      (await supporterOf(redis, USER, now))?.allowanceMicroUsd ?? null;
+    const spend = (microUsd: number, now = NOW): Promise<number> =>
+      spendAllowance(redis, USER, microUsd, now);
+    const refund = (id: string, share: number, now = NOW) => takeBackPass(redis, id, share, now);
+
+    it('runs for its days, and is over after them', async () => {
+      expect(await supporterOf(redis, USER, NOW)).toBeNull();
+      expect(await pass('pi_1')).toBe('added');
+      expect(await supporterOf(redis, USER, NOW)).toEqual({
+        until: NOW + 30 * DAY,
+        allowanceMicroUsd: START,
+        capMicroUsd: CAP,
+      });
+      expect(await until(NOW + 30 * DAY - 1)).toBe(NOW + 30 * DAY);
+      expect(await supporterOf(redis, USER, NOW + 30 * DAY)).toBeNull();
+      expect(await redis.ttl(userCreditsKey(USER))).toBe(-1);
+    });
+
+    it('adds the days of each payment once, also when Stripe sends it twice', async () => {
+      const all = await Promise.all([pass('pi_1'), pass('pi_1'), pass('pi_1')]);
+      expect(all.sort()).toEqual(['added', 'known', 'known']);
+      expect(await pass('pi_1', 30, NOW + DAY)).toBe('known');
+      expect(await until()).toBe(NOW + 30 * DAY);
+    });
+
+    it('goes on after a pass that still runs, and starts now after one that ended', async () => {
+      await pass('pi_1');
+      await pass('pi_2', 90, NOW + 10 * DAY);
+      expect(await until()).toBe(NOW + 120 * DAY);
+      await redis.del(creditPaymentKey('pi_1'));
+      await pass('pi_1', 7, NOW + 200 * DAY);
+      expect(await until(NOW + 200 * DAY)).toBe(NOW + 207 * DAY);
+    });
+
+    it('loses the refunded part of its days once, and each later part on top', async () => {
+      await pass('pi_1');
+      expect(await refund('pi_1', 0.5)).toEqual({ boughtDays: 30, days: 15 });
+      expect(await refund('pi_1', 0.5)).toBeNull();
+      expect(await until()).toBe(NOW + 15 * DAY);
+      expect(await refund('pi_1', 1, NOW + DAY)).toEqual({ boughtDays: 30, days: 15 });
+      expect(await until(NOW + DAY)).toBeNull();
+      expect(await redis.hget(userCreditsKey(USER), 'passUntil')).toBe(String(NOW + DAY));
+    });
+
+    it('keeps the days of another payment after a refund', async () => {
+      await pass('pi_1');
+      await pass('pi_2', 90);
+      await refund('pi_2', 1, NOW + 10 * DAY);
+      expect(await until(NOW + 10 * DAY)).toBe(NOW + 30 * DAY);
+    });
+
+    it('stays ended when its payment is refunded later', async () => {
+      await pass('pi_1');
+      expect(await refund('pi_1', 1, NOW + 40 * DAY)).toEqual({ boughtDays: 30, days: 30 });
+      expect(await redis.hget(userCreditsKey(USER), 'passUntil')).toBe(String(NOW + 30 * DAY));
+    });
+
+    it.each([
+      [1, null],
+      [0.5, 15],
+    ])('counts a refund of %s that arrives before its payment', async (share, days) => {
+      expect(await refund('pi_1', share)).toBeNull();
+      await pass('pi_1');
+      expect(await until()).toBe(days === null ? null : NOW + days * DAY);
+      expect(await redis.ttl(creditPaymentKey('pi_1'))).toBe(-1);
+    });
+
+    it('stays apart from the credits, also in a refund', async () => {
+      await buy('pi_1');
+      await pass('pi_2');
+      await hold('a', 2);
+      expect(await left()).toBe(23);
+      expect(await takeBackCredits(redis, 'pi_2', 1)).toBe(0);
+      expect(await until()).toBe(NOW + 30 * DAY);
+      expect(await refund('pi_1', 1)).toBeNull();
+      expect(await left()).toBe(23);
+      expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(25);
+      expect(await until()).toBe(NOW + 30 * DAY);
+      expect(await refund('pi_2', 1)).toEqual({ boughtDays: 30, days: 30 });
+      expect(await until()).toBeNull();
+    });
+
+    it('goes with its account, and a payment for no account gives none', async () => {
+      await pass('pi_1');
+      await forgetCredits(redis, USER);
+      expect(await until()).toBeNull();
+      expect(await redis.hget(creditPaymentKey('pi_1'), 'user')).toBe('');
+      expect(await refund('pi_1', 1)).toBeNull();
+      expect(await spend(1)).toBe(0);
+      await redis.del(userProfileKey(USER));
+      expect(await pass('pi_2')).toBe('no-account');
+      expect(await addAllowance(redis, USER, 1000, {}, NOW)).toBe(0);
+      expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+    });
+
+    describe('has an allowance that', () => {
+      beforeEach(() => pass('pi_1'));
+
+      it('goes down by what each call cost, and never below zero', async () => {
+        expect(await spend(400_000)).toBe(START - 400_000);
+        expect(await allowance()).toBe(START - 400_000);
+        expect(await spend(START)).toBe(0);
+        expect(await spend(1)).toBe(0);
+        expect(await allowance()).toBe(0);
+      });
+
+      it('takes each of many calls at the same time', async () => {
+        const all = await Promise.all(Array.from({ length: 10 }, () => spend(100_000)));
+        expect(Math.min(...all)).toBe(START - 1_000_000);
+        expect(new Set(all).size).toBe(10);
+      });
+
+      it('takes a whole number for a part of one, so it stays an integer', async () => {
+        expect(await spend(0.2)).toBe(START - 1);
+        expect(await redis.hget(userCreditsKey(USER), 'allowance')).toBe(String(START - 1));
+      });
+
+      it('refills with the time, up to its cap', async () => {
+        await spend(START);
+        expect(await allowance(NOW + DAY)).toBe(REFILL);
+        expect(await allowance(NOW + DAY / 2)).toBe(REFILL / 2);
+        expect(await allowance(NOW + 5 * DAY)).toBe(CAP);
+        expect(await allowance(NOW + 20 * DAY)).toBe(CAP);
+      });
+
+      it('refills the same for a read and for a write, in any number of steps', async () => {
+        await spend(START);
+        for (const at of [1, 7, 24, 25, 90]) {
+          const now = NOW + (at * DAY) / 24;
+          const read = await allowance(now);
+          expect(read).toBe((REFILL * at) / 24);
+          expect(await spend(0, now)).toBe(read);
+        }
+      });
+
+      it('has no refill after the end of the pass, or for a refunded time', async () => {
+        const key = userCreditsKey(USER);
+        await spend(START, NOW + 29 * DAY);
+        await spend(0, NOW + 60 * DAY);
+        expect(await redis.hget(key, 'allowance')).toBe(String(REFILL));
+
+        await pass('pi_2', 30, NOW + 100 * DAY);
+        await spend(START, NOW + 100 * DAY);
+        await refund('pi_2', 1, NOW + 101 * DAY);
+        await spend(0, NOW + 140 * DAY);
+        expect(await redis.hget(key, 'allowance')).toBe(String(REFILL));
+      });
+
+      it('is full again with a new payment, and not above its start', async () => {
+        await spend(START);
+        await pass('pi_2', 7, NOW);
+        expect(await allowance()).toBe(START);
+        expect(await until()).toBe(NOW + 37 * DAY);
+      });
+
+      it('does not come back when Stripe sends the payment again', async () => {
+        await spend(START);
+        expect(await pass('pi_1')).toBe('known');
+        expect(await allowance()).toBe(0);
+      });
+
+      it('takes a gift up to the cap, which a gift can raise and never lower', async () => {
+        const add = (microUsd: number, raiseCapTo?: number): Promise<number> =>
+          addAllowance(redis, USER, microUsd, raiseCapTo === undefined ? {} : { raiseCapTo }, NOW);
+        await spend(1_000_000);
+        expect(await add(200_000)).toBe(700_000);
+        expect(await add(2_000_000)).toBe(CAP);
+        expect(await add(4_700_000, 4_700_000)).toBe(4_700_000);
+        expect(await add(100_000, 1_000_000)).toBe(4_700_000);
+        expect(await supporterOf(redis, USER, NOW)).toMatchObject({ capMicroUsd: 4_700_000 });
+        await pass('pi_2');
+        expect(await allowance()).toBe(4_700_000);
+      });
+    });
+
+    it('is not a part of a gift, so its allowance has no refill', async () => {
+      expect(await addAllowance(redis, USER, 300_000, {}, NOW)).toBe(300_000);
+      expect(await supporterOf(redis, USER, NOW)).toBeNull();
+      expect(await spend(100_000, NOW + 10 * DAY)).toBe(200_000);
+    });
   });
 });

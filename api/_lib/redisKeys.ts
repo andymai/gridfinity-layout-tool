@@ -39,8 +39,8 @@
  *   users:{uid}:meshes              → HASH of mesh file hash → JSON {sizeBytes,url} the account holds
  *   users:{uid}:proposals           → HASH of proposal id → JSON record of a change that an assistant proposed, 30-day TTL
  *   users:{uid}:meshUsage           → HASH {bytes,count}: running totals of users:{uid}:meshes
- *   users:{uid}:credits             → HASH {balance, hold:{id}, answer:{id}, trial, credits:payment:{id}}: Ask AI credits, with no TTL because they never expire
- *   credits:payment:{id}            → HASH {user,credits,given,refunded}: a Stripe payment that bought credits. `user` is empty after its account was deleted
+ *   users:{uid}:credits             → HASH {balance, hold:{id}, answer:{id}, trial, passUntil, allowance, allowanceAt, allowanceCap, credits:payment:{id}}: Ask AI credits, which never expire, and the pass of a Supporter. No TTL
+ *   credits:payment:{id}            → HASH {user,credits|passMs,given,refunded}: a Stripe payment that bought credits or a pass. `user` is empty after its account was deleted
  *   mesh:holders:{hash}             → SET of holder ids referencing a stored mesh file (refcount via SCARD)
  *   supporters:donors               → HASH of donorId → JSON {n,t,m} record (legacy: bare name)
  *   supporters:totals               → HASH of currency → received minor units (collect-only)

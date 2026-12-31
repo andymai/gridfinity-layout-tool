@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { isStaff } from '../docsAsk/access.js';
 import { getBaseUrl } from '../shared.js';
+import { economy } from './economy.js';
 
 const CHECKOUT_URL = 'https://api.stripe.com/v1/checkout/sessions';
 /** The first version with Managed Payments, where Stripe is the seller and handles the taxes. */
@@ -10,6 +11,20 @@ const STRIPE_TIMEOUT_MS = 15_000;
 
 /** The credits in one pack. The Stripe price has the amount of money. */
 export const PACK_CREDITS = 25;
+
+const productId = z.enum(['pass7', 'pass30', 'pass90']);
+export type ProductId = z.infer<typeof productId>;
+
+/** What `AI_ECONOMY=v2` sells. */
+const PASSES: Readonly<Record<ProductId, { readonly days: number; readonly priceEnv: string }>> = {
+  pass7: { days: 7, priceEnv: 'STRIPE_PASS_7_PRICE_ID' },
+  pass30: { days: 30, priceEnv: 'STRIPE_PASS_30_PRICE_ID' },
+  pass90: { days: 90, priceEnv: 'STRIPE_PASS_90_PRICE_ID' },
+};
+
+/** The pass with these days, as our events name it. */
+export const passProduct = (days: number): ProductId | undefined =>
+  productId.options.find((id) => PASSES[id].days === days);
 
 /** Marks our own sales, because other shops can sell through the same Stripe account. */
 const PACK = 'ask-ai-credits';
@@ -27,6 +42,15 @@ export const buyerPlace = z.object({
 });
 export type BuyerPlace = z.infer<typeof buyerPlace>;
 
+/** With no `product`, the order is for the pack of credits. */
+export type Order = BuyerPlace & { readonly product?: ProductId | undefined };
+
+const passOrder = buyerPlace.extend({ product: productId });
+
+/** Only `v2` has more than one thing to sell, so only there an order names a product. */
+export const readOrder = (body: unknown): z.ZodSafeParseResult<Order> =>
+  (economy() === 'v2' ? passOrder : buyerPlace).safeParse(body);
+
 /** The panel opens again on both ways back, and `credits` tells it which one it was. */
 function returnUrl({ tool, design }: BuyerPlace, credits: 'bought' | 'cancelled'): string {
   const url = new URL(RETURN_PATHS[tool], getBaseUrl());
@@ -35,19 +59,48 @@ function returnUrl({ tool, design }: BuyerPlace, credits: 'bought' | 'cancelled'
   return url.href;
 }
 
-function stripeKeys(): { readonly secret: string; readonly price: string } | null {
+interface Listing {
+  /** The variable with the ID of the Stripe price. */
+  readonly priceEnv: string;
+  /** What the webhook gives for it, by the names in the metadata of the session. */
+  readonly bought: Readonly<Record<string, string>>;
+}
+
+function listingOf(product: ProductId | undefined): Listing | null {
+  if (economy() === 'v1') {
+    const bought = { credits: String(PACK_CREDITS) };
+    return product === undefined ? { priceEnv: 'STRIPE_CREDITS_PRICE_ID', bought } : null;
+  }
+  if (product === undefined) return null;
+  const { days, priceEnv } = PASSES[product];
+  return { priceEnv, bought: { product, passDays: String(days) } };
+}
+
+interface Sale extends Pick<Listing, 'bought'> {
+  readonly secret: string;
+  readonly price: string;
+}
+
+/** Null: this economy does not sell it, or Stripe is not set up for it. */
+function saleOf(product: ProductId | undefined): Sale | null {
+  const listing = listingOf(product);
   const secret = process.env.STRIPE_SECRET_KEY;
-  const price = process.env.STRIPE_CREDITS_PRICE_ID;
-  // Without the webhook's secret a buyer would pay and get no credits.
-  return secret && price && process.env.STRIPE_WEBHOOK_SECRET ? { secret, price } : null;
+  const price = listing && process.env[listing.priceEnv];
+  // Without the webhook's secret a buyer would pay and get nothing.
+  return secret && price && process.env.STRIPE_WEBHOOK_SECRET
+    ? { secret, price, bought: listing.bought }
+    : null;
 }
 
 /** Payments can arrive, so an account can have credits, also while the sale is closed. */
 export const creditsConfigured = (): boolean => Boolean(process.env.STRIPE_WEBHOOK_SECRET);
 
-/** Whether credits are on sale for this account: `staff` sells to the staff accounts only. */
-export function onSale(userId: string | null): boolean {
-  if (stripeKeys() === null) return false;
+/**
+ * Whether a pass is on sale for this account, or with no `product` the pack of
+ * credits: `staff` sells to the staff accounts only.
+ */
+export function onSale(userId: string | null, product?: ProductId): boolean {
+  if (saleOf(product) === null) return false;
   const flag = process.env.ASK_AI_CREDITS_ENABLED;
   return flag === 'true' || (flag === 'staff' && userId !== null && isStaff(userId));
 }
@@ -57,26 +110,29 @@ const stripeError = z.object({
 });
 
 /** Starts a payment and gives the address of Stripe's page for it. */
-export async function createCheckout(userId: string, from: BuyerPlace): Promise<string> {
-  const keys = stripeKeys();
-  if (keys === null) throw new Error('Stripe is not configured');
+export async function createCheckout(userId: string, order: Order): Promise<string> {
+  const sale = saleOf(order.product);
+  if (sale === null) throw new Error('Stripe is not configured');
+  const metadata = Object.fromEntries(
+    Object.entries(sale.bought).map(([name, value]) => [`metadata[${name}]`, value] as const)
+  );
   const response = await fetch(CHECKOUT_URL, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${keys.secret}`,
+      Authorization: `Bearer ${sale.secret}`,
       'Content-Type': 'application/x-www-form-urlencoded',
       'Stripe-Version': STRIPE_VERSION,
     },
     body: new URLSearchParams({
       mode: 'payment',
       'managed_payments[enabled]': 'true',
-      'line_items[0][price]': keys.price,
+      'line_items[0][price]': sale.price,
       'line_items[0][quantity]': '1',
       client_reference_id: userId,
       'metadata[pack]': PACK,
-      'metadata[credits]': String(PACK_CREDITS),
-      success_url: returnUrl(from, 'bought'),
-      cancel_url: returnUrl(from, 'cancelled'),
+      ...metadata,
+      success_url: returnUrl(order, 'bought'),
+      cancel_url: returnUrl(order, 'cancelled'),
     }),
     signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
   });
@@ -112,14 +168,15 @@ export function isSignedByStripe(
 
 const eventSchema = z.object({ type: z.string(), data: z.object({ object: z.unknown() }) });
 
-const packSale = z.object({
+const count = z.coerce.number().int().positive();
+const ourSale = z.object({
   payment_status: z.string(),
   payment_intent: z.string(),
   client_reference_id: z.string(),
-  metadata: z.object({
-    pack: z.literal(PACK),
-    credits: z.coerce.number().int().positive(),
-  }),
+  metadata: z.union([
+    z.object({ pack: z.literal(PACK), credits: count }),
+    z.object({ pack: z.literal(PACK), passDays: count }),
+  ]),
 });
 
 const refundedCharge = z.object({
@@ -135,9 +192,15 @@ export type CreditsEvent =
       readonly userId: string;
       readonly credits: number;
     }
+  | {
+      readonly kind: 'pass';
+      readonly id: string;
+      readonly userId: string;
+      readonly days: number;
+    }
   | { readonly kind: 'refunded'; readonly id: string; readonly share: number };
 
-/** What a signed webhook means for credits. Null for the sale of another product, or an event of no interest. */
+/** What a signed webhook means for credits and passes. Null for the sale of another product, or an event of no interest. */
 export function creditsEvent(body: string): CreditsEvent | null {
   const { type, data } = eventSchema.parse(JSON.parse(body));
   if (type === 'charge.refunded') {
@@ -153,8 +216,9 @@ export function creditsEvent(body: string): CreditsEvent | null {
   ) {
     return null;
   }
-  const sale = packSale.safeParse(data.object);
+  const sale = ourSale.safeParse(data.object);
   if (!sale.success || sale.data.payment_status !== 'paid') return null;
   const { payment_intent: id, client_reference_id: userId, metadata } = sale.data;
+  if ('passDays' in metadata) return { kind: 'pass', id, userId, days: metadata.passDays };
   return { kind: 'paid', id, userId, credits: metadata.credits };
 }

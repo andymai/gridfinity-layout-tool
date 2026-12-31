@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import handler from './credits.js';
 import type * as Stripe from './_lib/credits/stripe.js';
@@ -36,6 +36,33 @@ beforeEach(() => {
   mocks.requireSession.mockResolvedValue({ userId: 'u1' });
   mocks.onSale.mockReturnValue(true);
   mocks.createCheckout.mockResolvedValue('https://checkout.stripe.com/c/pay/1');
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe('a purchase of a pass, with AI_ECONOMY=v2', () => {
+  beforeEach(() => vi.stubEnv('AI_ECONOMY', 'v2'));
+
+  it('gives the page of Stripe for the pass that the buyer chose', async () => {
+    expect((await call('POST', { tool: 'layout', product: 'pass30' })).status).toBe(200);
+    expect(mocks.onSale).toHaveBeenCalledWith('u1', 'pass30');
+    expect(mocks.createCheckout).toHaveBeenCalledWith('u1', { tool: 'layout', product: 'pass30' });
+  });
+
+  it('starts nothing for a pass that is not on sale, while others are', async () => {
+    mocks.onSale.mockImplementation((_user: string, product?: string) => product === 'pass7');
+    expect((await call('POST', { tool: 'layout', product: 'pass90' })).status).toBe(503);
+    expect(mocks.createCheckout).not.toHaveBeenCalled();
+  });
+
+  it.each([{ tool: 'layout' }, { tool: 'layout', product: 'pack' }, { product: 'pass30' }])(
+    'names a wrong request as one, whatever is on sale: %j',
+    async (body) => {
+      mocks.onSale.mockReturnValue(false);
+      expect((await call('POST', body)).status).toBe(400);
+      expect(mocks.createCheckout).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe('a purchase', () => {
@@ -79,6 +106,11 @@ describe('a purchase', () => {
     mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 9 });
     expect((await call('POST', { tool: 'https://evil.test' })).status).toBe(429);
     expect(mocks.onSale).not.toHaveBeenCalled();
+  });
+
+  it('names a closed sale before a wrong request', async () => {
+    mocks.onSale.mockReturnValue(false);
+    expect((await call('POST', { tool: 'https://evil.test' })).status).toBe(503);
   });
 
   it('answers 502 when Stripe refuses', async () => {

@@ -443,6 +443,33 @@ describe('a Standard question', () => {
   });
 });
 
+describe('credits that are left with AI_ECONOMY=v2', () => {
+  beforeEach(() => {
+    vi.stubEnv('AI_ECONOMY', 'v2');
+    vi.stubEnv('ASK_AI_CREDITS_ENABLED', 'true');
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test');
+    vi.stubEnv('STRIPE_CREDITS_PRICE_ID', 'price_test');
+    vi.stubEnv('STRIPE_PASS_30_PRICE_ID', 'price_pass30');
+  });
+
+  it('pay the old prices', async () => {
+    expect((await askDeep()).last?.data).toMatchObject({ paid: 2 });
+    await ask({ level: 'standard' });
+    const { last } = await ask({ level: 'standard', credits: 1 });
+    expect(last?.data).toMatchObject({ paid: 1 });
+    expect(mocks.balance).toBe(22);
+  });
+
+  it('are in the status, with no offer of more and no free question on Deep', async () => {
+    expect((await send('GET')).body).toMatchObject({
+      credits: { onSale: false, left: 25, open: true },
+    });
+    expect((await send('GET')).body).not.toHaveProperty('credits.trial');
+    mocks.balance = 0;
+    expect((await send('GET')).body).not.toHaveProperty('credits');
+  });
+});
+
 describe('the count of refused questions', () => {
   const refusals = () => mocks.sendAskRefusal.mock.calls.map(([refusal]) => refusal as unknown);
 
