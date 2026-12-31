@@ -744,13 +744,30 @@ describe('the sign-in', () => {
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(false);
   });
 
-  it('goes on at once when the account is a Supporter already', async () => {
-    const onSupporter = await open();
+  it.each([
+    ['bought days', { until: UNTIL }],
+    ['a membership', { until: UNTIL, member: true }],
+    ['a gift with no end', { until: LATER, noEnd: true }],
+  ])('goes on at once when the account is a Supporter already, by %s', async (_name, supporter) => {
+    const onSupporter = await open('trace', 'trace');
     signInForChoice('google');
-    server.me = USER;
-    server.offer = { supporter: { until: UNTIL } };
+    // The session names the time before the checkout hears of the account.
+    server.me = { ...USER, supporter };
+    server.offer = { supporter };
     await pass(3_000);
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+    expect(stage()).toEqual({ at: 'choose', note: null });
+  });
+
+  it('stays on the choices after a sign-in when the allowance of the account is used up', async () => {
+    const supporter = { until: UNTIL, allowance: { usedPercent: 100, left: 0 } };
+    const onSupporter = await open('trace', 'trace');
+    signInForChoice('google');
+    server.me = { ...USER, supporter: { until: UNTIL } };
+    server.offer = { supporter };
+    await pass(3_000);
+    expect(onSupporter).not.toHaveBeenCalled();
+    expect(stage()).toEqual({ at: 'choose', note: null });
   });
 
   it('keeps the payment when the first read of the session ends after the click', async () => {
