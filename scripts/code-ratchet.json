@@ -199,7 +199,6 @@
     "src/shared/scanReview/scanFlow.ts": 3,
     "src/shared/scanReview/serverTraceConsent.ts": 1,
     "src/shared/scanReview/traceExport.ts": 1,
-    "src/shared/scanTrace/curveFit.ts": 1,
     "src/shared/scanTrace/interactiveSegment.ts": 1,
     "src/shared/scanTrace/refineScene.ts": 1,
     "src/shared/spacemouse/deviceManager.ts": 2,
