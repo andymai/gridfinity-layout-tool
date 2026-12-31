@@ -117,6 +117,11 @@ describe('text of the empty question field of Ask AI', () => {
     expect(strings['askAi.placeholder']).toBeTruthy();
     expect(strings['askAi.placeholder'].length).toBeLessThanOrEqual(Math.max(...headings));
   });
+
+  it.each(lists)('%s keeps it short enough for the narrowest dock', (_file, strings) => {
+    const longestThatFitsOneRow = 30;
+    expect(strings['askAi.placeholder'].length).toBeLessThanOrEqual(longestThatFitsOneRow);
+  });
 });
 
 describe('search keywords', () => {
