@@ -1,0 +1,25 @@
+src/features/whats-new/entries.ts
+  s_37f74829e5f60b::t_5ab6e7fb4a31ae 25
+src/features/whats-new/types.ts
+  s_37f74829e5f60b::t_deee397e35b975 2,22-24
+src/shell/Modals/WhatsNewModal/whatsNewShared.test.tsx
+  s_37f74829e5f60b::t_d981a1c3b89a76 69-80
+src/shell/Modals/WhatsNewModal/whatsNewShared.ts
+  s_37f74829e5f60b::t_d3c0584ec849ac 101,107-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "45232509b4a9bda2d279d9667b753951faccb39d",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
