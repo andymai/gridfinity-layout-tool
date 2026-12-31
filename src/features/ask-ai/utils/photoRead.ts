@@ -5,20 +5,7 @@ import { PICTURE_MAX_BYTES, PICTURE_MAX_EDGE_PX } from '@/agent/contract/preview
 import type { AskPhoto, BrowserCall, PreparedCall } from '@/agent/client/session';
 import { downscalePhoto } from '@/shared/photo';
 import { originalOf, sentFile, toBase64 } from './askAiPhoto';
-
-/**
- * Aborts when either signal does. Safari 15 has no AbortSignal.any. The trace
- * can outlive its read, which ends at a time limit, so the listeners stay until
- * one of the signals fires.
- */
-function either(first: AbortSignal, second: AbortSignal): AbortSignal {
-  const both = new AbortController();
-  const abort = (): void => both.abort();
-  if (first.aborted || second.aborted) abort();
-  first.addEventListener('abort', abort, { once: true });
-  second.addEventListener('abort', abort, { once: true });
-  return both.signal;
-}
+import { eitherSignal } from '@/shared/utils/eitherSignal';
 
 /** The trace stops when its photo leaves the chat, and on Stop or a new question. */
 export async function preparePhotoRead(
@@ -32,7 +19,8 @@ export async function preparePhotoRead(
   const { readPhotoOutlines } = await import('./photoTrace');
   const { known } = input.data;
   const left = photo === null ? undefined : gone?.(photo);
-  const signal = left && stop ? either(left, stop) : photo === null ? undefined : (left ?? stop);
+  const signal =
+    left && stop ? eitherSignal(left, stop) : photo === null ? undefined : (left ?? stop);
   const data = await (known === undefined
     ? readPhotoOutlines(photo, signal)
     : readPhotoOutlines(photo, signal, known));
