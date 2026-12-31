@@ -491,6 +491,8 @@
   "binDesigner.texture.ribs": "Žebra",
   "binDesigner.texture.size": "Velikost textury",
   "binDesigner.texture.sizeHint": "Vlevo jemnější, vpravo výraznější",
+  "binDesigner.texture.straightEdges": "Rovné okraje",
+  "binDesigner.texture.straightEdgesDetail": "Vyplní klikatý okraj polovičními tvary, takže textura končí rovnou linií.",
   "binDesigner.export.includeTexture": "Zahrnout texturu",
   "binDesigner.export.textureSize": "Textura přidá do souboru asi {size} MB.",
   "binDesigner.export.textureOff": "Tento soubor bude bez textury. STL a 3MF ji zachovají.",

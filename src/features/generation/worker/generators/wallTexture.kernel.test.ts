@@ -21,6 +21,7 @@ import { computeWallTextLayouts } from './wallTextLayout';
 import { wallTextureCutters } from './wallTexture';
 
 const PATTERNS = ['diamond', 'ribs'] as const;
+const STRAIGHT = { pattern: 'ribs', straightEdges: true } as const;
 const DEFAULTS = DEFAULT_BIN_PARAMS;
 
 const RING: BinParams['cellMask'] = {
@@ -87,6 +88,8 @@ describe('exports of textured walls', () => {
   it.each<[string, BinParams]>([
     ['diamonds', bin('diamond')],
     ['ribs on the walls and the floor', bin('ribs', { floorTexture: { pattern: 'ribs' } })],
+    ['straight diamonds', bin('diamond', { wallTexture: { ...STRAIGHT, pattern: 'diamond' } })],
+    ['straight ribs', bin('ribs', { wallTexture: STRAIGHT })],
     ['a slanted bin', bin('ribs', { slant: { side: 'front', angleDeg: 20 } })],
   ])('writes %s into the STEP file as one valid solid', async (_name, params) => {
     const mesh = await stl(params);
@@ -99,6 +102,7 @@ describe('exports of textured walls', () => {
     ['diamonds', bin('diamond')],
     ['fine ribs', bin('ribs', { wallTexture: { pattern: 'ribs', scale: 0 } })],
     ['both surfaces', bin('diamond', { floorTexture: { pattern: 'diamond' } })],
+    ['straight ribs', bin('ribs', { wallTexture: STRAIGHT })],
   ])('tells how much %s add to a STEP file', async (_name, params) => {
     const size = async (p: BinParams): Promise<number> => {
       clearAllCaches();
@@ -137,6 +141,7 @@ describe('the print estimate of textured walls', () => {
       },
     ],
     ['a thick wall', { depth: 2, wallThickness: 6 }],
+    ['straight edges beside wall cutouts', { depth: 2, walls, wallTexture: STRAIGHT }],
     ['a solid bin', { style: 'solid', base: { ...DEFAULTS.base, solid: true } }],
     ['a hole in its shape', { width: 3, depth: 3, cellMask: RING }],
     [
@@ -144,8 +149,10 @@ describe('the print estimate of textured walls', () => {
       { width: 3, depth: 3, cellMask: RING, style: 'slotted', slotConfig: LEFT_TO_RIGHT },
     ],
   ])('stays within 0.2% of the bin that it exports, with %s', async (_name, over) => {
-    const [plain, textured] = [bin(null, over), bin('diamond', over)];
+    const textured = bin('diamond', over);
+    const plain = withoutTexture(textured);
     const real = (await stl(plain)).volume - (await stl(textured)).volume;
+    if (over.wallTexture) expect(real).toBeGreaterThan(0);
     const priced = estimatePrint(plain).volumeMm3 - estimatePrint(textured).volumeMm3;
     expect(Math.abs(priced - real) / estimatePrint(textured).volumeMm3).toBeLessThan(0.002);
   });

@@ -5308,6 +5308,9 @@ const en: Record<string, string> = {
   'binDesigner.texture.ribs': 'Ribs',
   'binDesigner.texture.size': 'Texture size',
   'binDesigner.texture.sizeHint': 'Finer to the left, bolder to the right',
+  'binDesigner.texture.straightEdges': 'Straight edges',
+  'binDesigner.texture.straightEdgesDetail':
+    'Fills the zigzag border with half shapes, so the texture ends in a straight line.',
   'binDesigner.base.bodyType': 'Body type',
   'binDesigner.base.bodyType.standard': 'Standard',
   'binDesigner.base.bodyType.standard.description':

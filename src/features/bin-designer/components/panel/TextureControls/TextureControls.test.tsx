@@ -32,6 +32,24 @@ describe('TextureControls', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('turns straight edges on, and takes the setting away again', () => {
+    const onChange = vi.fn();
+    const edges = (): HTMLElement =>
+      screen.getByRole('switch', { name: 'binDesigner.texture.straightEdges' });
+    const { rerender } = render(
+      <TextureControls texture={{ pattern: 'ribs' }} onChange={onChange} />
+    );
+    expect(edges()).not.toBeChecked();
+    fireEvent.click(edges());
+    expect(onChange).toHaveBeenLastCalledWith({ straightEdges: true });
+    rerender(
+      <TextureControls texture={{ pattern: 'ribs', straightEdges: true }} onChange={onChange} />
+    );
+    expect(edges()).toBeChecked();
+    fireEvent.click(edges());
+    expect(onChange).toHaveBeenLastCalledWith({ straightEdges: undefined });
+  });
+
   it('offers each texture by name', () => {
     render(<TextureControls texture={{ pattern: 'diamond' }} onChange={vi.fn()} />);
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([

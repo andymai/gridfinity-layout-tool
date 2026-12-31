@@ -467,6 +467,8 @@
   "binDesigner.texture.ribs": "리브",
   "binDesigner.texture.size": "텍스처 크기",
   "binDesigner.texture.sizeHint": "왼쪽은 더 곱고 오른쪽은 더 굵음",
+  "binDesigner.texture.straightEdges": "곧은 가장자리",
+  "binDesigner.texture.straightEdgesDetail": "지그재그 가장자리를 반쪽 모양으로 채워 텍스처가 직선으로 끝나게 합니다.",
   "binDesigner.export.includeTexture": "텍스처 포함",
   "binDesigner.export.textureSize": "텍스처가 파일에 약 {size} MB를 더합니다.",
   "binDesigner.export.textureOff": "이 파일에는 텍스처가 없습니다. STL과 3MF에는 남습니다.",

@@ -503,6 +503,8 @@
   "binDesigner.texture.ribs": "Ребра",
   "binDesigner.texture.size": "Розмір текстури",
   "binDesigner.texture.sizeHint": "Дрібніша ліворуч, виразніша праворуч",
+  "binDesigner.texture.straightEdges": "Рівні краї",
+  "binDesigner.texture.straightEdgesDetail": "Заповнює зигзагоподібний край половинками фігур, тож текстура закінчується прямою лінією.",
   "binDesigner.export.includeTexture": "Додати текстуру",
   "binDesigner.export.textureSize": "Текстура збільшує файл приблизно на {size} МБ.",
   "binDesigner.export.textureOff": "Цей файл буде без текстури. STL і 3MF її зберігають.",

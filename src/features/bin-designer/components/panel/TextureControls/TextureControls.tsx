@@ -1,4 +1,4 @@
-/** Shape and size of a texture, the same for each surface that carries one. */
+/** Shape, size and border of a texture, the same for each surface that carries one. */
 
 import { useId } from 'react';
 import type { ReactElement } from 'react';
@@ -10,6 +10,7 @@ import {
   type TexturePattern,
 } from '@/features/bin-designer/types/texture';
 import { useTranslation } from '@/i18n';
+import { FeatureToggle } from '../FeatureToggle';
 
 /** What the dropdown shows for each texture: its name, and lines that hint at its relief. */
 const TEXTURES: Readonly<Record<TexturePattern, { labelKey: string; icon: string }>> = {
@@ -76,6 +77,12 @@ export function TextureControls({ texture, onChange }: TextureControlsProps) {
         step={5}
         unit="%"
         info={t('binDesigner.texture.sizeHint')}
+      />
+      <FeatureToggle
+        label={t('binDesigner.texture.straightEdges')}
+        checked={texture.straightEdges === true}
+        onChange={() => onChange({ straightEdges: texture.straightEdges ? undefined : true })}
+        info={t('binDesigner.texture.straightEdgesDetail')}
       />
     </>
   );

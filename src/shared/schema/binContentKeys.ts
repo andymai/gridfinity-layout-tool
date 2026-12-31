@@ -199,10 +199,10 @@ export type _LowFrontLabelKeys = Assert<
   KeysMatch<keyof LowFrontLabelConfig, (typeof LOW_FRONT_LABEL_KEYS)[number]>
 >;
 
-export const TEXTURE_KEYS = ['pattern', 'scale'] as const;
+export const TEXTURE_KEYS = ['pattern', 'scale', 'straightEdges'] as const;
 export type _TextureKeys = Assert<KeysMatch<keyof TextureConfig, (typeof TEXTURE_KEYS)[number]>>;
 
-export const WALL_TEXTURE_KEYS = ['pattern', 'scale', 'sides'] as const;
+export const WALL_TEXTURE_KEYS = [...TEXTURE_KEYS, 'sides'] as const;
 export type _WallTextureKeys = Assert<
   KeysMatch<keyof WallTextureConfig, (typeof WALL_TEXTURE_KEYS)[number]>
 >;

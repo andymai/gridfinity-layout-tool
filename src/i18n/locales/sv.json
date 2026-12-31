@@ -479,6 +479,8 @@
   "binDesigner.texture.ribs": "Räfflor",
   "binDesigner.texture.size": "Texturstorlek",
   "binDesigner.texture.sizeHint": "Finare till vänster, grövre till höger",
+  "binDesigner.texture.straightEdges": "Raka kanter",
+  "binDesigner.texture.straightEdgesDetail": "Fyller sicksackkanten med halva former, så att texturen slutar i en rak linje.",
   "binDesigner.export.includeTexture": "Ta med texturen",
   "binDesigner.export.textureSize": "Texturen gör filen ungefär {size} MB större.",
   "binDesigner.export.textureOff": "Den här filen får ingen textur. STL och 3MF behåller den.",

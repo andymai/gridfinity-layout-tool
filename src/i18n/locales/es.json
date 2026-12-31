@@ -479,6 +479,8 @@
   "binDesigner.texture.ribs": "Barras",
   "binDesigner.texture.size": "Tamaño de la textura",
   "binDesigner.texture.sizeHint": "Más fina a la izquierda, más marcada a la derecha",
+  "binDesigner.texture.straightEdges": "Bordes rectos",
+  "binDesigner.texture.straightEdgesDetail": "Rellena el borde en zigzag con medias formas, para que la textura termine en línea recta.",
   "binDesigner.export.includeTexture": "Incluir la textura",
   "binDesigner.export.textureSize": "La textura añade unos {size} MB al archivo.",
   "binDesigner.export.textureOff": "Este archivo no incluye la textura. STL y 3MF la conservan.",

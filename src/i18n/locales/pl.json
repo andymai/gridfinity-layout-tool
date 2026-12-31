@@ -503,6 +503,8 @@
   "binDesigner.texture.ribs": "Żebra",
   "binDesigner.texture.size": "Rozmiar tekstury",
   "binDesigner.texture.sizeHint": "Drobniejsza po lewej, wyraźniejsza po prawej",
+  "binDesigner.texture.straightEdges": "Proste krawędzie",
+  "binDesigner.texture.straightEdgesDetail": "Wypełnia zygzakowaty brzeg połówkami kształtów, więc tekstura kończy się prostą linią.",
   "binDesigner.export.includeTexture": "Dołącz teksturę",
   "binDesigner.export.textureSize": "Tekstura powiększa plik o około {size} MB.",
   "binDesigner.export.textureOff": "Ten plik nie będzie miał tekstury. STL i 3MF ją zachowują.",

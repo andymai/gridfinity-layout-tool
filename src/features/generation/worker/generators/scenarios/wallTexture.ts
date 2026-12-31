@@ -131,6 +131,10 @@ export const wallTexture: ScenarioCase[] = [
   textured('ribs', { wallTexture: { pattern: 'ribs' } }),
   textured('fine ribs', { wallTexture: { pattern: 'ribs', scale: 0 } }),
   textured('bold diamond', { wallTexture: { pattern: 'diamond', scale: 1 } }),
+  textured('diamond with straight edges', {
+    wallTexture: { pattern: 'diamond', straightEdges: true },
+  }),
+  textured('ribs with straight edges', { wallTexture: { pattern: 'ribs', straightEdges: true } }),
   textured('a thin wall gets less depth', { wallThickness: 1.2 }),
   textured('a wall of 8 mm', { wallThickness: 8 }, { part: { u: [-0.3, 0.3], v: [0.25, 0.75] } }),
   textured(
@@ -143,6 +147,11 @@ export const wallTexture: ScenarioCase[] = [
   textured(
     'keeps clear of a wall cutout',
     { walls: FRONT_CUTOUT },
+    { part: { u: [-0.36, 0.36], v: [0.15, 0.32] }, smooth: { front: [[17.5, 25]] } }
+  ),
+  textured(
+    'keeps clear of a wall cutout with straight edges',
+    { walls: FRONT_CUTOUT, wallTexture: { pattern: 'diamond', straightEdges: true } },
     { part: { u: [-0.36, 0.36], v: [0.15, 0.32] }, smooth: { front: [[17.5, 25]] } }
   ),
   textured(

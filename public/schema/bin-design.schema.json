@@ -1720,6 +1720,10 @@
           "minimum": 0,
           "maximum": 1,
           "description": "Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The height follows the size. Omitted means 0.5."
+        },
+        "straightEdges": {
+          "type": "boolean",
+          "description": "End the texture in a straight line at its border, with half shapes in the gaps. Omitted means a zigzag border of whole shapes."
         }
       }
     },
@@ -1738,6 +1742,10 @@
           "minimum": 0,
           "maximum": 1,
           "description": "Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The depth follows the size. Omitted means 0.5."
+        },
+        "straightEdges": {
+          "type": "boolean",
+          "description": "End the texture in a straight line at its border, with half shapes in the gaps. Omitted means a zigzag border of whole shapes."
         },
         "sides": {
           "$ref": "#/$defs/WallPatternSides",

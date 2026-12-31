@@ -94,7 +94,8 @@ The pattern stops below <Ui k="binDesigner.extraWallHeight" />. For a taller pat
 1. In the <Ui k="binDesigner.group.appearance" /> group, turn on <Ui k="binDesigner.wallTexture.title" />.
 2. Pick the <Ui k="binDesigner.texture.pattern" />.
 3. Set the <Ui k="binDesigner.texture.size" />. A bolder texture also goes deeper.
-4. Pick the walls in <Ui k="binDesigner.wallTexture.sides" />.
+4. To end the texture in a straight line instead of a zigzag, turn on <Ui k="binDesigner.texture.straightEdges" />.
+5. Pick the walls in <Ui k="binDesigner.wallTexture.sides" />.
 
 | <Ui k="binDesigner.texture.pattern" />       | The wall               |
 | -------------------------------------------- | ---------------------- |

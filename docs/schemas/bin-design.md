@@ -393,10 +393,11 @@ closed floor. Omit it for a smooth floor.
 
 <!-- generated:start -->
 
-| Field     | Type                    | Required | Default | Constraint | Notes                                                                                                                       |
-| --------- | ----------------------- | -------- | ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `pattern` | `"diamond"` \| `"ribs"` | yes      |         |            | `diamond` is rows of small pyramids. `ribs` is diagonal bars.                                                               |
-| `scale`   | `number`                |          |         | >= 0, <= 1 | Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The height follows the size. Omitted means 0.5. |
+| Field           | Type                    | Required | Default | Constraint | Notes                                                                                                                          |
+| --------------- | ----------------------- | -------- | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `pattern`       | `"diamond"` \| `"ribs"` | yes      |         |            | `diamond` is rows of small pyramids. `ribs` is diagonal bars.                                                                  |
+| `scale`         | `number`                |          |         | >= 0, <= 1 | Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The height follows the size. Omitted means 0.5.    |
+| `straightEdges` | `boolean`               |          |         |            | End the texture in a straight line at its border, with half shapes in the gaps. Omitted means a zigzag border of whole shapes. |
 
 <!-- generated:end -->
 
@@ -411,11 +412,12 @@ smooth walls. A wall of 2 mm or more gives the full depth.
 
 <!-- generated:start -->
 
-| Field     | Type                                    | Required | Default | Constraint | Notes                                                                                                                      |
-| --------- | --------------------------------------- | -------- | ------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `pattern` | `"diamond"` \| `"ribs"`                 | yes      |         |            | `diamond` is rows of small pyramids. `ribs` is diagonal bars.                                                              |
-| `scale`   | `number`                                |          |         | >= 0, <= 1 | Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The depth follows the size. Omitted means 0.5. |
-| `sides`   | [`WallPatternSides`](#wallpatternsides) |          |         |            | Which outer walls carry the texture. Omitted means all four.                                                               |
+| Field           | Type                                    | Required | Default | Constraint | Notes                                                                                                                          |
+| --------------- | --------------------------------------- | -------- | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `pattern`       | `"diamond"` \| `"ribs"`                 | yes      |         |            | `diamond` is rows of small pyramids. `ribs` is diagonal bars.                                                                  |
+| `scale`         | `number`                                |          |         | >= 0, <= 1 | Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The depth follows the size. Omitted means 0.5.     |
+| `straightEdges` | `boolean`                               |          |         |            | End the texture in a straight line at its border, with half shapes in the gaps. Omitted means a zigzag border of whole shapes. |
+| `sides`         | [`WallPatternSides`](#wallpatternsides) |          |         |            | Which outer walls carry the texture. Omitted means all four.                                                                   |
 
 <!-- generated:end -->
 

@@ -147,8 +147,10 @@ describe('the print estimate of a textured floor', () => {
     ['compartments', { depth: 2, compartments: COMPARTMENTS }],
     ['a scoop and a fillet', { depth: 2, scoop: SCOOP, interiorFilletMm: 2 }],
     ['drainage holes', HOLES],
+    ['straight edges', { floorTexture: { pattern: 'ribs', straightEdges: true } }],
   ])('stays within 1.5% of the bin that it exports, with %s', async (_name, over) => {
-    const [plain, textured] = [bin(null, over), bin('ribs', over)];
+    const textured = bin('ribs', over);
+    const plain = withoutTexture(textured);
     const real =
       volumeOf((await exportBin(textured, 'stl')).data) -
       volumeOf((await exportBin(plain, 'stl')).data);
@@ -162,6 +164,7 @@ describe('the size that a texture adds to a STEP file', () => {
   it.each<[string, Partial<BinParams>]>([
     ['diamonds', { floorTexture: { pattern: 'diamond' } }],
     ['fine ribs', { floorTexture: { pattern: 'ribs', scale: 0 } }],
+    ['straight diamonds', { floorTexture: { pattern: 'diamond', straightEdges: true } }],
     ['diamonds over drainage holes', { floorTexture: { pattern: 'diamond' }, ...HOLES }],
     [
       'diamonds beside a scoop',

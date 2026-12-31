@@ -37,6 +37,7 @@ export interface WallTexture {
   readonly sizeMm: number;
   /** From the face of the wall to the valleys (mm). */
   readonly depthMm: number;
+  readonly straightEdges: boolean;
   readonly sides: Readonly<Record<WallSide, boolean>>;
 }
 
@@ -50,7 +51,9 @@ export function resolveWallTexture(params: BinParams): WallTexture | null {
     WALL_TEXTURE_TIP_MM + DEPTH_PER_MM * sizeMm,
     wallThickness - WALL_TEXTURE_BACK_MM
   );
-  return depthMm < LEAST_DEPTH_MM ? null : { pattern: texture.pattern, sizeMm, depthMm, sides };
+  if (depthMm < LEAST_DEPTH_MM) return null;
+  const { pattern, straightEdges = false } = texture;
+  return { pattern, sizeMm, depthMm, straightEdges, sides };
 }
 
 /** One flat stretch of an outer wall. `z` counts from the foot of the wall. */
@@ -140,7 +143,7 @@ export function wallTextureFaces(
 
 /** The squares of one wall, in its own frame: along it from its middle, and up from its foot. */
 export function planWallRelief(
-  { pattern, sizeMm }: WallTexture,
+  { pattern, sizeMm, straightEdges }: WallTexture,
   { lengthMm, footZ }: WallTextureFace,
   wallMm: number,
   marks: Pick<ReliefSpec, 'obstacles' | 'sections'>
@@ -156,6 +159,7 @@ export function planWallRelief(
     ],
     pattern,
     sizeMm,
+    straightEdges,
     gapMm: TEXTURE_BORDER_MM,
     leastPatch: LEAST_PATCH,
   });

@@ -24,8 +24,8 @@ import {
 import { resolveFloorTexture, TEXTURE_PAD_MM, textureShape } from '@/shared/utils/textureShape';
 import { raisedBuildList } from '@/shared/utils/raisedBuildPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
-import { planRelief, reliefSolid } from '@/shared/utils/textureRelief';
-import type { ReliefObstacle, ReliefSolid } from '@/shared/utils/textureRelief';
+import { reliefSolid, type ReliefSolid } from '@/shared/utils/reliefSolid';
+import { planRelief, type ReliefObstacle } from '@/shared/utils/textureRelief';
 import { buildFloorPattern } from './floorPatternBuilder';
 import { rampKeepOuts, standingFeatureKeepOuts } from './floorPatterns';
 import { computeFloorTextLayout, floorFixtureRects, toRect } from './floorTextLayout';
@@ -157,6 +157,7 @@ export function textureLevels({
         obstacles: [...obstacles, ...walls],
         pattern: texture.pattern,
         sizeMm,
+        straightEdges: texture.straightEdges,
         gapMm: TEXTURE_BORDER_MM,
         ...(piece ? { within: piece } : {}),
       });

@@ -5,7 +5,7 @@ import { resolveFloorTexture, textureShape, TEXTURE_PAD_MM } from '@/shared/util
 import { isSocketlessBase } from '@/shared/types/bin';
 import { resolveOverhang } from '@/shared/utils/overhang';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { reliefSolid } from '@/shared/utils/textureRelief';
+import { reliefSolid } from '@/shared/utils/reliefSolid';
 import { resolveWallTexture, WALL_TEXTURE_TIP_MM } from '@/shared/utils/wallTexturePlan';
 import { socketFeet } from './printBaseVolume';
 import { designTexturePlans } from './printFloorTextureVolume';

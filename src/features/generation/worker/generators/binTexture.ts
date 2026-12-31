@@ -14,7 +14,7 @@ import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { BinParams } from '@/shared/types/bin';
 import { resolveFloorTexture } from '@/shared/utils/textureShape';
 import { resolveWallTexture } from '@/shared/utils/wallTexturePlan';
-import type { ReliefSolid } from '@/shared/utils/textureRelief';
+import type { ReliefSolid } from '@/shared/utils/reliefSolid';
 import type { FaceGroupData, MeshData } from '../../bridge/types';
 import { getLoadedManifoldModule, getManifoldModule } from '../manifoldRuntime';
 import { FeatureTag } from './featureTags';
