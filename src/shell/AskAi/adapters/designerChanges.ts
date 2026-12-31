@@ -1,6 +1,6 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_DESIGN_CHANGES, proposeDesignChangesInput } from '@/agent/contract';
-import type { PackedSize, ProposeDesignChangesData } from '@/agent/contract';
+import type { GrownSize, PackedSize, ProposeDesignChangesData } from '@/agent/contract';
 import { movedSettings, prepareDesignChanges } from '@/agent/changes/designChanges';
 import {
   identityOf,
@@ -110,37 +110,32 @@ function prepareNow(
   prepared: PreparedDesign;
   pockets: Extract<Pockets.PreparedPockets, { kind: 'preview' }> | null;
   packed?: PackedSize;
-  /** The pack names the cutout fill, as a change of it does. */
+  grown?: GrownSize;
   fills?: boolean;
 } {
   const open = openBin();
   let prepared = prepareDesignChanges(open?.params ?? null, input, DESIGN_RULES);
   if (prepared.kind !== 'preview') return { open, prepared, pockets: null };
-  const list = Pockets.pocketsOf(input);
   const asked = proposeDesignChangesInput.safeParse(input);
   const pack = asked.success ? asked.data.pack : undefined;
+  const params = open?.params ?? null;
   let pockets: Pockets.PreparedPockets;
   let packed: PackedSize | undefined;
-  let fills = false;
+  let grown: GrownSize | undefined;
+  let fills: boolean;
   if (asked.success && pack !== undefined) {
-    const result = preparePackOn(
+    const result = preparePackOn(callId, params, asked.data, pack, prepared, DESIGN_RULES);
+    if ('refused' in result) return { open, prepared: result.refused, pockets: null };
+    ({ prepared, pockets, packed, fills } = result);
+  } else if (asked.success && asked.data.pockets !== undefined) {
+    const result = Pockets.preparePocketsGrowing(
       callId,
-      open?.params ?? null,
+      params,
       asked.data,
-      pack,
       prepared,
       DESIGN_RULES
     );
-    if ('refused' in result) return { open, prepared: result.refused, pockets: null };
-    ({ prepared, pockets, packed, fills } = result);
-  } else if (list !== null) {
-    pockets = Pockets.preparePocketsOn(
-      callId,
-      prepared.params,
-      list,
-      summaryOf(input),
-      DESIGN_RULES
-    );
+    ({ prepared, pockets, grown, fills } = result);
   } else {
     return { open, prepared, pockets: null };
   }
@@ -151,7 +146,14 @@ function prepareNow(
     params: pockets.params,
     patch: { ...prepared.patch, ...pockets.patch },
   };
-  return { open, prepared: merged, pockets, fills, ...(packed ? { packed } : {}) };
+  return {
+    open,
+    prepared: merged,
+    pockets,
+    fills,
+    ...(packed ? { packed } : {}),
+    ...(grown ? { grown } : {}),
+  };
 }
 
 const nothingMoves = (prepared: PreparedDesign, pockets: { rows: readonly unknown[] } | null) =>
@@ -242,7 +244,7 @@ export async function prepareDesignCall(
       ),
     };
   }
-  const { open, prepared, pockets, packed } = prepareNow(call.id, call.input);
+  const { open, prepared, pockets, packed, grown } = prepareNow(call.id, call.input);
   if (prepared.kind === 'refused') {
     return { ...base, data: null, unavailable: false, settled: prepared.data };
   }
@@ -288,6 +290,7 @@ export async function prepareDesignCall(
     ...compartmentsOf(call.input, prepared.params),
     ...(pockets ? { pocketChanges: pockets.changes } : {}),
     ...(packed ? { packed } : {}),
+    ...(grown ? { grown } : {}),
     plan,
     ...(prepared.more
       ? { more: prepared.more.map(({ name, changes }) => ({ name, changes })) }
@@ -353,12 +356,18 @@ export async function applyDesignCall(
   // From here to a write in the open design nothing waits, so a Stop before this line changes nothing.
   signal?.throwIfAborted();
   const data = call.data as DesignCallData;
-  const { open, prepared, pockets, packed, fills } = prepareNow(call.id, data.input);
+  const { open, prepared, pockets, packed, grown, fills } = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
   if (!sameJson(data.packed ?? null, packed ?? null)) {
     return refusal(
       'pack',
       'The bin changed since the card showed its packed size, so nothing changed. Propose the change again to show the new size.'
+    );
+  }
+  if (!sameJson(data.grown ?? null, grown ?? null)) {
+    return refusal(
+      'pockets',
+      'The bin changed since the card showed its bigger size, so nothing changed. Propose the change again to show the new size.'
     );
   }
   if (pockets && !sameJson(data.pocketChanges ?? [], pockets.changes)) {
@@ -383,6 +392,7 @@ export async function applyDesignCall(
   const counts = {
     ...(pockets ? { pockets: Pockets.pocketCounts(pockets.rows) } : {}),
     ...(packed ? { packed } : {}),
+    ...(grown ? { grown } : {}),
   };
   const copy = data.target === 'copy';
   if (data.target !== 'new' && (open === null || !sameDesign(open, data))) {
@@ -417,7 +427,7 @@ export async function applyDesignCall(
       keepFill: true,
       planned,
       // The pocket counts compare with a new design, not with the pockets that this replaces.
-      result: { replaced: true },
+      result: { replaced: true, ...(grown ? { grown } : {}) },
     });
   }
   if (data.target !== 'open' || open === null) {

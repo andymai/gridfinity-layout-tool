@@ -1,15 +1,24 @@
 import { OWN_CALL_HEADS } from '@/agent/contract';
-import type { PackOption, ProposeDesignChangesData, RoomChange } from '@/agent/contract';
+import type {
+  GrownSize,
+  PackOption,
+  ProposeDesignChangesData,
+  ProposeDesignChangesInput,
+  RoomChange,
+} from '@/agent/contract';
 import { PACK_HEAD, layOut, prepareCutoutChanges, preparePack } from '@/agent/reader/cutoutChanges';
 import type { CutoutRules } from '@/agent/reader/cutoutChanges';
 import type { PocketRow, PreparedCutouts, RefusedCutouts } from '@/agent/reader/cutoutPrepared';
-import type { DesignRules } from '@/agent/changes/designChanges';
+import { prepareDesignChanges } from '@/agent/changes/designChanges';
+import type { DesignRules, PreparedDesign } from '@/agent/changes/designChanges';
 import { clearGhostPockets, showGhostPockets } from '@/features/bin-designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { pocketPath } from '@/agent/changes/settingsPatch';
 import type { Settings } from './designCallShared';
 import { cutoutRules } from './cutoutRules';
 import { stablePocketIds } from './pocketIds';
+
+type DesignPreview = Extract<PreparedDesign, { kind: 'preview' }>;
 
 /** The ops that keep their own call: their room, cost and order rules are the pocket tool's. */
 const OWN_CALL = new RegExp(`^(${OWN_CALL_HEADS.join('|')})\\.`);
@@ -19,12 +28,6 @@ const refusal = (path: string | null, reason: string): ProposeDesignChangesData 
   path,
   reason,
 });
-
-/** The pocket changes of a design change, as the model sent them; null when it has none. */
-export function pocketsOf(input: unknown): readonly unknown[] | null {
-  const pockets = (input as { pockets?: unknown } | null)?.pockets;
-  return Array.isArray(pockets) && pockets.length > 0 ? pockets : null;
-}
 
 const pocketIds = stablePocketIds();
 let baseRules: { readonly design: DesignRules; readonly rules: CutoutRules } | null = null;
@@ -125,6 +128,52 @@ export function preparePocketsOn(
     ? preparePack(params, input, pack, rules)
     : prepareCutoutChanges(params, input, rules);
   return prepared.kind === 'refused' ? asRefused(prepared) : prepared;
+}
+
+const TOOL_SET = pocketPath('toolSet.');
+const SIZE_PATHS: ReadonlySet<string> = new Set(['width', 'depth', 'height']);
+
+const binSizeOf = (params: Settings): GrownSize['from'] => ({
+  width: Number(params.width),
+  depth: Number(params.depth),
+  height: Number(params.height),
+});
+
+function setsRoom(input: ProposeDesignChangesInput, room: readonly RoomChange[]): boolean {
+  const named = new Set(input.set.map(({ path }) => path));
+  const needs = new Set<string>(room.map(({ path }) => path));
+  const footprint = named.has('width') || named.has('depth');
+  return (needs.has('width') && footprint) || (needs.has('height') && named.has('height'));
+}
+
+export function preparePocketsGrowing(
+  callId: string,
+  open: Settings | null,
+  input: ProposeDesignChangesInput,
+  base: DesignPreview,
+  design: DesignRules
+): {
+  readonly prepared: DesignPreview;
+  readonly pockets: PreparedPockets;
+  readonly grown?: GrownSize;
+  readonly fills: boolean;
+} {
+  const { pockets: list = [], summary } = input;
+  const first = preparePocketsOn(callId, base.params, list, summary, design);
+  const asIs = { prepared: base, pockets: first, fills: false };
+  if (first.kind !== 'refused' || first.data.outcome !== 'refused') return asIs;
+  const { data, room } = first;
+  if (!data.path?.startsWith(TOOL_SET) || room === undefined || setsRoom(input, room)) return asIs;
+  const sized = prepareDesignChanges(open, input, design, room);
+  if (sized.kind === 'refused') return asIs;
+  const pockets = preparePocketsOn(callId, sized.params, list, summary, design);
+  if (pockets.kind === 'refused') return asIs;
+  return {
+    prepared: { ...sized, moved: sized.moved.filter(({ path }) => !SIZE_PATHS.has(path)) },
+    pockets,
+    grown: { from: binSizeOf(base.params), to: binSizeOf(sized.params) },
+    fills: room.some(({ path }) => path === 'cutoutConfig.topOffset'),
+  };
 }
 
 let stopGhosts: (() => void) | null = null;

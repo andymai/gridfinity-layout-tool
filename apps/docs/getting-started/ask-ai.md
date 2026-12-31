@@ -176,7 +176,7 @@ After you apply a change in the bin designer, Ask AI waits for the 3D preview of
 
 After you apply a change to the baseplate, Ask AI knows the old and the new size of the plate, and how many pieces and detached margin strips you print. With <Ui k="baseplate.stackPrint.enable" /> on, it counts them for every set.
 
-When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card. It does the same when you ask for the smallest bin: one card packs the pockets and changes the size of the bin, and one Undo takes both back.
+When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card. When you ask for a tool set, such as a set of hex keys, that needs a bigger bin, the card also shows the bigger bin and the pockets together. It does the same when you ask for the smallest bin: one card packs the pockets and changes the size of the bin, and one Undo takes both back.
 
 ## Export a design
 
