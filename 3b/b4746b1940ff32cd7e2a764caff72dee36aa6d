@@ -1,20 +1,20 @@
-src/agent/contract/cutoutChanges.ts
-  s_bc85724adbd064::t_e36a5df6f9eaff 40,111-116,126,136
-  s_bc85724adbd064::t_61db36626dbc09 254-270,277-280
-api/lib/mcp/__snapshots__/server.test.ts.snap
-  s_bc85724adbd064::t_535d8b572d962e 1531
-src/features/bin-designer/utils/pocketRepeat.ts
-  s_bc85724adbd064::t_e36a5df6f9eaff 39-41,43,47-50,52
 skills/gridfinity-layout-tool/references/tools.md
   s_bc85724adbd064::t_8e79ff512ae0e7 41-62
+src/features/bin-designer/utils/pocketRepeat.test.ts
+  s_bc85724adbd064::t_29f24e699db68c 80-81
+  s_bc85724adbd064::t_e36a5df6f9eaff 2,52-79
+src/agent/contract/cutoutChanges.ts
+  s_bc85724adbd064::t_61db36626dbc09 254-270,277-280
+  s_bc85724adbd064::t_e36a5df6f9eaff 40,111-116,126,136
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_e36a5df6f9eaff 53
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_535d8b572d962e 1531
 src/agent/tools/designBin.test.ts
   s_bc85724adbd064::t_e36a5df6f9eaff 1236-1251
   s_bc85724adbd064::t_61db36626dbc09 1252-1277
-src/features/bin-designer/utils/pocketRepeat.test.ts
-  s_bc85724adbd064::t_e36a5df6f9eaff 2,52-79
-  s_bc85724adbd064::t_29f24e699db68c 80-81
-src/agent/contract/designBin.ts
-  s_bc85724adbd064::t_e36a5df6f9eaff 53
+src/features/bin-designer/utils/pocketRepeat.ts
+  s_bc85724adbd064::t_e36a5df6f9eaff 39-41,43,47-50,52
 ---
 {
   "schema_version": "authorship/3.0.0",
