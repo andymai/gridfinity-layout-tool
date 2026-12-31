@@ -48,7 +48,7 @@ function show(adapter?: Partial<AskAiAdapter>) {
 const ask = () => act(() => chatSession().ask('How wide is it?', 'app/layout'));
 const effort = (name: string) => screen.queryByRole('button', { name: `Effort: ${name}` });
 const USED_UP =
-  /^The free questions on Standard are used up for everyone\. .* Quick still answers\.$/;
+  /^The free questions on Medium are used up for everyone\. .* Quick still answers\.$/;
 
 beforeEach(() => {
   resetAllStores();
@@ -82,7 +82,7 @@ describe('the effort in the panel', () => {
     useAskAiStore.setState({ quick: null });
     show();
     expect(effort('Quick')).not.toBeInTheDocument();
-    expect(effort('Standard')).not.toBeInTheDocument();
+    expect(effort('Medium')).not.toBeInTheDocument();
     answers = [answer(undefined, 'It is 6 wide.')];
     await ask();
     expect(posts[0]).not.toHaveProperty('level');
@@ -94,9 +94,9 @@ describe('the effort in the panel', () => {
     answers = [answer({ on: 'standard', stepUp: 'refused' }, 'It is 6 wide.')];
     await ask();
     expect(posts[0]).toMatchObject({ level: 'quick' });
-    expect(effort('Standard')).toBeInTheDocument();
+    expect(effort('Medium')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'This one needed more effort.' }));
-    expect(screen.getByRole('radio', { name: 'Standard' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'Medium' })).toHaveFocus();
     // One answer does not change what the reader starts on.
     expect(useAskAiPrefs.getState().picked).toBeNull();
   });
@@ -115,7 +115,7 @@ describe('the effort in the panel', () => {
         },
       },
     } as unknown as Partial<AskAiAdapter>);
-    expect(effort('Standard')).toBeInTheDocument();
+    expect(effort('Medium')).toBeInTheDocument();
     place = 'app/designer';
     act(() => tell());
     expect(effort('Quick')).toBeInTheDocument();
@@ -185,7 +185,7 @@ describe('the effort in the panel', () => {
     const standard = { on: 'standard' } as const;
     const left = (onStandard: number) => ({ standard: onStandard, quick: 50, until: BACK_AT });
     const limited = { limited: true, limit: 15, backAt: BACK_AT };
-    const own = /^You used your 15 free questions on Standard\. They are back at .*\./;
+    const own = /^You used your 15 free questions on Medium\. They are back at .*\./;
     beforeEach(() => useAskAiPrefs.setState({ picked: 'standard' }));
 
     it('counts down, and says that they are used up before the next question goes', async () => {
@@ -194,10 +194,10 @@ describe('the effort in the panel', () => {
       await ask();
       expect(screen.queryByText(/free questions? left/)).not.toBeInTheDocument();
       await ask();
-      expect(screen.getByText('3 free questions left on Standard today.')).toBeInTheDocument();
+      expect(screen.getByText('3 free questions left on Medium today.')).toBeInTheDocument();
       answers = [answer(standard, 'Three.', left(1)), answer(standard, 'Four.', left(0))];
       await ask();
-      expect(screen.getByText('1 free question left on Standard today.')).toBeInTheDocument();
+      expect(screen.getByText('1 free question left on Medium today.')).toBeInTheDocument();
       status = { ...status, ...limited };
       await ask();
       expect(await screen.findByText(own)).toHaveTextContent(/Quick still answers\.$/);
@@ -215,7 +215,7 @@ describe('the effort in the panel', () => {
       answers = [answer({ on: 'quick' }, 'It is 6 wide.', left(0))];
       await ask();
       expect(
-        screen.getByText('Quick answered this, because Standard is used up.')
+        screen.getByText('Quick answered this, because Medium is used up.')
       ).toBeInTheDocument();
       expect(await screen.findByText(own)).toBeInTheDocument();
     });
@@ -242,7 +242,7 @@ describe('the effort in the panel', () => {
 
       // The way back is the menu, as for each other level.
       fireEvent.click(effort('Quick') as HTMLElement);
-      fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
       expect(screen.getByText(/^This question uses 1 credit\./)).toBeInTheDocument();
     });
   });
@@ -293,7 +293,7 @@ describe('the effort in the panel', () => {
       usedUpWith(2);
       show();
       expect(screen.getByText('This question uses 1 credit. You have 2 left.')).toBeInTheDocument();
-      expect(effort('Standard')).toBeInTheDocument();
+      expect(effort('Medium')).toBeInTheDocument();
       answers = [answer({ on: 'standard' }, 'It is 6 wide.')];
       status.credits = credits(1);
       await ask();
@@ -349,7 +349,7 @@ describe('the effort in the panel', () => {
       await ask();
       expect(
         await screen.findByText(
-          /^The free questions on Quick and Standard are used up\. .* This question uses 1 credit\. You have 5 left\.$/
+          /^The free questions on Quick and Medium are used up\. .* This question uses 1 credit\. You have 5 left\.$/
         )
       ).toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: 'Your question' })).toBeEnabled();

@@ -4,7 +4,7 @@ import { sidebar } from '../apps/docs/.vitepress/navigation';
 import { resolveUiLabel } from '../apps/docs/.vitepress/uiLabels';
 import { corpusSchema } from '../api/_lib/docsAsk/corpus';
 import { pageExcerpt } from '../api/_lib/docsAsk/pageExcerpt';
-import { pageSections } from '../api/_lib/docsAsk/search';
+import { createSearch, pageSections } from '../api/_lib/docsAsk/search';
 import { toolDefinitions } from '../api/_lib/docsAsk/tools';
 import { docsContext, pageMarkdown, sidebarLinks } from './build-docs-llms';
 import { readDocPages, readManifest } from './check-user-docs';
@@ -111,6 +111,35 @@ describe('the Ask AI corpus of the real docs', () => {
     const anchors = [...text.matchAll(/#[a-z-]+/g)].map(([anchor]) => anchor);
     expect(anchors).toHaveLength(2);
     for (const anchor of anchors) expect(corpus.pages[link]?.markdown).toContain(`{${anchor}}`);
+  });
+
+  it.each([
+    [
+      'notch through the wall of a solid bin',
+      '/cutouts/basics',
+      'Open a cutout through a wall',
+      '#make-a-cradle-for-a-can-or-a-bottle',
+    ],
+    [
+      'turn dividers the other way',
+      '/designer/compartments',
+      'Set up the compartment grid',
+      '1 column and 3 rows',
+    ],
+    [
+      'text on label slot plates',
+      '/designer/label-plates',
+      'Add label slots to the outer walls',
+      'blank',
+    ],
+  ])('answers "%s" in the first five results', (query, link, heading, answer) => {
+    const sections = Object.entries(corpus.pages).flatMap(([pageLink, page]) =>
+      pageSections(pageLink, page.title, page.markdown)
+    );
+    const found = createSearch(sections)(query, 5).map((hit) => [hit.link, hit.heading]);
+    expect(found).toContainEqual([link, heading]);
+    const section = sections.find((s) => s.link === link && s.heading === heading);
+    expect(section?.text).toContain(answer);
   });
 
   it('marks only captures that exist and labels that resolve', () => {

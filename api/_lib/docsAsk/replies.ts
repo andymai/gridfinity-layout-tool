@@ -13,6 +13,14 @@ export const tooLong = (res: VercelResponse): VercelResponse =>
 export const noCredits = (res: VercelResponse): VercelResponse =>
   res.status(402).json({ error: 'Not enough credits', code: 'NO_CREDITS' });
 
+/** A Deep question of an asker who is no Supporter, once credits are off sale. */
+export const supportersOnly = (res: VercelResponse): VercelResponse =>
+  res.status(402).json({
+    error: 'Deep is for Supporters',
+    code: 'SUPPORTERS_ONLY',
+    supporter: null,
+  });
+
 export const repeated = (res: VercelResponse): VercelResponse =>
   sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A turn repeats in the chat');
 

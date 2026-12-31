@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isPrepareFailure } from '../agent/index.js';
 import { getRedis } from '../rateLimit.js';
 import { ErrorCode, sendError, serviceUnavailable } from '../shared.js';
+import { allowanceUsed, resumedAllowance } from './allowance.js';
 import { clientToolsFor } from './clientTools.js';
 import type { ClientResult } from './clientTools.js';
 import { rests } from './dayLimits.js';
@@ -18,7 +19,7 @@ import { quickShare } from './levels.js';
 import type { TurnLevel } from './levels.js';
 import { resumedPayment } from './paid.js';
 import type { MoneyPool } from './spend.js';
-import { claimNonce, pendingCheck } from './pending.js';
+import { claimNonce, pendingCheck, releaseNonce } from './pending.js';
 import { resumedPhoto } from './photo.js';
 import { picturesById } from './picture.js';
 import { panelSent, prepareFor } from './prepare.js';
@@ -50,6 +51,9 @@ async function resumedLevel(
   return (await takeStepUp()) === null ? level : { on: 'standard', stepUp: 'refused' };
 }
 
+const expired = (res: VercelResponse): VercelResponse =>
+  res.status(410).json({ error: 'This request expired. Ask again.', code: 'EXPIRED' });
+
 /**
  * Goes on with a turn that waited for the reader's browser. Not counted
  * against the question limit: it continues a question that was counted, and
@@ -74,8 +78,7 @@ export async function handleResume(
   const check = pendingCheck(key, pending, Date.now(), head);
   if (check === 'forged')
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid pending turn');
-  if (check === 'expired')
-    return res.status(410).json({ error: 'This request expired. Ask again.', code: 'EXPIRED' });
+  if (check === 'expired') return expired(res);
   const clientTools = clientToolsFor(door);
   const awaited = awaitedCalls(pending, clientTools);
   const answered = new Set(results.map((result) => result.callId));
@@ -115,6 +118,10 @@ export async function handleResume(
   if (current === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
   }
+  const { paid } = pending;
+  const allowance = paid?.allowance ? await resumedAllowance(req, paid) : undefined;
+  // Another account must not go on with it, or its calls would have no charge.
+  if (allowance === null) return expired(res);
   const claim = await claimNonce(
     getRedis(),
     pending.nonce,
@@ -124,6 +131,15 @@ export async function handleResume(
   if (claim === 'unavailable') return serviceUnavailable(res, 'Ask AI cannot go on right now.');
   if (claim === 'used')
     return res.status(409).json({ error: 'This request already ran.', code: 'USED' });
+  const use = pending.level?.on === 'deep' ? 'deep' : 'standard';
+  // After the claim, so an envelope that comes twice takes one hold.
+  const held = await allowance?.take(use);
+  if (held === null) {
+    // No model call was made, so the turn can go on when the allowance is back.
+    await releaseNonce(getRedis(), pending.nonce).catch(() => undefined);
+    if (analytics) sendAskRefusal({ code: 'allowanceUsed', door, staff: who.staff, resumed: true });
+    return res.status(429).json(await allowanceUsed(req, use, 'standard'));
+  }
   // After the claim, so an envelope that comes twice counts one time.
   const level = await resumedLevel(waited, results, pool, who.takeStepUp);
   return streamTurn(res, {
@@ -139,7 +155,7 @@ export async function handleResume(
     ...(pending.onScreen === undefined ? {} : { onScreen: pending.onScreen }),
     chat,
     ...(level === undefined ? {} : { level }),
-    ...(pending.paid === undefined ? {} : { paid: await resumedPayment(req, pending.paid) }),
+    ...(paid === undefined ? {} : { paid: held ?? (await resumedPayment(req, paid)) }),
     panel: panelSent(body.data),
     messages: [...chat.history, ...current],
     // The envelope signed what the turn's last round read and wrote; the new results follow it.

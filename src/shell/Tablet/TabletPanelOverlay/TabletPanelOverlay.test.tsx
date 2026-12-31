@@ -104,8 +104,8 @@ describe('TabletPanelOverlay', () => {
     const button = getByRole('button', { name: 'Effort: Quick' });
     fireEvent.click(button);
     fireEvent.keyDown(getByRole('radio', { name: 'Quick' }), { key: 'ArrowRight' });
-    expect(getByRole('radio', { name: 'Standard' })).toBeChecked();
-    fireEvent.keyDown(getByRole('radio', { name: 'Standard' }), { key: 'Escape' });
+    expect(getByRole('radio', { name: 'Medium' })).toBeChecked();
+    fireEvent.keyDown(getByRole('radio', { name: 'Medium' }), { key: 'Escape' });
     expect(queryByRole('dialog', { name: 'Effort' })).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(button);

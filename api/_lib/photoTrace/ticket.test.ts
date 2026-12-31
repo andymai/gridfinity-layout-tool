@@ -29,6 +29,17 @@ describe('photo trace ticket', () => {
     expect(checkTicket({ ...ticket, signature: 'cc' }, SHA, NOW)).toBe('forged');
   });
 
+  it('names the Supporter whose allowance pays, and nobody can change or drop that', () => {
+    const by = 'd'.repeat(64);
+    const ticket = issueTicket({ sha256: SHA, turn: 'turn-1', paid: true, by }, NOW);
+    if (ticket === null) throw new Error('no ticket');
+    expect(ticketSchema.safeParse(ticket).success).toBe(true);
+    expect(checkTicket(ticket, SHA, NOW)).toBe('ok');
+    const { by: _by, ...nobody } = ticket;
+    expect(checkTicket(nobody, SHA, NOW)).toBe('forged');
+    expect(checkTicket({ ...ticket, by: 'e'.repeat(64) }, SHA, NOW)).toBe('forged');
+  });
+
   it('ends with the turn that waits, and is not good before its time', () => {
     const ticket = issueTicket({ sha256: SHA, turn: 'turn-1', paid: false }, NOW);
     if (ticket === null) throw new Error('no ticket');
