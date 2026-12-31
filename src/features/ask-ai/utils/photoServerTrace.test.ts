@@ -137,6 +137,15 @@ describe('sharpened with the AI trace', () => {
     expect(sharpenForQuestion).not.toHaveBeenCalled();
   });
 
+  it('does not ask the site for a photo that left the chat already', async () => {
+    const gone = new AbortController();
+    gone.abort();
+    expect(await sharpened(canvas, image, device, options, gone.signal, question)).toEqual({
+      scene: device,
+    });
+    expect(checkServerTraceDoor).not.toHaveBeenCalled();
+  });
+
   it('sends nothing when the photo leaves the chat while the site answers', async () => {
     const gone = new AbortController();
     vi.mocked(checkServerTraceDoor).mockImplementation(() => {
