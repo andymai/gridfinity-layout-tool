@@ -1,0 +1,22 @@
+apps/docs/concepts/preview-and-export.md
+  s_e5f1a62c496711::t_331d33a2a4d915 119,250,256
+  s_e5f1a62c496711::t_dcc64f52223f29 22-24,100,117-118,120,122-125,242-245,247-249,251-255,257-258
+  s_e5f1a62c496711::t_49ba0eabb0ab90 121,246
+  s_e5f1a62c496711::t_bbd90165f76dfc 259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "84eb1a336b76d363634c3dca2fe225bc3ecab643",
+  "prompts": {},
+  "sessions": {
+    "s_e5f1a62c496711": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24680e11-1753-4df3-a251-aaf603d9f6a3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
