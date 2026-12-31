@@ -199,6 +199,13 @@ type SharpenAsk = Parameters<typeof sharpenOnServer>[0];
  * still good after a new search: the scene is made with what `latest` gives
  * when the answer comes.
  */
+const refused = new WeakSet<HTMLCanvasElement>();
+
+/** The server refused the last AI trace of this photo, where a trace that failed was let in. */
+export function modelRefused(canvas: HTMLCanvasElement): boolean {
+  return refused.has(canvas);
+}
+
 /** Takes what the server charged from the balance that the band shows. */
 function spent(credits: number): void {
   const held = credits > 0 ? activeRest() : null;
@@ -215,6 +222,7 @@ async function sharpenWithModel(
   credits = 0
 ): Promise<SceneTrace | 'none' | null> {
   onStep({ kind: 'starting' });
+  refused.delete(input.canvas);
   let traced: Awaited<ReturnType<typeof traceWithModel>>;
   try {
     traced = await traceWithModel(input.canvas, {
@@ -228,6 +236,7 @@ async function sharpenWithModel(
   }
   if (!isOk(traced)) {
     const refusal = traced.error;
+    if (refusal.code !== 'failed' && refusal.code !== 'unreadable') refused.add(input.canvas);
     if (refusal.code === 'dailyLimit' || refusal.code === 'resting') {
       const pay = refusal.credits?.open ? payOf(refusal.credits) : null;
       setRest({

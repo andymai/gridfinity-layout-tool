@@ -8,7 +8,13 @@ import type {
   SceneTrace,
   SceneTraceOptions,
 } from '@/shared/scanTrace';
-import { forgetModelAnswer, modelSceneFor, sharpenOnServer, visibleShapes } from './scanFlow';
+import {
+  forgetModelAnswer,
+  modelRefused,
+  modelSceneFor,
+  sharpenOnServer,
+  visibleShapes,
+} from './scanFlow';
 import type { ServerStep, TraceBox } from './serverTrace';
 import {
   activeRest,
@@ -283,7 +289,6 @@ export function useServerSharpen(): {
         };
         setState({ ...off(), stage: 'sending', noTool: input.hints.length === 0 });
         paid.current = asked && aiTraceOn();
-        const held = activeRest();
         const result = await sharpenOnServer(
           input,
           onStep,
@@ -297,9 +302,11 @@ export function useServerSharpen(): {
         const settle = last.current?.onSettled ?? onSettled;
         // A refused token says why. A server that does not answer fails this photo, with Try again.
         const rest = result === null ? activeRest() : null;
-        // A paid trace went past the rest that held, so that rest does not explain its failure.
+        // A paid trace went past the rest that holds, so only a refusal makes that rest its reason.
         const resting =
-          rest !== null && rest.reason !== 'unavailable' && !(credits > 0 && rest === held);
+          rest !== null &&
+          rest.reason !== 'unavailable' &&
+          (credits === 0 || modelRefused(input.canvas));
         setState((s) =>
           result === 'none'
             ? { ...s, stage: 'device' }
