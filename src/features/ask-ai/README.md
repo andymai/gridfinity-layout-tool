@@ -26,6 +26,7 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 
 ## Gotchas
 
+- The panel claims every drag of files (`src/shared/hooks/usePhotoDrop.ts`) and takes a photo only while the question field shows. An `<img>` in the panel needs `draggable={false}`, or a drag of it drops as a new photo.
 - `utils/photoServerTrace.ts`: where the site has the AI trace (never a self-hosted build) and with the reader's standing yes, a photo read sends the question's photo to `/api/photo-trace` with the ticket of its waiting turn (`BrowserCall.ticket`). No ticket: the device's trace. The result says `by: 'model'`.
 - `src/shell/AskAi/AskAiShell` renders the panel once into one element; each tool's `askAiDock` slot moves it in (`DockSlot.tsx`), so a tool switch keeps its state.
 - The dock shows `components/AskAiLoading` until the panel's code loads. The shell fades the dock in, so neither part fades. Pointer or focus on the Ask AI button loads the code early, once the server answers (`src/shell/AskAi/askAiPanelLoader.ts`).

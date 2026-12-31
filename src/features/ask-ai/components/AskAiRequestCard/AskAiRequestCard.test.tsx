@@ -113,6 +113,7 @@ describe('AskAiRequestCard', () => {
     const picture = screen.getByRole('img', { name: 'A picture of the 3D preview of “Tray”' });
     expect(picture).toHaveAttribute('src', 'data:image/jpeg;base64,/9j/AAAA');
     expect(picture.closest('details')).not.toBeNull();
+    expect(picture).toHaveAttribute('draggable', 'false');
     expect(screen.getByText('The picture shows the 3D preview.')).toBeInTheDocument();
   });
 

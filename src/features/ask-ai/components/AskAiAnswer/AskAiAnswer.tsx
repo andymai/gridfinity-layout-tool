@@ -181,6 +181,7 @@ export function AskAiAnswer({
           <img
             src={`data:image/jpeg;base64,${exchange.photo.data}`}
             alt={t('askAi.photo.alt')}
+            draggable={false}
             className="max-h-32 max-w-full rounded-[12px] border border-stroke object-contain"
           />
         )}

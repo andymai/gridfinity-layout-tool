@@ -1403,6 +1403,20 @@ describe('AskAiPanel', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('lets no photo of its own be dragged, which would drop as a new photo', () => {
+      hanging();
+      show();
+      fireEvent.drop(panel(), carrying(jpg));
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: 'What is this?' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      const shown = screen.getAllByRole('img', { name: 'Your photo' });
+      expect(shown).toHaveLength(2);
+      for (const img of shown) expect(img).toHaveAttribute('draggable', 'false');
+      fireEvent.click(screen.getByRole('button', { name: 'Send photos to Ask AI' }));
+      expect(screen.getByRole('img', { name: 'Your photo' })).toHaveAttribute('draggable', 'false');
+    });
+
     it('marks the question field while a photo is over the panel', () => {
       show();
       expect(box()).not.toHaveClass('border-accent');
