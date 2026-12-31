@@ -1,47 +1,47 @@
-src/features/grid-editor/components/Grid/Grid.tsx
-  s_c6f74ba3ee2837::t_57b0f2f77f6dea 62
-  s_c6f74ba3ee2837::t_26ab5852ff3888 22,61,69,421
-src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.test.tsx
-  s_c6f74ba3ee2837::t_76754d54dda07f 67,77,265-286
-  s_c6f74ba3ee2837::t_ef6fd7ce2d99c1 2,4
-  s_c6f74ba3ee2837::t_5bcf3407988154 287-288
-src/features/grid-editor/components/Grid/SelectedBinAction/SelectedBinAction.tsx
-  s_c6f74ba3ee2837::t_57b0f2f77f6dea 17,50,102,123
-  s_c6f74ba3ee2837::t_438ee1165725a7 7,18-19,23-45,54,85-86,89,94,104-114
-  s_c6f74ba3ee2837::t_177aae2304f8bb 1-6,8-16,20-22,46-49,51-53,55-84,87-88,90-93,95-101,103,115-122,124-127
-src/features/grid-editor/components/Grid/Grid.test.tsx
-  s_c6f74ba3ee2837::t_d54352c7ead938 30,35,37-40,149,153,194
-  s_c6f74ba3ee2837::t_ad0bcc6f508e48 238-248
-src/features/grid-editor/components/Grid/SelectedBinAction/SelectedBinAction.test.tsx
-  s_c6f74ba3ee2837::t_3bbc0964fe1b54 202-209
-  s_c6f74ba3ee2837::t_288edd2cc91175 1-9,16-61,63-99,103-106,116-171,210
-  s_c6f74ba3ee2837::t_909bc353658b04 100-102
-  s_c6f74ba3ee2837::t_57a31313fd1c90 10-15,62,172-201
-  s_c6f74ba3ee2837::t_30cd2ba5692ba5 107-115
-src/features/design-linking/components/BinDesignButton/BinDesignButton.test.tsx
-  s_c6f74ba3ee2837::t_d9d891266e73f8 1-80
-src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.tsx
-  s_c6f74ba3ee2837::t_57b0f2f77f6dea 80
-  s_c6f74ba3ee2837::t_26ab5852ff3888 1,17,20,94,478-480
-  s_c6f74ba3ee2837::t_afcad30bb8399b 481
-src/features/design-linking/components/BinDesignButton/index.ts
-  s_c6f74ba3ee2837::t_f95a2b03f34ca4 1-2
-src/features/grid-editor/components/Grid/SelectedBinAction/index.ts
-  s_c6f74ba3ee2837::t_c7a5e1ebf12321 1
+apps/docs/concepts/saved-designs.md
+  s_c6f74ba3ee2837::t_69a41e880deba9 35
+src/features/design-linking/components/BinDesignButton/BinDesignButton.tsx
+  s_c6f74ba3ee2837::t_f139e7879aee4f 1-4,6-7,11-14,16,19-20,22-26,28,30-31,33-35,37-38,40-42
+  s_c6f74ba3ee2837::t_a6e3f0c01c365c 5,8-10,15,17,27,29,32,39
+  s_c6f74ba3ee2837::t_4a797f61c2152b 18,21,36
+src/features/grid-editor/utils/handlePositioning.ts
+  s_c6f74ba3ee2837::t_fb17a80cdf01a9 14-15
 src/shell/layouts/ShellGrid.test.tsx
   s_c6f74ba3ee2837::t_095060f4a91695 3-4,12-17,23-30,38,46-50
   s_c6f74ba3ee2837::t_5256246eba844c 51
-src/features/design-linking/components/BinDesignButton/BinDesignButton.tsx
-  s_c6f74ba3ee2837::t_a6e3f0c01c365c 5,8-10,15,17,27,29,32,39
-  s_c6f74ba3ee2837::t_4a797f61c2152b 18,21,36
-  s_c6f74ba3ee2837::t_f139e7879aee4f 1-4,6-7,11-14,16,19-20,22-26,28,30-31,33-35,37-38,40-42
-src/features/grid-editor/utils/handlePositioning.ts
-  s_c6f74ba3ee2837::t_fb17a80cdf01a9 14-15
+src/features/design-linking/components/BinDesignButton/index.ts
+  s_c6f74ba3ee2837::t_f95a2b03f34ca4 1-2
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.test.tsx
+  s_c6f74ba3ee2837::t_ef6fd7ce2d99c1 2,4
+  s_c6f74ba3ee2837::t_5bcf3407988154 287-288
+  s_c6f74ba3ee2837::t_76754d54dda07f 67,77,265-286
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.tsx
+  s_c6f74ba3ee2837::t_26ab5852ff3888 1,17,20,94,478-480
+  s_c6f74ba3ee2837::t_afcad30bb8399b 481
+  s_c6f74ba3ee2837::t_57b0f2f77f6dea 80
+src/features/grid-editor/components/Grid/SelectedBinAction/SelectedBinAction.tsx
+  s_c6f74ba3ee2837::t_57b0f2f77f6dea 17,50,102,123
+  s_c6f74ba3ee2837::t_177aae2304f8bb 1-6,8-16,20-22,46-49,51-53,55-84,87-88,90-93,95-101,103,115-122,124-127
+  s_c6f74ba3ee2837::t_438ee1165725a7 7,18-19,23-45,54,85-86,89,94,104-114
+src/features/design-linking/components/BinDesignButton/BinDesignButton.test.tsx
+  s_c6f74ba3ee2837::t_d9d891266e73f8 1-80
+src/features/grid-editor/components/Grid/Grid.test.tsx
+  s_c6f74ba3ee2837::t_ad0bcc6f508e48 238-248
+  s_c6f74ba3ee2837::t_d54352c7ead938 30,35,37-40,149,153,194
+src/features/grid-editor/components/Grid/SelectedBinAction/SelectedBinAction.test.tsx
+  s_c6f74ba3ee2837::t_30cd2ba5692ba5 107-115
+  s_c6f74ba3ee2837::t_3bbc0964fe1b54 202-209
+  s_c6f74ba3ee2837::t_909bc353658b04 100-102
+  s_c6f74ba3ee2837::t_288edd2cc91175 1-9,16-61,63-99,103-106,116-171,210
+  s_c6f74ba3ee2837::t_57a31313fd1c90 10-15,62,172-201
+src/features/grid-editor/components/Grid/Grid.tsx
+  s_c6f74ba3ee2837::t_57b0f2f77f6dea 62
+  s_c6f74ba3ee2837::t_26ab5852ff3888 22,61,69,421
 src/shell/layouts/ShellGrid.tsx
   s_c6f74ba3ee2837::t_57b0f2f77f6dea 27,29
   s_c6f74ba3ee2837::t_d77ef3e531ef89 1,10-15,20,28,30-31
-apps/docs/concepts/saved-designs.md
-  s_c6f74ba3ee2837::t_69a41e880deba9 35
+src/features/grid-editor/components/Grid/SelectedBinAction/index.ts
+  s_c6f74ba3ee2837::t_c7a5e1ebf12321 1
 ---
 {
   "schema_version": "authorship/3.0.0",
