@@ -87,7 +87,8 @@ export function parseSvgString(svgString: string): Result<ParsedCutoutSpec[], Sv
       const matrix = resolveTransformChain(el, svgRoot);
       const converted = convertElement(el, matrix, viewBox);
       if (converted) {
-        specs.push(...converted);
+        const name = scanName(el);
+        specs.push(...(name ? converted.map((spec) => ({ ...spec, name })) : converted));
       }
     } catch {
       // Skip individual elements that fail conversion
@@ -111,6 +112,21 @@ export function parseSvgString(svgString: string): Result<ParsedCutoutSpec[], Sv
   }
 
   return ok(specs);
+}
+
+const SCAN_NAME_MAX = 40;
+// oxlint-disable-next-line no-control-regex -- a name is one line of plain text
+const UNPRINTED = /[\x00-\x1F\x7F\u061C\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+
+/** The name a scan wrote on a shape, as one short line. The file is not ours: a phone or a hand wrote it. */
+function scanName(el: Element): string {
+  const line = (el.getAttribute('data-scan-name') ?? '')
+    .slice(0, SCAN_NAME_MAX * 8)
+    .replace(UNPRINTED, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // A cut between the two halves of a surrogate pair would leave half a character.
+  return line.slice(0, SCAN_NAME_MAX).replace(/[\uD800-\uDBFF]$/, '');
 }
 
 function convertElement(el: Element, matrix: Matrix, viewBox: ViewBox): ParsedCutoutSpec[] | null {

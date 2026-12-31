@@ -14,6 +14,24 @@ describe('specToCutout', () => {
     idFactory: mockIdFactory,
   };
 
+  it('keeps the name of a spec as the display name, never as the engraved label', () => {
+    const spec: ParsedCutoutSpec = {
+      shape: 'rectangle',
+      x: 0,
+      y: 0,
+      width: 10,
+      depth: 10,
+      cornerRadius: 0,
+      rotation: 0,
+      name: 'Scoop',
+    };
+    const cutout = specToCutout(spec, defaultOptions);
+    expect(cutout.name).toBe('Scoop');
+    expect(cutout.label).toBe('');
+    const { name: _name, ...plain } = spec;
+    expect(specToCutout(plain, defaultOptions)).not.toHaveProperty('name');
+  });
+
   it('hydrates a rectangle spec with correct fields', () => {
     const spec: ParsedCutoutSpec = {
       shape: 'rectangle',

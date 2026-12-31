@@ -72,6 +72,19 @@ export function withoutShape(shapes: readonly SceneShape[], gone: SceneShape): S
 }
 
 /**
+ * A tool's name as an attribute of its path. Only letters, digits and a few
+ * marks stay: the value can then close no attribute, and it holds nothing that
+ * the server's checks on an outline refuse (`=`, `:`, a tag).
+ */
+function nameAttr(name: string | undefined): string {
+  const plain = (name ?? '')
+    .replace(/[^\p{L}\p{M}\p{N}\-.,'()/]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return /[\p{L}\p{N}]/u.test(plain) ? ` data-scan-name="${plain}"` : '';
+}
+
+/**
  * One path per tool in a shared 0-origin viewBox, so the outlines import at
  * their true size and keep their places relative to each other.
  */
@@ -86,10 +99,11 @@ export function svgFromShapes(
     pointsToSvgPath(points.map((p) => ({ x: p.x - minX, y: p.y - minY })));
   const paths = shapes.map((s) => {
     const holes = keepHoles ? (s.holes ?? []) : [];
-    if (holes.length === 0) return `<path d="${local(s.outputPoints)}"/>`;
+    const name = nameAttr(s.name);
+    if (holes.length === 0) return `<path${name} d="${local(s.outputPoints)}"/>`;
     // Even-odd, so the desktop reads each hole as an island whichever way it winds.
     const d = [s.outputPoints, ...holes.map((hole) => hole.outputPoints)].map(local).join(' ');
-    return `<path d="${d}" fill-rule="evenodd"/>`;
+    return `<path${name} d="${d}" fill-rule="evenodd"/>`;
   });
   // Tag mm output so the desktop can skip its scale-confirm step. An assistant
   // reads what in the photo sized it, and a length the reader typed is not in it.
@@ -106,6 +120,8 @@ export function svgFromShapes(
 export interface CleanedTool {
   readonly path: readonly PathPoint[];
   readonly holes: readonly (readonly PathPoint[])[];
+  /** What an AI trace called the tool. */
+  readonly name?: string;
 }
 
 const mm = (n: number): string => String(Math.round(n * 1000) / 1000);
@@ -135,7 +151,10 @@ export function svgFromCleaned(tools: readonly CleanedTool[]): string {
   const { minX, minY, w, h } = bounds(tools.flatMap((tool) => flattenPath(tool.path)));
   const paths = tools.map((tool) => {
     const d = [tool.path, ...tool.holes].map((ring) => ringData(ring, minX, minY)).join(' ');
-    return tool.holes.length > 0 ? `<path d="${d}" fill-rule="evenodd"/>` : `<path d="${d}"/>`;
+    const name = nameAttr(tool.name);
+    return tool.holes.length > 0
+      ? `<path${name} d="${d}" fill-rule="evenodd"/>`
+      : `<path${name} d="${d}"/>`;
   });
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${round1(w)} ${round1(h)}" data-scan-units="mm">` +

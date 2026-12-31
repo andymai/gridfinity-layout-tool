@@ -27,6 +27,8 @@ export interface ParsedCutoutSpec {
   readonly path?: PathPoint[];
   /** Islands inside a path: subpaths the SVG's fill rule leaves unfilled. */
   readonly holes?: PathPoint[][];
+  /** What a scan called the tool; becomes the cutout's display name. */
+  readonly name?: string;
 }
 
 /** Error codes for SVG import failures. */

@@ -41,6 +41,7 @@ describe('useTraceCleanup', () => {
     const { result } = hook([{ ...disc(20), name: 'Scoop' }, disc(60)]);
     act(() => result.current.set({ ...NO_CLEANUP, curves: true }, true));
     expect(result.current.shapes.map((s) => s.name)).toEqual(['Scoop', undefined]);
+    expect(result.current.tools?.map((t) => t.name)).toEqual(['Scoop', undefined]);
   });
 
   it('fits curves and draws them back over the photo', () => {
