@@ -323,7 +323,7 @@ describe('App with a Ko-fi gift that landed on the account', () => {
   it.each(['/', '/designer', '/supporters'])(
     'thanks on %s from what the session says, with no answer of Ask AI',
     (path) => {
-      localStorage.removeItem('gridfinity-kofi-thanks-v1');
+      localStorage.removeItem('gridfinity-kofi-thanks-v1:u1');
       window.history.replaceState(null, '', path);
       render(<App />);
       const supporter = {
