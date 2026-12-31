@@ -1,13 +1,13 @@
 .claude/skills/software-factory/SKILL.md
-  s_bcf8548eff3923::t_b6ddd003eb1afa 43
+  s_b7383f3d992b9f::t_e86ffd8a0c2503 43
 .github/workflows/factory-gate.yml
-  s_c6f74ba3ee2837::t_5cf7c0de0f1cf9 10-13,54
+  s_c6f74ba3ee2837::t_7c175b97431d37 10-13,54
 scripts/factory/gate.core.test.ts
-  s_bcf8548eff3923::t_7cd97d4eac7c7c 12,19,240-258
+  s_56cdbfe7709b88::t_ba44e5a189a2f3 12,19,240-258
 scripts/factory/gate.core.ts
-  s_bcf8548eff3923::t_d1cd21a02bf66e 223-244
+  s_56cdbfe7709b88::t_02c1ab0b57b4f3 223-244
 scripts/factory/gate.ts
-  s_bcf8548eff3923::t_cce42c3e467f65 20,29,120-146,247,253
+  s_56cdbfe7709b88::t_d04bdac834379b 20,29,120-146,247,253
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -15,10 +15,18 @@ scripts/factory/gate.ts
   "base_commit_sha": "11ddb4e84e697b6160f7d2ab313342be741fa46e",
   "prompts": {},
   "sessions": {
-    "s_bcf8548eff3923": {
+    "s_56cdbfe7709b88": {
       "agent_id": {
         "tool": "claude",
-        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_b7383f3d992b9f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e51d663-d0d7-4fca-8c74-c1fb327debc8",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
