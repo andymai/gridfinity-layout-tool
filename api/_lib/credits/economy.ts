@@ -23,4 +23,4 @@ export const USE_MICRO_USD = { trace: 40_000, standard: 70_000, deep: 200_000 } 
 export type AllowanceUse = keyof typeof USE_MICRO_USD;
 
 /** What `v2` gives everyone. */
-export const FREE = { startTraces: 3, tracesADay: 1 } as const;
+export const FREE = { startTraces: 3, tracesADay: 1, standardADay: 5 } as const;

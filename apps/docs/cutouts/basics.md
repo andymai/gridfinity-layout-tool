@@ -174,6 +174,16 @@ A wall opening isn't available on a leaned cutout, in a repeated group, or on a 
 
 <Screenshot id="cutouts-basics-wall-opening" alt="In the Shape section, clicking Right beside Open through wall. The Open top and Channel width fields appear, and the 3D preview shows the channel through the right wall." spec="Cut editor at half the window, 2x1 bin, one 64 x 24 mm rectangle near the right wall, selected. In close-up, click Right beside Open through wall. End on the 3D preview, zoomed in on the opening." />
 
+To cut a U-shaped notch through the wall of a solid bin, use a cradle:
+
+1. Draw a rectangle as wide as the notch, and turn on <Ui k="binDesigner.cutouts.cradle" />. [Make a cradle for a can or a bottle](#make-a-cradle-for-a-can-or-a-bottle) explains the arc.
+2. Set <Ui k="binDesigner.cutouts.cutDepth" /> to half the width or more. A new cutout is only 5 mm deep.
+3. For a notch in the left or the right wall, set <Ui k="binDesigner.cutouts.rotation" /> to 90°. A cradle opens only the walls at its two ends.
+4. Move the cradle until one end is at the wall.
+5. In <Ui k="binDesigner.cutouts.openSides" />, pick that wall, and keep <Ui k="binDesigner.cutouts.openSideForm" /> at <Ui k="binDesigner.cutouts.openSideForm.open" />.
+
+The bottom of the notch is a half circle when the depth is half the width or more. With less depth, the bottom is a flatter arc. The edge of the notch stays square, because a cradle takes no chamfer.
+
 ## Make a cradle for a can or a bottle
 
 A can or a bottle lies on its side in a cradle. Select a rectangle, then turn on <Ui k="binDesigner.cutouts.cradle" /> in <Ui k="binDesigner.cutouts.section.shape" />. The floor becomes an arc across the width of the rectangle, the same along all its length:

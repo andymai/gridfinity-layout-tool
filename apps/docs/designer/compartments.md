@@ -43,6 +43,8 @@ The first three styles need a rectangular footprint. Not sure which to pick? Sta
 
 <Screenshot id="designer-compartments-setup" alt="Columns goes from 1 to 3 and Rows from 1 to 2. The size under the steppers changes to 39.8 x 39.9 mm, and the preview shows a bin with six compartments." spec="Bin designer, bin 3 x 2 x 4. In close-up, click plus twice for Columns and once for Rows, then show the bin from above." />
 
+<Ui k="binDesigner.columns" /> make dividers that run from front to back, and <Ui k="binDesigner.rows" /> make dividers that run from left to right. To turn the dividers the other way, swap the two numbers. For example, change 3 columns and 1 row to 1 column and 3 rows.
+
 Know the size you need instead? Open <Ui k="binDesigner.compartmentEditor.setBySize" /> and type the smallest opening you need in millimeters. The bin designer picks the largest number of columns and rows that keeps every compartment at that size or larger. The compartments at the edges can be wider.
 
 With two or more compartments, two more controls appear:

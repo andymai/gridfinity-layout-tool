@@ -364,7 +364,6 @@
     "askAi.beta",
     "askAi.send",
     "askAi.effort.label",
-    "askAi.effort.standard",
     "askAi.photo.lengthOptional",
     "drawerSizePrompt.optional",
     "askAi.change.group.size",

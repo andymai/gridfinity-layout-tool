@@ -6,7 +6,12 @@ import { bodyBytes } from './_lib/bodyBytes.js';
 import { FREE, economy } from './_lib/credits/economy.js';
 import { staffAccount } from './_lib/docsAsk/access.js';
 import { addressGroup } from './_lib/docsAsk/address.js';
-import { allowancePayer, supporterField } from './_lib/docsAsk/allowance.js';
+import {
+  allowancePayer,
+  allowanceUsed,
+  resumedAllowance,
+  supporterField,
+} from './_lib/docsAsk/allowance.js';
 import type { AllowancePayer } from './_lib/docsAsk/allowance.js';
 import { roundBudget } from './_lib/docsAsk/budget.js';
 import { admit, openLevels, questionsADay, restBody, rests } from './_lib/docsAsk/dayLimits.js';
@@ -183,6 +188,14 @@ async function traceForQuestion(
   if (checkTicket(ticket, photo.sha256, Date.now()) !== 'ok') {
     return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'No question waits for this photo');
   }
+  const { turn: id, by } = ticket;
+  const allowance =
+    by === undefined
+      ? undefined
+      : await resumedAllowance(req, { id, by, credits: 0, allowance: true });
+  if (allowance === null) {
+    return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Another account asked this question');
+  }
   const staff = await staffAccount(req);
   const paced = !staff;
   // Before the claim, so the question can trace when the budget is back.
@@ -199,7 +212,19 @@ async function traceForQuestion(
   if (claim === 'used') {
     return res.status(409).json({ error: 'This question traced its photo.', code: 'USED' });
   }
-  const traced = await tracePhoto(await accountsFor(ticket.paid, paced), photo);
+  // No model call was made, so the question keeps its trace for later.
+  const release = () => releaseTicket(getRedis(), ticket.turn).catch(() => undefined);
+  const own = await allowance?.take('trace');
+  if (own === null) {
+    await release();
+    return res.status(429).json(await allowanceUsed(req, 'trace', 'trace'));
+  }
+  let traced: Traced;
+  try {
+    traced = await tracePhoto(await accountsFor(ticket.paid, paced, own?.meter), photo);
+  } finally {
+    await own?.settle('used').catch(logSettleError);
+  }
   if (analytics && traced.call !== undefined) {
     sendTrace(ticket.turn, traced.call, {
       end: endOf(traced),
@@ -211,8 +236,7 @@ async function traceForQuestion(
   }
   if (!traced.ok) {
     if (traced.reason === 'resting') {
-      // No model call was made, so the question keeps its trace for when the budget is back.
-      await releaseTicket(getRedis(), ticket.turn).catch(() => undefined);
+      await release();
       return ticket.paid ? rests(res) : res.status(429).json(restBody('RESTING'));
     }
     return res.status(502).json({ error: 'The AI trace failed.', code: ErrorCode.SERVER_ERROR });

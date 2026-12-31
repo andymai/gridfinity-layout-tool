@@ -17,8 +17,13 @@ export const ticketSchema = z
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
     /** The trace id of the question's first request: the same in each of its rounds. */
     turn: z.string().min(1).max(64),
-    /** Credits paid for the question, so the paid budget pays for its trace. */
+    /** The paid budget pays for the question, so it pays for its trace too. */
     paid: z.boolean(),
+    /** The payer tag of the Supporter whose allowance pays. */
+    by: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .optional(),
     issuedAt: z.number().int().positive(),
     signature: z.string().regex(/^[0-9a-f]{64}$/),
   })
@@ -30,7 +35,14 @@ type TicketFields = Omit<TraceTicket, 'signature'>;
 const signatureOf = (key: string, ticket: TicketFields): string =>
   createHmac('sha256', key)
     .update(
-      JSON.stringify(['photo trace', ticket.sha256, ticket.turn, ticket.paid, ticket.issuedAt])
+      JSON.stringify([
+        'photo trace',
+        ticket.sha256,
+        ticket.turn,
+        ticket.paid,
+        ticket.issuedAt,
+        ...(ticket.by === undefined ? [] : [ticket.by]),
+      ])
     )
     .digest('hex');
 

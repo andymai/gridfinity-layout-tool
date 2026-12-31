@@ -69,22 +69,22 @@ describe('AskAiEffortLine', () => {
     [
       'that only Quick answers, without a sale',
       out,
-      'You used your 15 free questions on Standard. They are back at 4:00 PM. Quick still answers.',
+      'You used your 15 free questions on Medium. They are back at 4:00 PM. Quick still answers.',
     ],
     [
       'that the budget of all readers is used up, and not the questions of this one',
       { ...out, standardRest: { own: false, limit: null, backAt: BACK } },
-      'The free questions on Standard are used up for everyone. They are back at 4:00 PM. Quick still answers.',
+      'The free questions on Medium are used up for everyone. They are back at 4:00 PM. Quick still answers.',
     ],
     [
       'the last free questions on Standard',
       { on: 'standard', wanted: 'standard', left: left(3, 50) },
-      '3 free questions left on Standard today.',
+      '3 free questions left on Medium today.',
     ],
     [
       'the last one, with no offer of credits',
       { on: 'standard', wanted: 'standard', left: left(1, 50), credits: credits(0) },
-      '1 free question left on Standard today.',
+      '1 free question left on Medium today.',
     ],
     [
       'the last free questions on Quick',
@@ -94,7 +94,7 @@ describe('AskAiEffortLine', () => {
     [
       'the last ones on Quick after Standard is used up',
       { ...out, left: left(0, 1) },
-      'You used your 15 free questions on Standard. They are back at 4:00 PM. 1 free question left on Quick today.',
+      'You used your 15 free questions on Medium. They are back at 4:00 PM. 1 free question left on Quick today.',
     ],
     [
       'the price, with the way to a free answer',
@@ -118,22 +118,22 @@ describe('AskAiEffortLine', () => {
         usedUp: { ...free.usedUp, quick: true },
         credits: credits(3),
       },
-      'The free questions on Quick and Standard are used up. They are back at 4:00 PM. This question uses 1 credit. You have 3 left.',
+      'The free questions on Quick and Medium are used up. They are back at 4:00 PM. This question uses 1 credit. You have 3 left.',
     ],
     [
       'that both levels are used up while the last answer runs',
       { ...out, usedUp: { ...usedUp, quick: true }, left: left(0, 0) },
-      'The free questions on Quick and Standard are used up. They are back at 4:00 PM.',
+      'The free questions on Quick and Medium are used up. They are back at 4:00 PM.',
     ],
     [
       'why Standard answers a chat on Quick',
       { on: 'standard', usedUp: { ...free.usedUp, quick: true }, left: left(9, 0) },
-      'The free questions on Quick are used up. They are back at 4:00 PM. Standard still answers.',
+      'The free questions on Quick are used up. They are back at 4:00 PM. Medium still answers.',
     ],
     [
       'the same with the last ones on Standard',
       { on: 'standard', usedUp: { ...free.usedUp, quick: true }, left: left(2, 0) },
-      'The free questions on Quick are used up. They are back at 4:00 PM. 2 free questions left on Standard today.',
+      'The free questions on Quick are used up. They are back at 4:00 PM. 2 free questions left on Medium today.',
     ],
     [
       'two ways on, apart from each other',
@@ -150,12 +150,12 @@ describe('AskAiEffortLine', () => {
     [
       'why Quick answers after the reader took that way, with no offer of credits',
       { ...out, usedUp: free.usedUp, quickForFree: true, credits: credits(3) },
-      'You used your 15 free questions on Standard. They are back at 4:00 PM. Quick still answers.',
+      'You used your 15 free questions on Medium. They are back at 4:00 PM. Quick still answers.',
     ],
     [
       'the same with the way to credits',
       { ...out, credits: credits(0) },
-      'You used your 15 free questions on Standard. They are back at 4:00 PM. Quick still answers. Get credits',
+      'You used your 15 free questions on Medium. They are back at 4:00 PM. Quick still answers. Get credits',
     ],
     [
       'that Deep needs more credits',
@@ -174,7 +174,7 @@ describe('AskAiEffortLine', () => {
   it('names the network of an account that has questions of its own left', () => {
     const effort = { ...out, left: { ...left(0, 9), network: true as const } };
     expect(line(effort)?.textContent).toMatch(
-      /^The free questions on Standard are used up on your network\. They are back at /
+      /^The free questions on Medium are used up on your network\. They are back at /
     );
   });
 
