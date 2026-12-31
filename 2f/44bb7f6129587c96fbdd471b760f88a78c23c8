@@ -1,10 +1,10 @@
-scripts/factory/intake.ts
-  s_37d1e98be2413d::t_9566cd1780f313 16,142,156,158,165-167,169
 scripts/factory/intake.core.test.ts
-  s_37d1e98be2413d::t_504c3243903c89 13,95,509-514,518-521,524-528,532
   s_37d1e98be2413d::t_20f666d9132b70 515-517,529-530
+  s_37d1e98be2413d::t_504c3243903c89 13,95,509-514,518-521,524-528,532
 .claude/skills/software-factory/SKILL.md
   s_37d1e98be2413d::t_552efe901ac359 56
+scripts/factory/intake.ts
+  s_37d1e98be2413d::t_9566cd1780f313 16,142,156,158,165-167,169
 scripts/factory/intake.core.ts
   s_37d1e98be2413d::t_9566cd1780f313 55-59,437-440,451
   s_37d1e98be2413d::t_20f666d9132b70 448
