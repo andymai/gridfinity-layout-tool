@@ -39,7 +39,8 @@
  *   users:{uid}:meshes              → HASH of mesh file hash → JSON {sizeBytes,url} the account holds
  *   users:{uid}:proposals           → HASH of proposal id → JSON record of a change that an assistant proposed, 30-day TTL
  *   users:{uid}:meshUsage           → HASH {bytes,count}: running totals of users:{uid}:meshes
- *   users:{uid}:credits             → HASH {balance, hold:{id}, answer:{id}, trial, passUntil, allowance, allowanceAt, allowanceCap, credits:payment:{id}}: Ask AI credits, which never expire, and the pass of a Supporter. No TTL
+ *   users:{uid}:credits             → HASH {balance, hold:{id}, answer:{id}, trial, passUntil, allowance, allowanceAt, allowanceCap, traces, traceDay, traceUses, credits:payment:{id}}: Ask AI credits, which never expire, the pass of a Supporter, and the free AI traces that the account used. No TTL
+ *   photoTrace:free:{person}        → HASH {traces, traceDay, traceUses}: the free AI traces of one address, 90-day TTL
  *   credits:payment:{id}            → HASH {user,credits|passMs,given,refunded}: a Stripe payment that bought credits or a pass. `user` is empty after its account was deleted
  *   mesh:holders:{hash}             → SET of holder ids referencing a stored mesh file (refcount via SCARD)
  *   supporters:donors               → HASH of donorId → JSON {n,t,m} record (legacy: bare name)
@@ -312,6 +313,11 @@ export function docsAskResumeKey(nonce: string): string {
 /** The question whose photo a model traced as part of it, held so that it traces one time. */
 export function photoTraceTicketKey(turn: string): string {
   return `photoTrace:ticket:${turn}`;
+}
+
+/** The free AI traces of an address. `person` is its salted hash. */
+export function photoTraceFreeKey(person: string): string {
+  return `photoTrace:free:${person}`;
 }
 
 export function docsAskTitleKey(signature: string): string {

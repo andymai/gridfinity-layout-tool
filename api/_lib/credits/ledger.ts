@@ -114,6 +114,14 @@ keep(KEYS[1], left)
 return left
 `;
 
+const HOLD_ALLOWANCE_LUA = `${ALLOWANCE_LUA}
+if tonumber(redis.call('HGET', KEYS[1], 'passUntil') or '0') <= now then return 0 end
+local left = refilled(KEYS[1]) - tonumber(ARGV[2])
+if left < 0 then return 0 end
+keep(KEYS[1], left)
+return 1
+`;
+
 const ADD_LUA = `${ALLOWANCE_LUA}
 if redis.call('EXISTS', KEYS[2]) == 0 then return 0 end
 local left, cap = refilled(KEYS[1])
@@ -270,6 +278,21 @@ export async function supporterOf(
     allowanceMicroUsd: Math.min(capMicroUsd, Number(left) + refill),
     capMicroUsd,
   };
+}
+
+/**
+ * Takes the usual cost of a call before it starts, so that calls at the same
+ * time cannot all start on one reading of the allowance. False: the pass is
+ * over, or the allowance holds less. `addAllowance` gives an unused part back.
+ */
+export async function holdAllowance(
+  redis: Redis,
+  userId: string,
+  microUsd: number,
+  now = Date.now()
+): Promise<boolean> {
+  const args = [now, microUsd];
+  return (await redis.eval(HOLD_ALLOWANCE_LUA, 1, userCreditsKey(userId), ...args)) === 1;
 }
 
 /**

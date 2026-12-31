@@ -14,3 +14,13 @@ export const ALLOWANCE = {
   /** Without a gift that raises it. */
   capMicroUsd: 1_500_000,
 } as const;
+
+/**
+ * About what one of each costs. The allowance refills all the time, so it is
+ * at zero only for a moment: it must hold this much before a call starts.
+ */
+export const USE_MICRO_USD = { trace: 40_000, standard: 70_000, deep: 200_000 } as const;
+export type AllowanceUse = keyof typeof USE_MICRO_USD;
+
+/** What `v2` gives everyone. */
+export const FREE = { startTraces: 3, tracesADay: 1 } as const;

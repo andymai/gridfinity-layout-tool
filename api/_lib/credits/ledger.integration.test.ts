@@ -20,6 +20,7 @@ import {
   grantPass,
   hasTrial,
   HOLD_MS,
+  holdAllowance,
   holdCredits,
   readCredits,
   settleCredits,
@@ -560,6 +561,18 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         const all = await Promise.all(Array.from({ length: 10 }, () => spend(100_000)));
         expect(Math.min(...all)).toBe(START - 1_000_000);
         expect(new Set(all).size).toBe(10);
+      });
+
+      it('is held before a call only while it covers the call, also for calls at one time', async () => {
+        const take = (microUsd: number, now = NOW): Promise<boolean> =>
+          holdAllowance(redis, USER, microUsd, now);
+        const all = await Promise.all(Array.from({ length: 10 }, () => take(200_000)));
+        expect(all.filter(Boolean)).toHaveLength(7);
+        expect(await allowance()).toBe(START - 1_400_000);
+        // The refill of a moment is not enough.
+        expect(await take(200_000, NOW + 1000)).toBe(false);
+        expect(await take(200_000, NOW + DAY)).toBe(true);
+        expect(await take(1, NOW + 30 * DAY)).toBe(false);
       });
 
       it('takes a whole number for a part of one, so it stays an integer', async () => {
