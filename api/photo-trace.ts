@@ -184,7 +184,12 @@ async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelRes
       // After a paid trace, the paid budget is what rests, so there is no credit to offer.
       return admitted.paid === undefined ? refuse(429, restBody('RESTING')) : rests(res);
     }
-    return sendError(res, 502, ErrorCode.SERVER_ERROR, 'The AI trace failed.');
+    // A reply that could not be used is still charged once the day's free drops are used.
+    return res.status(502).json({
+      error: 'The AI trace failed.',
+      code: ErrorCode.SERVER_ERROR,
+      ...(credits > 0 ? { charged: credits } : {}),
+    });
   }
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({ traceId, ...traced.trace, credits });

@@ -199,6 +199,14 @@ type SharpenAsk = Parameters<typeof sharpenOnServer>[0];
  * still good after a new search: the scene is made with what `latest` gives
  * when the answer comes.
  */
+/** Takes what the server charged from the balance that the band shows. */
+function spent(credits: number): void {
+  const held = credits > 0 ? activeRest() : null;
+  if (held?.pay) {
+    setRest({ ...held, pay: { ...held.pay, left: Math.max(0, held.pay.left - credits) } });
+  }
+}
+
 async function sharpenWithModel(
   input: SharpenAsk,
   onStep: (step: ServerStep) => void,
@@ -237,14 +245,12 @@ async function sharpenWithModel(
       });
     } else if (refusal.code === 'off') {
       markUnreachable();
+    } else if (refusal.code === 'failed') {
+      spent(refusal.charged ?? 0);
     }
     return null;
   }
-  const held = traced.value.credits > 0 ? activeRest() : null;
-  if (held?.pay) {
-    const left = Math.max(0, held.pay.left - traced.value.credits);
-    setRest({ ...held, pay: { ...held.pay, left } });
-  }
+  spent(traced.value.credits);
   answers.set(input.canvas, traced.value.outlines);
   return sceneOfAnswer(traced.value.outlines, latest());
 }
