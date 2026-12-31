@@ -5,6 +5,7 @@ import {
   outlineError,
   renderPhoto,
   sampleRing,
+  signedDistance,
   type Layer,
   type Rgb,
 } from './testing/syntheticPhoto';
@@ -119,6 +120,127 @@ describe('finishModelOutline', () => {
     expect(error.p95).toBeLessThan(2.5);
     expect(error.missed).toBeLessThan(6);
     expect(polylineCrosses(finished)).toBe(false);
+  });
+
+  // The handle's upper edge, which is straight: how far the outline strays from the line through it.
+  function waver(ring: readonly Point[]): number {
+    const turned = (x: number, y: number): Point => ({
+      x: W / 2 + x * Math.cos(0.12) - y * Math.sin(0.12),
+      y: H / 2 + x * Math.sin(0.12) + y * Math.cos(0.12),
+    });
+    const a = turned(-120, -30);
+    const b = turned(230, -42);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const along = sampleRing(ring, 1)
+      .map((p) => ({
+        t: ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / length ** 2,
+        d: ((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / length,
+      }))
+      .filter(({ t, d }) => t > 0.15 && t < 0.85 && Math.abs(d) < 15);
+    const mean = along.reduce((sum, { d }) => sum + d, 0) / along.length;
+    return Math.sqrt(along.reduce((sum, { d }) => sum + (d - mean) ** 2, 0) / along.length);
+  }
+
+  it('draws a straight edge straight, though the sketch wavers along it', () => {
+    const sketch = byEye(SCOOP, 3, 3);
+    expect(waver(smoothModelOutline(sketch, W / 1568))).toBeGreaterThan(0.8);
+    expect(waver(finishModelOutline(photo(GLASS, STEEL), sketch))).toBeLessThan(0.2);
+  });
+
+  it('eases back to the sketch where glare hides a stretch of a straight edge, with no notch', () => {
+    const turned = (x: number, y: number): Point => ({
+      x: W / 2 + x * Math.cos(0.12) - y * Math.sin(0.12),
+      y: H / 2 + x * Math.sin(0.12) + y * Math.cos(0.12),
+    });
+    // The tool's own colour over 150 px of the handle's upper edge: no edge shows there.
+    const glare: Layer = {
+      outline: [turned(-20, -70), turned(130, -70), turned(130, -20), turned(-20, -20)],
+      colour: STEEL,
+    };
+    const finished = finishModelOutline(photo(GLASS, STEEL, [glare]), byEye(SCOOP, 4, 0));
+    const a = turned(-120, -30);
+    const b = turned(230, -42);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const along = sampleRing(finished, 1)
+      .map((p) => ({
+        t: ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / length,
+        d: ((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / length,
+      }))
+      .filter(({ t, d }) => t > 40 && t < 310 && Math.abs(d) < 15)
+      .sort((p, q) => p.t - q.t);
+    const steps = along.slice(6).map(({ d }, i) => Math.abs(d - along[i].d));
+    // 2.2 px in 6 px where the offset ends at one place.
+    expect(Math.max(...steps)).toBeLessThan(1.5);
+  });
+
+  it('moves a short stretch of edge that shows between two glares the whole way', () => {
+    const turned = (x: number, y: number): Point => ({
+      x: W / 2 + x * Math.cos(0.12) - y * Math.sin(0.12),
+      y: H / 2 + x * Math.sin(0.12) + y * Math.cos(0.12),
+    });
+    const cover = (from: number, to: number): Layer => ({
+      outline: [turned(from, -70), turned(to, -70), turned(to, -20), turned(from, -20)],
+      colour: STEEL,
+    });
+    // 16 px of the handle's upper edge show, with 80 px hidden either side.
+    const image = photo(GLASS, STEEL, [cover(-40, 40), cover(56, 136)]);
+    const sketch = sampleRing(SCOOP, 12).map((p) => ({ x: p.x, y: p.y - 4 }));
+    const finished = finishModelOutline(image, sketch);
+    const a = turned(-120, -30);
+    const b = turned(230, -42);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const shown = sampleRing(finished, 1)
+      .map((p) => ({
+        t: ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / length,
+        d: ((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / length,
+      }))
+      .filter(({ t, d }) => t > 164 && t < 172 && Math.abs(d) < 15);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(Math.max(...shown.map(({ d }) => Math.abs(d)))).toBeLessThan(0.4);
+  });
+
+  it('is not pulled to a short mark beside a tool whose edge does not show', () => {
+    const turned = (x: number, y: number): Point => ({
+      x: W / 2 + x * Math.cos(0.12) - y * Math.sin(0.12),
+      y: H / 2 + x * Math.sin(0.12) + y * Math.cos(0.12),
+    });
+    // 8 px long, 3 px outside the handle's lower edge.
+    const mark: Layer = {
+      outline: [turned(50, 39), turned(58, 39), turned(58, 41), turned(50, 41)],
+      colour: [30, 30, 30],
+    };
+    const sketch = byEye(SCOOP, 3, 1.5);
+    const smooth = smoothModelOutline(sketch, W / 1568);
+    const finished = finishModelOutline(photo(STEEL, STEEL, [mark]), sketch);
+    const off = sampleRing(finished, 1).map((p) => Math.abs(signedDistance(p, smooth)));
+    expect(Math.max(...off)).toBeLessThan(1);
+  });
+
+  it('finds the edge where a reflection lies beside the tool, as a lamp leaves on glass', () => {
+    // Along the handle's upper edge the surface is no longer the glass: it is nearly the tool's colour.
+    const reflection: Layer = {
+      outline: [
+        { x: W / 2 - 180, y: H / 2 - 190 },
+        { x: W / 2 + 330, y: H / 2 - 190 },
+        { x: W / 2 + 330, y: H / 2 + 5 },
+        { x: W / 2 - 180, y: H / 2 - 10 },
+      ],
+      colour: [128, 127, 126],
+      soften: 8,
+    };
+    const lit = renderPhoto({
+      width: W,
+      height: H,
+      surface: GLASS,
+      layers: [reflection, { outline: SCOOP, colour: STEEL }],
+      blur: 1.2,
+      noise: 3,
+    });
+    const finished = finishModelOutline(lit, byEye(SCOOP, 3, 1.5));
+    const error = outlineError(finished, SCOOP);
+    expect(error.meanAbs).toBeLessThan(0.6);
+    expect(error.p95).toBeLessThan(1.5);
+    expect(waver(finished)).toBeLessThan(0.3);
   });
 
   it('leaves the smooth sketch where the photo shows no edge', () => {

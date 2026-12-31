@@ -334,6 +334,34 @@ describe('sharpenOnServer with the AI trace', () => {
     ]);
   });
 
+  it('leaves an outline of the model where it lies, and does not even it out with its mirror', async () => {
+    // A bar with one notch in its upper edge. Evened out with its mirror, the notch
+    // gets shallower and the lower edge gets a bump under it.
+    const bar = [
+      ...[0, 40, 80, 120, 140].map((x) => ({ x: 40 + x, y: 100 })),
+      { x: 180, y: 114 },
+      { x: 200, y: 114 },
+      ...[160, 200, 240, 280, 320].map((x) => ({ x: 60 + x, y: 100 })),
+      ...[320, 280, 240, 200, 160, 120, 80, 40, 0].map((x) => ({ x: 40 + x, y: 160 })),
+    ];
+    const image = { width: 420, height: 260, data: new Uint8ClampedArray(420 * 260 * 4) };
+    mockModel.mockResolvedValue(
+      ok({
+        traceId: 't',
+        outlines: [{ name: '', contour: bar, holes: [] }],
+        scale: null,
+        credits: 0,
+      })
+    );
+    const scene = await sharpenOnServer({ ...input, image }, undefined, undefined, true);
+    const points = scene === 'none' || scene === null ? [] : scene.shapes[0].imagePoints;
+    const lower = points.filter((p) => p.y > 150 && p.x > 60 && p.x < 340);
+    expect(lower.length).toBeGreaterThan(0);
+    const upper = points.filter((p) => p.y < 130).map((p) => p.y);
+    expect(Math.max(...upper)).toBeGreaterThan(113);
+    expect(Math.min(...lower.map((p) => p.y))).toBeGreaterThan(159);
+  });
+
   it('says none for a photo the model found no tool in', async () => {
     mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [], scale: null, credits: 0 }));
     expect(await sharpenOnServer(input, undefined, undefined, true)).toBe('none');
