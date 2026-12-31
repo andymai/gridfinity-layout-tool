@@ -22,6 +22,11 @@ api/lib/mcp/accountStore.ts
   s_bc85724adbd064::t_5b48380ad61409 469-471
   s_bc85724adbd064::t_a5f4b2c15034cf 478
   s_bc85724adbd064::t_e31afbe0a7c313 481-482
+  s_bc85724adbd064::t_4e6739504c6218 409
+  s_bc85724adbd064::t_1ccfae3d3f7d7f 467
+  s_bc85724adbd064::t_0721f76ba6256b 469-471
+  s_bc85724adbd064::t_73a8aa2f717ca7 478
+  s_bc85724adbd064::t_19fdd3dd0d8bba 481-482
 api/lib/oauth/client.ts
   s_bc85724adbd064::t_10d4c2b5cf08dd 8-9,11
 api/lib/mcp/versionStore.ts
@@ -46,6 +51,7 @@ src/agent/server.ts
   s_bcf8548eff3923::t_2e38ecdcc336e5 7
   s_bcf8548eff3923::t_e86b150ae8bda7 7
   s_bcf8548eff3923::t_f63d563b2fc76c 7
+  s_37f74829e5f60b::t_0e0957300cee63 7
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -58,6 +64,14 @@ src/agent/server.ts
     }
   },
   "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_bc85724adbd064": {
       "agent_id": {
         "tool": "claude",
