@@ -5,6 +5,7 @@ import {
   outlineError,
   renderPhoto,
   sampleRing,
+  signedDistance,
   type Layer,
   type Rgb,
 } from './testing/syntheticPhoto';
@@ -141,9 +142,26 @@ describe('finishModelOutline', () => {
   }
 
   it('draws a straight edge straight, though the sketch wavers along it', () => {
-    const sketch = byEye(SCOOP, 3, 1.5);
+    const sketch = byEye(SCOOP, 3, 3);
     expect(waver(smoothModelOutline(sketch, W / 1568))).toBeGreaterThan(0.8);
-    expect(waver(finishModelOutline(photo(GLASS, STEEL), sketch))).toBeLessThan(0.3);
+    expect(waver(finishModelOutline(photo(GLASS, STEEL), sketch))).toBeLessThan(0.2);
+  });
+
+  it('is not pulled to a short mark beside a tool whose edge does not show', () => {
+    const turned = (x: number, y: number): Point => ({
+      x: W / 2 + x * Math.cos(0.12) - y * Math.sin(0.12),
+      y: H / 2 + x * Math.sin(0.12) + y * Math.cos(0.12),
+    });
+    // 8 px long, 3 px outside the handle's lower edge.
+    const mark: Layer = {
+      outline: [turned(50, 39), turned(58, 39), turned(58, 41), turned(50, 41)],
+      colour: [30, 30, 30],
+    };
+    const sketch = byEye(SCOOP, 3, 1.5);
+    const smooth = smoothModelOutline(sketch, W / 1568);
+    const finished = finishModelOutline(photo(STEEL, STEEL, [mark]), sketch);
+    const off = sampleRing(finished, 1).map((p) => Math.abs(signedDistance(p, smooth)));
+    expect(Math.max(...off)).toBeLessThan(1);
   });
 
   it('finds the edge where a reflection lies beside the tool, as a lamp leaves on glass', () => {

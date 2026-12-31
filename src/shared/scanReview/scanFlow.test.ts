@@ -335,8 +335,8 @@ describe('sharpenOnServer with the AI trace', () => {
   });
 
   it('leaves an outline of the model where it lies, and does not even it out with its mirror', async () => {
-    // A bar with one notch in its upper edge. Evened out, the notch is half as deep
-    // and the lower edge gets the other half as a bump.
+    // A bar with one notch in its upper edge. Evened out with its mirror, the notch
+    // gets shallower and the lower edge gets a bump under it.
     const bar = [
       ...[0, 40, 80, 120, 140].map((x) => ({ x: 40 + x, y: 100 })),
       { x: 180, y: 114 },
@@ -357,6 +357,8 @@ describe('sharpenOnServer with the AI trace', () => {
     const points = scene === 'none' || scene === null ? [] : scene.shapes[0].imagePoints;
     const lower = points.filter((p) => p.y > 150 && p.x > 60 && p.x < 340);
     expect(lower.length).toBeGreaterThan(0);
+    const upper = points.filter((p) => p.y < 130).map((p) => p.y);
+    expect(Math.max(...upper)).toBeGreaterThan(113);
     expect(Math.min(...lower.map((p) => p.y))).toBeGreaterThan(159);
   });
 

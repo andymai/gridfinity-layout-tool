@@ -79,6 +79,40 @@ describe('followEdge', () => {
     expect(Math.max(...top.offsets.map((offset) => Math.abs(offset + 3)))).toBeLessThan(1);
   });
 
+  it('finds the edge of the tool, not of the shadow it casts', () => {
+    const PAPER: Rgb = [238, 238, 232];
+    const shadow: Layer = { outline: box(206, 186, 446, 306), colour: [140, 140, 140] };
+    const wood: Layer = { outline: TOOL, colour: [150, 110, 70] };
+    const ring = sampleRing(box(198, 178, 442, 302), 20);
+    const path = followEdge(photo(PAPER, [shadow, wood]), ring, { reach: 8 });
+    expect(path).not.toBeNull();
+    if (path === null) return;
+    // The lower edge, where the shadow lies 6 px wide beside the tool.
+    const below = path.points
+      .map((p, i) => ({ p, i }))
+      .filter(({ p }) => p.x > 240 && p.x < 400 && p.y > 240)
+      .map(({ i }) => path.offsets[i]);
+    expect(Math.max(...below.map((offset) => Math.abs(offset + 2)))).toBeLessThan(1);
+  });
+
+  it('closes the path: it lies the same wherever the ring starts, also beside a glint at its end', () => {
+    // The ring starts at the tool's upper left corner and ends up its left edge.
+    const glint: Layer = { outline: box(186, 184, 192, 204), colour: [240, 238, 230] };
+    const image = photo(GLASS, [{ outline: TOOL, colour: STEEL }, glint]);
+    const ring = sampleRing(box(197, 177, 443, 303), 20);
+    const edges = [0, Math.floor(ring.length / 2)].map((start) => {
+      const path = followEdge(image, [...ring.slice(start), ...ring.slice(0, start)], { reach: 7 });
+      if (path === null) throw new Error('no path');
+      return path.points
+        .map((p, i) => ({ p, offset: path.offsets[i] }))
+        .filter(({ p }) => p.x < 200 && p.y > 184 && p.y < 204)
+        .map(({ offset }) => offset);
+    });
+    expect(edges[0]).toHaveLength(edges[1].length);
+    const apart = edges[0].map((offset, i) => Math.abs(offset - edges[1][i]));
+    expect(Math.max(...apart)).toBeLessThan(0.5);
+  });
+
   it('stays on the ring, and calls nothing clear, where the photo shows no edge', () => {
     const ring = sampleRing(box(197, 177, 443, 303), 20);
     const path = followEdge(photo(STEEL, [{ outline: TOOL, colour: STEEL }]), ring, { reach: 7 });
