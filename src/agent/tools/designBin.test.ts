@@ -3,7 +3,11 @@ import { z } from 'zod';
 import { designBinData, designBinInput } from '@/agent/contract';
 import type { DesignBinInput } from '@/agent/contract';
 import { PARTS_BIN_TEXT } from '@/agent/contract/partsBinText';
+import { LOW_FRONT_LABEL_MIN_HEIGHT_MM } from '@/shared/types/bin';
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
+import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { designForFiles, readDesignFile } from '@/features/bin-designer/domain';
 import {
   DESIGN_HASH_PREFIX,
@@ -37,6 +41,25 @@ async function designIn(link: string): Promise<{ name: string; params: Record<st
 }
 
 describe('runDesignBin', () => {
+  it('prints a label plate in a front that is asked for too low, as the tool text says', async () => {
+    const lowFront = { side: 'front', heightMm: 8, angleDeg: 45, label: { plates: 'wide' } };
+    const output = await runDesignBin(
+      {
+        name: 'Screws',
+        set: [
+          { path: 'height', value: 6 },
+          { path: 'lowFront', value: lowFront },
+        ],
+      },
+      context
+    );
+    const { link, findings } = designBinData.strict().parse(output.data);
+    expect(findings).toEqual([]);
+    const params = migrateParams((await designIn(link)).params);
+    expect(resolveLowFront(params)?.heightMm).toBe(LOW_FRONT_LABEL_MIN_HEIGHT_MM);
+    expect(planLowFrontLabel(params).plates).toHaveLength(1);
+  });
+
   it('makes a parts bin in one call from the examples of the tool text', async () => {
     const examples = [...PARTS_BIN_TEXT.matchAll(/\{[^{}]*\}/g)].map(
       ([json]) => JSON.parse(json) as Record<string, unknown>

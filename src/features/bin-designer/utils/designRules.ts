@@ -1,6 +1,7 @@
 import type { DesignRules, SettingShape } from '@/agent/changes/designChanges';
 import { valueAt } from '@/agent/changes/settingsPatch';
 import { err, isErr } from '@/core/result';
+import { DEFAULT_FEATURE_COLOR_CONFIG } from '@/features/bin-designer/constants/defaults';
 import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { migrateFeatureColors } from '@/features/bin-designer/constants/paramMigrationColors';
@@ -411,6 +412,17 @@ function withLipGrids(params: BinParams): BinParams {
   };
 }
 
+/** The height that the migration gives a band without one, for a bin with no level floor to end at. */
+function withBandHeight(params: BinParams): BinParams {
+  const band = params.featureColors.bottomAccent;
+  if (band?.heightMode !== 'floor' || Number.isFinite(band.heightMm)) return params;
+  const { heightMm } = DEFAULT_FEATURE_COLOR_CONFIG.topAccent;
+  return {
+    ...params,
+    featureColors: { ...params.featureColors, bottomAccent: { ...band, heightMm } },
+  };
+}
+
 /** A new style through the style picker's own switch, which sets base.solid with it. */
 function withStyleSwitch(before: BinParams, after: BinParams): BinParams {
   return after.style === before.style
@@ -434,7 +446,9 @@ export function designRules(options: {
         maxOverhang: widestOverhang(asParams(before).overhang),
       }) as unknown as Settings,
     derive: (params) =>
-      withLipGrids(withFloorBand(withSyncedWallDraft(asParams(params)))) as unknown as Settings,
+      withLipGrids(
+        withFloorBand(withBandHeight(withSyncedWallDraft(asParams(params))))
+      ) as unknown as Settings,
     controls: (before, after, named) =>
       withTexturedThickness(
         asParams(before),
