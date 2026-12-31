@@ -58,7 +58,8 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
   });
 
   beforeEach(async () => {
-    await redis.del(userCreditsKey(USER), creditPaymentKey('pi_1'), creditPaymentKey('pi_2'));
+    const payments = await redis.keys(creditPaymentKey('*'));
+    await redis.del(userCreditsKey(USER), ...payments);
     await redis.set(userProfileKey(USER), '{}');
   });
 
