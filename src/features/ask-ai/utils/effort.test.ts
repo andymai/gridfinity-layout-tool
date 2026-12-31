@@ -196,7 +196,10 @@ describe('the level that answers, and its price', () => {
 
     it('asks as the panel shows once the time is over, or with none', () => {
       expect(levelToAsk({ page }, false, question)).toMatchObject({ level: 'standard' });
-      noteSupporter({ supporter: { until: new Date(Date.now() - 1000).toISOString() } }, 'questions');
+      noteSupporter(
+        { supporter: { until: new Date(Date.now() - 1000).toISOString() } },
+        'questions'
+      );
       expect(levelToAsk({ page }, false, question)).toMatchObject({ level: 'standard' });
     });
 

@@ -107,7 +107,8 @@ describe('the effort of an answer', () => {
 });
 
 describe('a Deep question that a lower level answered', () => {
-  const until = new Date(2027, 0, 1, 16, 5).toISOString();
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  const until = new Date(tomorrow.setHours(16, 5, 0, 0)).toISOString();
   const deep = { level: 'deep' } as const;
 
   it('says which level answered, and when Deep has enough again', () => {
@@ -119,13 +120,25 @@ describe('a Deep question that a lower level answered', () => {
       />
     );
     expect(
-      screen.getByText('Answered on Medium: not enough AI left for Deep until 4:05\u00A0PM.')
+      screen.getByText('Answered on Medium: not enough AI left for Deep until 4:05 PM.')
     ).toBeInTheDocument();
     rerender(
-      <AskAiAnswer {...props} exchange={exchange({ asked: deep, level: { on: 'quick', lowered } })} />
+      <AskAiAnswer
+        {...props}
+        exchange={exchange({ asked: deep, level: { on: 'quick', lowered } })}
+      />
     );
     expect(
-      screen.getByText('Answered on Quick: not enough AI left for Deep until 4:05\u00A0PM.')
+      screen.getByText('Answered on Quick: not enough AI left for Deep until 4:05 PM.')
+    ).toBeInTheDocument();
+  });
+
+  it('names no time that is over, as under an answer of another day', () => {
+    const lowered = { from: 'deep', until: new Date(Date.now() - 1000).toISOString() } as const;
+    const level = { on: 'standard', lowered } as const;
+    render(<AskAiAnswer {...props} exchange={exchange({ asked: deep, level })} />);
+    expect(
+      screen.getByText('Answered on Medium: not enough AI left for Deep.')
     ).toBeInTheDocument();
   });
 

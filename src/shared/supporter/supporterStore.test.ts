@@ -99,7 +99,7 @@ describe('noteSupporter', () => {
     const signIn = (supporter?: unknown, userId = 'a'): void =>
       useSessionStore.setState({
         status: 'authenticated',
-        user: { ...user(userId), ...(supporter === undefined ? {} : { supporter }) } as never,
+        user: { ...user(userId), ...(supporter === undefined ? {} : { supporter }) },
       });
 
     it('keeps the time, the member and the gift that the session names', () => {
@@ -117,7 +117,10 @@ describe('noteSupporter', () => {
     it('keeps what an AI answer told of the allowance, the free traces and the sale', () => {
       const allowance = { usedPercent: 90, left: 2, moreAt: MORE };
       const free = { freeTraces: { left: 1, backAt: null } };
-      noteSupporter({ supporter: { until: UNTIL, allowance }, supporterOnSale: true, ...free }, 'traces');
+      noteSupporter(
+        { supporter: { until: UNTIL, allowance }, supporterOnSale: true, ...free },
+        'traces'
+      );
       signIn({ until: UNTIL, kofiAt });
       expect(useSupporter.getState()).toMatchObject({
         counts: true,
@@ -129,7 +132,10 @@ describe('noteSupporter', () => {
     });
 
     it('ends the time and what was left of it when the session says that the account is none', () => {
-      noteSupporter({ supporter: { until: UNTIL, allowance: { usedPercent: 90, left: 2 } } }, 'traces');
+      noteSupporter(
+        { supporter: { until: UNTIL, allowance: { usedPercent: 90, left: 2 } } },
+        'traces'
+      );
       signIn(null);
       expect(useSupporter.getState()).toMatchObject({ until: null, traces: null, questions: null });
     });

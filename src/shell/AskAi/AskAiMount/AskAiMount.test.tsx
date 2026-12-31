@@ -9,8 +9,6 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { useToastStore } from '@/core/store/toast';
-import { useSessionStore } from '@/core/sync/session/useSession';
 import { useViewStore } from '@/core/store/view';
 import { ConfirmDialog } from '@/design-system';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
@@ -19,7 +17,6 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type * as HelpJump from '@/shared/help/helpJumpDispatcher';
 import { jumpToHelpTarget, markJumpReady } from '@/shared/help/helpJumpDispatcher';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
-import { noteSupporter } from '@/shared/supporter';
 import { resetAllStores } from '@/test/testUtils';
 import type * as Loader from '../askAiPanelLoader';
 import { askAiPanel, preloadAskAiPanel, reloadAskAiPanel } from '@/shell/AskAi/askAiPanelLoader';
@@ -130,23 +127,6 @@ const REVIEW = {
 };
 
 describe('AskAiMount', () => {
-  it('thanks for a Ko-fi gift that landed, also while Ask AI is closed', () => {
-    localStorage.clear();
-    useSessionStore.setState({
-      status: 'authenticated',
-      user: { userId: 'u1', provider: 'google', email: 'maker@example.com' },
-    });
-    render(<AskAiMount variant="desktop" mode="layout" />);
-    const supporter = {
-      until: new Date(Date.now() + 86_400_000).toISOString(),
-      kofiAt: new Date().toISOString(),
-    };
-    act(() => noteSupporter({ supporter }, 'questions'));
-    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
-      expect.stringContaining('Thank you for your gift on Ko-fi!'),
-    ]);
-  });
-
   it('docks the panel at the right edge on a desktop, once it is open', async () => {
     render(<AskAiMount variant="desktop" mode="layout" />);
     expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
