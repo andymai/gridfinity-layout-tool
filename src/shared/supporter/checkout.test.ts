@@ -35,6 +35,8 @@ const server = {
   me: null as Record<string, unknown> | null,
   /** What an answer about the offer waits for. */
   slow: Promise.resolve(),
+  /** What an answer about the session waits for. */
+  slowMe: Promise.resolve(),
 };
 const posts = vi.fn();
 interface Sent {
@@ -42,8 +44,10 @@ interface Sent {
   readonly body?: string;
 }
 const fetchMock = vi.fn(async (input: string, init?: Sent): Promise<Response> => {
-  if (input === '/api/auth/me')
+  if (input === '/api/auth/me') {
+    await server.slowMe;
     return Response.json({ authenticated: server.me !== null, user: server.me });
+  }
   if (init?.method === 'POST') {
     posts(JSON.parse(init.body ?? 'null'));
     return server.payment();
@@ -102,6 +106,7 @@ beforeEach(() => {
   server.payment = () => Promise.resolve(Response.json({ url: PAY_URL }));
   server.me = USER;
   server.slow = Promise.resolve();
+  server.slowMe = Promise.resolve();
   window.history.replaceState(null, '', '/');
   tab = {
     closed: false,
@@ -688,6 +693,45 @@ describe('the sign-in', () => {
     server.offer = { supporter: { until: UNTIL } };
     await pass(3_000);
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('keeps the payment when the first read of the session ends after the click', async () => {
+    useSessionStore.setState({ status: 'unknown', user: null });
+    server.me = USER;
+    let answerMe = (): void => {};
+    server.slowMe = new Promise((resolve) => {
+      answerMe = resolve;
+    });
+    const onSupporter = await open('trace', 'trace');
+    void payForChoice('designer', '');
+    await pass(0);
+    answerMe();
+    await pass(0);
+    expect(useSessionStore.getState().status).toBe('authenticated');
+    expect(useCheckout.getState()).toMatchObject({
+      stage: { at: 'waiting', url: PAY_URL },
+      goesOn: 'trace',
+    });
+    server.offer = { supporter: { until: UNTIL } };
+    await pass(3_000);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('takes the prices that were on their way during the first read of the session', async () => {
+    useSessionStore.setState({ status: 'unknown', user: null });
+    server.me = USER;
+    let answer = (): void => {};
+    server.slow = new Promise((resolve) => {
+      answer = resolve;
+    });
+    await open();
+    expect(useSessionStore.getState().status).toBe('authenticated');
+    server.offer = { supporter: null };
+    fetchMock.mockClear();
+    answer();
+    await pass(0);
+    expect(useCheckout.getState().offer?.products).toHaveLength(3);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('reads the session on a page that nobody asked for it yet', async () => {
