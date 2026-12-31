@@ -4,6 +4,7 @@ import { restTime } from '@/shared/utils/restTime';
 import {
   bothOut,
   countdown,
+  freeAnswers,
   freeDeep,
   freeFirst,
   missesDeep,
@@ -62,8 +63,7 @@ export function effortText(
   const backAt = (noQuick ? null : standardRest?.backAt) ?? effort.left?.until ?? null;
   const { low } = allowance;
   const free = freeFirst(effort);
-  // Free questions answer before the allowance, so a used one is no news while they are left.
-  const quiet = low?.left === 0 && free !== null;
+  const quiet = freeAnswers(effort);
   const spent = low?.left === 0 && !quiet;
   const standardLeft = on === 'standard' && few !== null ? few : free;
   // With the allowance used up too, one time says when Standard answers again.

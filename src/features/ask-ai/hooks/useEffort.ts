@@ -57,10 +57,13 @@ export function freeFirst({ on, standardFree, left, allowance }: EffortNow): num
   return left === null || left.standard === 0 ? null : left.standard;
 }
 
-/** The line has a word on the allowance. A used one is no news while free questions answer. */
+/** The allowance is used, and a free question on Standard answers the next one, so that is no news. */
+export const freeAnswers = ({ on, standardFree, allowance }: EffortNow): boolean =>
+  allowance.low?.left === 0 && on !== 'deep' && standardFree;
+
+/** The line has a word on the allowance, or on the free questions that come before it. */
 const saysAllowance = (effort: EffortNow): boolean =>
-  effort.allowance.low !== null &&
-  (effort.allowance.low.left > 0 || !effort.standardFree || freeFirst(effort) !== null);
+  effort.allowance.low !== null && (!freeAnswers(effort) || freeFirst(effort) !== null);
 
 /** The chat is on Deep, and its next question is not. */
 export const missesDeep = ({ on, wanted }: EffortNow): boolean =>
