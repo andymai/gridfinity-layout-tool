@@ -6470,7 +6470,7 @@
   "askAi.effort.quick": "快速",
   "askAi.effort.standard": "中等",
   "askAi.effort.deep": "深入",
-  "askAi.effort.quickHint": "免费。速度快，适合简单的问题。",
+  "askAi.effort.quickHint": "免费。适合简单的问题。",
   "askAi.effort.standardHint": "免费，每天 {limit} 次。更适合更改和较难的问题。",
   "askAi.effort.quickLeft": "免费，今天还剩 {left}/{limit} 次。速度快，适合简单的问题。",
   "askAi.effort.standardLeft": "免费，今天还剩 {left}/{limit} 次。更适合更改和较难的问题。",

@@ -6689,7 +6689,7 @@
   "askAi.effort.quick": "Snel",
   "askAi.effort.standard": "Gemiddeld",
   "askAi.effort.deep": "Grondig",
-  "askAi.effort.quickHint": "Gratis. Snel en goed voor eenvoudige vragen.",
+  "askAi.effort.quickHint": "Gratis. Goed voor eenvoudige vragen.",
   "askAi.effort.standardHint": "Gratis, {limit} per dag. Beter voor wijzigingen en moeilijkere vragen.",
   "askAi.effort.quickLeft": "Gratis, vandaag nog {left} van {limit}. Snel en goed voor eenvoudige vragen.",
   "askAi.effort.standardLeft": "Gratis, vandaag nog {left} van {limit}. Beter voor wijzigingen en moeilijkere vragen.",

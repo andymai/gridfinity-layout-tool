@@ -6689,7 +6689,7 @@
   "askAi.effort.quick": "Rápido",
   "askAi.effort.standard": "Medio",
   "askAi.effort.deep": "Profundo",
-  "askAi.effort.quickHint": "Gratis. Rápido y bueno para preguntas sencillas.",
+  "askAi.effort.quickHint": "Gratis. Bueno para preguntas sencillas.",
   "askAi.effort.standardHint": "Gratis, {limit} al día. Mejor para cambios y preguntas más difíciles.",
   "askAi.effort.quickLeft": "Gratis, hoy te quedan {left} de {limit}. Rápido y bueno para preguntas sencillas.",
   "askAi.effort.standardLeft": "Gratis, hoy te quedan {left} de {limit}. Mejor para cambios y preguntas más difíciles.",

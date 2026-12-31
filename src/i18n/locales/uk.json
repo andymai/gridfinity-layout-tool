@@ -7127,7 +7127,7 @@
   "askAi.effort.quick": "Швидкий",
   "askAi.effort.standard": "Середній",
   "askAi.effort.deep": "Глибокий",
-  "askAi.effort.quickHint": "Безкоштовно. Швидкий і добре підходить для простих запитань.",
+  "askAi.effort.quickHint": "Безкоштовно. Добре підходить для простих запитань.",
   "askAi.effort.standardHint": "Безкоштовно, {limit} на день. Кращий для змін і складніших запитань.",
   "askAi.effort.quickLeft": "Безкоштовно, сьогодні залишилося {left} з {limit}. Швидкий і добре підходить для простих запитань.",
   "askAi.effort.standardLeft": "Безкоштовно, сьогодні залишилося {left} з {limit}. Кращий для змін і складніших запитань.",

@@ -61,7 +61,7 @@ describe('AskAiEffortPicker', () => {
     expect(button()).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('dialog', { name: 'Effort' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Quick' })).toHaveFocus();
-    expect(screen.getByText('Free. Fast, and good for simple questions.')).toBeInTheDocument();
+    expect(screen.getByText('Free. Good for simple questions.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
     expect(onPick).toHaveBeenCalledWith('standard');
     expect(
