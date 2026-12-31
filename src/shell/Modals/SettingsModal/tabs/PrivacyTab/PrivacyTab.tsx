@@ -13,9 +13,10 @@ import {
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useTranslation } from '@/i18n';
 import {
+  aiTraceOn,
   checkServerTraceDoor,
-  useServerTrace,
   type ServerTraceAnswer,
+  useServerTrace,
 } from '@/shared/scanReview/serverTraceConsent';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
 
@@ -49,7 +50,9 @@ export function PrivacyTab() {
     useShallow((s) => ({ traceAnswer: s.answer, traceDoor: s.door, setTraceAnswer: s.setAnswer }))
   );
   // The AI trace has its own answer and its own text: it sends the photo to another company.
-  const aiTrace = useFeatureFlag('ai_trace');
+  // Also as the scans read the switch: a browser that could not save it keeps the GPU trace.
+  const labsAiTrace = useFeatureFlag('ai_trace');
+  const aiTrace = labsAiTrace && aiTraceOn();
   useEffect(() => {
     void checkServerTraceDoor();
   }, [aiTrace]);

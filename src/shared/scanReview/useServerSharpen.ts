@@ -209,7 +209,10 @@ export function useServerSharpen(): {
     void (async () => {
       if (aiTraceOn() && !asked) {
         const noTool = input.hints.length === 0;
-        const kept = modelSceneFor(input);
+        // Never, said since the trace, also ends the use of the answer that the photo has.
+        const never = useServerTrace.getState().answer === 'declined';
+        if (never) forgetModelAnswer(input);
+        const kept = never ? null : modelSceneFor(input);
         if (kept !== null) {
           const found = kept === 'none' ? null : kept;
           setState({ ...off(), stage: found ? 'done' : 'device', scene: found, noTool });
