@@ -241,13 +241,6 @@
     "your2026.empty.sample"
   ],
   "exempt": {
-    "askAi.credits.opening": "Replaces the text of the buy button for the moment before Stripe's page opens",
-    "scan.aiTrace.ask": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
-    "scan.aiTrace.offer.always": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
-    "scan.aiTrace.offer.once": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
-    "scan.serverTrace.keep": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
-    "scan.aiTrace.scale.use": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
-    "settings.aiTraceAlways": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
-    "settings.aiTraceAsk": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released"
+    "askAi.credits.opening": "Replaces the text of the buy button for the moment before Stripe's page opens"
   }
 }
