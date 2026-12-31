@@ -242,13 +242,16 @@ describe('ServerTraceStatus, on the way to become a Supporter', () => {
 
   it('opens the sheet from the rest, says where the photo goes, and sends it when the time arrives', async () => {
     noteSupporter(NONE, 'traces');
-    const { onSend } = show({ stage: 'resting', rest: own });
+    const { container, next, onSend } = show({ stage: 'resting', rest: own });
     fireEvent.click(join() as HTMLElement);
     const sheet = await screen.findByRole('dialog', { name: 'trace' });
     expect(sheet).toHaveTextContent('The photo goes through our server to Anthropic');
     fireEvent.click(screen.getByRole('button', { name: 'arrive' }));
     expect(onSend).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // The button that opened the sheet goes away with the rest.
+    next({ stage: 'starting', waitingSince: Date.now() });
+    expect(container.querySelector('[data-stage=starting]')).toHaveFocus();
   });
 
   it('does not say it again to a maker who said yes to each photo', async () => {

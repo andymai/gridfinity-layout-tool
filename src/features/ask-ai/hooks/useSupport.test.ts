@@ -29,7 +29,7 @@ const exchange = (status: 'waiting' | 'error', notice: NoticeCode | null = null)
 
 function show(first?: Exchange) {
   const retry = vi.fn();
-  const view = renderHook(({ last }) => useSupport('designer', last, retry), {
+  const view = renderHook(({ last }) => useSupport('designer', last, retry, () => null), {
     initialProps: { last: first },
   });
   return { ...view, retry, next: (last: Exchange) => view.rerender({ last }) };

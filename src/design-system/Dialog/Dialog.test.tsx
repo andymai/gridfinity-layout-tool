@@ -434,6 +434,41 @@ describe('Dialog', () => {
       expect(screen.getByText('First')).toHaveFocus();
     });
 
+    it('wraps before controls that are there but cannot take the focus', () => {
+      render(
+        <Dialog.Root open onClose={vi.fn()} aria-label="Test">
+          <button>First</button>
+          <button>Last</button>
+          <div inert>
+            <button>Hidden</button>
+          </div>
+        </Dialog.Root>
+      );
+      screen.getByText('Last').focus();
+      tab(false);
+      expect(screen.getByText('First')).toHaveFocus();
+    });
+
+    it('holds Tab at a text with the focus that has no control on that side', () => {
+      render(
+        <Dialog.Root open onClose={vi.fn()} aria-label="Test">
+          <p tabIndex={-1}>Before</p>
+          <button>First</button>
+          <button>Last</button>
+          <p tabIndex={-1}>After</p>
+        </Dialog.Root>
+      );
+      screen.getByText('After').focus();
+      tab(false);
+      expect(screen.getByText('First')).toHaveFocus();
+      screen.getByText('Before').focus();
+      tab(true);
+      expect(screen.getByText('Last')).toHaveFocus();
+      // True: the browser moves the focus by itself.
+      screen.getByText('Before').focus();
+      expect(tab(false)).toBe(true);
+    });
+
     describe('with messages outside the dialog', () => {
       interface PageProps {
         hasMessage?: boolean;

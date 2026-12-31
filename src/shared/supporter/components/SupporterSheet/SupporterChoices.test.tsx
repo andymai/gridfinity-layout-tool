@@ -82,6 +82,13 @@ describe('SupporterChoices', () => {
     );
     expect(screen.queryByRole('radio')).toBeNull();
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
-    expect(container.firstElementChild?.children).toHaveLength(3);
+    // Each card is as high as it will be, so its own text and a price of the usual length hold the place.
+    expect(
+      [...(container.firstElementChild?.children ?? [])].map((card) => card.textContent)
+    ).toEqual([
+      '00 days$42A week of AI traces and questions',
+      '00 days$42A month of AI traces and questions',
+      '00 days$42Three months of AI traces and questions',
+    ]);
   });
 });

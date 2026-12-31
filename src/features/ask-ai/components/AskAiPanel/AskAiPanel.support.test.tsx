@@ -48,7 +48,9 @@ const answer = (text: string): Response =>
     { headers: { 'content-type': 'text/event-stream' } }
   );
 
-const show = () => render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+const show = (variant: 'docked' | 'sheet' = 'docked') =>
+  render(<AskAiPanel variant={variant} mode="layout" onClose={() => undefined} />);
+const panel = () => screen.getByRole('region', { name: 'Ask AI' });
 const ask = () => act(() => chatSession().ask('How wide is it?', 'app/layout'));
 const button = (name: string) => screen.queryByRole('button', { name });
 const press = (name: string): void => void fireEvent.click(screen.getByRole('button', { name }));
@@ -96,6 +98,17 @@ describe('Supporter time in the panel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'arrive' }));
     expect(await screen.findByRole('button', { name: 'Effort: Deep' })).toBeInTheDocument();
     expect(posts).toHaveLength(0);
+    expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
+  it('raises no keyboard on a phone when the time arrives', async () => {
+    useAskAiStore.setState({ quick: { ...QUICK, open: true } });
+    show('sheet');
+    press('Effort: Medium');
+    fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+    press('Become a Supporter');
+    fireEvent.click(await screen.findByRole('button', { name: 'arrive' }));
+    expect(panel()).toHaveFocus();
   });
 
   it('asks a question on Deep again on Deep', async () => {
@@ -146,6 +159,7 @@ describe('Supporter time in the panel', () => {
     status = { ...status, ...PAID };
     press('arrive');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveFocus();
     expect(await screen.findByText('It is 6 wide.')).toBeInTheDocument();
     expect(posts).toHaveLength(2);
     expect(posts[1]).toMatchObject({ question: 'How wide is it?' });
@@ -160,6 +174,9 @@ describe('Supporter time in the panel', () => {
     expect(screen.queryByRole('link', { name: 'Support on Ko-fi' })).not.toBeInTheDocument();
     press('Become a Supporter');
     expect(await screen.findByRole('dialog', { name: 'layout question' })).toBeInTheDocument();
+    // The button that opened the sheet goes away with the rest.
+    press('arrive');
+    expect(screen.getByRole('textbox')).toHaveFocus();
   });
 
   it('opens nothing by itself for a chat that shows again after its refusal', async () => {

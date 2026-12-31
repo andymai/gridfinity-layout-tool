@@ -54,6 +54,10 @@ const show = (offer: Checkout.Offer | null = OFFER) => {
 };
 const stage = (next: CheckoutStage): void => act(() => useCheckout.setState({ stage: next }));
 const radio = (name: RegExp) => screen.getByRole('radio', { name });
+const buttons = (): (string | null)[] =>
+  screen
+    .getAllByRole('button')
+    .map((button) => button.getAttribute('aria-label') ?? button.textContent);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -94,15 +98,42 @@ describe('SupporterSheet, the choices', () => {
     show(null);
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.getByRole('dialog').querySelector('[aria-busy="true"]')).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Become a Supporter' })).toBeDisabled();
+    expect(buttons()).toEqual(['Close']);
   });
 
-  it('offers to load them again when they did not', () => {
+  it('offers to load them again when they did not, and nothing to pay with', () => {
     show(null);
     act(() => useCheckout.setState({ offerFailed: true }));
     expect(screen.getByRole('alert')).toHaveTextContent('The choices did not load.');
+    expect(buttons()).toEqual(['Close', 'Retry']);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(flow.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the focus in the sheet from Retry to the choice', () => {
+    const prices = (state: object): void => act(() => useCheckout.setState(state));
+    show(null);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveFocus();
+    prices({ offerFailed: true });
+    // The maker did not press anything yet, so the sheet still has it.
+    expect(dialog).toHaveFocus();
+    screen.getByRole('button', { name: 'Retry' }).focus();
+    prices({ offerFailed: false });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    prices({ offerFailed: true });
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+    prices({ offerFailed: false });
+    prices({ offer: OFFER });
+    expect(radio(/30 days/)).toHaveFocus();
+  });
+
+  it('takes the focus from no control when the prices come late', () => {
+    show(null);
+    const close = screen.getByRole('button', { name: 'Close' });
+    close.focus();
+    act(() => useCheckout.setState({ offer: OFFER }));
+    expect(close).toHaveFocus();
   });
 
   it.each([
