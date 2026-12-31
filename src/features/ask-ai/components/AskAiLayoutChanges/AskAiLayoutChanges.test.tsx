@@ -147,10 +147,8 @@ describe('AskAiLayoutChanges', () => {
     const resize = { op: 'setGridSize', width: 12, depth: 12 };
     const bin = { op: 'addBin', x: 0, y: 0, width: 1, depth: 1, height: 3 };
     const onLayer1 = { ...bin, layer: { id: 'layer1' } };
-    const onNewLayer = [
-      { op: 'addLayer', ref: 'top' },
-      { ...bin, layer: { ref: 'top' } },
-    ];
+    const newLayer = { op: 'addLayer', ref: 'top' };
+    const onNewLayer = [newLayer, { ...bin, layer: { ref: 'top' } }];
     const shape = {
       op: 'setDrawerOutline',
       points: [
@@ -166,6 +164,13 @@ describe('AskAiLayoutChanges', () => {
     it.each([
       { name: 'a new grid size', ops: [resize], active: 'layer1', line: CLOSE },
       { name: 'a new drawer shape', ops: [shape], active: 'layer1', line: CLOSE },
+      { name: 'an empty new layer', ops: [newLayer], active: 'layer1', line: AFTER_APPLY },
+      {
+        name: 'a bin on the open layer and an empty new layer',
+        ops: [onLayer1, newLayer],
+        active: 'layer1',
+        line: `${CLOSE} ${AFTER_APPLY}`,
+      },
       {
         name: 'a new grid size and a bin on a new layer',
         ops: [resize, ...onNewLayer],

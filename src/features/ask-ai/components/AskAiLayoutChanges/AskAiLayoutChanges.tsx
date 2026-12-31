@@ -94,7 +94,7 @@ function behindLine(
     const layers = gridReach(visible, before, activeLayerId) === 'layers';
     lines.push(t(layers ? 'askAi.change.closeToSeeLayers' : 'askAi.change.closeToSee'));
   }
-  if (visible.bins.length < changes.bins.length) {
+  if (after.layers.some((layer) => !live.has(layer.id))) {
     lines.push(t('askAi.change.newLayerAfterApply'));
   }
   return lines.length > 0 ? lines.join(' ') : null;
