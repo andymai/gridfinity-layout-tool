@@ -628,6 +628,8 @@
   "binDesigner.clearSearch": "Rensa sökning",
   "binDesigner.clickToRename": "Klicka för att byta namn på design",
   "binDesigner.colors.accent.height": "Bandhöjd",
+  "binDesigner.colors.accent.toFloor": "Upp till botten",
+  "binDesigner.colors.accent.toFloorDetail": "Bandet slutar överst på botten eller dess textur, även när facket ändras.",
   "binDesigner.colors.accent.hint": "Färgar lådans ovan- eller undersida – ingen staplingskant eller sockel behövs.",
   "binDesigner.colors.accent.layersInfo": "≈ {layers} lager vid {layerHeight} mm",
   "binDesigner.colors.accent.mmInfo": "{mm} mm med {layerHeight} mm lager",

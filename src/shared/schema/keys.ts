@@ -108,6 +108,7 @@ export const INDEXED_DEFS = [
   'AccentBandConfig',
   'AxisSlotConfig',
   'BezierHandle',
+  'BottomAccentConfig',
   'CompartmentGrid',
   'CutoutArrayConfig',
   'CutoutFinger',

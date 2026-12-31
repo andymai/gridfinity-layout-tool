@@ -674,6 +674,8 @@
   "binDesigner.clearSearch": "Очистити пошук",
   "binDesigner.clickToRename": "Натисніть, щоб перейменувати дизайн",
   "binDesigner.colors.accent.height": "Висота смуги",
+  "binDesigner.colors.accent.toFloor": "До дна",
+  "binDesigner.colors.accent.toFloorDetail": "Смуга закінчується на верху дна або його текстури, навіть після зміни біна.",
   "binDesigner.colors.accent.hint": "Забарвлює верх або низ біна — бортик для штабелювання чи основа не потрібні.",
   "binDesigner.colors.accent.layersInfo": "≈ {layers} шарів при {layerHeight} мм",
   "binDesigner.colors.accent.mmInfo": "{mm} мм при шарах {layerHeight} мм",

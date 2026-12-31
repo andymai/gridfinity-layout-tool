@@ -29,9 +29,11 @@ import type {
 import type { ItemEnvelope, ItemStructure } from '@/shared/types/item';
 import {
   makeUniformLipCells,
+  mergeBottomAccent,
   mergeLipConfig,
   type LipColorConfig,
   type AccentBandConfig,
+  type BottomAccentConfig,
 } from '@/features/bin-designer/types/featureColors';
 import {
   DEFAULT_ACCENT_BAND,
@@ -234,7 +236,7 @@ export function createScopedUpdaters(set: Set) {
       lid?: string;
       lidLip?: Partial<LipColorConfig>;
       topAccent?: Partial<AccentBandConfig>;
-      bottomAccent?: Partial<AccentBandConfig>;
+      bottomAccent?: Partial<BottomAccentConfig>;
     }) => {
       set((state) => {
         pushHistoryEntry(state);
@@ -269,8 +271,8 @@ export function createScopedUpdaters(set: Set) {
           : current.topAccent;
         // Absent band → seed a full one before merging, so the first patch (the
         // enable toggle) lands on a complete config rather than a partial.
-        const nextBottomAccent: AccentBandConfig | undefined = bottomAccentPatch
-          ? { ...(current.bottomAccent ?? DEFAULT_ACCENT_BAND), ...bottomAccentPatch }
+        const nextBottomAccent: BottomAccentConfig | undefined = bottomAccentPatch
+          ? mergeBottomAccent(current.bottomAccent ?? DEFAULT_ACCENT_BAND, bottomAccentPatch)
           : current.bottomAccent;
         state.params.featureColors = {
           ...current,

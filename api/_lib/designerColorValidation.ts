@@ -33,6 +33,7 @@ const ALLOWED_FEATURE_COLOR_KEYS = new Set([
 ]);
 
 const ALLOWED_ACCENT_BAND_KEYS = new Set<string>(['enabled', 'heightMm', 'color']);
+const ALLOWED_BOTTOM_ACCENT_KEYS = new Set<string>([...ALLOWED_ACCENT_BAND_KEYS, 'heightMode']);
 
 const ALLOWED_LIP_CORNER_KEYS = new Set<string>(LIP_CORNERS);
 
@@ -73,12 +74,19 @@ function validateLipGrid(lip: Record<string, unknown>, path: string): string | n
 
 /** Validate one accent band `{ enabled, heightMm, color }`. `path` names the
  *  field so the top and bottom bands report against themselves. */
-function validateAccentBand(value: unknown, path: string): string | null {
+function validateAccentBand(
+  value: unknown,
+  path: string,
+  allowed: ReadonlySet<string>
+): string | null {
   if (!isObject(value)) return `${path} must be an object`;
   for (const key of Object.keys(value)) {
-    if (!ALLOWED_ACCENT_BAND_KEYS.has(key)) {
+    if (!allowed.has(key)) {
       return `${path} has unknown key: ${key}`;
     }
+  }
+  if (value.heightMode !== undefined && value.heightMode !== 'floor') {
+    return `${path}.heightMode must be "floor"`;
   }
   if (value.enabled !== undefined && !isBoolean(value.enabled)) {
     return `${path}.enabled must be boolean`;
@@ -160,7 +168,9 @@ export function validateFeatureColors(value: unknown): string | null {
 
   for (const key of ['topAccent', 'bottomAccent'] as const) {
     if (value[key] !== undefined) {
-      const err = validateAccentBand(value[key], `featureColors.${key}`);
+      const allowed =
+        key === 'bottomAccent' ? ALLOWED_BOTTOM_ACCENT_KEYS : ALLOWED_ACCENT_BAND_KEYS;
+      const err = validateAccentBand(value[key], `featureColors.${key}`, allowed);
       if (err) return err;
     }
   }

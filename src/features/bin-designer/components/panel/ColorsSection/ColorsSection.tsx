@@ -25,11 +25,13 @@ import {
 } from '@/features/bin-designer/types/featureColors';
 import type {
   AccentBandConfig,
+  BottomAccentConfig,
   ColorZone,
   FeatureColorConfig,
 } from '@/features/bin-designer/types/featureColors';
 import type { SavedColorPalette } from '@/core/store/settings.types';
 import { useTranslation } from '@/i18n';
+import { accentBandMaxMm, floorTopMm } from '@/shared/utils/floorBand';
 import { PipetteIcon } from '@/design-system/Icon';
 import { IconButton } from '@/design-system';
 import { SEGMENT_ACTIVE, SEGMENT_INACTIVE } from '@/shared/components/segmentedControlClasses';
@@ -71,17 +73,11 @@ export function ColorsSection() {
     featureColors: rawColors,
     lipCorners,
     lipBands,
-    binHeight,
-    heightUnitMm,
-    extraWallHeightMm,
     hoveredColorZone,
     colorTool,
   } = useDesignerStore(
     useShallow((s) => ({
       featureColors: s.params.featureColors,
-      binHeight: s.params.height,
-      heightUnitMm: s.params.heightUnitMm,
-      extraWallHeightMm: s.params.extraWallHeightMm,
       lipCorners: s.params.featureColors.lip.corners,
       lipBands: s.params.featureColors.lip.bands,
       hoveredColorZone: s.ui.hoveredColorZone,
@@ -93,12 +89,8 @@ export function ColorsSection() {
   const multiColorEnabled = rawColors.enabled;
   const topAccent = rawColors.topAccent;
   const bottomAccent = rawColors.bottomAccent;
-  // Cap a band at the wall top — nominal height (units × mm/unit) plus any
-  // exterior-wall collar — so it can't exceed the bin yet still reaches the top
-  // of a collared bin. Floor of 1mm keeps the slider usable; the finite guard
-  // keeps a corrupt NaN param from poisoning the slider's max/clamp.
-  const rawMaxMm = binHeight * heightUnitMm + Math.max(0, extraWallHeightMm ?? 0);
-  const accentMaxMm = Number.isFinite(rawMaxMm) ? Math.max(1, rawMaxMm) : 1;
+  const accentMaxMm = useDesignerStore((s) => accentBandMaxMm(s.params));
+  const hasFloor = useDesignerStore((s) => floorTopMm(s.params) !== null);
   const { accentBandUnit, layerHeightMm, updateSetting } = useSettingsStore(
     useShallow((s) => ({
       accentBandUnit: s.settings.accentBandUnit,
@@ -305,7 +297,7 @@ export function ColorsSection() {
     [updateFeatureColors]
   );
   const handleChangeBottomAccent = useCallback(
-    (patch: Partial<AccentBandConfig>) => updateFeatureColors({ bottomAccent: patch }),
+    (patch: Partial<BottomAccentConfig>) => updateFeatureColors({ bottomAccent: patch }),
     [updateFeatureColors]
   );
 
@@ -392,6 +384,7 @@ export function ColorsSection() {
               bottom={bottomAccent}
               defaultBand={DEFAULT_ACCENT_BAND}
               maxMm={accentMaxMm}
+              hasFloor={hasFloor}
               unit={accentBandUnit}
               layerHeightMm={layerHeightMm}
               recentColors={recentColors}

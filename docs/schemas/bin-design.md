@@ -961,6 +961,18 @@ inherits the body colour.
 
 3 fields, in `src/features/bin-designer/types/featureColors.ts`.
 
+### BottomAccentConfig
+
+<!-- schema:BottomAccentConfig indexed -->
+
+<a id="bottomaccentconfig"></a>
+
+4 fields, in `src/features/bin-designer/types/featureColors.ts`.
+
+`heightMode: "floor"` holds the band at the top of the floor, or of its texture.
+The app then sets `heightMm` itself when it loads the file. It keeps the number
+in the file only for a bin with no level floor.
+
 ### LipColorConfig
 
 <!-- schema:LipColorConfig indexed -->

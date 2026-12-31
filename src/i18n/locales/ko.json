@@ -605,6 +605,8 @@
   "binDesigner.clearSearch": "검색 지우기",
   "binDesigner.clickToRename": "클릭하여 디자인 이름 변경",
   "binDesigner.colors.accent.height": "밴드 높이",
+  "binDesigner.colors.accent.toFloor": "바닥까지",
+  "binDesigner.colors.accent.toFloorDetail": "밴드가 바닥 또는 바닥 텍스처의 윗면에서 끝나며, 수납통을 바꿔도 따라갑니다.",
   "binDesigner.colors.accent.hint": "수납통의 윗부분이나 아랫부분을 칠합니다 — 적층 립이나 소켓이 필요 없습니다.",
   "binDesigner.colors.accent.layersInfo": "{layerHeight} mm에서 약 {layers}개 레이어",
   "binDesigner.colors.accent.mmInfo": "{layerHeight} mm 레이어 기준 {mm} mm",

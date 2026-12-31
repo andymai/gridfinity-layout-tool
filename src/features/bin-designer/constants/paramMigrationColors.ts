@@ -1,6 +1,11 @@
 /** Migration of persisted feature colours: legacy slot colours, lip corners and grid, accent band. */
 
-import type { AccentBandConfig, FeatureColorConfig, LipAxisCount } from '../types/featureColors';
+import type {
+  AccentBandConfig,
+  BottomAccentConfig,
+  FeatureColorConfig,
+  LipAxisCount,
+} from '../types/featureColors';
 import { makeUniformLipCells, LIP_CELL_ZONES } from '../types/featureColors';
 import { DEFAULT_FEATURE_COLOR_CONFIG } from './defaults';
 
@@ -41,7 +46,12 @@ export interface LegacyFeatureColorInput {
   lid?: string;
   lidLip?: string | LegacyLipCorners | GridLipInput;
   topAccent?: { enabled?: unknown; heightMm?: unknown; color?: unknown };
-  bottomAccent?: { enabled?: unknown; heightMm?: unknown; color?: unknown };
+  bottomAccent?: {
+    enabled?: unknown;
+    heightMm?: unknown;
+    color?: unknown;
+    heightMode?: unknown;
+  };
 }
 
 /** Coerce a persisted accent band (any era) into a full config, backfilling
@@ -161,7 +171,12 @@ export function migrateFeatureColors(
   const bottomAccent =
     raw.bottomAccent === undefined
       ? undefined
-      : migrateAccentBand(raw.bottomAccent, body, maxTopAccentMm);
+      : {
+          ...migrateAccentBand(raw.bottomAccent, body, maxTopAccentMm),
+          ...((raw.bottomAccent as Partial<BottomAccentConfig> | null)?.heightMode === 'floor'
+            ? { heightMode: 'floor' as const }
+            : {}),
+        };
 
   // Pre-`enabled` design counts as multi-color if body or any zone diverges
   // from the default — zone editors only existed behind the old Labs flag, so

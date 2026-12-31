@@ -13,6 +13,7 @@ export type {
   HoverableZone,
   LipColorConfig,
   AccentBandConfig,
+  BottomAccentConfig,
 } from './featureColors';
 
 export type {

@@ -2,7 +2,7 @@ import { FEATURE_MANIFESTS } from '@/shared/constraints';
 import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import { resolveOverhang, hasOverhang } from '@/shared/utils/overhang';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
-import { resolveFloorTexture } from '@/shared/utils/floorTexturePlan';
+import { resolveFloorTexture } from '@/shared/utils/textureShape';
 import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { isDefaultWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';

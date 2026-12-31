@@ -493,6 +493,17 @@ describe('validateDesignerShare', () => {
       expect(withBand({ enabled: 'yes', heightMm: 2 }).valid).toBe(false);
       expect(withBand('#112233').valid).toBe(false);
     });
+
+    it('accepts a band that follows the floor, and no other mode', () => {
+      expect(withBand({ enabled: true, heightMm: 2, heightMode: 'floor' }).valid).toBe(true);
+      expect(withBand({ enabled: true, heightMm: 2, heightMode: 'roof' }).valid).toBe(false);
+      const payload = validPayload();
+      (payload.params as Record<string, unknown>).featureColors = {
+        enabled: true,
+        topAccent: { enabled: true, heightMm: 2, heightMode: 'floor' },
+      };
+      expect(validateDesignerShare(payload, JSON.stringify(payload).length).valid).toBe(false);
+    });
   });
 
   describe('textStyle.fontSizeOverride', () => {

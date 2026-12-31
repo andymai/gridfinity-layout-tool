@@ -9,7 +9,8 @@
  * `accentBandUnits.ts`) and never reaches the design.
  */
 
-import { SliderInput } from '@/design-system';
+import type { ReactNode } from 'react';
+import { Button, SliderInput } from '@/design-system';
 import { FeatureToggle } from '../FeatureToggle';
 import { SegmentedControl } from '@/design-system/SegmentedControl/SegmentedControl';
 import { useTranslation } from '@/i18n';
@@ -17,6 +18,7 @@ import { SubHeader } from '@/shared/components/PanelText';
 import type { AccentBandUnit } from '@/core/store/settings.types';
 import type {
   AccentBandConfig,
+  BottomAccentConfig,
   ColorZone,
   HoverableZone,
 } from '@/features/bin-designer/types/featureColors';
@@ -27,11 +29,13 @@ import { ColorZoneRow } from './ColorZoneRow';
 export interface AccentBandsEditorProps {
   top: AccentBandConfig;
   /** Absent until the user first enables the bottom band. */
-  bottom: AccentBandConfig | undefined;
+  bottom: BottomAccentConfig | undefined;
   /** Seed applied when a band is enabled for the first time. */
   defaultBand: AccentBandConfig;
   /** Tallest band this bin can carry (nominal height plus any wall collar). */
   maxMm: number;
+  /** Whether a level floor closes the bin, for the bottom band to follow. */
+  hasFloor: boolean;
   unit: AccentBandUnit;
   layerHeightMm: number;
   recentColors: readonly string[];
@@ -40,7 +44,7 @@ export interface AccentBandsEditorProps {
   bodyColor: string;
   onUnitChange: (unit: AccentBandUnit) => void;
   onChangeTop: (patch: Partial<AccentBandConfig>) => void;
-  onChangeBottom: (patch: Partial<AccentBandConfig>) => void;
+  onChangeBottom: (patch: Partial<BottomAccentConfig>) => void;
   onHover: (zone: HoverableZone | null) => void;
   onGestureStart: () => void;
   onGestureEnd: () => void;
@@ -58,6 +62,7 @@ export function AccentBandsEditor({
   bottom,
   defaultBand,
   maxMm,
+  hasFloor,
   unit,
   layerHeightMm,
   recentColors,
@@ -79,7 +84,8 @@ export function AccentBandsEditor({
     zone: 'topAccent' | 'bottomAccent',
     band: AccentBandConfig | undefined,
     onChange: (patch: Partial<AccentBandConfig>) => void,
-    divided: boolean
+    divided: boolean,
+    heightAction?: ReactNode
   ) => {
     // An absent bottom band reads as disabled; enabling it seeds a full config
     // through the store updater, so the panel never writes a partial.
@@ -131,6 +137,7 @@ export function AccentBandsEditor({
               unit={unit === 'layers' ? t('binDesigner.colors.accent.unit.layers') : 'mm'}
               info={info}
             />
+            {heightAction}
             <ColorZoneRow
               zone={zone}
               label={label}
@@ -154,6 +161,24 @@ export function AccentBandsEditor({
     );
   };
 
+  const toFloor = bottom?.heightMode === 'floor';
+  const floorButton = hasFloor ? (
+    <Button
+      type="button"
+      variant="secondary"
+      onClick={() => onChangeBottom({ heightMode: toFloor ? undefined : 'floor' })}
+      aria-pressed={toFloor}
+      title={t('binDesigner.colors.accent.toFloorDetail')}
+      className={`rounded-md border border-stroke-subtle px-1.5 py-1 text-xs font-medium transition-colors ${
+        toFloor
+          ? 'bg-accent/10 text-accent hover:bg-accent/10'
+          : 'bg-surface-elevated text-content-secondary hover:bg-surface-hover'
+      }`}
+    >
+      {t('binDesigner.colors.accent.toFloor')}
+    </Button>
+  ) : null;
+
   const anyEnabled = top.enabled || bottom?.enabled === true;
 
   return (
@@ -176,7 +201,7 @@ export function AccentBandsEditor({
         </p>
       )}
       {renderBand('topAccent', top, onChangeTop, false)}
-      {renderBand('bottomAccent', bottom, onChangeBottom, true)}
+      {renderBand('bottomAccent', bottom, onChangeBottom, true, floorButton)}
     </div>
   );
 }

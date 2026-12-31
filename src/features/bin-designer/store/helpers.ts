@@ -126,6 +126,9 @@ export function syncDerivedParams({ params }: Draft<DesignerState>): void {
   if (synced.base !== params.base) params.base = castDraft(synced.base);
   if (synced.overhang !== params.overhang) params.overhang = castDraft(synced.overhang);
   if (synced.cutouts !== params.cutouts) params.cutouts = castDraft(synced.cutouts);
+  if (synced.featureColors !== params.featureColors) {
+    params.featureColors = castDraft(synced.featureColors);
+  }
 }
 
 /** Get the current pending mesh cache. */

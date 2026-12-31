@@ -56,6 +56,14 @@ export interface AccentBandConfig {
   readonly color: string;
 }
 
+export interface BottomAccentConfig extends AccentBandConfig {
+  /**
+   * `floor` holds the band at the top of the floor, or of the texture on it, and
+   * makes `heightMm` derived (`withFloorBand`). Absent means a fixed height.
+   */
+  readonly heightMode?: 'floor';
+}
+
 /**
  * Lip color grid. `cells` always holds all 16 `lip:<corner>:<band>` entries
  * (uniform shape, no optional keys) so toggling `corners`/`bands` never drops
@@ -130,7 +138,7 @@ export interface FeatureColorConfig {
    * always-present new field would shift the fingerprint of every already-
    * published design and break the community duplicate guard.
    */
-  readonly bottomAccent?: AccentBandConfig;
+  readonly bottomAccent?: BottomAccentConfig;
 }
 
 /** A lip cell zone id, `lip:${corner}:${band}`. */
@@ -249,6 +257,19 @@ export function makeUniformLipCells(hex: string): { [cellId: string]: string } {
 
 function clampLipAxis(n: unknown): LipAxisCount {
   return n === 2 ? 2 : n === 4 ? 4 : 1;
+}
+
+/**
+ * Apply a patch to the bottom band. A height without a mode ends the follow, or
+ * the next sync of the derived values would write over it.
+ */
+export function mergeBottomAccent(
+  current: BottomAccentConfig,
+  patch: Partial<BottomAccentConfig>
+): BottomAccentConfig {
+  const { heightMode, ...band } = { ...current, ...patch };
+  const fixed = patch.heightMm !== undefined && patch.heightMode === undefined;
+  return heightMode === undefined || fixed ? band : { ...band, heightMode };
 }
 
 /**
@@ -403,8 +424,10 @@ export interface AccentCutPlanes {
  *
  * OVERLAP: on a bin shorter than the two bands combined the bottom plane is
  * clamped UP to the top plane, so the bands meet and tile the body instead of
- * fighting over the middle. Neither stored height is touched, so shrinking a
- * bin and growing it back restores both bands at their authored sizes.
+ * fighting over the middle. A bottom band that follows the floor keeps its
+ * height instead, or the floor would take the color of the top band. Neither
+ * stored height is touched, so shrinking a bin and growing it back restores
+ * both bands at their authored sizes.
  */
 export function accentCutPlanes(
   c: FeatureColorConfig,
@@ -420,6 +443,9 @@ export function accentCutPlanes(
   const topZ = topLive ? topAccentCutZ(c.topAccent, extent.max) : null;
   const rawBottomZ = bottomLive ? bottomAccentCutZ(c.bottomAccent, extent.min) : null;
   if (rawBottomZ === null || topZ === null) return { topZ, bottomZ: rawBottomZ };
+  if (c.bottomAccent?.heightMode === 'floor') {
+    return { topZ: Math.max(topZ, rawBottomZ), bottomZ: rawBottomZ };
+  }
   return { topZ, bottomZ: Math.min(rawBottomZ, topZ) };
 }
 

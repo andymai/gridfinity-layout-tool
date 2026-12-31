@@ -502,6 +502,19 @@ describe('topAccentCutZ', () => {
   });
 });
 
+describe('accentCutPlanes with a bottom band on the floor', () => {
+  it('ends a taller top band at the floor', () => {
+    const wall = [0, 0, 0, 10, 0, 0, 10, 0, 20];
+    const bands = (heightMode?: 'floor'): FeatureColorConfig => ({
+      ...DEFAULT_FEATURE_COLOR_CONFIG,
+      topAccent: { enabled: true, heightMm: 18, color: '#ff0000' },
+      bottomAccent: { enabled: true, heightMm: 7, color: '#0000ff', heightMode },
+    });
+    expect(accentCutPlanes(bands('floor'), wall, [])).toEqual({ topZ: 7, bottomZ: 7 });
+    expect(accentCutPlanes(bands(), wall, [])).toEqual({ topZ: 2, bottomZ: 2 });
+  });
+});
+
 describe('bottomAccentCutZ', () => {
   it('rises from the mesh bottom', () => {
     expect(bottomAccentCutZ({ enabled: true, heightMm: 3, color: '#000' }, 0)).toBe(3);

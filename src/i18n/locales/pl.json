@@ -674,6 +674,8 @@
   "binDesigner.clearSearch": "Wyczyść wyszukiwanie",
   "binDesigner.clickToRename": "Kliknij, aby zmienić nazwę projektu",
   "binDesigner.colors.accent.height": "Wysokość pasa",
+  "binDesigner.colors.accent.toFloor": "Do dna",
+  "binDesigner.colors.accent.toFloorDetail": "Pas kończy się na górze dna lub jego tekstury, także po zmianie bina.",
   "binDesigner.colors.accent.hint": "Barwi górę lub dół bina — nie wymaga kołnierza sztaplującego ani stopki.",
   "binDesigner.colors.accent.layersInfo": "≈ {layers} warstw przy {layerHeight} mm",
   "binDesigner.colors.accent.mmInfo": "{mm} mm przy warstwach {layerHeight} mm",

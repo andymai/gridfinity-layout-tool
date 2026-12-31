@@ -4,11 +4,9 @@ import { compartmentInterior, type CompartmentInterior } from '@/shared/utils/co
 import {
   floorTextureRegions,
   maskedFloorRects,
-  resolveFloorTexture,
   TEXTURE_BORDER_MM,
-  TEXTURE_PAD_MM,
-  textureShape,
 } from '@/shared/utils/floorTexturePlan';
+import { resolveFloorTexture, TEXTURE_PAD_MM, textureShape } from '@/shared/utils/textureShape';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { scoopRamps, type ScoopRamp } from './printScoopVolume';

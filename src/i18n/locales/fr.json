@@ -628,6 +628,8 @@
   "binDesigner.clearSearch": "Effacer la recherche",
   "binDesigner.clickToRename": "Cliquer pour renommer le design",
   "binDesigner.colors.accent.height": "Hauteur de bande",
+  "binDesigner.colors.accent.toFloor": "Jusqu’au fond",
+  "binDesigner.colors.accent.toFloorDetail": "La bande s’arrête en haut du fond ou de sa texture, même après une modification du bac.",
   "binDesigner.colors.accent.hint": "Colore le haut ou le bas du bac, sans rebord empilable ni socle.",
   "binDesigner.colors.accent.layersInfo": "≈ {layers} couches à {layerHeight} mm",
   "binDesigner.colors.accent.mmInfo": "{mm} mm avec des couches de {layerHeight} mm",

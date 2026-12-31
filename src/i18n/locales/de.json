@@ -628,6 +628,8 @@
   "binDesigner.clearSearch": "Suche löschen",
   "binDesigner.clickToRename": "Klicken zum Umbenennen des Designs",
   "binDesigner.colors.accent.height": "Bandhöhe",
+  "binDesigner.colors.accent.toFloor": "Bis zum Boden",
+  "binDesigner.colors.accent.toFloorDetail": "Das Band endet oben am Boden oder an seiner Textur, auch nach Änderungen am Bin.",
   "binDesigner.colors.accent.hint": "Färbt die Ober- oder Unterkante des Behälters – kein Stapelrand und kein Sockel erforderlich.",
   "binDesigner.colors.accent.layersInfo": "≈ {layers} Schichten bei {layerHeight} mm",
   "binDesigner.colors.accent.mmInfo": "{mm} mm bei {layerHeight} mm Schichten",

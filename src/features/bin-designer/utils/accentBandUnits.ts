@@ -78,7 +78,7 @@ export function accentBandScale(
     min: 0,
     max: maxMm,
     step: MM_STEP,
-    value: Math.min(height, maxMm),
+    value: Math.min(Math.round(height * 100) / 100, maxMm),
     toMm: roundMm,
   };
 }

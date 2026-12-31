@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, within } from '@testing-library/react';
 import { AccentBandsEditor } from './AccentBandsEditor';
 import type { AccentBandConfig } from '@/features/bin-designer/types/featureColors';
 
@@ -17,6 +17,7 @@ function setup(overrides: Partial<React.ComponentProps<typeof AccentBandsEditor>
       bottom={undefined}
       defaultBand={{ enabled: true, heightMm: 2, color: BODY }}
       maxMm={21}
+      hasFloor
       unit="mm"
       layerHeightMm={0.2}
       recentColors={[]}
@@ -65,6 +66,29 @@ describe('AccentBandsEditor', () => {
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(toggle);
     expect(onChangeBottom).toHaveBeenCalledWith({ enabled: true });
+  });
+
+  it('holds the bottom band at the floor, and lets go of it again', () => {
+    const follow = () => screen.queryByRole('button', { name: 'Up to the floor' });
+    const first = setup({ top: ON, bottom: ON });
+    expect(follow()).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(follow() as HTMLElement);
+    expect(first.onChangeBottom).toHaveBeenCalledWith({ heightMode: 'floor' });
+    cleanup();
+
+    const second = setup({ bottom: { ...ON, heightMode: 'floor' } });
+    expect(follow()).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(follow() as HTMLElement);
+    expect(second.onChangeBottom).toHaveBeenCalledWith({ heightMode: undefined });
+  });
+
+  it('offers no floor to the top band, to a band that is off, or in a bin without one', () => {
+    const follow = () => screen.queryByRole('button', { name: 'Up to the floor' });
+    setup({ top: ON });
+    expect(follow()).toBeNull();
+    cleanup();
+    setup({ bottom: ON, hasFloor: false });
+    expect(follow()).toBeNull();
   });
 
   it('hides the height slider until a band is enabled', () => {

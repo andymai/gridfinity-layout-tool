@@ -605,6 +605,8 @@
   "binDesigner.clearSearch": "清除搜索",
   "binDesigner.clickToRename": "点击以重命名设计",
   "binDesigner.colors.accent.height": "色带高度",
+  "binDesigner.colors.accent.toFloor": "到底面",
+  "binDesigner.colors.accent.toFloorDetail": "色带止于底面或其纹理的顶部，更改收纳盒后也会跟随。",
   "binDesigner.colors.accent.hint": "为收纳盒的顶部或底部染色 — 无需堆叠唇边或底座。",
   "binDesigner.colors.accent.layersInfo": "按 {layerHeight} 毫米约 {layers} 层",
   "binDesigner.colors.accent.mmInfo": "按 {layerHeight} 毫米层高为 {mm} 毫米",
