@@ -23,7 +23,7 @@ import {
 } from './cutoutArrange';
 import { addFingerAccess, isFingerHead, type FingerAccess } from './cutoutFinger';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
-import { sidesUpdate } from './cutoutSides';
+import { isRound, roundUpdate, sidesUpdate } from '@/agent/reader/cutoutSides';
 import { prepareRaisedChanges, type RaisedRules } from './raisedChanges';
 import {
   refused,
@@ -282,7 +282,8 @@ function applyChange(
   value: unknown,
   rules: CutoutRules,
   added: Map<string, string>,
-  run: ArrangeRun
+  run: ArrangeRun,
+  call: { readonly round: ReadonlySet<string>; readonly paths: ReadonlySet<string> }
 ): Step {
   const parts = path.split('.');
   const set = parts.slice(0, 2).join('.');
@@ -354,6 +355,12 @@ function applyChange(
       ? { params: rules.update(params, id, made.value) }
       : { path, reason: made.error };
   }
+  if ((named === 'width' || named === 'depth') && call.round.has(id)) {
+    const names = (other: Field): boolean => call.paths.has(`${id}.${other}`);
+    return {
+      params: rules.update(params, id, roundUpdate(pocket, named, value as number, names)),
+    };
+  }
   return { params: rules.update(params, id, { [named]: value }) };
 }
 
@@ -404,6 +411,14 @@ function runChanges(
     smooths: new Map(),
     smoothCost: new Map(),
   };
+  const call = {
+    round: new Set(
+      cutoutsOf(open)
+        .filter(isRound)
+        .map((c) => c.id)
+    ),
+    paths: new Set(set.map((change) => change.path)),
+  };
   let params = open;
   try {
     if (bench) params = rules.design.write(open, { ...bench });
@@ -411,7 +426,7 @@ function runChanges(
       if (bench && change.path === PACK_HEAD) {
         params = rules.design.write(params, { width: open.width, depth: open.depth });
       }
-      const step = applyChange(params, change.path, change.value, rules, added, run);
+      const step = applyChange(params, change.path, change.value, rules, added, run, call);
       if ('reason' in step) return no(refused(step.path, step.reason, step.room));
       params = step.params;
     }

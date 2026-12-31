@@ -13,6 +13,25 @@ interface Floor {
   readonly depth: number;
 }
 
+export const isRound = ({ shape, width, depth }: Cutout): boolean =>
+  shape === 'circle' && Math.abs(width - depth) <= EDGE_MM;
+
+export function roundUpdate(
+  pocket: Cutout,
+  side: 'width' | 'depth',
+  mm: number,
+  names: (field: 'x' | 'y' | 'width' | 'depth') => boolean
+): Partial<Cutout> {
+  const width = side === 'width' || !names('width') ? mm : pocket.width;
+  const depth = side === 'depth' || !names('depth') ? mm : pocket.depth;
+  return {
+    width,
+    depth,
+    x: names('x') ? pocket.x : pocket.x + (pocket.width - width) / 2,
+    y: names('y') ? pocket.y : pocket.y + (pocket.depth - depth) / 2,
+  };
+}
+
 /** How far the outline of the pocket, turned and with each copy of a repeat, reaches past the floor. */
 function overhang(pocket: Cutout, floor: Floor): number {
   let past = 0;
