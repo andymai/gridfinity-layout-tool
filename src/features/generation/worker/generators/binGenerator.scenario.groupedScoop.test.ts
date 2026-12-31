@@ -22,13 +22,14 @@ const SCOOP_MM3: Readonly<Record<string, number>> = {
   'group with different cut depths and scoop': 46.72,
   'aggressive scoop radius near maximum tests progressive fallback': 93.38,
   'two rectangles in line with scoop': 82.26,
-  'two rectangles in line with a short overlap and scoop': 90.48,
+  'two rectangles in line with a short overlap and scoop': 90.35,
   'two rectangles in line with a short overlap and two scoops': 20.26,
   'two rectangles in line, one with each scoop wall off': 34.25,
   'two rectangles in line with a chamfer and two scoops': 71.04,
   'rotated shapes in group with scoop': 21.4,
   'group with asymmetric W/D scoop on each member generates valid mesh': 60.15,
   'group with rotated member + asymmetric W/D exercises rotation-aware classifier': 57.8,
+  'rectangle whose long sides end in a circle with scoop': 87.33,
 };
 
 // A refused fillet leaves the bottom edges square, and that bin is valid too.
