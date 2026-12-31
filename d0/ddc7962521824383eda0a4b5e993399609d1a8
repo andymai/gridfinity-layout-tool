@@ -1,57 +1,55 @@
 apps/docs/sharing/accounts-and-sync.md
-  s_16e4c3aefa66e5::t_32b1e6dc0787b4 81
+  s_37f74829e5f60b::t_2c5452353cf576 81
 src/core/sync/adapters/layoutAdapter.remoteDelete.test.ts
-  s_16e4c3aefa66e5::t_784f06cf45ef4c 1-181
+  s_56cdbfe7709b88::t_db8c73588a3ddd 1-181
 src/core/sync/adapters/layoutAdapter.ts
-  s_bcf8548eff3923::t_458da22e23c1d9 2-11,14-22,26-31,247-262,264-265,268-270,303-338
+  s_56cdbfe7709b88::t_fe3082243f3d15 2-11,14-22,26-31,247-262,264-265,268-270,303-338
 src/core/sync/adapters/types.ts
-  s_16e4c3aefa66e5::t_728c8ca3328242 28-35,111
+  s_56cdbfe7709b88::t_d2b7e6ab813e6f 28-35,111
 src/core/sync/claim.test.ts
-  s_16e4c3aefa66e5::t_7954b5e94eca61 578
+  s_2081e8468b72cd::t_5aeb63226472c9 578
 src/core/sync/claim.ts
-  s_bcf8548eff3923::t_e31e1374afc3b6 390-392
+  s_37f74829e5f60b::t_66e8266311908b 390-392
 src/core/sync/signOut.test.ts
-  s_bcf8548eff3923::t_684373518ee00b 139-140
+  s_bcf8548eff3923::t_d94f1401cd2af2 139-140
 src/core/sync/signOut.ts
-  s_bcf8548eff3923::t_7390ac64b738d4 104-106
+  s_bcf8548eff3923::t_b6f363ffa4a87e 104-106
 src/core/sync/useSyncToasts.test.ts
-  s_bcf8548eff3923::t_6641f2c93350eb 8,46-65
+  s_bcf8548eff3923::t_90c96d871c23cf 8,46-65
 src/core/sync/useSyncToasts.ts
-  s_bcf8548eff3923::t_50a108f7749a9f 7,38-46
+  s_bcf8548eff3923::t_7c940526689040 7,38-46
 src/i18n/locales/cs.json
-  s_bcf8548eff3923::t_90b5e246fd0a18 5219
+  s_b7383f3d992b9f::t_4b4e3f59518419 5219
 src/i18n/locales/de.json
-  s_bcf8548eff3923::t_14ecf1c9e74639 5108
+  s_b7383f3d992b9f::t_0b5d65d8498974 5108
 src/i18n/locales/en.ts
-  s_bcf8548eff3923::t_d9883d55c716ae 429
+  s_b7383f3d992b9f::t_6899c9acd4f453 429
 src/i18n/locales/es.json
-  s_bcf8548eff3923::t_c9f2ef86498714 5108
+  s_b7383f3d992b9f::t_f29d8df346d20c 5108
 src/i18n/locales/fr.json
-  s_bcf8548eff3923::t_997f4c9192714e 5108
+  s_b7383f3d992b9f::t_f80f81cc3df338 5108
 src/i18n/locales/it.json
-  s_bcf8548eff3923::t_581f506998c111 5108
+  s_b7383f3d992b9f::t_b0f61d6674cd68 5108
 src/i18n/locales/ja.json
-  s_bcf8548eff3923::t_755fac686b0991 4998
+  s_b7383f3d992b9f::t_ee8be0a1671969 4998
 src/i18n/locales/ka.json
-  s_bcf8548eff3923::t_f25312c096097e 299
+  s_b7383f3d992b9f::t_e3e4980f0b8eb5 299
 src/i18n/locales/ko.json
-  s_bcf8548eff3923::t_6292c655e9f921 4998
+  s_b7383f3d992b9f::t_ce88e217e5706c 4998
 src/i18n/locales/nb.json
-  s_bcf8548eff3923::t_9f7f99cd21c1fe 5108
+  s_b7383f3d992b9f::t_ef920861010be1 5108
 src/i18n/locales/nl.json
-  s_bcf8548eff3923::t_b6b86922484305 5108
+  s_b7383f3d992b9f::t_b8d16c057cb5d0 5108
 src/i18n/locales/pl.json
-  s_bcf8548eff3923::t_299cc6bab837f2 5328
+  s_b7383f3d992b9f::t_9cf8c1e12bb01e 5328
 src/i18n/locales/pt-BR.json
-  s_bcf8548eff3923::t_6ed703c99b2b44 5108
+  s_b7383f3d992b9f::t_71be0ec5b344a2 5108
 src/i18n/locales/sv.json
-  s_bcf8548eff3923::t_7635116977aa17 5108
+  s_b7383f3d992b9f::t_695d6415206b72 5108
 src/i18n/locales/uk.json
-  s_bcf8548eff3923::t_10c9f98602413c 5328
+  s_b7383f3d992b9f::t_dd0dbc15d56321 5328
 src/i18n/locales/zh-CN.json
-  s_bcf8548eff3923::t_4fb2ffacfb5077 4998
-api/lib/mcp/versionStore.test.ts
-  s_bc85724adbd064::t_e0014571dbb73d 65
+  s_b7383f3d992b9f::t_42a92f66fdfe69 4998
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -59,19 +57,35 @@ api/lib/mcp/versionStore.test.ts
   "base_commit_sha": "d0ddc7962521824383eda0a4b5e993399609d1a8",
   "prompts": {},
   "sessions": {
-    "s_16e4c3aefa66e5": {
+    "s_2081e8468b72cd": {
       "agent_id": {
         "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_bc85724adbd064": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
-        "model": "claude-fable-5-2"
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_b7383f3d992b9f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e51d663-d0d7-4fca-8c74-c1fb327debc8",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
