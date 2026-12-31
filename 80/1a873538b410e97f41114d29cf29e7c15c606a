@@ -1,0 +1,35 @@
+docs/schemas/bin-design.md
+  s_37f74829e5f60b::t_7f367c8c711aef 412-421
+scripts/doc-budget.json
+  s_0d982a2dabedbd::t_ae2e721a62c012 38
+src/shared/utils/designerPanelGroup.test.ts
+  s_37f74829e5f60b::t_53523959be4408 12
+src/shared/utils/designerPanelGroup.ts
+  s_37f74829e5f60b::t_f69a967f9129d0 49
+src/shared/utils/wallTexturePlan.test.ts
+  s_37f74829e5f60b::t_7c915863a71e05 104-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "801a873538b410e97f41114d29cf29e7c15c606a",
+  "prompts": {},
+  "sessions": {
+    "s_0d982a2dabedbd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "728fbec5-1fa7-4a18-a8ab-c291e8501cf3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
