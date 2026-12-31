@@ -10,7 +10,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Redis } from 'ioredis';
 import { ALLOWANCE, GIFT_SUPPORTER_DAYS, KOFI, USE_MICRO_USD } from './_lib/credits/economy.js';
 import { claimKofiRewards } from './_lib/credits/kofiRewards.js';
-import { forgetCredits, holdAllowance, supporterOf } from './_lib/credits/ledger.js';
+import { forgetCredits, supporterOf, takeAllowance } from './_lib/credits/ledger.js';
 import {
   kofiRewardsKey,
   supportersDonorsKey,
@@ -174,7 +174,7 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
         capMicroUsd: ALLOWANCE.capMicroUsd,
         kofiAt: NOW,
       });
-      expect(await holdAllowance(redis, USER, USE_MICRO_USD.deep)).toBe(true);
+      expect((await takeAllowance(redis, USER, USE_MICRO_USD.deep)) !== null).toBe(true);
     });
 
     it('marks the first payment of a membership as news, and not the next ones', async () => {

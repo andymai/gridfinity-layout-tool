@@ -13,7 +13,6 @@ import {
   grantGift,
   grantPass,
   HOLD_MS,
-  holdAllowance,
   spendAllowance,
   supporterOf,
   takeAllowance,
@@ -25,6 +24,10 @@ const USER = 'money-test-user';
 const NOW = 1_800_000_000_000;
 const DAY = 24 * 60 * 60 * 1000;
 const { startMicroUsd: START, refillADayMicroUsd: REFILL } = ALLOWANCE;
+
+/** Whether the account could take a hold of this much. */
+const holdAllowance = async (...hold: Parameters<typeof takeAllowance>): Promise<boolean> =>
+  (await takeAllowance(...hold)) !== null;
 
 describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
   let redis: Redis;

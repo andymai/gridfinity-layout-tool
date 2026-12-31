@@ -21,7 +21,6 @@ import {
   grantPass,
   hasTrial,
   HOLD_MS,
-  holdAllowance,
   holdCredits,
   readCredits,
   settleCredits,
@@ -41,6 +40,10 @@ if (!REDIS_TEST_URL && process.env.CI) {
 
 const USER = 'credits-test-user';
 const NOW = 1_800_000_000_000;
+
+/** Whether the account could take a hold of this much. */
+const holdAllowance = async (...hold: Parameters<typeof takeAllowance>): Promise<boolean> =>
+  (await takeAllowance(...hold)) !== null;
 
 describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
   let redis: Redis;
