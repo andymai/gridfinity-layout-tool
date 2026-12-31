@@ -106,7 +106,7 @@ export interface AllowancePayer {
    * what this request takes for `paying`. Undefined: no refill brings it.
    */
   readonly coversAt: (use: AllowanceUse, paying?: AllowanceUse) => string | undefined;
-  /** Whether the allowance held too little for one when the request came. */
+  /** Whether the allowance held too little for one, when the request came or when it took one. */
   readonly short: (use: AllowanceUse) => boolean;
 }
 
@@ -117,14 +117,19 @@ export async function allowancePayer(req: VercelRequest): Promise<AllowancePayer
   if (account === null || by === null) return null;
   const { redis, userId, supporter } = account;
   const asked = Date.now();
+  // Another request of the account can take the allowance after the read above.
+  const refused = new Set<AllowanceUse>();
   return {
     async take(use) {
       if (await paidRests(redis)) return null;
-      return heldPayment(redis, userId, { id: randomUUID(), credits: 0, by, allowance: true }, use);
+      const turn: PaidTurn = { id: randomUUID(), credits: 0, by, allowance: true };
+      const paid = await heldPayment(redis, userId, turn, use);
+      if (paid === null) refused.add(use);
+      return paid;
     },
     coversAt: (use, paying) =>
       refillAt(supporter, USE_MICRO_USD[use] + (paying ? USE_MICRO_USD[paying] : 0), asked),
-    short: (use) => supporter.allowanceMicroUsd < USE_MICRO_USD[use],
+    short: (use) => refused.has(use) || supporter.allowanceMicroUsd < USE_MICRO_USD[use],
   };
 }
 
