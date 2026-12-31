@@ -108,16 +108,18 @@ local function room(account)
 end
 local function putIn(account)
   -- An account of a version that did not count it got the start of each payment.
-  local put = tonumber(redis.call('HGET', account, 'boughtIn') or '') or startOf(units(account))
-  -- What a refund is owed can come back only with a hold, and no hold is open for longer.
-  if num(account, 'boughtDebtUntil') <= now then put = math.min(put, startOf(units(account))) end
-  return put
+  return tonumber(redis.call('HGET', account, 'boughtIn') or '') or startOf(units(account))
+end
+local function heldBought(account)
+  return num(account, 'boughtHeldUntil') > now and num(account, 'boughtHeld') or 0
 end
 local function load(account)
   local total = num(account, 'allowance')
   local gift = num(account, 'giftLeft')
-  -- An account of a version that kept one amount: with no days ever bought, none of it is bought.
-  local old = redis.call('HEXISTS', account, 'passUntil') == 1 and gift or total
+  -- An account of a version that kept one amount, and in \`allowanceCap\` what gifts added
+  -- above the cap of bought days. With no days ever bought, none of the amount is bought.
+  local added = num(account, 'allowanceCap') - ${ALLOWANCE.capMicroUsd}
+  local old = redis.call('HEXISTS', account, 'passUntil') == 1 and math.max(gift, added) or total
   local given = math.min(total, tonumber(redis.call('HGET', account, 'givenLeft') or old))
   gift = math.min(given, gift)
   local from = tonumber(redis.call('HGET', account, 'allowanceAt') or now)
@@ -175,9 +177,10 @@ return 1
 // `boughtIn` is what the starts of the payments put into the bought money, and
 // a refund takes back what is above the start for each unit that still counts:
 // its own part, whichever payment it is for, and not the start of a payment
-// that stays. What a call holds cannot go back at once: it is owed while a hold
-// can be open (`boughtDebtUntil`), and the hold pays it when it returns. What
-// was used is owed by no later refill, and by no new payment for days.
+// that stays. What a call holds cannot go back at once: it is owed up to the
+// bought money in open holds (`boughtHeld`), and a hold from before the refund
+// or the new days (`boughtStamp`) pays it when it returns. What was used is
+// owed by no later refill, by no later hold and by no new payment for days.
 // Days that are bought after the last ones ended begin a new count
 // (`passEpoch`), so a payment whose days are over gives room for no money.
 const PASS_LUA = `${ALLOWANCE_LUA}
@@ -199,6 +202,8 @@ local ends = num(KEYS[2], 'passUntil')
 local epoch = num(KEYS[2], 'passEpoch')
 local count = units(KEYS[2])
 local put = putIn(KEYS[2])
+local held = heldBought(KEYS[2])
+local back = 0
 if change > 0 then
   if ends <= now then
     -- What the days before left over belonged to no one, so this start is all of the money.
@@ -206,21 +211,19 @@ if change > 0 then
     count = 0
     money = 0
   end
-  put = math.min(put, startOf(count)) + ${ALLOWANCE.startMicroUsd} - money
+  put = math.min(put, startOf(count) + held) + ${ALLOWANCE.startMicroUsd} - money
   money = ${ALLOWANCE.startMicroUsd}
   count = count + unit
   redis.call('HSET', KEYS[1], 'epoch', epoch)
   redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends) + change)
-  -- The start made the money full, so a hold from before it has nothing to bring back.
-  redis.call('HINCRBY', KEYS[2], 'boughtStarts', 1)
 elseif num(KEYS[1], 'epoch') == epoch then
   count = math.max(0, count + unit - counted)
   if ends > now then redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends + change)) end
+  back = math.max(0, math.min(money, put - startOf(count)))
+  put = math.min(put - back, startOf(count) + held)
 end
-local back = math.max(0, math.min(money, put - startOf(count)))
-put = put - back
 redis.call('HSET', KEYS[2], 'passUnits', count, 'passEpoch', epoch, 'boughtIn', put)
-if put > startOf(count) then redis.call('HSET', KEYS[2], 'boughtDebtUntil', now + ${HOLD_MS}) end
+redis.call('HINCRBY', KEYS[2], 'boughtStamp', 1)
 keep(KEYS[2], math.min(money - back, room(KEYS[2])), member, own)
 return change
 `;
@@ -284,7 +287,10 @@ keep(KEYS[1], bought - ofBought, member - ofMember, gift - ofGift)
 if ofGift > 0 then
   redis.call('HSET', KEYS[1], 'giftHeld', heldGift(KEYS[1]) + ofGift, 'giftHeldUntil', now + ${HOLD_MS})
 end
-return { ofMember + ofGift, ofGift, num(KEYS[1], 'boughtStarts') }
+if ofBought > 0 then
+  redis.call('HSET', KEYS[1], 'boughtHeld', heldBought(KEYS[1]) + ofBought, 'boughtHeldUntil', now + ${HOLD_MS})
+end
+return { ofMember + ofGift, ofGift, ofBought, num(KEYS[1], 'boughtStamp') }
 `;
 
 // Ends a hold, and gives back what its call did not use: to the gift first,
@@ -298,9 +304,14 @@ local toGift = math.min(back, held)
 local toMember = math.min(back - toGift, heldGiven - held)
 local put = putIn(KEYS[1])
 local returned = back - toGift - toMember
-if ARGV[5] ~= '' and tonumber(ARGV[5]) ~= num(KEYS[1], 'boughtStarts') then returned = 0 end
--- What a refund could not take from the hold, it takes when the hold returns.
-local owed = math.max(0, math.min(returned, put - startOf(units(KEYS[1]))))
+-- What a refund or new days could not take from a hold of before them, they take when it returns.
+local owed = 0
+if ARGV[6] == '' or tonumber(ARGV[6]) ~= num(KEYS[1], 'boughtStamp') then
+  owed = math.max(0, math.min(returned, put - startOf(units(KEYS[1]))))
+end
+if ARGV[5] ~= '' then
+  redis.call('HSET', KEYS[1], 'boughtHeld', math.max(0, heldBought(KEYS[1]) - tonumber(ARGV[5])))
+end
 bought = math.min(room(KEYS[1]), bought + returned - owed)
 if owed > 0 then redis.call('HSET', KEYS[1], 'boughtIn', put - owed) end
 keep(KEYS[1], bought, member + toMember, gift + toGift)
@@ -478,6 +489,8 @@ const FIELDS = [
   'member',
   'givenLeft',
   'giftLeft',
+  // Of a version that kept one amount: the cap of bought days and what gifts added.
+  'allowanceCap',
   'passUnits',
   'giftHeld',
   'giftHeldUntil',
@@ -501,7 +514,12 @@ export async function supporterOf(
   const total = Number(read.allowance);
   const given = Math.min(
     total,
-    Number(read.givenLeft ?? (read.passUntil === null ? total : read.giftLeft))
+    Number(
+      read.givenLeft ??
+        (read.passUntil === null
+          ? total
+          : Math.max(Number(read.giftLeft), Number(read.allowanceCap) - ALLOWANCE.capMicroUsd))
+    )
   );
   const gift = Math.min(given, Number(read.giftLeft));
   const units = Math.max(0, Number(read.passUnits ?? (read.passUntil === null ? 0 : PASS_UNIT)));
@@ -536,8 +554,10 @@ export interface AllowanceHold {
   readonly given: number;
   /** The money of gifts of one time in it. */
   readonly gift: number;
-  /** The payments for days that the account had: after one more, the bought part comes back no more. */
-  readonly starts?: number;
+  /** The bought money in it. */
+  readonly bought?: number;
+  /** Names the payments for days and the refunds that the account had seen. */
+  readonly stamp?: number;
 }
 
 /**
@@ -555,7 +575,8 @@ export async function takeAllowance(
   const args = [now, microUsd];
   const parts: unknown = await redis.eval(HOLD_ALLOWANCE_LUA, 1, userCreditsKey(userId), ...args);
   if (!Array.isArray(parts)) return null;
-  return { given: Number(parts[0]), gift: Number(parts[1]), starts: Number(parts[2]) };
+  const [given, gift, bought, stamp] = parts.map(Number);
+  return { given, gift, bought, stamp };
 }
 
 /** Whether the account could take the cost of a call. */
@@ -590,7 +611,14 @@ export async function addAllowance(
   now = Date.now()
 ): Promise<number> {
   const keys = [userCreditsKey(userId), userProfileKey(userId)];
-  const args = [now, Math.floor(microUsd), hold.given, hold.gift, hold.starts ?? ''];
+  const args = [
+    now,
+    Math.floor(microUsd),
+    hold.given,
+    hold.gift,
+    hold.bought ?? '',
+    hold.stamp ?? '',
+  ];
   return Number(await redis.eval(ADD_LUA, 2, ...keys, ...args));
 }
 
