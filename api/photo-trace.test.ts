@@ -492,11 +492,13 @@ describe('/api/photo-trace', () => {
       expect(reply.body).not.toHaveProperty('charged');
     });
 
-    it('rests when the budget refused the call', async () => {
-      mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'resting' });
-      const reply = await call({ body: { photo: PHOTO, ticket: ticket() } });
+    it('rests when the budget refused the call, and keeps the ticket for when it is back', async () => {
+      const issued = ticket();
+      mocks.tracePhoto.mockResolvedValueOnce({ ok: false, reason: 'resting' });
+      const reply = await call({ body: { photo: PHOTO, ticket: issued } });
       expect(reply.status).toBe(429);
       expect(reply.body).toMatchObject({ code: 'RESTING' });
+      expect((await call({ body: { photo: PHOTO, ticket: issued } })).status).toBe(200);
     });
   });
 });

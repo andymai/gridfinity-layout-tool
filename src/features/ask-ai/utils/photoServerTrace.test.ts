@@ -349,7 +349,7 @@ describe('sharpened with the AI trace', () => {
           return Promise.resolve();
         })
       ).toBe(true);
-      expect(await stopped(() => vi.advanceTimersByTimeAsync(55_000).then(() => undefined))).toBe(
+      expect(await stopped(() => vi.advanceTimersByTimeAsync(65_000).then(() => undefined))).toBe(
         true
       );
     } finally {

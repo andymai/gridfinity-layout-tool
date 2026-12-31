@@ -1,7 +1,7 @@
 import { MAX_ROUNDS } from '../docsAsk/prompt.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PENDING_TTL_MS } from '../docsAsk/pending.js';
-import { checkTicket, claimTicket, issueTicket, ticketSchema } from './ticket.js';
+import { checkTicket, claimTicket, releaseTicket, issueTicket, ticketSchema } from './ticket.js';
 
 const SHA = 'a'.repeat(64);
 const NOW = 1_800_000_000_000;
@@ -60,6 +60,15 @@ describe('photo trace ticket', () => {
     expect(await claimTicket(null, 'turn-long', false, NOW)).toBe('claimed');
     const later = NOW + (MAX_ROUNDS - 1) * 15 * 60 * 1000;
     expect(await claimTicket(null, 'turn-long', false, later)).toBe('used');
+  });
+
+  it('can be claimed again after its claim is given back', async () => {
+    const redis = { set: vi.fn().mockResolvedValue('OK'), del: vi.fn().mockResolvedValue(1) };
+    await releaseTicket(redis as never, 'turn-1');
+    expect(redis.del).toHaveBeenCalledWith('photoTrace:ticket:turn-1');
+    expect(await claimTicket(null, 'turn-back', false, NOW)).toBe('claimed');
+    await releaseTicket(null, 'turn-back');
+    expect(await claimTicket(null, 'turn-back', false, NOW)).toBe('claimed');
   });
 
   it('refuses in production without Redis, and counts in memory in development', async () => {
