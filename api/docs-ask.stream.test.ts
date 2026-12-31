@@ -440,6 +440,61 @@ describe('docs-ask streaming', () => {
       ).toBe(true);
     });
 
+    const changeCall = (id: string) => ({ ...browserCall, id, name: 'propose_changes' });
+    const changed = (callId: string, outcome: string) => ({
+      callId,
+      status: 'shared',
+      data: { name: 'Desk', outcome },
+    });
+    it.each([
+      {
+        after: 'an applied change',
+        calls: [changeCall('a')],
+        results: [changed('a', 'applied')],
+        applied: true,
+      },
+      {
+        after: 'an applied change beside a read',
+        calls: [browserCall, changeCall('a')],
+        results: [shared, changed('a', 'applied')],
+        applied: true,
+      },
+      { after: 'a read', calls: [browserCall], results: [shared], applied: false },
+      {
+        after: 'a refused change',
+        calls: [changeCall('a')],
+        results: [changed('a', 'refused')],
+        applied: false,
+      },
+      {
+        after: 'a declined change',
+        calls: [changeCall('a')],
+        results: [{ callId: 'a', status: 'declined' }],
+        applied: false,
+      },
+      {
+        after: 'one applied and one refused change',
+        calls: [changeCall('a'), changeCall('b')],
+        results: [changed('a', 'applied'), changed('b', 'refused')],
+        applied: false,
+      },
+    ])('tells the agent after $after: $applied', async ({ calls, results, applied }) => {
+      mocks.runAgent.mockResolvedValueOnce(result('Done.'));
+      expect((await resume(envelope({ messages: [calls] }), results)).status).toBe(200);
+      expect(mocks.runAgent.mock.calls[0]?.[0]).toMatchObject({ changesApplied: applied });
+    });
+
+    it('does not count a change that an earlier request of the turn applied', async () => {
+      mocks.runAgent.mockResolvedValueOnce(result('Done.'));
+      const pending = envelope({
+        messages: [[changeCall('a')], [browserCall]],
+        results: [changed('a', 'applied')],
+        rounds: 2,
+      });
+      expect((await resume(pending)).status).toBe(200);
+      expect(mocks.runAgent.mock.calls[0]?.[0]).toMatchObject({ changesApplied: false });
+    });
+
     it('keeps the trace id of the first request and adds the second to its totals', async () => {
       waitsForBrowser({ costUsd: 0.25, step: 'Reading your layout', link: '/layouts/layers' });
       const asked = await post({

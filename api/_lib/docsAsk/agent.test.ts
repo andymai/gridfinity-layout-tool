@@ -559,6 +559,55 @@ describe('runAgent', () => {
     expect(texts).toEqual(halves);
   });
 
+  describe('after the reader applied each change that waited', () => {
+    const halves = [
+      'The bin is taller. '.repeat(3).slice(0, 50),
+      'It fits. '.repeat(6).slice(0, 50),
+    ];
+    const short: Round = {
+      events: halves.map((text) => ({
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'text_delta', text },
+      })),
+      content: [{ type: 'text', text: halves.join('') }],
+      stopReason: 'end_turn',
+    };
+    const shortThenCall: Round = {
+      events: [...short.events, ...toolRound.events],
+      content: [...short.content, readCall],
+      stopReason: 'tool_use',
+    };
+    const shown = async (rounds: Round[], set: Partial<AgentOptions>) => {
+      const events: AgentEvent[] = [];
+      await runAgent({ ...options(scripted(rounds).client, events), firstRound: 1, ...set });
+      return events.flatMap((event) => {
+        if (event.type === 'text') return [event.text];
+        return event.type === 'step' ? [event.state] : [];
+      });
+    };
+
+    it('streams a short answer from its first word', async () => {
+      expect(halves.join('')).toHaveLength(100);
+      expect(await shown([short], { changesApplied: true })).toEqual(halves);
+    });
+
+    it('holds a short answer after any other result', async () => {
+      expect(await shown([short], { changesApplied: false })).toEqual([halves.join('')]);
+    });
+
+    it('starts a step after the text that came before its call, and holds each later round', async () => {
+      expect(await shown([shortThenCall, shortThenCall, short], { changesApplied: true })).toEqual([
+        ...halves,
+        'running',
+        'done',
+        'running',
+        'done',
+        halves.join(''),
+      ]);
+    });
+  });
+
   it.each([
     { door: 'docs', set: {}, model: 'claude-sonnet-5-6', effort: 'medium' },
     { door: 'app', set: {}, model: 'claude-sonnet-5-6', effort: 'medium' },
