@@ -1,7 +1,9 @@
 import { randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { VercelResponse } from '@vercel/node';
+import { READ_PHOTO_OUTLINES } from '../agent/index.js';
 import type { AskCommand, OnScreen } from '../agent/index.js';
+import { issueTicket } from '../photoTrace/ticket.js';
 import { logger } from '../logger.js';
 import { DEEP_MODEL, runAgent } from './agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './agent.js';
@@ -213,10 +215,23 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
           ? {}
           : { paid: { id: paid.id, credits: paid.credits, by: paid.by } }),
       };
+      // The browser reads the photo's outlines for this turn, and a model may trace it there as
+      // part of the question. The endpoint decides whether it does.
+      const photoTrace =
+        turn.door === 'app' &&
+        turn.photo !== undefined &&
+        result.pending.calls.some((call) => call.name === READ_PHOTO_OUTLINES)
+          ? issueTicket({
+              sha256: turn.photo.sha256,
+              turn: pending.trace.id,
+              paid: (turn.paid?.credits ?? 0) > 0,
+            })
+          : null;
       writeEvent(res, 'pending', {
         traceId,
         calls: result.pending.calls,
         pending: { ...pending, signature: pendingSignature(envelopeKey, pending, head) },
+        ...(photoTrace === null ? {} : { photoTrace }),
       });
     } else {
       // An empty answer, from a refusal, the cap or the size check, must not become history.
