@@ -18,14 +18,14 @@ async function readOffer(req: VercelRequest, res: VercelResponse): Promise<void>
   const session = await readOptionalSession(req);
   const passes = passesForSale(session?.userId ?? null);
   // The sheet shows the amounts, so its sale is what Stripe gave, and not what is configured.
-  const onSale = passes.then(
+  const anyPass = passes.then(
     (found) => found.length > 0,
     () => false
   );
   const [products, supporter] = await Promise.all([
     passes,
     // `trace`: `checkout.ts` reads this answer in traces.
-    supporterField(req, 'trace', { onSale }),
+    supporterField(req, 'trace', { onSale: anyPass }),
   ]);
   res.status(200).json({ products, start: ALLOWANCE_START, aDay: ALLOWANCE_A_DAY, ...supporter });
 }
