@@ -61,8 +61,8 @@ describe('noteSupporter', () => {
     const allowance = { usedPercent: 85, left: 5, moreAt: MORE };
     noteSupporter({ supporter: { until: UNTIL, allowance } }, 'traces');
     expect(useSupporter.getState().traces).toEqual({ left: 5, moreAt: Date.parse(MORE) });
-    // Five traces are 20 parts, and a question takes 7. The sixth trace brings no third question.
-    expect(useSupporter.getState().questions).toEqual({ left: 2, moreAt: null });
+    // Five traces are 20 parts, and a question takes 7. The sixth trace makes 24: a third question.
+    expect(useSupporter.getState().questions).toEqual({ left: 2, moreAt: Date.parse(MORE) });
     noteSupporter(
       { supporter: { until: UNTIL, allowance: { usedPercent: 85, left: 3, moreAt: MORE } } },
       'questions'
