@@ -24,6 +24,20 @@ export function supporterTime(supporter: Supporter, now: number): SupporterTime 
 }
 
 /**
+ * Lands the rewards that wait for the account. It never throws: a reward that
+ * does not land must not fail the request that looked for it.
+ */
+export async function landKofiRewards(redis: Redis, userId: string): Promise<void> {
+  try {
+    // Loaded here: zod and posthog-node come with it, and `/api/auth/me` of a server that still sells credits must load neither.
+    const { claimKofiRewards } = await import('./kofiRewards.js');
+    await claimKofiRewards(redis, userId);
+  } catch (caught) {
+    logger.error('Ko-fi reward did not land', { error: String(caught) });
+  }
+}
+
+/**
  * The time of the account of a session, for the app outside the AI: a reward
  * that waits lands first, so the app can thank for it where the maker is.
  * Null: no Supporter. Undefined: the server still sells credits, or the read
@@ -35,11 +49,7 @@ export async function sessionSupporter(
 ): Promise<SupporterTime | null | undefined> {
   if (economy() === 'v1') return undefined;
   try {
-    // Loaded here: zod and posthog-node come with it, and `/api/auth/me` of a server that still sells credits must load neither.
-    const { claimKofiRewards } = await import('./kofiRewards.js');
-    await claimKofiRewards(redis, userId).catch((caught: unknown) => {
-      logger.error('Ko-fi reward did not land', { error: String(caught) });
-    });
+    await landKofiRewards(redis, userId);
     const supporter = await supporterOf(redis, userId);
     return supporter && supporterTime(supporter, Date.now());
   } catch (caught) {

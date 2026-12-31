@@ -11,8 +11,7 @@ import {
   USE_MICRO_USD,
   economy,
 } from '../credits/economy.js';
-import { claimKofiRewards } from '../credits/kofiRewards.js';
-import { supporterTime } from '../credits/supporterTime.js';
+import { landKofiRewards, supporterTime } from '../credits/supporterTime.js';
 import type { AllowanceUse } from '../credits/economy.js';
 import { addAllowance, takeAllowance, spendAllowance, supporterOf } from '../credits/ledger.js';
 import type { Supporter } from '../credits/ledger.js';
@@ -40,10 +39,7 @@ const landed = new WeakMap<VercelRequest, Promise<void>>();
 function landWaiting(req: VercelRequest, redis: Redis, userId: string): Promise<void> {
   const known = landed.get(req);
   if (known) return known;
-  const landing = claimKofiRewards(redis, userId).then(
-    () => undefined,
-    (caught: unknown) => logger.error('Ko-fi reward did not land', { error: String(caught) })
-  );
+  const landing = landKofiRewards(redis, userId);
   landed.set(req, landing);
   return landing;
 }

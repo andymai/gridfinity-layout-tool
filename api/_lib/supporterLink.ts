@@ -87,6 +87,34 @@ export function deriveDonorCandidates(emails: readonly string[]): string[] {
   return [...seen];
 }
 
+const DONOR_ID = /^[0-9a-f]{32}$/;
+
+/**
+ * The donor ids that the sign-in stored in a profile. `verified`: only a list
+ * with the mark that a provider verified every address. A list with no mark
+ * can name the account on the wall, and it pays nothing. Empty for a profile
+ * that is none, or whose list is not one of donor ids.
+ */
+export function storedDonorCandidates(profile: string | null, only?: 'verified'): string[] {
+  if (profile === null) return [];
+  let stored: unknown;
+  try {
+    stored = JSON.parse(profile);
+  } catch {
+    // A profile that is no JSON names no donor.
+    return [];
+  }
+  if (typeof stored !== 'object' || stored === null) return [];
+  const { donorCandidates: ids, donorCandidatesVerified: mark } = stored as {
+    readonly donorCandidates?: unknown;
+    readonly donorCandidatesVerified?: unknown;
+  };
+  const listed = (id: unknown): id is string => typeof id === 'string' && DONOR_ID.test(id);
+  if (!Array.isArray(ids) || !ids.every(listed)) return [];
+  if (only === 'verified' && mark !== true) return [];
+  return ids.slice(0, MAX_DONOR_CANDIDATES);
+}
+
 /**
  * The giver of a Ko-fi payment, for the wall and for the reward, so the two
  * cannot name one giver by two ids. The token proves the sender, not the

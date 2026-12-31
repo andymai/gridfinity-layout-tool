@@ -23,6 +23,7 @@ import {
   linkSupporterAccount,
   readSupporterLink,
   setSupporterBadgePublic,
+  storedDonorCandidates,
   type SupporterLink,
 } from '../_lib/supporterLink.js';
 import { economy } from '../_lib/credits/economy.js';
@@ -143,20 +144,9 @@ async function resolveLink(redis: Redis, userId: string): Promise<SupporterLink 
   const existing = await readSupporterLink(redis, userId);
   if (existing) return existing;
 
-  const raw = await redis.get(userProfileKey(userId));
-  if (!raw) return null;
-  let candidates: unknown;
-  try {
-    candidates = (JSON.parse(raw) as { donorCandidates?: unknown }).donorCandidates;
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(candidates)) return null;
-  return linkSupporterAccount(
-    redis,
-    userId,
-    candidates.filter((value): value is string => typeof value === 'string')
-  );
+  // Also a list with no verified mark: the wall takes it, as the sign-in does.
+  const candidates = storedDonorCandidates(await redis.get(userProfileKey(userId)));
+  return candidates.length === 0 ? null : linkSupporterAccount(redis, userId, candidates);
 }
 
 /** Whether an account with no Ko-fi record may put a name on the wall: a Supporter may. */
@@ -242,7 +232,7 @@ async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<voi
     if (!link) {
       const donorId = named ? accountDonorId(session.userId) : null;
       if (donorId === null || !(await mayJoin(redis, session.userId))) {
-        sendError(res, 403, ErrorCode.UNAUTHORIZED, 'No linked supporter record.');
+        refuse(res, { ok: false, reason: null });
         return;
       }
       const joined = await writeDonorRecord(redis, donorId, body, {

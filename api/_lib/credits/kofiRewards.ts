@@ -10,7 +10,7 @@ import {
   userProfileKey,
 } from '../redisKeys.js';
 import { captureServerEvent } from '../serverEvents.js';
-import { MAX_DONOR_CANDIDATES, kofiDonorId } from '../supporterLink.js';
+import { kofiDonorId, storedDonorCandidates } from '../supporterLink.js';
 import { normalizeCurrency } from '../supporters.js';
 import type { KofiPayload } from '../supporters.js';
 import { DAY_MS, KOFI } from './economy.js';
@@ -196,23 +196,6 @@ async function land(
   return landed;
 }
 
-function donorCandidatesOf(profile: string | null): string[] {
-  if (profile === null) return [];
-  try {
-    // A list with no mark can hold an address that no provider verified, and it pays nothing.
-    const { donorCandidates } = z
-      .object({
-        donorCandidates: z.array(z.string().regex(/^[0-9a-f]{32}$/)),
-        donorCandidatesVerified: z.literal(true),
-      })
-      .parse(JSON.parse(profile));
-    return donorCandidates.slice(0, MAX_DONOR_CANDIDATES);
-  } catch {
-    // A profile with no verified candidates matches no giver.
-    return [];
-  }
-}
-
 /**
  * Gives an account the rewards that wait for its verified addresses, and
  * counts them. The match is on the salted hashes that the sign-in stored: an
@@ -223,7 +206,7 @@ export async function claimKofiRewards(
   userId: string,
   now = Date.now()
 ): Promise<number> {
-  const donorIds = donorCandidatesOf(await redis.get(userProfileKey(userId)));
+  const donorIds = storedDonorCandidates(await redis.get(userProfileKey(userId)), 'verified');
   return donorIds.length === 0 ? 0 : land(redis, userId, donorIds, now);
 }
 
@@ -251,7 +234,8 @@ export async function rewardKofiPayment(
   const owner = await redis.get(supportersLinkKey(donorId));
   // The wall can know an account by an address that it never verified.
   const verified =
-    owner !== null && donorCandidatesOf(await redis.get(userProfileKey(owner))).includes(donorId);
+    owner !== null &&
+    storedDonorCandidates(await redis.get(userProfileKey(owner)), 'verified').includes(donorId);
   // Also when this delivery held nothing: a delivery that Ko-fi sends again
   // must land a reward whose first try failed after the hold.
   const landed = verified ? await land(redis, owner, [donorId], now) : 0;
