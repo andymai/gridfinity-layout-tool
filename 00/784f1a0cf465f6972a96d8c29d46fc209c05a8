@@ -1,0 +1,211 @@
+.claude/skills/bin-designer/SKILL.md
+  s_c346f147c587cb::t_eb5f21c065632f 180-184
+apps/docs/cutouts/basics.md
+  s_37f74829e5f60b::t_b3a5cad968caab 131-132
+docs/schemas/bin-design.md
+  s_e657dd9f1dda20::t_3e59c1b6618176 549-553
+public/schema/bin-design.schema.json
+  s_37f74829e5f60b::t_b1ff133a719e0a 1276
+src/agent/reader/cutoutChanges.ts
+  s_37f74829e5f60b::t_6592aa4aaf322e 229
+src/agent/reader/cutouts.test.ts
+  s_37f74829e5f60b::t_f1b9740514cbb1 658-659
+src/agent/reader/cutouts.ts
+  s_37f74829e5f60b::t_1d2b132da4b628 12,24-29,280,423-424
+src/agent/tools/designBin.test.ts
+  s_37f74829e5f60b::t_10c9a7027f2c3e 993,1021
+src/features/bin-designer/components/CutoutWorkspace/CutoutKnifeControls.test.tsx
+  s_37f74829e5f60b::t_c70fbd79d043ec 232
+src/features/bin-designer/components/CutoutWorkspace/CutoutKnifeControls.tsx
+  s_37f74829e5f60b::t_da31db0e65c627 15,86
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_37f74829e5f60b::t_6c467d7e07b245 34-39,235,238,488,913
+src/features/bin-designer/components/controls/CutoutFillControls/CutoutFillControls.test.tsx
+  s_37f74829e5f60b::t_7b30d8a5e326e6 5,88-106
+src/features/bin-designer/components/controls/CutoutFillControls/CutoutFillControls.tsx
+  s_37f74829e5f60b::t_55a380299bcf2b 12-14,28,32-33,35,40,42-43,52,102-106
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.test.tsx
+  s_37f74829e5f60b::t_a8715ea7ec728b 56
+src/features/bin-designer/components/panel/CutoutsSection/ToolThicknessPrompt.test.tsx
+  s_37f74829e5f60b::t_6c4f1d07a710d7 93,104,106
+src/features/bin-designer/components/panel/CutoutsSection/meshOpeningRings.test.ts
+  s_37f74829e5f60b::t_12fe28a25c0e09 132
+src/features/bin-designer/components/panel/CutoutsSection/meshOpeningRings.ts
+  s_37f74829e5f60b::t_7e6dc39c969e0a 11,19
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.test.ts
+  s_37f74829e5f60b::t_3a6b285e2c57bd 622-633
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.ts
+  s_37f74829e5f60b::t_ea27a65ad75f00 25,533,537,539,543,547-548,574-575
+src/features/bin-designer/components/panel/CutoutsSection/shadowBoard/shadowBoardPlan.ts
+  s_37f74829e5f60b::t_707c01690f327b 16,310
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.test.ts
+  s_37f74829e5f60b::t_9d45d081aa4eb5 13,233,244
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/planToolSetPlacement.ts
+  s_37f74829e5f60b::t_d7c7ae6a2d0a17 5,97
+src/features/bin-designer/components/preview/GhostCutouts/GhostCutouts.test.tsx
+  s_37f74829e5f60b::t_bdf610b09c54ce 175
+src/features/bin-designer/components/preview/GhostCutouts/GhostCutouts.tsx
+  s_37f74829e5f60b::t_778e303453545f 16,42,59,76-87
+src/features/bin-designer/components/preview/GhostKnives/knifeGhostGeometry.test.ts
+  s_37f74829e5f60b::t_5f759f0a55d52f 9
+src/features/bin-designer/components/preview/GhostKnives/knifeGhostGeometry.ts
+  s_37f74829e5f60b::t_58367d9241ea5b 15,17
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_37f74829e5f60b::t_e99014e2899fa5 1953,1961,1974,1981
+src/features/bin-designer/hooks/useSyncPhysicalUnits.test.ts
+  s_37f74829e5f60b::t_1e87d04a5a02c6 305
+src/features/bin-designer/store/designer.scenario.depthModes.test.ts
+  s_37f74829e5f60b::t_20b8c25a93007c 28-29,37,45,51,60,77,110
+src/features/bin-designer/types/cutout.ts
+  s_37f74829e5f60b::t_3bde2f48d12837 575-579
+src/features/bin-designer/utils/fingerAccessRule.ts
+  s_37f74829e5f60b::t_19fc844c7ffd8d 12,37
+src/features/bin-designer/utils/heightForCutDepth.test.ts
+  s_37f74829e5f60b::t_6db60978dbb5a7 5,10-11
+src/features/bin-designer/utils/paramWrite.test.ts
+  s_37f74829e5f60b::t_5c30247a1cbc19 93
+src/features/bin-designer/utils/pocketFindings.ts
+  s_37f74829e5f60b::t_2979a75aeb57cd 8,107
+src/features/bin-designer/utils/printEstimates.ts
+  s_37f74829e5f60b::t_9ed6757b21ea58 14-15,267,397-401,403,426,449,467,469,472
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.binStyles.test.ts.snap
+  s_37f74829e5f60b::t_0b87844e8ef747 5
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cradle.test.ts.snap
+  s_37f74829e5f60b::t_9bc5ca3d4809a7 3,5,7,9,11,13,15
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cutoutCorners.test.ts.snap
+  s_c346f147c587cb::t_aff550597558c8 3,5,7,9,11,13,15,17,19
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cutoutRepeatOverlap.test.ts.snap
+  s_37f74829e5f60b::t_4a1b4c43a14a59 3,5
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.knifeBlock.test.ts.snap
+  s_37f74829e5f60b::t_281e2574a2e0d2 3,5,7,9,11
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.nestedChamfers.test.ts.snap
+  s_37f74829e5f60b::t_b1d1c524b61957 3,5,7
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.openSides.test.ts.snap
+  s_37f74829e5f60b::t_4ca9e876f46ba0 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.solidCutouts.test.ts.snap
+  s_37f74829e5f60b::t_72f2a8e3aecece 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,59
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.trapezoidCutouts.test.ts.snap
+  s_37f74829e5f60b::t_a2dba372145082 3,5,7,9,11,13,15,17,19
+src/features/generation/worker/generators/binGenerator.scenario.overlappingCutoutColor.test.ts
+  s_37f74829e5f60b::t_69936f5f027b5f 22,74-75
+src/features/generation/worker/generators/binStackSeating.kernel.test.ts
+  s_37f74829e5f60b::t_69e928c0d1cd5f 26,32-34,50,77-81,96-99,101-109,124-133,136,369-460
+src/features/generation/worker/generators/boxBuilder.ts
+  s_37f74829e5f60b::t_e3b3780ebf727f 385-387,406,454,482-484
+src/features/generation/worker/generators/cutoutBuilder.test.ts
+  s_37f74829e5f60b::t_54fe94ed0b7a0a 15,107-108,121,231
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_c346f147c587cb::t_6be371775d58dd 48,1892
+src/features/generation/worker/generators/featureBuilder.test.ts
+  s_37f74829e5f60b::t_78b843c055d8ad 501,504-505,563,592
+src/features/generation/worker/generators/fitTestSlice.ts
+  s_37f74829e5f60b::t_ef173ef88486b2 52,156,168
+src/features/generation/worker/generators/meshImprint.test.ts
+  s_37f74829e5f60b::t_1999ed5a554916 20,160,214,246,312,594,824
+src/features/generation/worker/generators/meshImprint.ts
+  s_37f74829e5f60b::t_84258458a8c447 30,197,202
+src/features/generation/worker/generators/meshImprintTools.ts
+  s_37f74829e5f60b::t_e6f22e7dfd314e 21,116
+src/features/generation/worker/generators/pipeline/context.ts
+  s_37f74829e5f60b::t_7381cdc69938e3 27-28,134,469,543-545
+src/features/generation/worker/generators/pipeline/stages/shellStage.ts
+  s_37f74829e5f60b::t_1f7abd979cbbe7 16,161
+src/features/generation/worker/generators/printEstimates.solidFill.scenario.test.ts
+  s_37f74829e5f60b::t_6149cd832c2fdd 113,117-118
+src/features/generation/worker/generators/scenarios/cutoutLabelSockets.ts
+  s_37f74829e5f60b::t_680e36d69f439b 217,230
+src/i18n/locales/cs.json
+  s_37f74829e5f60b::t_5b6ca14532d57a 1449
+src/i18n/locales/de.json
+  s_37f74829e5f60b::t_d11474ebb6e2e5 1415
+src/i18n/locales/en.ts
+  s_37f74829e5f60b::t_ede235130f6517 4163-4164
+src/i18n/locales/es.json
+  s_37f74829e5f60b::t_9018ea0ff73dbf 1415
+src/i18n/locales/fr.json
+  s_37f74829e5f60b::t_ec60d6ba3ea44b 1415
+src/i18n/locales/it.json
+  s_37f74829e5f60b::t_1b4ad48231c0b2 1415
+src/i18n/locales/ja.json
+  s_37f74829e5f60b::t_46057b069dee08 1381
+src/i18n/locales/ka.json
+  s_37f74829e5f60b::t_a7c178bef8260f 3334
+src/i18n/locales/ko.json
+  s_37f74829e5f60b::t_b7be57e2eadff4 1381
+src/i18n/locales/nb.json
+  s_37f74829e5f60b::t_bf88f799a93cd2 1415
+src/i18n/locales/nl.json
+  s_37f74829e5f60b::t_37789234e42ae1 1415
+src/i18n/locales/pl.json
+  s_37f74829e5f60b::t_e336b8c094ace7 1483
+src/i18n/locales/pt-BR.json
+  s_37f74829e5f60b::t_53012e5c79c480 1415
+src/i18n/locales/sv.json
+  s_37f74829e5f60b::t_46307fd39c0582 1415
+src/i18n/locales/uk.json
+  s_37f74829e5f60b::t_a97c853675fded 1483
+src/i18n/locales/zh-CN.json
+  s_37f74829e5f60b::t_1eef8589ecea2c 1381
+src/shared/generation/meshCacheRevisions.ts
+  s_37f74829e5f60b::t_af5d54fd357c14 15
+src/shared/utils/applyOverrides.test.ts
+  s_37f74829e5f60b::t_65182851b2d482 104-105,122-123
+src/shared/utils/cutoutCutSize.test.ts
+  s_37f74829e5f60b::t_7973da7de26284 40
+src/shared/utils/cutoutDepth.test.ts
+  s_37f74829e5f60b::t_17d9f8b429208a 19,22-24,53,57,65-71,103-104,129-131,236,266-313
+src/shared/utils/cutoutDepth.ts
+  s_37f74829e5f60b::t_e49c9bf4af80a4 24,62-63,89,91,93-94,111-121,220-257,261-262
+src/shared/utils/cutoutFill.test.ts
+  s_37f74829e5f60b::t_7ebd2803800248 12,76-89,162-174
+src/shared/utils/cutoutFill.ts
+  s_37f74829e5f60b::t_4e0effcaf2f401 4-7,18-19,21,41-64,94,104-106,110-118
+src/shared/utils/cutoutLabelSocketPlan.ts
+  s_37f74829e5f60b::t_5a106c92f0939a 26,361
+src/shared/utils/fitTestPlan.test.ts
+  s_37f74829e5f60b::t_83adf3c771eb8e 134-137
+src/shared/utils/fitTestPlan.ts
+  s_37f74829e5f60b::t_d67b55cc7da4c8 26,245
+src/shared/utils/knifeRestPlan.test.ts
+  s_37f74829e5f60b::t_df9aa9aa680b6b 75-76,91
+src/shared/utils/knifeRestPlan.ts
+  s_37f74829e5f60b::t_178b247d85979c 25-26,38-45
+src/shared/utils/lidCompatibility.ts
+  s_37f74829e5f60b::t_568806f83bd84f 31,573-574,581
+src/shared/utils/slideLidPlan.ts
+  s_37f74829e5f60b::t_9d964a3d3ad17c 552
+src/shared/utils/slideLidPlanForParams.ts
+  s_37f74829e5f60b::t_6804ae9d80e2b7 37,98-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00784f1a0cf465f6972a96d8c29d46fc209c05a8",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_c346f147c587cb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4bfd366d-5332-4f55-9ea3-00db8d9f8cd8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_e657dd9f1dda20": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0805d3f9-b8f1-46f5-895b-2cbf0a0976c8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
