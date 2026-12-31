@@ -164,7 +164,7 @@ export function useServerSharpen(): {
   const [state, setState] = useState<SharpenState>(SHARPEN_OFF);
   const run = useRef<AbortController | null>(null);
   // The input that the offer waits to send, and the last one sent, for Try again.
-  const offered = useRef<{ input: SharpenInput; onSettled?: Settle } | null>(null);
+  const offered = useRef<{ input: SharpenInput; onSettled?: Settle; model: boolean } | null>(null);
   const last = useRef<{ input: SharpenInput; onSettled?: Settle } | null>(null);
   // Not now holds for the photo's later searches too.
   const notNow = useRef(false);
@@ -225,7 +225,7 @@ export function useServerSharpen(): {
         }
         if (!notNow.current && (await serverTraceUnasked())) {
           if (stopped()) return;
-          offered.current = { input, onSettled };
+          offered.current = { input, onSettled, model: aiTraceOn() };
           setState({ ...off(), stage: 'offer', noTool: input.hints.length === 0 });
         } else if (!stopped()) {
           // Never asks for nothing, so only a Not now can be taken back.
@@ -263,6 +263,12 @@ export function useServerSharpen(): {
       const offer = offered.current;
       offered.current = null;
       if (!offer) return;
+      if (offer.model !== aiTraceOn()) {
+        // The Labs switch changed under the question, and a yes to one trace is none to the other.
+        offered.current = { ...offer, model: aiTraceOn() };
+        setState({ ...off(), stage: 'offer', noTool: offer.input.hints.length === 0 });
+        return;
+      }
       if (answer === 'no') {
         notNow.current = true;
         setState(letGo());
@@ -305,7 +311,7 @@ export function useServerSharpen(): {
     }
     abandon(run.current);
     run.current = null;
-    offered.current = again;
+    offered.current = { ...again, model: aiTraceOn() };
     setState({ ...off(), stage: 'offer', noTool: again.input.hints.length === 0 });
   }, [start]);
 
