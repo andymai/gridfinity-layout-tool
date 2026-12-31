@@ -108,7 +108,6 @@ interface Opened {
 let sheet: {
   readonly waits: Waiting | undefined;
   readonly onSupporter: (here: boolean) => void;
-  readonly onNoSale: () => void;
 } | null = null;
 /** The maker pressed Pay or Sign in on this sheet. Without that, time that arrives sends nothing of theirs. */
 let pressed = false;
@@ -230,25 +229,14 @@ async function check(): Promise<void> {
   // An answer about another account says nothing of this one.
   if (!isSame()) return;
   if (sheet === null && watchEnds === 0) return;
-  // The server names no choice. That is its answer and no failed read, so Retry has nothing to load.
-  const none =
-    Array.isArray(answer?.products) &&
-    answer.products.length === 0 &&
-    useCheckout.getState().offer === null;
-  if (!none) showOffer(answer && offerOf(answer));
-  if (!answer) return;
-  if (answer.supporter !== undefined) {
-    const time = supporterTimeOf(answer.supporter);
-    const usable = (time?.until ?? 0) > 0 && answer.supporter?.allowance?.left !== 0;
-    // A payment moves the end of the bought days. The last day stays where a membership ends later.
-    const bought = time?.boughtUntil ?? 0;
-    if (before === null ? usable : bought > before) return arrive(answer);
-    before ??= bought;
-  }
-  if (!none) return;
-  // The same as an answer that says the time is not on sale: no place offers the sheet.
-  useSupporter.setState({ sold: false });
-  sheet?.onNoSale();
+  showOffer(answer && offerOf(answer));
+  if (!answer || answer.supporter === undefined) return;
+  const time = supporterTimeOf(answer.supporter);
+  const usable = (time?.until ?? 0) > 0 && answer.supporter?.allowance?.left !== 0;
+  // A payment moves the end of the bought days. The last day stays where a membership ends later.
+  const bought = time?.boughtUntil ?? 0;
+  if (before === null ? usable : bought > before) arrive(answer);
+  else before ??= bought;
 }
 
 /** Asks again and again, faster while the maker waits in front of the sheet. */
@@ -356,15 +344,12 @@ export function openCheckout({
   from,
   waits,
   onSupporter,
-  onNoSale,
 }: {
   readonly from: SupporterSheetFrom;
   readonly waits?: Waiting | undefined;
   readonly onSupporter: (here: boolean) => void;
-  /** Nothing is on sale for this account, so the sheet has nothing to show. */
-  readonly onNoSale: () => void;
 }): () => void {
-  const own = { waits, onSupporter, onNoSale };
+  const own = { waits, onSupporter };
   sheet = own;
   press(false);
   expectLaterEnd();
