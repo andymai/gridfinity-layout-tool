@@ -5,13 +5,17 @@ import { binDimensions, collarHeightMm } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { lowFrontReachMm, resolveLowFront, type LowFrontPlan } from '@/shared/utils/lowFrontPlan';
 import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
+import { TEXTURE_BORDER_MM } from '@/shared/utils/floorTexturePlan';
 import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
+import { getEffectiveSlotDimensions, resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
 import { reliefVolume, type ReliefObstacle, type ReliefPlan } from '@/shared/utils/textureRelief';
 import { wallOpeningRects } from '@/shared/utils/wallOpenings';
+import { evenWallSlots } from '@/shared/utils/wallSlots';
 import {
   planWallRelief,
   resolveWallTexture,
+  WALL_TEXTURE_BACK_MM,
   WALL_TEXTURE_TIP_MM,
   wallTextureFaces,
   type WallSide,
@@ -54,6 +58,37 @@ function wallDims(params: BinParams): WallTextureDims {
   };
 }
 
+/**
+ * The divider slots of one wall, where the wall behind them is too thin for the
+ * texture. A custom grid is left out, as the estimate leaves out the slots.
+ */
+function slotObstacles(
+  params: BinParams,
+  { side, lengthMm }: WallTextureFace,
+  dims: WallTextureDims,
+  depthMm: number
+): readonly ReliefObstacle[] {
+  const { slotConfig, dividerPieces, wallThickness } = params;
+  if (slotConfig.layout === 'custom') return [];
+  const { slotWidth, slotDepth } = getEffectiveSlotDimensions(
+    wallThickness,
+    dividerPieces.thickness,
+    dividerPieces.clearance
+  );
+  if (wallThickness - slotDepth >= depthMm + WALL_TEXTURE_BACK_MM) return [];
+  // Nobody sees a slot from outside, so the texture needs no border beside it.
+  const half = slotWidth / 2 - TEXTURE_BORDER_MM;
+  return evenWallSlots(params, side, dims)
+    .filter((at) => Math.abs(at) < lengthMm / 2)
+    .map((at) => ({
+      kind: 'rect',
+      x0: at - half,
+      x1: at + half,
+      y0: resolveBinFloorMm(params) + TEXTURE_BORDER_MM,
+      y1: dims.wallMm,
+    }));
+}
+
 /** The textured walls that also have a hole pattern. A wall with divider slots gets no holes. */
 export function wallTextureHoleSides(params: BinParams): readonly WallSide[] {
   const { wallPattern, wallThickness } = params;
@@ -88,6 +123,7 @@ export function wallTexturePlans(params: BinParams): readonly ReliefPlan[] {
       const [x0, x1] = along > 0 ? [minU, maxU] : [-maxU, -minU];
       return { kind: 'rect', x0, x1, y0: minZ, y1: maxZ };
     });
+    obstacles.push(...slotObstacles(params, face, dims, texture.depthMm));
     if (lowFront) obstacles.push(...lowFrontObstacle(lowFront, face, dims.wallMm));
     return planWallRelief(texture, face, dims.wallMm, { obstacles }) ?? [];
   });

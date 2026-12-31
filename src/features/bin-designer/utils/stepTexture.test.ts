@@ -88,8 +88,10 @@ describe('the walls in textureStepMb', () => {
         y: { ...slotConfig.y, enabled: false },
       },
     };
-    const all = size(walls(slotted));
-    expect(size(walls({ ...slotted, wallPattern: holes() }))).toBeCloseTo(all / 2, 1);
+    const sides = { left: true, right: true, front: false, back: false };
+    expect(size(walls({ ...slotted, wallPattern: holes() }))).toBe(
+      size(walls({ ...slotted, wallTexture: { pattern: 'diamond', sides } }))
+    );
     const kumiko = { ...holes(), pattern: 'mitsukude' } as const;
     expect(size(walls({ wallThickness: 4, wallPattern: kumiko }))).toBe(
       size(walls({ wallThickness: 4 }))
