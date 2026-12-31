@@ -96,6 +96,57 @@ describe('sketchSvg', () => {
   });
 });
 
+describe('sketchSvg on an outline that it must refuse', () => {
+  it('refuses an outline that runs back and forth across the photo, before it smooths it', () => {
+    const zigzag: [number, number][] = Array.from({ length: 400 }, (_, i) => [
+      i % 2 === 0 ? 0 : 8000,
+      (i / 400) * 6000,
+    ]);
+    const started = performance.now();
+    const sketched = sketchSvg(
+      addPhotoOutlinesInput.parse({
+        scan: SCAN,
+        width: 8000,
+        height: 6000,
+        tools: [{ outline: zigzag }],
+      })
+    );
+    expect(sketched.ok ? '' : sketched.error).toContain('tools[0].outline is longer');
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
+  it('refuses an outline that crosses itself', () => {
+    const bow: [number, number][] = [
+      [100, 100],
+      [900, 700],
+      [900, 100],
+      [100, 700],
+    ];
+    const sketched = sketchSvg(input({ tools: [{ outline: bow }] }));
+    expect(sketched.ok ? '' : sketched.error).toContain('crosses itself');
+  });
+
+  it('gives every size that the read of a scan can show', () => {
+    const wide = sketchSvg(
+      addPhotoOutlinesInput.parse({
+        scan: SCAN,
+        width: 8000,
+        height: 6000,
+        tools: [{ outline: bar(4000, 3000, 7800, 400) }],
+      })
+    );
+    expect(read(wide.ok ? wide.value : '')?.tools[0].long).toBeGreaterThan(7700);
+    expect(
+      addPhotoOutlinesInput.safeParse({
+        scan: SCAN,
+        width: 12_000,
+        height: 900,
+        tools: [{ outline: bar(600, 450, 800, 120) }],
+      }).success
+    ).toBe(false);
+  });
+});
+
 describe('addPhotoOutlinesInput', () => {
   it('takes no point outside the photo, no more tools than a photo holds, and no field of its own', () => {
     const base = { scan: SCAN, width: 1200, height: 900 };
