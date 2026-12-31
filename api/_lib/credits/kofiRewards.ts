@@ -175,16 +175,29 @@ function donorsOf(profile: string | null): Donors {
   return { trusted: [], unsure: listed };
 }
 
+/** The last sign-in of the profile could not ask its provider which addresses are verified. */
+function couldNotAsk(profile: string | null): boolean {
+  try {
+    const stored = JSON.parse(profile ?? 'null') as { readonly emailsUnknown?: unknown } | null;
+    return stored?.emailsUnknown === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Whether a reward waits for an address that only a new sign-in can verify. It
  * looks under the entries of the account's own list alone, so it tells no
- * account of a gift for an address that is not in its list.
+ * account of a gift for an address that is not in its list. False after a
+ * sign-in that could not ask: the person did what this asks for, and one more
+ * can fail the same way. The reward waits on for a sign-in that can ask.
  */
 export async function kofiRewardWaits(
   redis: Redis,
   profile: string | null,
   now = Date.now()
 ): Promise<boolean> {
+  if (couldNotAsk(profile)) return false;
   for (const donorId of donorsOf(profile).unsure) {
     for (const [id, raw] of Object.entries(await redis.hgetall(kofiRewardsKey(donorId)))) {
       const waiting = waitingOf(raw);
