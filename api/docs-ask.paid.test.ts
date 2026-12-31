@@ -27,6 +27,8 @@ const mocks = vi.hoisted(() => ({
   sendAskRefusal: vi.fn(),
   session: { userId: 'u1' } as { userId: string } | null,
   balance: 0,
+  /** What another request of the account takes of the allowance before this one does. */
+  otherTakes: 0,
   holds: new Map<string, number>(),
   answers: new Map<string, number>(),
   /** The question that took the free one on Deep. */
@@ -97,6 +99,8 @@ vi.mock('./_lib/credits/ledger.js', () => ({
   supporterOf: (_redis: unknown, userId: string) =>
     Promise.resolve(userId === 'u1' ? mocks.supporter : null),
   takeAllowance: (_redis: unknown, _user: string, microUsd: number) => {
+    moveAllowance(-mocks.otherTakes);
+    mocks.otherTakes = 0;
     const covered = (mocks.supporter?.allowanceMicroUsd ?? 0) >= microUsd;
     if (covered) moveAllowance(-microUsd);
     return Promise.resolve(covered ? 0 : null);
@@ -259,6 +263,7 @@ beforeEach(() => {
   mocks.balance = 25;
   mocks.settleFails = false;
   mocks.supporter = null;
+  mocks.otherTakes = 0;
   mocks.waitCredits.mockResolvedValue(undefined);
   mocks.runAgent.mockImplementation((options: AgentOptions) => {
     // A turn without a model call gives its free question back.
@@ -708,6 +713,16 @@ describe('a question with AI_ECONOMY=v2', () => {
       expect(sent.last?.data.level).toEqual({ on: 'standard', lowered });
       expect(lastOptions()).not.toHaveProperty('quick');
       expect(lastOptions()).not.toHaveProperty('model');
+    });
+
+    it('says that Deep went lower when another question took the allowance first', async () => {
+      pass(300_000);
+      mocks.otherTakes = 200_000;
+      expect(level(await ask({ level: 'deep' }))).toEqual({
+        on: 'standard',
+        lowered: { from: 'deep', until: expect.any(String) },
+      });
+      expect(left()).toBe(100_000);
     });
 
     it('does not blame the allowance for a Deep question that went lower while the paid money rests', async () => {
