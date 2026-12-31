@@ -1,54 +1,54 @@
-skills/gridfinity-layout-tool/references/tools.md
-  s_bc85724adbd064::t_6645d7e805691c 39-62
-src/agent/contract/designBin.ts
-  s_bc85724adbd064::t_0b95a1276e2440 53
-src/agent/contract/index.ts
-  s_bc85724adbd064::t_d29d18d754ec40 101,111
-src/features/bin-designer/utils/pathPocket.test.ts
-  s_bc85724adbd064::t_9925e7acece833 134-162
-  s_bc85724adbd064::t_703a0d015d24e1 163-165
-  s_bc85724adbd064::t_5f50b5b7ef49fc 4-5,12,16,189-201
-  s_bc85724adbd064::t_3949673005dee9 1-3,6-11,13-15,17-133,166-188,204-230
-  s_bc85724adbd064::t_0f9001b6a28778 202-203
-src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgConvertPath.ts
-  s_bc85724adbd064::t_d29d18d754ec40 36-37,39-45,59
-src/agent/reader/cutoutChanges.test.ts
-  s_bc85724adbd064::t_6645d7e805691c 166-184
-  s_bc85724adbd064::t_5f50b5b7ef49fc 41-45
-  s_bc85724adbd064::t_c60812c9c48c94 2
-  s_bc85724adbd064::t_a7a6a4b81f919a 38-40
-api/lib/mcp/server.ts
-  s_bc85724adbd064::t_0b95a1276e2440 230
-api/lib/mcp/__snapshots__/server.test.ts.snap
-  s_bc85724adbd064::t_e19715bd9ad02d 1531
-skills/gridfinity-layout-tool/SKILL.md
-  s_bc85724adbd064::t_2b4ca334f16cb0 37
-src/agent/reader/cutoutNew.ts
-  s_bc85724adbd064::t_941e8f7f6b2b82 1-2,5-12,14-29,32-34,36-37,39-42,44,46-47,49
-  s_bc85724adbd064::t_5f50b5b7ef49fc 3-4,13,30-31,35,38,43,45,48
-src/agent/reader/cutoutChanges.ts
-  s_bc85724adbd064::t_941e8f7f6b2b82 8,24,56,318
-  s_bc85724adbd064::t_5f50b5b7ef49fc 23,319
-src/agent/tools/designBin.test.ts
-  s_bc85724adbd064::t_9925e7acece833 792-794,796,803,805,831,843-844
-  s_bc85724adbd064::t_5182f6f2028600 791,795,797-802,804,806-830,832-842
-  s_bc85724adbd064::t_0b95a1276e2440 732-790,845-863
 src/agent/contract/cutoutChanges.ts
   s_bc85724adbd064::t_9925e7acece833 86-110,117-118
   s_bc85724adbd064::t_d29d18d754ec40 27-31,146-176
   s_bc85724adbd064::t_29d532dd1a0f66 177
 src/features/bin-designer/utils/cutoutRules.ts
+  s_bc85724adbd064::t_319eeb0574f400 20,83
   s_bc85724adbd064::t_3669d43f1d45c7 71-72,76-80,82
   s_bc85724adbd064::t_5f50b5b7ef49fc 2,73-75,81
-  s_bc85724adbd064::t_319eeb0574f400 20,83
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgConvertPath.ts
+  s_bc85724adbd064::t_d29d18d754ec40 36-37,39-45,59
+src/agent/reader/cutoutChanges.test.ts
+  s_bc85724adbd064::t_c60812c9c48c94 2
+  s_bc85724adbd064::t_6645d7e805691c 166-184
+  s_bc85724adbd064::t_a7a6a4b81f919a 38-40
+  s_bc85724adbd064::t_5f50b5b7ef49fc 41-45
+src/agent/contract/index.ts
+  s_bc85724adbd064::t_d29d18d754ec40 101,111
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_6645d7e805691c 39-62
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_0b95a1276e2440 732-790,845-863
+  s_bc85724adbd064::t_9925e7acece833 792-794,796,803,805,831,843-844
+  s_bc85724adbd064::t_5182f6f2028600 791,795,797-802,804,806-830,832-842
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_e19715bd9ad02d 1531
+src/agent/reader/cutoutChanges.ts
+  s_bc85724adbd064::t_5f50b5b7ef49fc 23,319
+  s_bc85724adbd064::t_941e8f7f6b2b82 8,24,56,318
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_0b95a1276e2440 53
+src/agent/reader/cutoutNew.ts
+  s_bc85724adbd064::t_941e8f7f6b2b82 1-2,5-12,14-29,32-34,36-37,39-42,44,46-47,49
+  s_bc85724adbd064::t_5f50b5b7ef49fc 3-4,13,30-31,35,38,43,45,48
 src/features/bin-designer/utils/pathPocket.ts
-  s_bc85724adbd064::t_5f50b5b7ef49fc 4-5,34-35,99,101,108,111,114,120,123,126,130-132,136,142
-  s_bc85724adbd064::t_d29d18d754ec40 2-3,6,8-20,22-33,71-78,81-98,100,102-107,109-110,112-113,115,121-122,124,128-129,133-135,137-141,143
+  s_bc85724adbd064::t_9925e7acece833 7,36-45
   s_bc85724adbd064::t_8b5c4d3cb3145d 125
+  s_bc85724adbd064::t_c64d3e98200e09 127
   s_bc85724adbd064::t_703a0d015d24e1 1,21,46-70,79-80
   s_bc85724adbd064::t_319eeb0574f400 116-119
-  s_bc85724adbd064::t_c64d3e98200e09 127
-  s_bc85724adbd064::t_9925e7acece833 7,36-45
+  s_bc85724adbd064::t_5f50b5b7ef49fc 4-5,34-35,99,101,108,111,114,120,123,126,130-132,136,142
+  s_bc85724adbd064::t_d29d18d754ec40 2-3,6,8-20,22-33,71-78,81-98,100,102-107,109-110,112-113,115,121-122,124,128-129,133-135,137-141,143
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_2b4ca334f16cb0 37
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_0b95a1276e2440 230
+src/features/bin-designer/utils/pathPocket.test.ts
+  s_bc85724adbd064::t_3949673005dee9 1-3,6-11,13-15,17-133,166-188,204-230
+  s_bc85724adbd064::t_9925e7acece833 134-162
+  s_bc85724adbd064::t_703a0d015d24e1 163-165
+  s_bc85724adbd064::t_0f9001b6a28778 202-203
+  s_bc85724adbd064::t_5f50b5b7ef49fc 4-5,12,16,189-201
 ---
 {
   "schema_version": "authorship/3.0.0",
