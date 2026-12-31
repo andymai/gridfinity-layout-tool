@@ -91,10 +91,11 @@ export interface KnifeDepthClamp {
  * generator drop every cutout, which is a different problem than a deep one.
  */
 export function knifeDepthClamp(input: KnifeDepthInputs): KnifeDepthClamp | null {
-  const availableMm = input.wallHeight - input.topOffset - (input.floorMm ?? 0);
-  if (availableMm <= 0) return null;
+  const fillMm = input.wallHeight - input.topOffset;
+  if (fillMm <= 0) return null;
+  const availableMm = Math.max(0, fillMm - (input.floorMm ?? 0));
   if (input.cutDepth <= availableMm) return null;
-  const overheadMm = input.totalHeight - availableMm;
+  const overheadMm = input.totalHeight - fillMm + (input.floorMm ?? 0);
   return {
     availableMm,
     neededHeightUnits: Math.ceil((input.cutDepth + overheadMm) / input.heightUnitMm),
