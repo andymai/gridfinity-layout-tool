@@ -1,31 +1,31 @@
-src/features/generation/worker/generators/binGenerator.scenario.split-wall-cutout-keys.test.ts
-  s_27143ce680660e::t_2be7f75d299643 23-26,37-38,40,72-76,78-90,92-95,98-101,103-107,110,119-133
-  s_27143ce680660e::t_d9c4942ed22827 96-97
-  s_27143ce680660e::t_82b3a9b9e73ab0 111-118
-  s_27143ce680660e::t_498aeaf20b132d 41-45,54,77,91
-  s_27143ce680660e::t_19ef8fcaab66dc 3-4
-  s_27143ce680660e::t_0a79f2c961ec0a 1-2,5-22,35-36,39,46-53,55-71,102,108-109,134
-  s_27143ce680660e::t_8592a4d365030c 27-34
 src/features/generation/worker/generators/splitWallKey.ts
-  s_27143ce680660e::t_4fdc93d9e025fe 342-344,363
   s_27143ce680660e::t_dc3503d94d636a 346-350,360
-  s_27143ce680660e::t_19ef8fcaab66dc 384,393,395-396
   s_27143ce680660e::t_9cdffb16d2907f 378,385-387,389-390,397-408
   s_27143ce680660e::t_fc9d9fb788d241 337-341,345,388,391-392,394
+  s_27143ce680660e::t_19ef8fcaab66dc 384,393,395-396
   s_27143ce680660e::t_8c3a5fcf661751 409-410
+  s_27143ce680660e::t_4fdc93d9e025fe 342-344,363
+src/features/generation/worker/generators/binGenerator.scenario.split-wall-cutout-keys.test.ts
+  s_27143ce680660e::t_0a79f2c961ec0a 1-2,5-22,35-36,39,46-53,55-71,102,108-109,134
+  s_27143ce680660e::t_8592a4d365030c 27-34
+  s_27143ce680660e::t_498aeaf20b132d 41-45,54,77,91
+  s_27143ce680660e::t_d9c4942ed22827 96-97
+  s_27143ce680660e::t_2be7f75d299643 23-26,37-38,40,72-76,78-90,92-95,98-101,103-107,110,119-133
+  s_27143ce680660e::t_19ef8fcaab66dc 3-4
+  s_27143ce680660e::t_82b3a9b9e73ab0 111-118
+src/features/generation/worker/generators/splitConnectorFrame.ts
+  s_27143ce680660e::t_4fdc93d9e025fe 8,68-73
+  s_27143ce680660e::t_19ef8fcaab66dc 38-43
 src/features/generation/worker/generators/splitWallKey.test.ts
   s_27143ce680660e::t_2b7e094df69dd6 103-113,116-119,125-128
+  s_27143ce680660e::t_ae6ad82b5815d4 2-8,11-14,17-24,40-41,43,47,52-57,59-60,62,69,75-102,114-115,120-124,129-136
   s_27143ce680660e::t_e2e8c08bf6b954 1,9-10,15-16,25-39,42,44-46,48-51,58,61,63-68,70-74
   s_27143ce680660e::t_37c66f599035f8 137
-  s_27143ce680660e::t_ae6ad82b5815d4 2-8,11-14,17-24,40-41,43,47,52-57,59-60,62,69,75-102,114-115,120-124,129-136
 src/features/generation/worker/generators/splitBinBuilder.ts
+  s_27143ce680660e::t_19ef8fcaab66dc 105-106,387
   s_27143ce680660e::t_6008d148860f61 27-29,99-104,107-123
   s_27143ce680660e::t_afa9dfb9106566 124-125
-  s_27143ce680660e::t_19ef8fcaab66dc 105-106,387
   s_27143ce680660e::t_9cdffb16d2907f 219,397
-src/features/generation/worker/generators/splitConnectorFrame.ts
-  s_27143ce680660e::t_19ef8fcaab66dc 38-43
-  s_27143ce680660e::t_4fdc93d9e025fe 8,68-73
 ---
 {
   "schema_version": "authorship/3.0.0",
