@@ -247,6 +247,20 @@ describe('sharpenOnServer with the AI trace', () => {
     );
   });
 
+  it('takes the credit of a trace that failed after its charge from the balance', async () => {
+    consent.rest = { reason: 'own', until: 5_000, pay: { left: 3, onSale: true } };
+    mockModel.mockResolvedValue(err({ code: 'failed', charged: 1 }));
+    expect(await sharpenOnServer(input, undefined, undefined, true, undefined, 1)).toBeNull();
+    expect(consent.setRest).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pay: { left: 2, onSale: true } })
+    );
+
+    consent.setRest.mockClear();
+    mockModel.mockResolvedValue(err({ code: 'failed' }));
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+    expect(consent.setRest).not.toHaveBeenCalled();
+  });
+
   it('offers nothing about credits after a refusal that says they do not pay, or says nothing', async () => {
     consent.rest = { reason: 'own', until: 5_000, pay: { left: 1, onSale: true } };
     const closed = { onSale: true, left: 0, open: false };

@@ -156,6 +156,9 @@ describe('traceWithModel', () => {
     [429, { code: 'RESTING' }, { code: 'resting', backAt: null, credits: null }],
     [429, { code: 'RATE_LIMITED' }, { code: 'failed' }],
     [500, null, { code: 'failed' }],
+    [502, { code: 'SERVER_ERROR', charged: 1 }, { code: 'failed', charged: 1 }],
+    [502, { code: 'SERVER_ERROR', charged: -1 }, { code: 'failed' }],
+    [502, { code: 'SERVER_ERROR', charged: 1.5 }, { code: 'failed' }],
   ])('names the refusal of a %i answer', async (status, body, refusal) => {
     fetchMock.mockResolvedValue(answer(status, body));
     expect(await traceWithModel(CANVAS, { analytics: false })).toEqual(err(refusal));

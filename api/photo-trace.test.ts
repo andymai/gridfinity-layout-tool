@@ -227,6 +227,19 @@ describe('/api/photo-trace', () => {
     expect(giveBack).toHaveBeenCalledTimes(1);
   });
 
+  it('says what a failed trace cost, and nothing for one that cost nothing', async () => {
+    const settle = paidAdmit();
+    settle.mockResolvedValue(1);
+    mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'failed' });
+    const charged = await call({ body: { photo: PHOTO, credits: 1 } });
+    expect(charged).toMatchObject({ status: 502, body: { charged: 1 } });
+
+    settle.mockResolvedValue(0);
+    expect((await call({ body: { photo: PHOTO, credits: 1 } })).body).not.toHaveProperty('charged');
+    freeAdmit();
+    expect((await call()).body).not.toHaveProperty('charged');
+  });
+
   it('ends a paid trace with no tool as a dropped one, which the ledger frees a few times a day', async () => {
     const settle = paidAdmit();
     mocks.tracePhoto.mockResolvedValue(empty);
