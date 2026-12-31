@@ -162,10 +162,6 @@ A trace is paid as a Standard question of Ask AI: it takes one of the asker's fr
 
 With a `ticket`, the trace is part of an Ask AI question and takes no question or credit. A turn that waits for `read_photo_outlines` hands the browser the ticket (`_lib/photoTrace/ticket.ts`): signed for the photo's hash and the question, good for 15 minutes and for one trace a question (409 `USED`). A turn that Quick answers gets none. The paid budget pays when credits paid for the question.
 
-## GPU trace token (`trace-token.ts`, `_lib/traceToken.ts`)
-
-`GET /api/trace-token` returns `{ enabled, rest? }`: the app asks before an upload only while tracing is on, and `rest` (`paused` by `TRACE_PAUSED_UNTIL`, `full`, `unavailable`) says why. `POST` returns a 10-minute token and the trace service's `/trace` URL, so the photo goes straight there, not through Vercel. Off unless `TRACE_SERVER_ENABLED=true` with `TRACE_SERVER_URL` and `TRACE_TOKEN_SECRET`; on any refusal the client traces on the device. Limits: 30 tokens an hour per IP (`trace.token`), and `TRACE_DAILY_CAP` (2,000) a day via `_lib/dailyCount.ts`, closed in production without Redis. The service host needs the same `TRACE_TOKEN_SECRET`, and `TRACE_ALLOWED_ORIGINS` set to the app's origin, or the browser's CORS preflight fails (`services/trace/README.md`). `services/trace/trace_service/tokens.py` checks the same format; a shared literal in both tests keeps them in step.
-
 ## Ko-fi supporter ingest
 
 `/api/kofi-webhook` is the **only** way a supporter reaches `/supporters`. Ko-fi

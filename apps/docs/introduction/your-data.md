@@ -14,7 +14,6 @@ sources:
   - apps/docs/.vitepress/theme/index.ts
   - src/shared/scanReview/serverTrace.ts
   - src/shared/scanReview/serverTraceConsent.ts
-  - api/trace-token.ts
   - api/_lib/rateLimit.ts
   - src/shell/Modals/SettingsModal/tabs/PrivacyTab/
   - src/shell/Modals/SettingsModal/tabs/AccountTab/

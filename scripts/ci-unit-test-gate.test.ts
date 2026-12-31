@@ -190,9 +190,7 @@ describe('Unit Tests Complete gate', () => {
     }
   );
 
-  it('waits for the job that runs the trace service tests', () => {
+  it('waits for the integration job', () => {
     expect(job('test-gate').needs).toContain('integration');
-    const runs = job('integration').steps?.map((step) => step.run ?? '') ?? [];
-    expect(runs.filter((run) => run.includes('pytest'))).toHaveLength(1);
   });
 });

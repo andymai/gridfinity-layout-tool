@@ -20,8 +20,6 @@
     "api/_lib/sharePermission.ts": 1,
     "api/_lib/supporterLink.ts": 1,
     "api/_lib/supporters.ts": 2,
-    "api/_lib/traceServer.ts": 3,
-    "api/_lib/traceToken.ts": 1,
     "api/_lib/userIndex.ts": 1,
     "api/auth/_providers/google.ts": 1,
     "api/auth/callback/[provider].ts": 1,

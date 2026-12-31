@@ -133,7 +133,6 @@ describe('the risk list', () => {
     'api/_lib/docsAsk/spend.ts',
     'api/_lib/docsAsk/title.ts',
     'api/_lib/mcp/photoScans.ts',
-    'api/_lib/traceServer.ts',
     'api/bin-files/[id].ts',
     'api/scan-session.ts',
     'api/scan-session/[token].ts',

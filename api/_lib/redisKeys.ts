@@ -207,11 +207,6 @@ export function scanSessionPhotosKey(token: string): string {
   return `scan:session:${token}:photos`;
 }
 
-/** The upload tokens given for a scan for an assistant, a counter that ends with the scan. */
-export function scanSessionUploadsKey(token: string): string {
-  return `scan:session:${token}:uploads`;
-}
-
 /** The phone's step reports for a scan session, a sorted set. Apart from the record, so a step never overwrites an outline. */
 export function scanSessionStepKey(token: string): string {
   return `scan:session:${token}:step`;
@@ -310,16 +305,6 @@ export function binFilesMakingKey(folder: string): string {
 
 export function binFilesTooManyColorsKey(folder: string): string {
   return `binFiles:tooManyColors:${folder}`;
-}
-
-/** Trace tokens handed out in one UTC day, for the GPU trace's daily cap. */
-export function traceTokensKey(day: string): string {
-  return `trace:tokens:${day}`;
-}
-
-/** The trace tokens of one UTC day that assistants took, for their share of the cap. */
-export function assistantTraceTokensKey(day: string): string {
-  return `trace:tokens:assistant:${day}`;
 }
 
 /** Set while the GPU trace service refuses photos, so later readers do not wait on it. */

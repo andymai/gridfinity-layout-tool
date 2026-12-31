@@ -47,9 +47,7 @@ describe('the published Agent Skill', () => {
   it('lists the tools that production lists, and leaves the environment as it was', async () => {
     const before = {
       MCP_PHOTO_TRACE_ENABLED: 'false',
-      TRACE_SERVER_ENABLED: 'false',
-      TRACE_SERVER_URL: 'https://trace.example',
-      TRACE_TOKEN_SECRET: undefined,
+      MCP_SERVER_ENABLED: undefined,
     };
     for (const [key, value] of Object.entries(before)) vi.stubEnv(key, value);
     try {
@@ -59,7 +57,7 @@ describe('the published Agent Skill', () => {
       );
       const after = Object.fromEntries(Object.keys(before).map((key) => [key, process.env[key]]));
       expect(after).toEqual(before);
-      expect('TRACE_TOKEN_SECRET' in process.env).toBe(false);
+      expect('MCP_SERVER_ENABLED' in process.env).toBe(false);
     } finally {
       vi.unstubAllEnvs();
     }
