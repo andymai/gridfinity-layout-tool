@@ -326,6 +326,29 @@ describe('the payment', () => {
     expect(names()).not.toContain('supporter_cancelled');
   });
 
+  it('leaves a second return to its own check when the first one is slow', async () => {
+    await open();
+    void payForChoice('designer', '');
+    await pass(0);
+    look(false);
+    await pass(1_000);
+    let answer = (): void => {};
+    server.slow = new Promise((resolve) => {
+      answer = resolve;
+    });
+    look(true);
+    await pass(7_000);
+    look(false);
+    look(true);
+    server.slow = Promise.resolve();
+    answer();
+    await pass(1_000);
+    expect(stage().at).toBe('waiting');
+    expect(names()).not.toContain('supporter_cancelled');
+    await pass(6_000);
+    expect(stage()).toEqual({ at: 'choose', note: 'notPaid' });
+  });
+
   it('stays when the maker only looks in for a moment', async () => {
     await open();
     void payForChoice('designer', '');
