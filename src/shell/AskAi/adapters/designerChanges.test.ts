@@ -518,6 +518,19 @@ describe('a tool set that the bin is too small for', () => {
     expect(params()).toBe(before);
   });
 
+  it('names no bigger size at Apply when the card showed none', async () => {
+    useDesignerStore.getState().setParams({ width: 4, depth: 3 });
+    const card = await prepared(call([SOLID], { pockets: [hexKeys] }));
+    expect(card.data).not.toHaveProperty('grown');
+    useDesignerStore.getState().setParams({ width: 2, depth: 1 });
+    const before = params();
+    expect(await apply(card)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('needs another bin size than the card showed'),
+    });
+    expect(params()).toBe(before);
+  });
+
   it('names no growth for a bin that holds the set already', async () => {
     useDesignerStore.getState().setParams({ width: 4, depth: 3 });
     const card = await prepared(call([SOLID], { pockets: [hexKeys] }));

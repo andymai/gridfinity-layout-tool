@@ -367,7 +367,7 @@ export async function applyDesignCall(
   if (!sameJson(data.grown ?? null, grown ?? null)) {
     return refusal(
       'pockets',
-      'The bin changed since the card showed its bigger size, so nothing changed. Propose the change again to show the new size.'
+      'The bin changed, so the tool set now needs another bin size than the card showed, and nothing changed. Propose the change again to show the new size.'
     );
   }
   if (pockets && !sameJson(data.pocketChanges ?? [], pockets.changes)) {
