@@ -1,0 +1,33 @@
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_37f74829e5f60b::t_2f1c95137cd915 636-655
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_37f74829e5f60b::t_157260505d18f3 248
+src/features/bin-designer/utils/stepTexture.test.ts
+  s_37f74829e5f60b::t_ea780b1fa57baf 118-127
+src/features/bin-designer/utils/stepTexture.ts
+  s_37f74829e5f60b::t_d50236a3fbe6a6 16,75-79
+src/features/generation/worker/generators/lidTextBuilder.ts
+  s_37f74829e5f60b::t_a2cb1c8df98d15 23,98-104,123-141
+src/features/generation/worker/generators/lidTexture.kernel.test.ts
+  s_37f74829e5f60b::t_9b9fe90733ac47 9-10,19,21,72-89,127-163
+src/features/generation/worker/generators/lidTexture.ts
+  s_37f74829e5f60b::t_9459a65540ecb3 19,47-49,53-56,86-89
+src/features/generation/worker/generators/utils/taggedStl.ts
+  s_37f74829e5f60b::t_b1a71486fed03d 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5214ea5d82b804ed16e468f14bb70ac394c293e8",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
