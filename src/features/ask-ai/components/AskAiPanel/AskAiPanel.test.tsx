@@ -75,6 +75,11 @@ beforeEach(() => {
 });
 
 describe('AskAiPanel', () => {
+  it('leaves the fade of the dock to the shell, which fades it in before the panel loads', () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    expect(screen.getByRole('region', { name: 'Ask AI' })).not.toHaveClass('animate-fade-in');
+  });
+
   it('draws a plan from a condensed answer when a later answer shows it again', async () => {
     const plan = {
       handle: '0a1b2c3d',

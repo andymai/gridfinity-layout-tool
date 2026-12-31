@@ -276,7 +276,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
         {handoff}
         {designReview}
         {changePreview}
-        {open && panel('docked')}
+        {open && <div className="h-full w-full min-w-0 animate-fade-in">{panel('docked')}</div>}
       </>
     );
   }

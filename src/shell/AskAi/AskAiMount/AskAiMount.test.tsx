@@ -149,6 +149,24 @@ describe('AskAiMount', () => {
     expect(screen.queryByRole('heading', { name: 'Ask AI' })).not.toBeInTheDocument();
   });
 
+  it('fades the dock in once, not again as the panel takes the place of the loading state', async () => {
+    let finish = (): void => undefined;
+    const loaded = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const Late = () => {
+      use(loaded);
+      return <div data-testid="late" />;
+    };
+    vi.mocked(askAiPanel).mockImplementationOnce(() => Late as never);
+    render(<AskAiMount variant="desktop" mode="layout" />);
+    await act(async () => useAskAiStore.getState().setOpen(true));
+    const fading = screen.getByRole('heading', { name: 'Ask AI' }).closest('.animate-fade-in');
+    expect(fading).not.toBeNull();
+    await act(async () => finish());
+    expect((await screen.findByTestId('late')).closest('.animate-fade-in')).toBe(fading);
+  });
+
   it.each([
     ['the pointer', fireEvent.pointerOver],
     ['the keyboard focus', fireEvent.focusIn],
