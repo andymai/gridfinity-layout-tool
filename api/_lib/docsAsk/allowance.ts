@@ -7,6 +7,7 @@ import { ALLOWANCE, USE_MICRO_USD, economy } from '../credits/economy.js';
 import type { AllowanceUse } from '../credits/economy.js';
 import { addAllowance, holdAllowance, spendAllowance, supporterOf } from '../credits/ledger.js';
 import type { Supporter } from '../credits/ledger.js';
+import { passesForSale } from '../credits/stripe.js';
 import { logger } from '../logger.js';
 import { getRedis } from '../rateLimit.js';
 import { readOptionalSession } from '../session.js';
@@ -152,17 +153,22 @@ export function supporterStatus(
 
 export interface SupporterField {
   readonly supporter?: SupporterStatus | null;
+  readonly supporterOnSale?: boolean;
 }
 
-/** What a response tells of the pass. */
+/** What a response tells of the pass, and whether this asker can buy one. */
 export async function supporterField(
   req: VercelRequest,
   use: AllowanceUse
 ): Promise<SupporterField> {
   if (economy() === 'v1') return {};
   try {
-    const account = await supporterAccount(req);
-    return { supporter: account && supporterStatus(account.supporter, use) };
+    const [account, session] = await Promise.all([supporterAccount(req), readOptionalSession(req)]);
+    const passes = await passesForSale(session?.userId ?? null);
+    return {
+      supporter: account && supporterStatus(account.supporter, use),
+      supporterOnSale: passes.length > 0,
+    };
   } catch (caught) {
     logger.error('Supporter status failed', { error: String(caught) });
     return {};

@@ -31,5 +31,11 @@ export const ALLOWANCE_START = {
   questions: aboutTens('standard'),
 } as const;
 
+/** About what the refill of one day pays for. */
+export const ALLOWANCE_A_DAY = {
+  traces: Math.floor(ALLOWANCE.refillADayMicroUsd / USE_MICRO_USD.trace),
+  questions: Math.floor(ALLOWANCE.refillADayMicroUsd / USE_MICRO_USD.standard),
+} as const;
+
 /** What `v2` gives everyone. */
 export const FREE = { startTraces: 3, tracesADay: 1, standardADay: 5 } as const;

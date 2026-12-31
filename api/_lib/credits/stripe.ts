@@ -10,6 +10,10 @@ const PRICES_URL = 'https://api.stripe.com/v1/prices';
 /** The first version with Managed Payments, where Stripe is the seller and handles the taxes. */
 const STRIPE_VERSION = '2025-03-31.basil';
 const STRIPE_TIMEOUT_MS = 15_000;
+/** Short, because the first status of Ask AI and of the AI trace waits for the prices. */
+const PRICE_TIMEOUT_MS = 3_000;
+/** How long a price that cannot be read stays off sale before Stripe is asked again. */
+const PRICE_RETRY_MS = 60_000;
 
 /** The credits in one pack. The Stripe price has the amount of money. */
 export const PACK_CREDITS = 25;
@@ -45,9 +49,16 @@ export const buyerPlace = z.object({
 export type BuyerPlace = z.infer<typeof buyerPlace>;
 
 /** With no `product`, the order is for the pack of credits. */
-export type Order = BuyerPlace & { readonly product?: ProductId | undefined };
+export type Order = BuyerPlace & {
+  readonly product?: ProductId | undefined;
+  /** What starts by itself in the tab of the buyer after the payment. */
+  readonly waits?: 'trace' | 'question' | undefined;
+};
 
-const passOrder = buyerPlace.extend({ product: productId });
+const passOrder = buyerPlace.extend({
+  product: productId,
+  waits: z.enum(['trace', 'question']).optional(),
+});
 
 /** Only `v2` has more than one thing to sell, so only there an order names a product. */
 export const readOrder = (body: unknown): z.ZodSafeParseResult<Order> =>
@@ -58,11 +69,12 @@ export const readOrder = (body: unknown): z.ZodSafeParseResult<Order> =>
  * the tab that left. `supporter` is for a tab of its own, which only tells the
  * tab where the buyer works.
  */
-function returnUrl({ tool, design, product }: Order, paid: boolean): string {
+function returnUrl({ tool, design, product, waits }: Order, paid: boolean): string {
   const url = new URL(RETURN_PATHS[tool], getBaseUrl());
   if (tool === 'designer' && design !== undefined) url.searchParams.set('id', design);
   if (product === undefined) url.searchParams.set('credits', paid ? 'bought' : 'cancelled');
   else url.searchParams.set('supporter', paid ? 'paid' : 'cancelled');
+  if (paid && waits !== undefined) url.searchParams.set('waits', waits);
   return url.href;
 }
 
@@ -128,34 +140,46 @@ export interface PassForSale {
   readonly price: { readonly amount: number; readonly currency: string };
 }
 
-// The amount of a Stripe price never changes: another amount is another price.
-const amounts = new Map<string, PassForSale['price']>();
-
 async function readAmount({ secret, price }: Sale): Promise<PassForSale['price']> {
-  const known = amounts.get(price);
-  if (known !== undefined) return known;
   const response = await fetch(`${PRICES_URL}/${encodeURIComponent(price)}`, {
     headers: { Authorization: `Bearer ${secret}`, 'Stripe-Version': STRIPE_VERSION },
-    signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
+    signal: AbortSignal.timeout(PRICE_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`Stripe answered ${response.status}`);
   const { unit_amount: amount, currency } = money.parse(await response.json());
-  const read = { amount, currency };
-  amounts.set(price, read);
-  return read;
+  return { amount, currency };
+}
+
+interface PriceRead {
+  /** Null: Stripe did not give it. */
+  readonly amount: Promise<PassForSale['price'] | null>;
+  retryAt: number;
+}
+
+// The amount of a Stripe price never changes: another amount is another price.
+const priceReads = new Map<string, PriceRead>();
+
+function amountOf(id: ProductId, sale: Sale): PriceRead['amount'] {
+  const known = priceReads.get(sale.price);
+  if (known !== undefined && Date.now() < known.retryAt) return known.amount;
+  const read: PriceRead = {
+    amount: readAmount(sale).catch((caught: unknown) => {
+      logger.error('A price of a pass cannot be read', { product: id, error: String(caught) });
+      read.retryAt = Date.now() + PRICE_RETRY_MS;
+      return null;
+    }),
+    retryAt: Infinity,
+  };
+  priceReads.set(sale.price, read);
+  return read.amount;
 }
 
 /** The passes that this account can buy now, with what Stripe charges for each. */
 export async function passesForSale(userId: string | null): Promise<PassForSale[]> {
   const read = productId.options.map(async (id): Promise<PassForSale | null> => {
     const sale = onSale(userId, id) ? saleOf(id) : null;
-    if (sale === null) return null;
-    try {
-      return { id, days: PASSES[id].days, price: await readAmount(sale) };
-    } catch (caught) {
-      logger.error('A price of a pass cannot be read', { product: id, error: String(caught) });
-      return null;
-    }
+    const price = sale && (await amountOf(id, sale));
+    return price && { id, days: PASSES[id].days, price };
   });
   return (await Promise.all(read)).filter((pass) => pass !== null);
 }
