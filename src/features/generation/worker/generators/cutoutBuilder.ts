@@ -1156,14 +1156,12 @@ function applyAdaptiveScoop(
   return applyCallbackFilletWithFallback(shape, edges, pickRadius);
 }
 
-interface SquareUnion {
-  readonly square: Shape3D;
-  readonly bounds: readonly Bounds3D[];
-  readonly scoops: readonly ResolvedScoop[];
-  readonly fuseRounded: (factor: number) => Shape3D | null;
-}
-
-function applyFallbackScoop({ square, bounds, scoops, fuseRounded }: SquareUnion): Shape3D {
+function applyFallbackScoop(
+  square: Shape3D,
+  bounds: readonly Bounds3D[],
+  scoops: readonly ResolvedScoop[],
+  fuseRounded: (factor: number) => Shape3D | null
+): Shape3D {
   const radii = scoops.flatMap(wallRadii);
   const groupRadius = Math.max(...radii);
   const oneScoop = radii.every((r) => r === groupRadius);
@@ -1647,12 +1645,7 @@ function buildGroupSolid(
         memberScoops
       );
       if (filleted === fused) {
-        filleted = applyFallbackScoop({
-          square: fused,
-          bounds: memberBounds,
-          scoops: memberScoops,
-          fuseRounded,
-        });
+        filleted = applyFallbackScoop(fused, memberBounds, memberScoops, fuseRounded);
       }
       if (filleted !== fused) {
         fused.delete();
