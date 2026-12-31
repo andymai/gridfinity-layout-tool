@@ -98,12 +98,6 @@ export function SupporterPanel({
   // Adopt the server's record whenever it changes — the first settle, and every
   // successful save (which returns the FILTERED values, not what was typed, so
   // the fields must show what was actually stored).
-  //
-  // Adjusted during render against the previous object rather than in an
-  // effect: an effect would render the stale values once and then re-render,
-  // which is the cascading-render pattern the lint rule is there to stop.
-  // `status` is a new object only when the hook actually re-reads it, so the
-  // reference comparison is exact.
   const [syncedFrom, setSyncedFrom] = useState(status);
   if (syncedFrom !== status) {
     setSyncedFrom(status);

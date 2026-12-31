@@ -1,7 +1,7 @@
 /**
  * Bought money and given money in the ledger, against a real Redis.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

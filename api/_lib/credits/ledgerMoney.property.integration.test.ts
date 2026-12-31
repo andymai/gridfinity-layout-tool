@@ -3,7 +3,7 @@
  * real Redis. Each seed gives the same order each time, so a failure names the
  * seed and the step to run again.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

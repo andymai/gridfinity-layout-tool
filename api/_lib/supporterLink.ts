@@ -106,7 +106,6 @@ function serializeLink(link: SupporterLink): string {
   return JSON.stringify(payload);
 }
 
-/** The user's existing link, or null if they have never been matched. */
 export async function readSupporterLink(
   redis: Redis,
   userId: string
@@ -275,7 +274,6 @@ export async function leaveWall(redis: Redis, userId: string, donorId: string): 
   await redis.eval(WALL_LEAVE, keys.length, ...keys, donorId);
 }
 
-/** Flip whether a linked supporter's badge shows publicly. */
 export async function setSupporterBadgePublic(
   redis: Redis,
   userId: string,

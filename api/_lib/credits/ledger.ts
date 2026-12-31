@@ -43,7 +43,9 @@ const EARLY_REFUND_SECONDS = 30 * 24 * 60 * 60;
 // that still runs holds credits outside the balance, and would give them back
 // after the refund, so the rest comes from there. Then from the questions that
 // wait and the answers of the last day: theirs are used, so they do not count,
-// but a failure or a bad answer can give them back too. The account keeps a mark of each payment in it: a person who deletes the
+// but a failure or a bad answer can give them back too.
+//
+// The account keeps a mark of each payment in it: a person who deletes the
 // account and signs in again gets the same id, and an old refund must not take
 // from the new balance.
 const BALANCE_LUA = `
@@ -509,7 +511,7 @@ const FIELDS = [
   'allowanceAt',
   'giftUntil',
   'memberUntil',
-  // The mark of a version that kept no end for the membership: its end was `giftUntil`.
+  // An account can hold `member` with no `memberUntil`: its end is then `giftUntil`.
   'member',
   'givenLeft',
   'giftLeft',

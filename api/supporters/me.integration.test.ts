@@ -2,7 +2,7 @@
  * A name on the wall for a Supporter with no Ko-fi record, against a real
  * Redis: the write and the deletion of an account meet in a Lua script.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

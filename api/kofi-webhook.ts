@@ -28,7 +28,6 @@ import {
   type KofiPayment,
 } from './_lib/supporters.js';
 
-/** Cheap liveness probe used to tell a rate-limit rejection from a Redis outage. */
 async function isRedisReachable(redis: Redis): Promise<boolean> {
   try {
     await redis.ping();

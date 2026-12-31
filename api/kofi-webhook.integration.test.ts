@@ -2,7 +2,7 @@
  * What a Ko-fi payment gives an account, against a real Redis: the ledger and
  * the wait for an account are Lua scripts.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

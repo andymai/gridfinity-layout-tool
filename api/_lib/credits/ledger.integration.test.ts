@@ -1,7 +1,7 @@
 /**
  * The ledger's writes are Lua scripts, which a fake cannot run.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { randomUUID } from 'crypto';

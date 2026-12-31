@@ -201,14 +201,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       );
     }
 
-    // 3b. Release the Ko-fi supporter link and pull the badge.
-    //
-    // The DONOR RECORD deliberately survives: it is the wall, and it carries no
-    // user identifier, so deleting an account is still a real erasure without
-    // silently reducing the supporter count. What must go is the binding — a
-    // deleted account would otherwise keep a public badge, and its claim would
-    // hold the donor record forever, so the same person could never re-link by
-    // signing in again.
+    // 3b. Release the supporter link and pull the badge. Here as well as after
+    //     the profile: a deletion that fails in a later step has then already
+    //     taken the badge and the account's own name off the wall.
     await unlinkSupporterAccount(redis, userId);
 
     // 3c. Leave every stored mesh file's holder set. The files themselves are

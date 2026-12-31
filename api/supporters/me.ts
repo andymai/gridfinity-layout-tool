@@ -33,8 +33,8 @@ import { supporterOf } from '../_lib/credits/ledger.js';
  * wall currently shows about them.
  *
  * `name: null` is the anonymous bin — indistinguishable on the wall from an
- * opted-out Ko-fi supporter, which is the point. `joinedAt` is absent on legacy
- * records that predate the dated writes.
+ * opted-out Ko-fi supporter, which is the point. `joinedAt` is absent on a
+ * record with no date.
  */
 interface SupporterMeResponse {
   supporter: boolean;

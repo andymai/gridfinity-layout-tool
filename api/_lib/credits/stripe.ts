@@ -79,7 +79,6 @@ function returnUrl({ tool, design, product, waits }: Order, paid: boolean): stri
 }
 
 interface Listing {
-  /** The variable with the ID of the Stripe price. */
   readonly priceEnv: string;
   /** What the webhook gives for it, by the names in the metadata of the session. */
   readonly bought: Readonly<Record<string, string>>;
@@ -220,7 +219,6 @@ export async function passesForSale(userId: string | null): Promise<PassForSale[
   return (await Promise.all(read)).filter((pass) => pass !== null);
 }
 
-/** Starts a payment and gives the address of Stripe's page for it. */
 export async function createCheckout(userId: string, order: Order): Promise<string> {
   const sale = saleOf(order.product);
   if (sale === null) throw new Error('Stripe is not configured');

@@ -20,9 +20,7 @@ export interface HandGrant {
    * together, and one id holds either days or an allowance.
    */
   readonly kofi?: string;
-  /** 0: no days. */
   readonly days: number;
-  /** 0: no allowance. */
   readonly allowanceMicroUsd: number;
   /** The allowance counts as the payment of a member, with the time of one. */
   readonly monthly: boolean;

@@ -24,7 +24,6 @@ import { SupporterWait } from './SupporterWait';
 import { useWaitText } from './useWaitText';
 
 export interface SupporterSheetProps {
-  /** The tool on screen. */
   readonly tool: 'layout' | 'designer' | 'baseplate';
   readonly from: SupporterSheetFrom;
   /** What `onSupporter` starts, for the text. */

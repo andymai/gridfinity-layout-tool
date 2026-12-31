@@ -1,6 +1,4 @@
 /**
- * Tests for the Ko-fi webhook receiver.
- *
  * The invariant under test is "never lose a supporter": Ko-fi's feed has no
  * replay, so every non-success answer has to be one Ko-fi will retry, and a
  * forged delivery must never reach the store.
