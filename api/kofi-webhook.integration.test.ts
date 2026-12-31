@@ -274,6 +274,30 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
   });
 
   describe('for a giver with no account yet', () => {
+    it('keeps a reward that waits when the account goes away as it lands', async () => {
+      await deliver(payment());
+      await signIn(USER, EMAIL);
+      // The deletion comes between the look at the profile and the ledger.
+      const racing = new Proxy(redis, {
+        get(target, name, receiver) {
+          if (name !== 'exists') return Reflect.get(target, name, receiver) as unknown;
+          return async (key: string) => {
+            const there = await target.exists(key);
+            await target.del(key);
+            return there;
+          };
+        },
+      });
+      expect(await claimKofiRewards(racing, USER)).toBe(0);
+      expect(await supporter()).toBeNull();
+      expect(await waiting()).toBe(1);
+
+      await signIn('next-account', EMAIL);
+      expect(await claim('next-account')).toBe(1);
+      expect((await supporter('next-account'))?.until).toBe(NOW + 30 * DAY);
+      expect(await waiting()).toBe(0);
+    });
+
     it('waits, and lands on the account that signs in with the address', async () => {
       await deliver(payment({ amount: '42' }));
       await deliver(monthly('3'));

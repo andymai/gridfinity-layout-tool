@@ -39,7 +39,7 @@ vi.mock('../credits/ledger.js', async (importOriginal) => ({
 const NOW = Date.parse('2027-01-01T00:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
 const CAP = 1_500_000;
-const req = {} as VercelRequest;
+let req = {} as VercelRequest;
 const withLeft = (allowanceMicroUsd: number, days = 30, capMicroUsd = CAP) => ({
   until: NOW + days * DAY,
   allowanceMicroUsd,
@@ -47,6 +47,7 @@ const withLeft = (allowanceMicroUsd: number, days = 30, capMicroUsd = CAP) => ({
 });
 
 beforeEach(() => {
+  req = {} as VercelRequest;
   vi.clearAllMocks();
   vi.stubEnv('AI_ECONOMY', 'v2');
   vi.stubEnv('TOKEN_SALT', 'salt');
@@ -123,6 +124,23 @@ describe('the status of a pass', () => {
     expect(mocks.claimKofiRewards.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.supporterOf.mock.invocationCallOrder[0]
     );
+  });
+
+  it('lets a reward land before it looks for who pays a call, once for a request', async () => {
+    expect(await allowancePayer(req)).not.toBeNull();
+    expect(mocks.claimKofiRewards).toHaveBeenCalledWith(expect.anything(), 'u1');
+    expect(mocks.claimKofiRewards.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.supporterOf.mock.invocationCallOrder[0]
+    );
+    await supporterField(req, 'standard');
+    await allowanceUsed(req, 'deep', 'standard');
+    expect(mocks.claimKofiRewards).toHaveBeenCalledTimes(1);
+    expect(mocks.supporterOf).toHaveBeenCalledTimes(3);
+  });
+
+  it('still finds who pays when the reward cannot land', async () => {
+    mocks.claimKofiRewards.mockRejectedValue(new Error('redis down'));
+    expect(await allowancePayer(req)).not.toBeNull();
   });
 
   it('still reads the time when the reward cannot land', async () => {
