@@ -1,33 +1,33 @@
 apps/docs/cutouts/basics.md
-  s_0cdb0d9d5c1db8::t_7d3138c668452f 69-70
+  s_918ccb6cdae438::t_d0eb430b74c49e 69-70
 apps/docs/reference/shortcuts.md
-  s_16e4c3aefa66e5::t_5e5bf2fa88feee 187
+  s_37f74829e5f60b::t_4d7a8a955aede1 187
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.test.ts
-  s_be889b4b0a110f::t_6b01d52778afb5 8,30
+  s_be889b4b0a110f::t_04abd50eefc1ee 8,30
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
-  s_be889b4b0a110f::t_eef4f409b06a3b 9,16,24-25,111-112,139,144,157
+  s_be889b4b0a110f::t_9bd705e43d4e9d 9,16,24-25,111-112,139,144,157
 src/features/bin-designer/components/panel/CutoutsSection/equalGaps.test.ts
-  s_be889b4b0a110f::t_34736592612f2e 1-116
+  s_be889b4b0a110f::t_f911d43072dc72 1-116
 src/features/bin-designer/components/panel/CutoutsSection/equalGaps.ts
-  s_be889b4b0a110f::t_a9ac809a9b57f0 1-165
+  s_be889b4b0a110f::t_fedb03adb8885f 1-165
 src/features/bin-designer/components/panel/CutoutsSection/geometry.ts
-  s_37d1e98be2413d::t_f4fdf59828288f 59,61
+  s_37d1e98be2413d::t_5b912801445906 59,61
 src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.test.ts
-  s_be889b4b0a110f::t_8bcc654204dccd 4,79-84,217,252,575-620
+  s_be889b4b0a110f::t_306082638e84a2 4,79-84,217,252,575-620
 src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.ts
-  s_be889b4b0a110f::t_d2c9111937cfdd 19-20,22,42-45,90-93,96-107,156-159
+  s_be889b4b0a110f::t_386218f91d5877 19-20,22,42-45,90-93,96-107,156-159
 src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D.test.tsx
-  s_be889b4b0a110f::t_9ffa313d5432f2 1-4,6-20,23-46
+  s_be889b4b0a110f::t_6ab3baf0dcf95a 1-4,6-20,23-46
 src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D.tsx
-  s_0cdb0d9d5c1db8::t_21f4d8c4f712b0 6-7,12,14-15,29,39-55
+  s_0cdb0d9d5c1db8::t_15264f8520a31d 6-7,12,14-15,29,39-55
 src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.test.ts
-  s_be889b4b0a110f::t_603800eeca9e81 5,9,60-74,85-107
+  s_be889b4b0a110f::t_7b42aff44228a6 5,9,60-74,85-107
 src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.ts
-  s_0cdb0d9d5c1db8::t_fa036e2db36932 2,9-11,15-17,19,35,50,77-94,97-100,108-111,132,134-147,154-176
+  s_0cdb0d9d5c1db8::t_3cea56a4a385dd 2,9-11,15-17,19,35,50,77-94,97-100,108-111,132,134-147,154-176
 src/features/whats-new/entries.ts
-  s_19c1e8547e0d4e::t_692b827fe4065a 16-25
+  s_47fff9c8ad3241::t_4117866ab27fb2 16-25
 src/features/whats-new/latest.ts
-  s_19c1e8547e0d4e::t_fbf71a3a71d914 17
+  s_47fff9c8ad3241::t_a1b472e800912c 17
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -35,34 +35,10 @@ src/features/whats-new/latest.ts
   "base_commit_sha": "2baa894616220ad1af19c4bfec11dbd5312a629e",
   "prompts": {},
   "sessions": {
-    "s_044f3da04bc450": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
-        "model": "claude-opus-5-5"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
     "s_0cdb0d9d5c1db8": {
       "agent_id": {
         "tool": "claude",
         "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_16e4c3aefa66e5": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_19c1e8547e0d4e": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
@@ -72,6 +48,30 @@ src/features/whats-new/latest.ts
         "tool": "claude",
         "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
         "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_47fff9c8ad3241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8e120a2b-3921-4806-8f7b-d9c372692977",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_918ccb6cdae438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
