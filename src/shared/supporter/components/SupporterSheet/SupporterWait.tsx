@@ -3,7 +3,7 @@ import { Button, cn, focusRing, Spinner, variantColors } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { backToChoices } from '../../checkout';
 import type { CheckoutStage } from '../../checkout';
-import { markingSignInTab } from '../../returnTab';
+import { markingSignInTab, markSignInLink } from '../../returnTab';
 
 export type WaitStage = Extract<CheckoutStage, { at: 'waiting' | 'signIn' }>;
 
@@ -46,9 +46,11 @@ export function SupporterWait({ stage, text: [title, line] }: SupporterWaitProps
               blocked ? variantColors.primary : variantColors.secondary
             )}
             onClick={(event) => {
-              // A blocked tab leaves the click to the link itself, which no browser blocks.
-              if (signIn && markingSignInTab(() => window.open(url, '_blank')) !== null)
+              if (!signIn) return;
+              if (markingSignInTab(() => window.open(url, '_blank')) !== null)
                 event.preventDefault();
+              // A blocked tab leaves the click to the link itself, which no browser blocks.
+              else markSignInLink();
             }}
           >
             {label}

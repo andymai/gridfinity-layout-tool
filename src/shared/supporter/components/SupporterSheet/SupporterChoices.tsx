@@ -24,9 +24,11 @@ export interface SupporterChoicesProps {
   /** Null while the server names them. */
   readonly products: readonly Product[] | null;
   readonly choice: ProductId;
+  /** The payment page for the choice is on its way. */
+  readonly locked: boolean;
 }
 
-export function SupporterChoices({ products, choice }: SupporterChoicesProps): JSX.Element {
+export function SupporterChoices({ products, choice, locked }: SupporterChoicesProps): JSX.Element {
   const t = useTranslation();
   const locale = useCurrentLocale();
   const cards = useRef<Partial<Record<ProductId, HTMLButtonElement | null>>>({});
@@ -47,6 +49,8 @@ export function SupporterChoices({ products, choice }: SupporterChoicesProps): J
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    // With a modifier the key belongs to the browser, such as Alt and Left for the page before.
+    if (locked || event.altKey || event.ctrlKey || event.metaKey) return;
     const last = products.length - 1;
     const index = products.findIndex(({ id }) => id === choice);
     const step = STEPS[event.key];
@@ -69,6 +73,7 @@ export function SupporterChoices({ products, choice }: SupporterChoicesProps): J
     <div
       role="radiogroup"
       aria-label={t('supporter.sheet.choices')}
+      aria-disabled={locked}
       tabIndex={-1}
       className={ROW}
       onKeyDown={onKeyDown}

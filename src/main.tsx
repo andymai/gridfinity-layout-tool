@@ -75,7 +75,7 @@ if (isSmokeMode()) {
   void bootScanPage();
 } else if (returned !== null) {
   // The maker's work is open in another tab, and the whole app here would open it a second time.
-  void import('./shell/returnTabBoot')
+  void import('./shell/lightBoot')
     .then(({ runReturnTabBoot }) => runReturnTabBoot(returned))
     .catch(() => window.location.replace(appAddress()));
 } else {

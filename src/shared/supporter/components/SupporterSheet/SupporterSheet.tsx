@@ -125,7 +125,11 @@ export function SupporterSheet({
                 </Button>
               </div>
             ) : (
-              <SupporterChoices products={offer?.products ?? null} choice={choice} />
+              <SupporterChoices
+                products={offer?.products ?? null}
+                choice={choice}
+                locked={stage.at === 'opening'}
+              />
             )}
             <div className="space-y-1.5 text-xs text-content-secondary">
               <p className={cn(offer === null && 'invisible')}>

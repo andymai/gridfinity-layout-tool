@@ -10,7 +10,7 @@ import { getScanToken, isAssistantScanLink } from '@/features/scan-capture';
 // ScanPage is imported from its module (not the feature barrel) so the tracer
 // it pulls stays in this lazy chunk and never leaks into the eager main bundle.
 import { ScanPage } from '@/features/scan-capture/components/ScanPage';
-import { lightRoot } from '@/shell/lightRoot';
+import { lightRoot } from '@/shell/lightBoot';
 
 export function runScanBoot(): void {
   const token = getScanToken();

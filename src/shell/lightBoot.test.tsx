@@ -2,7 +2,7 @@
 import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as ReturnTabModule from '@/shared/supporter/returnTab';
-import { runReturnTabBoot } from './returnTabBoot';
+import { runReturnTabBoot } from './lightBoot';
 
 const told = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/supporter/returnTab', async (importOriginal) => ({
