@@ -1,21 +1,21 @@
 apps/docs/.vitepress/theme/askAi/useAskAi.ts
-  s_2081e8468b72cd::t_785a03101025d2 15
+  s_918ccb6cdae438::t_59455f79a44e90 15
 apps/docs/.vitepress/theme/components/AskAiPanel.vue
-  s_2081e8468b72cd::t_1cb8a78d5a8fb2 11,36,84
+  s_37f74829e5f60b::t_1753e52d5df1c1 11,36,84
 src/agent/client/exchange.ts
-  s_2081e8468b72cd::t_1344f92a64d714 40,43-46
+  s_918ccb6cdae438::t_13ee9b57002005 40,43-46
 src/agent/client/session.test.ts
-  s_2081e8468b72cd::t_6abbf58ad874bd 3,1569
+  s_918ccb6cdae438::t_b1b459bd63d63a 3,1569
 src/agent/client/session.ts
-  s_2081e8468b72cd::t_74e7ebc889c20a 84
+  s_918ccb6cdae438::t_570a2dbd61f11a 84
 src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.test.tsx
-  s_2081e8468b72cd::t_e3be53f5fb0380 148-185
+  s_918ccb6cdae438::t_577b24104889c1 148-185
 src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.tsx
-  s_2081e8468b72cd::t_0f2357b6cbb9a2 19,109-116,279,281,289
+  s_918ccb6cdae438::t_42a5d0eb8d7f90 19,109-116,279,281,289
 src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
-  s_2081e8468b72cd::t_77360ba2bf696a 5,104,336
+  s_918ccb6cdae438::t_3513c0f1aa0980 5,104,336
 src/features/ask-ai/hooks/useAskAiChat.ts
-  s_16e4c3aefa66e5::t_684e12e9e14660 116
+  s_37f74829e5f60b::t_4e47cd7cc40d1d 116
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -23,19 +23,19 @@ src/features/ask-ai/hooks/useAskAiChat.ts
   "base_commit_sha": "e57196d8ce1eaeee665dba5d9380fd98a2b819c9",
   "prompts": {},
   "sessions": {
-    "s_16e4c3aefa66e5": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_2081e8468b72cd": {
+    "s_918ccb6cdae438": {
       "agent_id": {
         "tool": "claude",
-        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
-        "model": "claude-opus-5-6"
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
