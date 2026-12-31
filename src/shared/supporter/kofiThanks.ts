@@ -4,7 +4,7 @@ import { useToastStore } from '@/core/store/toast';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useSupporter } from './supporterStore';
-import { untilDate } from './supporterUntil';
+import { byEnd } from './supporterUntil';
 
 const SEEN_KEY = 'gridfinity-kofi-thanks-v1';
 /** A gift that landed longer ago is no news. */
@@ -32,19 +32,17 @@ export function useKofiThanks(): void {
   const t = useTranslation();
   const locale = useCurrentLocale();
   const userId = useSessionStore((s) => s.user?.userId);
-  const { kofiAt, until, member, noEnd } = useSupporter(
-    useShallow((s) => ({ kofiAt: s.kofiAt, until: s.until, member: s.member, noEnd: s.noEnd }))
-  );
+  const { kofiAt, until } = useSupporter(useShallow((s) => ({ kofiAt: s.kofiAt, until: s.until })));
   useEffect(() => {
     if (userId === undefined || kofiAt === null || until === null || until <= Date.now()) return;
     if (!claimKofiThanks(userId, kofiAt)) return;
-    const message = noEnd
-      ? t('supporter.kofi.thanksGift')
-      : member
-        ? t('supporter.kofi.thanksMember')
-        : t('supporter.kofi.thanks', { date: untilDate(locale, until) });
+    const message = byEnd(t, locale, until, {
+      date: 'supporter.kofi.thanks',
+      member: 'supporter.kofi.thanksMember',
+      noEnd: 'supporter.kofi.thanksGift',
+    });
     useToastStore
       .getState()
       .addToast({ message, type: 'success', duration: SHOWN_MS, key: 'kofi-thanks' });
-  }, [userId, kofiAt, until, member, noEnd, t, locale]);
+  }, [userId, kofiAt, until, t, locale]);
 }

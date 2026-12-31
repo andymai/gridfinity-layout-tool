@@ -1,22 +1,33 @@
 import type { useTranslation } from '@/i18n';
 import { useSupporter } from './supporterStore';
 
+type Translate = ReturnType<typeof useTranslation>;
+
 /** The end of a Supporter's time as a date that no line breaks inside. */
-export const untilDate = (locale: string, until: number): string =>
+const untilDate = (locale: string, until: number): string =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(until).replace(/\s/gu, '\u00A0');
 
 /**
- * Until when an account is a Supporter, as one line. The time of a member has
- * no end to name, and a Supporter by the allowance of a gift has none. The
- * store sets both with `until`, so a caller that renders for `until` has those
- * of the same answer.
+ * A line about a Supporter's time, by how it ends: at a `date`, or with no end
+ * to name, because the time of a member has none and the allowance of a gift
+ * has no time. The store sets both with `until`, so a caller with the `until`
+ * of the store has those of the same answer.
  */
-export function supporterUntil(
-  t: ReturnType<typeof useTranslation>,
+export function byEnd(
+  t: Translate,
   locale: string,
-  until: number
+  until: number,
+  lines: { readonly date: string; readonly member: string; readonly noEnd: string }
 ): string {
   const { member, noEnd } = useSupporter.getState();
-  if (noEnd) return t('supporter.noEnd');
-  return member ? t('supporter.member') : t('supporter.until', { date: untilDate(locale, until) });
+  if (noEnd) return t(lines.noEnd);
+  return member ? t(lines.member) : t(lines.date, { date: untilDate(locale, until) });
 }
+
+/** Until when an account is a Supporter, as one line. */
+export const supporterUntil = (t: Translate, locale: string, until: number): string =>
+  byEnd(t, locale, until, {
+    date: 'supporter.until',
+    member: 'supporter.member',
+    noEnd: 'supporter.noEnd',
+  });

@@ -18,7 +18,7 @@ import {
 import type { ChoiceNote, Waiting } from '../../checkout';
 import { priceText } from '../../priceText';
 import { useSupporter } from '../../supporterStore';
-import { untilDate } from '../../supporterUntil';
+import { byEnd } from '../../supporterUntil';
 import { useSheetTitle } from '../../useSheetTitle';
 import { SupporterChoices } from './SupporterChoices';
 import { SupporterWait } from './SupporterWait';
@@ -77,13 +77,13 @@ export function SupporterSheet({
   const arrived = useRef((_here: boolean): void => {});
   useEffect(() => {
     arrived.current = (here) => {
-      const { until, member, noEnd } = useSupporter.getState();
+      const { until } = useSupporter.getState();
       if (until !== null) {
-        const message = noEnd
-          ? t('supporter.sheet.arrivedNoEnd')
-          : member
-            ? t('supporter.sheet.arrivedMember')
-            : t('supporter.sheet.arrived', { date: untilDate(locale, until) });
+        const message = byEnd(t, locale, until, {
+          date: 'supporter.sheet.arrived',
+          member: 'supporter.sheet.arrivedMember',
+          noEnd: 'supporter.sheet.arrivedNoEnd',
+        });
         useToastStore.getState().addToast({ message, type: 'success' });
       }
       onSupporter(here);
