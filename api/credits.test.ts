@@ -63,7 +63,12 @@ describe('the offer, with AI_ECONOMY=v2', () => {
   it('names what is on sale, about what the allowance starts with, and the time of the account', async () => {
     expect(await call('GET')).toEqual({
       status: 200,
-      body: { products: [PASS], start: { traces: 40, questions: 20 }, supporter: null },
+      body: {
+        products: [PASS],
+        start: { traces: 40, questions: 20 },
+        aDay: { traces: 7, questions: 4 },
+        supporter: null,
+      },
     });
     expect(mocks.passesForSale).toHaveBeenCalledWith(null);
     expect(mocks.checkRateLimit).toHaveBeenCalledExactlyOnceWith('203.0.113.9', 'credits.read');
