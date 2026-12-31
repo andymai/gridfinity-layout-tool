@@ -350,9 +350,7 @@ export async function supporterOf(
     until,
     allowanceMicroUsd,
     capMicroUsd: Math.max(ALLOWANCE.capMicroUsd, allowanceMicroUsd),
-    ...(byGift && Number(memberEnd ?? (old === null ? 0 : giftUntil)) > now
-      ? { member: true }
-      : {}),
+    ...(byGift && Number(memberEnd ?? (old === '1' ? giftUntil : 0)) > now ? { member: true } : {}),
     ...(byGift ? { refillUntil: passUntil } : {}),
     ...(kofiAt ? { kofiAt: Number(kofiAt) } : {}),
   };
