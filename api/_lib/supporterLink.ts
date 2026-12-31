@@ -213,17 +213,16 @@ return 1`;
 /**
  * Writes the wall record that an account made for itself, and with `join` binds
  * the account to it. The badge stays off: it names Ko-fi, where this account
- * did not give. Null: the account is gone, a change found no binding, or there
- * is no TOKEN_SALT.
+ * did not give. Null: the account is gone, or a change found no binding.
  */
 export async function writeAccountWallRecord(
   redis: Redis,
   userId: string,
+  /** Of the binding for a change: a new TOKEN_SALT gives the account another id. */
+  donorId: string,
   record: string,
   join: boolean
 ): Promise<SupporterLink | null> {
-  const donorId = accountDonorId(userId);
-  if (donorId === null) return null;
   const link: SupporterLink = { donorId, badgePublic: false };
   const keys = [
     userProfileKey(userId),
@@ -249,11 +248,16 @@ export async function dropAccountWallRecord(redis: Redis, userId: string): Promi
   if (link && isAccountDonor(link.donorId)) await redis.del(supportersUserKey(userId));
 }
 
+// One script: a change from another tab needs the binding, so it cannot write
+// the record back between the two removals.
+const WALL_LEAVE = `
+redis.call('HDEL', KEYS[1], ARGV[1])
+return redis.call('DEL', KEYS[2], KEYS[3])`;
+
 /** Takes an account's own record off the wall, and the binding with it. */
 export async function leaveWall(redis: Redis, userId: string, donorId: string): Promise<void> {
-  await redis.hdel(supportersDonorsKey(), donorId);
-  await redis.del(supportersUserKey(userId));
-  await redis.del(supportersLinkKey(donorId));
+  const keys = [supportersDonorsKey(), supportersLinkKey(donorId), supportersUserKey(userId)];
+  await redis.eval(WALL_LEAVE, keys.length, ...keys, donorId);
 }
 
 /** Flip whether a linked supporter's badge shows publicly. */

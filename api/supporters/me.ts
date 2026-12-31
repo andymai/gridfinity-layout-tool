@@ -348,6 +348,6 @@ async function writeDonorRecord(
     await redis.hset(supportersDonorsKey(), donorId, record);
     return { ok: true };
   }
-  const written = await writeAccountWallRecord(redis, own.userId, record, own.join);
+  const written = await writeAccountWallRecord(redis, own.userId, donorId, record, own.join);
   return written ? { ok: true } : { ok: false, reason: null };
 }

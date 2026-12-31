@@ -260,10 +260,11 @@ does, on the server, with its own scarce rate limit. Clearing the name clears
 the message with it — that invariant lives in `serializeDonorRecord`, so it
 holds whether or not the caller thought to send both.
 
-**Account deletion** releases the link and the badge but keeps the donor record:
+**Account deletion** releases the link and the badge but keeps a Ko-fi donor record:
 it is the wall, it carries no user identifier, and dropping it would quietly
 reduce the supporter count. Keeping the claim would also lock the record forever
-against the same person signing in again.
+against the same person signing in again. A record that the account made (`acct-`) is
+the account's own text, so the deletion removes it, after the profile.
 
 ## Validation Library (`lib/`)
 
