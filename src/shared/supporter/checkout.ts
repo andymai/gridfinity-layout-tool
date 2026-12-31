@@ -15,7 +15,7 @@ import { openDesignId } from '@/shared/utils/communityReturnPath';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { markingSignInTab, onReturn } from './returnTab';
 import type { ReturnKind } from './returnTab';
-import { isSupporter, noteSupporter, useSupporter } from './supporterStore';
+import { isSupporter, noteSupporter, onOtherAccount, useSupporter } from './supporterStore';
 
 export const PRODUCT_IDS = ['pass7', 'pass30', 'pass90'] as const;
 export type ProductId = (typeof PRODUCT_IDS)[number];
@@ -199,10 +199,10 @@ function arrive(answer: Answer): void {
 
 /** Reads the offer and the account's time, and goes on when time arrived. */
 async function check(): Promise<void> {
-  const account = useSessionStore.getState().user?.userId;
+  const { status, user } = useSessionStore.getState();
   const answer = await read();
   // An answer about another account says nothing of this one.
-  if (useSessionStore.getState().user?.userId !== account) return;
+  if (status !== 'unknown' && useSessionStore.getState().user?.userId !== user?.userId) return;
   if (sheet === null && watchEnds === 0) return;
   const offer = answer && offerOf(answer);
   const shown = useCheckout.getState().offer;
@@ -304,8 +304,7 @@ function look(): void {
 
 function listen(): () => void {
   const stopReturns = onReturn(hear);
-  const stopSession = useSessionStore.subscribe((now, last) => {
-    if (now.status === last.status && now.user?.userId === last.user?.userId) return;
+  const stopSession = onOtherAccount(() => {
     // The payment page belongs to the account before.
     stopWatching();
     if (sheet === null) return;
