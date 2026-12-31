@@ -505,7 +505,7 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
       expect(await waiting()).toBe(0);
     });
 
-    it('counts the time of a member from when it lands', async () => {
+    it('counts the time of a member from the last payment, not from when it lands', async () => {
       await deliver(monthly('5'));
       vi.setSystemTime(NOW + 60 * DAY);
       await deliver(monthly('5'));
@@ -513,7 +513,7 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
       await signIn(USER, EMAIL);
       expect(await claim()).toBe(2);
       expect(await supporter()).toMatchObject({
-        until: NOW + (80 + GIFT_SUPPORTER_DAYS) * DAY,
+        until: NOW + (60 + GIFT_SUPPORTER_DAYS) * DAY,
         allowanceMicroUsd: 4_555_000,
         member: true,
       });

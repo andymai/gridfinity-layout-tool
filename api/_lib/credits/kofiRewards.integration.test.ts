@@ -23,7 +23,7 @@ import {
   kofiRewardWaits,
   rewardKofiPayment,
 } from './kofiRewards.js';
-import { forgetLedger, supporterOf } from './ledger.js';
+import { forgetLedger, grantDays, supporterOf } from './ledger.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
 
@@ -272,6 +272,14 @@ describe.skipIf(!REDIS_TEST_URL)('a Ko-fi reward beside other requests (real Red
       expect(await kofiRewardWaits(redis, await redis.get(userProfileKey(USER)), late)).toBe(false);
       await redis.del(waitKey());
       await redis.hset(waitKey(), 'kofi-x', 'no json');
+      expect(await mustSignInAgain()).toBe(false);
+    });
+
+    it('says nothing of a reward that a grant by hand gave already', async () => {
+      const gift = payment();
+      await rewardKofiPayment(redis, gift, NOW);
+      await signedInWith('github', EMAIL);
+      await grantDays(redis, { id: kofiPaymentId(gift), userId: USER, days: 30 }, NOW);
       expect(await mustSignInAgain()).toBe(false);
     });
   });
