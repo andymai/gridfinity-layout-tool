@@ -1,7 +1,7 @@
 scripts/docsAskCorpus.test.ts
-  s_72518674e5096c::t_3dec463fe0317a 74-86
+  s_918ccb6cdae438::t_893c6c18f28f4f 74-86
 scripts/docsAskCorpus.ts
-  s_92ac8ecdf864f5::t_d008ceb4c0ad15 27,44
+  s_92ac8ecdf864f5::t_e5fe4c7b70558a 27,44
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -9,11 +9,11 @@ scripts/docsAskCorpus.ts
   "base_commit_sha": "6c5ad71f617d459576cb286b99491b2fbabfc3e9",
   "prompts": {},
   "sessions": {
-    "s_72518674e5096c": {
+    "s_918ccb6cdae438": {
       "agent_id": {
         "tool": "claude",
-        "id": "0a3a0509-c5ec-4bb5-afb7-69b2ed1c5d62",
-        "model": "claude-opus-5-5"
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
