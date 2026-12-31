@@ -115,6 +115,7 @@ describe('decodeBrowseParams', () => {
   it.each([
     ['cat=nonsense', 'category'],
     ['tech=nonsense', 'technique'],
+    ['tech=lowFront', 'technique'],
     ['sort=nonsense', 'sort'],
     [`author=${'z'.repeat(32)}`, 'author'],
     ['author=tooshort', 'author'],

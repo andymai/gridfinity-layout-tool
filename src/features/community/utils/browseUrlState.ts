@@ -1,10 +1,12 @@
 import { COMMUNITY_CATEGORIES } from '@/shared/types/community';
 import type { CommunityCategory } from '@/shared/types/community';
-import { TECHNIQUE_CONFIG } from '@/shared/types/exampleTechniques';
 import type { ExampleTechnique } from '@/shared/types/exampleTechniques';
 import type { BrowseFilters, BrowseSort } from '../store/browseStore';
 import { INITIAL_BROWSE_FILTERS } from '../store/browseStore';
-import { isBrowseSort } from '../components/CommunityGalleryTab/galleryFilterOptions';
+import {
+  ALL_TECHNIQUES,
+  isBrowseSort,
+} from '../components/CommunityGalleryTab/galleryFilterOptions';
 
 /** Mirrors AUTHOR_PUBLIC_ID_RE in api/community.ts. */
 const AUTHOR_ID_RE = /^[a-f0-9]{32}$/;
@@ -59,7 +61,7 @@ function isCategory(value: string): value is CommunityCategory {
 }
 
 function isTechnique(value: string): value is ExampleTechnique {
-  return Object.prototype.hasOwnProperty.call(TECHNIQUE_CONFIG, value);
+  return (ALL_TECHNIQUES as readonly string[]).includes(value);
 }
 
 /**
