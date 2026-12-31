@@ -235,13 +235,18 @@ export function outlinesOfModelTrace(
     image
       ? finishModelOutline(image, inPixels(ring), { hole })
       : smoothModelOutline(inPixels(ring), scale);
-  // A ring that crosses itself is cut as its bounding box, so it goes.
+  // A ring that crosses itself is cut as its bounding box, so it goes. Smoothing can fold a
+  // thin tip that the model drew right, and then the ring stands as the model drew it.
   const sound = (ring: readonly Point[]): boolean => ring.length >= 3 && !polylineCrosses(ring);
+  const kept = (ring: readonly TracePoint[], hole: boolean): Point[] => {
+    const done = finished(ring, hole);
+    return sound(done) ? done : inPixels(ring);
+  };
   return trace.tools
     .map((tool) => ({
       name: tool.name,
-      contour: finished(tool.outline, false),
-      holes: tool.holes.map((hole) => finished(hole, true)).filter(sound),
+      contour: kept(tool.outline, false),
+      holes: tool.holes.map((hole) => kept(hole, true)).filter(sound),
     }))
     .filter((tool) => sound(tool.contour));
 }
