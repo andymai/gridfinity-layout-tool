@@ -5564,7 +5564,7 @@
   "supporters.panel.saveError": "没能保存。换个说法再试试。",
   "supporters.panel.signInPrompt": "用你在 Ko-fi 使用的邮箱登录后，会自动为你匹配到对应的收纳盒。",
   "supporters.panel.title": "赞助者能得到什么",
-  "supporters.panel.unmatched": "这个账号没有匹配到 Ko-fi 的付款记录。如果你用的是另一个邮箱赞助，请回复 Ko-fi 的收据邮件，我会手动为你添加收纳盒和赞助者时间。",
+  "supporters.panel.unmatched": "这个账号没有匹配到 Ko-fi 的付款记录。如果你用的是另一个邮箱赞助，请回复 Ko-fi 的收据邮件，我会手动为你匹配。",
   "supporters.panel.yoursBody": "你已经在墙上了。下面是它显示的内容。",
   "supporters.panel.yoursTitle": "你的收纳盒",
   "supporters.thanksAnon": "谢谢你，朋友",

@@ -5564,7 +5564,7 @@
   "supporters.panel.saveError": "저장하지 못했습니다. 다른 표현으로 시도해 보세요.",
   "supporters.panel.signInPrompt": "Ko-fi에서 사용한 이메일로 로그인하면 내 수납통이 자동으로 연결됩니다.",
   "supporters.panel.title": "후원자가 받는 것",
-  "supporters.panel.unmatched": "이 계정은 Ko-fi 결제와 연결되지 않았습니다. 다른 이메일로 후원하셨다면 Ko-fi 영수증 메일에 답장해 주세요. 수납통과 후원자 기간을 직접 추가해 드립니다.",
+  "supporters.panel.unmatched": "이 계정은 Ko-fi 결제와 연결되지 않았습니다. 다른 이메일로 후원하셨다면 Ko-fi 영수증 메일에 답장해 주세요. 후원을 직접 연결해 드립니다.",
   "supporters.panel.yoursBody": "월에 올라와 있습니다. 표시되는 내용은 다음과 같습니다.",
   "supporters.panel.yoursTitle": "내 수납통",
   "supporters.thanksAnon": "친구여, 감사합니다",

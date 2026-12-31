@@ -5564,7 +5564,7 @@
   "supporters.panel.saveError": "保存できませんでした。別の表現をお試しください。",
   "supporters.panel.signInPrompt": "Ko-fi で使ったメールアドレスでサインインすると、あなたのビンが自動で照合されます。",
   "supporters.panel.title": "サポーターの特典",
-  "supporters.panel.unmatched": "このアカウントは Ko-fi の支払いと照合できませんでした。別のメールアドレスで支援した場合は、Ko-fi の領収メールに返信していただければ、ビンとサポーター期間を手作業で追加します。",
+  "supporters.panel.unmatched": "このアカウントは Ko-fi の支払いと照合できませんでした。別のメールアドレスで支援した場合は、Ko-fi の領収メールに返信していただければ、手作業で照合します。",
   "supporters.panel.yoursBody": "ウォールに掲載されています。表示内容は次のとおりです。",
   "supporters.panel.yoursTitle": "あなたのビン",
   "supporters.thanksAnon": "ありがとう、友よ",

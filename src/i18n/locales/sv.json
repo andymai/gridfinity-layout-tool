@@ -5723,7 +5723,7 @@
   "supporters.panel.saveError": "Det gick inte att spara. Prova en annan formulering.",
   "supporters.panel.signInPrompt": "Logga in med den e-postadress du använde på Ko-fi så kopplas din bin automatiskt.",
   "supporters.panel.title": "Vad stöttare får",
-  "supporters.panel.unmatched": "Det här kontot är inte kopplat till någon Ko-fi-betalning. Om du gav med en annan e-postadress, svara på ditt Ko-fi-kvitto så läggs din bin och din supportertid till för hand.",
+  "supporters.panel.unmatched": "Det här kontot är inte kopplat till någon Ko-fi-betalning. Om du gav med en annan e-postadress, svara på ditt Ko-fi-kvitto så kopplas din gåva för hand.",
   "supporters.panel.yoursBody": "Du finns på väggen. Så här visas du där.",
   "supporters.panel.yoursTitle": "Din bin",
   "supporters.thanksAnon": "Tack, vän",

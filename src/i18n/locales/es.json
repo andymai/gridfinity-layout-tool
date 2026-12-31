@@ -5723,7 +5723,7 @@
   "supporters.panel.saveError": "No se pudo guardar. Prueba con otras palabras.",
   "supporters.panel.signInPrompt": "Inicia sesión con el correo que usaste en Ko-fi y tu bin se vinculará automáticamente.",
   "supporters.panel.title": "Qué reciben los colaboradores",
-  "supporters.panel.unmatched": "Esta cuenta no está vinculada a ningún pago de Ko-fi. Si aportaste con otro correo, responde a tu recibo de Ko-fi y tu bin y tu tiempo de colaborador se añadirán a mano.",
+  "supporters.panel.unmatched": "Esta cuenta no está vinculada a ningún pago de Ko-fi. Si aportaste con otro correo, responde a tu recibo de Ko-fi y tu aporte se vinculará a mano.",
   "supporters.panel.yoursBody": "Estás en el muro. Esto es lo que muestra sobre ti.",
   "supporters.panel.yoursTitle": "Tu bin",
   "supporters.thanksAnon": "Gracias, amigo",

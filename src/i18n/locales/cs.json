@@ -5883,7 +5883,7 @@
   "supporters.panel.saveError": "Tohle se nepodařilo uložit. Zkus to formulovat jinak.",
   "supporters.panel.signInPrompt": "Přihlas se e-mailem použitým na Ko-fi a tvůj bin se spáruje automaticky.",
   "supporters.panel.title": "Co podporovatelé dostanou",
-  "supporters.panel.unmatched": "Tento účet není spárovaný s žádnou platbou na Ko-fi. Pokud dar přišel z jiného e-mailu, odpověz na potvrzení z Ko-fi a tvůj bin i čas podporovatele doplníme ručně.",
+  "supporters.panel.unmatched": "Tento účet není spárovaný s žádnou platbou na Ko-fi. Pokud dar přišel z jiného e-mailu, odpověz na potvrzení z Ko-fi a dar spárujeme ručně.",
   "supporters.panel.yoursBody": "Jsi na zdi. Tohle se o tobě zobrazuje.",
   "supporters.panel.yoursTitle": "Tvůj bin",
   "supporters.thanksAnon": "Děkujeme, příteli",

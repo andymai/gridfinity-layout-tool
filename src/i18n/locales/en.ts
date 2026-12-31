@@ -132,7 +132,7 @@ const en: Record<string, string> = {
   'supporters.panel.signInPrompt':
     'Sign in with the email you used on Ko-fi, and your bin is matched automatically.',
   'supporters.panel.unmatched':
-    "This account isn't matched to a Ko-fi payment. If you gave with another email, reply to your Ko-fi receipt, and your bin and Supporter time are added by hand.",
+    "This account isn't matched to a Ko-fi payment. If you gave with another email, reply to your Ko-fi receipt, and your gift is matched by hand.",
   'supporters.panel.yoursTitle': 'Your bin',
   'supporters.panel.yoursBody': "You're on the wall. Here's what it shows about you.",
   'supporters.panel.findMine': 'Show me my bin',
