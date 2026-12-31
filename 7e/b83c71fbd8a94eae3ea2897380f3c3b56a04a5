@@ -1,0 +1,14 @@
+src/i18n/locales/uk.json
+  h_b755e1950659f4 4478
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7eb83c71fbd8a94eae3ea2897380f3c3b56a04a5",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
