@@ -105,7 +105,7 @@ describe('ServerTraceStatus', () => {
         'You have used a lot of AI. About 5 more traces for now. More comes at 3:05 PM.'
       );
       expect(hint({ supporter: { until, allowance: { usedPercent: 99, left: 0, moreAt } } })).toBe(
-        'You have used all of your AI for now. More comes at 3:05 PM. 1 free AI trace left.'
+        '1 free AI trace left.'
       );
     });
 
