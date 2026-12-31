@@ -40,7 +40,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   seen.exchanges = [];
   useAskAiStore.setState({ allowanceRestsUntil: null });
-  noteSupporter({ supporter: null }, 'questions');
+  noteSupporter({ supporter: null, supporterOnSale: true }, 'questions');
 });
 
 describe('useSupport', () => {
@@ -49,6 +49,14 @@ describe('useSupport', () => {
     expect(result.current.support?.label).toBe('Become a Supporter');
     act(() => noteSupporter({ supporter: { until: '2999-01-01T00:00:00.000Z' } }, 'questions'));
     expect(result.current.support).toBeNull();
+  });
+
+  it('gives none and opens nothing while nothing is on sale', () => {
+    noteSupporter({ supporter: null, supporterOnSale: false }, 'questions');
+    const { result, next } = show(exchange('waiting'));
+    next(exchange('error', 'dailyLimit'));
+    expect(result.current.support).toBeNull();
+    expect(seen.open).not.toHaveBeenCalled();
   });
 
   it.each([

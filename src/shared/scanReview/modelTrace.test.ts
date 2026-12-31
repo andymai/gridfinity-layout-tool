@@ -92,7 +92,7 @@ describe('modelTraceStatus', () => {
       )
     );
     expect(await modelTraceStatus(60_000)).toEqual({ enabled: true, credits });
-    expect(useSupporter.getState()).toMatchObject({ sold: true, freeTraces: { left: 2 } });
+    expect(useSupporter.getState()).toMatchObject({ counts: true, freeTraces: { left: 2 } });
     vi.setSystemTime(59_000);
     await modelTraceStatus(60_000);
     expect(fetchMock).toHaveBeenCalledTimes(1);

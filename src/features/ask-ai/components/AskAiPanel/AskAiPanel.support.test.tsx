@@ -27,6 +27,7 @@ vi.mock('@/shared/supporter/components/SupporterSheet', () => ({
 
 const BACK_AT = '2100-01-01T00:00:00.000Z';
 const QUICK = { share: 0, open: false, standardADay: 5, quickADay: 50, left: null };
+const FOR_SALE = { supporter: null, supporterOnSale: true };
 const PAID = { supporter: { until: '2999-01-01T00:00:00.000Z' } };
 const SPENT = {
   supporter: { ...PAID.supporter, allowance: { usedPercent: 99, left: 0, moreAt: BACK_AT } },
@@ -58,7 +59,7 @@ beforeEach(() => {
   sessionStorage.clear();
   posts.length = 0;
   answers = [];
-  status = { enabled: true, resting: false, quick: QUICK, supporter: null };
+  status = { enabled: true, resting: false, quick: QUICK, ...FOR_SALE };
   vi.stubGlobal(
     'fetch',
     vi.fn((_url: string, init?: RequestInit) => {
@@ -78,7 +79,7 @@ beforeEach(() => {
     allowanceRestsUntil: null,
   });
   useAskAiPrefs.setState({ picked: null, effort: null, quickFreeUntil: null });
-  noteSupporter({ supporter: null }, 'questions');
+  noteSupporter(FOR_SALE, 'questions');
 });
 
 describe('Supporter time in the panel', () => {
@@ -170,10 +171,14 @@ describe('Supporter time in the panel', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows none of it while the server sells credits', async () => {
+  it.each([
+    ['the server sells credits', {}, {}],
+    ['nothing is on sale', { supporter: null, supporterOnSale: false }, { supporter: null }],
+  ])('shows none of it while %s', async (_name, now, refused) => {
     resetAllStores();
+    noteSupporter(now, 'questions');
     show();
-    answers = [refusal('DAILY_LIMIT', {})];
+    answers = [refusal('DAILY_LIMIT', refused)];
     await ask();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(button('Become a Supporter')).not.toBeInTheDocument();

@@ -9,7 +9,7 @@ const UNTIL = '2999-01-01T00:00:00.000Z';
 
 function allowance(left?: number) {
   const low = left === undefined ? {} : { allowance: { usedPercent: 90, left } };
-  noteSupporter({ supporter: { until: UNTIL, ...low } }, 'questions');
+  noteSupporter({ supporter: { until: UNTIL, ...low }, supporterOnSale: true }, 'questions');
   return renderHook(() => useAllowance()).result.current;
 }
 
@@ -21,11 +21,23 @@ describe('useAllowance', () => {
 
   it('pays for nothing until the server names a Supporter', () => {
     expect(renderHook(() => useAllowance()).result.current).toEqual(NO_ALLOWANCE);
-    noteSupporter({ supporter: null }, 'questions');
+    noteSupporter({ supporter: null, supporterOnSale: true }, 'questions');
     expect(renderHook(() => useAllowance()).result.current).toEqual({
       ...NO_ALLOWANCE,
-      sold: true,
+      givesDeep: true,
       timeHelps: true,
+    });
+  });
+
+  it('shows nothing to buy while nothing is on sale, and keeps the levels of a Supporter', () => {
+    noteSupporter({ supporter: null, supporterOnSale: false }, 'questions');
+    expect(renderHook(() => useAllowance()).result.current).toEqual(NO_ALLOWANCE);
+    const allowance = { usedPercent: 90, left: 2 };
+    noteSupporter({ supporter: { until: UNTIL, allowance }, supporterOnSale: false }, 'questions');
+    expect(renderHook(() => useAllowance()).result.current).toMatchObject({
+      givesDeep: true,
+      standard: true,
+      timeHelps: false,
     });
   });
 
@@ -36,7 +48,7 @@ describe('useAllowance', () => {
     ['nothing', 0, false, false],
   ])('with %s left, pays for the levels it covers', (_name, left, standard, deep) => {
     // More time helps a reader whom the allowance does not give each level.
-    expect(allowance(left)).toMatchObject({ sold: true, standard, deep, timeHelps: !deep });
+    expect(allowance(left)).toMatchObject({ givesDeep: true, standard, deep, timeHelps: !deep });
   });
 
   it('pays for no level while the budget behind the Supporters rests', () => {
@@ -49,7 +61,7 @@ describe('useAllowance', () => {
       timeHelps: false,
     });
     // The time can end while it rests, and more of it would still open nothing.
-    noteSupporter({ supporter: null }, 'questions');
+    noteSupporter({ supporter: null, supporterOnSale: true }, 'questions');
     expect(renderHook(() => useAllowance()).result.current.timeHelps).toBe(false);
   });
 

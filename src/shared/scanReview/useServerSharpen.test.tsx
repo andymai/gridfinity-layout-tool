@@ -4,6 +4,7 @@ import type { SceneTrace } from '@/shared/scanTrace';
 import type * as ScanFlow from './scanFlow';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { noteSupporter, onOtherAccount } from '@/shared/supporter';
+import { resetAllStores } from '@/test/testUtils';
 import type { ServerStep } from './serverStep';
 import type { TraceRest } from './serverTraceConsent';
 import { toolsGained, useServerSharpen, type SharpenInput } from './useServerSharpen';
@@ -83,6 +84,7 @@ function scripted() {
 }
 
 beforeEach(() => {
+  resetAllStores();
   vi.clearAllMocks();
   mocks.kept.mockReturnValue(null);
   mocks.allowed.mockImplementation(() => Promise.resolve(mocks.answer === 'allowed'));
@@ -144,6 +146,13 @@ describe('useServerSharpen, when what the maker has changes under a photo', () =
     expect(result.current.state.stage).toBe('resting');
     mocks.rest = null;
     counted(1);
+    expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
+  });
+
+  it('counts nothing again under the photo while the server sells credits', async () => {
+    const { result } = await traced();
+    mocks.rest = rest;
+    act(() => noteSupporter({ freeTraces: { left: 0, backAt: null } }, 'traces'));
     expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
   });
 

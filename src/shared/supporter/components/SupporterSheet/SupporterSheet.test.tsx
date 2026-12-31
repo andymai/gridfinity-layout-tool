@@ -116,7 +116,7 @@ describe('SupporterSheet, the choices', () => {
   });
 
   it('calls it more time for a maker who is a Supporter already', () => {
-    useSupporter.setState({ sold: true, until: Date.now() + 86_400_000 });
+    useSupporter.setState({ until: Date.now() + 86_400_000 });
     show();
     expect(screen.getByRole('dialog', { name: 'Add Supporter time' })).toBeInTheDocument();
   });
@@ -207,7 +207,7 @@ describe('SupporterSheet, the wait', () => {
 describe('SupporterSheet, the end', () => {
   it('thanks, closes and runs what waited', () => {
     show();
-    useSupporter.setState({ sold: true, until: Date.parse('2027-02-01T12:00:00Z') });
+    useSupporter.setState({ until: Date.parse('2027-02-01T12:00:00Z') });
     act(() => flow.arrive(true));
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
     expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([

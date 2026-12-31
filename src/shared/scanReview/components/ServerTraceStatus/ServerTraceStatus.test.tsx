@@ -226,10 +226,15 @@ describe('ServerTraceStatus', () => {
 });
 
 describe('ServerTraceStatus, on the way to become a Supporter', () => {
-  const NONE = { supporter: null, freeTraces: { left: 0, backAt: '2999-01-01T00:00:00.000Z' } };
+  const NONE = {
+    supporter: null,
+    supporterOnSale: true,
+    freeTraces: { left: 0, backAt: '2999-01-01T00:00:00.000Z' },
+  };
   const own = { reason: 'own', until: Date.parse(NONE.freeTraces.backAt) } as const;
   const spent = (left: number) => ({
     supporter: { until: '2999-02-01T00:00:00.000Z', allowance: { usedPercent: 99, left } },
+    supporterOnSale: true,
   });
   const join = (name = 'Become a Supporter') => screen.queryByRole('button', { name });
 
@@ -299,6 +304,8 @@ describe('ServerTraceStatus, on the way to become a Supporter', () => {
 
   it.each([
     ['the server sells no time', {}, own],
+    ['nothing is on sale', { ...NONE, supporterOnSale: false }, own],
+    ['nothing is on sale for a Supporter', { ...spent(0), supporterOnSale: false }, own],
     ['a payment would not help', spent(5), { ...own, all: true }],
     ['it would not help either after the time ended', NONE, { ...own, all: true }],
     ['the account still has a credit', NONE, { ...own, pay: { left: 1, onSale: false } }],
