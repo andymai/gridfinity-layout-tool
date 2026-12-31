@@ -516,6 +516,30 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
     });
   });
 
+  describe('one id for the wall and for the reward', () => {
+    const bins = async (): Promise<string[]> =>
+      Object.keys(await redis.hgetall(supportersDonorsKey()));
+
+    it('names the bin and the reward by the same id for an address in any case, with spaces around it', async () => {
+      expect(await deliver(payment({ email: '  Jo@Example.COM ' }))).toBe(200);
+      expect(await bins()).toEqual([donorOf(EMAIL)]);
+      expect(await waiting()).toBe(1);
+    });
+
+    it.each([
+      ['only spaces', '   '],
+      ['an address too long to be one', `${'a'.repeat(400)}@example.com`],
+    ])(
+      'gives a payment with %s a bin of its own, because its reward has no giver',
+      async (_name, email) => {
+        expect(await deliver(payment({ email }))).toBe(200);
+        expect(await bins()).toEqual([expect.stringMatching(/^anon-/)]);
+        expect(await redis.keys('supporters:rewards:*')).toEqual([]);
+        expect(await redis.hlen(supportersPaymentsKey())).toBe(0);
+      }
+    );
+  });
+
   it('gives nothing while the server still sells credits', async () => {
     vi.stubEnv('AI_ECONOMY', '');
     await signIn(USER, EMAIL);
