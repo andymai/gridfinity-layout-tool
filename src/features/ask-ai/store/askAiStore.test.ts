@@ -80,22 +80,45 @@ describe('Ask AI availability', () => {
     fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: false, supporter }));
     await checkAskAiAvailability();
     expect(useSupporter.getState().until).toBe(Date.parse(supporter.until));
-    expect(useAskAiStore.getState().allowanceRests).toBe(false);
+    expect(useAskAiStore.getState().allowanceRestsUntil).toBeNull();
     fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: true, supporter }));
     await refreshAskAiStatus();
-    expect(useAskAiStore.getState()).toMatchObject({ resting: true, allowanceRests: true });
+    expect(useAskAiStore.getState()).toMatchObject({
+      resting: true,
+      allowanceRestsUntil: Infinity,
+    });
     // The rest of a maker with no time is not a rest of the budget behind the Supporters.
     fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: true, supporter: null }));
     await refreshAskAiStatus();
-    expect(useAskAiStore.getState()).toMatchObject({ resting: true, allowanceRests: false });
+    expect(useAskAiStore.getState()).toMatchObject({
+      resting: true,
+      allowanceRestsUntil: null,
+    });
   });
 
   it('hears from a refusal that the budget behind the Supporters rests, before the next status', () => {
     const supporter = { until: '2999-01-01T00:00:00.000Z' };
     noteSaid({ supporter });
-    expect(useAskAiStore.getState().allowanceRests).toBe(false);
+    expect(useAskAiStore.getState().allowanceRestsUntil).toBeNull();
     noteSaid({ code: 'RESTING', supporter });
-    expect(useAskAiStore.getState().allowanceRests).toBe(true);
+    expect(useAskAiStore.getState().allowanceRestsUntil).toBe(Infinity);
+    const backAt = '2026-12-09T00:00:00.000Z';
+    noteSaid({ code: 'RESTING', backAt, supporter });
+    expect(useAskAiStore.getState().allowanceRestsUntil).toBe(Date.parse(backAt));
+  });
+
+  it('drops a status that was asked for before the refusal', async () => {
+    const supporter = { until: '2999-01-01T00:00:00.000Z' };
+    let answer = (_response: Response): void => {};
+    fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const older = refreshAskAiStatus();
+    noteSaid({ code: 'RESTING', supporter });
+    answer(Response.json({ enabled: true, resting: false, supporter }));
+    await older;
+    expect(useAskAiStore.getState().allowanceRestsUntil).toBe(Infinity);
+    fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: false, supporter }));
+    await refreshAskAiStatus();
+    expect(useAskAiStore.getState().allowanceRestsUntil).toBeNull();
   });
 
   it.each([
@@ -110,7 +133,7 @@ describe('Ask AI availability', () => {
     ['a question that broke', null],
   ])('does not take the refusal of %s for one', (_name, body) => {
     noteSaid(body);
-    expect(useAskAiStore.getState().allowanceRests).toBe(false);
+    expect(useAskAiStore.getState().allowanceRestsUntil).toBeNull();
   });
 
   it('reads its own count again when a trace takes from a nearly used allowance', async () => {

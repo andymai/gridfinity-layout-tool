@@ -1,5 +1,5 @@
-import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { noteSupporter } from '@/shared/supporter';
 import { resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../store/askAiStore';
@@ -16,7 +16,7 @@ function allowance(left?: number) {
 describe('useAllowance', () => {
   beforeEach(() => {
     resetAllStores();
-    useAskAiStore.setState({ allowanceRests: false });
+    useAskAiStore.setState({ allowanceRestsUntil: null });
   });
 
   it('pays for nothing until the server names a Supporter', () => {
@@ -38,12 +38,25 @@ describe('useAllowance', () => {
   });
 
   it('pays for no level while the budget behind the Supporters rests', () => {
-    useAskAiStore.setState({ allowanceRests: true });
+    useAskAiStore.setState({ allowanceRestsUntil: Infinity });
     expect(allowance()).toMatchObject({
       until: Date.parse(UNTIL),
       low: null,
       standard: false,
       deep: false,
     });
+  });
+
+  it('pays again by itself when that rest ends', () => {
+    vi.useFakeTimers();
+    noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+    useAskAiStore.setState({ allowanceRestsUntil: Date.now() + 60_000 });
+    const { result } = renderHook(() => useAllowance());
+    expect(result.current.deep).toBe(false);
+    act(() => {
+      vi.advanceTimersByTime(62_000);
+    });
+    expect(result.current).toMatchObject({ standard: true, deep: true });
+    vi.useRealTimers();
   });
 });

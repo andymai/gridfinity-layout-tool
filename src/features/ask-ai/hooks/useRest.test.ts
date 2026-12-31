@@ -18,7 +18,7 @@ describe('useRest', () => {
       rest: null,
       quick: null,
       credits: null,
-      allowanceRests: false,
+      allowanceRestsUntil: null,
     });
     forgetSupporter();
   });
@@ -153,7 +153,7 @@ describe('useRest', () => {
 
   it('rests for a Supporter while the budget behind the allowance does', () => {
     noteSupporter({ supporter: { until: '2027-01-08T00:00:00.000Z' } }, 'questions');
-    useAskAiStore.setState({ resting: true, rest: all(BACK), allowanceRests: true });
+    useAskAiStore.setState({ resting: true, rest: all(BACK), allowanceRestsUntil: Infinity });
     const { result } = renderHook(() => useRest(false, null));
     expect(result.current).toMatchObject({ resting: true, rest: all(BACK) });
   });

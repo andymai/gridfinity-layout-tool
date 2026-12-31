@@ -1,8 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { SceneTrace } from '@/shared/scanTrace';
 import type * as ScanFlow from './scanFlow';
-import { noteSupporter } from '@/shared/supporter';
+import { useSessionStore } from '@/core/sync/session/useSession';
+import { noteSupporter, onOtherAccount } from '@/shared/supporter';
 import type { ServerStep } from './serverStep';
 import type { TraceRest } from './serverTraceConsent';
 import { toolsGained, useServerSharpen, type SharpenInput } from './useServerSharpen';
@@ -143,6 +144,19 @@ describe('useServerSharpen, when what the maker has changes under a photo', () =
     expect(result.current.state.stage).toBe('resting');
     mocks.rest = null;
     counted(1);
+    expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
+  });
+
+  it('drops the rest of another account', async () => {
+    const user = { userId: 'u1', provider: 'github', email: 'maker@example.com' } as const;
+    useSessionStore.setState({ status: 'authenticated', user });
+    // The rest goes in the same change, but after the counts.
+    onTestFinished(onOtherAccount(() => (mocks.rest = null)));
+    counted(0);
+    mocks.rest = rest;
+    const { result } = await traced();
+    expect(result.current.state.stage).toBe('resting');
+    act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
     expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
   });
 
