@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from 'vitest';
-import { box, fuseAll, getBounds, translate, unwrap } from 'brepjs';
+import { box, fuseAll, getBounds, getDisposalStats, translate, unwrap } from 'brepjs';
 import type { Shape3D, ValidSolid } from 'brepjs';
 import { initBrepjs } from '@/features/generation/worker/generators/__kernel-tests__/wasmInit';
 import {
@@ -62,5 +62,16 @@ describe('hasFlatFloor', () => {
         { x: 15, y, width: 16, depth: 12 },
       ])
     ).toBe(false);
+  });
+
+  it('releases the shape handles that it makes to compare floor faces', () => {
+    const blocks = [0, 10].map((x) => box(10, 10, 5, { at: [x, 0, 2.5] }));
+    const floor = unwrap(fuseAll(blocks, { simplify: false }));
+    const bounds = blocks.map((block) => getBounds(block));
+    hasFlatFloor(floor, floor, bounds, RADIUS);
+
+    const before = getDisposalStats().liveHandles;
+    hasFlatFloor(floor, floor, bounds, RADIUS);
+    expect(getDisposalStats().liveHandles).toBe(before);
   });
 });

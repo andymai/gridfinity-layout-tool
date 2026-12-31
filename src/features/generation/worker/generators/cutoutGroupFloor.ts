@@ -69,12 +69,18 @@ function countFloors(shape: Shape3D, z: number): number {
     count++;
     const joined = [first];
     for (const face of joined) {
-      const next = left.filter((other) => sharedEdges(face, other).length > 0);
+      const next = left.filter((other) => shareAnEdge(face, other));
       for (const other of next) left.splice(left.indexOf(other), 1);
       joined.push(...next);
     }
   }
   return count;
+}
+
+function shareAnEdge(a: Face<Dimension>, b: Face<Dimension>): boolean {
+  const shared = sharedEdges(a, b);
+  for (const edge of shared) edge.delete();
+  return shared.length > 0;
 }
 
 function squareCornerReach(rise: number, radius: number): number {
