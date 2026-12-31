@@ -12,7 +12,7 @@ import {
 } from '../_lib/userIndex.js';
 import { readCommunityDesignBlob } from '../_lib/communityStore.js';
 import { listHeldMeshes, type HeldMesh } from '../_lib/meshIndex.js';
-import { passOf, readCredits } from '../_lib/credits/ledger.js';
+import { readCredits, supporterOf } from '../_lib/credits/ledger.js';
 import {
   communityDesignKey,
   communityPublishedKey,
@@ -50,7 +50,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         redis.smembers(communityPublishedKey(session.userId)),
         listHeldMeshes(redis, session.userId),
         readCredits(redis, session.userId),
-        passOf(redis, session.userId),
+        supporterOf(redis, session.userId),
       ]);
     const communityIds = [...publishedIds].sort();
 

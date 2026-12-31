@@ -8,14 +8,12 @@ import {
   giveBackAnswer,
   hasTrial,
   holdCredits,
-  passOf,
   readCredits,
   settleCredits,
   waitCredits,
 } from '../credits/ledger.js';
-import type { FreeEnds, Pass } from '../credits/ledger.js';
-import { CREDITS_BACK_A_MONTH } from '../agent/index.js';
-import { creditPrice, economy } from '../credits/economy.js';
+import type { FreeEnds } from '../credits/ledger.js';
+import { CREDIT_PRICES, CREDITS_BACK_A_MONTH } from '../agent/index.js';
 import { creditsConfigured, onSale } from '../credits/stripe.js';
 import { countToday } from '../dailyCount.js';
 import { getClientIP, getRedis } from '../rateLimit.js';
@@ -33,6 +31,8 @@ import type { Level } from './levels.js';
 import { PENDING_TTL_MS } from './pending.js';
 import { poolRests } from './spare.js';
 import type { Door } from './tools.js';
+
+const PRICES: Readonly<Partial<Record<Level, number>>> = CREDIT_PRICES;
 
 /**
  * The questions of an account in a day that the reader can end before their
@@ -194,45 +194,33 @@ async function takeTrial(
   return null;
 }
 
-/** The pass that an account has now. The old economy knows no pass. */
-const runningPass = (redis: Redis, userId: string): Promise<Pass | null> =>
-  economy() === 'v2' ? passOf(redis, userId) : Promise.resolve(null);
-
 export interface Payer {
   /** Null: the account has too few credits. */
   readonly take: () => Promise<Paid | null>;
 }
 
 /**
- * Who pays for a question, or for a trace of a photo with no question. Null
- * when the reader did not agree to its price, or did not sign in: the panel
- * shows the price before it sends `credits`. The free question on Deep goes
- * first, also when the reader agreed to pay.
+ * Who pays for a question. Null when the reader did not agree to its price, or
+ * did not sign in: the panel shows the price before it sends `credits`. The
+ * free question on Deep goes first, also when the reader agreed to pay.
  */
 export async function payerOf(
   req: VercelRequest,
   door: Door,
-  asked: {
-    readonly level?: Level | undefined;
-    readonly credits?: number | undefined;
-    readonly trace?: boolean;
-  },
+  asked: { readonly level?: Level | undefined; readonly credits?: number | undefined },
   paced: boolean
 ): Promise<Payer | 'resting' | null> {
   const level = asked.level ?? 'standard';
-  if (door !== 'app' || level === 'quick') return null;
-  const action = asked.trace === true ? 'trace' : level;
-  const offered = asked.credits ?? 0;
-  if (action !== 'deep' && offered < creditPrice(action)) return null;
+  const credits = PRICES[level];
+  if (door !== 'app' || credits === undefined) return null;
+  const agreed = (asked.credits ?? 0) >= credits;
+  if (!agreed && level !== 'deep') return null;
   const session = await readOptionalSession(req);
   const redis = getRedis();
   if (session === null || redis === null) return null;
   const { userId } = session;
   const by = payerTag(userId);
   if (by === null) return null;
-  const pass = action === 'deep' ? await runningPass(redis, userId) : null;
-  const credits = creditPrice(action, pass !== null);
-  const agreed = offered >= credits;
   const counts = level === 'deep' ? trialCounts(req) : null;
   const trial = (await trialOpen(redis, counts, userId, paced)) ? counts : null;
   if (trial === null && !agreed) return null;
@@ -306,26 +294,18 @@ export async function creditStatus(
   req: VercelRequest,
   paced: boolean
 ): Promise<{
-  credits?: {
-    onSale: boolean;
-    left: number;
-    open: boolean;
-    trial?: 'now' | 'signIn';
-    pass?: Pass;
-  };
+  credits?: { onSale: boolean; left: number; open: boolean; trial?: 'now' | 'signIn' };
 }> {
   const redis = getRedis();
   if (redis === null || !creditsConfigured()) return {};
   const session = await readOptionalSession(req);
   const sale = onSale(session?.userId ?? null);
   const left = session === null ? 0 : await readCredits(redis, session.userId);
-  const pass = session === null ? null : await runningPass(redis, session.userId);
-  if (!sale && left === 0 && pass === null) return {};
+  if (!sale && left === 0) return {};
   const [rests, trial] = await Promise.all([
     paidRests(redis),
     trialOpen(redis, trialCounts(req), session?.userId ?? null, paced),
   ]);
   const free = trial ? { trial: session === null ? ('signIn' as const) : ('now' as const) } : {};
-  const runs = pass === null ? {} : { pass };
-  return { credits: { onSale: sale, left, open: !rests, ...free, ...runs } };
+  return { credits: { onSale: sale, left, open: !rests, ...free } };
 }

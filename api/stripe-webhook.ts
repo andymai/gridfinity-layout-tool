@@ -1,5 +1,5 @@
-import { grantCredits, grantPass, takeBackCredits } from './_lib/credits/ledger.js';
-import { creditsEvent, isSignedByStripe } from './_lib/credits/stripe.js';
+import { grantCredits, grantPass, takeBackCredits, takeBackPass } from './_lib/credits/ledger.js';
+import { creditsEvent, isSignedByStripe, passProduct } from './_lib/credits/stripe.js';
 import type { CreditsEvent } from './_lib/credits/stripe.js';
 import { logger } from './_lib/logger.js';
 import { checkRateLimit, getRedis } from './_lib/rateLimit.js';
@@ -25,12 +25,12 @@ function rateLimited(retryAfter = 60): Response {
 
 function sendBought(event: Exclude<CreditsEvent, { kind: 'refunded' }>): void {
   if (event.kind === 'pass') {
-    captureServerEvent('ask_ai_pass_bought', 'stripe-webhook', { days: event.days });
-    return;
+    const { days } = event;
+    const bought = { product: passProduct(days), days };
+    captureServerEvent('ask_ai_pass_bought', 'stripe-webhook', bought);
+  } else {
+    captureServerEvent('ask_ai_credits_bought', 'stripe-webhook', { credits: event.credits });
   }
-  const { credits, product } = event;
-  const bought = { credits, ...(product === undefined ? {} : { product }) };
-  captureServerEvent('ask_ai_credits_bought', 'stripe-webhook', bought);
 }
 
 /**
@@ -63,6 +63,12 @@ async function receive(request: Request): Promise<Response> {
       const taken = await takeBackCredits(redis, event.id, event.share);
       if (taken)
         captureServerEvent('ask_ai_credits_refunded', 'stripe-webhook', { credits: taken });
+      const pass = await takeBackPass(redis, event.id, event.share);
+      if (pass !== null) {
+        const { boughtDays, days } = pass;
+        const refunded = { product: passProduct(boughtDays), days };
+        captureServerEvent('ask_ai_pass_refunded', 'stripe-webhook', refunded);
+      }
       return done({ ok: true });
     }
     const grant =
