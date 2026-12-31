@@ -140,6 +140,29 @@ describe('noteSupporter', () => {
       expect(useSupporter.getState()).toMatchObject({ until: null, traces: null, questions: null });
     });
 
+    it('drops a read of the session that was asked for before a newer answer came', () => {
+      const asked = (supporter: unknown, supporterAskedAt: number): void =>
+        useSessionStore.setState({
+          status: 'authenticated',
+          user: { ...user('a'), supporter, supporterAskedAt },
+        });
+      noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+      asked(null, NOW - 1);
+      asked({ until: MORE }, NOW - 1);
+      expect(useSupporter.getState().until).toBe(Date.parse(UNTIL));
+      asked({ until: MORE }, NOW);
+      expect(useSupporter.getState().until).toBe(Date.parse(MORE));
+    });
+
+    it('takes an older read of the session for another account', () => {
+      noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+      useSessionStore.setState({
+        status: 'authenticated',
+        user: { ...user('b'), supporter: { until: MORE }, supporterAskedAt: NOW - 1 },
+      });
+      expect(useSupporter.getState().until).toBe(Date.parse(MORE));
+    });
+
     it('says nothing of a server that still sells credits, and reads no unknown shape', () => {
       noteSupporter({ supporter: { until: UNTIL } }, 'questions');
       signIn();

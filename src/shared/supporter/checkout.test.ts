@@ -296,6 +296,26 @@ describe('the payment', () => {
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
   });
 
+  it('sells days to a Supporter with no end, whose time ahead is no bought time', async () => {
+    const ahead = (at: string): object => ({ supporter: { until: at, noEnd: true } });
+    noteSupporter(ahead(UNTIL), 'questions');
+    server.offer = ahead(LATER);
+    const onSupporter = await open();
+    expect(onSupporter).not.toHaveBeenCalled();
+    expect(stage()).toEqual({ at: 'choose', note: null });
+    void payForChoice('layout', '');
+    await pass(6_000);
+    expect(onSupporter).not.toHaveBeenCalled();
+    server.offer = { supporter: { until: UNTIL } };
+    await pass(3_000);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('ends at once for a Supporter with no end of whom the browser did not know', async () => {
+    server.offer = { supporter: { until: LATER, noEnd: true } };
+    expect(await open()).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it.each([
     ['at once', (): void => {}],
     ['after the first read of the session', () => useSessionStore.setState({ status: 'unknown' })],
