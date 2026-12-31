@@ -285,6 +285,30 @@ describe('ServerTraceStatus with the AI trace', () => {
     expect(onAsk).toHaveBeenCalledWith(1);
   });
 
+  it('names the credit in the question of a priced click, and offers no standing yes there', () => {
+    const { onOffer } = show({ ...ai, stage: 'offer', price: 1 });
+    const offer = screen.getByRole('group');
+    expect(offer).toHaveTextContent('This trace costs 1 credit.');
+    expect(offer).not.toHaveTextContent('free');
+    expect(
+      within(offer)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual(['Trace for 1 credit', 'Not now']);
+    fireEvent.click(screen.getByRole('button', { name: 'Trace for 1 credit' }));
+    expect(onOffer).toHaveBeenCalledWith('once');
+  });
+
+  it('ties the balance to the pay button and says it to a screen reader', () => {
+    const until = new Date(2027, 0, 5, 17, 0).getTime();
+    const rest = { reason: 'own', until, pay: { left: 3, onSale: true } } as const;
+    const { container } = show({ ...ai, stage: 'resting', rest });
+    expect(screen.getByRole('button', { name: 'Trace for 1 credit' })).toHaveAccessibleDescription(
+      'Credits left: 3'
+    );
+    expect(container.querySelector('[aria-live]')).toHaveTextContent('Credits left: 3');
+  });
+
   it('says where credits come from to an account that has none, with no button', () => {
     const until = new Date(2027, 0, 5, 17, 0).getTime();
     const none = show({

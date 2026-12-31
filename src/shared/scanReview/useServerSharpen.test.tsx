@@ -44,6 +44,7 @@ vi.mock('./serverTraceConsent', () => ({
     mocks.once = false;
   },
   useServerTrace: { getState: () => ({ setAnswer: mocks.setAnswer, answer: mocks.answer }) },
+  traceAnswer: () => mocks.answer,
 }));
 
 const INPUT = { hints: [{}] } as unknown as SharpenInput;
@@ -102,6 +103,28 @@ async function offered() {
   await act(async () => view.result.current.start(INPUT, settled));
   return { ...view, settled };
 }
+
+describe('the GPU trace asked for again while it rests', () => {
+  it('shows the rest, as it did before the AI trace had a price', async () => {
+    mocks.ai = false;
+    mocks.answer = 'allowed';
+    mocks.allowed.mockResolvedValue(true);
+    const { result } = renderHook(() => useServerSharpen());
+    const run = scripted();
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+    act(() => result.current.keep());
+    await run.end(null);
+    expect(result.current.state.askable).toBe(true);
+
+    const rest: TraceRest = { reason: 'full', until: Date.now() + DAY_MS };
+    mocks.rest = rest;
+    mocks.allowed.mockResolvedValue(false);
+    act(() => result.current.ask());
+
+    await waitFor(() => expect(result.current.state).toMatchObject({ stage: 'resting', rest }));
+  });
+});
 
 describe('useServerSharpen with the AI trace', () => {
   beforeEach(() => {
@@ -377,20 +400,90 @@ describe('useServerSharpen with the AI trace', () => {
       expect(mocks.sharpen.mock.calls[0][5]).toBe(1);
     });
 
-    it('spends nothing for an account with too few credits, or for a click with no price', async () => {
+    it('spends nothing for an account with too few credits', async () => {
       mocks.answer = 'allowed';
       mocks.rest = { ...rest, pay: { left: 0, onSale: true } };
+      mocks.allowed.mockResolvedValue(true);
       const { result } = renderHook(() => useServerSharpen());
       act(() => result.current.start(INPUT));
       await waitFor(() => expect(result.current.state.stage).toBe('resting'));
 
       act(() => result.current.ask(1));
-      act(() => result.current.ask());
       await act(async () => {});
 
       expect(mocks.sharpen).not.toHaveBeenCalled();
       expect(result.current.state.stage).toBe('resting');
     });
+
+    it('spends nothing for a click with no price, and shows the rest in place of a dead button', async () => {
+      mocks.answer = 'allowed';
+      mocks.allowed.mockResolvedValue(true);
+      const { result } = renderHook(() => useServerSharpen());
+      act(() => result.current.start(INPUT));
+      await waitFor(() => expect(result.current.state.stage).toBe('resting'));
+
+      act(() => result.current.ask());
+      await act(async () => {});
+
+      expect(mocks.sharpen).not.toHaveBeenCalled();
+      expect(result.current.state).toMatchObject({ stage: 'resting', rest });
+    });
+
+    it('names the price in the question, and keeps the offer after Not now', async () => {
+      const { result } = renderHook(() => useServerSharpen());
+      act(() => result.current.start(INPUT));
+      await waitFor(() => expect(result.current.state.stage).toBe('resting'));
+
+      act(() => result.current.ask(1));
+      expect(result.current.state).toMatchObject({ stage: 'offer', price: 1 });
+
+      act(() => result.current.answerOffer('no'));
+      expect(result.current.state).toMatchObject({ stage: 'resting', rest, price: 0 });
+      expect(mocks.sharpen).not.toHaveBeenCalled();
+    });
+
+    it('keeps the offer when the reader keeps the trace of the device during a paid trace', async () => {
+      mocks.answer = 'allowed';
+      const { result } = renderHook(() => useServerSharpen());
+      act(() => result.current.start(INPUT));
+      await waitFor(() => expect(result.current.state.stage).toBe('resting'));
+      scripted();
+      act(() => result.current.ask(1));
+      await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+
+      act(() => result.current.keep());
+
+      expect(result.current.state).toMatchObject({ stage: 'resting', rest });
+    });
+
+    it('spends no credit on Try again after a paid trace failed', async () => {
+      mocks.answer = 'allowed';
+      const { result } = renderHook(() => useServerSharpen());
+      act(() => result.current.start(INPUT));
+      await waitFor(() => expect(result.current.state.stage).toBe('resting'));
+      const run = scripted();
+      act(() => result.current.ask(1));
+      await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+      await run.end(null);
+      expect(result.current.state.stage).toBe('busy');
+
+      act(() => result.current.retry());
+
+      await waitFor(() => expect(result.current.state).toMatchObject({ stage: 'resting', rest }));
+      expect(mocks.sharpen).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('sends no credits from the question of a click that named no price', async () => {
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    act(() => result.current.ask());
+    expect(result.current.state).toMatchObject({ stage: 'offer', price: 0 });
+    scripted();
+    act(() => result.current.answerOffer('once'));
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+    expect(mocks.sharpen.mock.calls[0][5]).toBe(0);
   });
 
   it('sends on the click with no question for a reader who said not to ask', async () => {
