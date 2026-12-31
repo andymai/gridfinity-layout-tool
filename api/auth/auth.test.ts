@@ -32,6 +32,9 @@ vi.mock('./_providers/index', async (importOriginal) => {
   };
 });
 
+const claimKofiRewards = vi.hoisted(() => vi.fn());
+vi.mock('../_lib/credits/kofiRewards', () => ({ claimKofiRewards }));
+
 let redisStore: Map<string, string>;
 let redisSets: Map<string, Set<string>>;
 const mockRedis = {
@@ -344,6 +347,53 @@ describe('callback/[provider]', () => {
         .filter((c) => c.includes('__Host-gflt_oauth_state='))
         .every((c) => c.includes('Max-Age=0'))
     ).toBe(true);
+  });
+
+  describe('with a Ko-fi reward that can wait for the account', () => {
+    const signIn = async (): Promise<MockRes> => {
+      mockGitHubProvider.exchangeCode.mockResolvedValueOnce(githubProfile());
+      const { default: handler } = await import('./callback/[provider]');
+      const res = makeRes();
+      await handler(
+        makeReq({
+          query: { provider: 'github', code: 'authcode', state: 'S' },
+          cookie: '__Host-gflt_oauth_state=S',
+        }),
+        res as unknown as VercelResponse
+      );
+      return res;
+    };
+    const userId = (): string =>
+      [...redisStore.keys()].find((k) => k.endsWith(':profile'))?.split(':')[1] ?? '';
+
+    beforeEach(() => {
+      claimKofiRewards.mockReset().mockResolvedValue(0);
+      vi.stubEnv('AI_ECONOMY', 'v2');
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('lets it land at the sign-in, after the profile is written', async () => {
+      claimKofiRewards.mockImplementation(async (_redis: unknown, id: string) => {
+        expect(redisStore.has(`users:${id}:profile`)).toBe(true);
+        return 1;
+      });
+      const res = await signIn();
+      expect(res._redirect?.url).toBe('/');
+      expect(claimKofiRewards).toHaveBeenCalledExactlyOnceWith(mockRedis, userId());
+    });
+
+    it('signs in all the same when it cannot land', async () => {
+      claimKofiRewards.mockRejectedValue(new Error('redis down'));
+      const res = await signIn();
+      expect(res._redirect?.url).toBe('/');
+      expect(setCookies(res).some((c) => c.includes('__Host-gflt_session='))).toBe(true);
+    });
+
+    it('looks for none while the server sells credits', async () => {
+      vi.stubEnv('AI_ECONOMY', '');
+      await signIn();
+      expect(claimKofiRewards).not.toHaveBeenCalled();
+    });
   });
 
   it('completes GitHub sign-in (no PKCE verifier needed)', async () => {

@@ -36,6 +36,9 @@ export interface KofiPayload {
   amount?: string | null;
   currency?: string | null;
   message?: string | null;
+  /** `Donation`, `Subscription`, `Commission` or `Shop Order`. */
+  type?: string | null;
+  kofi_transaction_id?: string | null;
 }
 
 /** Ko-fi allows long names; the tape texture wraps but can't absorb an essay. */
