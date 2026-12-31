@@ -530,6 +530,19 @@ describe('AskAiAnswer', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 
+  it('says when more comes after the allowance ran out in the middle, and keeps the way to go on', () => {
+    const moreAt = new Date(2027, 0, 10, 15, 5).getTime();
+    const stopped = exchange({ status: 'error', applied: true, notice: 'allowanceUsed', moreAt });
+    const { rerender } = render(<AskAiAnswer {...props} exchange={stopped} />);
+    const notice = screen.getByText(/Ask AI stopped here/);
+    expect(notice.textContent.replace(/\s+/gu, ' ')).toBe(
+      'You have used all of your AI for now, so Ask AI stopped here. Its work so far stays. More comes at 3:05 PM.'
+    );
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    rerender(<AskAiAnswer {...props} exchange={{ ...stopped, moreAt: undefined }} />);
+    expect(screen.getByText(/Its work so far stays\.$/)).toBeInTheDocument();
+  });
+
   it('names no change after a report whose answer failed', () => {
     const failed = exchange({ status: 'error', applied: true, reported: true, text: '' });
     const { rerender } = render(

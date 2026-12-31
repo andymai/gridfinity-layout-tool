@@ -3,6 +3,7 @@ import { act } from '@testing-library/react';
 import { useSettingsStore } from '@/core/store/settings';
 import type { SessionUser } from '@/core/sync/session/sessionApi';
 import { useSessionStore } from '@/core/sync/session/useSession';
+import { useSupporter } from '@/shared/supporter';
 import { resetAllStores } from '@/test/testUtils';
 import {
   checkAskAiAvailability,
@@ -71,6 +72,21 @@ describe('Ask AI availability', () => {
     state().setOpen(false);
     state().focusQuestion();
     expect(state()).toMatchObject({ open: true, way: 'shortcut' });
+  });
+
+  it('hears from the status that the account is a Supporter, and that the budget behind it rests', async () => {
+    const supporter = { until: '2999-01-01T00:00:00.000Z' };
+    fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: false, supporter }));
+    await checkAskAiAvailability();
+    expect(useSupporter.getState().until).toBe(Date.parse(supporter.until));
+    expect(useAskAiStore.getState().allowanceRests).toBe(false);
+    fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: true, supporter }));
+    await refreshAskAiStatus();
+    expect(useAskAiStore.getState()).toMatchObject({ resting: true, allowanceRests: true });
+    // The rest of a maker with no time is not a rest of the budget behind the Supporters.
+    fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: true, supporter: null }));
+    await refreshAskAiStatus();
+    expect(useAskAiStore.getState()).toMatchObject({ resting: true, allowanceRests: false });
   });
 
   it('keeps why the door takes no question and until when, from the status', async () => {

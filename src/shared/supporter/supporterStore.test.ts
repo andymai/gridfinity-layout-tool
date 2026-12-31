@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSessionStore } from '@/core/sync/session/useSession';
+import {
+  covers,
+  forgetSupporter,
+  noteSupporter,
+  useSupporter,
+  useSupporterNow,
+} from './supporterStore';
+
+const NOW = Date.parse('2027-01-10T12:00:00Z');
+const UNTIL = '2027-01-20T12:00:00.000Z';
+const MORE = '2027-01-10T14:00:00.000Z';
+const user = (userId: string) => ({ userId, provider: 'google' as const, email: `${userId}@x.y` });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  forgetSupporter();
+  useSessionStore.setState({ status: 'authenticated', user: user('a') });
+});
+afterEach(() => vi.useRealTimers());
+
+describe('noteSupporter', () => {
+  it('leaves everything as it was for a server that still sells credits', () => {
+    noteSupporter({ enabled: true }, 'traces');
+    expect(useSupporter.getState()).toMatchObject({ sold: false, until: null, freeTraces: null });
+  });
+
+  it('tells a Supporter from an account with no time', () => {
+    noteSupporter({ supporter: null }, 'questions');
+    expect(useSupporter.getState()).toMatchObject({ sold: true, until: null });
+    noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+    expect(useSupporter.getState()).toMatchObject({ sold: true, until: Date.parse(UNTIL) });
+    // A read that failed on the server names nothing, and says nothing of the time either.
+    noteSupporter({ enabled: true }, 'questions');
+    expect(useSupporter.getState().until).toBe(Date.parse(UNTIL));
+  });
+
+  it('keeps what is left apart for traces and questions, and forgets both once it is quiet', () => {
+    const allowance = { usedPercent: 85, left: 5, moreAt: MORE };
+    noteSupporter({ supporter: { until: UNTIL, allowance } }, 'traces');
+    noteSupporter(
+      { supporter: { until: UNTIL, allowance: { usedPercent: 85, left: 3 } } },
+      'questions'
+    );
+    expect(useSupporter.getState().traces).toEqual({ left: 5, moreAt: Date.parse(MORE) });
+    expect(useSupporter.getState().questions).toEqual({ left: 3, moreAt: null });
+    noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+    expect(useSupporter.getState()).toMatchObject({ traces: null, questions: null });
+  });
+
+  it('keeps the free traces that a trace answer names', () => {
+    noteSupporter({ supporter: null, freeTraces: { left: 2, backAt: null } }, 'traces');
+    expect(useSupporter.getState().freeTraces).toEqual({ left: 2, backAt: null });
+    noteSupporter({ supporter: null, freeTraces: { left: 0, backAt: MORE } }, 'traces');
+    expect(useSupporter.getState().freeTraces).toEqual({ left: 0, backAt: Date.parse(MORE) });
+    noteSupporter({ supporter: null }, 'questions');
+    expect(useSupporter.getState().freeTraces).toEqual({ left: 0, backAt: Date.parse(MORE) });
+  });
+
+  it('ignores a shape that it does not know', () => {
+    for (const body of [null, 'x', { supporter: 7 }, { supporter: { until: 'soon' } }]) {
+      noteSupporter(body, 'traces');
+    }
+    expect(useSupporter.getState()).toMatchObject({ sold: false, until: null });
+  });
+
+  it('forgets the time and the counts of another account, and that the time is for sale stays', () => {
+    noteSupporter(
+      { supporter: { until: UNTIL }, freeTraces: { left: 0, backAt: MORE } },
+      'traces'
+    );
+    useSessionStore.setState({ status: 'anonymous', user: null });
+    expect(useSupporter.getState()).toMatchObject({ sold: true, until: null, freeTraces: null });
+  });
+
+  it('keeps them when the first read of the session names the account', () => {
+    useSessionStore.setState({ status: 'unknown', user: null });
+    noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+    useSessionStore.setState({ status: 'authenticated', user: user('a') });
+    expect(useSupporter.getState().until).toBe(Date.parse(UNTIL));
+  });
+});
+
+describe('covers', () => {
+  it('pays while the time runs and enough is left', () => {
+    noteSupporter({ supporter: null }, 'traces');
+    expect(covers('traces')).toBe(false);
+    noteSupporter({ supporter: { until: UNTIL } }, 'traces');
+    expect(covers('traces')).toBe(true);
+    noteSupporter(
+      { supporter: { until: UNTIL, allowance: { usedPercent: 98, left: 2, moreAt: MORE } } },
+      'questions'
+    );
+    expect(covers('questions')).toBe(true);
+    expect(covers('questions', 3)).toBe(false);
+  });
+
+  it('pays for one more once the refill has brought it', () => {
+    noteSupporter(
+      { supporter: { until: UNTIL, allowance: { usedPercent: 99, left: 0, moreAt: MORE } } },
+      'traces'
+    );
+    expect(covers('traces')).toBe(false);
+    vi.setSystemTime(Date.parse(MORE) + 1);
+    expect(covers('traces')).toBe(true);
+    vi.setSystemTime(Date.parse(UNTIL) + 1);
+    expect(covers('traces')).toBe(false);
+  });
+});
+
+describe('useSupporterNow', () => {
+  it('ends by itself when the time is over', () => {
+    noteSupporter({ supporter: { until: UNTIL } }, 'questions');
+    const { result } = renderHook(() => useSupporterNow('questions'));
+    expect(result.current).toEqual({ sold: true, until: Date.parse(UNTIL), low: null, covered: true });
+    act(() => {
+      vi.advanceTimersByTime(Date.parse(UNTIL) - NOW + 2000);
+    });
+    expect(result.current).toEqual({ sold: true, until: null, low: null, covered: false });
+  });
+
+  it('gives what is left from the notice of the server on', () => {
+    noteSupporter(
+      { supporter: { until: UNTIL, allowance: { usedPercent: 99, left: 0, moreAt: MORE } } },
+      'questions'
+    );
+    const { result } = renderHook(() => useSupporterNow('questions'));
+    expect(result.current).toMatchObject({
+      low: { left: 0, moreAt: Date.parse(MORE) },
+      covered: false,
+    });
+    act(() => {
+      vi.advanceTimersByTime(Date.parse(MORE) - NOW + 2000);
+    });
+    expect(result.current).toMatchObject({ low: { left: 1, moreAt: null }, covered: true });
+  });
+});

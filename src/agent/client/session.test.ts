@@ -128,6 +128,21 @@ describe('createSession', () => {
     expect(session.busy()).toBe(false);
   });
 
+  it('gives the host what a refusal and the end of an answer say of the account', async () => {
+    const said = vi.fn();
+    session = start({ said });
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ code: 'SUPPORTERS_ONLY', supporter: null }, { status: 402 })
+    );
+    await session.ask('Q?', '/');
+    expect(state.exchanges[0]).toMatchObject({ status: 'error', notice: 'supportersOnly' });
+    expect(said).toHaveBeenLastCalledWith({ code: 'SUPPORTERS_ONLY', supporter: null });
+    fetchMock.mockResolvedValueOnce(sse([['done', { supporter: null }]]));
+    await session.ask('Q?', '/');
+    expect(said).toHaveBeenLastCalledWith({ supporter: null });
+    expect(said).toHaveBeenCalledTimes(2);
+  });
+
   // The server holds a round's start; text past that, then a call, is narration all the same.
   it('drops what a round said once a step of it starts, so narration never stays on screen', async () => {
     const seen: string[] = [];
@@ -2303,6 +2318,71 @@ describe('the app door', () => {
       await session.retry('app/layout');
       expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(apply).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('an allowance that runs out while the turn goes on', () => {
+    const BACK = '2027-01-10T14:00:00.000Z';
+    const used = (): Response =>
+      Response.json(
+        { code: 'ALLOWANCE_USED', backAt: BACK, supporter: { until: BACK } },
+        { status: 429 }
+      );
+
+    async function stopTurn(extra: Partial<SessionHost> = {}): Promise<Exchange | undefined> {
+      session = start({ door: 'app', ...extra });
+      fetchMock.mockResolvedValueOnce(extra.apply ? proposal() : pending());
+      await session.ask('What is wrong?', 'app/layout');
+      await asking();
+      fetchMock.mockResolvedValueOnce(used());
+      const current = state.exchanges[0];
+      if (current) await session.answerRequest(current, { reads: true, changes: true });
+      return state.exchanges[0];
+    }
+
+    it('keeps the steps on screen, says when more comes, and rests no panel', async () => {
+      const said = vi.fn();
+      const stopped = await stopTurn({ said });
+      expect(stopped).toMatchObject({
+        status: 'error',
+        notice: 'allowanceUsed',
+        moreAt: Date.parse(BACK),
+        steps: [{ id: 'toolu_r', state: 'done' }],
+      });
+      expect(state.resting).toBe(false);
+      expect(said).toHaveBeenLastCalledWith(
+        expect.objectContaining({ code: 'ALLOWANCE_USED', supporter: { until: BACK } })
+      );
+    });
+
+    it('goes on from there on Retry, and does not ask the question again', async () => {
+      await stopTurn();
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.retry('app/layout');
+      expect(bodyOf(2)).toMatchObject({ op: 'resume', pending: { n: 1 } });
+      expect(state.exchanges).toHaveLength(1);
+      expect(state.exchanges[0]).toMatchObject({ status: 'done', notice: null });
+      expect(state.exchanges[0]?.moreAt).toBeUndefined();
+    });
+
+    it('says the same after a change applied, and Retry applies nothing again', async () => {
+      const apply = vi.fn(() => Promise.resolve({ outcome: 'applied', added: {} }));
+      prepareCalls = () => Promise.resolve(preview());
+      expect(await stopTurn({ apply })).toMatchObject({ applied: true, notice: 'allowanceUsed' });
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.retry('app/layout');
+      expect(bodyOf(2).op).toBe('resume');
+      expect(apply).toHaveBeenCalledOnce();
+    });
+
+    it('asks the question again once the turn waited too long', async () => {
+      await stopTurn();
+      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 410 }));
+      await session.retry('app/layout');
+      expect(state.exchanges[0]).toMatchObject({ applied: false, notice: 'expired' });
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.retry('app/layout');
+      expect(bodyOf(3).op).toBe('ask');
     });
   });
 
