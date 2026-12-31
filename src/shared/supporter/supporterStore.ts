@@ -115,11 +115,11 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
 }
 
 /** Runs `forget` when this browser changes to another account. */
-export function onOtherAccount(forget: () => void): () => void {
+export function onOtherAccount(forget: (signedIn: boolean) => void): () => void {
   return useSessionStore.subscribe(({ user }, before) => {
     // The first answer about the session names the account that the server told of already.
     if (before.status === 'unknown' || user?.userId === before.user?.userId) return;
-    forget();
+    forget(before.user === null && user !== null);
   });
 }
 

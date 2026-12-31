@@ -312,11 +312,13 @@ function look(): void {
 
 function listen(): () => void {
   const stopReturns = onReturn(hear);
-  const stopSession = onOtherAccount(() => {
+  const stopSession = onOtherAccount((signedIn) => {
     // The payment page belongs to the account before.
     stopWatching();
     if (sheet === null) return;
     expectLaterEnd();
+    // The session already told the store of the time of an account that signs in from the sheet, and that time is what the sheet is for.
+    if (signedIn && stageNow().at === 'signIn') before = null;
     if (stageNow().at !== 'signIn') press(false);
     if (stageNow().at !== 'choose') choices(null);
     void check();
