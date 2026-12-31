@@ -266,14 +266,14 @@ async function sharpenWithModel(
 
 /**
  * The scene of a photo that a question of Ask AI came with, as a model outlines it for that
- * question. `resting`: the budget rests. Null: no trace came. The scan windows keep no answer
- * and no rest from it, since no reader clicked for it there.
+ * question. `resting`: the budget rests. `used`: the question had its one trace. Null: no trace
+ * came. The scan windows keep no answer and no rest from it, since no reader clicked for it there.
  */
 export async function sharpenForQuestion(
   input: SharpenAsk,
   question: NonNullable<Parameters<typeof traceWithModel>[1]['question']>,
   signal?: AbortSignal
-): Promise<SceneTrace | 'none' | 'resting' | null> {
+): Promise<SceneTrace | 'none' | 'resting' | 'used' | null> {
   let traced: Awaited<ReturnType<typeof traceWithModel>>;
   try {
     traced = await traceWithModel(input.canvas, {
@@ -286,6 +286,7 @@ export async function sharpenForQuestion(
   }
   if (isOk(traced)) return sceneOfAnswer(traced.value.outlines, input);
   const { code } = traced.error;
+  if (code === 'used') return 'used';
   return code === 'resting' || code === 'dailyLimit' ? 'resting' : null;
 }
 

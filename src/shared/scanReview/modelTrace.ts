@@ -25,6 +25,8 @@ const STATUS_LIMIT_MS = 8_000;
  */
 export type ModelTraceRefusal =
   | { readonly code: 'off' | 'unreadable' }
+  /** The question whose ticket came with the photo had its one trace. */
+  | { readonly code: 'used' }
   /** `charged`: the credits that the trace cost all the same. */
   | { readonly code: 'failed'; readonly charged?: number }
   | { readonly code: 'noCredits'; readonly credits: AccountCredits | null }
@@ -106,6 +108,7 @@ function refusalOf(status: number, body: unknown): ModelTraceRefusal {
   const time = typeof said.backAt === 'string' ? Date.parse(said.backAt) : Number.NaN;
   const backAt = Number.isFinite(time) ? time : null;
   if (status === 503) return { code: 'off' };
+  if (status === 409) return { code: 'used' };
   const credits = creditsOf(body);
   if (status === 402) return { code: 'noCredits', credits };
   if (status === 429 && said.code === 'DAILY_LIMIT') return { code: 'dailyLimit', backAt, credits };

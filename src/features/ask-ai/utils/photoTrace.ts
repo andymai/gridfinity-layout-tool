@@ -356,7 +356,8 @@ function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutline
   const given = givenScale(traced, known);
   if (given === undefined) {
     if (known.tool !== LONGEST_TOOL) return UNKNOWN_TOOL;
-    return data.server === undefined ? NO_TOOL : { ...NO_TOOL, server: data.server };
+    if (data.server === undefined) return NO_TOOL;
+    return { ...NO_TOOL, server: data.server, ...(data.by === undefined ? {} : { by: data.by }) };
   }
   const { named, sizeOf, pointsOf } = given;
   const frame = { width: traced.widthPx, height: traced.heightPx };
@@ -414,7 +415,8 @@ export async function readPhotoOutlines(
     // Only a trace with tools stays. The tracer also finds no tool when its model did not load, and the next read can mend that.
     void started.traced.then(({ data }) => {
       gone?.removeEventListener('abort', drop);
-      if (data.photo === null) drop();
+      // A model that gave no trace can give one for the next question, which brings a new ticket.
+      if (data.photo === null || (data.by === 'model' && data.server === 'failed')) drop();
     });
     reading = started;
   }

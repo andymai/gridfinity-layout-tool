@@ -1,3 +1,4 @@
+import { MAX_ROUNDS } from '../docsAsk/prompt.js';
 import { createHmac, timingSafeEqual } from 'crypto';
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
@@ -58,6 +59,9 @@ export function checkTicket(
   return now - ticket.issuedAt > PENDING_TTL_MS || ticket.issuedAt > now ? 'expired' : 'ok';
 }
 
+// Each round of a question can issue a ticket, each good for `PENDING_TTL_MS` more.
+const CLAIM_SECONDS = Math.ceil((MAX_ROUNDS * PENDING_TTL_MS) / 1000) + 60;
+
 /** By the question and not the ticket: each round of a question issues a ticket, and one trace serves them all. */
 export function claimTicket(
   redis: Redis | null,
@@ -65,5 +69,5 @@ export function claimTicket(
   production: boolean,
   now: number
 ): Promise<'claimed' | 'used' | 'unavailable'> {
-  return claimNonce(redis, turn, production, now, photoTraceTicketKey);
+  return claimNonce(redis, turn, production, now, photoTraceTicketKey, CLAIM_SECONDS);
 }

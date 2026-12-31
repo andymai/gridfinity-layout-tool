@@ -13,8 +13,8 @@ import type { ImageDataLike, SceneTrace, SceneTraceOptions } from '@/shared/scan
 
 // Long enough for a server that starts cold.
 const SERVER_LIMIT_MS = 45_000;
-// The read of a photo gives up after this long, and the model's trace is most of it.
-const MODEL_LIMIT_MS = 75_000;
+// With the trace of the device before it, this stays inside the limit of a photo read.
+const MODEL_LIMIT_MS = 55_000;
 
 export interface Sharpened {
   readonly scene: SceneTrace | null;
@@ -56,6 +56,7 @@ async function byModel(
   }
   if (!(await checkServerTraceDoor())) return { scene: device };
   // Read after the wait: the reader can say Never, or change the Labs switch, while the site answers.
+  if (!aiTraceOn()) return { scene: device };
   const answer = traceAnswer();
   if (answer === null) return { scene: device, server: 'unasked', by: 'model' };
   if (answer !== 'allowed' || gone?.aborted) return { scene: device };
@@ -65,7 +66,7 @@ async function byModel(
   gone?.addEventListener('abort', stop);
   try {
     const scene = await sharpenForQuestion(ask, question, limit.signal);
-    if (scene === 'resting') return { scene: device };
+    if (scene === 'resting' || scene === 'used') return { scene: device };
     if (scene === null) return { scene: device, server: 'failed', by: 'model' };
     return scene === 'none'
       ? { scene: device, server: 'noTool', by: 'model' }

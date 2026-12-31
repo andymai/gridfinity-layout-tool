@@ -224,7 +224,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
           ? issueTicket({
               sha256: turn.photo.sha256,
               turn: pending.trace.id,
-              paid: (turn.paid?.credits ?? 0) > 0,
+              paid: (paid?.credits ?? 0) > 0,
             })
           : null;
       writeEvent(res, 'pending', {
