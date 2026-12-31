@@ -1,192 +1,192 @@
-src/i18n/locales/ja.json
-  s_37d1e98be2413d::t_4a1427810d9391 1604,1612,2488
-  s_37d1e98be2413d::t_7629b180841222 1609
-src/i18n/locales/nb.json
-  s_37d1e98be2413d::t_7629b180841222 1639
-  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
-src/shared/utils/typePlan.test.ts
-  s_37d1e98be2413d::t_c86e4f4f95422a 69
-  s_37d1e98be2413d::t_20485ece2176f2 116,118-141,176-177
-  s_37d1e98be2413d::t_816ec733bce6af 170,172,174
-  s_37d1e98be2413d::t_36654ad7ce4fa5 68,70-98
-  s_37d1e98be2413d::t_ceb62f9a6cb12a 142-169,171,173,175
-  s_37d1e98be2413d::t_72aaeec3b9a887 99-115
-  s_37d1e98be2413d::t_620ed9559ed1fc 117
-src/features/generation/worker/generators/labelTextFit.test.ts
-  s_37d1e98be2413d::t_72495534ee4b89 51-87,195-211
-  s_37d1e98be2413d::t_83df3be3065e24 261-263,282,284-285
-  s_37d1e98be2413d::t_ee1bb93444d7e0 17,88-115
-  s_37d1e98be2413d::t_9b22120b0e2d9b 116-117
-  s_37d1e98be2413d::t_c86e4f4f95422a 119
-  s_37d1e98be2413d::t_c9699bd504c980 118,120-147
-  s_37d1e98be2413d::t_e1ed3755864ae2 148-167,170-194
-  s_37d1e98be2413d::t_8fb58dd66d30df 168-169
-src/features/generation/worker/generators/labelTabRoom.test.ts
-  s_37d1e98be2413d::t_d4ad1b3f07ea01 1-7,9-47,67-73,75-82,84-93,95-96
-  s_37d1e98be2413d::t_27c3a82f3bc5db 8,74,83,94
-  s_37d1e98be2413d::t_f3a85ab793a9a5 50,56
-  s_37d1e98be2413d::t_4d69a6a289ab18 48-49,51-55,57-66
-src/i18n/locales/ko.json
-  s_37d1e98be2413d::t_7629b180841222 1609
-  s_37d1e98be2413d::t_4a1427810d9391 1604,1612,2488
-src/shared/utils/wallTextPlan.ts
-  s_37d1e98be2413d::t_fddfba2fac26d2 93,481
-src/shared/utils/labelTabDepth.test.ts
-  s_37d1e98be2413d::t_3158fc93c1030e 57-61
-  s_37d1e98be2413d::t_2e7e766bc682c7 54-56
-  s_37d1e98be2413d::t_943dd614e49af5 1-53
-src/features/bin-designer/components/panel/TypeSection/useTypeSection.ts
-  s_37d1e98be2413d::t_86099b2708039b 161-165
-  s_37d1e98be2413d::t_3cedbefcba8eeb 61-65,68,70-77,80-85,90-91
-  s_2081e8468b72cd::t_b49526b65b3db6 17,66-67,78-79,188-189,192-195,208-210,226-229,231-236
-  s_37d1e98be2413d::t_65bf2f6bcc528b 18-20,69,86-87,187,196-200,202,213,230,245
-  s_37d1e98be2413d::t_38d720afd13309 41-42,44,158-159,170-174,186,211-212,218-225,246
-  s_37d1e98be2413d::t_c302172a985280 190-191,201,203-207
-  s_37d1e98be2413d::t_bcd3b33d87e4ca 88-89
-src/features/generation/bridge/meshData.ts
-  s_37d1e98be2413d::t_c86e4f4f95422a 89
-  s_37d1e98be2413d::t_aa86cbada6b71c 83-88,90,96-99
-src/shared/utils/labelTabDepth.ts
-  s_37d1e98be2413d::t_b273f0c9c4e901 1-27
-src/i18n/locales/es.json
-  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
-  s_37d1e98be2413d::t_7629b180841222 1639
-src/features/generation/worker/generators/typeStemGuard.ts
-  s_37d1e98be2413d::t_3cedbefcba8eeb 51-56,105-107
-  s_37d1e98be2413d::t_ad85dd89f633d4 115,118-119,121
-  s_37d1e98be2413d::t_db385d26d615c2 30,34-43,46,48-50,57-58,60-66,70-73,80,82,87-89,95-97,99,103-104,108-110,114,122-124,137
-  s_37d1e98be2413d::t_27c3a82f3bc5db 31,125,136
-  s_37d1e98be2413d::t_1b8b22df23e2ce 23,111-113,116-117,120,126-135
-src/features/bin-designer/components/panel/TypeSection/useTypeSection.test.ts
-  s_37d1e98be2413d::t_c7ba2e3aa3c008 236
-  s_37d1e98be2413d::t_dff9923975ec2f 177-190
-  s_37d1e98be2413d::t_0a34e45d1abd3e 87-88,191-214
-  s_37d1e98be2413d::t_fbda8b47e1bea4 159-176
-  s_37d1e98be2413d::t_86099b2708039b 217-226,235
-  s_37d1e98be2413d::t_61fb47b4773f45 215-216
-  s_37d1e98be2413d::t_195c11c000b514 16-20,60-64,265-269,302-306
-  s_37d1e98be2413d::t_c2ef631d975b1d 140-158
-  s_37d1e98be2413d::t_5f98b94848d394 83-86,89-93,95-96,106-139,227-234
 src/i18n/locales/it.json
   s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
   s_37d1e98be2413d::t_7629b180841222 1639
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.ts
+  s_37d1e98be2413d::t_3cedbefcba8eeb 61-65,68,70-77,80-85,90-91
+  s_37d1e98be2413d::t_bcd3b33d87e4ca 88-89
+  s_37d1e98be2413d::t_c302172a985280 190-191,201,203-207
+  s_37d1e98be2413d::t_38d720afd13309 41-42,44,158-159,170-174,186,211-212,218-225,246
+  s_37d1e98be2413d::t_86099b2708039b 161-165
+  s_37d1e98be2413d::t_65bf2f6bcc528b 18-20,69,86-87,187,196-200,202,213,230,245
+  s_2081e8468b72cd::t_3215d953ea2c41 17,66-67,78-79,188-189,192-195,208-210,226-229,231-236
 src/features/bin-designer/components/panel/LabelTabsSection/LabelTextList.tsx
+  s_37d1e98be2413d::t_06647032e678b3 92-97,99-104,373,376
+  s_37d1e98be2413d::t_de851e928ddeb0 18
   s_37d1e98be2413d::t_98f9f34bfe61da 81-82
   s_37d1e98be2413d::t_47286a5f073e74 36-38,74-75,77-79,115-116,360,366-370,372,374-375,377
-  s_37d1e98be2413d::t_06647032e678b3 92-97,99-104,373,376
-  s_37d1e98be2413d::t_cd76f7b7fced5b 80,83-91,98,117,371
   s_37d1e98be2413d::t_3cedbefcba8eeb 361-365
-  s_37d1e98be2413d::t_de851e928ddeb0 18
-src/i18n/locales/cs.json
-  s_37d1e98be2413d::t_4a1427810d9391 1662-1664,1672,2552
-  s_37d1e98be2413d::t_7629b180841222 1669
-src/features/generation/worker/generators/typeStemGuard.test.ts
-  s_37d1e98be2413d::t_c4aebfea97720d 136-144,146-151
-  s_37d1e98be2413d::t_c6f38fac86d79b 14,95-103,133-135
-  s_37d1e98be2413d::t_fbda8b47e1bea4 104-105,109-132
-  s_37d1e98be2413d::t_bc03848ac7188f 152
-  s_37d1e98be2413d::t_acedae6474d67f 145
-  s_37d1e98be2413d::t_1d69d239fe9426 106-108
-  s_37d1e98be2413d::t_f59a1eddf75657 69-94,153-166
-src/i18n/locales/sv.json
-  s_37d1e98be2413d::t_7629b180841222 1639
-  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+  s_37d1e98be2413d::t_cd76f7b7fced5b 80,83-91,98,117,371
+src/shared/generation/meshPersistence.ts
+  s_37d1e98be2413d::t_dceea1a590972a 99-101,195
+  s_37d1e98be2413d::t_ed981208851f34 319-320,323
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.test.ts
+  s_37d1e98be2413d::t_dff9923975ec2f 177-190
+  s_37d1e98be2413d::t_fbda8b47e1bea4 159-176
+  s_37d1e98be2413d::t_0a34e45d1abd3e 87-88,191-214
+  s_37d1e98be2413d::t_61fb47b4773f45 215-216
+  s_37d1e98be2413d::t_86099b2708039b 217-226,235
+  s_37d1e98be2413d::t_c7ba2e3aa3c008 236
+  s_37d1e98be2413d::t_5f98b94848d394 83-86,89-93,95-96,106-139,227-234
+  s_37d1e98be2413d::t_195c11c000b514 16-20,60-64,265-269,302-306
+  s_37d1e98be2413d::t_981e22eb6f5eb9 140-158
 src/i18n/locales/uk.json
   s_37d1e98be2413d::t_4a1427810d9391 1691-1694,1702,2584
   s_37d1e98be2413d::t_7629b180841222 1699
-src/i18n/locales/pt-BR.json
-  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
-  s_37d1e98be2413d::t_7629b180841222 1639
-src/features/bin-designer/components/panel/TypeSection/TypeSection.tsx
-  s_37d1e98be2413d::t_c69cd5090cb9aa 199-204
-  s_37d1e98be2413d::t_cfbeff8244aa16 196-198,205-209
-src/i18n/locales/zh-CN.json
-  s_37d1e98be2413d::t_4a1427810d9391 1604,1612,2488
-  s_37d1e98be2413d::t_7629b180841222 1609
-src/features/generation/worker/generators/labelTextFit.ts
-  s_37d1e98be2413d::t_943b96ffa9335a 137-138
-  s_37d1e98be2413d::t_c3e14b1762a542 16-19,77-136
-apps/docs/designer/labels-and-text.md
-  s_37d1e98be2413d::t_c148335e03f989 169
-  s_37d1e98be2413d::t_d04c38bdfab3a1 166-168
-  s_aa4b7d0016c241::t_bc237c845315d9 101
 src/i18n/locales/de.json
-  s_37d1e98be2413d::t_7629b180841222 1639
   s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
-src/features/bin-designer/constants/gridfinity.ts
-  s_37d1e98be2413d::t_531fe826d14239 86
-  s_37d1e98be2413d::t_aa86cbada6b71c 15
-src/i18n/locales/nl.json
   s_37d1e98be2413d::t_7629b180841222 1639
-  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
-src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.test.ts
-  s_37d1e98be2413d::t_645acd3d28396f 12
-  s_37d1e98be2413d::t_edf5301365c23c 1136,1140-1142
-  s_37d1e98be2413d::t_dff9923975ec2f 1077,1079,1088,1092-1095,1098,1100-1102
-  s_37d1e98be2413d::t_86099b2708039b 1157-1166,1174
-  s_37d1e98be2413d::t_0a34e45d1abd3e 13,1057-1058,1096,1105-1135,1137-1139,1143-1146,1154-1155
-  s_37d1e98be2413d::t_58640856c54250 1048,1076,1078,1080-1087,1167-1173
-  s_37d1e98be2413d::t_bcd3b33d87e4ca 1147-1153
-  s_37d1e98be2413d::t_891b4fd0730107 1156
-  s_37d1e98be2413d::t_c46dc5fb847894 1089-1091,1097,1099
-  s_37d1e98be2413d::t_7e2d4f441d7068 1103-1104
-src/features/bin-designer/components/panel/LabelTabsSection/LabelTextList.test.tsx
-  s_37d1e98be2413d::t_dff9923975ec2f 118-137
-  s_37d1e98be2413d::t_58640856c54250 93-97,106-110,112-117,138-156
-  s_37d1e98be2413d::t_7629b180841222 111
-  s_37d1e98be2413d::t_3cedbefcba8eeb 98-105
-src/features/generation/worker/generators/labelTabRoom.ts
-  s_37d1e98be2413d::t_9b40e40a398f24 1-7,9,14,17-18,20-21,56-57,67,75-84,107,117,119-120,127-131,169,171
-  s_37d1e98be2413d::t_f314b56c85027f 16,40-42,45-46,58,63-64,121
-  s_37d1e98be2413d::t_9c0b49f65f4f43 13,122
-  s_37d1e98be2413d::t_bb1336245ec5db 10,59-62,65-66,68-74
-  s_37d1e98be2413d::t_27c3a82f3bc5db 15,161
-  s_37d1e98be2413d::t_3cedbefcba8eeb 29-35
-  s_37d1e98be2413d::t_cd8b05c1dbab9a 8,88-106,108-111,113-116,118,123,133-150,153,157-160,162-168,170
-  s_37d1e98be2413d::t_b33dbae2ced0f6 19,22-28,36-39,43-44,47-55
-  s_37d1e98be2413d::t_65bf2f6bcc528b 11-12,126
-  s_37d1e98be2413d::t_71e7b5a1d1d29f 85-87,112,124-125,132,151-152,154-156
-src/i18n/locales/ka.json
-  s_37d1e98be2413d::t_33b4df61922e1d 2124,2126
-  s_37d1e98be2413d::t_4a1427810d9391 2127-2128,3740
-src/features/bin-designer/components/panel/LabelTabsSection/LabelTabsSection.tsx
-  s_37d1e98be2413d::t_47286a5f073e74 117-118
-  s_37d1e98be2413d::t_65bf2f6bcc528b 119
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts
+  s_37d1e98be2413d::t_86099b2708039b 654-656
+  s_37d1e98be2413d::t_bfecf61fe39f27 27
+  s_37d1e98be2413d::t_27c3a82f3bc5db 647
+  s_37d1e98be2413d::t_53479c9fe36070 23,77-78,760,808
+  s_37d1e98be2413d::t_0509624ff88b82 58,110,157,159,761-762
+  s_37d1e98be2413d::t_33b1ea39cacf4a 638,640,642,644,648-653,657-672,683,693,706,759,763,807,866
+  s_37d1e98be2413d::t_bcd3b33d87e4ca 79-80
 src/shared/utils/typePlan.ts
+  s_37d1e98be2413d::t_1a041123e87c6e 193-197
+  s_37d1e98be2413d::t_bb1336245ec5db 358-361,414
+  s_37d1e98be2413d::t_531fe826d14239 671-676
+  s_37d1e98be2413d::t_7d0aa804c965a3 678,680,682-683,694,697-700,703-706
+  s_37d1e98be2413d::t_e57643cf8b35bb 438-455,457-464,472-475,477,510-512,517
+  s_37d1e98be2413d::t_a541e867a8a428 679,681,684-685,687-690,693,696,708
+  s_37d1e98be2413d::t_498203bfa660bf 494
+  s_37d1e98be2413d::t_ad85dd89f633d4 701-702,707,709
   s_37d1e98be2413d::t_08a23d681d49f5 465-471
   s_37d1e98be2413d::t_da0fb2fd0799e9 456,476,478,495-509,514-516
   s_37d1e98be2413d::t_8ec6c00dbfc356 677,686,691-692,695,710
-  s_37d1e98be2413d::t_ad85dd89f633d4 701-702,707,709
-  s_37d1e98be2413d::t_bb1336245ec5db 358-361,414
-  s_37d1e98be2413d::t_a541e867a8a428 679,681,684-685,687-690,693,696,708
-  s_37d1e98be2413d::t_e57643cf8b35bb 438-455,457-464,472-475,477,510-512,517
-  s_37d1e98be2413d::t_498203bfa660bf 494
-  s_37d1e98be2413d::t_1a041123e87c6e 193-197
-  s_37d1e98be2413d::t_7d0aa804c965a3 678,680,682-683,694,697-700,703-706
-  s_37d1e98be2413d::t_531fe826d14239 671-676
-src/i18n/locales/pl.json
-  s_37d1e98be2413d::t_4a1427810d9391 1691-1694,1702,2584
-  s_37d1e98be2413d::t_7629b180841222 1699
-src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts
-  s_37d1e98be2413d::t_27c3a82f3bc5db 647
-  s_37d1e98be2413d::t_53479c9fe36070 23,77-78,760,808
-  s_37d1e98be2413d::t_33b1ea39cacf4a 638,640,642,644,648-653,657-672,683,693,706,759,763,807,866
-  s_37d1e98be2413d::t_0509624ff88b82 58,110,157,159,761-762
-  s_37d1e98be2413d::t_bcd3b33d87e4ca 79-80
-  s_37d1e98be2413d::t_bfecf61fe39f27 27
-  s_37d1e98be2413d::t_86099b2708039b 654-656
+src/i18n/locales/ja.json
+  s_37d1e98be2413d::t_4a1427810d9391 1604,1612,2488
+  s_37d1e98be2413d::t_7629b180841222 1609
+src/features/generation/worker/generators/typeStemGuard.test.ts
+  s_37d1e98be2413d::t_acedae6474d67f 145
+  s_37d1e98be2413d::t_fbda8b47e1bea4 104-105,109-132
+  s_37d1e98be2413d::t_9d2968e4d206bb 14,95-103,133-135
+  s_37d1e98be2413d::t_bc03848ac7188f 152
+  s_37d1e98be2413d::t_f59a1eddf75657 69-94,153-166
+  s_37d1e98be2413d::t_1d69d239fe9426 106-108
+  s_37d1e98be2413d::t_c4aebfea97720d 136-144,146-151
+src/i18n/locales/sv.json
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+  s_37d1e98be2413d::t_7629b180841222 1639
+src/i18n/locales/cs.json
+  s_37d1e98be2413d::t_4a1427810d9391 1662-1664,1672,2552
+  s_37d1e98be2413d::t_7629b180841222 1669
+src/i18n/locales/es.json
+  s_37d1e98be2413d::t_7629b180841222 1639
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+src/features/generation/worker/generators/typeStemGuard.ts
+  s_37d1e98be2413d::t_db385d26d615c2 30,34-43,46,48-50,57-58,60-66,70-73,80,82,87-89,95-97,99,103-104,108-110,114,122-124,137
+  s_37d1e98be2413d::t_504f753603fef8 23,111-113,116-117,120,126-135
+  s_37d1e98be2413d::t_ad85dd89f633d4 115,118-119,121
+  s_37d1e98be2413d::t_3cedbefcba8eeb 51-56,105-107
+  s_37d1e98be2413d::t_27c3a82f3bc5db 31,125,136
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.test.ts
+  s_37d1e98be2413d::t_58640856c54250 1048,1076,1078,1080-1087,1167-1173
+  s_37d1e98be2413d::t_645acd3d28396f 12
+  s_37d1e98be2413d::t_dff9923975ec2f 1077,1079,1088,1092-1095,1098,1100-1102
+  s_37d1e98be2413d::t_edf5301365c23c 1136,1140-1142
+  s_37d1e98be2413d::t_86099b2708039b 1157-1166,1174
+  s_37d1e98be2413d::t_c46dc5fb847894 1089-1091,1097,1099
+  s_37d1e98be2413d::t_bcd3b33d87e4ca 1147-1153
+  s_37d1e98be2413d::t_891b4fd0730107 1156
+  s_37d1e98be2413d::t_7e2d4f441d7068 1103-1104
+  s_37d1e98be2413d::t_0a34e45d1abd3e 13,1057-1058,1096,1105-1135,1137-1139,1143-1146,1154-1155
+src/features/generation/worker/generators/labelTabRoom.test.ts
+  s_37d1e98be2413d::t_f3a85ab793a9a5 50,56
+  s_37d1e98be2413d::t_4d69a6a289ab18 48-49,51-55,57-66
+  s_37d1e98be2413d::t_27c3a82f3bc5db 8,74,83,94
+  s_37d1e98be2413d::t_d4ad1b3f07ea01 1-7,9-47,67-73,75-82,84-93,95-96
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTabsSection.tsx
+  s_37d1e98be2413d::t_47286a5f073e74 117-118
+  s_37d1e98be2413d::t_65bf2f6bcc528b 119
+src/i18n/locales/ko.json
+  s_37d1e98be2413d::t_4a1427810d9391 1604,1612,2488
+  s_37d1e98be2413d::t_7629b180841222 1609
+src/i18n/locales/ka.json
+  s_37d1e98be2413d::t_4a1427810d9391 2127-2128,3740
+  s_37d1e98be2413d::t_33b4df61922e1d 2124,2126
+src/shared/utils/wallTextPlan.ts
+  s_37d1e98be2413d::t_fddfba2fac26d2 93,481
+src/i18n/locales/nl.json
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+  s_37d1e98be2413d::t_7629b180841222 1639
+src/features/bin-designer/constants/gridfinity.ts
+  s_37d1e98be2413d::t_aa86cbada6b71c 15
+  s_37d1e98be2413d::t_531fe826d14239 86
+src/features/generation/worker/generators/labelTextFit.test.ts
+  s_37d1e98be2413d::t_e1ed3755864ae2 148-167,170-194
+  s_37d1e98be2413d::t_72495534ee4b89 51-87,195-211
+  s_37d1e98be2413d::t_c9699bd504c980 118,120-147
+  s_37d1e98be2413d::t_c86e4f4f95422a 119
+  s_37d1e98be2413d::t_83df3be3065e24 261-263,282,284-285
+  s_37d1e98be2413d::t_8fb58dd66d30df 168-169
+  s_37d1e98be2413d::t_ee1bb93444d7e0 17,88-115
+  s_37d1e98be2413d::t_9b22120b0e2d9b 116-117
+src/features/bin-designer/components/panel/TypeSection/TypeSection.tsx
+  s_37d1e98be2413d::t_cfbeff8244aa16 196-198,205-209
+  s_37d1e98be2413d::t_c69cd5090cb9aa 199-204
 src/i18n/locales/en.ts
-  s_37d1e98be2413d::t_4a1427810d9391 2663-2665
   s_37d1e98be2413d::t_7629b180841222 2661
   s_37d1e98be2413d::t_3cedbefcba8eeb 4682-4683
-src/shared/generation/meshPersistence.ts
-  s_37d1e98be2413d::t_ed981208851f34 319-320,323
-  s_37d1e98be2413d::t_dceea1a590972a 99-101,195
+  s_37d1e98be2413d::t_4a1427810d9391 2663-2665
+apps/docs/designer/labels-and-text.md
+  s_37d1e98be2413d::t_c148335e03f989 169
+  s_37d1e98be2413d::t_d04c38bdfab3a1 166-168
+  s_918ccb6cdae438::t_fcdf2dc2b3a514 101
+src/i18n/locales/zh-CN.json
+  s_37d1e98be2413d::t_4a1427810d9391 1604,1612,2488
+  s_37d1e98be2413d::t_7629b180841222 1609
+src/features/generation/worker/generators/labelTabRoom.ts
+  s_37d1e98be2413d::t_cd8b05c1dbab9a 8,88-106,108-111,113-116,118,123,133-150,153,157-160,162-168,170
+  s_37d1e98be2413d::t_b33dbae2ced0f6 19,22-28,36-39,43-44,47-55
+  s_37d1e98be2413d::t_71e7b5a1d1d29f 85-87,112,124-125,132,151-152,154-156
+  s_37d1e98be2413d::t_f314b56c85027f 16,40-42,45-46,58,63-64,121
+  s_37d1e98be2413d::t_fff21cc347f0e9 13,122
+  s_37d1e98be2413d::t_bb1336245ec5db 10,59-62,65-66,68-74
+  s_37d1e98be2413d::t_3cedbefcba8eeb 29-35
+  s_37d1e98be2413d::t_9b40e40a398f24 1-7,9,14,17-18,20-21,56-57,67,75-84,107,117,119-120,127-131,169,171
+  s_37d1e98be2413d::t_27c3a82f3bc5db 15,161
+  s_37d1e98be2413d::t_65bf2f6bcc528b 11-12,126
 src/i18n/locales/fr.json
+  s_37d1e98be2413d::t_7629b180841222 1639
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+src/shared/utils/labelTabDepth.ts
+  s_37d1e98be2413d::t_b273f0c9c4e901 1-27
+src/i18n/locales/nb.json
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+  s_37d1e98be2413d::t_7629b180841222 1639
+src/i18n/locales/pl.json
+  s_37d1e98be2413d::t_7629b180841222 1699
+  s_37d1e98be2413d::t_4a1427810d9391 1691-1694,1702,2584
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTextList.test.tsx
+  s_37d1e98be2413d::t_3cedbefcba8eeb 98-105
+  s_37d1e98be2413d::t_58640856c54250 93-97,106-110,112-117,138-156
+  s_37d1e98be2413d::t_7629b180841222 111
+  s_37d1e98be2413d::t_dff9923975ec2f 118-137
+src/features/generation/worker/generators/labelTextFit.ts
+  s_37d1e98be2413d::t_c3e14b1762a542 16-19,77-136
+  s_37d1e98be2413d::t_943b96ffa9335a 137-138
+src/shared/utils/labelTabDepth.test.ts
+  s_37d1e98be2413d::t_943dd614e49af5 1-53
+  s_37d1e98be2413d::t_3158fc93c1030e 57-61
+  s_37d1e98be2413d::t_2e7e766bc682c7 54-56
+src/i18n/locales/pt-BR.json
   s_37d1e98be2413d::t_7629b180841222 1639
   s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
 src/shared/constants/labelPlates.ts
   s_37d1e98be2413d::t_531fe826d14239 316-318
+src/shared/utils/typePlan.test.ts
+  s_37d1e98be2413d::t_36654ad7ce4fa5 68,70-98
+  s_37d1e98be2413d::t_c86e4f4f95422a 69
+  s_37d1e98be2413d::t_816ec733bce6af 170,172,174
+  s_37d1e98be2413d::t_72aaeec3b9a887 99-115
+  s_37d1e98be2413d::t_20485ece2176f2 116,118-141,176-177
+  s_37d1e98be2413d::t_ceb62f9a6cb12a 142-169,171,173,175
+  s_37f74829e5f60b::t_42edd30f771a98 117
+src/features/generation/bridge/meshData.ts
+  s_37d1e98be2413d::t_aa86cbada6b71c 83-88,90,96-99
+  s_37d1e98be2413d::t_c86e4f4f95422a 89
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -210,11 +210,19 @@ src/shared/constants/labelPlates.ts
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_aa4b7d0016c241": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_918ccb6cdae438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
