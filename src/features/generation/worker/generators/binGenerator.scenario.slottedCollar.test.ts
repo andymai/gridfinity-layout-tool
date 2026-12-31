@@ -9,10 +9,13 @@ import {
   getEffectiveSlotDimensions,
 } from '@/shared/utils/slotMath';
 import { resolveDividerFilletSeat } from '@/shared/utils/slottedFillet';
-import { buildParams } from './__kernel-tests__/scenarioTypes';
-import { initBrepjs } from './__kernel-tests__/wasmInit';
-import { LIP_HEIGHT, LIP_TAPER_WIDTH } from './generatorConstants';
-import type { BinDimensions } from './pipeline/types';
+import { buildParams } from '@/features/generation/worker/generators/__kernel-tests__/scenarioTypes';
+import { initBrepjs } from '@/features/generation/worker/generators/__kernel-tests__/wasmInit';
+import {
+  LIP_HEIGHT,
+  LIP_TAPER_WIDTH,
+} from '@/features/generation/worker/generators/generatorConstants';
+import type { BinDimensions } from '@/features/generation/worker/generators/pipeline/types';
 
 const COLLAR = 12;
 const INSET = 0.05;
@@ -47,10 +50,14 @@ function collared(wallThickness: number, stackingLip: boolean, more: Partial<Bin
 }
 
 async function buildBody(params: BinParams): Promise<{ bin: Shape3D; dim: BinDimensions }> {
-  const { createInitialContext, runPipeline } = await import('./pipeline');
-  const { shellStage } = await import('./pipeline/stages/shellStage');
-  const { featuresStage } = await import('./pipeline/stages/featuresStage');
-  const { booleanStage } = await import('./pipeline/stages/booleanStage');
+  const { createInitialContext, runPipeline } =
+    await import('@/features/generation/worker/generators/pipeline');
+  const { shellStage } =
+    await import('@/features/generation/worker/generators/pipeline/stages/shellStage');
+  const { featuresStage } =
+    await import('@/features/generation/worker/generators/pipeline/stages/featuresStage');
+  const { booleanStage } =
+    await import('@/features/generation/worker/generators/pipeline/stages/booleanStage');
   const ctx = runPipeline(
     [shellStage, featuresStage, booleanStage],
     createInitialContext(params, undefined, true)
