@@ -48,12 +48,18 @@ describe('useTraceHint', () => {
     expect(hint()).toEqual({ text: 'supporter.until', inOffer: null });
   });
 
-  it('counts from the notice on, and falls back to the free traces', () => {
+  it('counts from the notice on', () => {
     noteSupporter({ supporter: supporter(5) }, 'traces');
     expect(hint().inOffer).toBe('scan.aiTrace.low_other');
+  });
+
+  it.each([
+    ['a Supporter who gets more', BACK],
+    ['a member, who gets no more', undefined],
+  ])('says only that a free trace is left to %s, when the allowance is used', (_name, moreAt) => {
     const free = { freeTraces: { left: 1, backAt: null } };
-    noteSupporter({ supporter: supporter(0, BACK), ...free }, 'traces');
-    expect(hint().text).toBe('supporter.usedUp supporter.more scan.aiTrace.free_one');
+    noteSupporter({ supporter: supporter(0, moreAt), ...free }, 'traces');
+    expect(hint()).toEqual({ text: 'scan.aiTrace.free_one', inOffer: 'scan.aiTrace.free_one' });
   });
 
   it.each([

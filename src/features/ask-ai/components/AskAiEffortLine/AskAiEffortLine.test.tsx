@@ -216,6 +216,11 @@ describe('AskAiEffortLine', () => {
       'You have used a lot of AI. About 4 more questions for now. More comes at 3:00 PM. 5 free questions left on Medium today.',
     ],
     [
+      'only the lower level for Deep, while free questions with no count may still answer',
+      { on: 'standard', wanted: 'deep', allowance: supporter(0) },
+      'Too little is left for Deep now.',
+    ],
+    [
       'one count of the last free questions',
       { on: 'standard', left: left(3, 50), allowance: supporter(0) },
       '3 free questions left on Medium today.',
