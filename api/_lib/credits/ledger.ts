@@ -159,7 +159,8 @@ local bought, member, own = load(KEYS[2])
 if ARGV[5] == '1' then member = member + gift else own = own + gift end
 keep(KEYS[2], bought, member, own)
 local stop = now + ${GIFT_SUPPORTER_DAYS * DAY_MS}
--- A record of a version with one end for both kinds: the membership gets its own before this gift moves the other.
+-- An account can hold \`member\` with no \`memberUntil\`: its end is then \`giftUntil\`.
+-- Copy it before the mark goes, or \`supporterOf\` reads no membership.
 if redis.call('HGET', KEYS[2], 'member') == '1' and redis.call('HEXISTS', KEYS[2], 'memberUntil') == 0 then
   redis.call('HSET', KEYS[2], 'memberUntil', redis.call('HGET', KEYS[2], 'giftUntil') or '0')
 end
@@ -412,7 +413,10 @@ redis.call('HSET', KEYS[1], 'trial', ARGV[1] .. ' used')
 return 0
 `;
 
-/** `no-account`: the account was deleted before its payment arrived, so the buyer gets nothing for the money. */
+/**
+ * `no-account`: the account has no profile. A Stripe buyer then gets nothing
+ * for the money, a Ko-fi reward keeps waiting, and a grant by hand writes nothing.
+ */
 export type Grant = 'added' | 'known' | 'no-account';
 
 async function grant(
@@ -481,7 +485,7 @@ export interface Supporter {
   readonly boughtUntil?: number;
   /** With `boughtUntil`: what the refill can still add before the bought money is full. */
   readonly refillRoomMicroUsd?: number;
-  /** When a Ko-fi reward last landed on the account, in ms. */
+  /** When a Ko-fi reward that the app thanks for last landed, in ms. A renewal of a running membership does not move it. */
   readonly kofiAt?: number;
 }
 
@@ -607,6 +611,7 @@ export async function spendAllowance(
  * Ends a hold: gives back the `microUsd` of it that the call did not use, each
  * part to the money that it came from, and gives what the account can use
  * then. It keeps no record of the hold, so the caller ends each one once.
+ * With no profile it writes nothing and gives 0.
  */
 export async function addAllowance(
   redis: Redis,

@@ -90,7 +90,7 @@ export async function takeTrace(req: VercelRequest): Promise<(() => Promise<void
   const { left, start } = await count(counts, 'take', day);
   if (left === 0) return null;
   return async () => {
-    // The model call ran, so a failed write must not lose its trace.
+    // A give-back that fails must not fail the answer that is on its way.
     await getRedis()
       ?.eval(GIVE_BACK_LUA, counts.keys.length, ...counts.keys, day, start)
       .catch((caught: unknown) => {

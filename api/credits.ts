@@ -30,7 +30,8 @@ async function readOffer(req: VercelRequest, res: VercelResponse): Promise<void>
 }
 
 /**
- * Starts a payment, and answers with the address of Stripe's page.
+ * POST starts a payment, and answers with the address of Stripe's page. Under
+ * `v2`, GET answers with what is on sale and the asker's Supporter time.
  *
  * The credits or the pass come from `stripe-webhook.ts`, never from the page that a buyer returns to.
  */

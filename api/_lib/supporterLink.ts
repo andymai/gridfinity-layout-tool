@@ -342,8 +342,8 @@ export async function unlinkSupporterAccount(redis: Redis, userId: string): Prom
   }
   await redis.del(supportersUserKey(userId));
   if (link) {
-    // Only clear the claim if it is still ours: another account can never hold
-    // it (SET NX), but a partially-applied earlier delete could have.
+    // Only clear the claim if it is still ours. `setSupporterBadgePublic` can
+    // write this link back after an unlink, when another account may hold the claim.
     const owner = await redis.get(supportersLinkKey(link.donorId));
     if (owner === userId) await redis.del(supportersLinkKey(link.donorId));
   }

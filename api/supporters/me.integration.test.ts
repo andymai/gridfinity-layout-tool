@@ -363,7 +363,10 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
   );
 
   describe('while the account is deleted', () => {
-    /** What the deletion does to the wall, in its order: the binding, the profile, then what the account made. */
+    /**
+     * The steps of the deletion that these tests use: the binding, the profile,
+     * then what the account made. `api/sync/account.ts` also unlinks again after the profile.
+     */
     const unlink = () => unlinkSupporterAccount(redis, USER_ID);
     const endAccount = async (): Promise<void> => {
       await redis.del(userProfileKey(USER_ID));

@@ -25,15 +25,16 @@ export const supporterSchema = z.object({
    * and `until` only when no membership ends later.
    */
   boughtUntil: z.iso.datetime().optional(),
-  /** When a Ko-fi reward last landed on the account. */
+  /** When a Ko-fi reward that the app thanks for last landed. A renewal of a running membership does not move it. */
   kofiAt: z.iso.datetime().optional(),
   /** Absent under `ALLOWANCE_NOTICE_PERCENT`. */
   allowance: z
     .object({
       usedPercent: z.number().int().min(ALLOWANCE_NOTICE_PERCENT).max(100),
       /**
-       * About how many more it pays for: traces from `/api/photo-trace`, and
-       * questions on Standard from `/api/docs-ask`. 0: the free amounts apply.
+       * About how many more it pays for: traces from `/api/photo-trace` and
+       * `/api/credits`, and questions on Standard from `/api/docs-ask`. 0: the
+       * free amounts apply.
        */
       left: z.number().int().min(0),
       /** When it pays for one more than `left`. Absent: the pass ends before that. */

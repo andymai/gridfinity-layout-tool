@@ -32,7 +32,7 @@ interface SupporterState {
   readonly noEnd: boolean;
   /** The end of the bought days, in epoch ms: a payment for days moves it, and not always `until`. Null: none run. */
   readonly boughtUntil: number | null;
-  /** When a Ko-fi gift last landed on the account, in epoch ms. */
+  /** When a Ko-fi gift that the app thanks for last landed, in epoch ms. A renewal of a running membership does not move it. */
   readonly kofiAt: number | null;
   /** Null: nothing to tell, because most of the allowance is there. */
   readonly traces: AllowanceLeft | null;

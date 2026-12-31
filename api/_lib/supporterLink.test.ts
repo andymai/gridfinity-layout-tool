@@ -25,7 +25,7 @@ describe('the wall record of an account', () => {
   });
 });
 
-/** Just enough Redis for this module: strings with SET NX, sets, and hashes. */
+/** Just enough Redis for this module: strings, sets, and hashes. */
 function makeRedisMock() {
   const store = new Map<string, string>();
   const sets = new Map<string, Set<string>>();

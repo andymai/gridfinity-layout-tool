@@ -70,9 +70,10 @@ function SupportBenefits() {
  * no scroll region to put this in without restructuring the wall. Renders as a
  * bottom sheet on mobile.
  *
- * Three states, chosen by what the server actually knows rather than by what
+ * Four states, chosen by what the server actually knows rather than by what
  * the visitor did: a stranger sees the ask, a signed-in non-supporter also sees
- * why they might not have been matched, and a linked supporter sees their own
+ * why they might not have been matched, a Supporter with no bin
+ * (`status.canJoin`) sees the join form, and a linked supporter sees their own
  * controls.
  */
 export function SupporterPanel({
@@ -165,7 +166,7 @@ export function SupporterPanel({
       <Dialog.Body>
         {/* Neither branch until the status read lands. Picking one early means a
             supporter who opens this on a slow connection reads "here is what
-            supporters get" — an ask aimed at someone who already paid — and
+            supporters get" — an ask shown to someone who already paid — and
             watches it swap under them a moment later. */}
         {!settled ? (
           <div className="flex justify-center py-8">

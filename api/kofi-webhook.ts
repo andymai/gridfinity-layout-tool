@@ -75,8 +75,8 @@ function tokensMatch(received: string, expected: string): boolean {
  * Ko-fi webhook receiver — the only way a new supporter reaches /supporters.
  *
  * Ko-fi POSTs form-encoded with a single `data` JSON field on every payment.
- * There is no read API to poll and no replay endpoint, so this is a one-shot
- * feed: whatever we fail to record here is gone.
+ * There is no read API to poll and no replay endpoint. Ko-fi sends a delivery
+ * again only when it got no 200, and nothing can ask for an old one.
  *
  * Order matters, and it is deliberately the reverse of every other endpoint
  * here. Elsewhere `checkRateLimit` runs first because there is no cheaper gate
@@ -94,8 +94,9 @@ function tokensMatch(received: string, expected: string): boolean {
  *
  * Stored per supporter: a pseudonymous donor id (see `deriveDonorId`), a display
  * name, a join timestamp, and — only for a public name — the message they left.
- * The amount is folded into a collect-only per-currency total. Never stored:
- * the raw email.
+ * The amount is folded into a collect-only per-currency total, and each
+ * payment with an address adds one to a count under its donor id
+ * (`supporters:payments`). Never stored: the raw email.
  *
  * Without `AI_ECONOMY=v2` the amount is never tied to a person. With it, a
  * payment also gives a reward (`credits/kofiRewards.ts`): days, or a share of
