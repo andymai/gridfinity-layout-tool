@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   answer: null as 'allowed' | 'declined' | null,
   rest: null as TraceRest | null,
   ai: false,
+  refused: false,
   door: true,
 }));
 
@@ -25,6 +26,7 @@ vi.mock('./scanFlow', async (importOriginal) => ({
   sharpenOnServer: mocks.sharpen,
   modelSceneFor: mocks.kept,
   forgetModelAnswer: mocks.forget,
+  modelRefused: () => mocks.refused,
 }));
 vi.mock('./serverTraceConsent', () => ({
   aiTraceOn: () => mocks.ai,
@@ -85,6 +87,7 @@ beforeEach(() => {
   mocks.once = false;
   mocks.answer = null;
   mocks.ai = false;
+  mocks.refused = false;
   mocks.door = true;
   mocks.rest = null;
   mocks.setAnswer.mockImplementation((answer: 'allowed' | 'declined') => {
@@ -380,6 +383,7 @@ describe('useServerSharpen with the AI trace', () => {
       await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
       const none: TraceRest = { ...rest, pay: { left: 0, onSale: true } };
       mocks.rest = none;
+      mocks.refused = true;
       await run.end(null);
 
       expect(result.current.state).toMatchObject({ stage: 'resting', rest: none });
@@ -454,6 +458,20 @@ describe('useServerSharpen with the AI trace', () => {
       act(() => result.current.keep());
 
       expect(result.current.state).toMatchObject({ stage: 'resting', rest });
+    });
+
+    it('says that a paid trace did not work, also when its charge changed the balance', async () => {
+      mocks.answer = 'allowed';
+      const { result } = renderHook(() => useServerSharpen());
+      act(() => result.current.start(INPUT));
+      await waitFor(() => expect(result.current.state.stage).toBe('resting'));
+      const run = scripted();
+      act(() => result.current.ask(1));
+      await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+      mocks.rest = { ...rest, pay: { left: 2, onSale: true } };
+      await run.end(null);
+
+      expect(result.current.state.stage).toBe('busy');
     });
 
     it('spends no credit on Try again after a paid trace failed', async () => {

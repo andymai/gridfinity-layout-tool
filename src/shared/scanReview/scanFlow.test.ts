@@ -6,6 +6,7 @@ import { rulerReference, toolLengthReference } from '@/shared/scanTrace';
 import {
   MAX_AUTO_REFINE,
   forgetModelAnswer,
+  modelRefused,
   modelSceneFor,
   sharpenOnServer,
   svgFromCleaned,
@@ -271,6 +272,20 @@ describe('sharpenOnServer with the AI trace', () => {
     mockModel.mockResolvedValue(err({ code: 'noCredits', credits: null }));
     await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
     expect(consent.setRest).toHaveBeenLastCalledWith({ reason: 'own', until: 5_000 });
+  });
+
+  it('says whether the server refused the trace of a photo, or the trace failed', async () => {
+    mockModel.mockResolvedValue(err({ code: 'noCredits', credits: null }));
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+    expect(modelRefused(input.canvas)).toBe(true);
+
+    mockModel.mockResolvedValue(err({ code: 'failed', charged: 1 }));
+    await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
+    expect(modelRefused(input.canvas)).toBe(false);
+
+    mockModel.mockResolvedValue(err({ code: 'dailyLimit', backAt: null, credits: null }));
+    await sharpenOnServer(input, undefined, undefined, true);
+    expect(modelRefused(input.canvas)).toBe(true);
   });
 
   it('shows an account with too few credits what it has', async () => {
