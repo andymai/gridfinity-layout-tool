@@ -176,11 +176,18 @@ async function applyBadgeVisibility(
 // link and the badge are written only while the profile exists, and the
 // deletion releases them again after it removed the profile. The first account
 // keeps a contested record, and the script goes on to the next candidate. The
-// link has the form of `serializeLink` with the badge on.
+// link has the form of `serializeLink` with the badge on. A link that is there
+// gets its badge again: the first release of a deletion that failed took it.
 const LINK = `
 if redis.call('EXISTS', KEYS[1]) == 0 then return false end
 local existing = redis.call('GET', KEYS[2])
-if existing then return existing end
+if existing then
+  local ok, link = pcall(cjson.decode, existing)
+  if ok and type(link) == 'table' and link.b ~= 0 and ARGV[2] ~= '' then
+    redis.call('SADD', KEYS[3], ARGV[2])
+  end
+  return existing
+end
 for i = 3, #ARGV do
   local claim = KEYS[i + 2]
   local owner = redis.call('GET', claim)
@@ -199,9 +206,9 @@ return false`;
  * hits, returning the resulting link (or the existing one). Null also for an
  * account whose profile is gone.
  *
- * Idempotent, and safe to call on every sign-in: an already-linked user
- * short-circuits on their stored record, so a badge they turned off is never
- * silently re-published.
+ * Idempotent, and safe to call on every sign-in: an already-linked user keeps
+ * their stored record, so a badge they turned off is never silently
+ * re-published, and one that is on is shown again.
  *
  * Losing a contested donor record to another account is not an error — it
  * means that mailbox is verified on two accounts and one of them claimed it
@@ -213,8 +220,8 @@ export async function linkSupporterAccount(
   candidates: readonly string[]
 ): Promise<SupporterLink | null> {
   const existing = await readSupporterLink(redis, userId);
-  if (existing) return existing;
-  if (candidates.length === 0) return null;
+  if (existing && !existing.badgePublic) return existing;
+  if (!existing && candidates.length === 0) return null;
   const keys = [
     userProfileKey(userId),
     supportersUserKey(userId),
@@ -312,16 +319,73 @@ export async function leaveWall(redis: Redis, userId: string, donorId: string): 
   await redis.eval(WALL_LEAVE, keys.length, ...keys, donorId);
 }
 
+// One script, because the deletion of an account runs beside it: a request that
+// read the link before the deletion would else write the link and the badge
+// back, with the claim released, and a second account could take the same
+// record. A link to another record by now is left alone too.
+const BADGE_WRITE = `
+if redis.call('EXISTS', KEYS[1]) == 0 then return 0 end
+local stored = redis.call('GET', KEYS[2])
+local ok, link = pcall(cjson.decode, stored or '')
+if not ok or type(link) ~= 'table' or link.d ~= ARGV[1] then return 0 end
+redis.call('SET', KEYS[2], ARGV[2])
+if ARGV[3] ~= '' then redis.call(ARGV[4], KEYS[3], ARGV[3]) end
+return 1`;
+
+/**
+ * Publishes or retracts the badge of a supporter, and keeps the choice. Null:
+ * the account is gone, or its link no longer names the record of `link`.
+ *
+ * An account whose author id cannot be derived (no TOKEN_SALT) gets no badge.
+ * The choice is kept all the same.
+ */
 export async function setSupporterBadgePublic(
   redis: Redis,
   userId: string,
   link: SupporterLink,
   badgePublic: boolean
-): Promise<SupporterLink> {
+): Promise<SupporterLink | null> {
   const next: SupporterLink = { ...link, badgePublic };
-  await redis.set(supportersUserKey(userId), serializeLink(next));
-  await applyBadgeVisibility(redis, userId, badgePublic);
-  return next;
+  const keys = [userProfileKey(userId), supportersUserKey(userId), supportersAuthorsKey()];
+  const written = await redis.eval(
+    BADGE_WRITE,
+    keys.length,
+    ...keys,
+    link.donorId,
+    serializeLink(next),
+    deriveAuthorPublicId(userId) ?? '',
+    badgePublic ? 'SADD' : 'SREM'
+  );
+  return Number(written) === 1 ? next : null;
+}
+
+// The claim is released after the profile is gone, so a change that was on its
+// way through the deletion of its account finds none.
+const KOFI_RECORD_WRITE = `
+if redis.call('GET', KEYS[2]) ~= ARGV[1] then return 0 end
+redis.call('HSET', KEYS[1], ARGV[2], ARGV[3])
+return 1`;
+
+/**
+ * Writes the record of a Ko-fi payment for the account that is linked to it.
+ * False: the account does not hold the record, and nothing was written.
+ */
+export async function writeKofiWallRecord(
+  redis: Redis,
+  userId: string,
+  donorId: string,
+  record: string
+): Promise<boolean> {
+  const keys = [supportersDonorsKey(), supportersLinkKey(donorId)];
+  const written = await redis.eval(
+    KOFI_RECORD_WRITE,
+    keys.length,
+    ...keys,
+    userId,
+    donorId,
+    record
+  );
+  return Number(written) === 1;
 }
 
 /**
@@ -366,6 +430,9 @@ export async function resolveSupporterAuthors(
  * identifier — but the binding and the badge must go, or a deleted account
  * would keep a public badge and permanently lock a donor record that its owner
  * could otherwise re-claim by signing in again.
+ *
+ * While the profile is there, only the badge and what the account made go. A
+ * Ko-fi link stays, with the badge choice in it, until the call after the profile.
  */
 export async function unlinkSupporterAccount(redis: Redis, userId: string): Promise<void> {
   const link = await readSupporterLink(redis, userId);
@@ -376,10 +443,12 @@ export async function unlinkSupporterAccount(redis: Redis, userId: string): Prom
     await leaveWall(redis, userId, link.donorId);
     return;
   }
+  // A deletion that fails in a later step leaves an account that signs in again.
+  // A link made anew then would publish a badge that the supporter had turned off.
+  if ((await redis.exists(userProfileKey(userId))) === 1) return;
   await redis.del(supportersUserKey(userId));
   if (link) {
-    // Only clear the claim if it is still ours. `setSupporterBadgePublic` can
-    // write this link back after an unlink, when another account may hold the claim.
+    // Only clear the claim if it is still ours.
     const owner = await redis.get(supportersLinkKey(link.donorId));
     if (owner === userId) await redis.del(supportersLinkKey(link.donorId));
   }
