@@ -9,6 +9,10 @@ import {
   type ScanPhoneStep,
   type ScanUseOutcome,
 } from '@/shared/scanReview/components/ScanCaptureFlow';
+import { timeoutSignal } from '@/shared/utils/timeoutSignal';
+
+// A request that the network holds would keep the send button busy with no end.
+const UPLOAD_LIMIT_MS = 60_000;
 
 interface ScanPageProps {
   readonly token: string;
@@ -37,6 +41,7 @@ export function ScanPage({ token, forAssistant = false }: ScanPageProps) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ svg, seq: nextSeq() }),
+          signal: timeoutSignal(UPLOAD_LIMIT_MS),
         });
         if (res.ok) return { kind: 'sent' };
         return { kind: 'error', messageKey: uploadError(res.status, forAssistant) };

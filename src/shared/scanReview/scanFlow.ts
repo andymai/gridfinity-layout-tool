@@ -1,4 +1,5 @@
 import { err, isOk, ok, type Result } from '@/core/result';
+import { SLOW, within } from '@/shared/utils/within';
 import { outlinesFromServer, type ServerStep } from './serverTrace';
 import { serverTraceAllowed } from './serverTraceConsent';
 import {
@@ -64,12 +65,27 @@ export interface TracedScene {
  * The GPU trace service sharpens the result afterwards, beside it
  * (`sharpenOnServer`), so the reader never waits on the server.
  */
+class SlowModel extends Error {}
+
+/**
+ * `limitMs` bounds the whole wait for the tracer's model, which downloads on
+ * first use. Past it, the outlines found without the model stand. With none,
+ * the error is `slow`.
+ */
 export async function traceAll(
   canvas: HTMLCanvasElement,
   image: ImageDataLike,
   options: SceneTraceOptions,
-  reference?: SceneReference | null
-): Promise<Result<TracedScene, 'noObject'>> {
+  reference?: SceneReference | null,
+  limitMs?: number
+): Promise<Result<TracedScene, 'noObject' | 'slow'>> {
+  const deadline = limitMs === undefined ? undefined : Date.now() + limitMs;
+  const segment = async (seed: { x: number; y: number }): Promise<SoftMask> => {
+    if (deadline === undefined) return segmentAt(canvas, seed);
+    const soft = await within(segmentAt(canvas, seed), Math.max(0, deadline - Date.now()));
+    if (soft === SLOW) throw new SlowModel();
+    return soft;
+  };
   const found = reference === undefined ? detectReference(image, options) : reference;
   const classical = traceScene(image, options, found);
   if (!isOk(classical)) {
@@ -81,7 +97,7 @@ export async function traceAll(
         }
       : { x: 0.5, y: 0.5 };
     try {
-      const soft = await segmentAt(canvas, seed);
+      const soft = await segment(seed);
       const traced =
         reference === undefined
           ? traceSceneSegmented(image, soft, options)
@@ -93,8 +109,8 @@ export async function traceAll(
         return err('noObject');
       }
       return ok({ scene: traced.value, canRefine: true });
-    } catch {
-      return err('noObject');
+    } catch (caught) {
+      return err(caught instanceof SlowModel ? 'slow' : 'noObject');
     }
   }
   let scene = classical.value;
@@ -105,10 +121,7 @@ export async function traceAll(
     let soft: SoftMask;
     try {
       const holes = (shape.holes ?? []).map((h) => h.imagePoints);
-      soft = await segmentAt(
-        canvas,
-        interiorSeed(shape.imagePoints, image.width, image.height, holes)
-      );
+      soft = await segment(interiorSeed(shape.imagePoints, image.width, image.height, holes));
     } catch {
       return ok({ scene, canRefine: false });
     }

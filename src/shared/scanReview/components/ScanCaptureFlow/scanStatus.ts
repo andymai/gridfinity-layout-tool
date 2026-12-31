@@ -78,7 +78,12 @@ export interface ScanPhotoData {
 
 export type Status =
   | { readonly kind: 'capture' }
-  | { readonly kind: 'processing' }
+  // The photo shows from the file, before the app can read it.
+  | {
+      readonly kind: 'processing';
+      readonly photoUrl: string;
+      readonly stage: 'reading' | 'finding';
+    }
   // The device found no tool, so the server traces the photo while it shows.
   | ({ readonly kind: 'serverOnly' } & ScanPhotoData)
   | Review

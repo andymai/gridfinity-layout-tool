@@ -12,6 +12,8 @@ const mockTrace = vi.fn();
 const mockDetect = vi.fn();
 // Unset, the model's redraw is the fixed shape below.
 const mockSegmented = vi.fn();
+// Set, the model never answers, as when its download stalls.
+const segmenter = vi.hoisted(() => ({ stalls: false }));
 vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanTrace>()),
   detectReference: (...args: unknown[]) => mockDetect(...args),
@@ -21,7 +23,10 @@ vi.mock('@/shared/scanTrace', async (importOriginal) => ({
     height: 80,
     data: new Uint8ClampedArray(100 * 80 * 4),
   }),
-  segmentAt: async () => ({ width: 100, height: 80, data: new Float32Array(100 * 80) }),
+  segmentAt: () =>
+    segmenter.stalls
+      ? new Promise(() => {})
+      : Promise.resolve({ width: 100, height: 80, data: new Float32Array(100 * 80) }),
   // The model's redraw lands away from the tool, so the colour trace stands.
   traceSceneSegmented: (...args: unknown[]): unknown =>
     mockSegmented(...args) ??
@@ -111,7 +116,7 @@ function selectPhoto(): void {
 /** Picks a photo, waits for its trace, and opens the details that the review keeps folded. */
 async function review(): Promise<void> {
   selectPhoto();
-  await waitFor(() => expect(screen.queryByText('scan.processing')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   const details = screen.queryByRole('button', { name: 'scan.review.details' });
   if (details) fireEvent.click(details);
 }
@@ -121,6 +126,7 @@ describe('ScanCaptureFlow', () => {
     mockTrace.mockReturnValue(ok(SCENE));
     mockDetect.mockReturnValue(null);
     mockSegmented.mockReset();
+    segmenter.stalls = false;
     serverAsk.upload = false;
     server.allowed.mockResolvedValue(false);
     server.unasked.mockResolvedValue(false);
@@ -705,8 +711,71 @@ describe('ScanCaptureFlow', () => {
 
       await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
       expect(server.sharpen).not.toHaveBeenCalled();
-      // No photo shows, so no URL is made that nothing would revoke.
-      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      // Only the preview's URL is made, and the error screen revokes it.
+      expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock');
     });
+  });
+
+  describe('while a photo is traced', () => {
+    it('shows the photo and says that it opens', async () => {
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+      const busy = screen.getByRole('status');
+      expect(busy).toHaveTextContent('scan.reading');
+      expect(busy.querySelector('img')).toHaveAttribute('src', 'blob:mock');
+      await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    });
+
+    it('ends in an error when the trace throws', async () => {
+      mockTrace.mockImplementation(() => {
+        throw new Error('trace failed');
+      });
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+      expect(await screen.findByText('scan.error.trace')).toBeInTheDocument();
+    });
+
+    it('says that a long trace is slow, then stops waiting', async () => {
+      vi.useFakeTimers();
+      try {
+        segmenter.stalls = true;
+        mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+        render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+        selectPhoto();
+        await act(() => vi.advanceTimersByTimeAsync(10_000));
+        expect(screen.getByRole('status')).toHaveTextContent('scan.processingSlow');
+        await act(() => vi.advanceTimersByTimeAsync(80_000));
+        expect(screen.getByText('scan.error.slow')).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  it('keeps the outlines found without the model when the model is too slow', async () => {
+    vi.useFakeTimers();
+    try {
+      segmenter.stalls = true;
+      mockTrace.mockReturnValue(ok(SIZED));
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+      await act(() => vi.advanceTimersByTimeAsync(61_000));
+      expect(screen.queryByText('scan.error.slow')).toBeNull();
+      expect(screen.getByRole('button', { name: 'scan.use' })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the send button as busy until the outline is sent', async () => {
+    mockTrace.mockReturnValue(ok(SIZED));
+    render(<ScanCaptureFlow layout="embedded" onUse={() => new Promise(() => {})} />);
+    await review();
+    fireEvent.click(screen.getByRole('button', { name: 'scan.use' }));
+    expect(await screen.findByRole('button', { name: 'scan.sending' })).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
   });
 });

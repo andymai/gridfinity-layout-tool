@@ -89,7 +89,7 @@ function selectPhoto(): void {
 /** Picks a photo, waits for its trace, and opens the details that the review keeps folded. */
 async function review(): Promise<void> {
   selectPhoto();
-  await waitFor(() => expect(screen.queryByText('scan.processing')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   const details = screen.queryByRole('button', { name: 'scan.review.details' });
   if (details) fireEvent.click(details);
 }

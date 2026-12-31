@@ -1,7 +1,7 @@
 /** The scan page's guidance chrome: progress steps, capture guide, example photo and privacy note. */
 
-import { useId, useState } from 'react';
-import { Button } from '@/design-system';
+import { useEffect, useId, useState } from 'react';
+import { Button, Spinner } from '@/design-system';
 import type { useTranslation } from '@/i18n';
 
 export type Step = 'capture' | 'review' | 'done';
@@ -375,5 +375,55 @@ function PrivacyNote({ text }: { readonly text: string }) {
       </svg>
       {text}
     </p>
+  );
+}
+
+const SLOW_HINT_MS = 8_000;
+
+/** The picked photo and the step under way, from the moment the phone hands the file over. */
+export function ProcessingScreen({
+  t,
+  photoUrl,
+  stage,
+}: {
+  readonly t: ReturnType<typeof useTranslation>;
+  readonly photoUrl: string;
+  readonly stage: 'reading' | 'finding';
+}) {
+  // A browser that cannot show the file, such as Chrome with a HEIC photo, shows no picture.
+  const [broken, setBroken] = useState(false);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_HINT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div role="status" className="flex flex-col items-center gap-5 py-6">
+      {!broken && (
+        <div className="relative overflow-hidden rounded-xl border border-stroke-subtle shadow-lg">
+          <img
+            src={photoUrl}
+            alt=""
+            className="block max-h-72 max-w-full"
+            onError={() => setBroken(true)}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-accent/25 to-transparent motion-safe:animate-trace-wait motion-reduce:hidden"
+          />
+        </div>
+      )}
+      <div className="flex flex-col items-center gap-1.5">
+        <div className="flex items-center gap-2.5 text-content">
+          <Spinner size="sm" />
+          <p className="text-base font-medium">
+            {t(stage === 'reading' ? 'scan.reading' : 'scan.processing')}
+          </p>
+        </div>
+        {slow && (
+          <p className="text-center text-sm text-content-secondary">{t('scan.processingSlow')}</p>
+        )}
+      </div>
+    </div>
   );
 }

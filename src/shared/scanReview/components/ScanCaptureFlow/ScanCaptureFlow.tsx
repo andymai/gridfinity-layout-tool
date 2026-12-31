@@ -14,9 +14,11 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Button, Spinner } from '@/design-system';
+import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
+import { captureException } from '@/shared/analytics/posthog';
+import { painted } from '@/shared/utils/painted';
 import {
   withReference,
   decodeImageToCanvas,
@@ -44,7 +46,7 @@ import {
   toolsFromShapes,
   toolsGained,
 } from '../..';
-import { ProgressSteps, CaptureGuide, SentScreen } from './ScanCaptureGuide';
+import { ProgressSteps, CaptureGuide, ProcessingScreen, SentScreen } from './ScanCaptureGuide';
 import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWake';
 import { serverTraceInPlay } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
@@ -89,6 +91,9 @@ interface ScanCaptureFlowProps {
   readonly sentTo?: SentTo;
 }
 
+// The tracer's model downloads on a phone's first scan, and a stalled download must not hold the page.
+const MODEL_LIMIT_MS = 60_000;
+
 export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
   const { onUse, layout, onStep, onAskedAi, sentTo = 'computer' } = props;
   const t = useTranslation();
@@ -126,7 +131,9 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
 
   // Revoke the object URL when it changes or the page unmounts.
   const photoUrl =
-    status.kind === 'review' || status.kind === 'serverOnly' ? status.photoUrl : null;
+    status.kind === 'review' || status.kind === 'serverOnly' || status.kind === 'processing'
+      ? status.photoUrl
+      : null;
   useEffect(() => {
     if (!photoUrl) return;
     return () => URL.revokeObjectURL(photoUrl);
@@ -136,7 +143,8 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
     async (file: File) => {
       resetSharpen();
       setDetails(false);
-      setStatus({ kind: 'processing' });
+      const preview = URL.createObjectURL(file);
+      setStatus({ kind: 'processing', photoUrl: preview, stage: 'reading' });
       let canvas: HTMLCanvasElement;
       try {
         canvas = await decodeImageToCanvas(file);
@@ -144,28 +152,42 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
         setStatus({ kind: 'error', messageKey: 'scan.error.decode' });
         return;
       }
-      const image = imageDataFromCanvas(canvas);
-      // A HEIC photo this browser cannot show goes on as the JPEG it was decoded from.
-      const shown = decodedPhoto(canvas)?.blob ?? file;
-      setPaper(null);
-      setSheet(null);
-      const options = cardOptions(cardSize);
-      const traced = await traceAll(canvas, image, options);
-      const input = { canvas, image, foundByItself: true, options };
-      if (!isOk(traced)) {
-        // The server can still look, or be offered, or say why it does not.
-        if (!(await serverTraceInPlay())) {
-          setStatus({ kind: 'error', messageKey: 'scan.error.noObject' });
+      setStatus({ kind: 'processing', photoUrl: preview, stage: 'finding' });
+      // The trace starts with work that holds the page, so the new line must paint first.
+      await painted();
+      try {
+        const image = imageDataFromCanvas(canvas);
+        // A HEIC photo this browser cannot show goes on as the JPEG it was decoded from.
+        const shown = decodedPhoto(canvas)?.blob ?? file;
+        setPaper(null);
+        setSheet(null);
+        const options = cardOptions(cardSize);
+        const traced = await traceAll(canvas, image, options, undefined, MODEL_LIMIT_MS);
+        const input = { canvas, image, foundByItself: true, options };
+        if (!isOk(traced) && traced.error === 'slow') {
+          setStatus({ kind: 'error', messageKey: 'scan.error.slow' });
           return;
         }
-        setStatus({ kind: 'serverOnly', canvas, image, photoUrl: URL.createObjectURL(shown) });
-        startSharpen({ ...input, hints: [], reference: detectReference(image, options) });
-        return;
+        if (!isOk(traced)) {
+          // The server can still look, or be offered, or say why it does not.
+          if (!(await serverTraceInPlay())) {
+            setStatus({ kind: 'error', messageKey: 'scan.error.noObject' });
+            return;
+          }
+          setStatus({ kind: 'serverOnly', canvas, image, photoUrl: URL.createObjectURL(shown) });
+          startSharpen({ ...input, hints: [], reference: detectReference(image, options) });
+          return;
+        }
+        const { scene } = traced.value;
+        const photo = { canvas, image, photoUrl: URL.createObjectURL(shown) };
+        setStatus(reviewOf(photo, scene, traced.value.canRefine));
+        startSharpen({ ...input, hints: scene.shapes, reference: scene.reference });
+      } catch (error) {
+        captureException(error instanceof Error ? error : new Error(String(error)), {
+          source: 'scan-capture-trace',
+        });
+        setStatus({ kind: 'error', messageKey: 'scan.error.trace' });
       }
-      const { scene } = traced.value;
-      const photo = { canvas, image, photoUrl: URL.createObjectURL(shown) };
-      setStatus(reviewOf(photo, scene, traced.value.canRefine));
-      startSharpen({ ...input, hints: scene.shapes, reference: scene.reference });
     },
     [cardSize, startSharpen, resetSharpen, setSheet]
   );
@@ -311,7 +333,8 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
   const step: Step =
     status.kind === 'sent' || status.kind === 'finished'
       ? 'done'
-      : status.kind === 'review'
+      : // The photo is taken once the app reads it, so the first step shows as done.
+        status.kind === 'review' || status.kind === 'processing' || status.kind === 'serverOnly'
         ? 'review'
         : 'capture';
 
@@ -394,13 +417,7 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
           {status.kind === 'capture' && <CaptureGuide t={t} serverUpload={serverUpload} />}
 
           {status.kind === 'processing' && (
-            <div
-              role="status"
-              className="flex flex-col items-center gap-3 py-16 text-content-secondary"
-            >
-              <Spinner size="md" />
-              <p className="text-sm">{t('scan.processing')}</p>
-            </div>
+            <ProcessingScreen t={t} photoUrl={status.photoUrl} stage={status.stage} />
           )}
 
           {status.kind === 'sent' && <SentScreen t={t} count={status.count} sentTo={sentTo} />}
@@ -517,9 +534,8 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
                 type="button"
                 variant="primary"
                 fullWidth
-                disabled={
-                  status.sending || status.resegmenting || toolCount === 0 || scene?.units !== 'mm'
-                }
+                loading={status.sending}
+                disabled={status.resegmenting || toolCount === 0 || scene?.units !== 'mm'}
                 onClick={() => void handleUse()}
               >
                 {status.sending
