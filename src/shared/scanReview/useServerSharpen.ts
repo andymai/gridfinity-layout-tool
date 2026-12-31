@@ -1,6 +1,6 @@
 import { abandon } from '@/shared/utils/abandon';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSupporter } from '@/shared/supporter';
+import { onOtherAccount, useSupporter } from '@/shared/supporter';
 import type {
   ImageDataLike,
   SceneReference,
@@ -195,7 +195,11 @@ export function useServerSharpen(): {
     const rest = activeRest();
     setState((s) => recounted(s, rest));
   }, []);
-  useEffect(() => useSupporter.subscribe(recount), [recount]);
+  useEffect(() => {
+    // The rest of an account ends after its counts, so the second one sees the whole change.
+    const stops = [useSupporter.subscribe(recount), onOtherAccount(recount)];
+    return () => stops.forEach((stop) => stop());
+  }, [recount]);
 
   const start = useCallback(
     (input: SharpenInput, onSettled?: Settle, asked = false, credits = 0) => {
