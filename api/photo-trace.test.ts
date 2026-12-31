@@ -24,6 +24,8 @@ const mocks = vi.hoisted(() => ({
   capture: vi.fn(),
   clientIp: vi.fn(),
   allowancePayer: vi.fn(),
+  resumedAllowance: vi.fn(),
+  allowanceUsed: vi.fn(),
   supporterField: vi.fn(),
   takeTrace: vi.fn(),
   freeTracesLeft: vi.fn(),
@@ -50,6 +52,8 @@ vi.mock('./_lib/docsAsk/paid.js', () => ({
 }));
 vi.mock('./_lib/docsAsk/allowance.js', () => ({
   allowancePayer: mocks.allowancePayer,
+  resumedAllowance: mocks.resumedAllowance,
+  allowanceUsed: mocks.allowanceUsed,
   supporterField: mocks.supporterField,
 }));
 vi.mock('./_lib/photoTrace/freeTraces.js', () => ({
@@ -578,6 +582,60 @@ describe('/api/photo-trace', () => {
       const { status, body } = await call();
       expect(status).toBe(200);
       expect(body).not.toHaveProperty('freeTraces');
+    });
+
+    describe('for a question that an allowance pays for', () => {
+      const by = 'a'.repeat(64);
+      let turn = 0;
+      const issue = () => {
+        vi.stubEnv('TOKEN_SALT', 'salt');
+        const sha256 = readPhoto(PHOTO)?.sha256 ?? '';
+        const ticket = issueTicket({ sha256, turn: `own-${++turn}`, paid: true, by });
+        if (ticket === null) throw new Error('no ticket');
+        return ticket;
+      };
+      const send = (ticket: unknown) => call({ body: { photo: PHOTO, ticket } });
+
+      it('holds the cost of the trace, charges it and settles', async () => {
+        const { settle, take } = allowance();
+        mocks.resumedAllowance.mockResolvedValue({ take });
+        const ticket = issue();
+        expect((await send(ticket)).status).toBe(200);
+        const paid = { id: ticket.turn, by, credits: 0, allowance: true };
+        expect(mocks.resumedAllowance).toHaveBeenCalledWith(expect.anything(), paid);
+        expect(take).toHaveBeenCalledWith('trace');
+        expect(budgets()).toEqual([metered]);
+        expect(settle).toHaveBeenCalledTimes(1);
+        // One trace a question: a second try takes no hold.
+        expect((await send(ticket)).status).toBe(409);
+        expect(take).toHaveBeenCalledTimes(1);
+      });
+
+      it('settles when the trace throws', async () => {
+        const { settle, take } = allowance();
+        mocks.resumedAllowance.mockResolvedValue({ take });
+        mocks.tracePhoto.mockRejectedValueOnce(new Error('boom'));
+        expect((await send(issue())).status).toBe(500);
+        expect(settle).toHaveBeenCalledTimes(1);
+      });
+
+      it('refuses when the allowance does not cover it, and keeps the ticket for later', async () => {
+        const { take } = allowance();
+        mocks.resumedAllowance.mockResolvedValue({ take });
+        const refusal = { code: 'ALLOWANCE_USED', supporter: PASS };
+        mocks.allowanceUsed.mockResolvedValue(refusal);
+        take.mockResolvedValueOnce(null as never);
+        const ticket = issue();
+        expect(await send(ticket)).toMatchObject({ status: 429, body: refusal });
+        expect(mocks.tracePhoto).not.toHaveBeenCalled();
+        expect((await send(ticket)).status).toBe(200);
+      });
+
+      it('traces for no other account', async () => {
+        mocks.resumedAllowance.mockResolvedValue(null);
+        expect((await send(issue())).status).toBe(403);
+        expect(mocks.tracePhoto).not.toHaveBeenCalled();
+      });
     });
   });
 

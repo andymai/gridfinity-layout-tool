@@ -16,6 +16,7 @@ import type { FreeEnds } from '../credits/ledger.js';
 import { CREDIT_PRICES, CREDITS_BACK_A_MONTH } from '../agent/index.js';
 import { creditsConfigured, onSale } from '../credits/stripe.js';
 import { countToday } from '../dailyCount.js';
+import { logger } from '../logger.js';
 import { getClientIP, getRedis } from '../rateLimit.js';
 import {
   askAiCreditsBackKey,
@@ -25,7 +26,8 @@ import {
 } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import type { AgentResult, RoundBudget } from './agent.js';
-import { paidRests } from './budget.js';
+import { allowancePayer } from './allowance.js';
+import { paidRests, roundBudget } from './budget.js';
 import { addressTag, payerTag } from './keys.js';
 import type { Level } from './levels.js';
 import { PENDING_TTL_MS } from './pending.js';
@@ -67,7 +69,13 @@ export interface PaidTurn {
   /** 0: the free question on Deep of the account, or a call that an allowance pays for. */
   readonly credits: number;
   readonly by: string;
+  /** The allowance of a Supporter pays. */
+  readonly allowance?: true | undefined;
 }
+
+/** Whether the paid budget is the money of a turn. The free question on Deep has the free money. */
+export const paidMoney = (turn: PaidTurn | undefined): boolean =>
+  turn !== undefined && (turn.credits > 0 || turn.allowance === true);
 
 /** A call that credits or an allowance pays for, or the free question on Deep. */
 export interface Paid extends PaidTurn {
@@ -272,23 +280,47 @@ export async function creditsForBadAnswer(
   return giveBackAnswer(redis, session.userId, traceId, { key, limit: CREDITS_BACK_A_MONTH });
 }
 
+interface CondensePayment {
+  readonly budget: RoundBudget;
+  /** Once, when the summary ended. */
+  readonly settle: () => Promise<void>;
+}
+
 /**
- * An account with credits can still condense its chat when the free money is
- * used up. The result counts one chat, and is false when the account had all of
- * its day. Null: this account cannot.
+ * An account with credits or an allowance can still condense its chat when the
+ * free money is used up. The result counts one chat and gives its budget, or
+ * null when the account had all of its day or the allowance does not cover it.
+ * Null: this account cannot.
  */
 export async function condensePayer(
   req: VercelRequest,
-  door: Door
-): Promise<(() => Promise<boolean>) | null> {
+  door: Door,
+  paced: boolean
+): Promise<(() => Promise<CondensePayment | null>) | null> {
   const session = door === 'app' && creditsConfigured() ? await readOptionalSession(req) : null;
   const redis = getRedis();
   if (session === null || redis === null || (await paidRests(redis))) return null;
   const by = payerTag(session.userId);
-  if (by === null || (await readCredits(redis, session.userId)) === 0) return null;
-  return async () =>
-    (await countToday((day) => askAiPaidCondenseKey(by, day), 'Paid condenses')) <=
-    PAID_CONDENSES_A_DAY;
+  if (by === null) return null;
+  const allowance = await allowancePayer(req);
+  const credits = await readCredits(redis, session.userId);
+  if (allowance === null && credits === 0) return null;
+  return async () => {
+    const own = (await allowance?.take('standard')) ?? null;
+    if (own === null && credits === 0) return null;
+    const settle = async () => {
+      await own?.settle('used').catch((caught: unknown) => {
+        logger.error('Condense settle failed', { error: String(caught) });
+      });
+    };
+    const chats = await countToday((day) => askAiPaidCondenseKey(by, day), 'Paid condenses');
+    if (chats > PAID_CONDENSES_A_DAY) {
+      await settle();
+      return null;
+    }
+    const budget = roundBudget('paid', paced);
+    return { budget: own?.meter?.(budget) ?? budget, settle };
+  };
 }
 
 /** For the panel: the sale, and what the account has. Absent for a reader whom credits do not concern. */

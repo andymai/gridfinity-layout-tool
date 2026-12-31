@@ -105,6 +105,16 @@ describe('the day limits of Ask AI', () => {
     }
   });
 
+  it('has five questions a day with AI_ECONOMY=v2, unless the environment sets another number', async () => {
+    vi.stubEnv('AI_ECONOMY', 'v2');
+    expect(dailyQuestions()).toBe(5);
+    expect(restBody('DAILY_LIMIT')).toMatchObject({ limit: 5 });
+    for (let n = 0; n < 5; n++) expect(await takeQuestion(from('1.1.1.1'))).not.toBeNull();
+    expect(await takeQuestion(from('1.1.1.1'))).toBeNull();
+    vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '7');
+    expect(dailyQuestions()).toBe(7);
+  });
+
   it('takes fifteen questions a day from one address, and counts each address apart', async () => {
     for (let n = 0; n < 15; n++) expect(await takeQuestion(from('1.1.1.1'))).not.toBeNull();
     expect(await takeQuestion(from('1.1.1.1'))).toBeNull();

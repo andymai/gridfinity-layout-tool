@@ -16,6 +16,8 @@ import { turnSignature } from './_lib/docsAsk/history.js';
 import type { StoredTurn } from './_lib/docsAsk/history.js';
 import { turnKey } from './_lib/docsAsk/keys.js';
 import type * as Pace from './_lib/docsAsk/pace.js';
+import { supporterSchema } from './_lib/agent/index.js';
+import type { SupporterStatus } from './_lib/agent/index.js';
 import handler from './docs-ask.js';
 
 const mocks = vi.hoisted(() => ({
@@ -33,10 +35,13 @@ const mocks = vi.hoisted(() => ({
   meanwhile: null as (() => void) | null,
   waitCredits: vi.fn(),
   redis: new Map<string, number>(),
+  deleted: [] as string[],
   /** The free pools with no money left. */
   rests: new Set<string>(),
   settleFails: false,
   address: '203.0.113.1',
+  /** The pass of the account `u1`. */
+  supporter: null as Ledger.Supporter | null,
 }));
 
 vi.mock('./_lib/rateLimit.js', () => {
@@ -49,6 +54,7 @@ vi.mock('./_lib/rateLimit.js', () => {
     getClientIP: () => mocks.address,
     getRedis: () => ({
       set: () => Promise.resolve('OK'),
+      del: (key: string) => Promise.resolve(mocks.deleted.push(key)),
       get: (key: string) => Promise.resolve(mocks.redis.get(key) ?? null),
       incrbyfloat: (key: string, by: number) => Promise.resolve(add(key, by)),
       multi: () => {
@@ -75,8 +81,30 @@ vi.mock('./_lib/session.js', () => ({
   readOptionalSession: () => Promise.resolve(mocks.session),
 }));
 
+const moveAllowance = (by: number): number => {
+  const { supporter } = mocks;
+  if (supporter === null) return 0;
+  const { allowanceMicroUsd: left, capMicroUsd: cap } = supporter;
+  mocks.supporter = {
+    ...supporter,
+    allowanceMicroUsd: Math.min(cap, Math.max(0, left + by)),
+  };
+  return mocks.supporter.allowanceMicroUsd;
+};
+
 vi.mock('./_lib/credits/ledger.js', () => ({
   HOLD_MS: 900_000,
+  supporterOf: (_redis: unknown, userId: string) =>
+    Promise.resolve(userId === 'u1' ? mocks.supporter : null),
+  holdAllowance: (_redis: unknown, _user: string, microUsd: number) => {
+    const covered = (mocks.supporter?.allowanceMicroUsd ?? 0) >= microUsd;
+    if (covered) moveAllowance(-microUsd);
+    return Promise.resolve(covered);
+  },
+  spendAllowance: (_redis: unknown, _user: string, microUsd: number) =>
+    Promise.resolve(moveAllowance(-microUsd)),
+  addAllowance: (_redis: unknown, _user: string, microUsd: number) =>
+    Promise.resolve(moveAllowance(microUsd)),
   readCredits: () => Promise.resolve(mocks.balance),
   holdCredits: (_redis: unknown, _user: string, hold: { id: string; credits: number }) => {
     if (mocks.balance < hold.credits) return Promise.resolve(false);
@@ -220,6 +248,7 @@ const lastOptions = (): AgentOptions => mocks.runAgent.mock.calls.at(-1)?.[0] as
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.redis.clear();
+  mocks.deleted.length = 0;
   mocks.rests.clear();
   mocks.holds.clear();
   mocks.answers.clear();
@@ -229,6 +258,7 @@ beforeEach(() => {
   mocks.session = { userId: 'u1' };
   mocks.balance = 25;
   mocks.settleFails = false;
+  mocks.supporter = null;
   mocks.waitCredits.mockResolvedValue(undefined);
   mocks.runAgent.mockImplementation((options: AgentOptions) => {
     // A turn without a model call gives its free question back.
@@ -467,6 +497,258 @@ describe('credits that are left with AI_ECONOMY=v2', () => {
     expect((await send('GET')).body).not.toHaveProperty('credits.trial');
     mocks.balance = 0;
     expect((await send('GET')).body).not.toHaveProperty('credits');
+  });
+});
+
+describe('a question with AI_ECONOMY=v2', () => {
+  const START = 1_500_000;
+  const until = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const pass = (allowanceMicroUsd = START): void => {
+    mocks.supporter = { until, allowanceMicroUsd, capMicroUsd: START };
+  };
+  const left = (): number | undefined => mocks.supporter?.allowanceMicroUsd;
+  const level = (sent: { events: Events }): unknown => sent.events[0]?.data.level;
+  const costs = (usd: number, end?: Error) => async (options: AgentOptions) => {
+    options.progress.generations.push({} as never);
+    await options.budget.charge(usd);
+    if (end) throw end;
+    return result('Done.');
+  };
+  const statusOfPass = (value: unknown) =>
+    supporterSchema.nullable().parse((value as { supporter?: unknown }).supporter);
+
+  beforeEach(() => {
+    vi.stubEnv('AI_ECONOMY', 'v2');
+    vi.stubEnv('ASK_AI_QUICK_SHARE', '100');
+    mocks.balance = 0;
+  });
+
+  it('is free on Standard as often as the day has questions, and then Quick answers', async () => {
+    expect(level(await ask({ level: 'standard' }))).toEqual({ on: 'standard' });
+    const second = await ask({ level: 'standard' });
+    expect(level(second)).toEqual({ on: 'quick' });
+    expect(second.last?.data.supporter).toBeNull();
+  });
+
+  it.each([
+    ['is signed out', null, undefined],
+    ['has no pass', 'u1', undefined],
+    ['agreed to use credits, and has none', 'u1', 2],
+  ])('has no Deep for a reader who %s', async (_name, userId, credits) => {
+    mocks.session = userId === null ? null : { userId };
+    const { status, body } = await ask({ level: 'deep', credits, analytics: true });
+    expect(status).toBe(402);
+    expect(body).toMatchObject({ code: 'SUPPORTERS_ONLY', supporter: null });
+    expect(mocks.runAgent).not.toHaveBeenCalled();
+    expect(mocks.sendAskRefusal).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'supportersOnly', level: 'deep' })
+    );
+  });
+
+  describe('of a Supporter', () => {
+    beforeEach(() => pass());
+
+    it.each([
+      ['standard', 0.05],
+      ['standard', 0.3],
+      ['deep', 0.16],
+    ])('on %s takes its cost of $%s from the allowance, and nothing else', async (on, usd) => {
+      vi.stubEnv('ANTHROPIC_SPARE_API_KEY', 'spare-key');
+      mocks.runAgent.mockImplementation(costs(usd));
+      for (let i = 1; i <= 3; i++) {
+        const sent = await ask({ level: on });
+        expect(level(sent)).toEqual({ on });
+        expect(sent.last?.data).not.toHaveProperty('paid');
+        expect(left()).toBeCloseTo(START - i * usd * 1_000_000, -1);
+      }
+      expect(lastOptions().spare).toBeUndefined();
+      expect(lastOptions().model).toBe(on === 'deep' ? DEEP_MODEL : undefined);
+      expect([...mocks.redis.keys()].filter((key) => key.startsWith('appAsk:'))).toEqual([]);
+      const day = new Date().toISOString().slice(0, 10);
+      expect(mocks.redis.get(`askAi:paid:${day}`)).toBeCloseTo(3 * usd);
+    });
+
+    it.each([
+      ['refused before it began', 0, START],
+      ['that broke', 0.4, START - 400_000],
+      ['that the reader stopped', 0.02, START - 20_000],
+    ])('takes what the budget was charged for a call %s', async (_name, usd, expected) => {
+      mocks.runAgent.mockImplementationOnce(
+        usd === 0 ? () => Promise.reject(apiError(500)) : costs(usd, new Error('ended'))
+      );
+      await ask({ level: 'deep' });
+      expect(left()).toBe(expected);
+    });
+
+    it('stays free on Quick, which counts as before', async () => {
+      await ask({ level: 'quick' });
+      expect(level(await ask({ level: 'quick' }))).toEqual({ on: 'quick' });
+      expect(left()).toBe(START);
+      expect([...mocks.redis.keys()].some((key) => key.startsWith('appAsk:person:'))).toBe(true);
+    });
+
+    it('runs while the free money rests, and on the free money while the paid one does', async () => {
+      mocks.rests.add('app').add('quick');
+      expect((await ask({ level: 'standard' })).last?.event).toBe('done');
+      vi.stubEnv('ASK_AI_PAID_DAILY_CAP_USD', '0');
+      expect((await ask({ level: 'standard' })).body).toMatchObject({ code: 'RESTING' });
+      mocks.rests.clear();
+      expect((await ask({ level: 'standard' })).last?.event).toBe('done');
+      expect(left()).toBe(START);
+    });
+
+    it('goes on for free when the allowance is used up, and says when more comes', async () => {
+      pass(3);
+      const first = await ask({ level: 'standard' });
+      expect(level(first)).toEqual({ on: 'standard' });
+      expect(statusOfPass(first.last?.data)).toMatchObject({
+        until: new Date(until).toISOString(),
+        allowance: { usedPercent: 99, left: 0, moreAt: expect.any(String) },
+      });
+      expect(level(await ask({ level: 'standard' }))).toEqual({ on: 'quick' });
+      expect(left()).toBe(3);
+    });
+
+    it('goes lower when the allowance does not cover Deep, and refuses only with no level left', async () => {
+      vi.stubEnv('APP_ASSISTANT_QUICK_DAILY_QUESTIONS', '1');
+      pass(100_000);
+      mocks.runAgent.mockImplementation(costs(0.07));
+      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'standard' });
+      expect(left()).toBe(30_000);
+      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'standard' });
+      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'quick' });
+      const { status, body } = await ask({ level: 'deep' });
+      expect(status).toBe(429);
+      expect(body).toMatchObject({ code: 'DAILY_LIMIT', limit: 2, backAt: expect.any(String) });
+      expect(statusOfPass(body)?.allowance).toMatchObject({ usedPercent: 98, left: 0 });
+      vi.stubEnv('ASK_AI_QUICK_SHARE', '');
+      expect((await ask({ level: 'deep' })).body).toMatchObject({ limit: 1 });
+    });
+
+    it('does not turn Quick on for a Deep question that goes lower', async () => {
+      vi.stubEnv('ASK_AI_QUICK_SHARE', '');
+      pass(0);
+      expect((await ask({ level: 'deep' })).last?.event).toBe('done');
+      expect(lastOptions()).not.toHaveProperty('quick');
+      expect(lastOptions()).not.toHaveProperty('model');
+    });
+
+    it('uses the credits of the account for Deep before it goes lower', async () => {
+      pass(100_000);
+      mocks.balance = 2;
+      expect((await askDeep()).last?.data).toMatchObject({ paid: 2, level: { on: 'deep' } });
+      expect(left()).toBe(100_000);
+    });
+
+    describe('that waits for the browser', () => {
+      const call = { id: 'toolu_d', name: 'read_photo_outlines', input: {} };
+      const photo = {
+        mediaType: 'image/jpeg',
+        data: Buffer.from(jpegFile(640, 480)).toString('base64'),
+      };
+      const waiting = async () => {
+        mocks.runAgent.mockImplementationOnce(async (options: AgentOptions) => {
+          options.send({ type: 'message', content: [{ type: 'tool_use', ...call }] } as never);
+          await options.budget.charge(0.1);
+          return result('', { pending: { calls: [call], rounds: 1 } });
+        });
+        return (await ask({ level: 'deep', photo })).last?.data as {
+          pending: Record<string, unknown>;
+          photoTrace: Record<string, unknown>;
+        };
+      };
+      const resume = (pending: Record<string, unknown>) =>
+        send('POST', {
+          op: 'resume',
+          door: 'app',
+          sessionId: question.sessionId,
+          turns: [],
+          pending,
+          photo,
+          results: [{ callId: call.id, status: 'declined' }],
+        });
+
+      it('takes the cost of each request, and its photo trace names who pays', async () => {
+        const { pending, photoTrace } = await waiting();
+        expect(left()).toBe(START - 100_000);
+        expect(pending.paid).toMatchObject({ credits: 0, allowance: true });
+        expect(photoTrace).toMatchObject({
+          paid: true,
+          by: (pending.paid as { by: string }).by,
+        });
+        mocks.runAgent.mockImplementationOnce(costs(0.06));
+        const { last } = await resume(pending);
+        expect(last).toMatchObject({ event: 'done', data: { level: { on: 'deep' } } });
+        expect(lastOptions()).toMatchObject({ model: DEEP_MODEL });
+        expect(left()).toBe(START - 160_000);
+      });
+
+      it('goes on only as often as the allowance covers it, for many turns that wait at one time', async () => {
+        const turns = [];
+        for (let i = 0; i < 5; i++) turns.push((await waiting()).pending);
+        pass(410_000);
+        mocks.runAgent.mockClear();
+        mocks.runAgent.mockImplementation(costs(0.2));
+        const ends = await Promise.all(turns.map(resume));
+        expect(mocks.runAgent).toHaveBeenCalledTimes(2);
+        expect(left()).toBe(10_000);
+        const refused = ends.filter(({ status }) => status === 429);
+        expect(refused).toHaveLength(3);
+        expect(refused[0]?.body).toMatchObject({
+          code: 'ALLOWANCE_USED',
+          backAt: expect.any(String),
+          supporter: { allowance: { left: 0 } },
+        });
+        // The turn can go on once the allowance covers it again.
+        expect(mocks.deleted.sort()).toEqual(
+          turns
+            .slice(2)
+            .map(({ nonce }) => `docsAsk:resume:${String(nonce)}`)
+            .sort()
+        );
+        pass();
+        expect((await resume(turns[2] ?? {})).last?.event).toBe('done');
+      });
+
+      it('gives back what a request that goes on did not use of its hold', async () => {
+        const { pending } = await waiting();
+        pass(200_000);
+        mocks.runAgent.mockImplementationOnce(costs(0.03));
+        await resume(pending);
+        expect(left()).toBe(170_000);
+      });
+
+      it.each([null, 'u2'])('does not go on for the account %s', async (userId) => {
+        const { pending } = await waiting();
+        mocks.session = userId === null ? null : { userId };
+        const { status, body } = await resume(pending);
+        expect(status).toBe(410);
+        expect(body).toMatchObject({ code: 'EXPIRED' });
+        expect(mocks.runAgent).toHaveBeenCalledTimes(1);
+      });
+
+      it('refuses an envelope that drops the allowance', async () => {
+        const { pending } = await waiting();
+        const { allowance: _allowance, ...paid } = pending.paid as Record<string, unknown>;
+        expect((await resume({ ...pending, paid })).status).toBe(400);
+      });
+    });
+  });
+
+  it('has a status that names the pass, and does not rest a Supporter with the free questions', async () => {
+    const status = async () => (await send('GET')).body as Record<string, unknown>;
+    await ask({ level: 'standard' });
+    expect(await status()).toMatchObject({ limited: true, limit: 1, supporter: null });
+    pass();
+    mocks.rests.add('app');
+    const open = await status();
+    expect(open).toMatchObject({ enabled: true, resting: false });
+    expect(open).not.toHaveProperty('limited');
+    expect(statusOfPass(open)).toEqual({ until: new Date(until).toISOString() });
+    pass(0);
+    expect(await status()).toMatchObject({ resting: true });
+    vi.stubEnv('AI_ECONOMY', undefined);
+    expect(await status()).not.toHaveProperty('supporter');
   });
 });
 
@@ -918,6 +1200,48 @@ describe('a chat that condenses while the free money rests', () => {
     mocks.balance = 25;
     mocks.session = null;
     expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
+  });
+
+  it('is open for a Supporter, whose allowance takes the cost', async () => {
+    mocks.balance = 0;
+    mocks.supporter = {
+      until: Date.now() + 60_000,
+      allowanceMicroUsd: 100_000,
+      capMicroUsd: 1_500_000,
+    };
+    expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
+    vi.stubEnv('AI_ECONOMY', 'v2');
+    expect((await condense(6)).status).toBe(200);
+    expect(mocks.supporter?.allowanceMicroUsd).toBe(100_000);
+    mocks.condenseChat.mockImplementation(async (input: { accounts: AgentOptions[] }) => {
+      await input.accounts[0]?.budget.charge(0.04);
+      return { ok: true, summary: {}, turns: [], used: 1 };
+    });
+    // Only one of them fits, because each holds its cost before it starts.
+    const both = await Promise.all([condense(6), condense(6)]);
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 429]);
+    expect(mocks.supporter?.allowanceMicroUsd).toBe(60_000);
+  });
+
+  it('rests a Supporter only until the allowance covers a question again', async () => {
+    vi.stubEnv('AI_ECONOMY', 'v2');
+    mocks.balance = 0;
+    mocks.rests.add('quick');
+    const until = Date.now() + 30 * 24 * 60 * 60 * 1000;
+    mocks.supporter = { until, allowanceMicroUsd: 69_000, capMicroUsd: 1_500_000 };
+    const midnight = new Date(new Date().setUTCHours(24, 0, 0, 0)).toISOString();
+    const replies = [await condense(6), await ask({ level: 'standard' }), await send('GET')].map(
+      ({ body }) => body as { backAt: string; supporter: SupporterStatus }
+    );
+    for (const { backAt, supporter } of replies) {
+      // 1,000 more at 300,000 a day is under 5 minutes away.
+      expect(Date.parse(supporter.allowance?.moreAt ?? '') - Date.now()).toBeLessThan(300_000);
+      expect(backAt).toBe([supporter.allowance?.moreAt, midnight].sort()[0]);
+    }
+    // The paid budget is what rests, and the refill does not bring that back.
+    mocks.supporter = { until, allowanceMicroUsd: 80_000, capMicroUsd: 1_500_000 };
+    vi.stubEnv('ASK_AI_PAID_DAILY_CAP_USD', '0');
+    expect((await ask({ level: 'standard' })).body).toMatchObject({ backAt: midnight });
   });
 
   it('is open when the spare account turns out to have no credit', async () => {

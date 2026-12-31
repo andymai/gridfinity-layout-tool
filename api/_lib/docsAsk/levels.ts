@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 /**
  * Quick answers on a small model, Standard on the door's own, and Deep on a
- * larger one, for credits only. The names are the reader's words in the Effort menu.
+ * larger one, for credits only. Makers see the level `standard` as "Medium" in the
+ * Effort menu.
  */
 export const levelField = z.enum(['quick', 'standard', 'deep']);
 export type Level = z.infer<typeof levelField>;
