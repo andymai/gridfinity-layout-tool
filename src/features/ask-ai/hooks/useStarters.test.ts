@@ -114,9 +114,11 @@ describe('useStarters', () => {
     };
     const { result } = renderHook(() => useStarters('designer', pockets));
     expect(result.current.isChecking).toBe(true);
+    expect(ids(result)).toEqual(['fingerAccess', 'spacePockets']);
     await pass(0);
     // A fix that shows first would move the rows two times.
     expect(result.current.isChecking).toBe(true);
+    expect(ids(result)).toEqual(['fingerAccess', 'spacePockets']);
     answer(true);
     await pass(0);
     expect(result.current.isChecking).toBe(false);
@@ -186,6 +188,23 @@ describe('useStarters', () => {
     await pass(2400);
     expect(result.current.isChecking).toBe(false);
     expect(ids(result)).toEqual(['fix', 'fillRest']);
+  });
+
+  it('keeps a fix that came in time when the search for a smaller bin is late', async () => {
+    const { adapter } = tool(() => after(200, [overlap]));
+    const pockets: AskAiAdapter = {
+      ...adapter,
+      packsSmaller: () => after(1500, true),
+      situation: { ...adapter.situation, get: () => 'pockets' } as AskAiAdapter['situation'],
+    };
+    const { result } = renderHook(() => useStarters('designer', pockets));
+    await pass(900);
+    expect(result.current.isChecking).toBe(true);
+    await pass(100);
+    expect(result.current.isChecking).toBe(false);
+    expect(ids(result)).toEqual(['fix', 'fingerAccess']);
+    await pass(5000);
+    expect(ids(result)).toEqual(['fix', 'fingerAccess']);
   });
 
   it('shows the rows without a result as soon as the checks fail', async () => {

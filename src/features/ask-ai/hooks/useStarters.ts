@@ -23,6 +23,12 @@ interface Visit {
   readonly found: Found | null;
 }
 
+interface Progress {
+  hasChecked: boolean;
+  isShown: boolean;
+  inTime: Found | null;
+}
+
 export interface Starters extends StarterSet {
   readonly isChecking: boolean;
 }
@@ -37,13 +43,14 @@ export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): Star
   );
   const [visit, setVisit] = useState<Visit>({ adapter, isShown: false, found: null });
   if (visit.adapter !== adapter) setVisit({ adapter, isShown: false, found: null });
-  const progress = useRef({ hasChecked: false, isShown: false });
+  const progress = useRef<Progress>({ hasChecked: false, isShown: false, inTime: null });
   useEffect(() => {
-    const now = { hasChecked: false, isShown: false };
+    const now: Progress = { hasChecked: false, isShown: false, inTime: null };
     progress.current = now;
     const timer = window.setTimeout(() => {
+      if (now.isShown) return;
       now.isShown = true;
-      setVisit((last) => (last.adapter === adapter ? { ...last, isShown: true } : last));
+      setVisit({ adapter, isShown: true, found: now.inTime });
     }, HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [adapter]);
@@ -57,6 +64,9 @@ export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): Star
       now.hasChecked = true;
       const fixes = adapter.check?.().then(fixesOf, () => null) ?? null;
       const packs = adapter.packsSmaller?.().catch(() => false) ?? false;
+      void fixes?.then((nowFixes) => {
+        if (live) now.inTime = { subject, fixes: nowFixes, packs: false };
+      });
       void Promise.all([fixes, packs]).then(([nowFixes, nowPacks]) => {
         if (!live || (isDroppedLate && now.isShown)) return;
         now.isShown = true;
