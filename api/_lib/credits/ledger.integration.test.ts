@@ -767,6 +767,17 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect(await supporter(NOW + GIFT_MS)).toBeNull();
     });
 
+    it('keeps the end of an older membership when a gift of one time lands after it', async () => {
+      await gift('pi_1', 400_000);
+      await redis.hdel(userCreditsKey(USER), 'memberUntil');
+      await redis.hset(userCreditsKey(USER), 'member', '1');
+      await gift('pi_2', 100_000, false, NOW + 10 * DAY);
+      expect(await supporter(NOW + GIFT_MS - 1)).toMatchObject({ member: true });
+      const after = await supporter(NOW + GIFT_MS);
+      expect(after?.until).toBe(NOW + 10 * DAY + GIFT_MS);
+      expect(after).not.toHaveProperty('member');
+    });
+
     it('reads no membership from the mark that an older version wrote for a gift of one time', async () => {
       await gift('pi_1', 400_000);
       await redis.hdel(userCreditsKey(USER), 'memberUntil');
