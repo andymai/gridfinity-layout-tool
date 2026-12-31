@@ -15,7 +15,7 @@ import { openDesignId } from '@/shared/utils/communityReturnPath';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { markingSignInTab, onReturn } from './returnTab';
 import type { ReturnKind } from './returnTab';
-import { noteSupporter } from './supporterStore';
+import { isSupporter, noteSupporter, useSupporter } from './supporterStore';
 
 const PRODUCT_IDS = ['pass7', 'pass30', 'pass90'] as const;
 export type ProductId = (typeof PRODUCT_IDS)[number];
@@ -74,6 +74,8 @@ const CHECK_MS = 3_000;
 /** While the maker does not wait in front of the sheet. */
 const QUIET_CHECK_MS = 15_000;
 const WATCH_MS = 30 * 60_000;
+/** After that, while the sheet still shows. */
+const LATE_CHECK_MS = 60_000;
 /** After the maker comes back. Stripe's webhook is usually faster than that. */
 const BACK_MS = 6_000;
 
@@ -86,8 +88,10 @@ interface Opened {
 let sheet: { readonly onSupporter: (here: boolean) => void } | null = null;
 /** The maker pressed Pay or Sign in on this sheet. Without that, time that arrives sends nothing of theirs. */
 let pressed = false;
-/** The end of the account's time before the payment, or 0. Null: not read yet for this account. */
+/** The end of the account's time before the payment, or 0. Null: nothing told it yet. */
 let before: number | null = null;
+/** No answer named the offer for this sheet and this account yet. */
+let unread = true;
 /** The payment page that the account opened last. */
 let opened: Opened | null = null;
 let watchEnds = 0;
@@ -99,6 +103,14 @@ const stageNow = (): CheckoutStage => useCheckout.getState().stage;
 
 function choices(note: ChoiceNote | null): void {
   useCheckout.setState({ stage: { at: 'choose', note } });
+  // With no payment page open, nothing can arrive.
+  if (opened === null) stopWatching();
+}
+
+/** Starts to wait for a time that ends later than the one that the account has. */
+function expectLaterEnd(): void {
+  before = isSupporter() ? useSupporter.getState().until : null;
+  unread = true;
 }
 
 function clear(waiting: ReturnType<typeof setTimeout> | null): null {
@@ -173,7 +185,8 @@ async function check(): Promise<void> {
   const sells = (id: ProductId): boolean => offer?.products.some((item) => item.id === id) === true;
   // A later answer can leave out a price that Stripe did not give in time, and the choice must stay.
   const adds = shown?.products.every(({ id }) => sells(id)) ?? true;
-  if (offer !== null && (before === null || adds)) {
+  if (offer !== null && (unread || adds)) {
+    unread = false;
     const onSale = sells(useCheckout.getState().choice);
     useCheckout.setState({
       offer,
@@ -193,14 +206,18 @@ async function check(): Promise<void> {
 /** Asks again and again, faster while the maker waits in front of the sheet. */
 function watch(): void {
   timer = clear(timer);
-  if (Date.now() > watchEnds) {
-    if (watchEnds === 0) return;
-    stopWatching();
-    if (stageNow().at !== 'choose') choices('notPaid');
-    return;
+  if (watchEnds === 0) return;
+  const late = Date.now() > watchEnds;
+  if (late) {
+    if (sheet === null) return stopWatching();
+    const stage = stageNow();
+    if (stage.at === 'signIn') return choices(null);
+    // The payment page can still be paid, so it stays the one for its choice.
+    if (stage.at === 'waiting' && stage.paidAt === null) choices('notPaid');
   }
   const waits = sheet !== null && stageNow().at !== 'choose';
-  timer = setTimeout(() => void ask().finally(watch), waits ? CHECK_MS : QUIET_CHECK_MS);
+  const wait = late ? LATE_CHECK_MS : waits ? CHECK_MS : QUIET_CHECK_MS;
+  timer = setTimeout(() => void ask().finally(watch), wait);
 }
 
 /** While the maker signs in, the news is the session, and its change reads the offer. */
@@ -214,14 +231,20 @@ function waitForTab(stage: CheckoutStage): void {
 }
 
 function hear(kind: ReturnKind): void {
-  const stage = stageNow();
-  if (kind === 'cancelled') {
-    if (stage.at !== 'waiting') return;
-    trackSupporterCancelled({ product: useCheckout.getState().choice, how: 'page' });
-    choices('cancelled');
+  if (kind === 'signedIn') {
+    void useSessionStore.getState().refresh();
     return;
   }
-  if (kind === 'paid' && opened !== null) {
+  const stage = stageNow();
+  if (kind === 'cancelled') {
+    pressed = false;
+    if (stage.at === 'waiting')
+      trackSupporterCancelled({ product: useCheckout.getState().choice, how: 'page' });
+    if (stage.at === 'waiting' || (stage.at === 'choose' && stage.note === 'notPaid'))
+      choices('cancelled');
+    return;
+  }
+  if (opened !== null) {
     backTimer = clear(backTimer);
     waitForTab({ at: 'waiting', url: opened.url, blocked: false, paidAt: Date.now() });
   }
@@ -259,8 +282,10 @@ function listen(): () => void {
   const stopReturns = onReturn(hear);
   const stopSession = useSessionStore.subscribe((now, last) => {
     if (now.status === last.status && now.user?.userId === last.user?.userId) return;
-    before = null;
-    opened = null;
+    // The payment page belongs to the account before.
+    stopWatching();
+    if (sheet === null) return;
+    expectLaterEnd();
     if (stageNow().at !== 'signIn') pressed = false;
     if (stageNow().at !== 'choose') choices(null);
     void check();
@@ -287,7 +312,7 @@ export function openCheckout({
   const own = { onSupporter };
   sheet = own;
   pressed = false;
-  before = null;
+  expectLaterEnd();
   stopListening ??= listen();
   const { status, refresh } = useSessionStore.getState();
   const shown = (): void =>
@@ -304,8 +329,6 @@ export function openCheckout({
     sheet = null;
     backTimer = clear(backTimer);
     choices(null);
-    if (watchEnds === 0) stopWatching();
-    else watch();
   };
 }
 
@@ -393,10 +416,11 @@ export function signInForChoice(provider: AuthProvider): void {
   waitForTab({ at: 'signIn', url, blocked });
 }
 
-/** The maker's own way back from the wait. A payment that lands later still counts. */
+/** The maker's own way back. A payment that lands later still counts, but starts nothing. */
 export function backToChoices(): void {
   const { stage, choice } = useCheckout.getState();
   if (stage.at === 'choose') return;
+  pressed = false;
   if (stage.at === 'waiting') trackSupporterCancelled({ product: choice, how: 'button' });
   choices(null);
 }
