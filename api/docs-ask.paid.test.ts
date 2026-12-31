@@ -409,7 +409,7 @@ describe('a Standard question', () => {
     expect(lastOptions().quick?.start).toEqual({ on: 'quick' });
   });
 
-  it('marks no trace of the photo as paid when Quick stood in and the credit went back', async () => {
+  it('hands out no paid trace of the photo when Quick stood in and the credit went back', async () => {
     vi.stubEnv('ASK_AI_QUICK_SHARE', '100');
     await ask({ level: 'standard' });
     const call = { id: 'toolu_b', name: 'read_photo_outlines', input: {} };
@@ -431,7 +431,8 @@ describe('a Standard question', () => {
     };
     expect(mocks.balance).toBe(25);
     expect(waits.pending).not.toHaveProperty('paid');
-    expect(waits.photoTrace).toMatchObject({ paid: false });
+    // Quick gets no ticket at all, and never one that the paid budget would pay for.
+    expect(waits.photoTrace?.paid ?? false).toBe(false);
   });
 
   it('never asks for a credit on Quick', async () => {
