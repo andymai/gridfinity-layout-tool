@@ -1,0 +1,30 @@
+.claude/skills/software-factory/reference/intake.md
+  s_b7383f3d992b9f::t_92eafe1be6f40d 1-9
+.claude/skills/software-factory/SKILL.md
+  s_b7383f3d992b9f::t_eee236a390f37f 25,32-36
+  s_b7383f3d992b9f::t_8431477a769b87 37-42
+.claude/skills/software-factory/reference/worker.md
+  s_b7383f3d992b9f::t_4e6a1a9f06ba6e 1-12
+scripts/doc-budget.json
+  s_b7383f3d992b9f::t_647967e13d02f3 26-30
+.claude/skills/software-factory/reference/timer-and-report.md
+  s_b7383f3d992b9f::t_224691a88af8b8 1-15
+.claude/skills/software-factory/reference/gate.md
+  s_b7383f3d992b9f::t_7b9dff7d645b3e 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cfbdde1d96e5896d3c13c29b97451f4e9ab3dda1",
+  "prompts": {},
+  "sessions": {
+    "s_b7383f3d992b9f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e51d663-d0d7-4fca-8c74-c1fb327debc8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
