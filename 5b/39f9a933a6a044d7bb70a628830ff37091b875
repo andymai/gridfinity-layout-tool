@@ -1,5 +1,5 @@
 apps/docs/getting-started/ask-ai.md
-  s_16e4c3aefa66e5::t_f19da097b327d4 112
+  s_918ccb6cdae438::t_c00abe56359ee6 112
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -7,10 +7,10 @@ apps/docs/getting-started/ask-ai.md
   "base_commit_sha": "5b39f9a933a6a044d7bb70a628830ff37091b875",
   "prompts": {},
   "sessions": {
-    "s_16e4c3aefa66e5": {
+    "s_918ccb6cdae438": {
       "agent_id": {
         "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
