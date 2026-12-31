@@ -85,7 +85,9 @@ describe.skipIf(!REDIS_TEST_URL)('a grant by hand (real Redis)', () => {
 
   it('writes nothing in a dry run, and says what a run would do', async () => {
     const dry = await handGrant(redis, request({ dryRun: true }), NOW);
-    expect(dry.steps).toEqual([{ what: 'days', id: 'manual-receipt-1-days', outcome: 'would-add' }]);
+    expect(dry.steps).toEqual([
+      { what: 'days', id: 'manual-receipt-1-days', outcome: 'would-add' },
+    ]);
     expect(dry.after).toBeNull();
     expect(await account()).toEqual({});
     expect(await redis.exists(creditPaymentKey('manual-receipt-1-days'))).toBe(0);

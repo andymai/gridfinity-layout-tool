@@ -13,6 +13,9 @@ const MIN_USE_MICRO_USD = Math.min(...Object.values(USE_MICRO_USD));
 /** The start of the id that `kofiPaymentId` gives a Ko-fi payment. */
 export const KOFI_PAYMENT = 'kofi-';
 
+/** The start of the id of a grant that a person makes by hand. */
+export const MANUAL_PAYMENT = 'manual-';
+
 const HOLD = 'hold:';
 const ANSWER = 'answer:';
 
@@ -150,18 +153,22 @@ return change
 // A payment of no account keeps its record with an empty user, so that Stripe's
 // next try of the same event does not count as a new payment. A Ko-fi reward
 // keeps none: it waits for the next account with its address, and a record
-// would tell that account that the reward has landed. `supporterPayments`
-// counts the payments for bought days, in the step that takes each one once:
-// collect-only, for a later view of the wall. The wall counts Ko-fi's.
+// would tell that account that the reward has landed. A grant by hand keeps
+// none, so that its key can be used again. `supporterPayments` counts Stripe's
+// payments for days, in the step that takes each one once: collect-only, for a
+// later view of the wall. The wall counts Ko-fi's, and a grant by hand stands
+// for a payment that is counted there.
 const grantLua = (applyLua: string): string => `
 if redis.call('HEXISTS', KEYS[1], 'user') == 1 then return 0 end
 local open = redis.call('EXISTS', KEYS[3]) == 1
-if not open and string.find(KEYS[1], ':${KOFI_PAYMENT}', 1, true) then return -1 end
+local stripe = not string.find(KEYS[1], ':${KOFI_PAYMENT}', 1, true)
+  and not string.find(KEYS[1], ':${MANUAL_PAYMENT}', 1, true)
+if not open and not stripe then return -1 end
 redis.call('HSET', KEYS[1], 'user', open and ARGV[2] or '', ARGV[3], ARGV[4])
 redis.call('PERSIST', KEYS[1])
 if not open then return -1 end
 redis.call('HSET', KEYS[2], KEYS[1], 1)
-if ARGV[3] == 'passMs' and not string.find(KEYS[1], ':${KOFI_PAYMENT}', 1, true) then
+if ARGV[3] == 'passMs' and stripe then
   redis.call('HINCRBY', KEYS[2], 'supporterPayments', 1)
 end
 ${applyLua}`;
@@ -282,7 +289,7 @@ return 0
 `;
 
 /** `no-account`: the account was deleted before its payment arrived, so the buyer gets nothing for the money. */
-type Grant = 'added' | 'known' | 'no-account';
+export type Grant = 'added' | 'known' | 'no-account';
 
 async function grant(
   redis: Redis,
