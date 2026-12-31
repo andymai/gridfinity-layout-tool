@@ -8,18 +8,18 @@ export const economy = (): Economy => (process.env.AI_ECONOMY === 'v2' ? 'v2' : 
  * millionth of a dollar, so that the ledger adds whole numbers.
  */
 export const ALLOWANCE = {
-  /** With each payment for a pass. */
+  /** The bought money after each payment for a pass. */
   startMicroUsd: 1_500_000,
   refillADayMicroUsd: 300_000,
-  /** Where the refill stops. Gifts add above it. */
+  /** Where the refill of the bought money stops. */
   capMicroUsd: 1_500_000,
-  /** The most that an account holds, with all its gifts. */
+  /** The most given money that an account holds: gifts, membership payments and grants by hand. */
   mostMicroUsd: 25_000_000,
 } as const;
 
 /**
- * How long a gift with no bought days makes a Supporter: a monthly payment, or
- * a small gift. A month and a few days, so a member stays one between payments.
+ * How long a monthly payment makes a Supporter: a month and a few days, so a
+ * member stays one between payments. A gift of one time gives no days.
  */
 export const GIFT_SUPPORTER_DAYS = 35;
 

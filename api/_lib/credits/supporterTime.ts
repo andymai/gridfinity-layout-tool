@@ -17,6 +17,9 @@ export function supporterTime(supporter: Supporter, now: number): SupporterTime 
     until: new Date(supporter.noEnd ? now + NO_END_MS : supporter.until).toISOString(),
     ...(supporter.noEnd ? { noEnd: true } : {}),
     ...(supporter.member ? { member: true } : {}),
+    ...(supporter.boughtUntil === undefined
+      ? {}
+      : { boughtUntil: new Date(supporter.boughtUntil).toISOString() }),
     ...(supporter.kofiAt ? { kofiAt: new Date(supporter.kofiAt).toISOString() } : {}),
   };
 }

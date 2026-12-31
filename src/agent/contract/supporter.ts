@@ -20,6 +20,11 @@ export const supporterSchema = z.object({
   noEnd: z.literal(true).optional(),
   /** A monthly payment gives the time up to `until`, and the next one moves it. */
   member: z.literal(true).optional(),
+  /**
+   * The end of the bought days, while they run. A payment for days moves it,
+   * and `until` only when no membership ends later.
+   */
+  boughtUntil: z.iso.datetime().optional(),
   /** When a Ko-fi reward last landed on the account. */
   kofiAt: z.iso.datetime().optional(),
   /** Absent under `ALLOWANCE_NOTICE_PERCENT`. */

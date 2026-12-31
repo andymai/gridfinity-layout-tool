@@ -83,16 +83,19 @@ async function heldPayment(
   use: AllowanceUse
 ): Promise<Paid | null> {
   const held: { microUsd: number } = { microUsd: USE_MICRO_USD[use] };
-  const gift = await takeAllowance(redis, userId, held.microUsd);
-  if (gift === null) return null;
+  const hold = await takeAllowance(redis, userId, held.microUsd);
+  if (hold === null) return null;
+  let open = true;
   return {
     ...turn,
     meter: meterOf(redis, userId, held),
     async settle() {
       const unused = held.microUsd;
       held.microUsd = 0;
-      // The rest of the allowance pays first, so the unused end of the hold is the gift's.
-      if (unused > 0) await addAllowance(redis, userId, unused, { toGift: Math.min(unused, gift) });
+      // Also with nothing to give back: the account counts the gift's money in an open hold.
+      const ends = open && (unused > 0 || hold.gift > 0);
+      open = false;
+      if (ends) await addAllowance(redis, userId, unused, hold);
       return 0;
     },
   };
@@ -165,15 +168,19 @@ export async function allowanceCovers(req: VercelRequest): Promise<boolean> {
   );
 }
 
-/** When the refill brings the allowance to an amount. Undefined: not before the bought days end. */
+/**
+ * When the refill brings the allowance to an amount. Undefined: not before the
+ * bought days end, or the bought money is full before that.
+ */
 function refillAt(
-  { until, refillUntil = until, allowanceMicroUsd: left }: Supporter,
+  { boughtUntil = 0, refillRoomMicroUsd: room = 0, allowanceMicroUsd: left }: Supporter,
   microUsd: number,
   now: number
 ): string | undefined {
-  const at =
-    now + Math.ceil((Math.max(0, microUsd - left) * DAY_MS) / ALLOWANCE.refillADayMicroUsd);
-  return at < refillUntil ? new Date(at).toISOString() : undefined;
+  const missing = Math.max(0, microUsd - left);
+  if (missing > room) return undefined;
+  const at = now + Math.ceil((missing * DAY_MS) / ALLOWANCE.refillADayMicroUsd);
+  return at < boughtUntil ? new Date(at).toISOString() : undefined;
 }
 
 export function supporterStatus(
