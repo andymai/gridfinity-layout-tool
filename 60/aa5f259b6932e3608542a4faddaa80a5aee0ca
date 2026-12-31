@@ -1,0 +1,14 @@
+apps/docs/concepts/units.md
+  h_b755e1950659f4 185-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "60aa5f259b6932e3608542a4faddaa80a5aee0ca",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
