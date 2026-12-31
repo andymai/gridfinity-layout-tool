@@ -125,7 +125,7 @@ interface LinkedBin extends FixtureBin {
   design?: string;
 }
 
-interface LinkedLayout extends Omit<FixtureLayout, 'bins'> {
+export interface LinkedLayout extends Omit<FixtureLayout, 'bins'> {
   bins: LinkedBin[];
 }
 
@@ -134,7 +134,7 @@ interface LinkedLayout extends Omit<FixtureLayout, 'bins'> {
  * saved to the library first: an imported layout carries only each bin's
  * design id, and a linked bin draws its design only once the library holds it.
  */
-async function openLinkedLayout(
+export async function openLinkedLayout(
   s: DocsSession,
   layout: LinkedLayout,
   designs: Record<string, { name: string; params: Params }>
@@ -251,7 +251,7 @@ async function builtMeshes(s: DocsSession, minTriangles: number): Promise<number
   }, minTriangles);
 }
 
-async function waitLinkedMeshes(s: DocsSession, count: number): Promise<void> {
+export async function waitLinkedMeshes(s: DocsSession, count: number): Promise<void> {
   for (let i = 0; ; i++) {
     const built = await builtMeshes(s, 1000);
     if (built >= count) break;

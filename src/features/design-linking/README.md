@@ -38,6 +38,7 @@ graph TB
 | Link existing      | Select unlinked bin → "Link Existing" → pick compatible design → linked                   |
 | Sync dimensions    | Design changed → "Sync" → eligible bins update, ineligible bins unlink                    |
 | Quick export       | Select linked bin → "Export" → STL, or ZIP of parts; a mesh fault warns first             |
+| Stepped stack      | Select a bin with a low front → "Build a stepped stack" → a layer and a design per tier   |
 | Open the tray      | Toolbar "Designs" (`DesignsTrayButton`) → toggles `lastLayoutStripTab` → search focused   |
 
 The button's focus request is a one-shot flag (`traySearchFocus.ts`), taken

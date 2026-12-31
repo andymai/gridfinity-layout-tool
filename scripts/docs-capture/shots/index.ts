@@ -10,6 +10,7 @@ import { LAYOUTS } from './layouts';
 import { OVERVIEW } from './overview';
 import { RECIPES } from './recipes';
 import { SHARING_SETTINGS } from './sharingSettings';
+import { STEPPED_STACK } from './steppedStack';
 
 export const SHOTS: readonly Shot[] = [
   ...OVERVIEW,
@@ -17,6 +18,7 @@ export const SHOTS: readonly Shot[] = [
   ...ASK_AI,
   ...CONCEPTS,
   ...LAYOUTS,
+  ...STEPPED_STACK,
   ...DESIGNER_BODY,
   ...DESIGNER_DETAILS,
   ...CUTOUTS,

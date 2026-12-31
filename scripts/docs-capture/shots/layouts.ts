@@ -314,7 +314,7 @@ async function binsBox(s: DocsSession): Promise<Rect> {
   });
 }
 
-async function expandPreview(s: DocsSession): Promise<void> {
+export async function expandPreview(s: DocsSession): Promise<void> {
   await previewToggle(s.page).click({ force: true });
   await s.page.waitForTimeout(2000);
   await s.ui.warm(40);
@@ -325,7 +325,11 @@ async function expandPreview(s: DocsSession): Promise<void> {
   await s.ui.warm(40);
 }
 
-async function fitPreview(s: DocsSession, height: number, at: [number, number]): Promise<Rect> {
+export async function fitPreview(
+  s: DocsSession,
+  height: number,
+  at: [number, number]
+): Promise<Rect> {
   const [cx, cy] = [DESKTOP.width / 2, DESKTOP.height / 2];
   await s.page.mouse.move(cx, cy);
   let box = await binsBox(s);
@@ -353,7 +357,7 @@ async function fitPreview(s: DocsSession, height: number, at: [number, number]):
 }
 
 /** Above the preview's shortcut bar and below its camera buttons. */
-const STAGE: Rect = { x: 0, y: 52, width: DESKTOP.width, height: 740 };
+export const STAGE: Rect = { x: 0, y: 52, width: DESKTOP.width, height: 740 };
 
 const layersExploded: Shot = {
   id: 'layouts-layers-exploded',

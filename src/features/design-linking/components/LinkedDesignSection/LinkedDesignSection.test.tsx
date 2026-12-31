@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { LinkedDesignSection } from './LinkedDesignSection';
 import { resetAllStores, createTestBin } from '@/test/testUtils';
 import type { Bin } from '@/core/types';
+import { STAGING_ID } from '@/core/constants';
 import { binId, designId } from '@/core/types';
 import { useLinkedDesign, useBinLinking, useQuickExport, useDesignSizeMatch } from '../../hooks';
 import { useDesignThumbnail } from '@/features/bin-designer/hooks/useDesignThumbnail';
@@ -10,6 +11,9 @@ import { useDesignThumbnail } from '@/features/bin-designer/hooks/useDesignThumb
 vi.mock('../../hooks');
 vi.mock('@/features/bin-designer/hooks/useDesignThumbnail', () => ({
   useDesignThumbnail: vi.fn(() => ({ thumbnail: null, isLoading: false })),
+}));
+vi.mock('../Dialogs/SteppedStackDialog', () => ({
+  SteppedStackDialog: ({ bin }: { bin: Bin }) => <p>stack dialog for {bin.id}</p>,
 }));
 vi.mock('../../store', () => ({
   useLinkingStore: vi.fn((selector) => {
@@ -117,6 +121,49 @@ describe('LinkedDesignSection', () => {
     render(<LinkedDesignSection bin={testBin} variant="desktop" />);
     expect(screen.getByText('designLinking.inspector.designDeleted')).toBeInTheDocument();
     expect(screen.getByText('designLinking.inspector.unlink')).toBeInTheDocument();
+  });
+
+  describe('stepped stack', () => {
+    const linked = (lowFront?: 'front'): void => {
+      vi.mocked(useLinkedDesign).mockReturnValue({
+        linkedDesign: {
+          id: designId('design-1'),
+          name: 'Screws',
+          width: 2,
+          depth: 3,
+          height: 5,
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          ...(lowFront ? { lowFront } : {}),
+        },
+        isStale: false,
+        hasLink: true,
+      });
+    };
+    const open = 'designLinking.steppedStack.open';
+
+    it.each(['desktop', 'mobile'] as const)(
+      'opens the dialog for a bin with a low front, on %s',
+      async (variant) => {
+        linked('front');
+        render(<LinkedDesignSection bin={testBin} variant={variant} />);
+        expect(screen.queryByText('stack dialog for bin-1')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: open }));
+        expect(await screen.findByText('stack dialog for bin-1')).toBeInTheDocument();
+      }
+    );
+
+    it('offers no stack for a bin with four full walls', () => {
+      linked();
+      render(<LinkedDesignSection bin={testBin} variant="desktop" />);
+      expect(screen.queryByRole('button', { name: open })).not.toBeInTheDocument();
+    });
+
+    it('offers no stack for a bin in the stash', () => {
+      linked('front');
+      const stashed = { ...testBin, layerId: STAGING_ID };
+      render(<LinkedDesignSection bin={stashed} variant="desktop" />);
+      expect(screen.queryByRole('button', { name: open })).not.toBeInTheDocument();
+    });
   });
 
   it('renders linked design with thumbnail and actions', () => {

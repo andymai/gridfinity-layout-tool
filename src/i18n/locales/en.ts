@@ -7301,6 +7301,34 @@ const en: Record<string, string> = {
     'Bento created, but those bins hold more than {max} items between them, so they were left in place.',
   'designLinking.bento.toast.saveFailed': 'Could not save the bento.',
 
+  // Stepped stack: bins with a low front on top of each other, each one shorter
+  'designLinking.steppedStack.open': 'Build a stepped stack',
+  'designLinking.steppedStack.title': 'Build a stepped stack',
+  'designLinking.steppedStack.description':
+    'Each bin on top is one grid unit shorter, so every low front stays open.',
+  'designLinking.steppedStack.countLabel': 'Bins in the stack',
+  'designLinking.steppedStack.previewAlt': 'Side view of {count} bins in a stepped stack',
+  'designLinking.steppedStack.designName': '{design}, tier {tier}',
+  'designLinking.steppedStack.confirm': 'Build stack',
+  'designLinking.steppedStack.canTip':
+    'The slope reaches far under the next bin, so a full bin can tip forward. Make the slope steeper.',
+  'designLinking.steppedStack.limit.noLip':
+    'A bin can only stand on this one if its design has feet and a stacking lip.',
+  'designLinking.steppedStack.limit.occupied':
+    'Another bin stands on this one. Move it away first.',
+  'designLinking.steppedStack.limit.depth':
+    'No more bins fit: the next one would be less than one grid unit long.',
+  'designLinking.steppedStack.limit.turned':
+    'No more bins fit: this bin is turned, and the next one would be square.',
+  'designLinking.steppedStack.limit.compartments':
+    'No more bins fit: the compartments of the next one would be too small.',
+  'designLinking.steppedStack.limit.height': 'No more bins fit under the top of the drawer.',
+  'designLinking.steppedStack.limit.layers':
+    'No more bins fit: a layout holds at most {max} layers.',
+  'designLinking.steppedStack.limit.noRoom': 'A stepped stack does not fit here.',
+  'designLinking.steppedStack.toast.built': 'Built a stepped stack of {count} bins.',
+  'designLinking.steppedStack.toast.failed': 'Could not build the stepped stack.',
+
   // Designer-updated dialog (shown when bin resize pushes to open designer)
   'designLinking.tray.tab': 'Designs',
   'designLinking.tray.stripLabel': 'Stash and designs',

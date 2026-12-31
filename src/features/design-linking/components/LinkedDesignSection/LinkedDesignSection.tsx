@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { Suspense, useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useLinkedDesign, useBinLinking, useQuickExport, useDesignSizeMatch } from '../../hooks';
 import { useLinkingStore } from '../../store';
 import { ConfirmDialog } from '@/shared/components';
@@ -9,8 +9,14 @@ import { useTranslation } from '@/i18n';
 import { useMenuKeyboardNav } from '@/shared/hooks/useMenuKeyboardNav';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
+import { STAGING_ID } from '@/core/constants';
 import { hasFractionalEdgeMismatch } from '@/shared/utils/fractionalEdge';
 import type { Bin } from '@/core/types';
+import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+
+const SteppedStackDialog = lazyWithRetry(() =>
+  import('../Dialogs/SteppedStackDialog').then(namedExport('SteppedStackDialog'))
+);
 
 interface LinkedDesignSectionProps {
   bin: Bin;
@@ -39,6 +45,7 @@ export function LinkedDesignSection({ bin, variant }: LinkedDesignSectionProps) 
   const [confirmUnlink, setConfirmUnlink] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [matchingEdges, setMatchingEdges] = useState(false);
+  const [stackOpen, setStackOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const onMenuKeyDown = useMenuKeyboardNav({ isOpen: menuOpen, menuRef, onClose: closeMenu });
@@ -454,6 +461,22 @@ export function LinkedDesignSection({ bin, variant }: LinkedDesignSectionProps) 
           )}
         </div>
       </div>
+
+      {linkedDesign.lowFront !== undefined && bin.layerId !== STAGING_ID && (
+        <Button
+          variant="secondary"
+          fullWidth
+          onClick={() => setStackOpen(true)}
+          className={actionButtonClass}
+        >
+          {t('designLinking.steppedStack.open')}
+        </Button>
+      )}
+      {stackOpen && (
+        <Suspense fallback={null}>
+          <SteppedStackDialog bin={bin} onClose={() => setStackOpen(false)} />
+        </Suspense>
+      )}
 
       {/* Confirmation dialogs */}
       <ConfirmDialog

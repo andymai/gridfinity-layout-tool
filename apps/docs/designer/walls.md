@@ -164,7 +164,7 @@ A bin with little depth gets a steeper slope than you set, so that the far wall 
 
 To name the parts, turn on <Ui k="binDesigner.lowFront.label.title" />. The plates print as separate parts and drop into the low wall from above, so you can change a label later. <Ui k="binDesigner.lowFront.label.wide" /> makes one plate that fits the front, with a text of its own. <Ui k="binDesigner.lowFront.label.cells" /> uses standard plates of 36 mm, and each one shows the label of the compartment behind it. A front with a label is at least 12 mm high, or 14 mm on a lightweight base. Get the plates with <Ui k="binDesigner.plates.export" />.
 
-The stacking lip stays on the other three sides, so a bin of the same size still fits on top. That bin has no support at the low front. To keep the front open, stack a bin that is one unit less deep, and set it to the back.
+The stacking lip stays on the other three sides, so a bin of the same size still fits on top. That bin has no support at the low front. To keep the front open, stack a bin that is one unit less deep, and set it to the back. The layout editor can [build that stack for you](../layouts/layers#build-a-stepped-stack-of-parts-bins).
 
 A bin with a low front takes no lid and no pull tab. A <Ui k="binDesigner.interior.solid.title" /> bin, a <Ui k="binDesigner.tile" /> bin, a <Ui k="binDesigner.spacer" />, a bin with a custom shape, a bin with removable dividers and a bin with a sliding tray cannot have a low front.
 
