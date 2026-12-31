@@ -249,6 +249,20 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
       expect(await usable()).toBe(3_100_000);
     });
 
+    it('counts as given only what is above the cap of bought days, while days of an earlier layout run', async () => {
+      await redis.hset(key, {
+        passUntil: NOW + 20 * DAY,
+        allowance: START,
+        allowanceCap: START + 1_300_000,
+        allowanceAt: NOW,
+      });
+      expect(await usable(NOW + 5 * DAY)).toBe(START);
+      await redis.hset(key, { allowance: START + 400_000 });
+      expect(await usable()).toBe(START + 400_000);
+      await spend(START);
+      expect(await held()).toMatchObject({ allowance: 400_000, given: 400_000 });
+    });
+
     it('remembers what an account of an earlier layout used of its start', async () => {
       await redis.hset(key, {
         passUntil: NOW + 30 * DAY,
@@ -292,6 +306,17 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
         expect(await usable()).toBe(START - 70_000);
         await addAllowance(redis, USER, 70_000, hold ?? undefined, NOW);
         expect(await usable()).toBe(START);
+      });
+
+      it('owes nothing for the part that its call used, once it has ended', async () => {
+        await pass('pi_1', 7);
+        const hold = await takeAllowance(redis, USER, HELD, NOW + 7 * DAY - 1);
+        const later = NOW + 7 * DAY + 60_000;
+        await pass('pi_2', 7, later);
+        await addAllowance(redis, USER, HELD / 2, hold ?? undefined, later);
+        expect(await usable(later)).toBe(START);
+        await refund('pi_2', 0.5, later);
+        expect(await usable(later)).toBe(START / 2);
       });
 
       it('takes nothing of a hold that began after the new days', async () => {
