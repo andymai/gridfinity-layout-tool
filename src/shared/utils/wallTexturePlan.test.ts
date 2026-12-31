@@ -101,6 +101,17 @@ describe('wallTextureFaces', () => {
     expect(on).toHaveLength(6);
     expect(on.filter(({ side }) => side === 'right')).toHaveLength(2);
   });
+
+  it('counts the walls round a hole in a custom shape, which are outside the bin too', () => {
+    const cells = Array.from({ length: 36 }, (_, i) => {
+      const [col, row] = [i % 6, Math.floor(i / 6)];
+      return col > 1 && col < 4 && row > 1 && row < 4 ? 0 : 1;
+    });
+    const on = faces({ width: 3, depth: 3, cellMask: { cols: 6, rows: 6, cells } });
+    expect(on).toHaveLength(8);
+    const right = on.filter(({ side }) => side === 'right').map(({ x }) => x);
+    expect(right.sort((a, b) => a - b)).toEqual([-21.25, 62.75]);
+  });
 });
 
 describe('planWallRelief', () => {

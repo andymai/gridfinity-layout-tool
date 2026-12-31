@@ -409,6 +409,16 @@ smooth walls. A wall of 2 mm or more gives the full depth.
 
 <a id="walltextureconfig"></a>
 
+<!-- generated:start -->
+
+| Field     | Type                                    | Required | Default | Constraint | Notes                                                                                                                      |
+| --------- | --------------------------------------- | -------- | ------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `pattern` | `"diamond"` \| `"ribs"`                 | yes      |         |            | `diamond` is rows of small pyramids. `ribs` is diagonal bars.                                                              |
+| `scale`   | `number`                                |          |         | >= 0, <= 1 | Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The depth follows the size. Omitted means 0.5. |
+| `sides`   | [`WallPatternSides`](#wallpatternsides) |          |         |            | Which outer walls carry the texture. Omitted means all four.                                                               |
+
+<!-- generated:end -->
+
 ## Pull tabs
 
 <!-- schema:PullTabConfig indexed -->
