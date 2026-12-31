@@ -243,17 +243,18 @@ interface TextureShot {
   readonly id: string;
   readonly bin: string;
   readonly height: number;
+  readonly more?: Params;
   readonly switchKey: Parameters<typeof toggle>[1];
   readonly turn?: (s: DocsSession) => Promise<void>;
 }
 
 /** Turns on a texture, shows it, and picks the other shape. */
-const textureShot = ({ id, bin, height, switchKey, turn }: TextureShot): Shot => ({
+const textureShot = ({ id, bin, height, more, switchKey, turn }: TextureShot): Shot => ({
   id,
   kind: 'clip',
   viewport: { width: DESKTOP.width, height: 720 },
   async take(s) {
-    await openDesigner(s, bin, { width: 2, depth: 2, height });
+    await openDesigner(s, bin, { width: 2, depth: 2, height, ...more });
     await turn?.(s);
     const sw = toggle(s, switchKey);
     await s.ui.preReveal(sw);
@@ -301,6 +302,14 @@ const wallTexture = textureShot({
   height: 4,
   switchKey: 'binDesigner.wallTexture.title',
   turn: orbitToLitWalls,
+});
+
+const lidTexture = textureShot({
+  id: 'designer-lids-texture',
+  bin: 'Screws',
+  height: 3,
+  more: { lid: { enabled: true } },
+  switchKey: 'binDesigner.lidTexture.title',
 });
 
 const wallPattern: Shot = {
@@ -2167,6 +2176,7 @@ export const DESIGNER_DETAILS: readonly Shot[] = [
   lidSliding,
   lidTopSurface,
   lidHeight,
+  lidTexture,
   lidGrip,
   lidHoles,
   lidNeedsLip,

@@ -124,6 +124,8 @@ The drawing below names the parts of a bin, cut through the middle.
 
 **Lid**: a cover that the bin designer builds to fit a bin. Most lids grip the stacking lip of the bin. A sliding lid runs in a channel and needs no lip. See [Lids](../designer/lids).
 
+**Lid texture**: small pits or grooves cut into the top of a lid, for grip and looks. See [Lids](../designer/lids#add-a-texture-to-the-top).
+
 **Lightweight floor**: a base option that hollows each foot to save filament. See [The base](../designer/base).
 
 **Linked bin**: a bin in a layout that uses a saved design. The layout shows and exports the shape of that design. See [Saved designs and linked bins](../concepts/saved-designs).

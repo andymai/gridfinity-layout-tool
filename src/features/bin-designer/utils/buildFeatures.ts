@@ -3,6 +3,7 @@ import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import { resolveOverhang, hasOverhang } from '@/shared/utils/overhang';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveFloorTexture } from '@/shared/utils/textureShape';
+import { resolveLidTexture } from '@/shared/utils/lidTexturePlan';
 import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { resolveWallTexture } from '@/shared/utils/wallTexturePlan';
@@ -21,6 +22,12 @@ interface FeatureSwitch {
 }
 
 const FEATURES = {
+  // Before the lid: to turn that off drops the texture too, and the search keeps the first fix.
+  lidTexture: {
+    on: (p) => resolveLidTexture(p) !== null,
+    off: (p) => ({ lid: { ...p.lid, texture: undefined } }),
+    labelKey: 'binDesigner.lidTexture.title',
+  },
   lid: {
     on: (p) => p.lid.enabled,
     off: (p) => ({ lid: { ...p.lid, enabled: false } }),

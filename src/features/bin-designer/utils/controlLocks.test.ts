@@ -295,6 +295,21 @@ describe('controlLocks', () => {
     ).toBeUndefined();
   });
 
+  it('locks the lid texture under a stack grid, and keeps one that is on live', () => {
+    const lock = (over: Partial<BinParams['lid']>) =>
+      locked(bin({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, ...over } }))['lid.texture'];
+    const covered = 'binDesigner.lid.text.disabledStackable';
+    expect(lock({ stackableTop: false })).toBeUndefined();
+    expect(lock({ stackableTop: true })).toBe(covered);
+    expect(lock({ stackableTop: true, stackLipOnly: true })).toBeUndefined();
+    expect(lock({ stackableTop: true, stackLipOnly: true, separateStackPlate: true })).toBe(
+      covered
+    );
+    expect(lock({ stackableTop: true, attachment: 'slide' })).toBeUndefined();
+    expect(lock({ stackableTop: true, texture: { pattern: 'ribs' } })).toBeUndefined();
+    expect(lock({ stackableTop: true, enabled: false })).toBeUndefined();
+  });
+
   it('names the feature that keeps a slant off, and keeps a slant that is on live', () => {
     const lightweight = base({ lightweight: true });
     expect(locked(bin({ base: lightweight })).slant).toBe(

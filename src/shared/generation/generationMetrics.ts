@@ -11,6 +11,7 @@ import { hasDetachableFeet } from '@/shared/types/bin';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
+import { resolveLidTexture } from '@/shared/utils/lidTexturePlan';
 import { resolveFloorTexture } from '@/shared/utils/textureShape';
 import { resolveWallTexture } from '@/shared/utils/wallTexturePlan';
 import { engravedCaptions } from '@/shared/utils/placedCaption';
@@ -147,6 +148,7 @@ export function binComplexity(params: BinParams): number {
     params.floorPattern?.enabled,
     resolveFloorTexture(params) !== null,
     resolveWallTexture(params) !== null,
+    resolveLidTexture(params) !== null,
     params.scoop.enabled,
     params.walls.enabled,
     params.handles.enabled,

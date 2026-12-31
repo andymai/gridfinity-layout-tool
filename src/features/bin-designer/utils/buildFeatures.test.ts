@@ -13,7 +13,7 @@ import {
   withCulpritOff,
   withEveryCulpritOff,
 } from './buildFeatures';
-import type { BuildFeatureId } from './buildFeatures';
+import type { BuildCulprit, BuildFeatureId } from './buildFeatures';
 
 const base = DEFAULT_BIN_PARAMS;
 
@@ -28,6 +28,9 @@ const ON: Record<BuildFeatureId, Partial<BinParams>> = {
   floorPattern: base.floorPattern ? { floorPattern: { ...base.floorPattern, enabled: true } } : {},
   wallTexture: { wallTexture: { pattern: 'diamond' } },
   floorTexture: { floorTexture: { pattern: 'diamond' } },
+  lidTexture: {
+    lid: { ...base.lid, enabled: true, topThicknessMm: 2, texture: { pattern: 'diamond' } },
+  },
   handles: { handles: { ...base.handles, enabled: true } },
   wallCutouts: { walls: { ...base.walls, enabled: true } },
   scoop: { scoop: { ...base.scoop, enabled: true } },
@@ -64,9 +67,10 @@ describe('buildCulprits', () => {
     'finds %s on, and its fix turns it off and nothing else',
     (id, on) => {
       const params = { ...plain, ...on };
-      expect(buildCulprits(params)).toEqual([{ kind: 'feature', id }]);
+      const host: BuildCulprit[] = id === 'lidTexture' ? [{ kind: 'feature', id: 'lid' }] : [];
+      expect(buildCulprits(params)).toEqual([{ kind: 'feature', id }, ...host]);
       const fixed = withCulpritOff(params, { kind: 'feature', id });
-      expect(buildCulprits(fixed)).toEqual([]);
+      expect(buildCulprits(fixed)).toEqual(host);
     }
   );
 

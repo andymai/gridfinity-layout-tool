@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { TextureConfig } from '@/features/bin-designer/types/texture';
@@ -11,6 +11,7 @@ import {
 import { useTranslation } from '@/i18n';
 import { resolveWallTexture, WALL_TEXTURE_WALL_MM } from '@/shared/utils/wallTexturePlan';
 import type { Side } from '../shared';
+import { useRaisedThickness } from '../TextureControls';
 
 const ALL_SIDES = { left: true, right: true, front: true, back: true } as const;
 
@@ -24,11 +25,11 @@ export function useWallTextureSection() {
   );
   const t = useTranslation();
   const { wallTexture, wallThickness } = params;
-  const [raised, setRaised] = useState<{ designId: string | null; fromMm: number } | null>(null);
-  // Dropped for good, so that a later return to the same thickness brings no stale note.
-  if (raised && (raised.designId !== designId || wallThickness !== WALL_TEXTURE_WALL_MM)) {
-    setRaised(null);
-  }
+  const { fromMm: raisedFromMm, note: noteRaised } = useRaisedThickness(
+    designId,
+    wallThickness,
+    WALL_TEXTURE_WALL_MM
+  );
 
   const write = useCallback(
     (change: Partial<TextureConfig>) => {
@@ -47,8 +48,8 @@ export function useWallTextureSection() {
       wallTexture: { pattern: 'diamond' },
       ...(thin ? { wallThickness: WALL_TEXTURE_WALL_MM } : {}),
     });
-    setRaised(thin ? { designId, fromMm: wallThickness } : null);
-  }, [wallTexture, wallThickness, designId, setParams]);
+    noteRaised(thin ? wallThickness : null);
+  }, [wallTexture, wallThickness, noteRaised, setParams]);
 
   const thicken = useCallback(
     () => setParams({ wallThickness: WALL_TEXTURE_WALL_MM }),
@@ -83,7 +84,7 @@ export function useWallTextureSection() {
       sides,
       noSide: !WALL_PATTERN_SIDES.some((side) => sides[side]),
       tooThin: wallThickness < WALL_TEXTURE_WALL_MM,
-      raisedFromMm: raised?.fromMm ?? null,
+      raisedFromMm,
       ...fit,
     },
     unavailable,

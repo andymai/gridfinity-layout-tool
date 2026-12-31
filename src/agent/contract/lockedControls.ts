@@ -48,6 +48,7 @@ export const LOCKED_CONTROLS = [
   'lid.enabled',
   'lid.cutouts',
   'lid.relieveInterior',
+  'lid.texture',
   'splitConnectors.enabled',
 ] as const;
 

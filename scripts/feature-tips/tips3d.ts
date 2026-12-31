@@ -420,6 +420,22 @@ const wallTexture = sweepTip({
   camera: FACING_LIT_WALL,
 });
 
+const TEXTURED_LID = { enabled: true, attachment: 'friction', topThicknessMm: 2 };
+
+const lidTexture = sweepTip({
+  id: 'lidTexture',
+  color: CLOUD,
+  base: { ...SHALLOW_BIN, lid: TEXTURED_LID },
+  at: (scale) => ({
+    ...SHALLOW_BIN,
+    lid: { ...TEXTURED_LID, texture: { pattern: 'diamond', scale } },
+  }),
+  from: 0,
+  to: 1,
+  step: 0.1,
+  lid: 0,
+});
+
 const magnetHoles = sweepTip({
   id: 'magnetHoles',
   color: CLOUD,
@@ -908,6 +924,7 @@ export const TIPS_3D: readonly Tip[] = [
   drainageHoles,
   floorTexture,
   wallTexture,
+  lidTexture,
   labelPlates,
   magnetHoles,
   multiColor,

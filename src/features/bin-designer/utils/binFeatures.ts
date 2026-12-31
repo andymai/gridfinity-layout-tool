@@ -231,6 +231,11 @@ const ENTRIES: readonly Entry[] = [
     offer: { lock: 'lid.enabled', add: turnOnLid },
   },
   {
+    name: 'binDesigner.lidTexture.title',
+    controlId: 'bd-lid-texture',
+    isOn: ({ lid }) => lid.enabled && lid.texture !== undefined,
+  },
+  {
     name: 'help.target.binDesigner.lidText.title',
     controlId: 'bd-lid-text',
     isOn: ({ lid, surfaceText }) => lid.enabled && isWritten(surfaceText?.lidText),

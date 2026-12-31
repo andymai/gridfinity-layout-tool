@@ -32,6 +32,7 @@ export const DESIGNER_SETTINGS: readonly DesignerSettingEntry[] = [
   { controlId: 'bd-top-rim', group: 'top' },
   { controlId: 'bd-lid', group: 'top' },
   { controlId: 'bd-lid-grip', group: 'top' },
+  { controlId: 'bd-lid-texture', group: 'top' },
   { controlId: 'bd-interior', group: 'interior' },
   { controlId: 'bd-label-tabs', group: 'interior' },
   { controlId: 'bd-label-slots', group: 'interior' },

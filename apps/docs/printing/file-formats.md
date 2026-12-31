@@ -52,7 +52,7 @@ The file also stores the layer height, the infill and the print estimate. It doe
 
 A STEP file holds the exact solid, not a mesh. Use it when you want to change the part in a CAD program. A bin with a lid or dividers exports as one STEP file that holds all the parts. STEP files carry no colors.
 
-A texture on the [floor](../designer/base#add-a-floor-texture) or the [walls](../designer/walls#add-a-wall-texture) makes a STEP file much larger, because the file describes each point as its own faces. The export window shows how much it adds. Turn off <Ui k="binDesigner.export.includeTexture" /> there to get the same bin with smooth surfaces. STL and 3MF files always keep the texture.
+A texture on the [floor](../designer/base#add-a-floor-texture), the [walls](../designer/walls#add-a-wall-texture) or the [lid](../designer/lids#add-a-texture-to-the-top) makes a STEP file much larger, because the file describes each point as its own faces. The export window shows how much it adds. Turn off <Ui k="binDesigner.export.includeTexture" /> there to get the same parts with smooth surfaces. STL and 3MF files always keep the texture.
 
 You can't export STEP in these cases:
 

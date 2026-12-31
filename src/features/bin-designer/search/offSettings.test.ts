@@ -89,6 +89,7 @@ describe('offSettings', () => {
     ['opt-lid-attachment', {}, { lidEnabled: false }, lid, 'bd-lid'],
     ['opt-lid-grip', {}, { lidEnabled: false }, lid, 'bd-lid'],
     ['opt-lid-top-surface', {}, { lidEnabled: false }, lid, 'bd-lid'],
+    ['opt-lid-texture', {}, { lidEnabled: false }, lid, 'bd-lid'],
     ['opt-lid-extra-height', {}, { lidEnabled: false }, lid, 'bd-lid'],
     ['bd-type', {}, { hasText: false }, text, 'bd-wall-text'],
     ['opt-font', {}, { hasText: false }, text, 'bd-wall-text'],

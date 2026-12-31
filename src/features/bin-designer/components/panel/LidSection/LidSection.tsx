@@ -18,6 +18,7 @@
 
 import { Button, SegmentedControl } from '@/design-system';
 import { LidGripControls } from '../LidGripControls';
+import { LidTextureControls } from '../LidTextureControls';
 import { SlideControls } from '../SlideControls';
 import { HingeControls } from '../HingeControls';
 import {
@@ -308,6 +309,8 @@ export function LidSection() {
               </div>
             )}
           </section>
+
+          <LidTextureControls />
 
           {/* ── Holes through the plate ───────────────────────────────── */}
           <div className="space-y-1">
