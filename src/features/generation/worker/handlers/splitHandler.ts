@@ -24,7 +24,7 @@ import {
 import { exportLabelTextOverflow } from '../generators/labelTextFit';
 import { floorTextReport } from '../generators/floorTextReport';
 import { prepareMeshImprints } from '../generators/meshImprint';
-import { prepareFloorTexture } from '../generators/floorTexture';
+import { prepareBinTexture } from '../generators/binTexture';
 import { ensureDesignFonts } from '../wasmInstantiator';
 
 /**
@@ -39,7 +39,7 @@ async function prepareImprintsSafe(params: GenerateSplitPreviewMessage['payload'
   } catch (e) {
     console.warn('[Split] mesh imprint prepare failed; splitting without pockets:', e);
   }
-  await prepareFloorTexture(params, false);
+  await prepareBinTexture(params, false);
 }
 
 export async function handleSplitPreview(message: GenerateSplitPreviewMessage): Promise<void> {

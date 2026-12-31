@@ -23,6 +23,7 @@ import {
   TAPER_MS_PER_COMPARTMENT,
   FLOOR_PATTERN_MS_PER_CELL,
   FLOOR_TEXTURE_MS_PER_CELL,
+  WALL_TEXTURE_MS_PER_UNIT,
   MAX_TIMEOUT_MS,
   EXPORT_TIMEOUT_MULTIPLIER,
   EXPORT_MAX_TIMEOUT_MS,
@@ -376,6 +377,19 @@ describe('computeGenerationTimeoutMs', () => {
     const solid = { ...size, base: { ...DEFAULT_BIN_PARAMS.base, solid: true } };
     expect(computeGenerationTimeoutMs(params({ ...solid, floorTexture }))).toBe(
       computeGenerationTimeoutMs(params(solid))
+    );
+  });
+
+  it('grants a bonus for the size of the walls that a texture covers', () => {
+    const wallTexture = { pattern: 'diamond' } as const;
+    const size = { width: 2, depth: 3, height: 3, wallThickness: 2 };
+    const off = computeGenerationTimeoutMs(params(size));
+    expect(computeGenerationTimeoutMs(params({ ...size, wallTexture })) - off).toBe(
+      15 * WALL_TEXTURE_MS_PER_UNIT
+    );
+    const thin = { ...size, wallThickness: 0.8 };
+    expect(computeGenerationTimeoutMs(params({ ...thin, wallTexture }))).toBe(
+      computeGenerationTimeoutMs(params(thin))
     );
   });
 

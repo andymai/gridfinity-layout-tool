@@ -3,14 +3,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { getSolids, importSTEP, isValid, measureVolume, unwrap } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { loadTestFonts } from '@/test/loadTestFonts';
-import type { BinParams, Cutout, TexturePattern } from '@/shared/types/bin';
-import { unwrap as unwrapResult } from '@/core/result';
-import { buildSTLBuffer } from '@/shared/generation/export';
+import type { BinParams, TexturePattern } from '@/shared/types/bin';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { floorTextureStepMb, withoutTexture } from '@/features/bin-designer/utils/stepTexture';
 import { textureShape } from '@/shared/utils/textureShape';
 import type { MeshData } from '../../bridge/types';
 import * as manifoldRuntime from '../manifoldRuntime';
+import { boxPocket } from './__kernel-tests__/boxPocket';
 import { analyze } from './__kernel-tests__/exportIntegrityRunner';
 import { columnCrossings } from './__kernel-tests__/meshAssertions';
 import { initMeshEngine } from './__kernel-tests__/meshEngine';
@@ -19,7 +18,6 @@ import { exportBin } from './binExporter';
 import { FeatureTag } from './featureTags';
 import { computeFloorTextLayout } from './floorTextLayout';
 import { deriveDimensions } from './pipeline/context';
-import { importMeshFromStl } from './meshImport';
 import { hasMeshImprints, prepareMeshImprints } from './meshImprint';
 import { clearAllCaches } from './shapeCache';
 import { exportSplitBin, generateSplitPreview } from './splitBinBuilder';
@@ -122,33 +120,8 @@ describe('exports of a textured floor', () => {
 
 describe('a textured floor with a pocket left over from a solid bin', () => {
   it('has no pocket in the preview, so no file has one', async () => {
-    const box = [
-      ...[0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4],
-      ...[2, 3, 7, 2, 7, 6, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5],
-    ].flatMap((corner) => [
-      [1, 2, 5, 6].includes(corner) ? 20 : 0,
-      [2, 3, 6, 7].includes(corner) ? 10 : 0,
-      corner > 3 ? 5 : 0,
-    ]);
-    const engine = await manifoldRuntime.getManifoldModule();
-    const stl = buildSTLBuffer(new Float32Array(box), new Float32Array(box.length), 'tool');
-    const { asset } = unwrapResult(await importMeshFromStl(stl, 'tool.stl', undefined, engine));
-    const pocket: Cutout = {
-      id: 'mesh-1',
-      shape: 'mesh',
-      meshId: 'tool',
-      x: 10,
-      y: 10,
-      width: asset.sizeMm.x,
-      depth: asset.sizeMm.y,
-      cutDepth: asset.sizeMm.z,
-      rotation: 0,
-      cornerRadius: 0,
-      label: '',
-      groupId: null,
-    };
     const plain = bin('diamond');
-    const withPocket = bin('diamond', { cutouts: [pocket], meshAssets: { tool: asset } });
+    const withPocket = bin('diamond', await boxPocket());
     expect(hasMeshImprints(withPocket)).toBe(true);
 
     await prepareMeshImprints(withPocket);

@@ -44,10 +44,9 @@ import {
   setLastExportShellCount,
 } from '../shapeCache';
 import type * as BinExporterModule from '../binExporter';
-import { hasFloorTexture, textureSolid } from '../floorTexture';
-import { deriveDimensions } from '../pipeline/context';
 
 let exportBin: typeof BinExporterModule.exportBin;
+let solidForStep: typeof BinExporterModule.solidForStep;
 
 // ── brepkit kernel-poison recovery ─────────────────────────────────────────
 // The brepkit WASM kernel is a per-worker singleton whose arena grows across
@@ -228,7 +227,7 @@ export function runExportIntegrity(scenarios: readonly ScenarioCase[]): void {
   beforeAll(async () => {
     const { initBrepjs } = await import('./wasmInit');
     await initBrepjs();
-    exportBin = (await import('../binExporter')).exportBin;
+    ({ exportBin, solidForStep } = await import('../binExporter'));
     if (KERNEL_IS_BREPKIT) {
       const bkw = (await import('brepkit-wasm')) as unknown as {
         lastPanicMessage?: () => string | undefined;
@@ -319,10 +318,9 @@ export function runExportIntegrity(scenarios: readonly ScenarioCase[]): void {
             //    from solid to triangles.
             const solid = getLastSolid();
             if (solid) {
-              const texture = { params, dim: deriveDimensions(params, true) };
-              const exact = hasFloorTexture(params) ? textureSolid(solid, texture) : solid;
-              const brepVolume = unwrap(measureVolume(exact));
-              if (exact !== solid) exact.delete();
+              const exact = solidForStep(params, solid);
+              const brepVolume = unwrap(measureVolume(exact.solid));
+              if (exact.owned) exact.solid.delete();
               expect(brepVolume, `${scenario.name}: BREP volume`).toBeGreaterThan(0);
               expect(
                 Math.abs(stats.volume - brepVolume) / brepVolume,

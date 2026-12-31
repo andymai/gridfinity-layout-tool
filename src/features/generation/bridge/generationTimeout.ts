@@ -14,6 +14,7 @@ import type { ResolvedBaseplateParams, BinParams } from '@/shared/types/bin';
 import { isKumikoPattern, isNestingBase, isUndersideRelief } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveFloorTexture } from '@/shared/utils/textureShape';
+import { resolveWallTexture } from '@/shared/utils/wallTexturePlan';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import { resolveOverhang } from '@/shared/utils/overhang';
@@ -101,6 +102,9 @@ export const FLOOR_PATTERN_MS_PER_CELL = 2_000;
 
 /** The exact solid of a STEP file takes the longest: a fine texture has hundreds of faces a cell. */
 export const FLOOR_TEXTURE_MS_PER_CELL = 250;
+
+/** The same for a wall texture, for one cell of width or depth and one unit of height. */
+export const WALL_TEXTURE_MS_PER_UNIT = 100;
 
 /**
  * Bonus for a wall taper on a multi-compartment bin.
@@ -359,6 +363,9 @@ function binRawBudgetMs(params: BinParams): number {
   }
   if (resolveFloorTexture(params)) {
     timeout += Math.ceil(safeWidth) * Math.ceil(safeDepth) * FLOOR_TEXTURE_MS_PER_CELL;
+  }
+  if (resolveWallTexture(params)) {
+    timeout += Math.ceil(safeWidth + safeDepth) * Math.ceil(safeHeight) * WALL_TEXTURE_MS_PER_UNIT;
   }
 
   // The taper only reaches the expensive multi-cavity path on a hollow bin with

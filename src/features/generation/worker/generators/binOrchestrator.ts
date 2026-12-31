@@ -25,7 +25,7 @@ import { slideLidChannelStage } from './pipeline/stages/slideLidChannelStage';
 import { lidGripDipStage } from './pipeline/stages/lidGripDipStage';
 import { tessellateStage } from './pipeline/stages/tessellateStage';
 import { meshImprintStage } from './pipeline/stages/meshImprintStage';
-import { floorTextureStage } from './pipeline/stages/floorTextureStage';
+import { binTextureStage } from './pipeline/stages/binTextureStage';
 import { mergeBaseStage } from './pipeline/stages/mergeBaseStage';
 import type { PerfCollector } from './pipeline/perfCollector';
 
@@ -70,7 +70,7 @@ export const DEFAULT_PIPELINE: readonly PipelineStage[] = [
   slantStage,
   tessellateStage,
   meshImprintStage,
-  floorTextureStage,
+  binTextureStage,
   mergeBaseStage,
 ];
 
