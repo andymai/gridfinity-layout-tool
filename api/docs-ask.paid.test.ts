@@ -17,6 +17,7 @@ import type { StoredTurn } from './_lib/docsAsk/history.js';
 import { turnKey } from './_lib/docsAsk/keys.js';
 import type * as Pace from './_lib/docsAsk/pace.js';
 import { supporterSchema } from './_lib/agent/index.js';
+import type { SupporterStatus } from './_lib/agent/index.js';
 import handler from './docs-ask.js';
 
 const mocks = vi.hoisted(() => ({
@@ -1220,6 +1221,27 @@ describe('a chat that condenses while the free money rests', () => {
     const both = await Promise.all([condense(6), condense(6)]);
     expect(both.map(({ status }) => status).sort()).toEqual([200, 429]);
     expect(mocks.supporter?.allowanceMicroUsd).toBe(60_000);
+  });
+
+  it('rests a Supporter only until the allowance covers a question again', async () => {
+    vi.stubEnv('AI_ECONOMY', 'v2');
+    mocks.balance = 0;
+    mocks.rests.add('quick');
+    const until = Date.now() + 30 * 24 * 60 * 60 * 1000;
+    mocks.supporter = { until, allowanceMicroUsd: 69_000, capMicroUsd: 1_500_000 };
+    const midnight = new Date(new Date().setUTCHours(24, 0, 0, 0)).toISOString();
+    const replies = [await condense(6), await ask({ level: 'standard' }), await send('GET')].map(
+      ({ body }) => body as { backAt: string; supporter: SupporterStatus }
+    );
+    for (const { backAt, supporter } of replies) {
+      // 1,000 more at 300,000 a day is under 5 minutes away.
+      expect(Date.parse(supporter.allowance?.moreAt ?? '') - Date.now()).toBeLessThan(300_000);
+      expect(backAt).toBe([supporter.allowance?.moreAt, midnight].sort()[0]);
+    }
+    // The paid budget is what rests, and the refill does not bring that back.
+    mocks.supporter = { until, allowanceMicroUsd: 80_000, capMicroUsd: 1_500_000 };
+    vi.stubEnv('ASK_AI_PAID_DAILY_CAP_USD', '0');
+    expect((await ask({ level: 'standard' })).body).toMatchObject({ backAt: midnight });
   });
 
   it('is open when the spare account turns out to have no credit', async () => {
