@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { isWorking, lastSent } from '@/agent/client/exchange';
 import type { Exchange, NoticeCode } from '@/agent/client/sessionTypes';
 import type { SupporterSheetFrom } from '@/shared/analytics/posthog/events';
-import { useSupporterSheet } from '@/shared/supporter';
+import { useSupporterSheet } from '@/shared/supporter/useSupporterSheet';
 import { refreshAskAiStatus } from '../store/askAiStore';
 import type { AskAiMode } from '../utils/askAiMode';
 import { chatSnapshot } from '../utils/askAiChat';

@@ -9,4 +9,4 @@ export {
 } from './supporterStore';
 export type { SupporterNow } from './supporterStore';
 export { supporterUntil } from './supporterUntil';
-export { useSupporterSheet } from './useSupporterSheet';
+// `useSupporterSheet` is not here: the startup files load this one, and only lazy features open the sheet.

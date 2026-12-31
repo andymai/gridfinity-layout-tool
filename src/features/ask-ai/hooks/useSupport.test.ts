@@ -13,8 +13,7 @@ const seen = vi.hoisted(() => ({
   afterLimit: vi.fn(),
   exchanges: [] as unknown[],
 }));
-vi.mock('@/shared/supporter', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
+vi.mock('@/shared/supporter/useSupporterSheet', () => ({
   useSupporterSheet: () => ({ sheet: null, open: seen.open, label: 'Become a Supporter' }),
 }));
 vi.mock('../store/askAiStore', async (importOriginal) => ({
