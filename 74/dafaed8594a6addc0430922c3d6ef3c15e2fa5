@@ -1,104 +1,104 @@
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.test.tsx
-  s_bc85724adbd064::t_7975c03bf481f3 358-359,362-365,367-398,402-404
-  s_bc85724adbd064::t_c9cf7b34f0a4f4 427
-  s_bc85724adbd064::t_231e12f9db6120 360-361,366,399-401
-  s_bc85724adbd064::t_7fdd0df9d65d7d 69-75
-  s_bc85724adbd064::t_b92320126a75bd 16-22,285-288,291,293-294,297-321,325-357,405-426
-src/i18n/locales/pt-BR.json
-  s_bc85724adbd064::t_29c46de356fcd6 1146
-  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
-src/i18n/locales/it.json
-  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
-  s_bc85724adbd064::t_29c46de356fcd6 1146
-src/i18n/locales/nl.json
-  s_bc85724adbd064::t_29c46de356fcd6 1146
-  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
 src/i18n/locales/ka.json
   s_bc85724adbd064::t_29c46de356fcd6 3360
   s_bc85724adbd064::t_a0a343e8b48511 3361-3364
-src/i18n/locales/nb.json
-  s_bc85724adbd064::t_29c46de356fcd6 1146
-  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
 src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLandingDrawing.test.ts
-  s_bc85724adbd064::t_231e12f9db6120 1-3,5-15,17-35,37-54,56-63,65-91
   s_bc85724adbd064::t_fe319a83ec0268 4,16,36,55,64
-src/i18n/locales/ko.json
-  s_bc85724adbd064::t_a0a343e8b48511 1123-1126
-  s_bc85724adbd064::t_29c46de356fcd6 1122
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanOutline.ts
-  s_bc85724adbd064::t_29c46de356fcd6 115
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanImport.ts
-  s_bc85724adbd064::t_120a58824c013f 15-16,24-26,31,58,70-76,85-88,90-93
-  s_bc85724adbd064::t_29c46de356fcd6 17,89
-src/i18n/locales/pl.json
-  s_bc85724adbd064::t_a0a343e8b48511 1195-1198
-  s_bc85724adbd064::t_29c46de356fcd6 1194
-src/i18n/locales/ja.json
-  s_bc85724adbd064::t_29c46de356fcd6 1122
-  s_bc85724adbd064::t_a0a343e8b48511 1123-1126
+  s_bc85724adbd064::t_231e12f9db6120 1-3,5-15,17-35,37-54,56-63,65-91
 src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanLandingPreview.test.tsx
-  s_bc85724adbd064::t_0ddb2c6d7ddc06 1-6,8-57,59-103,113-114,149-161
   s_bc85724adbd064::t_231e12f9db6120 115-124,127-148
+  s_bc85724adbd064::t_0ddb2c6d7ddc06 1-6,8-57,59-103,113-114,149-161
   s_bc85724adbd064::t_f99b246b5571ed 58,104-112
   s_bc85724adbd064::t_fe319a83ec0268 7,125-126
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanImport.test.ts
-  s_bc85724adbd064::t_71b5934389f363 365-390
-  s_bc85724adbd064::t_3799a5442cf495 348-364
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanLandingPreview.tsx
-  s_bc85724adbd064::t_cada4a35f7baf8 1-6,9-10,13-26,33,35,38-61,66-80,113-165,169,171,173-189,191-192,206-216
-  s_bc85724adbd064::t_a297623afffd1c 7-8,12,63-65,81-112,190,193-205
-  s_bc85724adbd064::t_29c46de356fcd6 11,27-32,34,36-37,62,166-168,170,172
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.tsx
-  s_bc85724adbd064::t_4b049b79b7ba1d 28,65-67,108-110,116,130,142,144-145,147-150,152-153,242-251,256,260,265,346-349,377-382,384
-  s_bc85724adbd064::t_d44df158de4c48 383,385
-  s_bc85724adbd064::t_5aaf756b7ac5cd 115,143
-  s_bc85724adbd064::t_7975c03bf481f3 175
-  s_bc85724adbd064::t_a297623afffd1c 117-122,151,168,178-180,182-186,252-255,257-259,261-264
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLanding.ts
-  s_bc85724adbd064::t_f99b246b5571ed 183-184,187
-  s_bc85724adbd064::t_cada4a35f7baf8 189-212
-  s_bc85724adbd064::t_120a58824c013f 1-2,5-10,16-18,20-21,23-29,32-36,39-71,125-127,129-159,188
-  s_bc85724adbd064::t_72ac8ab14f4fe2 172,177-178
-  s_bc85724adbd064::t_29c46de356fcd6 3-4,11-15,19,22,30-31,37-38,72-76,80-92,94-106,108-124,128,160-161,166,168-171,176,179-182,185-186
-  s_bc85724adbd064::t_a297623afffd1c 77-79,93,107,162-165,167,173-175
-src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLandingDrawing.ts
-  s_bc85724adbd064::t_a297623afffd1c 1-85
+src/i18n/locales/fr.json
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+  s_bc85724adbd064::t_29c46de356fcd6 1146
 src/i18n/locales/zh-CN.json
   s_bc85724adbd064::t_a0a343e8b48511 1123-1126
   s_bc85724adbd064::t_29c46de356fcd6 1122
-src/i18n/locales/fr.json
+src/i18n/locales/nb.json
   s_bc85724adbd064::t_29c46de356fcd6 1146
   s_bc85724adbd064::t_a0a343e8b48511 1147-1150
-src/i18n/locales/cs.json
-  s_bc85724adbd064::t_a0a343e8b48511 1171-1174
-  s_bc85724adbd064::t_29c46de356fcd6 1170
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLandingDrawing.ts
+  s_bc85724adbd064::t_a297623afffd1c 1-85
+src/i18n/locales/pt-BR.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
 src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLanding.test.ts
-  s_bc85724adbd064::t_7fdd0df9d65d7d 209-215
-  s_bc85724adbd064::t_6640b9ab9a25f0 267
-  s_bc85724adbd064::t_523169e87f03be 217
-  s_bc85724adbd064::t_7975c03bf481f3 7,180-199,203-208,216
-  s_bc85724adbd064::t_7015262832fe8f 1-6,8-31,40-52,54-61,63-76,78-82,84-111,257-266,268-300
-  s_bc85724adbd064::t_231e12f9db6120 200-202
-  s_bc85724adbd064::t_e3577a1549366f 137-138
   s_bc85724adbd064::t_c391a2bd575410 32-39
+  s_bc85724adbd064::t_7fdd0df9d65d7d 209-215
+  s_bc85724adbd064::t_7015262832fe8f 1-6,8-31,40-52,54-61,63-76,78-82,84-111,257-266,268-300
+  s_bc85724adbd064::t_6640b9ab9a25f0 267
+  s_bc85724adbd064::t_231e12f9db6120 200-202
+  s_bc85724adbd064::t_7975c03bf481f3 7,180-199,203-208,216
   s_bc85724adbd064::t_f99b246b5571ed 53,62,77,83,112-136,139-179,218-256
-src/i18n/locales/en.ts
-  s_bc85724adbd064::t_a0a343e8b48511 4202-4206
-  s_bc85724adbd064::t_29c46de356fcd6 4201
-src/i18n/locales/es.json
-  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_e3577a1549366f 137-138
+  s_bc85724adbd064::t_523169e87f03be 217
+src/i18n/locales/nl.json
   s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+  s_bc85724adbd064::t_29c46de356fcd6 1146
 src/i18n/locales/de.json
   s_bc85724adbd064::t_29c46de356fcd6 1146
   s_bc85724adbd064::t_a0a343e8b48511 1147-1150
-src/i18n/locales/sv.json
-  s_bc85724adbd064::t_29c46de356fcd6 1146
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanImport.test.ts
+  s_bc85724adbd064::t_71b5934389f363 365-390
+  s_bc85724adbd064::t_3799a5442cf495 348-364
+src/i18n/locales/it.json
   s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.tsx
+  s_bc85724adbd064::t_d44df158de4c48 383,385
+  s_bc85724adbd064::t_7975c03bf481f3 175
+  s_bc85724adbd064::t_a297623afffd1c 117-122,151,168,178-180,182-186,252-255,257-259,261-264
+  s_bc85724adbd064::t_5aaf756b7ac5cd 115,143
+  s_bc85724adbd064::t_4b049b79b7ba1d 28,65-67,108-110,116,130,142,144-145,147-150,152-153,242-251,256,260,265,346-349,377-382,384
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanOutline.ts
+  s_bc85724adbd064::t_29c46de356fcd6 115
+src/i18n/locales/pl.json
+  s_bc85724adbd064::t_29c46de356fcd6 1194
+  s_bc85724adbd064::t_a0a343e8b48511 1195-1198
 apps/docs/cutouts/phone-scan.md
   s_bc85724adbd064::t_f38c2bfaf3527b 116-120
 src/i18n/locales/uk.json
   s_bc85724adbd064::t_29c46de356fcd6 1194
   s_bc85724adbd064::t_a0a343e8b48511 1195-1198
+src/i18n/locales/en.ts
+  s_bc85724adbd064::t_29c46de356fcd6 4201
+  s_bc85724adbd064::t_a0a343e8b48511 4202-4206
+src/i18n/locales/es.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+src/i18n/locales/ko.json
+  s_bc85724adbd064::t_a0a343e8b48511 1123-1126
+  s_bc85724adbd064::t_29c46de356fcd6 1122
+src/i18n/locales/ja.json
+  s_bc85724adbd064::t_a0a343e8b48511 1123-1126
+  s_bc85724adbd064::t_29c46de356fcd6 1122
+src/i18n/locales/sv.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLanding.ts
+  s_bc85724adbd064::t_29c46de356fcd6 3-4,11-15,19,22,30-31,37-38,72-76,80-92,94-106,108-124,128,160-161,166,168-171,176,179-182,185-186
+  s_bc85724adbd064::t_120a58824c013f 1-2,5-10,16-18,20-21,23-29,32-36,39-71,125-127,129-159,188
+  s_bc85724adbd064::t_f99b246b5571ed 183-184,187
+  s_bc85724adbd064::t_a297623afffd1c 77-79,93,107,162-165,167,173-175
+  s_bc85724adbd064::t_cada4a35f7baf8 189-212
+  s_bc85724adbd064::t_72ac8ab14f4fe2 172,177-178
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanLandingPreview.tsx
+  s_bc85724adbd064::t_29c46de356fcd6 11,27-32,34,36-37,62,166-168,170,172
+  s_bc85724adbd064::t_a297623afffd1c 7-8,12,63-65,81-112,190,193-205
+  s_bc85724adbd064::t_cada4a35f7baf8 1-6,9-10,13-26,33,35,38-61,66-80,113-165,169,171,173-189,191-192,206-216
+src/i18n/locales/cs.json
+  s_bc85724adbd064::t_a0a343e8b48511 1171-1174
+  s_bc85724adbd064::t_29c46de356fcd6 1170
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanImport.ts
+  s_bc85724adbd064::t_29c46de356fcd6 17,89
+  s_bc85724adbd064::t_120a58824c013f 15-16,24-26,31,58,70-76,85-88,90-93
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.test.tsx
+  s_bc85724adbd064::t_b92320126a75bd 16-22,285-288,291,293-294,297-321,325-357,405-426
+  s_bc85724adbd064::t_c9cf7b34f0a4f4 427
+  s_bc85724adbd064::t_7975c03bf481f3 358-359,362-365,367-398,402-404
+  s_bc85724adbd064::t_7fdd0df9d65d7d 69-75
+  s_bc85724adbd064::t_231e12f9db6120 360-361,366,399-401
 ---
 {
   "schema_version": "authorship/3.0.0",
