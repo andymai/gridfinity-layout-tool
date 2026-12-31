@@ -68,7 +68,13 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
   act(() => chatSession().newChat());
-  useAskAiStore.setState({ draft: '', outgoing: null, resting: false, rest: null });
+  useAskAiStore.setState({
+    draft: '',
+    outgoing: null,
+    heldStarter: null,
+    resting: false,
+    rest: null,
+  });
   localStorage.removeItem('gridfinity:ask-ai-photos-chat');
   useAskAiPrefs.setState({ photosAllowed: false, readsAlways: false, readsChat: false });
   useAskAiPhoto.getState().remove();
@@ -740,6 +746,36 @@ describe('AskAiPanel', () => {
       rerender(panel());
       expect(card()).toBeNull();
       expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('keeps the card while the panel is closed, and ends it when the panel opens in another tool', async () => {
+      const first = render(panel());
+      await pick(ADD);
+      first.unmount();
+      const second = render(panel());
+      expect(card()).not.toBeNull();
+      second.unmount();
+      const other = render(panel('designer'));
+      expect(card()).toBeNull();
+      other.unmount();
+      render(panel());
+      expect(card()).toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('sends the example from a card that waited while the panel was closed', async () => {
+      const { unmount } = render(panel());
+      await pick(ADD);
+      unmount();
+      render(panel());
+      fetchMock.mockResolvedValueOnce(says('Fine.'));
+      press('Allow for this chat');
+      expect(card()).toBeNull();
+      await screen.findByText('Fine.');
+      expect(bodyOf(0)).toMatchObject({
+        question: ADD,
+        client: { from: 'suggestion', starter: 'add' },
+      });
     });
 
     it('runs the checks of a fix request after the permission', async () => {

@@ -71,7 +71,7 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', fetchMock);
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
   act(() => chatSession().newChat());
-  useAskAiStore.setState({ draft: '', resting: false, rest: null });
+  useAskAiStore.setState({ draft: '', heldStarter: null, resting: false, rest: null });
   useAskAiPrefs.setState({ photosAllowed: false, readsAlways: false, readsChat: false });
   // A save of the test before would land in the history of this one.
   await chatsKept();

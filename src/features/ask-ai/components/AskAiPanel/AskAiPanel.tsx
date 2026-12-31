@@ -31,6 +31,7 @@ import { effortText } from '../../utils/effortText';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { readsAllowed, useAskAiPrefs } from '@/features/ask-ai/store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../../store/askAiStore';
+import type { HeldStarter } from '@/features/ask-ai/store/askAiStore';
 import { chatSession, liveExchange, rateExchange } from '../../utils/askAiChat';
 import { checkErrorKey, cleanAnswerKey, freshCheck } from '../../utils/askCheck';
 import { modeOf, pageFor } from '../../utils/askAiMode';
@@ -69,12 +70,6 @@ export interface AskAiPanelProps {
 }
 
 type PlanMap = Record<string, PlanView>;
-
-interface HeldStarter {
-  readonly question: string;
-  readonly starter: StarterId;
-  readonly draftWrites: number;
-}
 
 interface SubmitOptions {
   readonly allowPhotos?: boolean;
@@ -190,20 +185,23 @@ export function AskAiPanel({
   const attached = useAttachedPhoto();
   // The text of a question that waits for the reader's first yes to photos on this device.
   const [held, setHeld] = useState<string | null>(null);
-  const [heldStarter, setHeldStarter] = useState<HeldStarter | null>(null);
-  const draftWrites = useAskAiStore((s) => s.draftWrites);
-  const readCard = heldStarter?.draftWrites === draftWrites ? heldStarter : null;
+  const heldStarter = useAskAiStore((s) => s.heldStarter);
+  const readCard = heldStarter?.mode === mode ? heldStarter : null;
+  useEffect(() => {
+    if (useAskAiStore.getState().heldStarter?.mode !== mode) {
+      useAskAiStore.setState({ heldStarter: null });
+    }
+  }, [mode]);
   // A tool switch ends the card, as it ends a /check that waits.
   const [heldMode, setHeldMode] = useState(mode);
   if (heldMode !== mode) {
     setHeldMode(mode);
     setHeld(null);
-    setHeldStarter(null);
   }
 
   function showChat(saved?: Conversation): void {
     setHeld(null);
-    setHeldStarter(null);
+    useAskAiStore.setState({ heldStarter: null });
     setCommandError(null);
     checkToken.current++;
     setHelpOpen(false);
@@ -318,7 +316,7 @@ export function AskAiPanel({
   function holdStarter(question: string, starter: StarterId): void {
     checkToken.current++;
     setHeld(null);
-    setHeldStarter({ question, starter, draftWrites: useAskAiStore.getState().draftWrites });
+    useAskAiStore.setState({ heldStarter: { question, starter, mode } });
     useInteractionStore.getState().announceToScreenReader(t('askAi.request.readTitle'));
   }
 
@@ -352,7 +350,7 @@ export function AskAiPanel({
       holdStarter(question, starter);
       return;
     }
-    setHeldStarter(null);
+    useAskAiStore.setState({ heldStarter: null });
     const typed = parseCommand(question);
     if (typed === null || question.trim().length > ASK_AI_QUESTION_MAX) {
       ask(question, origin);
