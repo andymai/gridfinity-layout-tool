@@ -1,13 +1,13 @@
 src/agent/contract/designScreen.test.ts
-  s_aa4b7d0016c241::t_2efa45f947b114 142-144
+  s_aa4b7d0016c241::t_2f05cd5a4606fa 142-144
 src/agent/contract/designScreen.ts
-  s_5dc26f4f007d08::t_19104f3cfb742f 97-99,101,175-176
+  s_37f74829e5f60b::t_78baffc1632dd9 97-99,101,175-176
 src/shell/AskAi/adapters/appliedBuild.test.ts
-  s_37d1e98be2413d::t_9580308f30ec29 152,160-182
+  s_37d1e98be2413d::t_a2b8b259e617b8 152,160-182
 src/shell/AskAi/adapters/appliedBuild.ts
-  s_37d1e98be2413d::t_9c8eef108a6d9b 17-23,27-40,47-51,54-60,63,83-84,95-98,109
+  s_37d1e98be2413d::t_741f4b1012033e 17-23,27-40,47-51,54-60,63,83-84,95-98,109
 src/shell/AskAi/adapters/designerChanges.test.ts
-  s_16e4c3aefa66e5::t_f7efbfff1ea33c 312
+  s_918ccb6cdae438::t_42a711d08909e4 312
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -15,14 +15,6 @@ src/shell/AskAi/adapters/designerChanges.test.ts
   "base_commit_sha": "a938b74cdd2d4ebba45f2adb81bd964e6c75c350",
   "prompts": {},
   "sessions": {
-    "s_16e4c3aefa66e5": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
     "s_37d1e98be2413d": {
       "agent_id": {
         "tool": "claude",
@@ -31,11 +23,19 @@ src/shell/AskAi/adapters/designerChanges.test.ts
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_5dc26f4f007d08": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_918ccb6cdae438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
