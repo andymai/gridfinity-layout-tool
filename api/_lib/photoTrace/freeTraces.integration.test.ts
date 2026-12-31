@@ -153,6 +153,13 @@ describe.skipIf(!REDIS_TEST_URL)('the free traces (real Redis)', () => {
     expect(await redis.exists(userCreditsKey('traces-test-a'))).toBe(0);
   });
 
+  it('do not fail the reply when the one of a trace cannot come back', async () => {
+    const giveBack = await take('1.1.1.1');
+    vi.spyOn(redis, 'eval').mockRejectedValueOnce(new Error('redis down'));
+    await expect(giveBack?.()).resolves.toBeUndefined();
+    expect(await left('1.1.1.1')).toBe(2);
+  });
+
   it('have no limit for staff, and need the count in production', async () => {
     vi.stubEnv('APP_ASSISTANT_STAFF', 'traces-test-a');
     expect(await use(6, '1.1.1.1', 'a')).toBe(6);

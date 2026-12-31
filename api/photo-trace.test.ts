@@ -532,6 +532,19 @@ describe('/api/photo-trace', () => {
       expect(mocks.takeTrace).not.toHaveBeenCalled();
     });
 
+    it('says what is left also when the paid budget refuses the trace of a Supporter', async () => {
+      const { settle } = allowance();
+      mocks.tracePhoto.mockResolvedValue({ ok: false, reason: 'resting' });
+      const { status, body } = await call();
+      expect(status).toBe(429);
+      expect(body).toMatchObject({
+        code: 'RESTING',
+        supporter: PASS,
+        freeTraces: { left: 2, backAt: null },
+      });
+      expect(settle).toHaveBeenCalledWith('failed');
+    });
+
     it('goes back to the free traces when the allowance does not cover one', async () => {
       const { take } = allowance();
       take.mockResolvedValue(null as never);
