@@ -1,14 +1,15 @@
-.claude/skills/software-factory/reference/gate.md
-  s_b7383f3d992b9f::t_d5c5baddbe2dce 1-10
 .claude/skills/software-factory/SKILL.md
-  s_b7383f3d992b9f::t_d5c5baddbe2dce 25,32-36
-  s_b7383f3d992b9f::t_52e784415e56af 37-42
-.claude/skills/software-factory/reference/timer-and-report.md
-  s_b7383f3d992b9f::t_d5c5baddbe2dce 1-15
-.claude/skills/software-factory/reference/worker.md
-  s_b7383f3d992b9f::t_d5c5baddbe2dce 1-12
+  s_b7383f3d992b9f::t_eee236a390f37f 25,32-42
+.claude/skills/software-factory/reference/gate.md
+  s_b7383f3d992b9f::t_7b9dff7d645b3e 1-10
 .claude/skills/software-factory/reference/intake.md
-  s_b7383f3d992b9f::t_d5c5baddbe2dce 1-9
+  s_b7383f3d992b9f::t_92eafe1be6f40d 1-9
+.claude/skills/software-factory/reference/timer-and-report.md
+  s_b7383f3d992b9f::t_224691a88af8b8 1-15
+.claude/skills/software-factory/reference/worker.md
+  s_b7383f3d992b9f::t_4e6a1a9f06ba6e 1-12
+scripts/doc-budget.json
+  s_b7383f3d992b9f::t_647967e13d02f3 26-30
 ---
 {
   "schema_version": "authorship/3.0.0",
