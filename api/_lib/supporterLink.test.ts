@@ -2,14 +2,18 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Redis } from 'ioredis';
 import { deriveDonorId } from './supporters.js';
 import { deriveAuthorPublicId } from './communityIds.js';
-import { supportersAuthorsKey, supportersDonorsKey, supportersLinkKey } from './redisKeys.js';
+import {
+  supportersAuthorsKey,
+  supportersDonorsKey,
+  supportersLinkKey,
+  supportersUserKey,
+} from './redisKeys.js';
 import {
   MAX_DONOR_CANDIDATES,
   deriveDonorCandidates,
   linkSupporterAccount,
   accountDonorId,
   isAccountDonor,
-  joinWall,
   readSupporterLink,
   resolveSupporterAuthors,
   setSupporterBadgePublic,
@@ -303,7 +307,8 @@ describe('unlinkSupporterAccount', () => {
 
   it('takes the bin of an account-made record off the wall with the account', async () => {
     const donorId = accountDonorId('user-1') ?? '';
-    await joinWall(redis, 'user-1');
+    await redis.set(supportersLinkKey(donorId), 'user-1');
+    await redis.set(supportersUserKey('user-1'), JSON.stringify({ d: donorId, b: 0 }));
     await redis.hset(supportersDonorsKey(), donorId, '{"n":"Robin"}');
 
     await unlinkSupporterAccount(redis, 'user-1');

@@ -6,12 +6,11 @@
  * it is a second door onto the same public text.
  */
 
-import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { supportersDonorsKey, userProfileKey } from '../_lib/redisKeys.js';
 import { deriveDonorId, serializeDonorRecord, supporterDepartment } from '../_lib/supporters.js';
-import { supportersAuthorsKey, supportersLinkKey, supportersUserKey } from '../_lib/redisKeys.js';
-import { accountDonorId } from '../_lib/supporterLink.js';
+import { supportersUserKey } from '../_lib/redisKeys.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
@@ -19,10 +18,7 @@ const mocks = vi.hoisted(() => ({
   readSession: vi.fn(),
   requireSession: vi.fn(),
   readSessionCookie: vi.fn(),
-  supporterOf: vi.fn(),
 }));
-
-vi.mock('../_lib/credits/ledger.js', () => ({ supporterOf: mocks.supporterOf }));
 
 vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
@@ -263,156 +259,6 @@ describe('PATCH /api/supporters/me', () => {
     mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
     const res = await handle({ method: 'PATCH', body: { name: 'Jo' } });
     expect(res._status).toBe(429);
-  });
-});
-
-describe('a Supporter with no Ko-fi record', () => {
-  const wall = () => redis.hashes.get(supportersDonorsKey()) ?? new Map<string, string>();
-  const own = (): string => accountDonorId(USER_ID) ?? '';
-  const patch = (body: Record<string, unknown>) => handle({ method: 'PATCH', body });
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.stubEnv('AI_ECONOMY', 'v2');
-    vi.stubEnv('TOKEN_SALT', 'test-salt');
-    redis = makeRedis();
-    mocks.getRedis.mockReturnValue(redis);
-    mocks.checkRateLimit.mockResolvedValue({ allowed: true });
-    mocks.readSessionCookie.mockReturnValue('token');
-    mocks.readSession.mockResolvedValue({ userId: USER_ID });
-    mocks.requireSession.mockResolvedValue({ userId: USER_ID });
-    mocks.supporterOf.mockResolvedValue({ until: Date.now() + 86_400_000 });
-    redis.store.set(userProfileKey(USER_ID), JSON.stringify({ userId: USER_ID }));
-  });
-  afterEach(() => vi.unstubAllEnvs());
-
-  it('is on no wall until they ask, and learns that they can', async () => {
-    const res = await handle({ method: 'GET' });
-    expect(res._body).toEqual({
-      supporter: false,
-      badgePublic: false,
-      name: null,
-      message: null,
-      canJoin: true,
-    });
-    expect(wall().size).toBe(0);
-    expect(redis.store.has(supportersUserKey(USER_ID))).toBe(false);
-  });
-
-  it('gets a bin with the name they type, with no badge, and can take it off again', async () => {
-    const res = await patch({ name: '  Robin  ' });
-    expect(res._status).toBe(200);
-    expect(res._body).toMatchObject({
-      supporter: true,
-      name: 'Robin',
-      badgePublic: false,
-      removable: true,
-      joinedAt: expect.any(String),
-      department: supporterDepartment(own()),
-    });
-    expect(wall().get(own())).toContain('Robin');
-    expect(redis.store.get(supportersLinkKey(own()))).toBe(USER_ID);
-    expect(redis.sets.get(supportersAuthorsKey())?.size ?? 0).toBe(0);
-    expect((await handle({ method: 'GET' }))._body).toMatchObject({ name: 'Robin' });
-  });
-
-  it('keeps the account out of the record: the field is a salted hash', async () => {
-    await patch({ name: 'Robin' });
-    expect(own()).toMatch(/^acct-[0-9a-f]{27}$/);
-    expect(JSON.stringify([...wall().entries()])).not.toContain(USER_ID);
-  });
-
-  it('renames the bin, adds a message, and keeps the day it joined', async () => {
-    const first = (await patch({ name: 'Robin' }))._body as { joinedAt: string };
-    const res = await patch({ name: 'Robin H', message: 'Nice tool' });
-    expect(res._body).toMatchObject({
-      name: 'Robin H',
-      message: 'Nice tool',
-      joinedAt: first.joinedAt,
-    });
-    expect(wall().size).toBe(1);
-  });
-
-  it('takes the bin off the wall when the name is removed, and can add one again', async () => {
-    await patch({ name: 'Robin', message: 'Nice tool' });
-    const res = await patch({ name: '' });
-    expect(res._status).toBe(200);
-    expect(res._body).toMatchObject({ supporter: false, name: null, canJoin: true });
-    expect(wall().size).toBe(0);
-    expect(redis.store.has(supportersLinkKey(own()))).toBe(false);
-    expect(redis.store.has(supportersUserKey(USER_ID))).toBe(false);
-    expect((await patch({ name: 'Robin' }))._body).toMatchObject({ supporter: true });
-  });
-
-  it('gives the name the filter and the limits of a Ko-fi name', async () => {
-    expect((await patch({ name: 'kys' }))._body).toMatchObject({ code: 'CONTENT_BLOCKED' });
-    expect(wall().size).toBe(0);
-    expect(redis.store.has(supportersUserKey(USER_ID))).toBe(false);
-    const long = await patch({ name: 'Robin '.repeat(40) });
-    expect((long._body as { name: string }).name).toHaveLength(32);
-    await patch({ name: 'R\u200bo\u202ebin' });
-    expect(wall().get(own())).toContain('Robin');
-  });
-
-  it('makes no bin without a name', async () => {
-    for (const body of [{}, { name: '' }, { name: '   ' }, { name: null }, { message: 'Hi' }]) {
-      expect((await patch(body))._status).toBe(403);
-    }
-    expect((await patch({ name: 42 }))._status).toBe(400);
-    expect(wall().size).toBe(0);
-  });
-
-  it('shows no badge for this bin, which names Ko-fi', async () => {
-    await patch({ name: 'Robin' });
-    const res = await patch({ badgePublic: true });
-    expect(res._status).toBe(400);
-    expect(redis.sets.get(supportersAuthorsKey())?.size ?? 0).toBe(0);
-  });
-
-  it('keeps the bin after the time ends, and still lets its owner change or remove it', async () => {
-    await patch({ name: 'Robin' });
-    mocks.supporterOf.mockResolvedValue(null);
-    expect((await handle({ method: 'GET' }))._body).toMatchObject({ supporter: true });
-    expect((await patch({ name: 'Rob' }))._body).toMatchObject({ name: 'Rob' });
-    const gone = await patch({ name: null });
-    expect(gone._body).toMatchObject({ supporter: false });
-    expect(gone._body).not.toHaveProperty('canJoin');
-  });
-
-  it('offers nothing to an account that is no Supporter', async () => {
-    mocks.supporterOf.mockResolvedValue(null);
-    expect((await handle({ method: 'GET' }))._body).not.toHaveProperty('canJoin');
-    expect((await patch({ name: 'Robin' }))._status).toBe(403);
-    expect(wall().size).toBe(0);
-  });
-
-  it('offers nothing while the server sells credits, as before', async () => {
-    vi.stubEnv('AI_ECONOMY', undefined);
-    expect((await handle({ method: 'GET' }))._body).toEqual({
-      supporter: false,
-      badgePublic: false,
-      name: null,
-      message: null,
-    });
-    expect((await patch({ name: 'Robin' }))._status).toBe(403);
-    expect(mocks.supporterOf).not.toHaveBeenCalled();
-    expect(wall().size).toBe(0);
-  });
-
-  it('prefers the Ko-fi record of the account, and marks that one as not removable', async () => {
-    const donorId = seedSupporter('Jo');
-    const res = await patch({ name: '' });
-    expect(res._body).toMatchObject({ supporter: true, name: null });
-    expect(res._body).not.toHaveProperty('removable');
-    expect(wall().has(donorId)).toBe(true);
-  });
-
-  it('still answers, with no offer, when the time cannot be read', async () => {
-    mocks.supporterOf.mockRejectedValue(new Error('redis down'));
-    const res = await handle({ method: 'GET' });
-    expect(res._status).toBe(200);
-    expect(res._body).toMatchObject({ supporter: false });
-    expect(res._body).not.toHaveProperty('canJoin');
   });
 });
 

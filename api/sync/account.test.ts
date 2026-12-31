@@ -151,6 +151,10 @@ const mockRedis = {
     }
   ),
   hget: vi.fn(async (k: string, f: string) => redisHashes.get(k)?.get(f) ?? null),
+  hdel: vi.fn(async (k: string, ...fields: string[]) => {
+    const h = redisHashes.get(k);
+    return h ? fields.filter((f) => h.delete(f)).length : 0;
+  }),
   hset: vi.fn(async (k: string, f: string | Record<string, string>, v?: string) => {
     const h = redisHashes.get(k) ?? new Map<string, string>();
     if (typeof f === 'object') {
@@ -571,6 +575,30 @@ describe('DELETE /api/sync/account', () => {
     expect(res._status).toBe(204);
     expect(forgetCredits).toHaveBeenCalledExactlyOnceWith(mockRedis, 'user-1');
     expect(profileLeft).toBe(false);
+  });
+
+  it('takes a name that the account put on the wall off after the profile, bound or not', async () => {
+    vi.stubEnv('TOKEN_SALT', 'test-salt');
+    const { accountDonorId } = await import('../_lib/supporterLink');
+    const own = accountDonorId('user-1') ?? '';
+    redisStore.set('users:user-1:profile', '{}');
+    setHash('supporters:donors', { [own]: '{"n":"Robin"}', other: '{"n":"Jo"}' });
+    const profileLeft: boolean[] = [];
+    const hdel = mockRedis.hdel.getMockImplementation();
+    mockRedis.hdel.mockImplementation(async (k: string, ...fields: string[]) => {
+      if (k === 'supporters:donors') profileLeft.push(redisStore.has('users:user-1:profile'));
+      return hdel ? hdel(k, ...fields) : 0;
+    });
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+    mockRedis.hdel.mockImplementation(hdel ?? (async () => 0));
+    vi.unstubAllEnvs();
+
+    expect(res._status).toBe(204);
+    expect([...(redisHashes.get('supporters:donors')?.keys() ?? [])]).toEqual(['other']);
+    expect(profileLeft.at(-1)).toBe(false);
   });
 
   it('removes the Ask AI credits also when a later step fails', async () => {
