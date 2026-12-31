@@ -263,4 +263,34 @@ export const groupedScoop: ScenarioCase[] = [
     },
     forExport: true,
   }),
+  defineScenario('grouped scoop', 'rectangle whose long sides end in a circle with scoop', {
+    assert: 'structural',
+    params: {
+      ...solidBase,
+      width: 1,
+      depth: 1,
+      cutouts: [
+        makeCutout({
+          id: 'long-sides',
+          x: 5,
+          y: 12,
+          width: 20,
+          depth: 12,
+          groupId: 'g9',
+          scoopRadius: 2.3,
+        }),
+        makeCutout({
+          id: 'round-end',
+          shape: 'circle',
+          x: 18,
+          y: 10,
+          width: 16,
+          depth: 16,
+          groupId: 'g9',
+          scoopRadius: 2.3,
+        }),
+      ],
+    },
+    forExport: true,
+  }),
 ];
