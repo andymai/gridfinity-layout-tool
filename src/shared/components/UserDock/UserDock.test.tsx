@@ -25,6 +25,7 @@ const setSession = (
     provider: 'google' | 'github';
     email: string;
     displayName?: string;
+    signInAgain?: boolean;
   } | null = null
 ) => {
   useSessionStore.setState({ status, user });
@@ -86,6 +87,20 @@ describe('UserDock', () => {
     act(() => setSession('anonymous'));
     rerender(<UserDock />);
     expect(screen.queryByText(/Supporter/)).toBeNull();
+  });
+
+  it('says to sign in again for a Ko-fi gift that waits, in the menu of that account only', () => {
+    const line = 'A Ko-fi gift is waiting for you. Sign out and sign in again to get it.';
+    const user = { userId: 'u1', provider: 'github' as const, email: 'ann@example.com' };
+    setSession('authenticated', user);
+    const { rerender } = render(<UserDock />);
+    expect(screen.queryByText(line)).toBeNull();
+    act(() => setSession('authenticated', { ...user, signInAgain: true }));
+    rerender(<UserDock />);
+    expect(screen.getByText(line)).toBeInTheDocument();
+    act(() => setSession('anonymous'));
+    rerender(<UserDock />);
+    expect(screen.queryByText(line)).toBeNull();
   });
 
   it('names the membership of a member, and no end date', () => {

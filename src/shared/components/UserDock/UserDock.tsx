@@ -179,6 +179,11 @@ function AuthedMenuContent({
       <div className="h-px bg-stroke-subtle mx-1 my-1" />
       <SyncStatusRow state={syncState} t={t} />
       <SupporterRow t={t} />
+      {user.signInAgain === true && (
+        <div className="px-3 py-2 text-xs text-content-secondary">
+          {t('supporter.kofi.signInAgain')}
+        </div>
+      )}
       {onOpenSettings && (
         <MenuButton onClick={onOpenSettings} icon={ICON_PATHS.settings}>
           {t('dock.settings')}

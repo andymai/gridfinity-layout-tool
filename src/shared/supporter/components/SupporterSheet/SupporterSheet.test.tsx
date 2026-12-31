@@ -103,6 +103,18 @@ describe('SupporterSheet, the choices', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it('says to sign in again when a Ko-fi gift waits for this account, and not otherwise', () => {
+    const line = 'A Ko-fi gift is waiting for you. Sign out and sign in again to get it.';
+    const { unmount } = show();
+    expect(screen.queryByText(line)).toBeNull();
+    unmount();
+    useSessionStore.setState({
+      user: { userId: 'u1', provider: 'github', email: 'maker@example.com', signInAgain: true },
+    });
+    show();
+    expect(screen.getByText(line)).toBeInTheDocument();
+  });
+
   it('names the choice and its price on the button, and pays in the click', () => {
     show();
     fireEvent.click(radio(/90 days/));

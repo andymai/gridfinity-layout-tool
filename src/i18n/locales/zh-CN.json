@@ -3853,6 +3853,7 @@
   "supporter.kofi.thanks": "感谢你在 Ko-fi 的赞助！你是赞助者，有效期至 {date}。",
   "supporter.kofi.thanksMember": "感谢你的 Ko-fi 会员！会员有效期间你都是赞助者。",
   "supporter.kofi.thanksGift": "感谢你在 Ko-fi 的赞助！已为你的账号增加 AI 用量。",
+  "supporter.kofi.signInAgain": "有一笔 Ko-fi 赞助在等你领取。请退出登录后重新登录即可获得。",
   "supporter.usedUp": "你目前的 AI 用量已用完。",
   "supporter.more": "{time} 会补充。",
   "supporter.sheet.title": "成为赞助者",

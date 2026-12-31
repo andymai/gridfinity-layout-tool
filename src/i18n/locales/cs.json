@@ -4059,6 +4059,7 @@
   "supporter.kofi.thanks": "Děkujeme za tvůj dar na Ko-fi! Jsi podporovatel do {date}.",
   "supporter.kofi.thanksMember": "Děkujeme za tvé členství na Ko-fi! Jsi podporovatel, dokud běží.",
   "supporter.kofi.thanksGift": "Děkujeme za tvůj dar na Ko-fi! Tvůj účet díky němu má víc AI.",
+  "supporter.kofi.signInAgain": "Čeká na tebe dar z Ko-fi. Odhlas se a znovu se přihlas, ať ho získáš.",
   "supporter.usedUp": "AI máš pro tuto chvíli vyčerpanou.",
   "supporter.more": "Další přibude v {time}.",
   "supporter.sheet.title": "Staň se podporovatelem",

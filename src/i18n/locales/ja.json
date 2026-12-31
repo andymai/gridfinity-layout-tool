@@ -3853,6 +3853,7 @@
   "supporter.kofi.thanks": "Ko-fi でのご支援ありがとうございます。{date} までサポーターです。",
   "supporter.kofi.thanksMember": "Ko-fi メンバーシップをありがとうございます。継続中はサポーターです。",
   "supporter.kofi.thanksGift": "Ko-fi でのご支援ありがとうございます。アカウントに AI の利用分を追加しました。",
+  "supporter.kofi.signInAgain": "Ko-fi でのご支援が届いています。受け取るには、サインアウトしてからもう一度サインインしてください。",
   "supporter.usedUp": "今使える AI の分を使い切りました。",
   "supporter.more": "{time} に増えます。",
   "supporter.sheet.title": "サポーターになる",

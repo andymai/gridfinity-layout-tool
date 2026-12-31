@@ -6,7 +6,7 @@ import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
 import { checkCsrfDefense, readSession, renewSession } from '../_lib/session.js';
 import { readSessionCookie } from '../_lib/cookies.js';
 import { userProfileKey } from '../_lib/redisKeys.js';
-import { sessionSupporter } from '../_lib/credits/supporterTime.js';
+import { kofiGiftWaits, sessionSupporter } from '../_lib/credits/supporterTime.js';
 import type { SupporterTime } from '../_lib/credits/supporterTime.js';
 import type { AuthProvider } from '../_lib/userId.js';
 
@@ -30,6 +30,8 @@ interface MeResponse {
     signedInAt: number;
     /** Null: no Supporter. Absent: the server still sells credits, or could not read the time. */
     supporter?: SupporterTime | null;
+    /** A Ko-fi gift waits for an address of this account that only a new sign-in verifies. */
+    signInAgain?: true;
   } | null;
 }
 
@@ -98,6 +100,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     } catch {
       supporter = undefined;
     }
+    // After the time: that read lands what the account can have now.
+    const signInAgain = await kofiGiftWaits(redis, raw);
     const body: MeResponse = {
       authenticated: true,
       user: {
@@ -108,6 +112,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         handle: profile.handle,
         signedInAt: session.createdAt,
         ...(supporter === undefined ? {} : { supporter }),
+        ...(signInAgain ? { signInAgain: true as const } : {}),
       },
     };
     res.status(200).json(body);

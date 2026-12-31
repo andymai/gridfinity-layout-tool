@@ -3956,6 +3956,7 @@
   "supporter.kofi.thanks": "Merci pour votre don sur Ko-fi ! Vous êtes soutien jusqu'au {date}.",
   "supporter.kofi.thanksMember": "Merci pour votre adhésion Ko-fi ! Vous êtes soutien tant qu'elle court.",
   "supporter.kofi.thanksGift": "Merci pour votre don sur Ko-fi ! Il a ajouté de l'IA à votre compte.",
+  "supporter.kofi.signInAgain": "Un don Ko-fi vous attend. Déconnectez-vous, puis reconnectez-vous pour le recevoir.",
   "supporter.usedUp": "Vous avez utilisé toute votre IA pour l'instant.",
   "supporter.more": "Il y en aura plus à {time}.",
   "supporter.sheet.title": "Devenir soutien",

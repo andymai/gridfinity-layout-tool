@@ -47,8 +47,8 @@ describe.skipIf(!REDIS_TEST_URL)('a grant by hand (real Redis)', () => {
   });
 
   beforeEach(async () => {
-    const payments = await redis.keys(creditPaymentKey('*'));
-    await redis.del(userCreditsKey(USER), ...payments);
+    // All of it: another file can leave the giver of these tests on the wall, with an account.
+    await redis.flushdb();
     await redis.set(userProfileKey(USER), '{}');
   });
 
@@ -131,9 +131,8 @@ describe.skipIf(!REDIS_TEST_URL)('a grant by hand (real Redis)', () => {
         JSON.stringify({ userId, donorCandidates: donors(), donorCandidatesVerified: true })
       );
 
-    beforeEach(async () => {
+    beforeEach(() => {
       vi.stubEnv('TOKEN_SALT', 'salt');
-      await redis.del(userCreditsKey(OTHER), userProfileKey(OTHER), kofiRewardsKey(donors()[0]));
     });
     afterEach(() => vi.unstubAllEnvs());
 
@@ -185,7 +184,6 @@ describe.skipIf(!REDIS_TEST_URL)('a grant by hand (real Redis)', () => {
   it('says that another account has what a key gave', async () => {
     const OTHER = 'hand-grant-other-user';
     await redis.set(userProfileKey(OTHER), '{}');
-    await redis.del(userCreditsKey(OTHER));
     await handGrant(redis, request({ userId: OTHER }), NOW);
     for (const dryRun of [true, false]) {
       const again = request({ dryRun });

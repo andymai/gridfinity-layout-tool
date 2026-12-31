@@ -3956,6 +3956,7 @@
   "supporter.kofi.thanks": "Takk for gaven din på Ko-fi! Du er støttespiller til {date}.",
   "supporter.kofi.thanksMember": "Takk for Ko-fi-medlemskapet ditt! Du er støttespiller så lenge det løper.",
   "supporter.kofi.thanksGift": "Takk for gaven din på Ko-fi! Den la til KI på kontoen din.",
+  "supporter.kofi.signInAgain": "En Ko-fi-gave venter på deg. Logg ut og logg inn igjen for å få den.",
   "supporter.usedUp": "Du har brukt opp KI-en din for nå.",
   "supporter.more": "Det kommer mer kl. {time}.",
   "supporter.sheet.title": "Bli støttespiller",

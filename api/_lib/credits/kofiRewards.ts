@@ -148,6 +148,61 @@ function waitingOf(raw: string): z.infer<typeof waitingSchema> | null {
   }
 }
 
+interface Donors {
+  /** A match on one of these pays a reward. */
+  readonly trusted: readonly string[];
+  /** In the list of the account, with no proof that a provider verified the address. */
+  readonly unsure: readonly string[];
+}
+
+/**
+ * The donor ids of a profile by what proves them. A list with the mark holds
+ * verified addresses only. A list with no mark is from a sign-in before the
+ * mark, and its order tells what each entry came from: Google gave one
+ * address, from a token that did not say it is unverified. GitHub gave the
+ * address of `/user` first when `/user/emails` did not list it as verified,
+ * and only verified addresses after the first. So the first entry of a GitHub
+ * list proves nothing, also when it is the only one.
+ */
+function donorsOf(profile: string | null): Donors {
+  const marked = storedDonorCandidates(profile, 'verified');
+  if (marked.length > 0) return { trusted: marked, unsure: [] };
+  const listed = storedDonorCandidates(profile);
+  if (profile === null || listed.length === 0) return { trusted: [], unsure: [] };
+  const { provider } = JSON.parse(profile) as { readonly provider?: unknown };
+  if (provider === 'google') return { trusted: listed.slice(0, 1), unsure: listed.slice(1) };
+  if (provider === 'github') return { trusted: listed.slice(1), unsure: listed.slice(0, 1) };
+  return { trusted: [], unsure: listed };
+}
+
+/**
+ * Whether a reward waits for an address that only a new sign-in can verify. It
+ * looks under the entries of the account's own list alone, so it tells no
+ * account of a gift for an address that is not in its list.
+ */
+export async function kofiRewardWaits(
+  redis: Redis,
+  profile: string | null,
+  now = Date.now()
+): Promise<boolean> {
+  for (const donorId of donorsOf(profile).unsure) {
+    for (const [id, raw] of Object.entries(await redis.hgetall(kofiRewardsKey(donorId)))) {
+      const waiting = waitingOf(raw);
+      const lands = waiting !== null && now - waiting.at <= WAIT_MS;
+      // A grant by hand can have given it already: then a sign-in would add nothing.
+      if (lands && (await redis.exists(creditPaymentKey(id))) === 0) return true;
+    }
+  }
+  return false;
+}
+
+/** Whether a monthly payment gave the account time before, also time that ended. */
+async function wasMember(redis: Redis, userId: string): Promise<boolean> {
+  const [until, mark] = await redis.hmget(userCreditsKey(userId), 'memberUntil', 'member');
+  // An account of a version without `memberUntil` has `member`.
+  return until !== null || mark === '1';
+}
+
 /**
  * Gives the account what waits for these donors, and counts what it added.
  * The ledger takes each payment once, so requests at one time add it once.
@@ -177,16 +232,14 @@ async function land(
       // The key lives on with each new payment, so an old reward ends here.
     } else if (now - waiting.at <= WAIT_MS) {
       const { reward } = waiting;
-      // Of a membership only the first payment is news, not the one of each month.
-      // Read before the grant, which moves `memberUntil`.
-      const renews =
-        reward.kind === 'gift' &&
-        reward.monthly &&
-        Number(await redis.hget(userCreditsKey(userId), 'memberUntil')) > now;
+      // Of a member only the first payment is news, not the one of each month, and
+      // not one that comes after the time ended. Read before the grant, which writes
+      // `memberUntil`.
+      const renews = reward.kind === 'gift' && reward.monthly && (await wasMember(redis, userId));
       const grant =
         reward.kind === 'days'
           ? await grantDays(redis, { id, userId, days: reward.days }, now)
-          : await grantGift(redis, { id, userId, ...reward }, now);
+          : await grantGift(redis, { id, userId, ...reward, paidAt: waiting.at }, now);
       // The account went away after the look at its profile. The ledger kept
       // no record, so the reward still waits for the next account.
       if (grant === 'no-account') return 0;
@@ -213,7 +266,7 @@ export async function claimKofiRewards(
   userId: string,
   now = Date.now()
 ): Promise<number> {
-  const donorIds = storedDonorCandidates(await redis.get(userProfileKey(userId)), 'verified');
+  const donorIds = donorsOf(await redis.get(userProfileKey(userId))).trusted;
   return donorIds.length === 0 ? 0 : land(redis, userId, donorIds, now);
 }
 
@@ -241,8 +294,7 @@ export async function rewardKofiPayment(
   const owner = await redis.get(supportersLinkKey(donorId));
   // The wall can know an account by an address that it never verified.
   const verified =
-    owner !== null &&
-    storedDonorCandidates(await redis.get(userProfileKey(owner)), 'verified').includes(donorId);
+    owner !== null && donorsOf(await redis.get(userProfileKey(owner))).trusted.includes(donorId);
   // Also when this delivery held nothing: a delivery that Ko-fi sends again
   // must land a reward whose first try failed after the hold.
   const landed = verified ? await land(redis, owner, [donorId], now) : 0;

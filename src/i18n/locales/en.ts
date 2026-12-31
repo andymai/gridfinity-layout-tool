@@ -411,6 +411,8 @@ const en: Record<string, string> = {
   'supporter.kofi.thanksMember':
     'Thank you for your Ko-fi membership! You are a Supporter while it runs.',
   'supporter.kofi.thanksGift': 'Thank you for your gift on Ko-fi! It added AI to your account.',
+  'supporter.kofi.signInAgain':
+    'A Ko-fi gift is waiting for you. Sign out and sign in again to get it.',
   'supporter.usedUp': 'You have used all of your AI for now.',
   'supporter.more': 'More comes at {time}.',
   'supporter.sheet.title': 'Become a Supporter',
