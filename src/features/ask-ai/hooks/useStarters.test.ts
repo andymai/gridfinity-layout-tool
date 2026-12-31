@@ -37,6 +37,8 @@ const pass = (ms: number): Promise<void> =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
+const after = <T>(ms: number, value: T): Promise<T> =>
+  new Promise((resolve) => setTimeout(() => resolve(value), ms));
 const ids = (result: { current: ReturnType<typeof useStarters> }): string[] =>
   result.current.requests.map(({ id }) => id);
 
@@ -111,12 +113,13 @@ describe('useStarters', () => {
       situation: { subscribe: () => () => undefined, get: () => 'pockets', subject: () => adapter },
     };
     const { result } = renderHook(() => useStarters('designer', pockets));
-    expect(ids(result)).toEqual(['fingerAccess', 'spacePockets']);
+    expect(result.current.isChecking).toBe(true);
     await pass(0);
     // A fix that shows first would move the rows two times.
-    expect(ids(result)).toEqual(['fingerAccess', 'spacePockets']);
+    expect(result.current.isChecking).toBe(true);
     answer(true);
     await pass(0);
+    expect(result.current.isChecking).toBe(false);
     expect(ids(result)).toEqual(['fix', 'pack']);
   });
 
@@ -153,6 +156,102 @@ describe('useStarters', () => {
     await pass(1000);
     expect(packsSmaller).toHaveBeenCalledTimes(2);
     expect(ids(result)).toEqual(['fix', 'fingerAccess']);
+  });
+
+  it('holds the rows until checks that end in time, and shows them with the result', async () => {
+    const { adapter } = tool(() => after(900, [overlap]));
+    const { result } = renderHook(() => useStarters('layout', adapter));
+    expect(result.current.isChecking).toBe(true);
+    await pass(800);
+    expect(result.current.isChecking).toBe(true);
+    await pass(150);
+    expect(result.current.isChecking).toBe(false);
+    expect(ids(result)).toEqual(['fix', 'fillRest']);
+    await pass(5000);
+    expect(ids(result)).toEqual(['fix', 'fillRest']);
+  });
+
+  it('shows the rows after 1 second, and a late result of the first checks changes nothing', async () => {
+    const { adapter, edit } = tool(() => after(1500, [overlap]));
+    const { result } = renderHook(() => useStarters('layout', adapter));
+    await pass(990);
+    expect(result.current.isChecking).toBe(true);
+    await pass(10);
+    expect(result.current.isChecking).toBe(false);
+    expect(ids(result)).toEqual(['fillRest', 'add']);
+    await pass(5000);
+    expect(ids(result)).toEqual(['fillRest', 'add']);
+    edit();
+    expect(result.current.isChecking).toBe(false);
+    await pass(2400);
+    expect(result.current.isChecking).toBe(false);
+    expect(ids(result)).toEqual(['fix', 'fillRest']);
+  });
+
+  it('shows the rows without a result as soon as the checks fail', async () => {
+    const { adapter } = tool(() =>
+      after(300, []).then(() => Promise.reject(new CheckUnavailable()))
+    );
+    const { result } = renderHook(() => useStarters('layout', adapter));
+    await pass(200);
+    expect(result.current.isChecking).toBe(true);
+    await pass(150);
+    expect(result.current.isChecking).toBe(false);
+    expect(ids(result)).toEqual(['fillRest', 'add']);
+  });
+
+  it('keeps the result of an edit that comes before the rows show', async () => {
+    const { adapter, edit } = tool(() => after(100, [overlap]));
+    const { result } = renderHook(() => useStarters('layout', adapter));
+    await pass(50);
+    edit();
+    await pass(200);
+    expect(result.current.isChecking).toBe(true);
+    await pass(750);
+    expect(ids(result)).toEqual(['fix', 'fillRest']);
+
+    const late = tool(() => after(100, [overlap]));
+    const second = renderHook(() => useStarters('layout', late.adapter)).result;
+    await pass(50);
+    late.edit();
+    await pass(400);
+    late.edit();
+    await pass(600);
+    expect(second.current.isChecking).toBe(false);
+    expect(ids(second)).toEqual(['fillRest', 'add']);
+    await pass(400);
+    expect(ids(second)).toEqual(['fix', 'fillRest']);
+  });
+
+  it('shows the rows in the first render for a tool without checks', () => {
+    const { adapter } = tool(undefined);
+    const seen: boolean[] = [];
+    renderHook(() => seen.push(useStarters('layout', null).isChecking));
+    renderHook(() => seen.push(useStarters('layout', adapter).isChecking));
+    expect(seen).toEqual([false, false]);
+  });
+
+  it('holds the rows again after each switch to a tool, also back to an old one', async () => {
+    const first = tool(() => after(100, [overlap])).adapter;
+    const slow = tool(() => after(1500, [overlap])).adapter;
+    const { result, rerender } = renderHook(({ adapter }) => useStarters('layout', adapter), {
+      initialProps: { adapter: first },
+    });
+    await pass(200);
+    expect(ids(result)[0]).toBe('fix');
+    rerender({ adapter: slow });
+    expect(result.current.isChecking).toBe(true);
+    await pass(500);
+    rerender({ adapter: first });
+    expect(result.current.isChecking).toBe(true);
+    await pass(200);
+    expect(result.current.isChecking).toBe(false);
+    expect(ids(result)[0]).toBe('fix');
+    rerender({ adapter: slow });
+    await pass(1000);
+    expect(result.current.isChecking).toBe(false);
+    await pass(5000);
+    expect(ids(result)).toEqual(['fillRest', 'add']);
   });
 
   it('drops a request that the work no longer needs', () => {

@@ -577,9 +577,9 @@ describe('AskAiPanel', () => {
     fetchMock.mockResolvedValueOnce(
       sse([['message', { content: [{ type: 'text', text: 'Two bins overlap.' }] }]])
     );
-    expect(
-      screen.getByRole('button', { name: 'Find room on the grid for the bins in my stash.' })
-    ).toBeInTheDocument();
+    const stash = 'Find room on the grid for the bins in my stash.';
+    expect(screen.queryByRole('button', { name: stash })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: stash })).toBeInTheDocument();
     const fix = 'Fix 1 problem in this layout.';
     fireEvent.click(await screen.findByRole('button', { name: fix }, { timeout: 3000 }));
     await screen.findAllByText(`/check ${fix}`);
