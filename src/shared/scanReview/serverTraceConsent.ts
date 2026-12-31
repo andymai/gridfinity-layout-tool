@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import { modelTraceEnabled } from './modelTrace';
+import { covers, useSupporter } from '@/shared/supporter';
+import { modelTraceStatus } from './modelTrace';
+import type { AccountCredits } from './modelTrace';
 
 const ANSWER_KEY = 'gridfinity:ai-trace';
 
@@ -20,6 +22,8 @@ export interface TraceRest {
   readonly until: number;
   /** A credit still pays for an AI trace: what the account has, and whether it can buy more. */
   readonly pay?: { readonly left: number; readonly onSale: boolean };
+  /** The server refused a Supporter whose allowance covers a trace, so nothing pays for one now. */
+  readonly all?: true;
 }
 
 /** After a photo that the server never took, this tab sends no photo for this long. */
@@ -50,6 +54,8 @@ interface ServerTraceState {
   readonly door: boolean | null;
   /** The rest that holds the server: the server's own, or this tab's after a photo it never took. */
   readonly rest: TraceRest | null;
+  /** The credits that the account held at the last status. */
+  readonly credits: AccountCredits | null;
   readonly setAnswer: (answer: ServerTraceAnswer | null) => void;
 }
 
@@ -57,6 +63,7 @@ export const useServerTrace = create<ServerTraceState>((set) => ({
   answer: readAnswer(),
   door: null,
   rest: null,
+  credits: null,
   setAnswer: (answer) => {
     writeAnswer(answer);
     set({ answer });
@@ -80,28 +87,61 @@ export function checkServerTraceDoor(): Promise<boolean> {
   if (checked) return checked;
   checked = (async () => {
     const hosted = !selfHosted();
-    const open = hosted && (await modelTraceEnabled());
+    const status = hosted ? await modelTraceStatus() : null;
+    const open = status?.enabled === true;
     // A failed check must be able to run again, so a no is not kept here.
     if (hosted && !open)
       queueMicrotask(() => {
         checked = null;
       });
-    useServerTrace.setState({ door: open });
+    useServerTrace.setState({ door: open, credits: status?.credits ?? null });
     return open;
   })();
   return checked;
 }
 
-/** The rest that holds now; one past its end clears. */
+const COUNTS_FRESH_MS = 60_000;
+
+/** Reads again what the maker has left, because another tab or an Ask AI question can use it too. */
+export async function refreshTraceCounts(): Promise<void> {
+  if (!useSupporter.getState().sold) return;
+  const { credits } = await modelTraceStatus(COUNTS_FRESH_MS);
+  useServerTrace.setState({ credits });
+}
+
+/** The allowance of a Supporter can cover a trace before the server's own time. */
+function soonest(until: number): number {
+  const refill = useSupporter.getState().traces?.moreAt ?? null;
+  return refill !== null && refill > Date.now() ? Math.min(refill, until) : until;
+}
+
+/** The rest of a maker with no free trace left, as the last answer of the server told it. */
+function freeRest(): TraceRest | null {
+  const { freeTraces } = useSupporter.getState();
+  const backAt = freeTraces?.left === 0 ? freeTraces.backAt : null;
+  if (backAt === null || backAt <= Date.now() || covers('traces')) return null;
+  const { credits } = useServerTrace.getState();
+  const pay = credits?.open ? { pay: { left: credits.left, onSale: credits.onSale } } : {};
+  return { reason: 'own', until: soonest(backAt), ...pay };
+}
+
+/** The rest that holds now. One past its end clears, and so does one that the time of a Supporter lifts. */
 export function activeRest(): TraceRest | null {
   const { rest } = useServerTrace.getState();
-  if (rest === null || rest.until > Date.now()) return rest;
+  if (rest === null) return freeRest();
+  const lifted = rest.reason !== 'unavailable' && rest.all !== true && covers('traces');
+  if (rest.until > Date.now() && !lifted) return rest;
   useServerTrace.setState({ rest: null });
-  return null;
+  return freeRest();
 }
 
 export function setRest(rest: TraceRest | null): void {
-  useServerTrace.setState({ rest });
+  if (rest === null || rest.reason === 'unavailable') {
+    useServerTrace.setState({ rest });
+    return;
+  }
+  const all = covers('traces') ? { all: true as const } : {};
+  useServerTrace.setState({ rest: { ...rest, until: soonest(rest.until), ...all } });
 }
 
 /** The server never took a photo, so later photos stay on this device for a while. */

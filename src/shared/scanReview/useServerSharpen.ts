@@ -20,6 +20,7 @@ import {
   allowThisPhoto,
   checkServerTraceDoor,
   endThisPhoto,
+  refreshTraceCounts,
   serverTraceAllowed,
   serverTraceResting,
   serverTraceUnasked,
@@ -206,6 +207,7 @@ export function useServerSharpen(): {
             onSettled?.(found);
             return;
           }
+          void refreshTraceCounts();
           const rest = await serverTraceResting();
           if (stopped()) return;
           if (rest) {
@@ -367,7 +369,10 @@ export function useServerSharpen(): {
     // A longer delay overflows setTimeout, which then fires at once.
     if (wait > MAX_TIMER_MS) return;
     const timer = setTimeout(
-      () => setState((s) => (s.stage === 'resting' ? letGo() : s)),
+      () => {
+        void refreshTraceCounts();
+        setState((s) => (s.stage === 'resting' ? letGo() : s));
+      },
       Math.max(0, wait)
     );
     return () => clearTimeout(timer);

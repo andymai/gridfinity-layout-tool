@@ -18,6 +18,7 @@ import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { trackAskAiHistoryDropped } from '@/shared/analytics/posthog/events';
 import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import { countAskAiQuestion } from '@/shared/support/kofiAsk';
+import { noteSupporter } from '@/shared/supporter';
 import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
@@ -185,6 +186,7 @@ export function chatSession(): Session {
       }),
     leveled: noteAnswered,
     counted: noteLeft,
+    said: (body) => noteSupporter(body, 'questions'),
     prepareCalls: (calls, signal) =>
       bridge ? bridge.prepareCalls(calls, signal) : Promise.resolve(calls.map(unavailable)),
     apply: (call, signal) =>

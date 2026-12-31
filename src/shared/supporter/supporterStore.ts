@@ -1,0 +1,121 @@
+import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+import { useSessionStore } from '@/core/sync/session/useSession';
+import { usePassed } from '@/shared/hooks/usePassed';
+
+/** What an endpoint counts in the allowance of a Supporter. */
+export type AllowanceUnit = 'traces' | 'questions';
+
+/** What the allowance still pays for, from the server's notice on. */
+export interface AllowanceLeft {
+  /** About how many more. */
+  readonly left: number;
+  /** When it pays for one more, in epoch ms. Null: not before the time ends. */
+  readonly moreAt: number | null;
+}
+
+export interface FreeTracesLeft {
+  readonly left: number;
+  readonly backAt: number | null;
+}
+
+interface SupporterState {
+  /** The server sells Supporter time. Until it says so, the app shows nothing of it. */
+  readonly sold: boolean;
+  /** The end of this account's time, in epoch ms. Null: it has none. */
+  readonly until: number | null;
+  /** Null: nothing to tell, because most of the allowance is there. */
+  readonly traces: AllowanceLeft | null;
+  readonly questions: AllowanceLeft | null;
+  /** Null: the server did not count them. */
+  readonly freeTraces: FreeTracesLeft | null;
+}
+
+const NOTHING_KNOWN = { until: null, traces: null, questions: null, freeTraces: null };
+
+/** This account as a Supporter, as the last answers of the server told it. */
+export const useSupporter = create<SupporterState>(() => ({ sold: false, ...NOTHING_KNOWN }));
+
+const record = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+
+function timeOf(value: unknown): number | null {
+  const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
+  return Number.isFinite(time) ? time : null;
+}
+
+function allowanceOf(value: unknown): AllowanceLeft | null {
+  const { left, moreAt } = record(value);
+  return typeof left === 'number' ? { left, moreAt: timeOf(moreAt) } : null;
+}
+
+/**
+ * Keeps what a response says of the asker, in the fields of
+ * `@/agent/contract/supporter`. `unit`: what its endpoint counts. Read by hand,
+ * because the app's startup must not load the schemas.
+ */
+export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
+  const { supporter, freeTraces } = record(body);
+  const free = record(freeTraces);
+  if (typeof free.left === 'number') {
+    useSupporter.setState({ freeTraces: { left: free.left, backAt: timeOf(free.backAt) } });
+  }
+  if (supporter === null) {
+    useSupporter.setState({ sold: true, until: null, traces: null, questions: null });
+    return;
+  }
+  const { until: ends, allowance } = record(supporter);
+  const until = timeOf(ends);
+  if (until === null) return;
+  const low = allowanceOf(allowance);
+  useSupporter.setState({
+    sold: true,
+    until,
+    ...(low === null ? { traces: null, questions: null } : { [unit]: low }),
+  });
+}
+
+// The first answer about the session names the account that the server told of already.
+useSessionStore.subscribe(({ user }, before) => {
+  if (before.status === 'unknown' || user?.userId === before.user?.userId) return;
+  useSupporter.setState(NOTHING_KNOWN);
+});
+
+export function isSupporter(): boolean {
+  const { until } = useSupporter.getState();
+  return until !== null && until > Date.now();
+}
+
+/** Whether the allowance pays for `uses` more now, as far as the server told. */
+export function covers(unit: AllowanceUnit, uses = 1): boolean {
+  if (!isSupporter()) return false;
+  const { [unit]: low } = useSupporter.getState();
+  if (low === null) return true;
+  const refilled = low.moreAt !== null && low.moreAt <= Date.now() ? 1 : 0;
+  return low.left + refilled >= uses;
+}
+
+export interface SupporterNow {
+  readonly sold: boolean;
+  readonly until: number | null;
+  readonly low: AllowanceLeft | null;
+  /** The allowance pays for one more now. */
+  readonly covered: boolean;
+}
+
+/** The same as `covers`, for a component. It changes by itself when the time ends or the refill comes. */
+export function useSupporterNow(unit: AllowanceUnit): SupporterNow {
+  const { sold, until, low } = useSupporter(
+    useShallow((s) => ({ sold: s.sold, until: s.until, low: s[unit] }))
+  );
+  const over = usePassed(until);
+  const refilled = usePassed(low?.moreAt ?? null);
+  if (until === null || over) return { sold, until: null, low: null, covered: false };
+  const now = low !== null && refilled ? { left: low.left + 1, moreAt: null } : low;
+  return { sold, until, low: now, covered: now === null || now.left > 0 };
+}
+
+/** Test seam: the store as a page load starts it. */
+export function forgetSupporter(): void {
+  useSupporter.setState({ sold: false, ...NOTHING_KNOWN });
+}

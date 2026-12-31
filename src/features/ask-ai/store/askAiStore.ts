@@ -6,6 +6,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { AskAiWay, AskedPart } from '@/shared/askAi/askAiEntry';
+import { covers, noteSupporter } from '@/shared/supporter';
 import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
 import { ASK_AI_ENDPOINT } from '../constants';
 import { takeCreditsReturn } from './creditsReturn';
@@ -107,6 +108,8 @@ interface AskAiState {
   readonly rest: Rest | null;
   /** Null while the server has no levels. With Quick, `resting` and `rest` tell of Standard. */
   readonly quick: QuickStatus | null;
+  /** The budget behind the Supporters rests, so not even an allowance pays. */
+  readonly allowanceRests: boolean;
   /** Null while credits do not concern this reader: no sale, and none left. */
   readonly credits: CreditStatus | null;
   /** The reader came back from the sign-in page or the payment page, until the panel handled it. */
@@ -149,6 +152,7 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   resting: false,
   rest: null,
   quick: null,
+  allowanceRests: false,
   credits: null,
   creditsReturn: null,
   open: false,
@@ -244,10 +248,12 @@ async function readStatus(): Promise<boolean | null> {
     newestRead = read;
     const rest = restOf(status);
     const quick = quickOf(status);
+    noteSupporter(status, 'questions');
     useAskAiStore.setState({
       resting: rest !== null,
       rest,
       quick,
+      allowanceRests: rest !== null && covers('questions'),
       // The menu of the levels is the only place that shows a price.
       credits: quick === null ? null : creditsOf(status),
     });
@@ -339,6 +345,7 @@ export function resetAskAiAvailability(): void {
     resting: false,
     rest: null,
     quick: null,
+    allowanceRests: false,
     credits: null,
     creditsReturn: null,
     open: false,

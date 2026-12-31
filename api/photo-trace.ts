@@ -114,6 +114,19 @@ async function traceStatus(req: VercelRequest): Promise<Record<string, unknown>>
   return { ...field, ...(freeTraces === null ? {} : { freeTraces }) };
 }
 
+const accountCredits = (req: VercelRequest, paced: boolean): Promise<Record<string, unknown>> =>
+  creditStatus(req, paced).catch((caught: unknown) => {
+    logger.error('Photo trace credits read failed', { error: String(caught) });
+    return {};
+  });
+
+/** What the status tells of the asker. With `v2` also the credits that an account still holds. */
+async function askerStatus(req: VercelRequest): Promise<Record<string, unknown>> {
+  if (economy() === 'v1') return {};
+  const credits = await accountCredits(req, !(await staffAccount(req)));
+  return { ...(await traceStatus(req)), ...credits };
+}
+
 /** Who pays for a trace with `v2`: the allowance, then a free trace, then the credits that the maker agreed to use. */
 async function admitTrace(
   req: VercelRequest,
@@ -270,13 +283,10 @@ async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelRes
   const paying = payer === 'resting' ? null : payer;
   const allowance = await allowancePayer(req);
   // With the account's credits, so the window can offer a trace for one.
-  const refuse = async (status: 402 | 429, body: Record<string, unknown>) => {
-    const credits = await creditStatus(req, paced).catch((caught: unknown) => {
-      logger.error('Photo trace credits read failed', { error: String(caught) });
-      return {};
-    });
-    return res.status(status).json({ ...body, ...credits, ...(await traceStatus(req)) });
-  };
+  const refuse = async (status: 402 | 429, body: Record<string, unknown>) =>
+    res
+      .status(status)
+      .json({ ...body, ...(await accountCredits(req, paced)), ...(await traceStatus(req)) });
   if (levels.length === 0 && paying === null && allowance === null) {
     return refuse(429, restBody('RESTING'));
   }
@@ -338,7 +348,7 @@ export default async function handler(
     if (req.method === 'GET') {
       res.setHeader('Cache-Control', 'no-store');
       const enabled = access !== 'closed';
-      return res.status(200).json({ enabled, ...(enabled ? await traceStatus(req) : {}) });
+      return res.status(200).json({ enabled, ...(enabled ? await askerStatus(req) : {}) });
     }
     // A caller that staff mode turns away gets the same answer as a switch that is off.
     if (access === 'closed') return serviceUnavailable(res, 'The AI trace is not available.');
