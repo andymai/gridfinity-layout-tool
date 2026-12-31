@@ -1,8 +1,8 @@
+src/shared/utils/typePlan.ts
+  s_37d1e98be2413d::t_da0fb2fd0799e9 434-456,473-495
+  s_37d1e98be2413d::t_1a041123e87c6e 193-197
 src/shared/utils/typePlan.test.ts
   s_37d1e98be2413d::t_72aaeec3b9a887 100-118
-src/shared/utils/typePlan.ts
-  s_37d1e98be2413d::t_1a041123e87c6e 193-197
-  s_37d1e98be2413d::t_da0fb2fd0799e9 434-456,473-495
 ---
 {
   "schema_version": "authorship/3.0.0",
