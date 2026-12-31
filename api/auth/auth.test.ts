@@ -369,12 +369,34 @@ describe('callback/[provider]', () => {
         .donorCandidates;
     };
 
+    const verified = (): unknown => {
+      const key = [...redisStore.keys()].find((k) => k.endsWith(':profile')) ?? '';
+      return (JSON.parse(redisStore.get(key) ?? '{}') as { donorCandidatesVerified?: unknown })
+        .donorCandidatesVerified;
+    };
+
     it('keeps the addresses that an earlier sign-in verified', async () => {
       await signIn(githubProfile());
       const known = candidates();
       expect(known).toHaveLength(2);
+      expect(verified()).toBe(true);
       await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
       expect(candidates()).toEqual(known);
+      expect(verified()).toBe(true);
+    });
+
+    it('does not mark a list of an earlier rule as verified when it cannot ask again', async () => {
+      await signIn(githubProfile());
+      const key = [...redisStore.keys()].find((k) => k.endsWith(':profile')) ?? '';
+      const { donorCandidatesVerified: _mark, ...before } = JSON.parse(
+        redisStore.get(key) ?? '{}'
+      ) as Record<string, unknown>;
+      redisStore.set(key, JSON.stringify(before));
+      await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
+      expect(candidates()).toHaveLength(2);
+      expect(verified()).toBeUndefined();
+      await signIn(githubProfile());
+      expect(verified()).toBe(true);
     });
 
     it('drops them when the provider says that none is verified now', async () => {
