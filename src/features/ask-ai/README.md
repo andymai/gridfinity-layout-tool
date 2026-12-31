@@ -26,6 +26,7 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 
 - `utils/photoServerTrace.ts`: where the site has the AI trace (never a self-hosted build) and with the reader's standing yes, a photo read sends the question's photo to `/api/photo-trace` with the ticket of its waiting turn (`BrowserCall.ticket`). No ticket: the device's trace. The result says `by: 'model'`.
 - `src/shell/AskAi/AskAiShell` renders the panel once into one element; each tool's `askAiDock` slot moves it in (`DockSlot.tsx`), so a tool switch keeps its state.
+- Until the panel's code is there, the dock shows `components/AskAiLoading`. The shell fades the dock in, so neither part fades. The code loads early at pointer or focus on the Ask AI button, once the server answers (`src/shell/AskAi/askAiPanelLoader.ts`).
 - With Quick on, `resting` in the store tells of Medium only. Read `useRest` instead.
 - Never count the free questions in the browser: a network can share them. The status and the start of each answer name what is left (`noteLeft`), until its `until` (`hooks/usePassed.ts`).
 - "Use Quick for free" lasts until `quickFreeUntil` (`store/askAiPrefs.ts`) and leaves the picked level alone, so Medium comes back by itself.
