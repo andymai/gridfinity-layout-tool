@@ -1,30 +1,30 @@
+src/shared/utils/binLabel.test.ts
+  s_27143ce680660e::t_24603bc9ada5c1 3,9-10,19,24
+  s_27143ce680660e::t_af4b350fa78123 1-2,4-8,11-18,20-23,25-27
 src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
-  s_27143ce680660e::t_d8a25447829954 208-209,211,213-215
   s_27143ce680660e::t_e57c45e296b82b 210,212
+  s_27143ce680660e::t_d8a25447829954 208-209,211,213-215
+src/features/bin-designer/hooks/usePlaceBinInLayout.ts
+  s_27143ce680660e::t_f5c718215a2583 25,99
+src/features/design-linking/hooks/useBento.test.ts
+  s_27143ce680660e::t_3b8c99fbab83dd 9
+  s_27143ce680660e::t_e57c45e296b82b 207
+  s_27143ce680660e::t_c68f185e714920 150-152,154
+  s_27143ce680660e::t_b15909997e1484 198-206,208-210
 src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.test.tsx
-  s_27143ce680660e::t_59789c2ef0734a 30-32,169-171,185-186,191
+  s_27143ce680660e::t_94ae7f27eebd27 184,187-190
   s_27143ce680660e::t_5f2335b596dd83 172-181
   s_27143ce680660e::t_e57c45e296b82b 167
   s_27143ce680660e::t_d7b4783fc2a619 152-166,168,182-183
-  s_27143ce680660e::t_94ae7f27eebd27 184,187-190
+  s_27143ce680660e::t_59789c2ef0734a 30-32,169-171,185-186,191
 src/features/design-linking/hooks/useBento.ts
   s_27143ce680660e::t_f5c718215a2583 121
   s_27143ce680660e::t_e57c45e296b82b 26
-src/features/design-linking/hooks/useBento.test.ts
-  s_27143ce680660e::t_c68f185e714920 150-152,154
-  s_27143ce680660e::t_e57c45e296b82b 207
-  s_27143ce680660e::t_3b8c99fbab83dd 9
-  s_27143ce680660e::t_b15909997e1484 198-206,208-210
+src/shared/utils/binLabel.ts
+  s_27143ce680660e::t_f873aac968c122 1-16
 src/features/grid-editor/hooks/usePlacementActions.ts
   s_27143ce680660e::t_8572354e70953b 6,17,30-38,118,129
   s_27143ce680660e::t_f5c718215a2583 21,125
-src/shared/utils/binLabel.test.ts
-  s_27143ce680660e::t_af4b350fa78123 1-2,4-8,11-18,20-23,25-27
-  s_27143ce680660e::t_24603bc9ada5c1 3,9-10,19,24
-src/shared/utils/binLabel.ts
-  s_27143ce680660e::t_f873aac968c122 1-16
-src/features/bin-designer/hooks/usePlaceBinInLayout.ts
-  s_27143ce680660e::t_f5c718215a2583 25,99
 ---
 {
   "schema_version": "authorship/3.0.0",
