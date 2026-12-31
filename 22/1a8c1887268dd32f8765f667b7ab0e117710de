@@ -1,12 +1,12 @@
-src/features/staging/components/Staging/Staging.tsx
-  s_c6f74ba3ee2837::t_a367dea2b1ee9f 145-146
-src/features/staging/components/Staging/StagingBin.tsx
-  s_c6f74ba3ee2837::t_de6d9c64fa370c 206-244,255-259,268,294-306,308-309,311,313-315
-  s_c6f74ba3ee2837::t_a367dea2b1ee9f 6-7,115,161-164
-src/features/staging/components/Staging/StagingBin.test.tsx
-  s_c6f74ba3ee2837::t_6d40a8b6dfb675 427-456
 src/features/staging/utils/packing.ts
   s_c6f74ba3ee2837::t_a367dea2b1ee9f 1,14-15
+src/features/staging/components/Staging/StagingBin.tsx
+  s_c6f74ba3ee2837::t_a367dea2b1ee9f 6-7,115,161-164
+  s_c6f74ba3ee2837::t_de6d9c64fa370c 206-244,255-259,268,294-306,308-309,311,313-315
+src/features/staging/components/Staging/Staging.tsx
+  s_c6f74ba3ee2837::t_a367dea2b1ee9f 145-146
+src/features/staging/components/Staging/StagingBin.test.tsx
+  s_c6f74ba3ee2837::t_6d40a8b6dfb675 427-456
 ---
 {
   "schema_version": "authorship/3.0.0",
