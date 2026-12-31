@@ -1,5 +1,5 @@
 import type { ReadPhotoOutlinesData } from '@/agent/contract';
-import { sharpenOnServer } from '@/shared/scanReview/scanFlow';
+import { sharpenForQuestion, sharpenOnServer } from '@/shared/scanReview/scanFlow';
 import { serverTraces, warmServerTrace } from '@/shared/scanReview/serverTrace';
 import {
   activeRest,
@@ -12,6 +12,8 @@ import type { ImageDataLike, SceneTrace, SceneTraceOptions } from '@/shared/scan
 
 // Long enough for a server that starts cold.
 const SERVER_LIMIT_MS = 45_000;
+// The read of a photo gives up after this long, and the model's trace is most of it.
+const MODEL_LIMIT_MS = 75_000;
 
 export interface Sharpened {
   readonly scene: SceneTrace | null;
@@ -29,6 +31,45 @@ export function wakeServer(): void {
   if (useServerTrace.getState().answer === 'allowed') void warmServerTrace();
 }
 
+/** The photo of the question that waits, in base64, with the server's ticket to trace it. */
+export interface QuestionPhoto {
+  readonly photo: string;
+  readonly ticket: unknown;
+}
+
+/**
+ * The scene as an AI model draws it, for a reader whose standing answer is Always. The trace
+ * is part of the question that the photo came with: without that question's ticket, as after
+ * a reload, the device's trace stands.
+ */
+async function byModel(
+  ask: Parameters<typeof sharpenForQuestion>[0],
+  device: SceneTrace | null,
+  question: QuestionPhoto | undefined,
+  gone?: AbortSignal
+): Promise<Sharpened> {
+  const { answer } = useServerTrace.getState();
+  if (question === undefined || answer === 'declined' || gone?.aborted) return { scene: device };
+  if (!(await checkServerTraceDoor())) return { scene: device };
+  if (answer === null) return { scene: device, server: 'unasked' };
+  if (gone?.aborted) return { scene: device };
+  const limit = new AbortController();
+  const stop = (): void => limit.abort();
+  const timer = setTimeout(stop, MODEL_LIMIT_MS);
+  gone?.addEventListener('abort', stop);
+  try {
+    const scene = await sharpenForQuestion(ask, question, limit.signal);
+    if (scene === 'resting') return { scene: device };
+    if (scene === null) return { scene: device, server: 'failed' };
+    return scene === 'none' ? { scene: device, server: 'noTool' } : { scene, server: 'used' };
+  } catch {
+    return { scene: device, server: 'failed' };
+  } finally {
+    clearTimeout(timer);
+    gone?.removeEventListener('abort', stop);
+  }
+}
+
 /**
  * The scene as the GPU trace server draws it, when the reader's standing answer allows each
  * tool photo. A yes to one photo of a scan does not count: it was for that photo. A photo
@@ -39,10 +80,21 @@ export async function sharpened(
   image: ImageDataLike,
   device: SceneTrace | null,
   options: SceneTraceOptions,
-  gone?: AbortSignal
+  gone?: AbortSignal,
+  question?: QuestionPhoto
 ): Promise<Sharpened> {
-  // The AI trace runs on a click in the scan window, and a question to Ask AI is no such click.
-  if (aiTraceOn()) return { scene: device };
+  if (aiTraceOn()) {
+    const reference = device ? device.reference : detectReference(image, options);
+    const ask = {
+      canvas,
+      image,
+      hints: device?.shapes ?? [],
+      reference,
+      foundByItself: true,
+      options,
+    };
+    return byModel(ask, device, question, gone);
+  }
   const { answer } = useServerTrace.getState();
   // While the server rests, the model must not offer it or report it failed.
   if (answer === 'declined' || !(await checkServerTraceDoor()) || activeRest() !== null) {

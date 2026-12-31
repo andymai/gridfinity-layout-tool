@@ -44,6 +44,8 @@ export interface BrowserCall {
   readonly id: string;
   readonly name: string;
   readonly input: unknown;
+  /** What the server sent beside the turn for this call's tool: the ticket to trace the turn's photo. */
+  readonly ticket?: unknown;
 }
 
 /**

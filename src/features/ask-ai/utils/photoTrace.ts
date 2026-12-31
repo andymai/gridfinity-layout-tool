@@ -261,7 +261,7 @@ function onDevice(
   return within(scene, TRACE_LIMIT_MS, 'failed' as const);
 }
 
-async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
+async function trace(photo: AskPhoto, gone?: AbortSignal, ticket?: unknown): Promise<Traced> {
   wakeServer();
   const canvas = await canvasOf(photo);
   const image = imageDataFromCanvas(canvas);
@@ -272,7 +272,8 @@ async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
     image,
     device === 'failed' ? null : device,
     options,
-    gone
+    gone,
+    ticket === undefined ? undefined : { photo: photo.data, ticket }
   );
   const use = server === undefined ? {} : { server };
   if (scene === null) {
@@ -389,7 +390,8 @@ function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutline
 export async function readPhotoOutlines(
   photo: AskPhoto | null,
   gone?: AbortSignal,
-  known?: KnownLength
+  known?: KnownLength,
+  ticket?: unknown
 ): Promise<ReadPhotoOutlinesData> {
   if (photo === null) return { photo: null, missing: 'noPhoto' };
   const { answer } = useServerTrace.getState();
@@ -397,7 +399,7 @@ export async function readPhotoOutlines(
   // A reader who changed the answer for the GPU server gets a trace by the new answer.
   if (reading === undefined || (reading.answer !== 'reviewed' && reading.answer !== answer)) {
     const traced = within(
-      trace(photo, gone).catch(() => untraced(FAILED)),
+      trace(photo, gone, ticket).catch(() => untraced(FAILED)),
       READ_LIMIT_MS,
       untraced(FAILED)
     );

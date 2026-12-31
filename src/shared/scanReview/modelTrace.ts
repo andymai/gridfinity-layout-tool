@@ -70,6 +70,12 @@ export interface ModelTraceAsk {
   /** The maker allows analytics, so the server may record the call's cost. */
   readonly analytics: boolean;
   readonly signal?: AbortSignal;
+  /**
+   * A question of Ask AI that waits for its photo's outlines: the photo as it was asked, in
+   * base64, and the server's ticket for it. The trace is part of that question, and takes no
+   * question or credit of its own.
+   */
+  readonly question?: { readonly photo: string; readonly ticket: unknown };
 }
 
 let enabled: Promise<boolean> | null = null;
@@ -119,9 +125,14 @@ export async function traceWithModel(
   canvas: HTMLCanvasElement,
   ask: ModelTraceAsk
 ): Promise<Result<ModelTraced, ModelTraceRefusal>> {
-  const photo = decodedPhoto(canvas);
-  const sent = photo && (await downscalePhoto(photo.blob));
-  if (!sent || !isOk(sent)) return err({ code: 'unreadable' });
+  let data = ask.question?.photo;
+  if (data === undefined) {
+    const photo = decodedPhoto(canvas);
+    const sent = photo && (await downscalePhoto(photo.blob));
+    if (!sent || !isOk(sent)) return err({ code: 'unreadable' });
+    data = toBase64(sent.value.bytes);
+  }
+  const paying = ask.question === undefined && ask.credits !== undefined;
   let response: Response;
   let body: unknown;
   try {
@@ -130,8 +141,9 @@ export async function traceWithModel(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        photo: { mediaType: 'image/jpeg', data: toBase64(sent.value.bytes) },
-        ...(ask.credits === undefined ? {} : { credits: ask.credits }),
+        photo: { mediaType: 'image/jpeg', data },
+        ...(paying ? { credits: ask.credits } : {}),
+        ...(ask.question === undefined ? {} : { ticket: ask.question.ticket }),
         analytics: ask.analytics,
       }),
       signal: ask.signal ? eitherSignal(ask.signal, limit) : limit,

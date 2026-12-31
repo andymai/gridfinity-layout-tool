@@ -264,6 +264,31 @@ async function sharpenWithModel(
   return sceneOfAnswer(traced.value.outlines, latest());
 }
 
+/**
+ * The scene of a photo that a question of Ask AI came with, as a model outlines it for that
+ * question. `resting`: the budget rests. Null: no trace came. The scan windows keep no answer
+ * and no rest from it, since no reader clicked for it there.
+ */
+export async function sharpenForQuestion(
+  input: SharpenAsk,
+  question: NonNullable<Parameters<typeof traceWithModel>[1]['question']>,
+  signal?: AbortSignal
+): Promise<SceneTrace | 'none' | 'resting' | null> {
+  let traced: Awaited<ReturnType<typeof traceWithModel>>;
+  try {
+    traced = await traceWithModel(input.canvas, {
+      analytics: useSettingsStore.getState().settings.analyticsEnabled,
+      signal,
+      question,
+    });
+  } catch {
+    return null;
+  }
+  if (isOk(traced)) return sceneOfAnswer(traced.value.outlines, input);
+  const { code } = traced.error;
+  return code === 'resting' || code === 'dailyLimit' ? 'resting' : null;
+}
+
 // The request holds only the photo, so one answer serves every search of that photo.
 const answers = new WeakMap<
   HTMLCanvasElement,

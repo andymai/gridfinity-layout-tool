@@ -1,6 +1,7 @@
 import type { AskOrigin } from '@/agent/contract/askFacts';
 import { askCommand } from '@/agent/contract/commands';
 import type { AskCommand } from '@/agent/contract/commands';
+import { READ_PHOTO_OUTLINES } from '@/agent/contract/photoOutlines';
 import { feedbackDetail, type FeedbackDetail } from '@/agent/contract/feedback';
 import {
   answerText,
@@ -178,6 +179,15 @@ export async function failed(
 /** A photo as the server takes it, in an ask and in each resume of its turn. */
 export const photoField = (photo: AskPhoto | undefined) =>
   photo === undefined ? {} : { photo: { mediaType: 'image/jpeg', data: photo.data } };
+
+/** The calls of a waiting turn. The call that reads the turn's photo takes the turn's ticket to trace it. */
+export function callsOf(calls: unknown, ticket?: unknown): BrowserCall[] {
+  return (Array.isArray(calls) ? calls : [])
+    .filter(isCall)
+    .map((call) =>
+      ticket !== undefined && call.name === READ_PHOTO_OUTLINES ? { ...call, ticket } : call
+    );
+}
 
 export function isCall(value: unknown): value is BrowserCall {
   return (

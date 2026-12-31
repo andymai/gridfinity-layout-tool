@@ -21,9 +21,11 @@ export async function preparePhotoRead(
   const left = photo === null ? undefined : gone?.(photo);
   const signal =
     left && stop ? eitherSignal(left, stop) : photo === null ? undefined : (left ?? stop);
-  const data = await (known === undefined
-    ? readPhotoOutlines(photo, signal)
-    : readPhotoOutlines(photo, signal, known));
+  const data = await (call.ticket !== undefined
+    ? readPhotoOutlines(photo, signal, known, call.ticket)
+    : known === undefined
+      ? readPhotoOutlines(photo, signal)
+      : readPhotoOutlines(photo, signal, known));
   // The reader sent the photo to Ask AI, so its trace goes with no second question and no card.
   return { id: call.id, title: '', preview: null, data, unavailable: false, settled: data };
 }
