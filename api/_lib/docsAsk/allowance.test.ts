@@ -201,7 +201,7 @@ describe('the status of a pass', () => {
     const host = globalThis as { [CONTEXT]?: { get: () => unknown } };
     const pending = { onSale: true, reading: new Promise<never>(() => {}) };
     afterEach(() => {
-      delete host[CONTEXT];
+      host[CONTEXT] = undefined;
     });
 
     it('tells of the Supporter with no host to keep the function, as in a test or a container', async () => {
