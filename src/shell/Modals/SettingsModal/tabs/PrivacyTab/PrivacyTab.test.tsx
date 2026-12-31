@@ -19,7 +19,7 @@ vi.mock('zustand/shallow', () => ({
   useShallow: (fn: unknown) => fn,
 }));
 
-const flags = vi.hoisted(() => ({ aiTrace: false }));
+const flags = vi.hoisted(() => ({ aiTrace: false, saved: true }));
 vi.mock('@/shared/hooks/useFeatureFlag', () => ({ useFeatureFlag: () => flags.aiTrace }));
 
 vi.mock('@/core/store', () => ({
@@ -58,6 +58,8 @@ vi.mock('@/shared/scanReview/serverTraceConsent', async () => {
   }));
   return {
     useServerTrace,
+    // What the scan windows follow: the switch as the browser saved it.
+    aiTraceOn: () => flags.aiTrace && flags.saved,
     // As in production, the door's answer reaches the store after a round trip.
     checkServerTraceDoor: async () => {
       await Promise.resolve();
@@ -115,6 +117,22 @@ describe('PrivacyTab', () => {
         expect(trace.namedAi).toBe(true);
       } finally {
         flags.aiTrace = false;
+      }
+    });
+
+    it('names the GPU trace while the browser could not save the Labs switch, as the scans use it', async () => {
+      flags.aiTrace = true;
+      flags.saved = false;
+      trace.door = true;
+      try {
+        render(<PrivacyTab />);
+        await screen.findByRole('radiogroup', { name: 'settings.serverTrace' });
+        expect(screen.queryByText('settings.aiTraceData')).not.toBeInTheDocument();
+        fireEvent.click(choice('settings.serverTraceAlways'));
+        expect(trace.namedAi).toBe(false);
+      } finally {
+        flags.aiTrace = false;
+        flags.saved = true;
       }
     });
 

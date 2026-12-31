@@ -271,6 +271,19 @@ describe('useServerSharpen with the AI trace', () => {
     expect(mocks.sharpen).not.toHaveBeenCalled();
   });
 
+  it('shows no kept answer to a reader who said Never since, and forgets it', async () => {
+    mocks.answer = 'declined';
+    mocks.kept.mockReturnValue(trace());
+    const onSettled = vi.fn();
+    const { result } = renderHook(() => useServerSharpen());
+
+    act(() => result.current.start(INPUT, onSettled));
+
+    await waitFor(() => expect(onSettled).toHaveBeenCalledWith(null));
+    expect(result.current.state).toMatchObject({ stage: 'off', scene: null, askable: false });
+    expect(mocks.forget).toHaveBeenCalledWith(INPUT);
+  });
+
   it('says that the AI found no tool where the search of that answer holds none', async () => {
     mocks.kept.mockReturnValue('none');
     const onSettled = vi.fn();
