@@ -143,6 +143,40 @@ describe('createSession', () => {
     expect(said).toHaveBeenCalledTimes(2);
   });
 
+  it('drops what the server says of an account that is not the one here by then', async () => {
+    const said = vi.fn();
+    let account: string | null = 'u1';
+    session = start({ said, account: () => account });
+    fetchMock.mockImplementationOnce(() => {
+      account = 'u2';
+      return Promise.resolve(sse([['done', { supporter: { until: '2999-01-01T00:00:00.000Z' } }]]));
+    });
+    await session.ask('Q?', '/');
+    fetchMock.mockImplementationOnce(() => {
+      account = null;
+      return Promise.resolve(
+        Response.json({ code: 'SUPPORTERS_ONLY', supporter: null }, { status: 402 })
+      );
+    });
+    await session.ask('Q?', '/');
+    expect(said).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(sse([['done', { supporter: null }]]));
+    await session.ask('Q?', '/');
+    expect(said).toHaveBeenCalledExactlyOnceWith({ supporter: null });
+  });
+
+  it('takes what the server says before the host knows the account', async () => {
+    const said = vi.fn();
+    let account: string | null | undefined;
+    session = start({ said, account: () => account });
+    fetchMock.mockImplementationOnce(() => {
+      account = 'u1';
+      return Promise.resolve(sse([['done', { supporter: null }]]));
+    });
+    await session.ask('Q?', '/');
+    expect(said).toHaveBeenCalledExactlyOnceWith({ supporter: null });
+  });
+
   // The server holds a round's start; text past that, then a call, is narration all the same.
   it('drops what a round said once a step of it starts, so narration never stays on screen', async () => {
     const seen: string[] = [];
