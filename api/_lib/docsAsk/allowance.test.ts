@@ -195,6 +195,38 @@ describe('the status of a pass', () => {
     expect(await supporterField(req, 'trace')).toEqual({ supporter: null, supporterOnSale: false });
     expect(mocks.passSaleNow).toHaveBeenLastCalledWith(null);
   });
+
+  describe('while a price is still read', () => {
+    const CONTEXT = Symbol.for('@vercel/request-context');
+    const host = globalThis as { [CONTEXT]?: { get: () => unknown } };
+    const pending = { onSale: true, reading: new Promise<never>(() => {}) };
+    afterEach(() => {
+      delete host[CONTEXT];
+    });
+
+    it('tells of the Supporter with no host to keep the function, as in a test or a container', async () => {
+      mocks.passSaleNow.mockReturnValue(pending);
+      expect(await supporterField(req, 'trace')).toMatchObject({
+        supporter: { until: expect.any(String) },
+        supporterOnSale: true,
+      });
+    });
+
+    it('tells of the Supporter when the host refuses to keep the function', async () => {
+      host[CONTEXT] = {
+        get: () => ({
+          waitUntil: () => {
+            throw new Error('the response has ended');
+          },
+        }),
+      };
+      mocks.passSaleNow.mockReturnValue(pending);
+      expect(await supporterField(req, 'trace')).toMatchObject({
+        supporter: { until: expect.any(String) },
+        supporterOnSale: true,
+      });
+    });
+  });
 });
 
 describe('the payment from an allowance', () => {
