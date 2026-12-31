@@ -70,6 +70,7 @@ export function kofiReward(payment: Payment): KofiReward | null {
   const tier = monthly ? undefined : KOFI.days.find(([atLeast]) => cents >= atLeast);
   if (tier !== undefined) return { kind: 'days', days: tier[1] };
   const afterFee = cents * KOFI.microUsdOfACentAfterFee - KOFI.feeMicroUsd;
+  // Half of what is left after the fee: the sheet promises about half of each payment.
   const microUsd = Math.min(KOFI.maxGiftMicroUsd, Math.floor(Math.max(0, afterFee) / 2));
   return { kind: 'gift', microUsd, monthly };
 }
@@ -170,6 +171,7 @@ async function land(
       if (waiting !== null && now - waiting.at <= WAIT_MS) {
         const { reward } = waiting;
         // Of a membership only the first payment is news, not the one of each month.
+        // Read before the grant, which moves `memberUntil`.
         const renews =
           reward.kind === 'gift' &&
           reward.monthly &&
@@ -252,8 +254,11 @@ export async function rewardKofiPayment(
   // The wall can know an account by an address that it never verified.
   const verified =
     owner !== null && donorCandidatesOf(await redis.get(userProfileKey(owner))).includes(donorId);
+  // Also when this delivery held nothing: a delivery that Ko-fi sends again
+  // must land a reward whose first try failed after the hold.
   const landed = verified ? await land(redis, owner, [donorId], now) : 0;
   if (held !== 1) return;
+  // No donor id, amount or payment id: analytics must not tie a gift to a person.
   captureServerEvent('kofi_reward', 'kofi-webhook', {
     kind: reward.kind,
     days: reward.kind === 'days' ? reward.days : null,

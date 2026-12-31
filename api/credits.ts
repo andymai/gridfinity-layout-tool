@@ -24,6 +24,7 @@ async function readOffer(req: VercelRequest, res: VercelResponse): Promise<void>
   );
   const [products, supporter] = await Promise.all([
     passes,
+    // `trace`: `checkout.ts` reads this answer in traces.
     supporterField(req, 'trace', { onSale }),
   ]);
   res.status(200).json({ products, start: ALLOWANCE_START, aDay: ALLOWANCE_A_DAY, ...supporter });

@@ -110,6 +110,7 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
     counts: true,
     ...(typeof supporterOnSale === 'boolean' && { sold: supporterOnSale }),
     ...time,
+    // One allowance pays for both units, so an answer with no notice clears both.
     ...(low === null ? { traces: null, questions: null } : { [unit]: low }),
   });
 }

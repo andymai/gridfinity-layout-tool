@@ -4,7 +4,12 @@ import { ALLOWANCE, GIFT_SUPPORTER_DAYS, USE_MICRO_USD } from './economy.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Longer than a function can run. A hold that nobody settled by then goes back to the account. */
+/**
+ * Longer than a function can run. A credit hold that nobody settled by then
+ * goes back to the account. An allowance hold does not: only `addAllowance`
+ * gives its unused part back. After this time its marks (`giftHeld`,
+ * `boughtHeld`) stop counting.
+ */
 export const HOLD_MS = 15 * 60 * 1000;
 
 /** Under the cost of the cheapest call, an allowance pays for nothing more. */
@@ -16,6 +21,8 @@ export const KOFI_PAYMENT = 'kofi-';
 /** The start of the id of a grant that a person makes by hand. */
 export const MANUAL_PAYMENT = 'manual-';
 
+// Value: `<credits> <end in ms>`, then ` used` once the credits are spent.
+// Five scripts and `readCredits` parse this form.
 const HOLD = 'hold:';
 const ANSWER = 'answer:';
 
@@ -239,6 +246,9 @@ return change
 // payments for days, in the step that takes each one once: collect-only, for a
 // later view of the wall. The wall counts Ko-fi's, and a grant by hand stands
 // for a payment that is counted there.
+//
+// The kind of a payment is read from its key: `creditPaymentKey` ends in `:`
+// and the id, and no Stripe id holds `:kofi-` or `:manual-`.
 const grantLua = (applyLua: string): string => `
 if redis.call('HEXISTS', KEYS[1], 'user') == 1 then return 0 end
 local open = redis.call('EXISTS', KEYS[3]) == 1
@@ -246,6 +256,7 @@ local stripe = not string.find(KEYS[1], ':${KOFI_PAYMENT}', 1, true)
   and not string.find(KEYS[1], ':${MANUAL_PAYMENT}', 1, true)
 if not open and not stripe then return -1 end
 redis.call('HSET', KEYS[1], 'user', open and ARGV[2] or '', ARGV[3], ARGV[4])
+-- An early refund put an expiry on this record (REFUND_LUA). The record of a payment that arrived stays.
 redis.call('PERSIST', KEYS[1])
 if not open then return -1 end
 redis.call('HSET', KEYS[2], KEYS[1], 1)
@@ -257,6 +268,7 @@ ${applyLua}`;
 // Takes from what can be used now first, and then from the rest: a call can
 // end after the days that paid for it.
 const SPEND_LUA = `${ALLOWANCE_LUA}
+-- No \`allowance\`: the account was deleted while the call ran, and a write here would bring its hash back.
 if redis.call('HEXISTS', KEYS[1], 'allowance') == 0 then return 0 end
 local bought, member, gift = load(KEYS[1])
 local pass, any = runs(KEYS[1])
@@ -326,6 +338,7 @@ if held > 0 then redis.call('HSET', KEYS[1], 'giftHeld', math.max(0, heldGift(KE
 return usable(KEYS[1], bought, member + toMember, gift + toGift)
 `;
 
+// Writes payment keys that are not in KEYS: correct on one Redis node, not on a cluster.
 const FORGET_LUA = `
 for _, field in ipairs(redis.call('HKEYS', KEYS[1])) do
   if string.sub(field, 1, #ARGV[1]) == ARGV[1] then redis.call('HSET', field, 'user', '') end
@@ -419,6 +432,7 @@ return 0
  */
 export type Grant = 'added' | 'known' | 'no-account';
 
+/** `applyLua` must return more than 0 when it added: 0 reads as `known`. */
 async function grant(
   redis: Redis,
   applyLua: string,
@@ -574,6 +588,8 @@ export interface AllowanceHold {
  * time cannot all start on one reading of the allowance. Null: what the
  * account can use now holds less. `addAllowance` ends the hold with what it
  * gives, and each hold must end there, also one whose call used all of it.
+ * Nothing gives a hold back by itself: a caller that never ends it loses the
+ * unused part.
  */
 export async function takeAllowance(
   redis: Redis,
