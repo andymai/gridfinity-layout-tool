@@ -250,7 +250,13 @@ export function sendAskTrace(trace: AskTrace): void {
 }
 
 export interface AskRefusal {
-  readonly code: 'resting' | 'dailyLimit' | 'noCredits' | 'supportersOnly' | 'tooLong';
+  readonly code:
+    | 'resting'
+    | 'dailyLimit'
+    | 'noCredits'
+    | 'supportersOnly'
+    | 'allowanceUsed'
+    | 'tooLong';
   readonly door: 'docs' | 'app';
   readonly staff: boolean;
   readonly resumed?: boolean;

@@ -150,7 +150,7 @@ const localNonces = new Map<string, number>();
 export async function releaseNonce(
   redis: Redis | null,
   nonce: string,
-  keyOf: (nonce: string) => string
+  keyOf: (nonce: string) => string = docsAskResumeKey
 ): Promise<void> {
   const key = keyOf(nonce);
   if (redis) await redis.del(key);

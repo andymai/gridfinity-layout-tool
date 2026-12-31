@@ -34,7 +34,11 @@ async function supporterAccount(req: VercelRequest): Promise<Account | null> {
  * Takes each charge of a budget from the allowance too, so a call that failed
  * or that its reader stopped costs both the same. `held` of it is taken already.
  */
-function meterOf(redis: Redis, userId: string, held = { microUsd: 0 }): NonNullable<Paid['meter']> {
+function meterOf(
+  redis: Redis,
+  userId: string,
+  held: { microUsd: number }
+): NonNullable<Paid['meter']> {
   return (budget) => ({
     ...budget,
     async charge(usd) {
@@ -51,8 +55,14 @@ function meterOf(redis: Redis, userId: string, held = { microUsd: 0 }): NonNulla
   });
 }
 
-function allowancePayment(redis: Redis, userId: string, turn: PaidTurn, microUsd = 0): Paid {
-  const held = { microUsd };
+async function heldPayment(
+  redis: Redis,
+  userId: string,
+  turn: PaidTurn,
+  use: AllowanceUse
+): Promise<Paid | null> {
+  const held: { microUsd: number } = { microUsd: USE_MICRO_USD[use] };
+  if (!(await holdAllowance(redis, userId, held.microUsd))) return null;
   return {
     ...turn,
     meter: meterOf(redis, userId, held),
@@ -78,43 +88,61 @@ export async function allowancePayer(req: VercelRequest): Promise<AllowancePayer
   const { redis, userId } = account;
   return {
     async take(use) {
-      const microUsd = USE_MICRO_USD[use];
-      if ((await paidRests(redis)) || !(await holdAllowance(redis, userId, microUsd))) return null;
-      const turn = { id: randomUUID(), credits: 0, by, allowance: true } as const;
-      return allowancePayment(redis, userId, turn, microUsd);
+      if (await paidRests(redis)) return null;
+      return heldPayment(redis, userId, { id: randomUUID(), credits: 0, by, allowance: true }, use);
     },
   };
 }
 
-/** Goes on with a turn that an allowance pays for. Null: another account asks, which must not end the charges. */
-export async function resumedAllowance(req: VercelRequest, turn: PaidTurn): Promise<Paid | null> {
+/**
+ * Pays for the next request of a turn that waited. Each one is a model call of
+ * its own, so each takes its own hold: many turns can wait at one time. Null:
+ * another account asks.
+ */
+export async function resumedAllowance(
+  req: VercelRequest,
+  turn: PaidTurn
+): Promise<AllowancePayer | null> {
   const session = await readOptionalSession(req);
   const redis = getRedis();
   if (session === null || redis === null || payerTag(session.userId) !== turn.by) return null;
-  return allowancePayment(redis, session.userId, turn);
+  return { take: (use) => heldPayment(redis, session.userId, turn, use) };
 }
 
-/** For a call beside an answer, such as a summary. Null: the allowance does not cover a question on Standard now. */
-export async function allowanceMeter(req: VercelRequest): Promise<Paid['meter'] | null> {
+/** Whether the allowance covers a question on Standard now. */
+export async function allowanceCovers(req: VercelRequest): Promise<boolean> {
   const account = await supporterAccount(req);
-  if (account === null) return null;
-  const { redis, userId, supporter } = account;
-  if (supporter.allowanceMicroUsd < USE_MICRO_USD.standard || (await paidRests(redis))) return null;
-  return meterOf(redis, userId);
+  return (
+    account !== null &&
+    account.supporter.allowanceMicroUsd >= USE_MICRO_USD.standard &&
+    !(await paidRests(account.redis))
+  );
+}
+
+/** When the refill brings the allowance to an amount. Undefined: not before the pass ends. */
+function refillAt(
+  { until, allowanceMicroUsd: left }: Supporter,
+  microUsd: number,
+  now: number
+): string | undefined {
+  const at =
+    now + Math.ceil((Math.max(0, microUsd - left) * DAY_MS) / ALLOWANCE.refillADayMicroUsd);
+  return at < until ? new Date(at).toISOString() : undefined;
 }
 
 export function supporterStatus(
-  { until, allowanceMicroUsd: left, capMicroUsd: cap }: Supporter,
+  supporter: Supporter,
   use: AllowanceUse,
   now = Date.now()
 ): SupporterStatus {
+  const { until, allowanceMicroUsd: left, capMicroUsd: cap } = supporter;
   const each = USE_MICRO_USD[use];
   const usedPercent = Math.floor((100 * (cap - left)) / cap);
-  const moreAt = now + Math.ceil(((each - (left % each)) * DAY_MS) / ALLOWANCE.refillADayMicroUsd);
+  const moreAt = refillAt(supporter, (Math.floor(left / each) + 1) * each, now);
   const allowance = {
     usedPercent,
     left: Math.floor(left / each),
-    ...(moreAt < until ? { moreAt: new Date(moreAt).toISOString() } : {}),
+    ...(moreAt === undefined ? {} : { moreAt }),
   };
   return {
     until: new Date(until).toISOString(),
@@ -139,4 +167,21 @@ export async function supporterField(
     logger.error('Supporter status failed', { error: String(caught) });
     return {};
   }
+}
+
+/** The refusal of a request that goes on with a question, when the allowance does not cover `use`. `left` counts in `unit`. */
+export async function allowanceUsed(
+  req: VercelRequest,
+  use: AllowanceUse,
+  unit: AllowanceUse
+): Promise<Record<string, unknown>> {
+  const now = Date.now();
+  const supporter = (await supporterAccount(req))?.supporter ?? null;
+  const backAt = supporter && refillAt(supporter, USE_MICRO_USD[use], now);
+  return {
+    error: 'The allowance does not cover this now',
+    code: 'ALLOWANCE_USED',
+    ...(backAt ? { backAt } : {}),
+    supporter: supporter && supporterStatus(supporter, unit, now),
+  };
 }

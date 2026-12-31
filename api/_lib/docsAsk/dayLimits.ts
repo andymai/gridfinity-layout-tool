@@ -7,7 +7,7 @@ import { appAskPersonKey } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import { doorAccess, isStaff, staffAccount } from './access.js';
 import { addressGroup } from './address.js';
-import { allowanceMeter, supporterField } from './allowance.js';
+import { allowanceCovers, supporterField } from './allowance.js';
 import type { AllowancePayer } from './allowance.js';
 import { quickShare } from './levels.js';
 import type { FreeLevel, Level, TakeStepUp, TurnLevel } from './levels.js';
@@ -325,7 +325,7 @@ export async function askStatus(door: Door, req: VercelRequest): Promise<Record<
         }
       : {};
   // The allowance pays, so neither the free money nor the asker's day can rest the panel.
-  if (door === 'app' && (await allowanceMeter(req)) !== null) {
+  if (door === 'app' && (await allowanceCovers(req))) {
     return { enabled: true, resting: false, ...more };
   }
   if (await poolRests(door, paced)) {

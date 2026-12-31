@@ -98,9 +98,13 @@ export async function handleCompact(
   // Only a call tells that the spare account has no credit, so the reader's own money can still pay.
   if (result === null || (!result.ok && result.reason === 'resting')) {
     const take = takePaid ?? (await condensePayer(req, door, who.paced));
-    const budget = (await take?.()) ?? null;
-    if (budget === null) return rests(res);
-    result = await condense([{ client: new Anthropic(), budget }]);
+    const paid = (await take?.()) ?? null;
+    if (paid === null) return rests(res);
+    try {
+      result = await condense([{ client: new Anthropic(), budget: paid.budget }]);
+    } finally {
+      await paid.settle();
+    }
   }
   if (!result.ok) {
     if (result.reason === 'resting') return rests(res);

@@ -16,6 +16,7 @@ import type { FreeEnds } from '../credits/ledger.js';
 import { CREDIT_PRICES, CREDITS_BACK_A_MONTH } from '../agent/index.js';
 import { creditsConfigured, onSale } from '../credits/stripe.js';
 import { countToday } from '../dailyCount.js';
+import { logger } from '../logger.js';
 import { getClientIP, getRedis } from '../rateLimit.js';
 import {
   askAiCreditsBackKey,
@@ -25,7 +26,7 @@ import {
 } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import type { AgentResult, RoundBudget } from './agent.js';
-import { allowanceMeter, resumedAllowance } from './allowance.js';
+import { allowancePayer } from './allowance.js';
 import { paidRests, roundBudget } from './budget.js';
 import { addressTag, payerTag } from './keys.js';
 import type { Level } from './levels.js';
@@ -250,10 +251,9 @@ export async function payerOf(
  * The payment of a turn that waited for the reader's browser. Its credits were
  * used when it began to wait, or a reader could take the change that it
  * proposes and never come back. So a failure gives them back here, to the
- * account that paid. Null: an allowance paid, and this is not its account.
+ * account that paid.
  */
-export async function resumedPayment(req: VercelRequest, turn: PaidTurn): Promise<Paid | null> {
-  if (turn.allowance === true) return resumedAllowance(req, turn);
+export async function resumedPayment(req: VercelRequest, turn: PaidTurn): Promise<Paid> {
   const session = await readOptionalSession(req);
   const redis = getRedis();
   if (session === null || redis === null || payerTag(session.userId) !== turn.by) {
@@ -280,28 +280,46 @@ export async function creditsForBadAnswer(
   return giveBackAnswer(redis, session.userId, traceId, { key, limit: CREDITS_BACK_A_MONTH });
 }
 
+interface CondensePayment {
+  readonly budget: RoundBudget;
+  /** Once, when the summary ended. */
+  readonly settle: () => Promise<void>;
+}
+
 /**
  * An account with credits or an allowance can still condense its chat when the
  * free money is used up. The result counts one chat and gives its budget, or
- * null when the account had all of its day. Null: this account cannot.
+ * null when the account had all of its day or the allowance does not cover it.
+ * Null: this account cannot.
  */
 export async function condensePayer(
   req: VercelRequest,
   door: Door,
   paced: boolean
-): Promise<(() => Promise<RoundBudget | null>) | null> {
+): Promise<(() => Promise<CondensePayment | null>) | null> {
   const session = door === 'app' && creditsConfigured() ? await readOptionalSession(req) : null;
   const redis = getRedis();
   if (session === null || redis === null || (await paidRests(redis))) return null;
   const by = payerTag(session.userId);
   if (by === null) return null;
-  const meter = (await allowanceMeter(req)) ?? undefined;
-  if (meter === undefined && (await readCredits(redis, session.userId)) === 0) return null;
+  const allowance = await allowancePayer(req);
+  const credits = await readCredits(redis, session.userId);
+  if (allowance === null && credits === 0) return null;
   return async () => {
+    const own = (await allowance?.take('standard')) ?? null;
+    if (own === null && credits === 0) return null;
+    const settle = async () => {
+      await own?.settle('used').catch((caught: unknown) => {
+        logger.error('Condense settle failed', { error: String(caught) });
+      });
+    };
     const chats = await countToday((day) => askAiPaidCondenseKey(by, day), 'Paid condenses');
-    if (chats > PAID_CONDENSES_A_DAY) return null;
+    if (chats > PAID_CONDENSES_A_DAY) {
+      await settle();
+      return null;
+    }
     const budget = roundBudget('paid', paced);
-    return meter?.(budget) ?? budget;
+    return { budget: own?.meter?.(budget) ?? budget, settle };
   };
 }
 
