@@ -182,8 +182,8 @@ A layout with <Ui k="baseplate.lowProfileBase" /> turned on in the baseplate gen
 The two bins of a stack don't need the same height. With standard feet, they stand 7 mm for each unit of both bins together, plus 4.05 mm for the lips:
 
 1. Take the inside height of your drawer, and subtract 4.05 mm. For a plate with magnet holes, also subtract the magnet depth plus 0.5 mm.
-2. Divide by 7 mm, and round down. This is the number of units for both bins together.
-3. Share the units between the two bins as you like. Each bin needs at least 2.
+2. Divide by 7 mm, and round down. This is the number of units for both bins together. Below 4 units, no pair fits, because each bin needs at least 2.
+3. Share the units between the two bins as you like.
 
 For example, a 70 mm drawer has room for 9 units: 4 and 5, or 3 and 6. Such a pair stands 67.05 mm tall. <Ui k="stackSolver.title" /> counts only bins of the same height, so there it shows two bins of 4 units.
 
