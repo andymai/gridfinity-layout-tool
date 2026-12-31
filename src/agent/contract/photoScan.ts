@@ -65,8 +65,8 @@ export const readPhotoScanData = z.object({
 export type ReadPhotoScanData = z.infer<typeof readPhotoScanData>;
 
 export const PHOTO_SKETCH_LIMITS = {
-  /** The long side of a photo, in px, as an assistant sees it. */
-  SIDE: 20_000,
+  /** The long side of a photo, in px, as an assistant sees it. Under `PHOTO_SCAN_LIMITS.SIZE`, which a read can show. */
+  SIDE: 8_000,
   POINTS: 400,
   LENGTH_MM: 5_000,
 } as const;
