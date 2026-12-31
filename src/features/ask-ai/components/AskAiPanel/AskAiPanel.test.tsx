@@ -68,7 +68,13 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
   act(() => chatSession().newChat());
-  useAskAiStore.setState({ draft: '', outgoing: null, resting: false, rest: null });
+  useAskAiStore.setState({
+    draft: '',
+    outgoing: null,
+    heldStarter: null,
+    resting: false,
+    rest: null,
+  });
   localStorage.removeItem('gridfinity:ask-ai-photos-chat');
   useAskAiPrefs.setState({ photosAllowed: false, readsAlways: false, readsChat: false });
   useAskAiPhoto.getState().remove();
@@ -381,6 +387,22 @@ describe('AskAiPanel', () => {
     expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveFocus();
   });
 
+  it.each([
+    ['layout', 'Ask about this layout'],
+    ['designer', 'Ask about this bin'],
+    ['baseplate', 'Ask about this baseplate'],
+  ] as const)(
+    'says in the empty field of the %s that it takes a question or a change',
+    (mode, heading) => {
+      render(<AskAiPanel variant="docked" mode={mode} onClose={() => undefined} />);
+      expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveAttribute(
+        'placeholder',
+        'Ask or describe a change'
+      );
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+    }
+  );
+
   it('previews a change on the open layout, applies it as one undo step, and shows a label', async () => {
     const jump = vi.fn();
     const findControl = (label: string) => (label === 'Half-grid mode' ? jump : null);
@@ -568,6 +590,7 @@ describe('AskAiPanel', () => {
   });
 
   it("fits the starters to the tool's situation, and runs its checks from the fix starter", async () => {
+    useAskAiPrefs.setState({ readsAlways: true });
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, analyticsEnabled: true } });
     const finding: CheckFinding = { code: 'binsOverlap', severity: 'problem', count: 2 };
     const adapter = {
@@ -594,6 +617,199 @@ describe('AskAiPanel', () => {
       question: `/check ${fix}`,
       client: { from: 'suggestion', starter: 'fix' },
       command: { name: 'check', mode: 'layout', findings: [finding] },
+    });
+  });
+
+  describe('an example that needs a read', () => {
+    const ADD = 'Add a 1 × 1 bin for M3 screws to this layout.';
+    const adapter: AskAiAdapter = { place: () => 'app/layout', openDesign: () => null };
+    const panel = (mode: AskAiMode = 'layout', own: AskAiAdapter = adapter) => (
+      <AskAiPanel variant="docked" mode={mode} onClose={() => undefined} adapter={own} />
+    );
+    const card = () =>
+      screen.queryByRole('group', { name: 'Ask AI wants to read your saved data' });
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    const pick = async (name: string) =>
+      fireEvent.click(await screen.findByRole('button', { name }));
+    const field = () => screen.getByRole('textbox', { name: 'Your question' });
+    const says = (text: string) =>
+      sse([
+        ['message', { content: [{ type: 'text', text }] }],
+        [
+          'done',
+          { turn: { question: ADD, page: 'app/layout', locale: 'en', signature: 'b'.repeat(64) } },
+        ],
+      ]);
+    const readFirst = () => {
+      const read = { id: 'toolu_r', name: 'read_my_settings', input: {} };
+      return sse([
+        ['message', { content: [{ type: 'tool_use', ...read }] }],
+        ['step', { id: read.id, kind: 'yours', state: 'waiting', label: 'x', key: 'readSettings' }],
+        ['pending', { calls: [read], pending: {} }],
+      ]);
+    };
+
+    it('asks for the permission at the click, with no request and no list of reads', async () => {
+      render(panel());
+      await pick(ADD);
+      expect(card()).toHaveTextContent(/Your permission also covers your other layouts/);
+      expect(within(card() as HTMLElement).getByRole('link')).toHaveAttribute(
+        'href',
+        '/docs/introduction/your-data#ask-ai'
+      );
+      expect(card()).not.toHaveTextContent(/To answer, it needs this|What it shares/);
+      expect(within(card() as HTMLElement).queryByRole('list')).toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Allow for this chat', { readsChat: true, readsAlways: false }],
+      ['Always allow', { readsChat: false, readsAlways: true }],
+    ])('sends the request after %s, and its reads show no second card', async (button, saved) => {
+      useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, analyticsEnabled: true } });
+      render(panel());
+      await pick(ADD);
+      fetchMock.mockResolvedValueOnce(readFirst()).mockResolvedValueOnce(says('Fine.'));
+      screen.getByRole('button', { name: button }).focus();
+      press(button);
+      expect(useAskAiPrefs.getState()).toMatchObject(saved);
+      expect(card()).toBeNull();
+      expect(field()).toHaveFocus();
+      await screen.findByText('Fine.');
+      expect(bodyOf(0)).toMatchObject({
+        question: ADD,
+        client: { from: 'suggestion', starter: 'add' },
+      });
+      expect(bodyOf(1)).toMatchObject({
+        op: 'resume',
+        results: [{ callId: 'toolu_r', status: 'shared' }],
+      });
+      expect(card()).toBeNull();
+      expect(screen.getByText('Read your printer settings')).toBeInTheDocument();
+    });
+
+    it('puts the request in the field after Not now, and its answer asks as before', async () => {
+      render(panel());
+      fireEvent.change(field(), { target: { value: 'My own words' } });
+      for (let click = 0; click < 2; click++) {
+        await pick(ADD);
+        screen.getByRole('button', { name: 'Not now' }).focus();
+        press('Not now');
+      }
+      expect(card()).toBeNull();
+      expect(field()).toHaveValue(`${ADD}\nMy own words`);
+      expect(field()).toHaveFocus();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(useAskAiPrefs.getState()).toMatchObject({ readsChat: false, readsAlways: false });
+      fetchMock.mockResolvedValueOnce(readFirst());
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      await waitFor(() => expect(card()).toHaveTextContent('To answer, it needs this'));
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ['layout', 'Plan a drawer for pens, screws and tape.'],
+      ['designer', 'Design a 2 × 2 bin with 4 compartments.'],
+    ] as const)('sends the example of the %s that needs no read at once', async (mode, text) => {
+      const situation = { subscribe: () => () => undefined, get: () => 'other' as const };
+      render(panel(mode, { ...adapter, situation }));
+      fetchMock.mockResolvedValueOnce(says('Fine.'));
+      await pick(text);
+      expect(card()).toBeNull();
+      await screen.findByText('Fine.');
+      expect(bodyOf(0)).toMatchObject({ question: text });
+    });
+
+    it('sends an example at once with reads allowed before', async () => {
+      useAskAiPrefs.setState({ readsAlways: true });
+      render(panel());
+      fetchMock.mockResolvedValueOnce(says('Fine.'));
+      await pick(ADD);
+      expect(card()).toBeNull();
+      await screen.findByText('Fine.');
+    });
+
+    it('ends the card on an edit, new text in the field and a tool switch', async () => {
+      const { rerender } = render(panel());
+      const ends: (() => void)[] = [
+        () => fireEvent.change(field(), { target: { value: 'x' } }),
+        () => act(() => useAskAiStore.getState().prefill('My bin is too large.', 'warning')),
+        () => rerender(panel('designer')),
+      ];
+      for (const end of ends) {
+        rerender(panel());
+        await pick(ADD);
+        expect(card()).not.toBeNull();
+        end();
+        expect(card()).toBeNull();
+      }
+      rerender(panel());
+      expect(card()).toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('keeps the card while the panel is closed, and ends it when the panel opens in another tool', async () => {
+      const first = render(panel());
+      await pick(ADD);
+      first.unmount();
+      const second = render(panel());
+      expect(card()).not.toBeNull();
+      second.unmount();
+      const other = render(panel('designer'));
+      expect(card()).toBeNull();
+      other.unmount();
+      render(panel());
+      expect(card()).toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('sends the example from a card that waited while the panel was closed', async () => {
+      const { unmount } = render(panel());
+      await pick(ADD);
+      unmount();
+      render(panel());
+      fetchMock.mockResolvedValueOnce(says('Fine.'));
+      press('Allow for this chat');
+      expect(card()).toBeNull();
+      await screen.findByText('Fine.');
+      expect(bodyOf(0)).toMatchObject({
+        question: ADD,
+        client: { from: 'suggestion', starter: 'add' },
+      });
+    });
+
+    it('runs the checks of a fix request after the permission', async () => {
+      const found = (count: number): CheckFinding => ({
+        code: 'binsOverlap',
+        severity: 'problem',
+        count,
+      });
+      let count = 1;
+      const check = vi.fn(() => Promise.resolve([found(count)]));
+      render(panel('layout', { ...adapter, check }));
+      const fix = 'Fix 1 problem in this layout.';
+      fireEvent.click(await screen.findByRole('button', { name: fix }, { timeout: 3000 }));
+      const before = check.mock.calls.length;
+      expect(card()).not.toBeNull();
+      count = 2;
+      fetchMock.mockResolvedValueOnce(says('Fine.'));
+      press('Allow for this chat');
+      await screen.findByText('Fine.');
+      expect(check).toHaveBeenCalledTimes(before + 1);
+      expect(bodyOf(0)).toMatchObject({
+        question: `/check ${fix}`,
+        command: { findings: [found(2)] },
+      });
+    });
+
+    it('asks for the photo permission after the read permission', async () => {
+      act(() => useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } }));
+      render(panel());
+      await pick(ADD);
+      press('Allow for this chat');
+      expect(card()).toBeNull();
+      expect(screen.getByRole('group', { name: /photos that you send/ })).toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 
@@ -1593,7 +1809,7 @@ describe('AskAiPanel', () => {
     expect(block).toHaveTextContent('Each maker can ask 15 questions a day.');
     expect(block).toHaveTextContent(/You can ask again at \d/);
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.getByText('Fill the empty space in this drawer with bins.')).toBeDisabled();
+    expect(screen.getByText('Fill the empty space in this drawer with plain bins.')).toBeDisabled();
   });
 
   it('takes questions again when the time of the rest is past', () => {
@@ -1608,9 +1824,10 @@ describe('AskAiPanel', () => {
 
   // The session stays resting until a reload, so this test runs last.
   it('says that Ask AI rests, where to look now and who pays, and takes no question', async () => {
+    useAskAiPrefs.setState({ readsAlways: true });
     fetchMock.mockResolvedValueOnce(new Response('{"code":"RESTING"}', { status: 429 }));
     render(<AskAiPanel variant="overlay" mode="layout" onClose={() => undefined} />);
-    fireEvent.click(screen.getByText('Fill the empty space in this drawer with bins.'));
+    fireEvent.click(screen.getByText('Fill the empty space in this drawer with plain bins.'));
     const block = await screen.findByRole('status');
     expect(block).toHaveTextContent("Ask AI used today's share of its monthly budget.");
     expect(within(block).getByRole('link', { name: 'Search the docs' })).toBeInTheDocument();

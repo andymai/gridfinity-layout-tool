@@ -35,6 +35,7 @@ import { AskAiManageItem } from '../AskAiManageItem';
 import { AskAiExportCard } from '../AskAiExportCard';
 import { AskAiCopySettingsCard } from '../AskAiCopySettingsCard';
 import type { ControlLinks } from '../AskAiSettingChanges';
+import { ReadAnswers, ReadNote } from '@/features/ask-ai/components/AskAiReadConsent';
 
 export interface AskAiRequestCardProps {
   readonly request: ReaderRequest;
@@ -51,8 +52,6 @@ export interface AskAiRequestCardProps {
   /** Points a row at its control, while the tool of the change is on screen. */
   readonly links?: ControlLinks;
 }
-
-const PRIVACY_LINK = '/docs/introduction/your-data#ask-ai';
 
 /**
  * A request from Ask AI that waits for the reader: reads of their data, which
@@ -252,19 +251,7 @@ export function AskAiRequestCard({
               </li>
             ))}
           </ul>
-          {readable && !allowedBefore && (
-            <p className="text-xs text-content-tertiary">
-              {t('askAi.request.readNote')}{' '}
-              <a
-                className="text-accent underline underline-offset-2"
-                href={PRIVACY_LINK}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t('askAi.request.privacy')}
-              </a>
-            </p>
-          )}
+          {readable && !allowedBefore && <ReadNote />}
           {readable && readsAnswer === false && (
             <p className="text-xs text-content-secondary">{t('askAi.step.notShared')}</p>
           )}
@@ -291,32 +278,11 @@ export function AskAiRequestCard({
         )}
         <div className="flex flex-wrap gap-2">
           {readable && readsAnswer === null ? (
-            <>
-              <Button
-                variant="primary"
-                className="flex-1 whitespace-nowrap"
-                disabled={busy}
-                onClick={() => answerReads(true, 'chat')}
-              >
-                {t('askAi.request.allowChat')}
-              </Button>
-              <Button
-                variant="secondary"
-                className="flex-1 whitespace-nowrap"
-                disabled={busy}
-                onClick={() => answerReads(true, 'always')}
-              >
-                {t('askAi.request.allowAlways')}
-              </Button>
-              <Button
-                variant="ghost"
-                className="basis-full"
-                disabled={busy}
-                onClick={() => answerReads(false)}
-              >
-                {t('askAi.request.notNow')}
-              </Button>
-            </>
+            <ReadAnswers
+              disabled={busy}
+              onAllow={(scope) => answerReads(true, scope)}
+              onNotNow={() => answerReads(false)}
+            />
           ) : change === 'ok' && intoOpen ? (
             <>
               <Button
