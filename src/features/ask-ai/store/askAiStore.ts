@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { AskAiWay, AskedPart } from '@/shared/askAi/askAiEntry';
-import { covers, noteSupporter } from '@/shared/supporter';
+import { covers, noteSupporter, useSupporter } from '@/shared/supporter';
 import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
 import { ASK_AI_ENDPOINT } from '../constants';
 import { takeCreditsReturn } from './creditsReturn';
@@ -288,7 +288,16 @@ export function noteLeft(left: FreeLeft): void {
   });
 }
 
+/** Keeps what a refusal or the end of an answer says of the reader as a Supporter. */
+export function noteSaid(body: unknown): void {
+  noteSupporter(body, 'questions');
+  const { code } = (body ?? {}) as { code?: unknown };
+  const refused = code === 'RESTING' || code === 'DAILY_LIMIT';
+  if (refused && covers('questions')) useAskAiStore.setState({ allowanceRests: true });
+}
+
 type Session = ReturnType<typeof useSessionStore.getState>;
+type Supporter = ReturnType<typeof useSupporter.getState>;
 
 /** The free questions and the credits belong to an account, and another tab can change it. */
 function followAccount({ user, status }: Session, before: Session): void {
@@ -305,8 +314,17 @@ function followAccount({ user, status }: Session, before: Session): void {
   if ((quick !== null || onTheirWay > 0) && status !== 'unknown') void refreshAskAiStatus();
 }
 
+/** Traces and questions share the allowance, and a trace that takes from it counts only traces. */
+function followTraces({ traces }: Supporter, before: Supporter): void {
+  if (traces !== null && traces !== before.traces) void refreshAskAiStatus();
+}
+
 function followAll(): () => void {
-  const stops = [useSettingsStore.subscribe(follow), useSessionStore.subscribe(followAccount)];
+  const stops = [
+    useSettingsStore.subscribe(follow),
+    useSessionStore.subscribe(followAccount),
+    useSupporter.subscribe(followTraces),
+  ];
   return () => stops.forEach((stop) => stop());
 }
 

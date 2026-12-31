@@ -3,6 +3,7 @@ export {
   forgetSupporter,
   isSupporter,
   noteSupporter,
+  onOtherAccount,
   useSupporter,
   useSupporterNow,
 } from './supporterStore';

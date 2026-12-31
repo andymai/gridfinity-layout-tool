@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { covers, useSupporter } from '@/shared/supporter';
-import { modelTraceStatus } from './modelTrace';
+import { covers, onOtherAccount, useSupporter } from '@/shared/supporter';
+import { forgetModelTraceStatus, modelTraceStatus } from './modelTrace';
 import type { AccountCredits } from './modelTrace';
 
 const ANSWER_KEY = 'gridfinity:ai-trace';
@@ -99,6 +99,13 @@ export function checkServerTraceDoor(): Promise<boolean> {
   })();
   return checked;
 }
+
+onOtherAccount(() => {
+  if (!useSupporter.getState().sold) return;
+  forgetModelTraceStatus();
+  const { rest } = useServerTrace.getState();
+  useServerTrace.setState({ credits: null, rest: rest?.reason === 'own' ? null : rest });
+});
 
 const COUNTS_FRESH_MS = 60_000;
 

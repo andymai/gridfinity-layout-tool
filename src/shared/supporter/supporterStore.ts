@@ -75,11 +75,16 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
   });
 }
 
-// The first answer about the session names the account that the server told of already.
-useSessionStore.subscribe(({ user }, before) => {
-  if (before.status === 'unknown' || user?.userId === before.user?.userId) return;
-  useSupporter.setState(NOTHING_KNOWN);
-});
+/** Runs `forget` when this browser changes to another account. */
+export function onOtherAccount(forget: () => void): () => void {
+  return useSessionStore.subscribe(({ user }, before) => {
+    // The first answer about the session names the account that the server told of already.
+    if (before.status === 'unknown' || user?.userId === before.user?.userId) return;
+    forget();
+  });
+}
+
+onOtherAccount(() => useSupporter.setState(NOTHING_KNOWN));
 
 export function isSupporter(): boolean {
   const { until } = useSupporter.getState();
