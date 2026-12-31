@@ -1,0 +1,108 @@
+import type { VercelRequest } from '@vercel/node';
+import type { FreeTraces } from '../agent/index.js';
+import { FREE } from '../credits/economy.js';
+import { isStaff } from '../docsAsk/access.js';
+import { addressGroup } from '../docsAsk/address.js';
+import { ADDRESS_ACCOUNTS, personTag } from '../docsAsk/dayLimits.js';
+import { backAt, spendDay } from '../docsAsk/spend.js';
+import { logger } from '../logger.js';
+import { getClientIP, getRedis } from '../rateLimit.js';
+import { photoTraceFreeKey, userCreditsKey } from '../redisKeys.js';
+import { readOptionalSession } from '../session.js';
+
+/** From the last trace, because an address gets another owner in time. */
+const ADDRESS_SECONDS = 90 * 24 * 60 * 60;
+
+// The starting traces need room in every count, so an account has none on an
+// address that used its own. After them a trace of the day is there while none
+// was used that day. Gives what was left before, and whether it took a starting one.
+const TAKE_LUA = `
+local starts, today, uses = ${FREE.startTraces}, math.huge, {}
+for i, key in ipairs(KEYS) do
+  local used, day, n = unpack(redis.call('HMGET', key, 'traces', 'traceDay', 'traceUses'))
+  uses[i] = day == ARGV[1] and tonumber(n) or 0
+  starts = math.min(starts, ${FREE.startTraces} - tonumber(used or '0'))
+  today = math.min(today, tonumber(ARGV[i + 2]) - uses[i])
+end
+local left = starts > 0 and starts or math.max(0, today)
+if ARGV[2] == 'read' or left == 0 then return { left, 0 } end
+for i, key in ipairs(KEYS) do
+  if starts > 0 then redis.call('HINCRBY', key, 'traces', 1) end
+  redis.call('HSET', key, 'traceDay', ARGV[1], 'traceUses', uses[i] + 1)
+end
+redis.call('EXPIRE', KEYS[#KEYS], ${ADDRESS_SECONDS})
+return { left, starts > 0 and 1 or 0 }
+`;
+
+// An account that was deleted since then stays gone.
+const GIVE_BACK_LUA = `
+for _, key in ipairs(KEYS) do
+  if redis.call('HEXISTS', key, 'traceDay') == 1 then
+    redis.call('HINCRBY', key, 'traces', -tonumber(ARGV[2]))
+    if redis.call('HGET', key, 'traceDay') == ARGV[1] then redis.call('HINCRBY', key, 'traceUses', -1) end
+  end
+end
+`;
+
+/** The counts that a trace enters, the one of the address last, each with its limit for a day. */
+interface Counts {
+  readonly keys: readonly string[];
+  readonly limits: readonly number[];
+}
+
+/** Null for a staff account, which has no limit. */
+async function countsOf(req: VercelRequest): Promise<Counts | null> {
+  const session = await readOptionalSession(req);
+  if (session && isStaff(session.userId)) return null;
+  const address = photoTraceFreeKey(
+    personTag('photoTrace', `ip:${addressGroup(getClientIP(req))}`)
+  );
+  if (!session) return { keys: [address], limits: [FREE.tracesADay] };
+  return {
+    keys: [userCreditsKey(session.userId), address],
+    limits: [FREE.tracesADay, FREE.tracesADay * ADDRESS_ACCOUNTS],
+  };
+}
+
+async function count(
+  { keys, limits }: Counts,
+  mode: 'take' | 'read',
+  day: string
+): Promise<{ left: number; start: number }> {
+  const redis = getRedis();
+  if (!redis) {
+    if (process.env.VERCEL_ENV === 'production') throw new Error('The trace count failed');
+    return { left: FREE.startTraces, start: 0 };
+  }
+  const reply = await redis.eval(TAKE_LUA, keys.length, ...keys, day, mode, ...limits);
+  const [left = 0, start = 0] = reply as number[];
+  return { left, start };
+}
+
+/**
+ * Counts one free trace of the asker. Null: none is left today. Else a
+ * function that gives it back, for a trace that failed or found no tool.
+ */
+export async function takeTrace(req: VercelRequest): Promise<(() => Promise<void>) | null> {
+  const counts = await countsOf(req);
+  if (counts === null) return () => Promise.resolve();
+  const day = spendDay();
+  const { left, start } = await count(counts, 'take', day);
+  if (left === 0) return null;
+  return async () => {
+    // The model call ran, so a failed write must not lose its trace.
+    await getRedis()
+      ?.eval(GIVE_BACK_LUA, counts.keys.length, ...counts.keys, day, start)
+      .catch((caught: unknown) => {
+        logger.error('Free trace give-back failed', { error: String(caught) });
+      });
+  };
+}
+
+/** What the asker has left. Null for a staff account. */
+export async function freeTracesLeft(req: VercelRequest): Promise<FreeTraces | null> {
+  const counts = await countsOf(req);
+  if (counts === null) return null;
+  const { left } = await count(counts, 'read', spendDay());
+  return { left, backAt: left > 0 ? null : backAt() };
+}

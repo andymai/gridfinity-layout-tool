@@ -1,0 +1,121 @@
+import type { VercelRequest } from '@vercel/node';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { supporterSchema } from '../agent/index.js';
+import type * as Ledger from '../credits/ledger.js';
+import type { RoundBudget } from './agent.js';
+import { allowancePayer, supporterField, supporterStatus } from './allowance.js';
+
+const mocks = vi.hoisted(() => ({
+  session: vi.fn(),
+  supporterOf: vi.fn(),
+  holdAllowance: vi.fn(),
+  spendAllowance: vi.fn(),
+  addAllowance: vi.fn(),
+  paidRests: vi.fn(),
+}));
+
+vi.mock('../rateLimit.js', () => ({ getRedis: () => ({}) }));
+vi.mock('../session.js', () => ({ readOptionalSession: mocks.session }));
+vi.mock('./budget.js', () => ({ paidRests: mocks.paidRests }));
+vi.mock('../credits/ledger.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof Ledger>()),
+  supporterOf: mocks.supporterOf,
+  holdAllowance: mocks.holdAllowance,
+  spendAllowance: mocks.spendAllowance,
+  addAllowance: mocks.addAllowance,
+}));
+
+const NOW = Date.parse('2027-01-01T00:00:00.000Z');
+const DAY = 24 * 60 * 60 * 1000;
+const CAP = 1_500_000;
+const req = {} as VercelRequest;
+const withLeft = (allowanceMicroUsd: number, days = 30, capMicroUsd = CAP) => ({
+  until: NOW + days * DAY,
+  allowanceMicroUsd,
+  capMicroUsd,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv('AI_ECONOMY', 'v2');
+  vi.stubEnv('TOKEN_SALT', 'salt');
+  mocks.session.mockResolvedValue({ userId: 'u1' });
+  mocks.supporterOf.mockResolvedValue(withLeft(CAP));
+  mocks.holdAllowance.mockResolvedValue(true);
+  mocks.spendAllowance.mockResolvedValue(0);
+  mocks.addAllowance.mockResolvedValue(0);
+  mocks.paidRests.mockResolvedValue(false);
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe('the status of a pass', () => {
+  it.each([
+    ['nothing of the allowance under 80%', withLeft(300_001), 'trace', undefined],
+    ['what is left from 80%', withLeft(300_000), 'trace', [80, 7, '2027-01-01T01:36:00.000Z']],
+    ['questions for Ask AI', withLeft(300_000), 'standard', [80, 4, '2027-01-01T04:00:00.000Z']],
+    ['the next trace at zero', withLeft(0), 'trace', [100, 0, '2027-01-01T03:12:00.000Z']],
+    ['no next one after the end of the pass', withLeft(0, 0.1), 'trace', [100, 0, undefined]],
+    ['the share of a raised cap', withLeft(600_000, 30, 4_000_000), 'trace', [85, 15]],
+  ] as const)('says %s', (_name, supporter, use, expected) => {
+    const status = supporterSchema.parse(supporterStatus(supporter, use, NOW));
+    expect(status.until).toBe(new Date(supporter.until).toISOString());
+    if (expected === undefined) return expect(status).not.toHaveProperty('allowance');
+    const [usedPercent, left, moreAt] = expected;
+    expect(status.allowance).toMatchObject({ usedPercent, left });
+    if (expected.length === 3) expect(status.allowance?.moreAt).toBe(moreAt);
+  });
+
+  it('is null with no pass, and absent for v1 or when it cannot be read', async () => {
+    mocks.supporterOf.mockResolvedValueOnce(null);
+    expect(await supporterField(req, 'trace')).toEqual({ supporter: null });
+    mocks.supporterOf.mockRejectedValueOnce(new Error('redis down'));
+    expect(await supporterField(req, 'trace')).toEqual({});
+    mocks.supporterOf.mockClear();
+    vi.stubEnv('AI_ECONOMY', undefined);
+    expect(await supporterField(req, 'trace')).toEqual({});
+    expect(await allowancePayer(req)).toBeNull();
+    expect(mocks.supporterOf).not.toHaveBeenCalled();
+  });
+});
+
+describe('the payment from an allowance', () => {
+  const charge = vi.fn();
+  const base: RoundBudget = {
+    reserve: () => Promise.resolve(true),
+    charge,
+    release: () => Promise.resolve(),
+  };
+
+  it('uses the held part first, then the allowance, and gives an unused part back once', async () => {
+    const paid = await (await allowancePayer(req))?.take('standard');
+    expect(mocks.holdAllowance).toHaveBeenCalledWith({}, 'u1', 70_000);
+    const budget = paid?.meter?.(base);
+    await budget?.charge(0.05);
+    expect(mocks.spendAllowance).not.toHaveBeenCalled();
+    await budget?.charge(0.05);
+    expect(mocks.spendAllowance).toHaveBeenCalledWith({}, 'u1', 30_000);
+    expect(charge.mock.calls).toEqual([[0.05], [0.05]]);
+    expect(await paid?.settle('used')).toBe(0);
+    expect(mocks.addAllowance).not.toHaveBeenCalled();
+
+    const cheap = await (await allowancePayer(req))?.take('trace');
+    await cheap?.meter?.(base).charge(0.015);
+    await cheap?.settle('failed');
+    await cheap?.settle('failed');
+    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 25_000]]);
+  });
+
+  it('does not fail an answer whose charge could not be written', async () => {
+    const paid = await (await allowancePayer(req))?.take('trace');
+    mocks.spendAllowance.mockRejectedValueOnce(new Error('redis down'));
+    await expect(paid?.meter?.(base).charge(1)).resolves.toBeUndefined();
+  });
+
+  it('is not there when the allowance holds too little, or the paid budget rests', async () => {
+    mocks.holdAllowance.mockResolvedValueOnce(false);
+    expect(await (await allowancePayer(req))?.take('deep')).toBeNull();
+    mocks.paidRests.mockResolvedValue(true);
+    expect(await (await allowancePayer(req))?.take('deep')).toBeNull();
+    expect(mocks.holdAllowance).toHaveBeenCalledTimes(1);
+  });
+});

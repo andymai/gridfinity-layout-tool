@@ -68,10 +68,15 @@ const COUNT_NAMES: Readonly<Record<QuestionKind, string>> = {
   stepUp: 'appAskStepUp',
 };
 
-function dayCount(who: string, limit: number, kind: QuestionKind): DayCount {
+/** Names one asker in the key of a count. */
+export function personTag(count: string, who: string): string {
   // Salted, because the IPv4 addresses are few enough to hash them all.
-  const salted = `${process.env.TOKEN_SALT ?? ''}:${COUNT_NAMES[kind]}:${who}`;
-  const person = createHash('sha256').update(salted).digest('hex').slice(0, 16);
+  const salted = `${process.env.TOKEN_SALT ?? ''}:${count}:${who}`;
+  return createHash('sha256').update(salted).digest('hex').slice(0, 16);
+}
+
+function dayCount(who: string, limit: number, kind: QuestionKind): DayCount {
+  const person = personTag(COUNT_NAMES[kind], who);
   return { key: (day) => appAskPersonKey(day, person), limit };
 }
 
