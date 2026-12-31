@@ -35,6 +35,9 @@ const MIN_STEP = 5;
 /** What a step is worth when its outer side is no nearer the colour past reach than its inner side. */
 const AGAINST = 0.5;
 const TOWARD_SHARE = 0.3;
+/** Lightness against 1 for colour: a cast shadow changes the lightness only, and must count less than the tool's edge beside it. */
+const LIGHTNESS = 0.25;
+const WEIGHT = [LIGHTNESS, 1, 1];
 /** In pixels. The edge is placed this far either side of the path, at most. */
 const PLACE = 1.5;
 const FINE = 0.25;
@@ -134,7 +137,6 @@ export function followEdge(
     );
   };
 
-  // The step across each place: the colour just outside it against the colour just inside.
   const step = new Float32Array(n * states);
   // A step from the tool to the surface ends nearer the colour that lies past reach. The step at
   // the far side of a thin wall runs the other way, and is worth less: only less, since a
@@ -159,16 +161,19 @@ export function followEdge(
     for (let k = 0; k < states; k++) {
       const middle = k + side;
       let squared = 0;
+      let plain = 0;
       let innerFar = 0;
       let outerFar = 0;
       for (let c = 0; c < 3; c++) {
         const inside = (profile[c][middle] - profile[c][middle - side]) / side;
         const outside = (profile[c][middle + side + 1] - profile[c][middle + 1]) / side;
-        squared += (outside - inside) ** 2;
-        innerFar += (inside - past[c]) ** 2;
-        outerFar += (outside - past[c]) ** 2;
+        plain += (outside - inside) ** 2;
+        squared += WEIGHT[c] * (outside - inside) ** 2;
+        innerFar += WEIGHT[c] * (inside - past[c]) ** 2;
+        outerFar += WEIGHT[c] * (outside - past[c]) ** 2;
       }
-      const size = Math.sqrt(squared);
+      // The floor is on the whole step: a tool that differs from its surface in lightness alone is still seen.
+      const size = plain < MIN_STEP * MIN_STEP ? 0 : Math.sqrt(squared);
       step[i * states + k] = size;
       toward[i * states + k] =
         Math.sqrt(innerFar) - Math.sqrt(outerFar) > TOWARD_SHARE * size ? 1 : 0;
@@ -179,15 +184,16 @@ export function followEdge(
     for (let k = 0; k < states; k++) best = Math.max(best, step[i * states + k]);
     return best;
   }).sort((p, q) => p - q);
-  const usual = Math.max(MIN_STEP, strongest[Math.floor(n * 0.75)]);
+  const usual = Math.max(MIN_STEP / 2, strongest[Math.floor(n * 0.75)]);
   // A step under the floor is noise: it pays nothing, so a path with no edge to follow does not wander.
   const gain = (i: number, k: number): number => {
     const value = step[(i % n) * states + k];
-    if (value < MIN_STEP) return 0;
+    if (value === 0) return 0;
     return Math.min(1, value / usual) * (toward[(i % n) * states + k] === 1 ? 1 : AGAINST);
   };
 
-  // Twice round, so that the second lap starts from where a whole ring leads.
+  // Twice round, and the middle ring's length of it is read: each place there has half a ring
+  // before it and half a ring after, so the path closes and does not depend on where the ring starts.
   const laps = 2 * n;
   const from = new Int8Array(laps * states);
   let cost = new Float64Array(states);
@@ -219,8 +225,10 @@ export function followEdge(
   const places = 2 * Math.round(PLACE / FINE) + 1;
   const run = new Float64Array(places + 2 * fineSide + 1);
   const change = new Float64Array(places);
-  for (let i = laps - 1; i >= n; i--) {
-    const at = i - n;
+  const first = n >> 1;
+  for (let i = laps - 1; i >= first + n; i--) k += from[i * states + k];
+  for (let i = first + n - 1; i >= first; i--) {
+    const at = i % n;
     const coarse = (k - half) * STEP;
     clear[at] = gain(i, k);
     offsets[at] = coarse;
@@ -248,7 +256,6 @@ export function followEdge(
     }
     let best = places >> 1;
     for (let j = 0; j < places; j++) if (change[j] > change[best]) best = j;
-    // The top of the parabola through the steepest place and its two neighbours.
     const [below, here, above] = [
       Math.sqrt(change[Math.max(0, best - 1)]),
       Math.sqrt(change[best]),

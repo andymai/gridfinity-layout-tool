@@ -13,6 +13,8 @@ const SKETCH_EDGE_PX = 1568;
 const REACH = 8;
 /** In pixels of that photo. How far along the edge a place is settled from its neighbours. */
 const SETTLE = 6;
+/** In pixels of that photo. A place keeps its edge only when a third of the places this far either side show one. */
+const LONE = 30;
 /** In pixels of that photo. The sketch is averaged this far either way. */
 const SOFTEN = 4;
 /** The weight of a place with no edge, against 1 for a place on the ring's usual edge. */
@@ -136,18 +138,27 @@ export function smoothModelOutline(sketch: readonly Point[], scale = 1): Point[]
  * so along a straight edge they rise and fall, and a mean with more weight on
  * one side would carry that waver into the outline.
  */
-function settled(path: EdgePath, sigma: number): number[] {
+function settled(path: EdgePath, sigma: number, lone: number): number[] {
   const n = path.offsets.length;
+  const reach = Math.min(Math.round(lone), (n - 1) >> 1);
+  const seen = new Int32Array(2 * n + 1);
+  for (let i = 0; i < 2 * n; i++) seen[i + 1] = seen[i] + (path.clear[i % n] > 0 ? 1 : 0);
   const span = Math.min(Math.ceil(3 * sigma), (n - 1) >> 1);
   const near = Array.from({ length: 2 * span + 1 }, (_, j) =>
     Math.exp(-((j - span) ** 2) / (2 * sigma * sigma))
   );
   return Array.from(path.offsets, (_, i) => {
+    // A short mark with no edge round it is a scratch or a glint, not the tool's edge.
+    const from = (i - reach + n) % n;
+    if ((seen[from + 2 * reach + 1] - seen[from]) * 3 < 2 * reach + 1) return 0;
     let [w, x, xx, y, xy] = [0, 0, 0, 0, 0];
+    let [low, high] = [Infinity, -Infinity];
     for (let j = -span; j <= span; j++) {
       const at = (i + j + n) % n;
       const weight = near[j + span] * (path.clear[at] ** 2 + FAINT);
       const offset = path.offsets[at];
+      low = Math.min(low, offset);
+      high = Math.max(high, offset);
       w += weight;
       x += weight * j;
       xx += weight * j * j;
@@ -156,13 +167,15 @@ function settled(path: EdgePath, sigma: number): number[] {
     }
     const spread = w * xx - x * x;
     // With the weight all on one place there is no line to fit, and the mean stands.
-    return spread > 1e-9 * w * w ? (xx * y - x * xy) / spread : y / w;
+    const fitted = spread > 1e-9 * w * w ? (xx * y - x * xy) / spread : y / w;
+    return Math.min(high, Math.max(low, fitted));
   });
 }
 
 /**
  * `ring` moved onto the path of the tool's edge beside it, as one point every
- * few pixels. Null: the move folds the ring, also at half its length.
+ * few pixels. Null: the photo shows no edge to move to, or the move folds the
+ * ring, also at half its length.
  */
 function movedToEdge(
   image: ImageDataLike,
@@ -173,7 +186,8 @@ function movedToEdge(
   const path = followEdge(image, ring, { reach: REACH * scale, hole });
   if (path === null) return null;
   const { points, normals } = path;
-  const agreed = settled(path, SETTLE * scale);
+  const agreed = settled(path, SETTLE * scale, LONE * scale);
+  if (agreed.every((offset) => offset === 0)) return null;
   const stride = Math.max(2, Math.round(4 * scale));
   for (const share of [1, 0.5]) {
     const moved: Point[] = [];
@@ -220,8 +234,8 @@ export function finishModelOutline(
   const moved = movedToEdge(image, softened(sketch, scale), scale, options.hole);
   if (moved === null) return smooth;
   const finished = fitSmoothPolygon(moved, EDGE_FIT * scale * scale);
-  // Every point moves at most the reach, so the area changes by less than the reach along the
-  // whole outline. A fixed share of the area would refuse the right outline of a thin tool.
+  // Every point moves about the reach at most, so the area changes by little more than the reach
+  // along the whole outline. A fixed share of the area would refuse the right outline of a thin tool.
   const change = Math.abs(Math.abs(signedArea(finished)) - Math.abs(signedArea(smooth)));
   const sound =
     finished.length >= 3 &&
