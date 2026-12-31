@@ -98,6 +98,11 @@ left = math.min(${ALLOWANCE.mostMicroUsd}, left + gift)
 redis.call('HSET', KEYS[2], 'allowanceCap', math.min(${ALLOWANCE.mostMicroUsd}, cap + gift))
 keep(KEYS[2], left)
 local stop = now + ${GIFT_SUPPORTER_DAYS * DAY_MS}
+-- A record of a version with one end for both kinds: the membership gets its own before this gift moves the other.
+if redis.call('HGET', KEYS[2], 'member') == '1' and redis.call('HEXISTS', KEYS[2], 'memberUntil') == 0 then
+  redis.call('HSET', KEYS[2], 'memberUntil', redis.call('HGET', KEYS[2], 'giftUntil') or '0')
+end
+redis.call('HDEL', KEYS[2], 'member')
 if stop > tonumber(redis.call('HGET', KEYS[2], 'giftUntil') or '0') then
   redis.call('HSET', KEYS[2], 'giftUntil', stop)
 end
