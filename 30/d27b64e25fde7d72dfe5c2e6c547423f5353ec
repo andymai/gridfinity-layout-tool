@@ -1,59 +1,59 @@
-api/oauth/consent.ts
-  s_bc85724adbd064::t_177a180df55901 15-16,39-49,93,101-104,121-124,133
-src/i18n/locales/ko.json
-  s_bc85724adbd064::t_a724565477a58f 6029-6031
-src/i18n/locales/sv.json
-  s_bc85724adbd064::t_a724565477a58f 6202-6204
-src/i18n/locales/nl.json
-  s_bc85724adbd064::t_a724565477a58f 6202-6204
-src/i18n/locales/cs.json
-  s_bc85724adbd064::t_a724565477a58f 6377-6379
-scripts/doc-budget.json
-  s_bc85724adbd064::t_0c82f44f6e1256 61
-src/i18n/locales/ja.json
-  s_bc85724adbd064::t_a724565477a58f 6029-6031
+src/features/connect/utils/scopeKeys.ts
+  s_bc85724adbd064::t_177a180df55901 4
 api/oauth/authorize.test.ts
   s_bc85724adbd064::t_4c5a039282891d 375-376
   s_bc85724adbd064::t_f62a065d5f75a2 305,310-374
-src/i18n/locales/fr.json
+src/i18n/locales/nl.json
   s_bc85724adbd064::t_a724565477a58f 6202-6204
-src/features/connect/components/ConnectPage/ConnectPage.tsx
-  s_bc85724adbd064::t_e69f401167c308 183-184
-  s_bc85724adbd064::t_f62a065d5f75a2 161
-  s_bc85724adbd064::t_177a180df55901 2,61,87,100-104,142-160,162-165,167-171,180-182
-src/i18n/locales/nb.json
-  s_bc85724adbd064::t_a724565477a58f 6202-6204
-src/i18n/locales/zh-CN.json
-  s_bc85724adbd064::t_a724565477a58f 6029-6031
-api/oauth/oauth.test.ts
-  s_bc85724adbd064::t_f62a065d5f75a2 121
-src/i18n/locales/ka.json
-  s_bc85724adbd064::t_a724565477a58f 6202-6204
-src/i18n/locales/pl.json
-  s_bc85724adbd064::t_a724565477a58f 6548-6550
-src/i18n/locales/pt-BR.json
-  s_bc85724adbd064::t_a724565477a58f 6202-6204
-src/i18n/locales/it.json
-  s_bc85724adbd064::t_a724565477a58f 6202-6204
-src/i18n/locales/en.ts
-  s_bc85724adbd064::t_a724565477a58f 5584-5586
-src/i18n/locales/uk.json
-  s_bc85724adbd064::t_a724565477a58f 6548-6550
-src/features/connect/README.md
-  s_bc85724adbd064::t_809e7de888eb3f 5
 src/features/connect/components/ConnectPage/ConnectPage.test.tsx
   s_bc85724adbd064::t_f62a065d5f75a2 77-144
 src/features/connect/utils/consentApi.ts
   s_bc85724adbd064::t_177a180df55901 10-11,24-47,56-57,65-66,72
-src/features/connect/utils/scopeKeys.ts
-  s_bc85724adbd064::t_177a180df55901 4
+src/i18n/locales/pl.json
+  s_bc85724adbd064::t_a724565477a58f 6548-6550
+scripts/doc-budget.json
+  s_bc85724adbd064::t_0c82f44f6e1256 61
+src/i18n/locales/uk.json
+  s_bc85724adbd064::t_a724565477a58f 6548-6550
+src/i18n/locales/ko.json
+  s_bc85724adbd064::t_a724565477a58f 6029-6031
+src/i18n/locales/ja.json
+  s_bc85724adbd064::t_a724565477a58f 6029-6031
+src/i18n/locales/pt-BR.json
+  s_bc85724adbd064::t_a724565477a58f 6202-6204
+src/i18n/locales/en.ts
+  s_bc85724adbd064::t_a724565477a58f 5584-5586
+src/i18n/locales/de.json
+  s_bc85724adbd064::t_a724565477a58f 6202-6204
 api/lib/oauth/store.ts
   s_bc85724adbd064::t_6d86ecdb65ced0 19
   s_bc85724adbd064::t_177a180df55901 14,17-18
+src/i18n/locales/zh-CN.json
+  s_bc85724adbd064::t_a724565477a58f 6029-6031
+src/features/connect/components/ConnectPage/ConnectPage.tsx
+  s_bc85724adbd064::t_f62a065d5f75a2 161
+  s_bc85724adbd064::t_e69f401167c308 183-184
+  s_bc85724adbd064::t_177a180df55901 2,61,87,100-104,142-160,162-165,167-171,180-182
+src/i18n/locales/ka.json
+  s_bc85724adbd064::t_a724565477a58f 6202-6204
+src/features/connect/README.md
+  s_bc85724adbd064::t_809e7de888eb3f 5
+src/i18n/locales/sv.json
+  s_bc85724adbd064::t_a724565477a58f 6202-6204
+src/i18n/locales/fr.json
+  s_bc85724adbd064::t_a724565477a58f 6202-6204
+api/oauth/consent.ts
+  s_bc85724adbd064::t_177a180df55901 15-16,39-49,93,101-104,121-124,133
+src/i18n/locales/nb.json
+  s_bc85724adbd064::t_a724565477a58f 6202-6204
 src/i18n/locales/es.json
   s_bc85724adbd064::t_a724565477a58f 6202-6204
-src/i18n/locales/de.json
+src/i18n/locales/cs.json
+  s_bc85724adbd064::t_a724565477a58f 6377-6379
+src/i18n/locales/it.json
   s_bc85724adbd064::t_a724565477a58f 6202-6204
+api/oauth/oauth.test.ts
+  s_bc85724adbd064::t_f62a065d5f75a2 121
 ---
 {
   "schema_version": "authorship/3.0.0",
