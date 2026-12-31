@@ -1,0 +1,31 @@
+src/features/design-linking/components/Dialogs/SteppedStackDialog/SteppedStackDialog.test.tsx
+  s_37f74829e5f60b::t_52c1068096f39e 47-51,53,98-104,127-138
+src/features/design-linking/components/Dialogs/SteppedStackDialog/SteppedStackDialog.tsx
+  s_37f74829e5f60b::t_d75adbc355bf76 53-59,69,97,108
+src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.test.tsx
+  s_37f74829e5f60b::t_a5ee289e61e84a 155-166
+src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx
+  s_37f74829e5f60b::t_7f521a0636edce 465
+src/features/design-linking/domain/steppedStack.test.ts
+  s_37f74829e5f60b::t_427273b17620dc 107-114
+src/features/design-linking/domain/steppedStack.ts
+  s_37f74829e5f60b::t_73d13f40da256a 23,142,154
+src/features/design-linking/hooks/useSteppedStack.ts
+  s_37f74829e5f60b::t_04e5842d0b3733 14,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "99f736b696a67e59f27d7afb3cfa972ee19af02b",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
