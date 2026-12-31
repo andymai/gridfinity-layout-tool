@@ -80,6 +80,7 @@ function restText(
 const payable = ({ stage, rest }: SharpenState): boolean =>
   stage === 'resting' &&
   (rest?.reason === 'own' || rest?.reason === 'full') &&
+  rest.all !== true &&
   (rest.pay?.left ?? 0) < AI_TRACE_CREDITS;
 
 /** The server trace's band beside the photo, and the Supporter sheet when the free traces are used. */
@@ -90,18 +91,26 @@ export function ServerTraceStatus({ onSend, ...band }: ServerTraceStatusProps) {
   const everyPhoto = useServerTrace((s) => s.answer === 'allowed');
   const { state } = band;
   const helps = onSend !== undefined && sold && !covered && payable(state);
+  // The trace after a payment starts with no click, so its refusal opens nothing.
+  const [paid, setPaid] = useState(false);
   const support = (): void =>
     open({
       from: 'trace',
       about: everyPhoto ? undefined : t('scan.aiTrace.offer.privacy'),
-      onSupporter: onSend,
+      onSupporter: () => {
+        setPaid(true);
+        onSend?.();
+      },
     });
 
   const [sent, setSent] = useState(false);
   if (sent !== (state.stage === 'starting')) {
     setSent(!sent);
-    // The maker clicked for this trace, so the way to it opens with no other click.
-    if (sent && helps) support();
+    if (sent) {
+      setPaid(false);
+      // The maker clicked for this trace, so the way to it opens with no other click.
+      if (helps && !paid) support();
+    }
   }
 
   return (

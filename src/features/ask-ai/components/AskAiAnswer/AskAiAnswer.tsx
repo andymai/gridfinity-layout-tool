@@ -166,8 +166,6 @@ export function AskAiAnswer({
     (!exchange.applied || GOES_ON.has(exchange.notice));
   const offered = last && NEEDS_TIME.has(notice) ? support : null;
   const retryInNotice = canRetry && notice !== null && RETRY_IN_NOTICE.has(notice);
-  // Without the time, the same question ends the same way.
-  const retries = retryInNotice && !(offered !== null && notice === 'supportersOnly');
   const { level } = exchange;
   const canTryMore =
     canRetry && level?.on === 'quick' && exchange.status === 'done' && exchange.text !== '';
@@ -352,7 +350,7 @@ export function AskAiAnswer({
             {offered !== null && (
               <Button
                 size="sm"
-                variant={retries ? 'secondary' : 'primary'}
+                variant={retryInNotice ? 'secondary' : 'primary'}
                 touchTarget={touch}
                 className={cn('h-7 px-2.5', COARSE_TARGET)}
                 onClick={() => offered.open(notice === 'supportersOnly' ? 'deep' : 'question')}
@@ -361,7 +359,7 @@ export function AskAiAnswer({
               </Button>
             )}
           </div>
-          {retries && (
+          {retryInNotice && (
             <Button
               size="sm"
               variant="secondary"

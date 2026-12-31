@@ -29,6 +29,6 @@ export function useAllowance(): AllowanceNow {
   const standard = covered && open;
   const deep = standard && (low === null || low.left >= DEEP_IN_QUESTIONS);
   // While the budget behind the Supporters rests, the payment would open nothing.
-  const timeHelps = sold && !deep && (open || !covered);
+  const timeHelps = sold && !deep && open;
   return { sold, until, low, standard, deep, timeHelps };
 }
