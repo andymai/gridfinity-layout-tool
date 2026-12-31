@@ -6832,6 +6832,7 @@
   "askAi.docs.magnets": "Jak vybrat magnety a šrouby",
   "askAi.docs.plateBuild": "Co dělat, když se základní desku nedaří vygenerovat",
   "askAi.question": "Tvoje otázka",
+  "askAi.placeholder": "Zeptej se nebo popiš změnu",
   "askAi.send": "Odeslat",
   "askAi.stop": "Zastavit",
   "askAi.fine": "Odpovědi můžou být chybné. Každou změnu zkontroluj, než ji použiješ.",

@@ -6614,6 +6614,7 @@
   "askAi.docs.magnets": "Choisir les aimants et les vis",
   "askAi.docs.plateBuild": "Que faire quand une plaque de base ne se génère pas",
   "askAi.question": "Votre question",
+  "askAi.placeholder": "Question ou changement ?",
   "askAi.send": "Envoyer",
   "askAi.stop": "Arrêter",
   "askAi.fine": "Les réponses peuvent être fausses. Vérifiez chaque modification avant de l'appliquer.",

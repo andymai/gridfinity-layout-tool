@@ -6614,6 +6614,7 @@
   "askAi.docs.magnets": "Så väljer du magneter och skruvar",
   "askAi.docs.plateBuild": "Vad du gör när en bottenplatta inte går att generera",
   "askAi.question": "Din fråga",
+  "askAi.placeholder": "Fråga eller beskriv en ändring",
   "askAi.send": "Skicka",
   "askAi.stop": "Stoppa",
   "askAi.fine": "Svaren kan vara fel. Kontrollera varje ändring innan du tillämpar den.",

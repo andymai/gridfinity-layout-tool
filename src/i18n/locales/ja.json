@@ -6398,6 +6398,7 @@
   "askAi.docs.magnets": "マグネットとネジの選び方",
   "askAi.docs.plateBuild": "ベースプレートを生成できないときの対処法",
   "askAi.question": "質問",
+  "askAi.placeholder": "質問、または変更内容を説明",
   "askAi.send": "送信",
   "askAi.stop": "停止",
   "askAi.fine": "回答が間違っている場合があります。適用する前に各変更を確認してください。",

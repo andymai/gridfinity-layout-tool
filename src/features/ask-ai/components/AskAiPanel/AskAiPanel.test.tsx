@@ -381,6 +381,22 @@ describe('AskAiPanel', () => {
     expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveFocus();
   });
 
+  it.each([
+    ['layout', 'Ask about this layout'],
+    ['designer', 'Ask about this bin'],
+    ['baseplate', 'Ask about this baseplate'],
+  ] as const)(
+    'says in the empty field of the %s that it takes a question or a change',
+    (mode, heading) => {
+      render(<AskAiPanel variant="docked" mode={mode} onClose={() => undefined} />);
+      expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveAttribute(
+        'placeholder',
+        'Ask or describe a change'
+      );
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+    }
+  );
+
   it('previews a change on the open layout, applies it as one undo step, and shows a label', async () => {
     const jump = vi.fn();
     const findControl = (label: string) => (label === 'Half-grid mode' ? jump : null);
