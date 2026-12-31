@@ -161,6 +161,21 @@ describe('useServerSharpen with the AI trace', () => {
     expect(result.current.state).toMatchObject({ stage: 'done', scene, model: true });
   });
 
+  it('asks again, and sends nothing, when the Labs switch changed under the question', async () => {
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    act(() => result.current.ask());
+    expect(result.current.state).toMatchObject({ stage: 'offer', model: true });
+
+    mocks.ai = false;
+    act(() => result.current.answerOffer('always'));
+
+    expect(result.current.state).toMatchObject({ stage: 'offer', model: false });
+    expect(mocks.setAnswer).not.toHaveBeenCalled();
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+  });
+
   it('sends on the click with no question for a reader who said not to ask', async () => {
     mocks.answer = 'allowed';
     const { result } = renderHook(() => useServerSharpen());
