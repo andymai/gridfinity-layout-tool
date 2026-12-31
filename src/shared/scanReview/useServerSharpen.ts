@@ -165,12 +165,16 @@ export function useServerSharpen(): {
   const run = useRef<AbortController | null>(null);
   // The input that the offer waits to send, and the last one sent, for Try again.
   const offered = useRef<{ input: SharpenInput; onSettled?: Settle; model: boolean } | null>(null);
-  const last = useRef<{ input: SharpenInput; onSettled?: Settle } | null>(null);
+  const last = useRef<{ input: SharpenInput; onSettled?: Settle; model: boolean } | null>(null);
+  // An AI trace that the reader clicked for is under way. It used a question, so a new search
+  // does not stop it.
+  const paid = useRef(false);
   // Not now holds for the photo's later searches too.
   const notNow = useRef(false);
 
   const reset = useCallback(() => {
     abandon(run.current);
+    paid.current = false;
     run.current = null;
     offered.current = null;
     notNow.current = false;
@@ -182,17 +186,24 @@ export function useServerSharpen(): {
   // was for the undone search, and the status line shows the trace again.
   const restore = useCallback((scene: SceneTrace) => {
     abandon(run.current);
+    paid.current = false;
     run.current = null;
     offered.current = null;
     setState({ ...off(), stage: 'done', scene });
   }, []);
 
   const start = useCallback((input: SharpenInput, onSettled?: Settle, asked = false) => {
+    if (paid.current && !asked && aiTraceOn()) {
+      // Its answer is made into the scene of this newer search when it comes.
+      last.current = { input, onSettled, model: true };
+      return;
+    }
     abandon(run.current);
+    paid.current = false;
     const controller = new AbortController();
     run.current = controller;
     offered.current = null;
-    last.current = { input, onSettled };
+    last.current = { input, onSettled, model: aiTraceOn() };
     const stopped = () => controller.signal.aborted;
     setState(SHARPEN_OFF);
     void (async () => {
@@ -239,8 +250,17 @@ export function useServerSharpen(): {
         if (!stopped()) setState((s) => next(s, step));
       };
       setState({ ...off(), stage: 'sending', noTool: input.hints.length === 0 });
-      const result = await sharpenOnServer(input, onStep, controller.signal, asked);
+      paid.current = asked && aiTraceOn();
+      const result = await sharpenOnServer(
+        input,
+        onStep,
+        controller.signal,
+        asked,
+        () => last.current?.input ?? input
+      );
       if (stopped()) return;
+      paid.current = false;
+      const settle = last.current?.onSettled ?? onSettled;
       // A refused token says why. A server that does not answer fails this photo, with Try again.
       const rest = result === null ? activeRest() : null;
       const resting = rest !== null && rest.reason !== 'unavailable';
@@ -253,8 +273,8 @@ export function useServerSharpen(): {
               ? { ...s, stage: 'resting', rest }
               : { ...s, stage: 'busy' }
       );
-      if (resting) onSettled?.(null, true);
-      else onSettled?.(result === 'none' ? null : result);
+      if (resting) settle?.(null, true);
+      else settle?.(result === 'none' ? null : result);
     })();
   }, []);
 
@@ -265,8 +285,7 @@ export function useServerSharpen(): {
       if (!offer) return;
       if (offer.model !== aiTraceOn()) {
         // The Labs switch changed under the question, and a yes to one trace is none to the other.
-        offered.current = { ...offer, model: aiTraceOn() };
-        setState({ ...off(), stage: 'offer', noTool: offer.input.hints.length === 0 });
+        start(offer.input, offer.onSettled);
         return;
       }
       if (answer === 'no') {
@@ -285,6 +304,7 @@ export function useServerSharpen(): {
   const keep = useCallback(() => {
     const kept = last.current;
     abandon(run.current);
+    paid.current = false;
     run.current = null;
     offered.current = null;
     notNow.current = true;
@@ -296,6 +316,10 @@ export function useServerSharpen(): {
   // Try again sends past this tab's own rest; the server's rests still hold.
   const retry = useCallback(() => {
     if (!last.current) return;
+    if (last.current.model !== aiTraceOn()) {
+      start(last.current.input, last.current.onSettled);
+      return;
+    }
     if (activeRest()?.reason === 'unavailable') setRest(null);
     start(last.current.input, last.current.onSettled, true);
   }, [start]);
@@ -304,6 +328,11 @@ export function useServerSharpen(): {
     const again = last.current;
     const { answer } = useServerTrace.getState();
     if (!again || answer === 'declined') return;
+    if (again.model !== aiTraceOn()) {
+      // The button named the other trace.
+      start(again.input, again.onSettled);
+      return;
+    }
     notNow.current = false;
     if (answer === 'allowed') {
       start(again.input, again.onSettled, true);
@@ -311,7 +340,7 @@ export function useServerSharpen(): {
     }
     abandon(run.current);
     run.current = null;
-    offered.current = { ...again, model: aiTraceOn() };
+    offered.current = again;
     setState({ ...off(), stage: 'offer', noTool: again.input.hints.length === 0 });
   }, [start]);
 

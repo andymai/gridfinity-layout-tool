@@ -12,6 +12,7 @@ import {
   seededAgrees,
   segmentAt,
   sizedShape,
+  traceRegion,
   traceScene,
   traceSceneFromOutlines,
   traceSceneSegmented,
@@ -156,12 +157,13 @@ export async function sharpenOnServer(
   },
   onStep: (step: ServerStep) => void = () => {},
   signal?: AbortSignal,
-  asked = false
+  asked = false,
+  latest?: () => Parameters<typeof sharpenOnServer>[0]
 ): Promise<SceneTrace | 'none' | null> {
   if (!(await serverTraceAllowed())) return null;
   const { canvas, image, hints, reference, foundByItself, options } = input;
   // The AI trace costs the reader a question, so it runs on their click (`asked`) and never by itself.
-  if (aiTraceOn()) return asked ? sharpenWithModel(input, onStep, signal) : null;
+  if (aiTraceOn()) return asked ? sharpenWithModel(input, onStep, signal, latest) : null;
   const outlines = await outlinesFromServer(canvas, hints, reference, options, onStep, signal);
   if (!outlines) return null;
   const beside = foundByItself
@@ -173,26 +175,25 @@ export async function sharpenOnServer(
 
 const REST_WITHOUT_TIME_MS = 60 * 60_000;
 
+type SharpenAsk = Parameters<typeof sharpenOnServer>[0];
+
 /**
  * The scene as an AI model outlines it, for the trace that `sharpenOnServer`
  * gives. A refusal that lasts is kept as the rest of the trace, so the window
- * can say when it ends.
+ * can say when it ends. The request holds only the photo, so its answer is
+ * still good after a new search: the scene is made with what `latest` gives
+ * when the answer comes.
  */
 async function sharpenWithModel(
-  input: {
-    readonly canvas: HTMLCanvasElement;
-    readonly image: ImageDataLike;
-    readonly reference: SceneReference | null;
-    readonly options: SceneTraceOptions;
-  },
+  input: SharpenAsk,
   onStep: (step: ServerStep) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  latest: () => SharpenAsk = () => input
 ): Promise<SceneTrace | 'none' | null> {
-  const { canvas, image, reference, options } = input;
   onStep({ kind: 'starting' });
   let traced: Awaited<ReturnType<typeof traceWithModel>>;
   try {
-    traced = await traceWithModel(canvas, {
+    traced = await traceWithModel(input.canvas, {
       analytics: useSettingsStore.getState().settings.analyticsEnabled,
       signal,
     });
@@ -212,8 +213,18 @@ async function sharpenWithModel(
     }
     return null;
   }
-  if (traced.value.outlines.length === 0) return 'none';
-  const scene = traceSceneFromOutlines(traced.value.outlines, image, reference, options);
+  const { image, reference, foundByItself, options } = latest();
+  const region = traceRegion(reference, options);
+  const inside = region
+    ? traced.value.outlines.filter((outline) =>
+        pointInPolygon(interiorSeed(outline.contour, 1, 1, outline.holes), region)
+      )
+    : traced.value.outlines;
+  if (inside.length === 0) return 'none';
+  const beside = foundByItself
+    ? referenceBesideOutlines(image, inside, reference, options)
+    : { reference, outlines: inside };
+  const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
   return isOk(scene) ? scene.value : 'none';
 }
 

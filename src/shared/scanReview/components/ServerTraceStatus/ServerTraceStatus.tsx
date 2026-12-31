@@ -170,12 +170,13 @@ export function ServerTraceStatus({
     }
   })();
 
+  // The half minute is how long a GPU takes to start. The model has no usual time yet.
   const hint =
-    state.stage === 'starting'
-      ? t(
+    state.stage !== 'starting' || (model && seconds < USUAL_START_S)
+      ? null
+      : t(
           seconds < USUAL_START_S ? 'scan.serverTrace.status.usual' : 'scan.serverTrace.status.slow'
-        )
-      : null;
+        );
 
   const change =
     state.stage === 'done' && onServer && gained
@@ -235,31 +236,29 @@ export function ServerTraceStatus({
           {t(model ? 'scan.aiTrace.offer.body' : 'scan.serverTrace.ask.body')}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button
-            type="button"
-            size="md"
-            variant={model ? 'secondary' : 'primary'}
-            className={model ? 'order-2' : undefined}
-            onClick={() => onOffer?.('always')}
-          >
-            {t(model ? 'scan.aiTrace.offer.always' : 'scan.serverTrace.ask.always')}
-          </Button>
-          <Button
-            type="button"
-            size="md"
-            variant={model ? 'primary' : 'secondary'}
-            className={model ? 'order-1' : undefined}
-            onClick={() => onOffer?.('once')}
-          >
-            {t(model ? 'scan.aiTrace.offer.once' : 'scan.serverTrace.ask.once')}
-          </Button>
-          <Button
-            type="button"
-            size="md"
-            variant="ghost"
-            className={model ? 'order-3' : undefined}
-            onClick={() => onOffer?.('no')}
-          >
+          {/* The AI trace leads with this photo alone, and the tab order is the order shown. */}
+          {(model ? (['once', 'always'] as const) : (['always', 'once'] as const)).map(
+            (answer, index) => (
+              <Button
+                key={answer}
+                type="button"
+                size="md"
+                variant={index === 0 ? 'primary' : 'secondary'}
+                onClick={() => onOffer?.(answer)}
+              >
+                {t(
+                  model
+                    ? answer === 'once'
+                      ? 'scan.aiTrace.offer.once'
+                      : 'scan.aiTrace.offer.always'
+                    : answer === 'once'
+                      ? 'scan.serverTrace.ask.once'
+                      : 'scan.serverTrace.ask.always'
+                )}
+              </Button>
+            )
+          )}
+          <Button type="button" size="md" variant="ghost" onClick={() => onOffer?.('no')}>
             {t('scan.serverTrace.ask.notNow')}
           </Button>
         </div>

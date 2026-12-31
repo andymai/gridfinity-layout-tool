@@ -125,11 +125,18 @@ function followMode(): void {
 /** Whether the server traces photos, asked once a page. A self-hosted copy has no server. */
 export function checkServerTraceDoor(): Promise<boolean> {
   followMode();
-  checked ??= (async () => {
+  const asked = mode;
+  if (checked) return checked;
+  const mine: Promise<boolean> = (async () => {
     let open = false;
     let rest: TraceRest | null = null;
-    if (aiTraceOn()) {
+    if (asked) {
       open = await modelTraceEnabled();
+      // The AI trace asks again after a failed check, so a no is not kept either.
+      if (!open)
+        queueMicrotask(() => {
+          if (checked === mine) checked = null;
+        });
     } else if (!selfHosted()) {
       try {
         const response = await fetch(TRACE_TOKEN_ENDPOINT, {
@@ -145,10 +152,13 @@ export function checkServerTraceDoor(): Promise<boolean> {
         // Offline, or a server without the endpoint: scans stay on the device.
       }
     }
+    // An answer for the other trace, which the Labs switch left behind, changes nothing.
+    if (asked !== mode) return false;
     useServerTrace.setState(rest ? { door: open, rest } : { door: open });
     return open;
   })();
-  return checked;
+  checked = mine;
+  return mine;
 }
 
 /** The rest that holds now; one past its end clears. */
