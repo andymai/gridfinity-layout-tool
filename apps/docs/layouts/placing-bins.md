@@ -117,7 +117,7 @@ The Layout Tool finds the size on your device. Your label stays in your browser 
 
 ## Rotate a bin
 
-Select one bin and press <kbd>R</kbd>, or right-click it and choose <Ui k="mobile.binMenu.rotate" />. The width and the depth swap.
+Select one bin and press <kbd>R</kbd>, or right-click it and choose <Ui k="mobile.binMenu.rotate" />. The width and the depth swap. The button with two arrows between <Ui k="common.width" /> and <Ui k="common.depth" /> in the inspector does the same.
 
 <Screenshot id="layouts-placing-bins-rotate" alt="The Pliers bin, 1 by 3, is selected. A press of R turns it into a 3 by 1 bin." spec="Clip. Layout editor on desktop. Layout with a 6 by 4 drawer and a 1 by 3 Pliers bin with free cells to its right. Click Pliers, then press R with a keycap. Crop to the grid." />
 
@@ -147,6 +147,8 @@ Got a bin exactly right? Lock it. A locked bin can still move, but its size stay
 
 - In the inspector, click <Ui k="inspector.lockSize" />.
 - Or right-click the bin and choose <Ui k="mobile.binMenu.lockSize" />.
+
+To change the size again, click <Ui k="inspector.unlockSize" /> in the inspector.
 
 A locked bin has no resize handles, and <kbd>R</kbd> doesn't rotate it. A duplicate of a locked bin doesn't keep the lock.
 
@@ -203,7 +205,7 @@ Select two or more bins on one layer and choose <Ui k="mobile.binMenu.mergeIntoO
 
 ## Put bins in the stash
 
-The stash, below the grid, holds bins that are not in the drawer. It's a safe place to park a bin while you try ideas. Bins in the stash are not on the print list.
+The stash, below the grid, holds bins that are not in the drawer. It's a safe place to park a bin while you try ideas. Bins in the stash are not on the print list, but [the ZIP](../printing/print-list-and-zip#what-the-zip-holds) includes the ones that are linked to a saved design.
 
 To put a bin in the stash, drag it onto the stash, or click <Ui k="inspector.toStash" /> in the inspector. In the size brush, hold <kbd>Shift</kbd> and click a size to add a new bin of that size to the stash.
 

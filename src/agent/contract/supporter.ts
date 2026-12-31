@@ -15,6 +15,8 @@ export const supporterSchema = z.object({
   until: z.iso.datetime(),
   /** A monthly payment gives the time up to `until`, and the next one moves it. */
   member: z.literal(true).optional(),
+  /** When a Ko-fi reward last landed on the account. */
+  kofiAt: z.iso.datetime().optional(),
   /** Absent under `ALLOWANCE_NOTICE_PERCENT`. */
   allowance: z
     .object({
