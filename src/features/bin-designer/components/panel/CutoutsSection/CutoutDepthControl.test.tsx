@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { Cutout } from '@/features/bin-designer/types';
+import { maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
 import { CutoutDepthControl } from './CutoutDepthControl';
 
 function pocket(overrides: Partial<Cutout> = {}): Cutout {
@@ -54,6 +55,25 @@ describe('CutoutDepthControl', () => {
     const onUpdate = renderControl([pocket()]);
     fireEvent.click(modeButton('To floor'));
     expect(onUpdate).toHaveBeenCalledWith(new Map([['p1', { depthMode: 'floor', floorMm: 15.3 }]]));
+  });
+
+  it.each([
+    ['reaches the bottom of a flat bin, which a pocket can open', 'flat', 21],
+    ['stops at the floor of a bin on feet', 'standard', 14.95],
+  ] as const)('%s', (_name, style, max) => {
+    const { params, setParams } = useDesignerStore.getState();
+    setParams({ base: { ...params.base, style, solid: true, stackingLip: true } });
+    const room = maxPocketDepthMm(useDesignerStore.getState().params);
+    render(
+      <CutoutDepthControl
+        cutouts={[pocket()]}
+        maxCutDepth={room}
+        onUpdate={vi.fn()}
+        disabled={false}
+        variant="slider"
+      />
+    );
+    expect(Number(screen.getByRole('slider').getAttribute('max'))).toBeCloseTo(max, 6);
   });
 
   it('writes nothing when the active mode is picked again', () => {

@@ -282,6 +282,17 @@ describe('withSeatedPockets', () => {
     expect(builtDepth(flat([pocket({ cutDepth: set })]))).toBeCloseTo(built, 6);
   });
 
+  // 16.25mm of wall over closed feet, and the fill ends 0.7mm below it.
+  it.each([
+    ['holds an imported shape that ends on the feet off them', 16.25, 14.95],
+    ['leaves an imported shape that reaches into the feet', 17, 17],
+  ])('%s', (_name, set, built) => {
+    const params = bin({ base: LIPPED, cutouts: [pocket({ shape: 'mesh', cutDepth: set })] });
+    const seated = withSeatedPockets(params);
+    expect(seated.cutouts[0].cutDepth).toBeCloseTo(built, 6);
+    expect(withSeatedPockets(seated)).toBe(seated);
+  });
+
   it('measures a leaning pocket at its low edge', () => {
     const params = flat([pocket({ depth: 10, leanDeg: 20, cutDepth: 19.5 })]);
     const seated = withSeatedPockets(params);

@@ -98,6 +98,25 @@ describe('CutoutFillControls', () => {
     expect(config().topOffset).toBe(0);
   });
 
+  it.each([
+    ['rim', '0.5'],
+    ['floor', '16'],
+  ] as const)('stores no value that the lip hides, from the %s', (from, value) => {
+    setBin(0, from);
+    render(<CutoutFillControls />);
+    const before = useDesignerStore.getState();
+    fireEvent.change(screen.getByRole('slider'), { target: { value } });
+    expect(useDesignerStore.getState().history).toEqual(before.history);
+    expect(config().topOffset).toBe(0);
+  });
+
+  it('goes back to the rim for a value that the lip hides', () => {
+    setBin(4, 'rim');
+    render(<CutoutFillControls />);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '0.5' } });
+    expect(config().topOffset).toBe(0);
+  });
+
   it('gives no reason for the gap where the setting asks for one', () => {
     setBin(4, 'rim');
     render(<CutoutFillControls />);

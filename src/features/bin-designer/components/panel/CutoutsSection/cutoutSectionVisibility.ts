@@ -64,6 +64,8 @@ export interface KnifeDepthInputs {
   readonly totalHeight: number;
   /** Global cutout top offset: how far the fill surface sits below the rim. */
   readonly topOffset: number;
+  /** Floor that the build keeps under the slot. */
+  readonly floorMm?: number;
   readonly heightUnitMm: number;
 }
 
@@ -89,10 +91,10 @@ export interface KnifeDepthClamp {
  * generator drop every cutout, which is a different problem than a deep one.
  */
 export function knifeDepthClamp(input: KnifeDepthInputs): KnifeDepthClamp | null {
-  const availableMm = input.wallHeight - input.topOffset;
+  const availableMm = input.wallHeight - input.topOffset - (input.floorMm ?? 0);
   if (availableMm <= 0) return null;
   if (input.cutDepth <= availableMm) return null;
-  const overheadMm = input.totalHeight - input.wallHeight + input.topOffset;
+  const overheadMm = input.totalHeight - availableMm;
   return {
     availableMm,
     neededHeightUnits: Math.ceil((input.cutDepth + overheadMm) / input.heightUnitMm),

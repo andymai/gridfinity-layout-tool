@@ -11,7 +11,8 @@
  * the conversion is never a mystery.
  *
  * Both readings are of the fill as built. The slider keeps its whole range where
- * the lip holds the fill lower, so that its steps stay on round numbers.
+ * the lip holds the fill lower, so that its steps stay on round numbers. A value
+ * in that part means "as high as the lip lets it", and is stored as the rim.
  */
 
 import { useShallow } from 'zustand/react/shallow';
@@ -24,6 +25,7 @@ import {
   MIN_CUTOUT_FILL_MM,
   cutoutFillHeightMm,
   cutoutWallHeightMm,
+  fillSeatMm,
   maxCutoutTopOffsetMm,
   solidFillOffsetMm,
   topOffsetForFillHeight,
@@ -37,10 +39,11 @@ function fmt(mm: number): string {
 
 export function CutoutFillControls() {
   const t = useTranslation();
-  const { topOffset, isHeldDown, fillReference, wallHeight } = useDesignerStore(
+  const { topOffset, stored, seat, fillReference, wallHeight } = useDesignerStore(
     useShallow((s) => ({
       topOffset: round2(solidFillOffsetMm(s.params)),
-      isHeldDown: solidFillOffsetMm(s.params) > s.params.cutoutConfig.topOffset,
+      stored: s.params.cutoutConfig.topOffset,
+      seat: fillSeatMm(s.params),
       fillReference: s.params.cutoutConfig.fillReference ?? 'rim',
       // Derived here rather than passed in, so the two editors cannot disagree
       // about the height the slider is bounded by.
@@ -51,6 +54,11 @@ export function CutoutFillControls() {
 
   const fillHeight = round2(cutoutFillHeightMm(wallHeight, topOffset));
   const fromFloor = fillReference === 'floor';
+
+  const setOffset = (next: number): void => {
+    const asked = next > seat ? next : 0;
+    if (asked !== stored) updateCutoutConfig({ topOffset: asked });
+  };
 
   return (
     <div className="space-y-2">
@@ -77,9 +85,7 @@ export function CutoutFillControls() {
         <SliderInput
           label={t('binDesigner.cutouts.fillHeight')}
           value={fillHeight}
-          onChange={(next) =>
-            updateCutoutConfig({ topOffset: topOffsetForFillHeight(wallHeight, next) })
-          }
+          onChange={(next) => setOffset(topOffsetForFillHeight(wallHeight, next))}
           min={MIN_CUTOUT_FILL_MM}
           max={wallHeight}
           step={CUTOUT_FILL_STEP_MM}
@@ -90,7 +96,7 @@ export function CutoutFillControls() {
         <SliderInput
           label={t('binDesigner.cutouts.topOffset')}
           value={topOffset}
-          onChange={(next) => updateCutoutConfig({ topOffset: next })}
+          onChange={setOffset}
           min={0}
           max={maxCutoutTopOffsetMm(wallHeight)}
           step={CUTOUT_FILL_STEP_MM}
@@ -99,7 +105,7 @@ export function CutoutFillControls() {
         />
       )}
 
-      {isHeldDown && (
+      {seat > stored && (
         <p className="text-micro leading-relaxed text-content-tertiary">
           {t('binDesigner.cutouts.fillSeatHint')}
         </p>

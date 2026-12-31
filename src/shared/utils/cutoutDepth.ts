@@ -112,13 +112,20 @@ export function maxPocketDepthMm(params: BinParams): number {
   return Math.max(0, frame.fillDepthMm - floor);
 }
 
+const FLUSH_MM = 1e-6;
+
+/** The set depth that opens the underside, or null over a base that stays closed. */
+export function openingDepthMm(frame: CutoutDepthFrame): number | null {
+  return frame.baseMm <= 0 ? frame.fillDepthMm + frame.seatMm : null;
+}
+
 /** {@link maxPocketDepthMm}, or the set fill for a pocket deep enough to open the underside. */
 export function pocketRoomMm(cutout: DepthCutout, params: BinParams): number {
-  const frame = cutoutDepthFrame(params);
-  const setFill = frame.fillDepthMm + frame.seatMm;
+  const opening = openingDepthMm(cutoutDepthFrame(params));
   const { cos, sweep } = leanTerms(cutout);
-  const opens = frame.baseMm <= 0 && cutout.cutDepth * cos + sweep >= setFill - 1e-6;
-  return opens ? setFill : maxPocketDepthMm(params);
+  return opening !== null && cutout.cutDepth * cos + sweep >= opening - FLUSH_MM
+    ? opening
+    : maxPocketDepthMm(params);
 }
 
 export function cutoutFloorRange(frame: CutoutDepthFrame): CutoutFloorRange {
@@ -220,15 +227,20 @@ export function resolveCutoutDepth(cutout: DepthCutout, frame: CutoutDepthFrame)
 /**
  * The depth to build a pocket at that is set to `depth`. The seat lowers every
  * pocket with the fill, so one that the set fill would hold keeps the thinnest
- * floor and loses the rest from its depth. One as deep as the set fill is meant
- * to open the underside, and keeps its depth.
+ * floor and loses the rest from its depth. One that is meant to open the
+ * underside, or to reach down into the feet, keeps its depth.
  */
 export function seatedDepthMm(cutout: DepthCutout, depth: number, frame: CutoutDepthFrame): number {
   if (frame.seatMm <= 0) return depth;
   const { cos, sweep } = leanTerms(cutout);
   const drop = depth * cos + sweep;
   const deepest = Math.max(0, frame.fillDepthMm - MIN_CUTOUT_FLOOR_MM);
-  if (drop <= deepest || drop >= frame.fillDepthMm + frame.seatMm - 1e-6) return depth;
+  const opening = openingDepthMm(frame);
+  const passesFloor =
+    opening === null
+      ? drop > frame.fillDepthMm + frame.seatMm + FLUSH_MM
+      : drop >= opening - FLUSH_MM;
+  if (drop <= deepest || passesFloor) return depth;
   return Math.max(0, (deepest - sweep) / cos);
 }
 

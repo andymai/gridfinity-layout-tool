@@ -224,13 +224,19 @@ describe('CutoutKnifeControls', () => {
 
   it('warns when the blade is deeper than the bin can cut, naming the height that fits', () => {
     renderControls(knifeSlot({ cutDepth: 55 }), vi.fn());
-    // 55mm of blade + the 5mm socket needs 60mm of part: 9 height units.
+    // 55mm of blade + 4.75mm of socket + the 0.7mm gap under the lip + 0.6mm of
+    // floor needs 61.05mm of part: 9 height units.
     expect(screen.getByText(/binDesigner.cutouts.knifeDepthClamped/)).toHaveTextContent('9');
   });
 
   it('stays quiet while the slot fits', () => {
-    renderControls(knifeSlot({ cutDepth: 50 }), vi.fn());
+    renderControls(knifeSlot({ cutDepth: 49.9 }), vi.fn());
     expect(screen.queryByText(/binDesigner.cutouts.knifeDepthClamped/)).not.toBeInTheDocument();
+  });
+
+  it('warns when only the floor under the slot is in the way', () => {
+    renderControls(knifeSlot({ cutDepth: 50 }), vi.fn());
+    expect(screen.getByText(/binDesigner.cutouts.knifeDepthClamped/)).toHaveTextContent('49.9 9');
   });
 
   it('stays quiet on a through-cut host, which has no depth to run out of', () => {
