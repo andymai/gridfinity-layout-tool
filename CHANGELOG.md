@@ -1,5 +1,31 @@
 # Changelog
 
+## [4.619.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.618.0...gridfinity-layout-tool-v4.619.0) (2026-12-31)
+
+
+### Features
+
+* **ask-ai:** gate free questions and charge Supporters' allowance for theirs, behind AI_ECONOMY ([#7476](https://github.com/andymai/gridfinity-layout-tool/issues/7476)) ([82cfbcf](https://github.com/andymai/gridfinity-layout-tool/commit/82cfbcf701c4f6124d3cfddad6b7b05b95d8045c))
+* **ask-ai:** rename the Standard effort to Medium ([#7478](https://github.com/andymai/gridfinity-layout-tool/issues/7478)) ([f39e37f](https://github.com/andymai/gridfinity-layout-tool/commit/f39e37f9368326d98fbfa05520114697426a95fe))
+* **credits:** add Supporter passes and their allowance to the ledger, behind AI_ECONOMY ([#7469](https://github.com/andymai/gridfinity-layout-tool/issues/7469)) ([926faa8](https://github.com/andymai/gridfinity-layout-tool/commit/926faa863031bfce40183dd77f7c1a237dde8b5f))
+* **credits:** gate free traces and charge Supporters' allowance for theirs, behind AI_ECONOMY ([#7475](https://github.com/andymai/gridfinity-layout-tool/issues/7475)) ([e9a7c26](https://github.com/andymai/gridfinity-layout-tool/commit/e9a7c268ddfefd2b9f4175758eb012a0887a8b6a))
+* **export:** give the message after an export one clear request ([#7472](https://github.com/andymai/gridfinity-layout-tool/issues/7472)) ([ebc5952](https://github.com/andymai/gridfinity-layout-tool/commit/ebc59523520e926a6b928cc7021bd8119fec4b22))
+* **support:** tell makers in other languages what to expect on Ko-fi ([#7470](https://github.com/andymai/gridfinity-layout-tool/issues/7470)) ([b08e35b](https://github.com/andymai/gridfinity-layout-tool/commit/b08e35b04e97a5d6fc9271a186bca45708ffc1fb))
+* **whats-new:** tell makers about Trace with AI ([#7467](https://github.com/andymai/gridfinity-layout-tool/issues/7467)) ([f5398a7](https://github.com/andymai/gridfinity-layout-tool/commit/f5398a71623e763aedddef0f817a4fd4055c9d99))
+
+
+### Bug Fixes
+
+* **ask-ai:** keep the example questions in place after they show ([#7488](https://github.com/andymai/gridfinity-layout-tool/issues/7488)) ([1a9d48e](https://github.com/andymai/gridfinity-layout-tool/commit/1a9d48eb8e89645095c44d5b9d0c5d226f8dcb50))
+* **ask-ai:** show the header and a loading text while the panel loads ([#7489](https://github.com/andymai/gridfinity-layout-tool/issues/7489)) ([86093ce](https://github.com/andymai/gridfinity-layout-tool/commit/86093ce97c30e6cef12e65e21e8c0d42bb0f587f))
+* **i18n:** translate the tip link as a gift, not as advice ([#7473](https://github.com/andymai/gridfinity-layout-tool/issues/7473)) ([57d66df](https://github.com/andymai/gridfinity-layout-tool/commit/57d66df312b45375a9f7899e765dc027380fbb28))
+
+
+### Performance
+
+* **ask-ai:** answer a Quick question at medium effort ([#7480](https://github.com/andymai/gridfinity-layout-tool/issues/7480)) ([23c8b11](https://github.com/andymai/gridfinity-layout-tool/commit/23c8b11891010d39b56fa2a4b910b8f7e6b9e635)), refs [#7477](https://github.com/andymai/gridfinity-layout-tool/issues/7477)
+* **ask-ai:** show the answer from its first word after a change applies ([#7496](https://github.com/andymai/gridfinity-layout-tool/issues/7496)) ([b7ef949](https://github.com/andymai/gridfinity-layout-tool/commit/b7ef949b8080009d939a9ad76ea042c0c57f75ff))
+
 ## [4.618.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.617.0...gridfinity-layout-tool-v4.618.0) (2026-12-31)
 
 
