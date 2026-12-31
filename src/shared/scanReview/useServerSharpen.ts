@@ -8,11 +8,13 @@ import type {
   SceneTrace,
   SceneTraceOptions,
 } from '@/shared/scanTrace';
-import { sharpenOnServer, visibleShapes } from './scanFlow';
+import { forgetModelAnswer, modelSceneFor, sharpenOnServer, visibleShapes } from './scanFlow';
 import type { ServerStep, TraceBox } from './serverTrace';
 import {
   activeRest,
+  aiTraceOn,
   allowThisPhoto,
+  checkServerTraceDoor,
   endThisPhoto,
   serverTraceAllowed,
   serverTraceResting,
@@ -62,6 +64,8 @@ export interface SharpenState {
   readonly askable: boolean;
   /** Why the server takes no photo now, at the `resting` stage. */
   readonly rest: TraceRest | null;
+  /** An AI model does the trace, at the reader's click, and not our GPU server. */
+  readonly model: boolean;
 }
 
 /** The reader's answer to the offer: Always, Just this one, or Not now. */
@@ -89,9 +93,13 @@ export const SHARPEN_OFF: SharpenState = {
   noTool: false,
   askable: false,
   rest: null,
+  model: false,
 };
 
 const LET_GO: SharpenState = { ...SHARPEN_OFF, askable: true };
+
+const off = (): SharpenState => ({ ...SHARPEN_OFF, model: aiTraceOn() });
+const letGo = (): SharpenState => ({ ...LET_GO, model: aiTraceOn() });
 
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
@@ -156,13 +164,17 @@ export function useServerSharpen(): {
   const [state, setState] = useState<SharpenState>(SHARPEN_OFF);
   const run = useRef<AbortController | null>(null);
   // The input that the offer waits to send, and the last one sent, for Try again.
-  const offered = useRef<{ input: SharpenInput; onSettled?: Settle } | null>(null);
-  const last = useRef<{ input: SharpenInput; onSettled?: Settle } | null>(null);
+  const offered = useRef<{ input: SharpenInput; onSettled?: Settle; model: boolean } | null>(null);
+  const last = useRef<{ input: SharpenInput; onSettled?: Settle; model: boolean } | null>(null);
+  // An AI trace that the reader clicked for is under way. It used a question, so a new search
+  // does not stop it.
+  const paid = useRef(false);
   // Not now holds for the photo's later searches too.
   const notNow = useRef(false);
 
   const reset = useCallback(() => {
     abandon(run.current);
+    paid.current = false;
     run.current = null;
     offered.current = null;
     notNow.current = false;
@@ -174,37 +186,71 @@ export function useServerSharpen(): {
   // was for the undone search, and the status line shows the trace again.
   const restore = useCallback((scene: SceneTrace) => {
     abandon(run.current);
+    paid.current = false;
     run.current = null;
     offered.current = null;
-    setState({ ...SHARPEN_OFF, stage: 'done', scene });
+    setState({ ...off(), stage: 'done', scene });
   }, []);
 
-  const start = useCallback((input: SharpenInput, onSettled?: Settle) => {
+  const start = useCallback((input: SharpenInput, onSettled?: Settle, asked = false) => {
+    if (paid.current && !asked && aiTraceOn()) {
+      // Its answer is made into the scene of this newer search when it comes.
+      last.current = { input, onSettled, model: true };
+      return;
+    }
     abandon(run.current);
+    paid.current = false;
     const controller = new AbortController();
     run.current = controller;
     offered.current = null;
-    last.current = { input, onSettled };
+    last.current = { input, onSettled, model: aiTraceOn() };
     const stopped = () => controller.signal.aborted;
     setState(SHARPEN_OFF);
     void (async () => {
+      if (aiTraceOn() && !asked) {
+        const noTool = input.hints.length === 0;
+        // Never, said since the trace, also ends the use of the answer that the photo has.
+        const never = useServerTrace.getState().answer === 'declined';
+        if (never) forgetModelAnswer(input);
+        const kept = never ? null : modelSceneFor(input);
+        if (kept !== null) {
+          const found = kept === 'none' ? null : kept;
+          setState({ ...off(), stage: found ? 'done' : 'device', scene: found, noTool });
+          onSettled?.(found);
+          return;
+        }
+        const rest = await serverTraceResting();
+        if (stopped()) return;
+        if (rest) {
+          setState({ ...off(), stage: 'resting', rest, noTool });
+          onSettled?.(null, true);
+          return;
+        }
+        const open =
+          useServerTrace.getState().answer !== 'declined' && (await checkServerTraceDoor());
+        if (stopped()) return;
+        if (open) setState({ ...letGo(), noTool });
+        // With no tool of the device's own, the photo waits for the reader's click.
+        if (!open || !noTool) onSettled?.(null);
+        return;
+      }
       if (!(await serverTraceAllowed())) {
         if (stopped()) return;
         const rest = await serverTraceResting();
         if (stopped()) return;
         // In place of the offer too: it must not ask to send a photo that cannot go.
         if (rest && (useServerTrace.getState().answer === 'allowed' || !notNow.current)) {
-          setState({ ...SHARPEN_OFF, stage: 'resting', rest, noTool: input.hints.length === 0 });
+          setState({ ...off(), stage: 'resting', rest, noTool: input.hints.length === 0 });
           onSettled?.(null, true);
           return;
         }
         if (!notNow.current && (await serverTraceUnasked())) {
           if (stopped()) return;
-          offered.current = { input, onSettled };
-          setState({ ...SHARPEN_OFF, stage: 'offer', noTool: input.hints.length === 0 });
+          offered.current = { input, onSettled, model: aiTraceOn() };
+          setState({ ...off(), stage: 'offer', noTool: input.hints.length === 0 });
         } else if (!stopped()) {
           // Never asks for nothing, so only a Not now can be taken back.
-          if (notNow.current && useServerTrace.getState().answer === null) setState(LET_GO);
+          if (notNow.current && useServerTrace.getState().answer === null) setState(letGo());
           onSettled?.(null);
         }
         return;
@@ -213,9 +259,18 @@ export function useServerSharpen(): {
       const onStep = (step: ServerStep) => {
         if (!stopped()) setState((s) => next(s, step));
       };
-      setState({ ...SHARPEN_OFF, stage: 'sending', noTool: input.hints.length === 0 });
-      const result = await sharpenOnServer(input, onStep, controller.signal);
+      setState({ ...off(), stage: 'sending', noTool: input.hints.length === 0 });
+      paid.current = asked && aiTraceOn();
+      const result = await sharpenOnServer(
+        input,
+        onStep,
+        controller.signal,
+        asked,
+        () => last.current?.input ?? input
+      );
       if (stopped()) return;
+      paid.current = false;
+      const settle = last.current?.onSettled ?? onSettled;
       // A refused token says why. A server that does not answer fails this photo, with Try again.
       const rest = result === null ? activeRest() : null;
       const resting = rest !== null && rest.reason !== 'unavailable';
@@ -228,8 +283,10 @@ export function useServerSharpen(): {
               ? { ...s, stage: 'resting', rest }
               : { ...s, stage: 'busy' }
       );
-      if (resting) onSettled?.(null, true);
-      else onSettled?.(result === 'none' ? null : result);
+      // A trace that the reader asked for and that failed keeps its band, with Try again, also
+      // on a photo with no tool of the device's.
+      if (resting || (result === null && asked && aiTraceOn())) settle?.(null, true);
+      else settle?.(result === 'none' ? null : result);
     })();
   }, []);
 
@@ -238,50 +295,66 @@ export function useServerSharpen(): {
       const offer = offered.current;
       offered.current = null;
       if (!offer) return;
+      if (offer.model !== aiTraceOn()) {
+        // The Labs switch changed under the question, and a yes to one trace is none to the other.
+        start(offer.input, offer.onSettled);
+        return;
+      }
       if (answer === 'no') {
         notNow.current = true;
-        setState(LET_GO);
+        setState(letGo());
         offer.onSettled?.(null);
         return;
       }
       if (answer === 'always') useServerTrace.getState().setAnswer('allowed');
       else allowThisPhoto();
-      start(offer.input, offer.onSettled);
+      start(offer.input, offer.onSettled, true);
     },
     [start]
   );
 
   const keep = useCallback(() => {
     const kept = last.current;
+    if (kept) forgetModelAnswer(kept.input);
     abandon(run.current);
+    paid.current = false;
     run.current = null;
     offered.current = null;
     notNow.current = true;
     endThisPhoto();
-    setState(kept && useServerTrace.getState().answer !== 'declined' ? LET_GO : SHARPEN_OFF);
+    setState(kept && useServerTrace.getState().answer !== 'declined' ? letGo() : SHARPEN_OFF);
     kept?.onSettled?.(null);
   }, []);
 
   // Try again sends past this tab's own rest; the server's rests still hold.
   const retry = useCallback(() => {
     if (!last.current) return;
+    if (last.current.model !== aiTraceOn()) {
+      start(last.current.input, last.current.onSettled);
+      return;
+    }
     if (activeRest()?.reason === 'unavailable') setRest(null);
-    start(last.current.input, last.current.onSettled);
+    start(last.current.input, last.current.onSettled, true);
   }, [start]);
 
   const ask = useCallback(() => {
     const again = last.current;
     const { answer } = useServerTrace.getState();
     if (!again || answer === 'declined') return;
+    if (again.model !== aiTraceOn()) {
+      // The button named the other trace.
+      start(again.input, again.onSettled);
+      return;
+    }
     notNow.current = false;
     if (answer === 'allowed') {
-      start(again.input, again.onSettled);
+      start(again.input, again.onSettled, true);
       return;
     }
     abandon(run.current);
     run.current = null;
     offered.current = again;
-    setState({ ...SHARPEN_OFF, stage: 'offer', noTool: again.input.hints.length === 0 });
+    setState({ ...off(), stage: 'offer', noTool: again.input.hints.length === 0 });
   }, [start]);
 
   // A rest ends at its own time, and then the band offers the server again.
@@ -292,7 +365,7 @@ export function useServerSharpen(): {
     // A longer delay overflows setTimeout, which then fires at once.
     if (wait > MAX_TIMER_MS) return;
     const timer = setTimeout(
-      () => setState((s) => (s.stage === 'resting' ? LET_GO : s)),
+      () => setState((s) => (s.stage === 'resting' ? letGo() : s)),
       Math.max(0, wait)
     );
     return () => clearTimeout(timer);

@@ -1,15 +1,19 @@
 import { err, isOk, ok, type Result } from '@/core/result';
+import { useSettingsStore } from '@/core/store';
 import { SLOW, within } from '@/shared/utils/within';
+import { traceWithModel } from './modelTrace';
 import { outlinesFromServer, type ServerStep } from './serverTrace';
-import { serverTraceAllowed } from './serverTraceConsent';
+import { aiTraceOn, markUnreachable, serverTraceAllowed, setRest } from './serverTraceConsent';
 import {
   detectReference,
   interiorSeed,
+  type ModelOutline,
   referenceBesideOutlines,
   sameReference,
   seededAgrees,
   segmentAt,
   sizedShape,
+  traceRegion,
   traceScene,
   traceSceneFromOutlines,
   traceSceneSegmented,
@@ -153,10 +157,14 @@ export async function sharpenOnServer(
     readonly options: SceneTraceOptions;
   },
   onStep: (step: ServerStep) => void = () => {},
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  asked = false,
+  latest?: () => Parameters<typeof sharpenOnServer>[0]
 ): Promise<SceneTrace | 'none' | null> {
   if (!(await serverTraceAllowed())) return null;
   const { canvas, image, hints, reference, foundByItself, options } = input;
+  // The AI trace costs the reader a question, so it runs on their click (`asked`) and never by itself.
+  if (aiTraceOn()) return asked ? sharpenWithModel(input, onStep, signal, latest) : null;
   const outlines = await outlinesFromServer(canvas, hints, reference, options, onStep, signal);
   if (!outlines) return null;
   const beside = foundByItself
@@ -164,6 +172,84 @@ export async function sharpenOnServer(
     : { reference, outlines };
   const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
   return isOk(scene) ? scene.value : 'none';
+}
+
+const REST_WITHOUT_TIME_MS = 60 * 60_000;
+
+type SharpenAsk = Parameters<typeof sharpenOnServer>[0];
+
+/**
+ * The scene as an AI model outlines it, for the trace that `sharpenOnServer`
+ * gives. A refusal that lasts is kept as the rest of the trace, so the window
+ * can say when it ends. The request holds only the photo, so its answer is
+ * still good after a new search: the scene is made with what `latest` gives
+ * when the answer comes.
+ */
+async function sharpenWithModel(
+  input: SharpenAsk,
+  onStep: (step: ServerStep) => void,
+  signal?: AbortSignal,
+  latest: () => SharpenAsk = () => input
+): Promise<SceneTrace | 'none' | null> {
+  onStep({ kind: 'starting' });
+  let traced: Awaited<ReturnType<typeof traceWithModel>>;
+  try {
+    traced = await traceWithModel(input.canvas, {
+      analytics: useSettingsStore.getState().settings.analyticsEnabled,
+      signal,
+    });
+  } catch {
+    // The reader stopped it.
+    return null;
+  }
+  if (!isOk(traced)) {
+    const refusal = traced.error;
+    if (refusal.code === 'dailyLimit' || refusal.code === 'resting') {
+      setRest({
+        reason: refusal.code === 'dailyLimit' ? 'own' : 'full',
+        until: refusal.backAt ?? Date.now() + REST_WITHOUT_TIME_MS,
+      });
+    } else if (refusal.code === 'off') {
+      markUnreachable();
+    }
+    return null;
+  }
+  answers.set(input.canvas, traced.value.outlines);
+  return sceneOfAnswer(traced.value.outlines, latest());
+}
+
+// The request holds only the photo, so one answer serves every search of that photo.
+const answers = new WeakMap<HTMLCanvasElement, readonly ModelOutline[]>();
+
+function sceneOfAnswer(outlines: readonly ModelOutline[], ask: SharpenAsk): SceneTrace | 'none' {
+  const { image, reference, foundByItself, options } = ask;
+  const region = traceRegion(reference, options);
+  const inside = region
+    ? outlines.filter((outline) =>
+        pointInPolygon(interiorSeed(outline.contour, 1, 1, outline.holes), region)
+      )
+    : outlines;
+  if (inside.length === 0) return 'none';
+  const beside = foundByItself
+    ? referenceBesideOutlines(image, inside, reference, options)
+    : { reference, outlines: inside };
+  const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
+  return isOk(scene) ? scene.value : 'none';
+}
+
+/**
+ * The scene of a search from the answer that an AI model already gave for its
+ * photo; null when the photo has none. A new search of a traced photo costs
+ * no second question.
+ */
+export function modelSceneFor(ask: SharpenAsk): SceneTrace | 'none' | null {
+  const outlines = aiTraceOn() ? answers.get(ask.canvas) : undefined;
+  return outlines ? sceneOfAnswer(outlines, ask) : null;
+}
+
+/** The reader keeps the trace of the device, so the next search does not bring the AI's back. */
+export function forgetModelAnswer(ask: Pick<SharpenAsk, 'canvas'>): void {
+  answers.delete(ask.canvas);
 }
 
 /**

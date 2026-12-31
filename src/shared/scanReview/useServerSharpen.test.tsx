@@ -8,19 +8,27 @@ import { toolsGained, useServerSharpen, type SharpenInput } from './useServerSha
 
 const mocks = vi.hoisted(() => ({
   sharpen: vi.fn(),
+  kept: vi.fn(),
+  forget: vi.fn(),
   allowed: vi.fn(),
   unasked: vi.fn(),
   once: false,
   setAnswer: vi.fn(),
   answer: null as 'allowed' | 'declined' | null,
   rest: null as TraceRest | null,
+  ai: false,
+  door: true,
 }));
 
 vi.mock('./scanFlow', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanFlow>()),
   sharpenOnServer: mocks.sharpen,
+  modelSceneFor: mocks.kept,
+  forgetModelAnswer: mocks.forget,
 }));
 vi.mock('./serverTraceConsent', () => ({
+  aiTraceOn: () => mocks.ai,
+  checkServerTraceDoor: () => Promise.resolve(mocks.door),
   serverTraceAllowed: () => (mocks.once ? Promise.resolve(true) : mocks.allowed()),
   serverTraceUnasked: mocks.unasked,
   serverTraceResting: () => Promise.resolve(mocks.answer === 'declined' ? null : mocks.rest),
@@ -69,10 +77,13 @@ function scripted() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.kept.mockReturnValue(null);
   mocks.allowed.mockResolvedValue(true);
   mocks.unasked.mockResolvedValue(false);
   mocks.once = false;
   mocks.answer = null;
+  mocks.ai = false;
+  mocks.door = true;
   mocks.rest = null;
   mocks.setAnswer.mockImplementation((answer: 'allowed' | 'declined') => {
     mocks.answer = answer;
@@ -90,6 +101,233 @@ async function offered() {
   await act(async () => view.result.current.start(INPUT, settled));
   return { ...view, settled };
 }
+
+describe('useServerSharpen with the AI trace', () => {
+  beforeEach(() => {
+    mocks.ai = true;
+    mocks.allowed.mockImplementation(() => Promise.resolve(mocks.answer === 'allowed'));
+    mocks.unasked.mockImplementation(() => Promise.resolve(mocks.answer === null));
+  });
+
+  it('sends nothing by itself, also for a reader who said yes before, and shows the button', async () => {
+    mocks.answer = 'allowed';
+    const onSettled = vi.fn();
+    const { result } = renderHook(() => useServerSharpen());
+
+    act(() => result.current.start(INPUT, onSettled));
+
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    expect(result.current.state).toMatchObject({ stage: 'off', model: true, noTool: false });
+    expect(onSettled).toHaveBeenCalledWith(null);
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+  });
+
+  it('holds a photo with no tool of the device for the click', async () => {
+    const onSettled = vi.fn();
+    const { result } = renderHook(() => useServerSharpen());
+
+    act(() => result.current.start({ ...INPUT, hints: [] }, onSettled));
+
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    expect(result.current.state.noTool).toBe(true);
+    expect(onSettled).not.toHaveBeenCalled();
+  });
+
+  it('shows no button where the site has no AI trace, or the reader said Never', async () => {
+    const onSettled = vi.fn();
+    mocks.door = false;
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT, onSettled));
+    await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
+    expect(result.current.state.askable).toBe(false);
+
+    mocks.door = true;
+    mocks.answer = 'declined';
+    act(() => result.current.start(INPUT, onSettled));
+    await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(2));
+    expect(result.current.state.askable).toBe(false);
+  });
+
+  it('asks a reader with no answer on the click, and sends on a yes', async () => {
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+
+    act(() => result.current.ask());
+    expect(result.current.state).toMatchObject({ stage: 'offer', model: true });
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+
+    const run = scripted();
+    act(() => result.current.answerOffer('once'));
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+    expect(mocks.sharpen.mock.calls[0][3]).toBe(true);
+    const scene = trace();
+    await run.end(scene);
+    expect(result.current.state).toMatchObject({ stage: 'done', scene, model: true });
+  });
+
+  it('asks again, and sends nothing, when the Labs switch changed under the question', async () => {
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    act(() => result.current.ask());
+    expect(result.current.state).toMatchObject({ stage: 'offer', model: true });
+
+    mocks.ai = false;
+    act(() => result.current.answerOffer('always'));
+
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ stage: 'offer', model: false })
+    );
+    expect(mocks.setAnswer).not.toHaveBeenCalled();
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+  });
+
+  it('lets a trace that the reader clicked for finish through a new search, for that search', async () => {
+    mocks.answer = 'allowed';
+    const first = vi.fn();
+    const second = vi.fn();
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT, first));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    const run = scripted();
+    act(() => result.current.ask());
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+    first.mockClear();
+
+    const newer = { hints: [{}, {}] } as unknown as SharpenInput;
+    act(() => result.current.start(newer, second));
+    expect(mocks.sharpen.mock.calls[0][2].aborted).toBe(false);
+    expect(mocks.sharpen.mock.calls[0][4]()).toBe(newer);
+
+    const scene = trace();
+    await run.end(scene);
+    expect(result.current.state).toMatchObject({ stage: 'done', scene });
+    expect(second).toHaveBeenCalledWith(scene);
+    expect(first).not.toHaveBeenCalled();
+    expect(mocks.sharpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops a trace that the reader clicked for when the photo goes', async () => {
+    mocks.answer = 'allowed';
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    scripted();
+    act(() => result.current.ask());
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.reset());
+    expect(mocks.sharpen.mock.calls[0][2].aborted).toBe(true);
+  });
+
+  it('follows the rules of the other trace when the switch changed under the button', async () => {
+    mocks.answer = 'allowed';
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+
+    // The GPU trace, which this reader has no answer for.
+    mocks.ai = false;
+    mocks.answer = null;
+    act(() => result.current.ask());
+
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ stage: 'offer', model: false })
+    );
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+  });
+
+  it('keeps the window, with Try again, when a trace that the reader asked for fails', async () => {
+    mocks.answer = 'allowed';
+    const onSettled = vi.fn();
+    const noTool = { hints: [] } as unknown as SharpenInput;
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(noTool, onSettled));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    const run = scripted();
+    act(() => result.current.ask());
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+
+    await run.end(null);
+
+    expect(result.current.state).toMatchObject({ stage: 'busy', noTool: true });
+    // The second argument holds a photo with no tool of the device's on its band.
+    expect(onSettled).toHaveBeenLastCalledWith(null, true);
+  });
+
+  it('gives a new search the answer that the photo already has, and asks nothing', async () => {
+    mocks.answer = 'allowed';
+    const scene = trace();
+    mocks.kept.mockReturnValue(scene);
+    const onSettled = vi.fn();
+    const { result } = renderHook(() => useServerSharpen());
+
+    act(() => result.current.start(INPUT, onSettled));
+
+    await waitFor(() => expect(result.current.state).toMatchObject({ stage: 'done', scene }));
+    expect(mocks.kept).toHaveBeenCalledWith(INPUT);
+    expect(onSettled).toHaveBeenCalledWith(scene);
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+  });
+
+  it('shows no kept answer to a reader who said Never since, and forgets it', async () => {
+    mocks.answer = 'declined';
+    mocks.kept.mockReturnValue(trace());
+    const onSettled = vi.fn();
+    const { result } = renderHook(() => useServerSharpen());
+
+    act(() => result.current.start(INPUT, onSettled));
+
+    await waitFor(() => expect(onSettled).toHaveBeenCalledWith(null));
+    expect(result.current.state).toMatchObject({ stage: 'off', scene: null, askable: false });
+    expect(mocks.forget).toHaveBeenCalledWith(INPUT);
+  });
+
+  it('says that the AI found no tool where the search of that answer holds none', async () => {
+    mocks.kept.mockReturnValue('none');
+    const onSettled = vi.fn();
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT, onSettled));
+    await waitFor(() => expect(result.current.state.stage).toBe('device'));
+    expect(onSettled).toHaveBeenCalledWith(null);
+  });
+
+  it('forgets the answer of a photo when the reader keeps the trace of the device', async () => {
+    mocks.answer = 'allowed';
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+    act(() => result.current.keep());
+    expect(mocks.forget).toHaveBeenCalledWith(INPUT);
+  });
+
+  it('sends on the click with no question for a reader who said not to ask', async () => {
+    mocks.answer = 'allowed';
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.askable).toBe(true));
+
+    const run = scripted();
+    act(() => result.current.ask());
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+    expect(mocks.sharpen.mock.calls[0][3]).toBe(true);
+    await run.end('none');
+    expect(result.current.state.stage).toBe('device');
+  });
+
+  it('says when the free traces are used, in place of the button', async () => {
+    mocks.rest = { reason: 'own', until: Date.now() + DAY_MS };
+    const onSettled = vi.fn();
+    const { result } = renderHook(() => useServerSharpen());
+
+    act(() => result.current.start(INPUT, onSettled));
+
+    await waitFor(() => expect(result.current.state.stage).toBe('resting'));
+    expect(result.current.state).toMatchObject({ model: true, rest: mocks.rest });
+    expect(onSettled).toHaveBeenCalledWith(null, true);
+  });
+});
 
 describe('useServerSharpen', () => {
   it('stays off, and asks no server, when the reader said Never', async () => {

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { checkServerTraceDoor, useServerTrace } from './serverTraceConsent';
+import { aiTraceOn, checkServerTraceDoor, useServerTrace } from './serverTraceConsent';
 import { keepServerWarm, warmServerTrace } from './serverTrace';
 
 const KEEP_WARM_TICK_MS = 20_000;
@@ -24,7 +24,8 @@ export function useServerTraceWake(): void {
 /** Whether a photo scanned here goes to the trace server, for the line that says where it goes. */
 export function useServerTraceUpload(): boolean {
   const { answer, door } = useServerTrace(useShallow((s) => ({ answer: s.answer, door: s.door })));
-  const allowed = answer === 'allowed';
+  // The AI trace sends a photo on a click only, so nothing uploads by itself.
+  const allowed = answer === 'allowed' && !aiTraceOn();
   // Only a reader who said Always needs the door: everyone else's line says the photo stays.
   useEffect(() => {
     if (allowed) void checkServerTraceDoor();

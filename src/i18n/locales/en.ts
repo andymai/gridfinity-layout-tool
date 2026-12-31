@@ -1223,6 +1223,13 @@ const en: Record<string, string> = {
   'settings.helpImprove': 'Help improve suggestions',
   'settings.helpImproveHint':
     'Share app usage, errors and Ask AI chats with PostHog. A chat holds what you type, and that can include personal data.',
+  'settings.aiTrace': 'Trace with AI',
+  'settings.aiTraceHint':
+    'The Trace with AI button sends a tool photo to an AI model, which finds each tool and draws its outline. It never sends a photo by itself.',
+  'settings.aiTraceData':
+    'The photo goes through our server to Anthropic, a company based in the United States that makes the Claude models. We keep no copy. Each trace uses 1 of your free Ask AI questions for the day.',
+  'settings.aiTraceAsk': 'Ask each time',
+  'settings.aiTraceAlways': 'Do not ask',
   'settings.serverTrace': 'Sharper tool outlines',
   'settings.serverTraceHint':
     'Trace tool photos at high resolution on our GPU server. Thin tips and shiny steel usually come out sharper.',
@@ -1936,6 +1943,27 @@ const en: Record<string, string> = {
   'scan.capture.privacy': 'Your photo stays on your phone. Only the outline is sent.',
   'scan.capture.privacyServer':
     'Your photo goes to our server for a sharper trace. The server keeps no copy.',
+  'scan.aiTrace.ask': 'Trace with AI',
+  'scan.aiTrace.askHint': 'Uses 1 of your free Ask AI questions for today.',
+  'scan.aiTrace.askNoTool': 'No tool found on this device.',
+  'scan.aiTrace.offer.title': 'Trace this photo with AI?',
+  'scan.aiTrace.offer.titleNoTool': 'No tool found. Trace this photo with AI?',
+  'scan.aiTrace.offer.benefit':
+    'An AI model looks at the photo, finds each tool and draws its outline. It leaves out the surface, rulers and reflections.',
+  'scan.aiTrace.offer.body':
+    'The photo goes through our server to Anthropic, which makes the Claude models. We do not keep it. A trace uses 1 of your free Ask AI questions for today.',
+  'scan.aiTrace.offer.once': 'Trace this photo',
+  'scan.aiTrace.offer.always': 'Trace, and do not ask again',
+  'scan.aiTrace.status.working': 'The AI is outlining your tools… {seconds} s',
+  'scan.aiTrace.status.done': 'Traced with AI',
+  'scan.aiTrace.status.none': "The AI found no tool. Keeping this device's trace.",
+  'scan.aiTrace.status.noneNoTool': 'The AI found no tool in this photo.',
+  'scan.aiTrace.status.busy': "The AI trace did not work. Keeping this device's trace.",
+  'scan.aiTrace.status.busyNoTool': 'The AI trace did not work.',
+  'scan.aiTrace.rest.own': "You used today's free AI traces. More at {time}.",
+  'scan.aiTrace.rest.full': "AI tracing reached today's limit and is back at {time}.",
+  'scan.aiTrace.rest.unavailable': 'AI tracing is not available right now.',
+  'scan.aiTrace.side.ai': 'AI',
   'scan.serverTrace.ask.title': 'Get a sharper trace',
   'scan.serverTrace.ask.benefit':
     'Our GPU server finds more tools and draws cleaner edges, usually in under 30 seconds.',

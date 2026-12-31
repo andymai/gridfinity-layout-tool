@@ -10,12 +10,13 @@ import {
   type SceneTraceOptions,
 } from '@/shared/scanTrace';
 import {
-  TRACE_TOKEN_ENDPOINT,
   activeRest,
+  aiTraceOn,
   markUnreachable,
   restFrom,
   serverTraceAllowed,
   setRest,
+  TRACE_TOKEN_ENDPOINT,
   useServerTrace,
 } from './serverTraceConsent';
 import { isRecord, replyFrom, ringFrom, serverAsk, serverTraces } from './serverTraceShapes';
@@ -213,6 +214,8 @@ let warming: Promise<void> | null = null;
  * photo, so a scan still costs one token.
  */
 export function warmServerTrace(): Promise<void> {
+  // The AI trace has no server to start, and its yes is no yes to this one.
+  if (aiTraceOn()) return Promise.resolve();
   warming ??= wake().finally(() => {
     warming = null;
   });
@@ -245,7 +248,7 @@ async function wake(): Promise<void> {
  */
 export async function keepServerWarm(): Promise<void> {
   const now = Date.now();
-  if (lastRequest === null || activeRest() !== null) return;
+  if (aiTraceOn() || lastRequest === null || activeRest() !== null) return;
   if (useServerTrace.getState().answer === 'declined') return;
   const idle = now - lastRequest;
   if (idle < KEEP_WARM_MS || idle >= SERVICE_IDLE_MS) return;
@@ -341,7 +344,7 @@ export async function outlinesFromServer(
   onStep: (step: ServerStep) => void = () => {},
   signal?: AbortSignal
 ): Promise<FinishedOutline[] | null> {
-  if (!serverTraces(reference)) return null;
+  if (aiTraceOn() || !serverTraces(reference)) return null;
   const photo = decodedPhoto(canvas);
   if (!photo) return null;
   try {
