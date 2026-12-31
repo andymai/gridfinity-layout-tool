@@ -1,0 +1,67 @@
+api/_lib/communityExampleParamHashes.ts
+  s_37f74829e5f60b::t_381496b9c1a9e1 25
+apps/docs/designer/save-and-reuse.md
+  s_37f74829e5f60b::t_17d73d96e60676 146
+apps/docs/designer/walls.md
+  s_37f74829e5f60b::t_1047372f0f63f2 149
+src/features/bin-designer/data/examples/catalog.test.ts
+  s_37f74829e5f60b::t_2d02521c9b8206 7,29-34
+src/features/bin-designer/data/examples/heroes.ts
+  s_37f74829e5f60b::t_2c682dc8700188 174-208
+src/i18n/locales/cs.json
+  s_37f74829e5f60b::t_7c9c45bc103f61 3046-3047,3074
+src/i18n/locales/de.json
+  s_37f74829e5f60b::t_6ff388a250be3e 2985-2986,3013
+src/i18n/locales/en.ts
+  s_37f74829e5f60b::t_db10d48611c878 6516,6574-6576
+src/i18n/locales/es.json
+  s_37f74829e5f60b::t_b05a8b4500b59f 2985-2986,3013
+src/i18n/locales/fr.json
+  s_37f74829e5f60b::t_c9455bbe674d33 2985-2986,3013
+src/i18n/locales/it.json
+  s_37f74829e5f60b::t_57dc9e51b3de48 2985-2986,3013
+src/i18n/locales/ja.json
+  s_37f74829e5f60b::t_5d043d8b295756 2924-2925,2952
+src/i18n/locales/ka.json
+  s_37f74829e5f60b::t_495dc1c0726b3d 5078,5107-5108
+src/i18n/locales/ko.json
+  s_37f74829e5f60b::t_705be9465ea86c 2924-2925,2952
+src/i18n/locales/nb.json
+  s_37f74829e5f60b::t_f1912e1c04edbe 2985-2986,3013
+src/i18n/locales/nl.json
+  s_37f74829e5f60b::t_15288a4e30fbcf 2985-2986,3013
+src/i18n/locales/pl.json
+  s_37f74829e5f60b::t_ecd6c0cce72a01 3107-3108,3135
+src/i18n/locales/pt-BR.json
+  s_37f74829e5f60b::t_c334b4e282e27b 2985-2986,3013
+src/i18n/locales/sv.json
+  s_37f74829e5f60b::t_196b3b8f41db9e 2985-2986,3013
+src/i18n/locales/uk.json
+  s_37f74829e5f60b::t_d82eb91fc3d6da 3107-3108,3135
+src/i18n/locales/zh-CN.json
+  s_37f74829e5f60b::t_f8726189f38a50 2924-2925,2952
+src/shared/components/GlbViewer/ensureVertexNormals.test.ts
+  s_37f74829e5f60b::t_ac3c3b8824811c 3,12,91-122
+src/shared/components/GlbViewer/ensureVertexNormals.ts
+  s_37f74829e5f60b::t_7c6a79f7e9b68f 15-17,27-46,61-62
+src/shared/types/exampleTechniques.test.ts
+  s_37f74829e5f60b::t_c796555fbd1f82 18,35
+src/shared/types/exampleTechniques.ts
+  s_37f74829e5f60b::t_f61791b71ac7d7 22,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "471aba6d33e9c599c83b61eb6814831952773940",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
