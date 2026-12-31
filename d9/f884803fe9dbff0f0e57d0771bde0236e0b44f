@@ -1,6 +1,6 @@
 src/agent/changes/layoutSummary.test.ts
   s_c6f74ba3ee2837::t_3a84a9ca38b7c4 3,186-198
-  s_0cdb0d9d5c1db8::t_9ef427489d2cb6 199-200
+  s_37f74829e5f60b::t_8b6b6205bc6097 199-200
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -8,10 +8,10 @@ src/agent/changes/layoutSummary.test.ts
   "base_commit_sha": "d9f884803fe9dbff0f0e57d0771bde0236e0b44f",
   "prompts": {},
   "sessions": {
-    "s_0cdb0d9d5c1db8": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
