@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { supporterSchema } from '../agent/index.js';
 import type * as Ledger from '../credits/ledger.js';
 import type { RoundBudget } from './agent.js';
-import { allowancePayer, supporterField, supporterStatus } from './allowance.js';
+import {
+  allowanceMeter,
+  allowancePayer,
+  resumedAllowance,
+  supporterField,
+  supporterStatus,
+} from './allowance.js';
 
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
@@ -65,6 +71,18 @@ describe('the status of a pass', () => {
     if (expected.length === 3) expect(status.allowance?.moreAt).toBe(moreAt);
   });
 
+  it('covers a call only with enough of it, and while the paid budget is open', async () => {
+    const covered = async (left: number) => {
+      mocks.supporterOf.mockResolvedValue(withLeft(left));
+      return (await allowanceMeter(req)) !== null;
+    };
+    expect(await covered(70_000)).toBe(true);
+    // The refill of a few seconds must not start a question.
+    expect(await covered(69_999)).toBe(false);
+    mocks.paidRests.mockResolvedValue(true);
+    expect(await covered(CAP)).toBe(false);
+  });
+
   it('is null with no pass, and absent for v1 or when it cannot be read', async () => {
     mocks.supporterOf.mockResolvedValueOnce(null);
     expect(await supporterField(req, 'trace')).toEqual({ supporter: null });
@@ -117,5 +135,18 @@ describe('the payment from an allowance', () => {
     mocks.paidRests.mockResolvedValue(true);
     expect(await (await allowancePayer(req))?.take('deep')).toBeNull();
     expect(mocks.holdAllowance).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes on for the account that began it alone, also after the end of the pass', async () => {
+    const paid = await (await allowancePayer(req))?.take('deep');
+    const turn = { id: 't', credits: 0, by: paid?.by ?? '', allowance: true } as const;
+    mocks.supporterOf.mockResolvedValue(null);
+    const resumed = await resumedAllowance(req, turn);
+    await resumed?.meter?.(base).charge(0.01);
+    expect(mocks.spendAllowance).toHaveBeenCalledWith({}, 'u1', 10_000);
+    mocks.session.mockResolvedValue({ userId: 'u2' });
+    expect(await resumedAllowance(req, turn)).toBeNull();
+    mocks.session.mockResolvedValue(null);
+    expect(await resumedAllowance(req, turn)).toBeNull();
   });
 });

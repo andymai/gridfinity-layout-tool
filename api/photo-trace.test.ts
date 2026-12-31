@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   capture: vi.fn(),
   clientIp: vi.fn(),
   allowancePayer: vi.fn(),
+  resumedAllowance: vi.fn(),
   supporterField: vi.fn(),
   takeTrace: vi.fn(),
   freeTracesLeft: vi.fn(),
@@ -50,6 +51,7 @@ vi.mock('./_lib/docsAsk/paid.js', () => ({
 }));
 vi.mock('./_lib/docsAsk/allowance.js', () => ({
   allowancePayer: mocks.allowancePayer,
+  resumedAllowance: mocks.resumedAllowance,
   supporterField: mocks.supporterField,
 }));
 vi.mock('./_lib/photoTrace/freeTraces.js', () => ({
@@ -565,6 +567,24 @@ describe('/api/photo-trace', () => {
       const { status, body } = await call();
       expect(status).toBe(200);
       expect(body).not.toHaveProperty('freeTraces');
+    });
+
+    it('charges the trace of a question to the Supporter who asked it, and to nobody else', async () => {
+      vi.stubEnv('TOKEN_SALT', 'salt');
+      const by = 'a'.repeat(64);
+      const issue = (turn: string) =>
+        issueTicket({ sha256: readPhoto(PHOTO)?.sha256 ?? '', turn, paid: true, by });
+      const { meter } = allowance();
+      mocks.resumedAllowance.mockResolvedValueOnce({ meter });
+      const reply = await call({ body: { photo: PHOTO, ticket: issue('own-1') } });
+      expect(reply.status).toBe(200);
+      const turn = { id: 'own-1', by, credits: 0, allowance: true };
+      expect(mocks.resumedAllowance).toHaveBeenCalledWith(expect.anything(), turn);
+      expect(budgets()).toEqual([metered]);
+
+      mocks.resumedAllowance.mockResolvedValueOnce(null);
+      expect((await call({ body: { photo: PHOTO, ticket: issue('own-2') } })).status).toBe(403);
+      expect(mocks.tracePhoto).toHaveBeenCalledTimes(1);
     });
   });
 
