@@ -1941,6 +1941,37 @@ describe('the app door', () => {
     },
   ];
 
+  it('gives the ticket of a waiting turn to the call that reads its photo, and to no other call', async () => {
+    const seen: BrowserCall[] = [];
+    prepareCalls = (calls) => {
+      seen.push(...calls);
+      return Promise.resolve([]);
+    };
+    session = start({ door: 'app' });
+    const ticket = { turn: 'turn-1', signature: 'abc' };
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        [
+          'pending',
+          {
+            calls: [
+              { id: 'toolu_p', name: 'read_photo_outlines', input: {} },
+              { id: 'toolu_l', name: 'read_my_layout', input: {} },
+            ],
+            pending: {},
+            photoTrace: ticket,
+          },
+        ],
+      ])
+    );
+    await session.ask('What is this tool?', 'app/layout');
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen).toEqual([
+      { id: 'toolu_p', name: 'read_photo_outlines', input: {}, ticket },
+      { id: 'toolu_l', name: 'read_my_layout', input: {} },
+    ]);
+  });
+
   it('answers at once for a call that this version of the app does not know', async () => {
     prepareCalls = () =>
       Promise.resolve([

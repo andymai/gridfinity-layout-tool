@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sharpenOnServer } from '@/shared/scanReview/scanFlow';
+import { sharpenForQuestion, sharpenOnServer } from '@/shared/scanReview/scanFlow';
 import { warmServerTrace } from '@/shared/scanReview/serverTrace';
 import {
+  aiTraceOn,
   allowThisPhoto,
   checkServerTraceDoor,
   endThisPhoto,
@@ -14,6 +15,7 @@ import { sharpened, wakeServer } from './photoServerTrace';
 vi.mock(import('@/shared/scanReview/scanFlow'), async (original) => ({
   ...(await original()),
   sharpenOnServer: vi.fn(),
+  sharpenForQuestion: vi.fn(),
 }));
 vi.mock(import('@/shared/scanReview/serverTrace'), async (original) => ({
   ...(await original()),
@@ -22,6 +24,7 @@ vi.mock(import('@/shared/scanReview/serverTrace'), async (original) => ({
 vi.mock(import('@/shared/scanReview/serverTraceConsent'), async (original) => ({
   ...(await original()),
   checkServerTraceDoor: vi.fn(),
+  aiTraceOn: vi.fn(() => false),
 }));
 vi.mock(import('@/shared/scanTrace'), async (original) => ({
   ...(await original()),
@@ -224,5 +227,78 @@ describe('sharpened', () => {
 
     expect(early).toBe('still waits');
     expect(await reading).toEqual({ scene: device, server: 'failed' });
+  });
+});
+
+describe('sharpened with the AI trace', () => {
+  const question = { photo: 'QVNLRUQ=', ticket: { turn: 'turn-1' } };
+  const ask = (found: SceneTrace | null = device, sent: typeof question | undefined = question) =>
+    sharpened(canvas, image, found, options, undefined, sent);
+
+  beforeEach(() => {
+    vi.mocked(aiTraceOn).mockReturnValue(true);
+    vi.mocked(checkServerTraceDoor).mockReset().mockResolvedValue(true);
+    vi.mocked(sharpenForQuestion).mockReset().mockResolvedValue(server);
+    vi.mocked(sharpenOnServer).mockReset();
+    vi.mocked(detectReference).mockReset().mockReturnValue(null);
+    useServerTrace.setState({ answer: 'allowed', rest: null });
+  });
+  afterEach(() => {
+    vi.mocked(aiTraceOn).mockReturnValue(false);
+    useServerTrace.setState({ answer: null, rest: null });
+  });
+
+  it('traces the photo of the question with the model for a reader who said Always', async () => {
+    expect(await ask()).toEqual({ scene: server, server: 'used' });
+    expect(vi.mocked(sharpenForQuestion).mock.calls[0].slice(0, 2)).toEqual([
+      { canvas, image, hints: device.shapes, reference: PAPER, foundByItself: true, options },
+      question,
+    ]);
+    expect(sharpenOnServer).not.toHaveBeenCalled();
+  });
+
+  it('keeps the trace of the device for a read with no ticket, and names no server', async () => {
+    expect(await sharpened(canvas, image, device, options)).toEqual({ scene: device });
+    expect(sharpenForQuestion).not.toHaveBeenCalled();
+    expect(checkServerTraceDoor).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing for a reader who said Never, and for a site with no AI trace', async () => {
+    useServerTrace.setState({ answer: 'declined' });
+    expect(await ask()).toEqual({ scene: device });
+    useServerTrace.setState({ answer: 'allowed' });
+    vi.mocked(checkServerTraceDoor).mockResolvedValue(false);
+    expect(await ask()).toEqual({ scene: device });
+    expect(sharpenForQuestion).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing for a reader with no standing answer, and says that the trace is there', async () => {
+    useServerTrace.setState({ answer: null });
+    allowThisPhoto();
+    expect(await ask()).toEqual({ scene: device, server: 'unasked' });
+    expect(sharpenForQuestion).not.toHaveBeenCalled();
+  });
+
+  it('keeps the trace of the device and says which, when the model gives none', async () => {
+    vi.mocked(sharpenForQuestion).mockResolvedValue('none');
+    expect(await ask()).toEqual({ scene: device, server: 'noTool' });
+    vi.mocked(sharpenForQuestion).mockResolvedValue(null);
+    expect(await ask()).toEqual({ scene: device, server: 'failed' });
+    vi.mocked(sharpenForQuestion).mockRejectedValue(new Error('offline'));
+    expect(await ask()).toEqual({ scene: device, server: 'failed' });
+  });
+
+  it('names no failure while the budget rests', async () => {
+    vi.mocked(sharpenForQuestion).mockResolvedValue('resting');
+    expect(await ask()).toEqual({ scene: device });
+  });
+
+  it('sends no photo that left the chat', async () => {
+    const gone = new AbortController();
+    gone.abort();
+    expect(await sharpened(canvas, image, device, options, gone.signal, question)).toEqual({
+      scene: device,
+    });
+    expect(sharpenForQuestion).not.toHaveBeenCalled();
   });
 });
