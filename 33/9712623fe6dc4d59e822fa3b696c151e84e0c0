@@ -1,0 +1,128 @@
+src/features/design-linking/domain/designNames.test.ts
+  s_37f74829e5f60b::t_c7f5c9249d6ed7 1-12
+src/features/design-linking/domain/designNames.ts
+  s_37f74829e5f60b::t_acda58de599045 1-7
+src/features/bin-designer/store/customBinRegistry.test.ts
+  s_37f74829e5f60b::t_d867d199d04a0d 876-890
+src/features/design-linking/hooks/buildSteppedStack.ts
+  s_37f74829e5f60b::t_051e1527ff5be7 1-16,17-20,22-28,30-39,41-55,58-76,78-143,146-147,152-158
+  s_37f74829e5f60b::t_bfab7cce048780 29,56-57,77,144-145,148-151
+  s_37f74829e5f60b::t_2d4e7342bd5b3c 21,40
+src/features/design-linking/domain/steppedStack.test.ts
+  s_37f74829e5f60b::t_39919d16ab413b 1,3-102,104-227
+  s_37f74829e5f60b::t_866e799d6690a9 2,103
+src/features/bin-designer/store/customBinRegistry.ts
+  s_37f74829e5f60b::t_7aa8f471f6fd83 29,299
+src/features/bin-designer/store/customBinRegistryEntry.ts
+  s_37f74829e5f60b::t_2b060952cca703 2-3,149-150,208
+src/features/design-linking/README.md
+  s_37f74829e5f60b::t_506968deaa857c 23,83-93
+  s_37f74829e5f60b::t_625ef7d9aa4171 41
+src/features/bin-designer/index.ts
+  s_37f74829e5f60b::t_7eaf68a1f1d3d2 93
+scripts/doc-budget.json
+  s_37f74829e5f60b::t_3fd46a479e22c5 64
+src/features/design-linking/hooks/marginCopies.ts
+  s_37f74829e5f60b::t_d22d6280841e0a 23
+src/features/design-linking/hooks/buildSteppedStack.test.ts
+  s_37f74829e5f60b::t_023fea759dd8aa 1-27,29-43,54-88,90-96,98-195,197-204,206-209,211-225,271-272,274-291
+  s_37f74829e5f60b::t_91100ff687679e 44-53,89,97,196,205,210,226-252,273
+  s_37f74829e5f60b::t_195e6c5aaa98bc 28,253-270
+src/features/bin-designer/store/customBinRegistryEntry.test.ts
+  s_37f74829e5f60b::t_7549c9356de098 55,105
+src/features/design-linking/domain/steppedStack.ts
+  s_37f74829e5f60b::t_817800f1a71eca 1-25,28-166,169-202
+  s_37f74829e5f60b::t_bc3f38fc83cf9a 26-27,167-168
+src/features/design-linking/hooks/followMargin.ts
+  s_37f74829e5f60b::t_0d737e150b2b56 21,41-42
+src/features/design-linking/hooks/marginTask.ts
+  s_37f74829e5f60b::t_cd00a518f06637 5-6,49-61
+src/i18n/locales/fr.json
+  s_37f74829e5f60b::t_bac20f58b9895e 3806-3823
+src/i18n/locales/ko.json
+  s_37f74829e5f60b::t_889f6f336394d7 3721-3738
+src/features/design-linking/components/Dialogs/SteppedStackDialog/StackPreview.test.tsx
+  s_37f74829e5f60b::t_c927003babfc62 1-36
+apps/docs/media/layouts-layers-stepped-dialog.json
+  s_37f74829e5f60b::t_cb054175ab6ba5 1-5
+apps/docs/designer/walls.md
+  s_37f74829e5f60b::t_1e4f01068c8117 167
+src/i18n/locales/nl.json
+  s_37f74829e5f60b::t_7301500a372486 3806-3823
+src/features/design-linking/components/Dialogs/SteppedStackDialog/SteppedStackDialog.tsx
+  s_37f74829e5f60b::t_6600acaf028774 1-119
+src/i18n/locales/it.json
+  s_37f74829e5f60b::t_f586b953e295c8 3806-3823
+src/i18n/locales/uk.json
+  s_37f74829e5f60b::t_a375bf2621bef8 3976-3993
+src/i18n/locales/pt-BR.json
+  s_37f74829e5f60b::t_f1f9dbea989a61 3806-3823
+scripts/docs-capture/shots/index.ts
+  s_37f74829e5f60b::t_ec4043deca1e75 13,21
+package.json
+  s_37f74829e5f60b::t_235b395bd78bc3 108,111,137
+src/i18n/locales/sv.json
+  s_37f74829e5f60b::t_d65db02eaa34c4 3806-3823
+src/i18n/locales/es.json
+  s_37f74829e5f60b::t_7ea56c84702cdc 3806-3823
+src/i18n/locales/zh-CN.json
+  s_37f74829e5f60b::t_5911a46d38f32b 3721-3738
+src/features/design-linking/components/Dialogs/SteppedStackDialog/stackOutlines.ts
+  s_37f74829e5f60b::t_04acc293647f35 1-68
+src/i18n/locales/ka.json
+  s_37f74829e5f60b::t_29318ea796c344 5703-5720
+src/i18n/locales/nb.json
+  s_37f74829e5f60b::t_e5fee44d796924 3806-3823
+src/features/design-linking/components/Dialogs/SteppedStackDialog/SteppedStackDialog.test.tsx
+  s_37f74829e5f60b::t_009dbc7bc472af 1-121
+src/i18n/locales/cs.json
+  s_37f74829e5f60b::t_736b4e53b71840 3891-3908
+src/features/design-linking/components/Dialogs/SteppedStackDialog/stackOutlines.test.ts
+  s_37f74829e5f60b::t_b9e7a4a38ac720 1-61
+src/features/design-linking/hooks/useSteppedStack.test.ts
+  s_37f74829e5f60b::t_9c07f6cb578a5e 1-116
+apps/docs/media/layouts-layers-stepped-stack.json
+  s_37f74829e5f60b::t_16719201aedaef 1-5
+scripts/docs-capture/shots/layouts.ts
+  s_37f74829e5f60b::t_a7668e7c57f61c 317,328-332,360
+src/features/design-linking/components/Dialogs/SteppedStackDialog/index.ts
+  s_37f74829e5f60b::t_4ffab9329f7874 1
+apps/docs/layouts/layers.md
+  s_37f74829e5f60b::t_98626300baf05e 17-18,76-94
+src/features/design-linking/components/Dialogs/SteppedStackDialog/StackPreview.tsx
+  s_37f74829e5f60b::t_62c43b50cebe57 1-56
+src/i18n/locales/pl.json
+  s_37f74829e5f60b::t_ce1f93b923a3fc 3976-3993
+scripts/docs-capture/shots/recipes.ts
+  s_37f74829e5f60b::t_75646a801644cf 128,137,254
+src/features/design-linking/hooks/useSteppedStack.ts
+  s_37f74829e5f60b::t_c40021b4e64700 1-88
+src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx
+  s_37f74829e5f60b::t_cce36394e4b7bb 1,12,15-19,48,465-480
+src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.test.tsx
+  s_37f74829e5f60b::t_a1c2e0bc450348 6,15-17,126-168
+scripts/docs-capture/shots/steppedStack.ts
+  s_37f74829e5f60b::t_35daae19174018 1-98
+src/i18n/locales/en.ts
+  s_37f74829e5f60b::t_60f6d09de90d80 7304-7331
+src/i18n/locales/ja.json
+  s_37f74829e5f60b::t_1dd9c28d8ae6da 3721-3738
+src/i18n/locales/de.json
+  s_37f74829e5f60b::t_6475b5c222e285 3806-3823
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "339712623fe6dc4d59e822fa3b696c151e84e0c0",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
