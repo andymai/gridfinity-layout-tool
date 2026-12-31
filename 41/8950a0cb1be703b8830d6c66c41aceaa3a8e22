@@ -18,6 +18,7 @@ src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
   s_be889b4b0a110f::t_294751e1b1039f 58,60-63,64,65-70,80-81,105,110,111-114,121-122,124-125,130,131,146-148,149-152
   s_be889b4b0a110f::t_2b77319dfca9e5 152
   s_be889b4b0a110f::t_9145e5491d028f 58,60-63,65-70,80-81,105,111-114,121-122,124-125,131,149-152
+  s_be889b4b0a110f::t_4968b9a38232f0 152
 src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.ts
   s_be889b4b0a110f::t_17eb88a9db32ca 5-6,10-18,21-28,46-47,68-86,90-91,103-104,108-109,121-127,133-142
   s_be889b4b0a110f::t_51ecb72c8855f8 128-132
@@ -34,6 +35,7 @@ src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler
   s_be889b4b0a110f::t_46ba6e5c9657ab 231
   s_be889b4b0a110f::t_e4e200fc6d08e1 231
   s_be889b4b0a110f::t_653690171cecd5 231
+  s_be889b4b0a110f::t_c100e7a810d975 231
 ---
 {
   "schema_version": "authorship/3.0.0",
