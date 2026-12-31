@@ -128,15 +128,31 @@ export function trackGalleryClosed(reason: 'applied_template' | 'dismissed'): vo
 
 const ASK_AI_OPENED_KEY = 'gridfinity-ask-ai-opened';
 
-export function trackAskAiOpened(way: AskAiWay, tool: 'layout' | 'designer' | 'baseplate'): void {
+export function trackAskAiOpened(
+  way: AskAiWay,
+  tool: 'layout' | 'designer' | 'baseplate'
+): boolean {
   try {
-    if (sessionStorage.getItem(ASK_AI_OPENED_KEY) !== null) return;
+    if (sessionStorage.getItem(ASK_AI_OPENED_KEY) !== null) return false;
     sessionStorage.setItem(ASK_AI_OPENED_KEY, '1');
   } catch {
     // With no session store there is no limit of one, so nothing goes out.
-    return;
+    return false;
   }
   trackEvent('ask_ai_opened', { way, tool });
+  return true;
+}
+
+export interface AskAiClosedUnasked {
+  readonly way: AskAiWay;
+  readonly tool: 'layout' | 'designer' | 'baseplate';
+  readonly seconds: number;
+  readonly end: 'closed' | 'left';
+  readonly state: 'loading' | 'permission' | 'resting' | 'draft' | 'start';
+}
+
+export function trackAskAiClosedUnasked(closed: AskAiClosedUnasked): void {
+  trackEvent('ask_ai_closed_unasked', { ...closed });
 }
 
 /** The panel lost the summary and turns that the server could not verify, and the chat starts again. */

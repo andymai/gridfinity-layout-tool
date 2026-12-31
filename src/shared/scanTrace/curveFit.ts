@@ -1,19 +1,7 @@
-/**
- * Fit smooth Bézier curves to a traced outline, then flatten back to a polygon.
- *
- * Replaces Chaikin corner-cutting. fit-curve (Schneider's Graphics Gems
- * algorithm) splits the contour at corners — keeping them sharp — and fits each
- * smooth run as a single cubic, so straight edges stay straight and curved runs
- * come out as clean arcs, with no shrinkage. The result reads like the
- * manufactured part instead of a faceted pixel boundary.
- */
-
-import fitCurve from 'fit-curve';
+import { fitCubics, type Cubic, type Vec } from '@/shared/scanTrace/cubicFit';
 import { polylineCrosses } from '@/shared/utils/outlineSegments';
 import { simplifyRdp } from './simplify';
 import type { Point } from './types';
-
-type Cubic = readonly [readonly number[], readonly number[], readonly number[], readonly number[]];
 
 function cubicAt(b: Cubic, t: number): Point {
   const mt = 1 - t;
@@ -46,9 +34,7 @@ const curveLength = (b: Cubic): number =>
 export function fitSmoothPolygon(pts: readonly Point[], maxError: number): Point[] {
   if (pts.length < 4) return pts.slice();
 
-  // fit-curve normalizes tangents by chord length, so consecutive duplicate
-  // points would divide by zero — drop them and close the loop explicitly.
-  const arr: Array<[number, number]> = [];
+  const arr: Vec[] = [];
   for (const p of pts) {
     if (arr.length === 0) {
       arr.push([p.x, p.y]);
@@ -62,16 +48,8 @@ export function fitSmoothPolygon(pts: readonly Point[], maxError: number): Point
   if (first[0] !== end[0] || first[1] !== end[1]) arr.push([first[0], first[1]]);
   if (arr.length < 4) return pts.slice();
 
-  let curves: Cubic[];
-  try {
-    curves = fitCurve(arr, maxError);
-  } catch {
-    return pts.slice();
-  }
-  if (curves.length === 0) return pts.slice();
-
   const out: Point[] = [];
-  for (const b of curves) {
+  for (const b of fitCubics(arr, maxError)) {
     // Sample each segment by length; t=1 is the next segment's t=0, so skip it.
     const steps = Math.max(2, Math.min(24, Math.ceil(curveLength(b) / 3)));
     for (let i = 0; i < steps; i++) out.push(cubicAt(b, i / steps));
