@@ -46,22 +46,15 @@ export function reorderForDisplay(
   const { maxFirst, maxLast, maxMiddle } = caps;
   const fracIdx = sizes.findIndex(isFractional);
 
-  // Pin fractional piece to position 0 (only if it fits there).
-  if (fractionAtStart && fracIdx >= 0 && sizes[fracIdx] <= maxFirst) {
+  if (fracIdx >= 0) {
     const rest = sizes.filter((_, i) => i !== fracIdx);
-    const inner = preferIdenticalPieces
-      ? palindromizeWithEdges(rest, maxMiddle, maxLast, maxMiddle)
-      : sortDescWithEdges(rest, maxMiddle, maxLast);
-    return [sizes[fracIdx], ...inner];
-  }
-
-  // Pin fractional piece to last position (prevents middle placement).
-  if (!fractionAtStart && fracIdx >= 0 && sizes[fracIdx] <= maxLast) {
-    const rest = sizes.filter((_, i) => i !== fracIdx);
-    const inner = preferIdenticalPieces
-      ? palindromizeWithEdges(rest, maxFirst, maxMiddle, maxMiddle)
-      : sortDescWithEdges(rest, maxFirst, maxMiddle);
-    return [...inner, sizes[fracIdx]];
+    const first = fractionAtStart ? maxMiddle : maxFirst;
+    const last = fractionAtStart ? maxLast : maxMiddle;
+    const sorted = preferIdenticalPieces
+      ? palindromizeWithEdges(rest, first, last, maxMiddle)
+      : sortDescWithEdges(rest, first, last);
+    const inner = sorted.slice(1, -1).every((size) => size <= maxMiddle) ? sorted : rest;
+    return fractionAtStart ? [sizes[fracIdx], ...inner] : [...inner, sizes[fracIdx]];
   }
 
   if (preferIdenticalPieces) {

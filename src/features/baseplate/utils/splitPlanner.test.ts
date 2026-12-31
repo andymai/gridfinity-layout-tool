@@ -58,6 +58,10 @@ function rowDepths(params: ResolvedBaseplateParams, printBed = 256): number[] {
     .map((p) => p.depthUnits);
 }
 
+function isHalf(units: number): boolean {
+  return units % 1 === 0.5;
+}
+
 // ─── colToLetter ───────────────────────────────────────────────────────────
 
 describe('colToLetter', () => {
@@ -805,6 +809,142 @@ describe('computeBaseplateTiling', () => {
     // Total should still equal the requested dimensions
     const totalWidth = colWidths(params).reduce((a, b) => a + b, 0);
     expect(totalWidth).toBe(13.5);
+  });
+
+  // ─── Half unit stays on the selected edge ──────────────────────────────
+
+  const REPORTED_PADDING = {
+    paddingLeft: 8.5,
+    paddingRight: 8.5,
+    paddingFront: 6,
+    paddingBack: 6,
+  };
+
+  function expectPiecesFit(params: ResolvedBaseplateParams, bed: number): void {
+    const paired = !!params.preferIdenticalPieces;
+    const startTongue =
+      params.connectorNubs && (paired || !params.invertDovetails) ? TONGUE_PROTRUSION : 0;
+    const endTongue =
+      params.connectorNubs && (paired || params.invertDovetails) ? TONGUE_PROTRUSION : 0;
+    for (const piece of computeBaseplateTiling(params, bed).pieces) {
+      const { left, right, front, back } = piece.edges;
+      const widthMm =
+        piece.widthUnits * 42 +
+        piece.paddingLeft +
+        piece.paddingRight +
+        (left === 'join' ? startTongue : 0) +
+        (right === 'join' ? endTongue : 0);
+      const depthMm =
+        piece.depthUnits * 42 +
+        piece.paddingFront +
+        piece.paddingBack +
+        (front === 'join' ? startTongue : 0) +
+        (back === 'join' ? endTongue : 0);
+      expect(widthMm).toBeLessThanOrEqual(bed + 0.001);
+      expect(depthMm).toBeLessThanOrEqual(bed + 0.001);
+    }
+  }
+
+  it.each([
+    { edge: 'end', padding: {}, expected: [5, 5, 5, 5.5] },
+    { edge: 'start', padding: {}, expected: [5.5, 5, 5, 5] },
+    { edge: 'end', padding: REPORTED_PADDING, expected: [5, 5, 5, 5.5] },
+    { edge: 'start', padding: REPORTED_PADDING, expected: [5.5, 5, 5, 5] },
+  ] as const)(
+    'keeps the half column of 20.5x11 at the $edge edge with padding $padding',
+    ({ edge, padding, expected }) => {
+      const params = makeParams({ width: 20.5, depth: 11, fractionalEdgeX: edge, ...padding });
+      const outerCol = edge === 'end' ? 3 : 0;
+
+      expect(colWidths(params)).toEqual(expected);
+      for (const piece of computeBaseplateTiling(params, 256).pieces) {
+        expect(piece.fractionalEdgeX).toBe(piece.col === outerCol ? edge : 'none');
+      }
+      expectPiecesFit(params, 256);
+    }
+  );
+
+  it.each([
+    { edge: 'end', expected: [5, 5, 5, 5.5] },
+    { edge: 'start', expected: [5.5, 5, 5, 5] },
+  ] as const)('keeps the half row of 11x20.5 at the $edge edge', ({ edge, expected }) => {
+    const params = makeParams({
+      width: 11,
+      depth: 20.5,
+      fractionalEdgeY: edge,
+      ...REPORTED_PADDING,
+    });
+
+    expect(rowDepths(params)).toEqual(expected);
+    expectPiecesFit(params, 256);
+  });
+
+  it('moves a whole unit inward when the half unit does not fit beside wide padding', () => {
+    const params = makeParams({
+      width: 10.5,
+      fractionalEdgeX: 'start',
+      paddingLeft: 30,
+      paddingRight: 2,
+    });
+
+    expect(colWidths(params)).toEqual([4.5, 6]);
+    expectPiecesFit(params, 256);
+  });
+
+  it('adds a piece when no arrangement of the same count fits the half unit at the start', () => {
+    const params = makeParams({ width: 11.5, fractionalEdgeX: 'start', paddingLeft: 45 });
+
+    expect(colWidths({ ...params, fractionalEdgeX: 'end' }, 275)).toHaveLength(2);
+    const widths = colWidths(params, 275);
+    expect(widths).toHaveLength(3);
+    expect(isHalf(widths[0])).toBe(true);
+    expectPiecesFit(params, 275);
+  });
+
+  it('keeps an inner piece within the bed when only the last position has room for it', () => {
+    const params = makeParams({
+      width: 20.5,
+      fractionalEdgeX: 'start',
+      paddingLeft: 30,
+      connectorNubs: true,
+      invertDovetails: true,
+    });
+
+    expect(colWidths(params, 253)).toEqual([4.5, 5, 5, 6]);
+    expectPiecesFit(params, 253);
+  });
+
+  it.each([
+    { connectorNubs: false },
+    { connectorNubs: true },
+    { connectorNubs: true, invertDovetails: true },
+    { connectorNubs: true, preferIdenticalPieces: true },
+  ])('holds the half unit at the selected edge at any width with %j', (connectors) => {
+    for (const bed of [180, 220, 253, 256]) {
+      for (const [paddingLeft, paddingRight] of [
+        [0, 0],
+        [8.5, 8.5],
+        [30, 2],
+        [2, 30],
+      ]) {
+        for (let width = 1.5; width <= 30; width++) {
+          for (const edge of ['start', 'end'] as const) {
+            const params = makeParams({
+              width,
+              paddingLeft,
+              paddingRight,
+              fractionalEdgeX: edge,
+              ...connectors,
+            });
+            const widths = colWidths(params, bed);
+            const halfCol = edge === 'start' ? 0 : widths.length - 1;
+            expect(widths.map(isHalf)).toEqual(widths.map((_, col) => col === halfCol));
+            expect(widths.reduce((a, b) => a + b, 0)).toBe(width);
+            expectPiecesFit(params, bed);
+          }
+        }
+      }
+    }
   });
 
   // ─── All pieces always fit on bed ──────────────────────────────────────
