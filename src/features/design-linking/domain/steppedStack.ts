@@ -20,6 +20,7 @@ import { lowFrontCorners, resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { hasOverhang, resolveOverhang } from '@/shared/utils/overhang';
 import { isTurnedPlacement, placedSideInDesign } from '@/shared/utils/placementTurn';
 import { canPlaceBin } from '@/shared/utils/validation';
+import { differsFromDesign } from './linkageQueries';
 
 export const STACK_MIN_BINS = 2;
 export const STACK_MAX_BINS = 4;
@@ -138,7 +139,7 @@ export function tierBin(
 
 /**
  * The bins that can stand on `placed`, up to {@link STACK_MAX_BINS} in all, or
- * null for a bin with four full walls. `designs` holds the saved design of each
+ * null for a bin with four full walls or with another size than its design. `designs` holds the saved design of each
  * tier once there is one; until then a tier is checked as the placed design.
  */
 export function planSteppedStack(
@@ -150,6 +151,7 @@ export function planSteppedStack(
   const low = resolveLowFront(params);
   const base = layout.layers.findIndex((layer) => layer.id === placed.layerId);
   if (!low || placed.linkedDesignId === undefined || base === -1) return null;
+  if (differsFromDesign(placed, params)) return null;
   const side = SLANT_SIDES.find((s) => placedSideInDesign(s, placed, params) === low.side);
   if (!side) return null;
 

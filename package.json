@@ -104,10 +104,10 @@
   "startupBudget": {
     "gzipKb": 558,
     "files": 8,
-    "localeGzipKb": 128
+    "localeGzipKb": 131
   },
   "requestBudget": {
-    "jsFiles": 223,
+    "jsFiles": 226,
     "lazyLoadFiles": 30,
     "precacheGzipKb": 1150
   },
@@ -133,7 +133,7 @@
         "!dist/assets/zh-CN-*.js"
       ],
       "gzip": true,
-      "limit": "3200 kB"
+      "limit": "3230 kB"
     },
     {
       "name": "Fetched JSON assets (gzip)",

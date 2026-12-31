@@ -14,6 +14,8 @@ sources:
   - src/shared/hooks/use3DPreviewKeyboard.ts
   - src/features/bin-designer/components/panel/BaseSection/BodyTypeTiles.tsx
   - src/core/cqrs/v2/domain/layer/reorderLayers.ts
+  - src/features/design-linking/domain/steppedStack.ts
+  - src/features/design-linking/hooks/buildSteppedStack.ts
   - src/shared/utils/validationPlacement.ts
 ---
 
@@ -70,6 +72,25 @@ Some things stand taller than their bin, like scissor handles. Set <Ui k="inspec
 On the layers above, striped cells mark the clearance, and no bin can rest there. Click a striped zone to jump to the bin that reserves it.
 
 <Screenshot id="layouts-layers-clearance" alt="Layer 2 is active. Striped cells cover the Scissors bin on Layer 1, which keeps space free above it, so no bin can rest there." spec="Layout editor on desktop. Layout with a 5 by 3 drawer and two layers. On Layer 1, a Scissors bin has a clearance of 4 height units. Make Layer 2 active. Crop to the grid." />
+
+## Build a stepped stack of parts bins
+
+A [parts bin](../designer/walls#lower-the-front-wall) has one low wall, so your hand reaches in from that side. A bin of the same size on top would cover it. In a **stepped stack**, each bin is one grid unit shorter than the bin below, and the backs are in line. Every low front stays open.
+
+<Screenshot id="layouts-layers-stepped-stack" alt="The 3D preview shows two stepped stacks of three parts bins side by side. Each bin is shorter than the one below it, so all six low fronts are open." spec="Layout editor on desktop with the 3D preview expanded (Space) and All selected. Parts drawer of 4 by 4 with two stepped stacks of three bins, each with its own color. Crop to the bins." />
+
+1. On the grid, click a bin that is linked to a design with a low front.
+2. In the inspector, click <Ui k="designLinking.steppedStack.open" />.
+3. Choose 2, 3 or 4 in <Ui k="designLinking.steppedStack.countLabel" />.
+4. Click <Ui k="designLinking.steppedStack.confirm" />.
+
+<Screenshot id="layouts-layers-stepped-dialog" alt="The Build a stepped stack dialog shows a side view of three bins with their backs in line, and the number of bins under it." spec="Layout editor on desktop. Parts drawer with a 2 by 4 bin that has a low front, 4 units tall. Select the bin and open the dialog. Crop to the dialog." />
+
+The Layout Tool adds a layer for each bin when the layout needs one. It also saves a design for each new size, for example "Parts bin, tier 2", so you can edit and export each bin. A second stack from the same design uses these designs again. One undo removes the bins and the layers. The new designs stay in your library.
+
+The dialog offers only the numbers that fit, and it gives the reason for the limit. A bin on top needs feet and a stacking lip under it, and the stack must stay under the drawer top. Move a bin that already stands on yours first.
+
+If the slope of a bin reaches far under the bin on top, the dialog warns that a full bin can tip forward. Make the bin deeper, or set a higher <Ui k="binDesigner.lowFront.angle" /> in the bin designer.
 
 ## Make short bins finish flush with spacers
 
