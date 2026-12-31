@@ -1,7 +1,7 @@
 api/lib/mcp/accountInstructions.ts
   h_b755e1950659f4 8-14,23,26,29-32,34-36
 api/lib/mcp/accountAuth.ts
-  h_b755e1950659f4 5-6,8-9,11-13,25-52,90-96
+  h_b755e1950659f4 5-6,8-9,11-13,25-52,25-30,31-52,90-96
 api/mcp/account.test.ts
   s_bcf8548eff3923::t_6fddd9b2f96282 14,129-141,169,180,183-186,191-232,242-249
 api/lib/mcp/accountWriteTools.ts
@@ -59,6 +59,14 @@ api/lib/mcp/scopeGate.test.ts
         "tool": "claude",
         "id": "3e51d663-d0d7-4fca-8c74-c1fb327debc8",
         "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
