@@ -1,11 +1,11 @@
 src/features/generation/worker/generators/scenarios/interiorFillet.ts
+  s_c6f74ba3ee2837::t_6277ce48d06aa7 264-265,269,272-282,285-303
   s_c6f74ba3ee2837::t_bb7f37b75623ab 245-263,266-268,270-271
   s_c6f74ba3ee2837::t_24dd4e767c50c0 283-284
-  s_c6f74ba3ee2837::t_6277ce48d06aa7 264-265,269,272-282,285-303
 src/features/generation/worker/generators/rimFilletBuilder.ts
+  s_c6f74ba3ee2837::t_6277ce48d06aa7 64-65
   s_c6f74ba3ee2837::t_17b2ee7f98e460 1-12,30-33,36-43,45,61-63,66-81,83-84,87
   s_c6f74ba3ee2837::t_1a937e996a1ade 34-35
-  s_c6f74ba3ee2837::t_6277ce48d06aa7 64-65
 ---
 {
   "schema_version": "authorship/3.0.0",
