@@ -1,0 +1,67 @@
+apps/docs/printing/file-formats.md
+  s_37f74829e5f60b::t_d9f775d3ccffc9 55
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_37f74829e5f60b::t_3deab5e24ce7ee 593,622-635,650
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_37f74829e5f60b::t_2cc7200e88d437 59,248,251
+src/features/bin-designer/utils/printEstimates.ts
+  s_37f74829e5f60b::t_a15a3afc5e7a92 313
+src/features/bin-designer/utils/printWallTextureVolume.ts
+  s_37f74829e5f60b::t_7402cffd6d2eac 2-3,5-6,8,15,41-60,64-66,68,70-73,75-76,87-103
+src/features/bin-designer/utils/stepTexture.test.ts
+  s_37f74829e5f60b::t_a0adfaf98e941e 4,14-18,20,24-28,30,35,45-78,83-85
+src/features/bin-designer/utils/stepTexture.ts
+  s_37f74829e5f60b::t_2ef0c5fdfcd7f6 9,13,18,26,45-59,61-62
+src/features/generation/worker/generators/floorTexture.kernel.test.ts
+  s_37f74829e5f60b::t_cae0476e2e424d 8,180-182
+src/features/generation/worker/generators/wallTexture.kernel.test.ts
+  s_37f74829e5f60b::t_0014c95c07626b 8,93-107
+src/i18n/locales/cs.json
+  s_37f74829e5f60b::t_00844f8e51d717 496
+src/i18n/locales/de.json
+  s_37f74829e5f60b::t_cc0fb39317cad8 484
+src/i18n/locales/en.ts
+  s_37f74829e5f60b::t_d66cfd643276b2 2547
+src/i18n/locales/es.json
+  s_37f74829e5f60b::t_d12de3c879e677 484
+src/i18n/locales/fr.json
+  s_37f74829e5f60b::t_12345ebe3e220c 484
+src/i18n/locales/it.json
+  s_37f74829e5f60b::t_33d775144a5b93 484
+src/i18n/locales/ja.json
+  s_37f74829e5f60b::t_a6e4a955fa09a5 472
+src/i18n/locales/ka.json
+  s_37f74829e5f60b::t_2075401d945212 4204
+src/i18n/locales/ko.json
+  s_37f74829e5f60b::t_65c810a87093e8 472
+src/i18n/locales/nb.json
+  s_37f74829e5f60b::t_a829e4ef6978bf 484
+src/i18n/locales/nl.json
+  s_37f74829e5f60b::t_c9191393d4baf7 484
+src/i18n/locales/pl.json
+  s_37f74829e5f60b::t_5a4ddcb8bc6237 508
+src/i18n/locales/pt-BR.json
+  s_37f74829e5f60b::t_ca6d95586c3b10 484
+src/i18n/locales/sv.json
+  s_37f74829e5f60b::t_d5194d015db249 484
+src/i18n/locales/uk.json
+  s_37f74829e5f60b::t_3352d2fae21935 508
+src/i18n/locales/zh-CN.json
+  s_37f74829e5f60b::t_93ced277d6055e 472
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e5f01abdb8088f9c5b2520e9510419801ba61559",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
