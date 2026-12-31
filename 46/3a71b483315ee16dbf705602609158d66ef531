@@ -7,6 +7,7 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLin
   s_be889b4b0a110f::t_41db816e2851e3 5,107
   s_be889b4b0a110f::t_035fd4f849b73b 5,107
   s_be889b4b0a110f::t_7cdd57f337ec31 5,107
+  s_be889b4b0a110f::t_e99bfae0fb0d52 5,107
 src/features/bin-designer/components/panel/CutoutsSection/equalGaps.test.ts
   s_be889b4b0a110f::t_5dad4445edc6d2 86-87
   s_be889b4b0a110f::t_4c7e9023318d10 1-85,88-116
@@ -21,6 +22,7 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLin
   s_0cdb0d9d5c1db8::t_0b5ff3d3539761 2,176
   s_0cdb0d9d5c1db8::t_bfe6ae23ac80c1 2,176
   s_0cdb0d9d5c1db8::t_49fbff46c77745 2,176
+  s_0cdb0d9d5c1db8::t_322962599433ce 2,176
 src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.ts
   s_be889b4b0a110f::t_097875d0b9e731 19-20,22,42-45,90,90-93,96-107,156-159
   s_be889b4b0a110f::t_f3e9f93d8c96ac 91-93
@@ -36,12 +38,14 @@ src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.t
   s_be889b4b0a110f::t_b5c1ffbcd73c9e 620
   s_be889b4b0a110f::t_ce2430b9085db8 620
   s_be889b4b0a110f::t_4e0c94d62abd7a 620
+  s_be889b4b0a110f::t_80f31564257a97 620
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.test.ts
   s_be889b4b0a110f::t_4e1901ca36bd9b 8,30
   s_be889b4b0a110f::t_e9a8ba100000cf 30
   s_be889b4b0a110f::t_320204a4fdaf74 30
   s_be889b4b0a110f::t_a0cb4a092995f8 30
   s_be889b4b0a110f::t_4cb938711c9326 30
+  s_be889b4b0a110f::t_66f7fe37fe46db 30
 apps/docs/cutouts/basics.md
   s_be889b4b0a110f::t_cc8e70676f980c 69
   s_be889b4b0a110f::t_d22de58756eca8 70
@@ -61,6 +65,7 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D
   s_0cdb0d9d5c1db8::t_379bb2b7507cb0 6,55
   s_0cdb0d9d5c1db8::t_bafa8049eba669 6,55
   s_0cdb0d9d5c1db8::t_f82286860a3b72 6,55
+  s_0cdb0d9d5c1db8::t_4575b3a9dc3879 6,55
 ---
 {
   "schema_version": "authorship/3.0.0",
