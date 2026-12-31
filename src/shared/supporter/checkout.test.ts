@@ -13,7 +13,7 @@ import {
   useCheckout,
 } from './checkout';
 import { announceReturn } from './returnTab';
-import { useSupporter } from './supporterStore';
+import { noteSupporter, useSupporter } from './supporterStore';
 
 const events = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock('@/shared/analytics/posthog/trackEvent', () => ({ trackEvent: events.track }));
@@ -66,6 +66,14 @@ const signedIn = (): void => useSessionStore.setState({ status: 'authenticated',
 const stage = () => useCheckout.getState().stage;
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const names = (): unknown[] => events.track.mock.calls.map(([name]) => name);
+/** How often the server is asked in this time. */
+async function asked(ms: number): Promise<number> {
+  fetchMock.mockClear();
+  await pass(ms);
+  return fetchMock.mock.calls.length;
+}
+const known = (until: string, allowance?: object): void =>
+  noteSupporter({ supporter: { until, allowance } }, 'questions');
 
 function look(visible: boolean): void {
   Object.defineProperty(document, 'visibilityState', {
@@ -260,6 +268,25 @@ describe('the payment', () => {
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
   });
 
+  it.each([
+    ['at once', (): void => {}],
+    ['after the first read of the session', () => useSessionStore.setState({ status: 'unknown' })],
+  ])('sells more time to a Supporter who still has some, %s', async (_name, prepare) => {
+    prepare();
+    known(UNTIL, { usedPercent: 95, left: 1 });
+    // The server counts in traces here, and the panel in questions.
+    server.offer = { supporter: { until: UNTIL, allowance: { usedPercent: 95, left: 2 } } };
+    const onSupporter = await open();
+    expect(onSupporter).not.toHaveBeenCalled();
+    expect(useCheckout.getState().offer?.products).toHaveLength(3);
+    void payForChoice('layout', '');
+    await pass(6_000);
+    expect(onSupporter).not.toHaveBeenCalled();
+    server.offer = { supporter: { until: LATER } };
+    await pass(3_000);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
   it('gives a link when the browser blocked the tab', async () => {
     tab = null;
     await open();
@@ -325,10 +352,75 @@ describe('the payment', () => {
     await pass(0);
     expect(posts).toHaveBeenCalledTimes(1);
     expect(openTab).toHaveBeenLastCalledWith(PAY_URL, '_blank');
-    backToChoices();
+    server.offer = { supporter: { until: UNTIL } };
+    await pass(3_000);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it.each([
+    ['here', () => Promise.resolve(backToChoices())],
+    [
+      'on the payment page',
+      () => {
+        announceReturn('cancelled');
+        return vi.waitFor(() => expect(stage()).toMatchObject({ note: 'cancelled' }));
+      },
+    ],
+    [
+      'on the payment page after a look at the sheet',
+      async () => {
+        look(false);
+        look(true);
+        await pass(6_000);
+        expect(stage()).toMatchObject({ note: 'notPaid' });
+        announceReturn('cancelled');
+        await vi.waitFor(() => expect(stage()).toMatchObject({ note: 'cancelled' }));
+      },
+    ],
+  ])('starts nothing for a payment that arrives after a cancel %s', async (_name, cancel) => {
+    const onSupporter = await open();
+    void payForChoice('designer', '');
+    await pass(0);
+    await cancel();
     server.offer = { supporter: { until: UNTIL } };
     await pass(15_000);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('still hears of a payment after half an hour, and starts no second one', async () => {
+    const onSupporter = await open();
+    void payForChoice('designer', '');
+    await pass(31 * 60_000);
+    expect(stage()).toEqual({ at: 'choose', note: 'notPaid' });
+    expect(await asked(10 * 60_000)).toBeLessThanOrEqual(10);
+    void payForChoice('designer', '');
+    await pass(0);
+    expect(posts).toHaveBeenCalledTimes(1);
+    await pass(31 * 60_000);
+    server.offer = { supporter: { until: UNTIL } };
+    await pass(60_000);
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('does not take back its thanks when the time is later than half an hour', async () => {
+    await open();
+    void payForChoice('designer', '');
+    await pass(0);
+    announceReturn('paid');
+    await vi.waitFor(() => expect(stage()).toMatchObject({ paidAt: expect.any(Number) }));
+    await pass(31 * 60_000);
+    expect(stage()).toMatchObject({ at: 'waiting', paidAt: expect.any(Number) });
+  });
+
+  it('stops half an hour after the payment page opened when the sheet closed', async () => {
+    await open();
+    void payForChoice('designer', '');
+    await pass(0);
+    close();
+    // Nobody waits in front of a closed sheet.
+    expect(await asked(30_000)).toBe(2);
+    await pass(31 * 60_000);
+    expect(await asked(5 * 60_000)).toBe(0);
   });
 
   it('does not say that no payment came while the answer about it is on its way', async () => {
@@ -429,6 +521,31 @@ describe('the payment', () => {
     expect(posts).toHaveBeenCalledTimes(2);
   });
 
+  it('drops an answer about the account before', async () => {
+    let answer = (): void => {};
+    server.slow = new Promise((resolve) => {
+      answer = resolve;
+    });
+    const onSupporter = await open();
+    server.slow = Promise.resolve();
+    useSessionStore.setState({ user: { ...USER, userId: 'u2' } });
+    await pass(0);
+    server.offer = { supporter: { until: UNTIL } };
+    answer();
+    await pass(0);
+    expect(onSupporter).not.toHaveBeenCalled();
+    expect(useSupporter.getState().until).toBeNull();
+  });
+
+  it('asks nothing more after a sign-out with the sheet closed', async () => {
+    await open();
+    void payForChoice('designer', '');
+    await pass(0);
+    close();
+    useSessionStore.setState({ status: 'anonymous', user: null });
+    expect(await asked(5 * 60_000)).toBe(0);
+  });
+
   it('runs nothing for a maker who closed the sheet, but learns of the payment', async () => {
     const onSupporter = await open();
     void payForChoice('designer', '');
@@ -497,6 +614,48 @@ describe('the sign-in', () => {
     await pass(3_000);
     expect(useSessionStore.getState().status).toBe('authenticated');
     expect(stage()).toEqual({ at: 'choose', note: null });
+  });
+
+  it.each([
+    ['the sheet closes after it', () => close()],
+    ['the maker looks at the choices after it', (): void => {}],
+  ])('has nothing to wait for when %s', async (_name, then) => {
+    await open();
+    signInForChoice('google');
+    server.me = USER;
+    await pass(3_000);
+    expect(stage()).toEqual({ at: 'choose', note: null });
+    then();
+    expect(await asked(5 * 60_000)).toBe(0);
+  });
+
+  it('has nothing to wait for after a cancel', async () => {
+    await open();
+    signInForChoice('google');
+    backToChoices();
+    expect(await asked(5 * 60_000)).toBe(0);
+  });
+
+  it('says nothing of a payment when it takes longer than half an hour', async () => {
+    await open();
+    signInForChoice('google');
+    await pass(31 * 60_000);
+    expect(stage()).toEqual({ at: 'choose', note: null });
+  });
+
+  it('hears of another account that signed in while a payment waits, and sends nothing', async () => {
+    signedIn();
+    const onSupporter = await open();
+    void payForChoice('designer', '');
+    await pass(0);
+    server.me = { ...USER, userId: 'u2' };
+    announceReturn('signedIn');
+    await vi.waitFor(() => expect(useSessionStore.getState().user?.userId).toBe('u2'));
+    expect(stage()).toEqual({ at: 'choose', note: null });
+    server.offer = { supporter: { until: UNTIL } };
+    void reloadOffer();
+    await pass(0);
+    expect(onSupporter).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it('goes on at once when the account is a Supporter already', async () => {

@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type * as ScanTrace from '@/shared/scanTrace';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ok, err } from '@/core/result';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
+import { useToastStore } from '@/core/store/toast';
+import { useSessionStore } from '@/core/sync/session/useSession';
+import { noteSupporter } from '@/shared/supporter';
+import { resetAllStores } from '@/test/testUtils';
 import { ScanPage } from './ScanPage';
 
 const mockDecodeCanvas = vi.fn();
@@ -700,6 +704,40 @@ describe('ScanPage', () => {
       fireEvent.click(await screen.findByText('scan.use'));
 
       expect(await screen.findByText('scan.sent.title')).toBeInTheDocument();
+    });
+  });
+
+  describe('while the server sells Supporter time', () => {
+    const user = { userId: 'u1', provider: 'github', email: 'maker@example.com' } as const;
+    const requests = vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(url === '/api/auth/me' ? { authenticated: true, user } : { enabled: false })
+      )
+    );
+    const sessionReads = () => requests.mock.calls.filter(([url]) => url === '/api/auth/me');
+
+    beforeEach(() => {
+      resetAllStores();
+      vi.stubGlobal('fetch', requests);
+    });
+    afterEach(() => useSessionStore.setState({ status: 'unknown', user: null }));
+
+    it('reads the session, and hears of a sign-out in another tab', async () => {
+      render(<ScanPage token={TOKEN} />);
+      expect(sessionReads()).toHaveLength(0);
+      act(() => noteSupporter({ supporter: null }, 'traces'));
+      await waitFor(() => expect(useSessionStore.getState().user?.userId).toBe('u1'));
+      const other = new BroadcastChannel('gflt-session');
+      other.postMessage({ type: 'anonymous', source: 'another tab' });
+      await waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
+      other.close();
+    });
+
+    it('shows the thanks for a payment', () => {
+      noteSupporter({ supporter: null }, 'traces');
+      render(<ScanPage token={TOKEN} />);
+      act(() => void useToastStore.getState().addToast({ message: 'Thank you!', type: 'success' }));
+      expect(screen.getByText('Thank you!')).toBeInTheDocument();
     });
   });
 });
