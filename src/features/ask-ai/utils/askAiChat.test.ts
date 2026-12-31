@@ -187,6 +187,8 @@ describe('a report from the chat', () => {
 });
 
 describe('the read with the first question', () => {
+  beforeEach(() => resetAllStores());
+
   afterEach(() => {
     setChatBridge(null);
     resetAllStores();
