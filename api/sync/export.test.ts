@@ -167,7 +167,21 @@ describe('GET /api/sync/export', () => {
 
     const { unzipSync, strFromU8 } = await import('fflate');
     const zip = unzipSync(new Uint8Array(res._body as Buffer));
-    expect(JSON.parse(strFromU8(zip['manifest.json'])).askAiCredits).toBe(7);
+    const manifest = JSON.parse(strFromU8(zip['manifest.json']));
+    expect(manifest.askAiCredits).toBe(7);
+    expect(manifest).not.toHaveProperty('askAiPass');
+  });
+
+  it('names a running Ask AI pass of the account', async () => {
+    const until = Date.now() + 60_000;
+    await mockRedis.hset('users:user-1:credits', 'passUntil', String(until));
+    const { default: handler } = await import('./export');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const zip = unzipSync(new Uint8Array(res._body as Buffer));
+    expect(JSON.parse(strFromU8(zip['manifest.json'])).askAiPass).toEqual({ until });
   });
 
   it('includes published community designs in the manifest and as files', async () => {

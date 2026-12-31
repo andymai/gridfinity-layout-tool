@@ -47,6 +47,18 @@ describe('a purchase', () => {
     expect(mocks.createCheckout).toHaveBeenCalledWith('u1', { tool: 'designer', design: 'd-1' });
   });
 
+  it('gives the page of Stripe for the product that the buyer chose', async () => {
+    expect((await call('POST', { tool: 'layout', product: 'pass30' })).status).toBe(200);
+    expect(mocks.onSale).toHaveBeenCalledWith('u1', 'pass30');
+    expect(mocks.createCheckout).toHaveBeenCalledWith('u1', { tool: 'layout', product: 'pass30' });
+  });
+
+  it('starts nothing for a product that is not on sale, while others are', async () => {
+    mocks.onSale.mockImplementation((_user: string, product?: string) => product !== 'pass90');
+    expect((await call('POST', { tool: 'layout', product: 'pass90' })).status).toBe(503);
+    expect(mocks.createCheckout).not.toHaveBeenCalled();
+  });
+
   it('takes no other method', async () => {
     expect((await call('GET')).status).toBe(405);
     expect(mocks.requireSession).not.toHaveBeenCalled();
@@ -62,6 +74,7 @@ describe('a purchase', () => {
     ['the sale is closed', 503, () => mocks.onSale.mockReturnValue(false), { tool: 'layout' }],
     ['the tool is unknown', 400, () => undefined, { tool: 'https://evil.test' }],
     ['the body is missing', 400, () => undefined, undefined],
+    ['the product is unknown', 400, () => undefined, { tool: 'layout', product: 'pack' }],
     [
       'the account asks too often',
       429,

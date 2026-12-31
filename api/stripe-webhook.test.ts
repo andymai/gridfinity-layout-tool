@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getRedis: vi.fn(),
   checkRateLimit: vi.fn(),
   grantCredits: vi.fn(),
+  grantPass: vi.fn(),
   takeBackCredits: vi.fn(),
   captureServerEvent: vi.fn(),
   logError: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('./_lib/rateLimit.js', () => ({
 }));
 vi.mock('./_lib/credits/ledger.js', () => ({
   grantCredits: mocks.grantCredits,
+  grantPass: mocks.grantPass,
   takeBackCredits: mocks.takeBackCredits,
 }));
 vi.mock('./_lib/logger.js', () => ({ logger: { error: mocks.logError } }));
@@ -49,6 +51,7 @@ beforeEach(() => {
   mocks.getRedis.mockReturnValue({});
   mocks.checkRateLimit.mockResolvedValue({ allowed: true });
   mocks.grantCredits.mockResolvedValue('added');
+  mocks.grantPass.mockResolvedValue('added');
   mocks.takeBackCredits.mockResolvedValue(10);
 });
 
@@ -67,6 +70,37 @@ describe('the Stripe webhook', () => {
       'stripe-webhook',
       { credits: 25 }
     );
+  });
+
+  it('names the product of the credits', async () => {
+    const metadata = { pack: 'ask-ai-credits', product: 'credits100', credits: '100' };
+    expect(await send('checkout.session.completed', { ...sale, metadata })).toBe(200);
+    expect(mocks.grantCredits).toHaveBeenCalledWith(
+      {},
+      { kind: 'paid', id: 'pi_1', userId: 'u1', credits: 100, product: 'credits100' }
+    );
+    expect(mocks.captureServerEvent).toHaveBeenCalledExactlyOnceWith(
+      'ask_ai_credits_bought',
+      'stripe-webhook',
+      { credits: 100, product: 'credits100' }
+    );
+  });
+
+  it.each([
+    ['added', [['ask_ai_pass_bought', 'stripe-webhook', { days: 90 }]], 0],
+    ['known', [], 0],
+    ['no-account', [], 1],
+  ])('adds the days of a pass: %s', async (grant, events, errors) => {
+    mocks.grantPass.mockResolvedValue(grant);
+    const metadata = { pack: 'ask-ai-credits', product: 'pass90', passDays: '90' };
+    expect(await send('checkout.session.completed', { ...sale, metadata })).toBe(200);
+    expect(mocks.grantPass).toHaveBeenCalledExactlyOnceWith(
+      {},
+      { kind: 'pass', id: 'pi_1', userId: 'u1', days: 90 }
+    );
+    expect(mocks.grantCredits).not.toHaveBeenCalled();
+    expect(mocks.captureServerEvent.mock.calls).toEqual(events);
+    expect(mocks.logError).toHaveBeenCalledTimes(errors);
   });
 
   it('counts a payment that Stripe sends again only once', async () => {

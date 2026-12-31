@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   sendAskRefusal: vi.fn(),
   session: { userId: 'u1' } as { userId: string } | null,
   balance: 0,
+  passOf: vi.fn(),
   holds: new Map<string, number>(),
   answers: new Map<string, number>(),
   /** The question that took the free one on Deep. */
@@ -78,6 +79,7 @@ vi.mock('./_lib/session.js', () => ({
 vi.mock('./_lib/credits/ledger.js', () => ({
   HOLD_MS: 900_000,
   readCredits: () => Promise.resolve(mocks.balance),
+  passOf: mocks.passOf,
   holdCredits: (_redis: unknown, _user: string, hold: { id: string; credits: number }) => {
     if (mocks.balance < hold.credits) return Promise.resolve(false);
     mocks.balance -= hold.credits;
@@ -230,6 +232,7 @@ beforeEach(() => {
   mocks.balance = 25;
   mocks.settleFails = false;
   mocks.waitCredits.mockResolvedValue(undefined);
+  mocks.passOf.mockResolvedValue(null);
   mocks.runAgent.mockImplementation((options: AgentOptions) => {
     // A turn without a model call gives its free question back.
     options.progress.generations.push({} as never);
@@ -440,6 +443,65 @@ describe('a Standard question', () => {
     vi.stubEnv('APP_ASSISTANT_QUICK_DAILY_QUESTIONS', '1');
     for (let i = 0; i < 3; i++) await ask({ level: 'quick', credits: 1 });
     expect(mocks.balance).toBe(25);
+  });
+});
+
+describe('with the prices of AI_ECONOMY=v2', () => {
+  const pass = { until: 1_800_000_000_000 };
+  const status = async () => (await send('GET')).body as { credits?: Record<string, unknown> };
+
+  beforeEach(() => vi.stubEnv('AI_ECONOMY', 'v2'));
+
+  it.each([
+    ['5 credits', null, 5, 20],
+    ['3 credits with a pass', pass, 3, 22],
+    ['3 credits with a pass, also when the panel showed 5', pass, 5, 22],
+  ])('a Deep question uses %s', async (_name, held, credits, left) => {
+    mocks.passOf.mockResolvedValue(held);
+    const { last } = await ask({ level: 'deep', credits });
+    expect(last).toMatchObject({ event: 'done', data: { paid: 25 - left } });
+    expect(mocks.balance).toBe(left);
+  });
+
+  it.each([
+    ['the old price', null, 2],
+    ['the price of a pass that ended', null, 3],
+    ['less than the price with a pass', pass, 2],
+  ])('a Deep question asks no model for %s', async (_name, held, credits) => {
+    mocks.passOf.mockResolvedValue(held);
+    const { status: code, body } = await ask({ level: 'deep', credits });
+    expect(code).toBe(402);
+    expect(body).toMatchObject({ code: 'NO_CREDITS' });
+    expect(mocks.runAgent).not.toHaveBeenCalled();
+    expect(mocks.balance).toBe(25);
+  });
+
+  it('a Standard question uses 2 credits after the free ones, and none for the old price', async () => {
+    await ask({ level: 'standard' });
+    expect((await ask({ level: 'standard', credits: 1 })).status).toBe(429);
+    expect(mocks.balance).toBe(25);
+    const { last } = await ask({ level: 'standard', credits: 2 });
+    expect(last?.data).toMatchObject({ paid: 2 });
+    expect(mocks.balance).toBe(23);
+  });
+
+  it('tells the panel of a pass, also when no credit is left', async () => {
+    expect((await status()).credits).toEqual({ onSale: false, left: 25, open: true });
+    mocks.passOf.mockResolvedValue(pass);
+    expect((await status()).credits).toEqual({ onSale: false, left: 25, open: true, pass });
+    mocks.balance = 0;
+    expect((await status()).credits).toEqual({ onSale: false, left: 0, open: true, pass });
+    mocks.session = null;
+    expect((await status()).credits).toBeUndefined();
+  });
+
+  it('reads no pass while the switch is off', async () => {
+    vi.stubEnv('AI_ECONOMY', undefined);
+    mocks.passOf.mockResolvedValue(pass);
+    await askDeep();
+    expect(mocks.balance).toBe(23);
+    expect((await status()).credits).toEqual({ onSale: false, left: 23, open: true });
+    expect(mocks.passOf).not.toHaveBeenCalled();
   });
 });
 
