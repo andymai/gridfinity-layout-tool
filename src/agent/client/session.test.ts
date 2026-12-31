@@ -2534,6 +2534,39 @@ describe('the app door', () => {
       expect(apply).toHaveBeenCalledOnce();
     });
 
+    describe('for a member or a gift, which gets no more', () => {
+      const over = (): Response =>
+        Response.json({ code: 'ALLOWANCE_USED', supporter: null }, { status: 429 });
+      async function endTurn(extra: Partial<SessionHost> = {}): Promise<Exchange | undefined> {
+        await stopTurn(extra);
+        fetchMock.mockResolvedValueOnce(over());
+        await session.retry('app/layout');
+        return state.exchanges[0];
+      }
+
+      it('says that it is used up, and asks the question fresh on Retry, so a free one can pay', async () => {
+        expect(await endTurn()).toMatchObject({ status: 'error', notice: 'allowanceOver' });
+        expect(state.exchanges[0]?.moreAt).toBeUndefined();
+        fetchMock.mockResolvedValueOnce(answer());
+        await session.retry('app/layout');
+        expect(bodyOf(3)).toMatchObject({ op: 'ask', question: 'What is wrong?' });
+        expect(state.exchanges).toHaveLength(1);
+        expect(state.exchanges[0]).toMatchObject({ status: 'done', notice: null });
+      });
+
+      it('never asks again a question whose change applied', async () => {
+        const apply = vi.fn(() => Promise.resolve({ outcome: 'applied', added: {} }));
+        prepareCalls = () => Promise.resolve(preview());
+        expect(await endTurn({ apply })).toMatchObject({
+          applied: true,
+          notice: 'appliedNoAnswer',
+        });
+        await session.retry('app/layout');
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        expect(apply).toHaveBeenCalledOnce();
+      });
+    });
+
     it('asks the question again once the turn waited too long', async () => {
       await stopTurn();
       fetchMock.mockResolvedValueOnce(new Response('{}', { status: 410 }));

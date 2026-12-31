@@ -169,19 +169,21 @@ export async function failed(
   response: Response,
   expired: boolean,
   said?: SessionHost['said']
-): Promise<void> {
+): Promise<NoticeCode> {
   const body = (await response.json().catch(() => null)) as {
     code?: unknown;
     backAt?: unknown;
   } | null;
   said?.(body);
   noteRest(state, body, target);
-  const notice =
+  const code =
     expired && response.status === 410 ? 'expired' : errorNotice(response.status, body?.code);
   const at = typeof body?.backAt === 'string' ? Date.parse(body.backAt) : Number.NaN;
-  if (notice === 'allowanceUsed' && Number.isFinite(at)) target.moreAt = at;
+  const notice = code === 'allowanceUsed' && !Number.isFinite(at) ? 'allowanceOver' : code;
+  if (notice === 'allowanceUsed') target.moreAt = at;
   target.status = 'error';
   target.notice = notice;
+  return notice;
 }
 
 /**

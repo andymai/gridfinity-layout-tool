@@ -24,6 +24,7 @@ const WAITS: ReadonlySet<NoticeCode | null> = new Set<NoticeCode>([
   'resting',
   'supportersOnly',
   'allowanceUsed',
+  'allowanceOver',
 ]);
 
 /** Where the sheet opens by itself after the question got no answer at all. */

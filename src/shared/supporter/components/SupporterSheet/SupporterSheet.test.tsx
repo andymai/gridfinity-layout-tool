@@ -271,6 +271,20 @@ describe('SupporterSheet, the end', () => {
     ]);
   });
 
+  it.each([
+    [
+      'a Supporter by a gift, whose time has no end',
+      { noEnd: true },
+      'Thank you! You are a Supporter.',
+    ],
+    ['a member', { member: true }, 'Thank you! You are a Supporter with a Ko-fi membership.'],
+  ])('names no date to %s', (_name, kind, message) => {
+    show();
+    useSupporter.setState({ until: Date.parse('2027-12-31T12:00:00Z'), ...kind });
+    act(() => flow.arrive(true));
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([message]);
+  });
+
   it('closes with Escape and with its button, and ends the flow', () => {
     const { unmount } = show();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });

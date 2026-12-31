@@ -469,12 +469,10 @@ const en: Record<string, string> = {
   'supporter.sheet.late.none':
     'This takes longer than usual. You can close this. Your Supporter time arrives by itself.',
   'supporter.sheet.arrived': 'Thank you! You are a Supporter until {date}.',
+  'supporter.sheet.arrivedMember': 'Thank you! You are a Supporter with a Ko-fi membership.',
+  'supporter.sheet.arrivedNoEnd': 'Thank you! You are a Supporter.',
   'supporter.return.paid': 'Thank you for your support',
-  'supporter.return.paidLine.trace':
-    'Your payment is done. Close this tab and go back to the one where you were. Your photo is traced there.',
-  'supporter.return.paidLine.question':
-    'Your payment is done. Close this tab and go back to the one where you were. Your question is answered there.',
-  'supporter.return.paidLine.none':
+  'supporter.return.paidLine':
     'Your payment is done. Close this tab and go back to the one where you were. Your Supporter time shows there.',
   'supporter.return.cancelled': 'No payment was made',
   'supporter.return.cancelledLine':
@@ -1316,6 +1314,8 @@ const en: Record<string, string> = {
     'The Trace with AI button sends a tool photo to an AI model, which finds each tool and draws its outline. In a scan, a photo goes only when you click the button.',
   'settings.aiTraceData':
     'The photo goes through our server to Anthropic, a company based in the United States that makes the Claude models. We keep no copy. Each trace uses 1 of your free Ask AI questions for the day.',
+  'settings.aiTraceWhere':
+    'The photo goes through our server to Anthropic, a company based in the United States that makes the Claude models. We keep no copy.',
   'settings.aiTraceAsk': 'Ask each time',
   'settings.aiTraceAlways': 'Do not ask',
   'settings.serverTraceNever': 'Never',
@@ -2046,6 +2046,7 @@ const en: Record<string, string> = {
   'scan.aiTrace.status.noneNoTool': 'The AI found no tool in this photo.',
   'scan.aiTrace.status.busy': "The AI trace did not work. Keeping this device's trace.",
   'scan.aiTrace.status.busyNoTool': 'The AI trace did not work.',
+  'scan.aiTrace.status.offline': 'You are offline. Connect to the internet, then try again.',
   'scan.aiTrace.rest.own': "You used today's free AI traces. More at {time}.",
   'scan.aiTrace.rest.full': "AI tracing reached today's limit and is back at {time}.",
   'scan.aiTrace.rest.unavailable': 'AI tracing is not available right now.',
@@ -8402,6 +8403,8 @@ const en: Record<string, string> = {
     'Deep is for Supporters. Press Retry to ask this question without Deep.',
   'askAi.notice.allowanceUsed':
     'You have used all of your AI for now, so Ask AI stopped here. Its work so far stays.',
+  'askAi.notice.allowanceOver':
+    'You have used all of your AI, so Ask AI stopped here. Press Retry to ask this question again.',
   'askAi.notice.rateLimited':
     'You asked many questions in the last hour. Wait a few minutes, then ask again.',
   'askAi.notice.tooLong': 'This chat is too long. Start a new chat.',

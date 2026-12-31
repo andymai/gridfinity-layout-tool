@@ -78,10 +78,15 @@ const RETRY_IN_NOTICE: ReadonlySet<string> = new Set([
   'appliedRetry',
   'supportersOnly',
   'allowanceUsed',
+  'allowanceOver',
 ]);
 
 /** Supporter time ends these. */
-const NEEDS_TIME: ReadonlySet<string | null> = new Set(['supportersOnly', 'allowanceUsed']);
+const NEEDS_TIME: ReadonlySet<string | null> = new Set([
+  'supportersOnly',
+  'allowanceUsed',
+  'allowanceOver',
+]);
 
 /** After these, the changes that applied stay, and Retry goes on without them. */
 const GOES_ON: ReadonlySet<string | null> = new Set(['appliedRetry', 'allowanceUsed']);
