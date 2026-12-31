@@ -207,7 +207,8 @@ with `pnpm run validate:json`.
   - Traps: `trayBottom` is **absent** from `DEFAULT_BIN_PARAMS` (fingerprint, as above); `shellStage` gated the socket on `isFlat` alone, so tray bins grew feet AND a skirt while passing every structural check, hence `dimensions.socketless` and the dimensional `sits on Z=0` test. `CLICK_RAIL_DROP_BELOW_WALL` ties skirt depth to the rail profile. `utils/matchingTray.ts` is the only link between a tray and the bin it caps.
 - **Mesh cache**: 100MB budget, attached to history for instant undo
 - **Custom bin registry**: Syncs to localStorage for Layout Planner palette
-- **Ghost overlays** (`Ghost*` components): Three.js primitives that give feedback while the BREP mesh builds
+- **Ghost overlays** (`Ghost*` components): Three.js primitives that give feedback while the BREP mesh builds.
+  `GhostSlotLines` draws the divider slots at the wall top, extra wall height included
 - **cellMask**: Non-rectangular footprint, always stored at **half-bin resolution**
   (`MASK_CELLS_PER_UNIT`), row-major with **row 0 = bottom** (the UI inverts via
   `flex-col-reverse`). `setCellMask` normalises a fully-filled mask to `undefined`, so only a

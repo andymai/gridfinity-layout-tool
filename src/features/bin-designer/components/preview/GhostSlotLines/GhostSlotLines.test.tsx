@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '@/features/bin-designer/constants';
 import { GhostSlotLines } from './GhostSlotLines';
@@ -77,6 +79,7 @@ vi.mock('three/examples/jsm/lines/LineSegmentsGeometry.js', () => ({
 describe('GhostSlotLines', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
     useDesignerStore.setState({
       params: {
         ...DEFAULT_BIN_PARAMS,
@@ -141,5 +144,27 @@ describe('GhostSlotLines', () => {
     });
     const { container } = render(<GhostSlotLines />);
     expect(container.firstChild).not.toBeNull();
+  });
+
+  it.each([0, 12])('draws the lines at the wall top with %s mm of extra wall', (extra) => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        height: 4,
+        extraWallHeightMm: extra,
+        style: 'slotted',
+        slotConfig: {
+          ...DEFAULT_BIN_PARAMS.slotConfig,
+          x: { enabled: true, pitch: 20 },
+          y: { enabled: true, pitch: 20 },
+        },
+      },
+      generation: { ...DEFAULT_GENERATION_STATE, status: 'generating' },
+    });
+    render(<GhostSlotLines />);
+    const [geometry] = vi.mocked(LineSegments2).mock.calls[0];
+    const [positions] = vi.mocked(geometry?.setPositions as (p: number[]) => void).mock.calls[0];
+    const heights = new Set(positions.filter((_, i) => i % 3 === 2));
+    expect([...heights]).toEqual([4 * DEFAULT_BIN_PARAMS.heightUnitMm + extra]);
   });
 });

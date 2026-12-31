@@ -101,19 +101,21 @@ function createMirroredLockingCutters(
   halfSpan: number,
   crossPos: number,
   z: number,
-  axis: 'x' | 'y'
+  axis: 'x' | 'y',
+  collarHeight = 0
 ): Shape3D[] {
   const lock = getDividerLockPlan(dividerThickness, dividerClearance);
   const lockHeight = lock.headHeight + lock.throatHeight;
+  const fullHeight = height + collarHeight;
   if (height <= lockHeight) {
-    return createMirroredCutters(primaryDim, slotWidth, height, halfSpan, crossPos, z, axis);
+    return createMirroredCutters(primaryDim, slotWidth, fullHeight, halfSpan, crossPos, z, axis);
   }
 
   const segments: Shape3D[] = [];
   for (const [width, segmentHeight, segmentZ] of [
     [lock.pocketWidth, lock.headHeight, z],
     [lock.throatWidth, lock.throatHeight, z + lock.headHeight],
-    [slotWidth, height - lockHeight, z + lockHeight],
+    [slotWidth, fullHeight - lockHeight, z + lockHeight],
   ] as const) {
     segments.push(
       ...createMirroredCutters(primaryDim, width, segmentHeight, halfSpan, crossPos, segmentZ, axis)
@@ -277,7 +279,8 @@ export function buildSlotCuts(
   seat: DividerSeat = {
     floorZ: resolveBinFloorMm(params),
     grooveDepth: dividerGrooveDepth(params),
-  }
+  },
+  collarHeight = 0
 ): Shape3D | null {
   if (params.style !== 'slotted') return null;
 
@@ -285,7 +288,16 @@ export function buildSlotCuts(
   if (params.wallThickness < MIN_WALL_FOR_SLOTS) return null;
 
   return withScope((scope: DisposalScope): Shape3D | null => {
-    const fused = buildSlotCutsInScope(scope, params, innerW, innerD, wallHeight, lipInfo, seat);
+    const fused = buildSlotCutsInScope(
+      scope,
+      params,
+      innerW,
+      innerD,
+      wallHeight,
+      lipInfo,
+      seat,
+      collarHeight
+    );
     return fused ? unwrap(clone(fused)) : null;
   });
 }
@@ -297,7 +309,8 @@ function buildSlotCutsInScope(
   innerD: number,
   wallHeight: number,
   lipInfo: LipCutInfo | undefined,
-  seat: DividerSeat
+  seat: DividerSeat,
+  collarHeight: number
 ): Shape3D | null {
   const { slotConfig } = params;
   const { slotWidth, slotDepth } = getEffectiveSlotDimensions(params);
@@ -323,7 +336,8 @@ function buildSlotCutsInScope(
       halfSpan,
       crossPos,
       slotStartZ,
-      axis
+      axis,
+      collarHeight
     );
   // Over an interior fillet each divider line is cut whole, its channels and
   // groove together; the lip cutters below are the same either way.
@@ -335,6 +349,7 @@ function buildSlotCutsInScope(
     thickness: params.dividerPieces.thickness,
     clearance: params.dividerPieces.clearance,
     slotHeight,
+    collarHeight,
     seatZ: slotStartZ,
     floorTop: seat.floorZ,
   };
@@ -542,6 +557,24 @@ function filletSeatFor(ctx: PipelineContext): DividerFilletSeat | null {
   return resolveDividerFilletSeat(params, slottedCavity(dim));
 }
 
+function lipCutInfoFor({
+  dimensions: dim,
+  params,
+}: PipelineContext): (LipCutInfo & { readonly supportDepth: number }) | undefined {
+  if (!dim.hasLip) return undefined;
+  const lipReach = dim.lipNotches ? LIP_NOTCH_REACH_MM : LIP_TAPER_WIDTH;
+  const raised = dim.collarHeight > 0;
+  return {
+    wallHeight: dim.wallHeight + dim.collarHeight,
+    lipHeight: LIP_HEIGHT,
+    lipTaperWidth: LIP_TAPER_WIDTH,
+    supportDepth: dim.lipSupportDepth,
+    ...((dim.lipNotches || raised) && {
+      inwardReach: raised ? Math.max(lipReach, params.wallThickness + SLOT_EXTENSION) : lipReach,
+    }),
+  };
+}
+
 export const slotCutsFeature: FeatureBuilder = {
   name: 'slotCuts',
   tag: FeatureTag.SLOT,
@@ -549,15 +582,7 @@ export const slotCutsFeature: FeatureBuilder = {
   shouldBuild: (ctx) => ctx.dimensions.isSlotted,
   cacheKey: (ctx) => {
     const { dimensions: dim, params } = ctx;
-    const lipInfo = dim.hasLip
-      ? {
-          wallHeight: dim.wallHeight,
-          lipHeight: LIP_HEIGHT,
-          lipTaperWidth: LIP_TAPER_WIDTH,
-          supportDepth: dim.lipSupportDepth,
-          ...(dim.lipNotches && { inwardReach: LIP_NOTCH_REACH_MM }),
-        }
-      : undefined;
+    const lipInfo = lipCutInfoFor(ctx);
     // The slot is sized to accept the divider piece, so `dividerPieces` is a
     // geometry input — and it reaches no other segment: `slotConfig` describes
     // the layout and `shellKey` the body. Keyed on the RESOLVED values rather
@@ -575,7 +600,7 @@ export const slotCutsFeature: FeatureBuilder = {
     const fillet = filletSeatFor(ctx);
     return compactKey(
       buildCacheKey(
-        'v5',
+        'v6',
         dim.shellKey,
         stableSerialize(params.slotConfig),
         quantize(slotWidth),
@@ -584,6 +609,7 @@ export const slotCutsFeature: FeatureBuilder = {
         quantize(dim.innerW),
         quantize(dim.innerD),
         quantize(dim.interiorHeight),
+        quantize(dim.collarHeight),
         quantize(dim.floorThickness),
         quantize(dim.dividerGrooveDepth),
         lipInfo
@@ -604,20 +630,19 @@ export const slotCutsFeature: FeatureBuilder = {
   },
   build: (ctx) => {
     const { dimensions: dim, params } = ctx;
-    const lipInfo = dim.hasLip
-      ? {
-          wallHeight: dim.wallHeight,
-          lipHeight: LIP_HEIGHT,
-          lipTaperWidth: LIP_TAPER_WIDTH,
-          supportDepth: dim.lipSupportDepth,
-          ...(dim.lipNotches && { inwardReach: LIP_NOTCH_REACH_MM }),
-        }
-      : undefined;
-    const result = buildSlotCuts(params, dim.innerW, dim.innerD, dim.interiorHeight, lipInfo, {
-      floorZ: dim.floorThickness,
-      grooveDepth: dim.dividerGrooveDepth,
-      fillet: filletSeatFor(ctx),
-    });
+    const result = buildSlotCuts(
+      params,
+      dim.innerW,
+      dim.innerD,
+      dim.interiorHeight,
+      lipCutInfoFor(ctx),
+      {
+        floorZ: dim.floorThickness,
+        grooveDepth: dim.dividerGrooveDepth,
+        fillet: filletSeatFor(ctx),
+      },
+      dim.collarHeight
+    );
     return result ? [result] : null;
   },
 };

@@ -13,6 +13,7 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { collarHeightMm } from '@/shared/utils/binDimensions';
 import {
   calculateSlotPositions,
   dividerInterior,
@@ -33,6 +34,7 @@ export function GhostSlotLines() {
     gridUnitMm,
     gridUnitMmY,
     heightUnitMm,
+    collarHeight,
     wallThickness,
     style,
     slotConfig,
@@ -49,6 +51,7 @@ export function GhostSlotLines() {
       gridUnitMm: s.params.gridUnitMm,
       gridUnitMmY: s.params.gridUnitMmY,
       heightUnitMm: s.params.heightUnitMm,
+      collarHeight: collarHeightMm(s.params),
       wallThickness: s.params.wallThickness,
       style: s.params.style,
       slotConfig: s.params.slotConfig,
@@ -69,8 +72,7 @@ export function GhostSlotLines() {
     overhang,
     cellMask,
   });
-  const totalH = height * heightUnitMm;
-  const topZ = totalH;
+  const topZ = height * heightUnitMm + collarHeight;
   const lipTaperWidth = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
   const lipOverhang = hasLip ? Math.max(0, lipTaperWidth - wallThickness) : 0;
 
