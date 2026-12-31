@@ -88,6 +88,10 @@ const FIX_KEYS: Readonly<Record<AskAiMode, string>> = {
   baseplate: 'askAi.starter.fix.baseplate',
 };
 
+const NO_READ: ReadonlySet<StarterId> = new Set(['plan', 'newBin']);
+
+export const needsRead = (id: StarterId): boolean => !NO_READ.has(id);
+
 interface Offer {
   readonly requests: readonly StarterId[];
   readonly docs: readonly DocsLinkId[];

@@ -217,6 +217,32 @@ describe('createSession', () => {
     expect(state.exchanges[0]?.thinking).toBe('Read the design.\n\nGrow the bin.');
   });
 
+  it('starts the text again when the server tries the round after an applied change again', async () => {
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('Q?', '/');
+    await asking();
+    const steps = structuredClone(state.exchanges[0].steps);
+    expect(steps).toHaveLength(1);
+    const seen: string[] = [];
+    session = start({ changed: () => void seen.push(state.exchanges[0].text) });
+    const full = 'The bin is now 4 units high.';
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000002' }],
+        ['text', { text: 'The bin is now' }],
+        ['redo', { steps: [] }],
+        ['text', { text: full }],
+        ['message', { content: [{ type: 'text', text: full }] }],
+        ['done', {}],
+      ])
+    );
+    await session.answerRequest(state.exchanges[0], { changes: true });
+    expect(seen).toContain('The bin is now');
+    expect(seen.slice(seen.indexOf('The bin is now'))).toContain('');
+    expect(state.exchanges[0]).toMatchObject({ status: 'done', text: full, notice: null });
+    expect(state.exchanges[0].steps.map(({ id }) => id)).toEqual(steps.map(({ id }) => id));
+  });
+
   // The server passes on the empty deltas that the API sends while the model thinks.
   it('adds no blank lines to the reasoning for a round whose thinking has no text', async () => {
     fetchMock.mockResolvedValueOnce(

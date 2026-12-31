@@ -1,6 +1,6 @@
 import type { PreparedCall } from '@/agent/client/session';
 import type { SettingDiff } from '@/agent/changes/baseplateChanges';
-import type { ChangeChecks, PackedSize } from '@/agent/contract';
+import type { ChangeChecks, GrownSize, PackedSize } from '@/agent/contract';
 
 /** What a design change does to the placed bins that link to the design. */
 export interface DesignPlan {
@@ -39,6 +39,7 @@ export interface DesignCallData extends ChangeChecks {
   readonly pocketChanges?: readonly SettingDiff[];
   /** The bin before and after a change that packs its pockets. */
   readonly packed?: PackedSize;
+  readonly grown?: GrownSize;
   readonly plan: DesignPlan | null;
   readonly more?: readonly { readonly name: string; readonly changes: readonly SettingDiff[] }[];
   /**
