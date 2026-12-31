@@ -1,16 +1,16 @@
 ---
-title: Generador de bins Gridfinity — Creador STL en línea gratis
-description: Generador de bins Gridfinity con editor visual y vista previa 3D. Ajusta dimensiones, añade compartimentos y recortes, exporta a STL, STEP o 3MF.
-lastmod: 2026-12-10
-keywords: generador gridfinity, gridfinity bin generator, generador STL gridfinity, bins gridfinity personalizados, diseñador gridfinity, gridfinity en línea
+title: 'Contenedores Gridfinity en STL: diseña los tuyos gratis'
+description: Diseña contenedores Gridfinity a medida con vista previa 3D. Añade compartimentos y recortes, y exporta a STL, STEP o 3MF. Gratis y sin cuenta.
+lastmod: 2026-12-31
+keywords: contenedores gridfinity, contenedores gridfinity STL, contenedores gridfinity personalizados, bins gridfinity personalizados, diseñador gridfinity
 schema: HowTo
 breadcrumbs:
   - name: Inicio
     url: https://gridfinitylayouttool.com/
-  - name: Generador de bins
+  - name: Contenedores Gridfinity
     url: https://gridfinitylayouttool.com/es/gridfinity-bin-generator
 howTo:
-  name: Cómo generar un bin Gridfinity personalizado
+  name: Cómo crear un contenedor Gridfinity a medida
   description: Ajusta las dimensiones, añade funciones, previsualiza en 3D y descarga tu bin Gridfinity como STL, STEP o 3MF.
   totalTime: PT5M
   tools:
@@ -25,8 +25,8 @@ howTo:
     - name: Exportar e imprimir
       text: Descarga tu bin como STL, STEP o 3MF. Ábrelo en tu slicer e imprime.
 softwareApplication:
-  name: Generador de bins Gridfinity
-  description: Generador paramétrico de bins Gridfinity con vista previa 3D en tiempo real. Ajusta dimensiones, añade compartimentos, recortes y etiquetas y exporta a STL, STEP o 3MF. Herramienta gratuita en el navegador.
+  name: Diseñador de contenedores Gridfinity
+  description: Diseñador paramétrico de contenedores Gridfinity con vista previa 3D en tiempo real. Ajusta dimensiones, añade compartimentos, recortes y etiquetas y exporta a STL, STEP o 3MF. Herramienta gratuita en el navegador.
   applicationCategory: DesignApplication
   applicationSubCategory: 3D Printing Tools
   operatingSystem: Any
@@ -70,9 +70,9 @@ navCta:
   href: /designer
 ---
 
-# Generador de bins Gridfinity
+# Contenedores Gridfinity en STL
 
-Un generador paramétrico de bins que funciona en tu navegador. Ajusta las dimensiones, añade compartimentos o recortes, revisa la vista previa 3D y descarga un archivo STL, STEP o 3MF. Sin instalación. Parte de la [suite Gridfinity Generator](/es/gridfinity-generator), que también incluye el generador de placas y el planificador de layout.
+Diseña contenedores Gridfinity (también llamados bins) a medida en tu navegador. Ajusta las dimensiones, añade compartimentos o recortes, revisa la vista previa 3D y descarga un archivo STL, STEP o 3MF. Sin instalación. Parte de la [suite Gridfinity Generator](/es/gridfinity-generator), que también incluye el generador de placas y el planificador de layout.
 
 [CTA: Crear un bin](/designer)
 

@@ -1,7 +1,7 @@
 ---
 title: Tamaños Gridfinity — Dimensiones de bins y guía de unidades
 description: ¿Cuánto mide una unidad Gridfinity? Tablas completas de bins y placas base en mm y pulgadas, más un conversor de medidas de cajón a unidades.
-lastmod: 2026-08-09
+lastmod: 2026-12-31
 keywords: tamaños gridfinity, dimensiones gridfinity, tamaños bin gridfinity, unidades altura gridfinity, gridfinity 42mm, cuadrícula gridfinity
 schema: Article
 breadcrumbs:
@@ -81,7 +81,7 @@ Es normal tener pequeños huecos en los bordes. Las placas base no necesitan cub
 
 ## Tamaños de bin habituales
 
-Estos son los que más se imprimen. Puedes crear cualquiera (o un tamaño a medida) en el [generador de bins](/es/gridfinity-bin-generator).
+Estos son los que más se imprimen. Puedes crear cualquiera (o un tamaño a medida) en el [diseñador de contenedores Gridfinity](/es/gridfinity-bin-generator).
 
 | Bin | Dimensiones (mm) | Usos comunes                                  |
 | --- | ---------------- | --------------------------------------------- |
