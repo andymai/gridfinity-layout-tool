@@ -188,6 +188,30 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
       expect(await usable()).toBe(LEFT);
     });
 
+    it('gives a hold back up to the part that stays, after what it owes the refund', async () => {
+      await pass('pi_1');
+      const hold = await takeAllowance(redis, USER, 200_000, NOW);
+      await refund('pi_1', 0.9);
+      expect(await usable()).toBe(0);
+      await addAllowance(redis, USER, 200_000, hold ?? undefined, NOW);
+      expect(await usable()).toBe(START / 10);
+    });
+
+    it('keeps the money of a member of a version that kept one amount', async () => {
+      await redis.hset(key, {
+        giftUntil: NOW + 20 * DAY,
+        memberUntil: NOW + 20 * DAY,
+        allowance: 300_000,
+        allowanceAt: NOW,
+      });
+      expect(await usable()).toBe(300_000);
+      await gift('pi_m', 500_000, true);
+      expect(await usable()).toBe(800_000);
+      await pass('pi_1');
+      await refund('pi_1');
+      expect(await usable()).toBe(800_000);
+    });
+
     it('owes nothing for what a refunded payment had used, once new days are bought', async () => {
       await pass('pi_1');
       await spend(START);
