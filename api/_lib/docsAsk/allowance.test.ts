@@ -15,7 +15,7 @@ import {
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
   supporterOf: vi.fn(),
-  holdAllowance: vi.fn(),
+  takeAllowance: vi.fn(),
   spendAllowance: vi.fn(),
   addAllowance: vi.fn(),
   paidRests: vi.fn(),
@@ -31,7 +31,7 @@ vi.mock('../credits/kofiRewards.js', () => ({ claimKofiRewards: mocks.claimKofiR
 vi.mock('../credits/ledger.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Ledger>()),
   supporterOf: mocks.supporterOf,
-  holdAllowance: mocks.holdAllowance,
+  takeAllowance: mocks.takeAllowance,
   spendAllowance: mocks.spendAllowance,
   addAllowance: mocks.addAllowance,
 }));
@@ -53,7 +53,7 @@ beforeEach(() => {
   vi.stubEnv('TOKEN_SALT', 'salt');
   mocks.session.mockResolvedValue({ userId: 'u1' });
   mocks.supporterOf.mockResolvedValue(withLeft(CAP));
-  mocks.holdAllowance.mockResolvedValue(true);
+  mocks.takeAllowance.mockResolvedValue(0);
   mocks.spendAllowance.mockResolvedValue(0);
   mocks.addAllowance.mockResolvedValue(0);
   mocks.paidRests.mockResolvedValue(false);
@@ -197,7 +197,7 @@ describe('the payment from an allowance', () => {
 
   it('uses the held part first, then the allowance, and gives an unused part back once', async () => {
     const paid = await (await allowancePayer(req))?.take('standard');
-    expect(mocks.holdAllowance).toHaveBeenCalledWith({}, 'u1', 70_000);
+    expect(mocks.takeAllowance).toHaveBeenCalledWith({}, 'u1', 70_000);
     const budget = paid?.meter?.(base);
     await budget?.charge(0.05);
     expect(mocks.spendAllowance).not.toHaveBeenCalled();
@@ -211,7 +211,22 @@ describe('the payment from an allowance', () => {
     await cheap?.meter?.(base).charge(0.015);
     await cheap?.settle('failed');
     await cheap?.settle('failed');
-    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 25_000]]);
+    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 25_000, { toGift: 0 }]]);
+  });
+
+  it('gives the gift its part of a hold back, after what the call cost', async () => {
+    // The money of bought days pays first, so the unused end of a hold is the gift's.
+    mocks.takeAllowance.mockResolvedValueOnce(50_000).mockResolvedValueOnce(10_000);
+    const most = await (await allowancePayer(req))?.take('standard');
+    await most?.meter?.(base).charge(0.03);
+    await most?.settle('used');
+    const little = await (await allowancePayer(req))?.take('standard');
+    await little?.meter?.(base).charge(0.03);
+    await little?.settle('used');
+    expect(mocks.addAllowance.mock.calls).toEqual([
+      [{}, 'u1', 40_000, { toGift: 40_000 }],
+      [{}, 'u1', 40_000, { toGift: 10_000 }],
+    ]);
   });
 
   it('does not fail an answer whose charge could not be written', async () => {
@@ -221,23 +236,23 @@ describe('the payment from an allowance', () => {
   });
 
   it('is not there when the allowance holds too little, or the paid budget rests', async () => {
-    mocks.holdAllowance.mockResolvedValueOnce(false);
+    mocks.takeAllowance.mockResolvedValueOnce(null);
     expect(await (await allowancePayer(req))?.take('deep')).toBeNull();
     mocks.paidRests.mockResolvedValue(true);
     expect(await (await allowancePayer(req))?.take('deep')).toBeNull();
-    expect(mocks.holdAllowance).toHaveBeenCalledTimes(1);
+    expect(mocks.takeAllowance).toHaveBeenCalledTimes(1);
   });
 
   it('goes on for the account that began it alone, and holds the cost of each request again', async () => {
     const paid = await (await allowancePayer(req))?.take('deep');
     const turn = { id: 't', credits: 0, by: paid?.by ?? '', allowance: true } as const;
-    mocks.holdAllowance.mockClear();
+    mocks.takeAllowance.mockClear();
     const resumed = await (await resumedAllowance(req, turn))?.take('deep');
     expect(resumed).toMatchObject(turn);
-    expect(mocks.holdAllowance).toHaveBeenCalledWith({}, 'u1', 200_000);
+    expect(mocks.takeAllowance).toHaveBeenCalledWith({}, 'u1', 200_000);
     await resumed?.meter?.(base).charge(0.25);
     expect(mocks.spendAllowance).toHaveBeenCalledWith({}, 'u1', 50_000);
-    mocks.holdAllowance.mockResolvedValueOnce(false);
+    mocks.takeAllowance.mockResolvedValueOnce(null);
     expect(await (await resumedAllowance(req, turn))?.take('deep')).toBeNull();
     mocks.session.mockResolvedValue({ userId: 'u2' });
     expect(await resumedAllowance(req, turn)).toBeNull();

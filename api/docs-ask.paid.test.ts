@@ -96,10 +96,10 @@ vi.mock('./_lib/credits/ledger.js', () => ({
   HOLD_MS: 900_000,
   supporterOf: (_redis: unknown, userId: string) =>
     Promise.resolve(userId === 'u1' ? mocks.supporter : null),
-  holdAllowance: (_redis: unknown, _user: string, microUsd: number) => {
+  takeAllowance: (_redis: unknown, _user: string, microUsd: number) => {
     const covered = (mocks.supporter?.allowanceMicroUsd ?? 0) >= microUsd;
     if (covered) moveAllowance(-microUsd);
-    return Promise.resolve(covered);
+    return Promise.resolve(covered ? 0 : null);
   },
   spendAllowance: (_redis: unknown, _user: string, microUsd: number) =>
     Promise.resolve(moveAllowance(-microUsd)),
