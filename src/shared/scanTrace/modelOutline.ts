@@ -3,7 +3,7 @@ import type { ModelTrace, TracePoint } from '@/shared/photo/modelTrace';
 import { polylineCrosses } from '@/shared/utils/outlineSegments';
 import { signedArea } from '@/shared/utils/polygon';
 import { fitSmoothPolygon } from './curveFit';
-import { findEdgeSteps } from './edgeSnap';
+import { followEdge, type EdgePath } from './edgePath';
 import type { FinishedOutline } from './traceOutlines';
 import type { ImageDataLike, Point } from './types';
 
@@ -11,11 +11,15 @@ import type { ImageDataLike, Point } from './types';
 const SKETCH_EDGE_PX = 1568;
 /** In pixels of that photo. The snap looks this far either side of the sketch. */
 const REACH = 8;
-/** In pixels of that photo. Movement counts when the outline this far either way agrees with it. */
-const AGREE_SPAN = 30;
+/** In pixels of that photo. How far along the edge a place is settled from its neighbours. */
+const SETTLE = 6;
 /** In pixels of that photo. The sketch is averaged this far either way. */
 const SOFTEN = 4;
+/** The weight of a place with no edge, against 1 for a place on the ring's usual edge. */
+const FAINT = 0.01;
 const FINAL_FIT = 2;
+/** The fit of an outline that lies on its edge: closer, since its points are measured and not drawn. */
+const EDGE_FIT = 0.3;
 /** In strides. A loop this short is a corner that the move folded, and is cut. */
 const SMALL_LOOP = 12;
 /** A sketch with more outline than this, in perimeters of the photo, is not searched for edges. */
@@ -62,26 +66,6 @@ function withoutSmallLoops(ring: readonly Point[]): Point[] {
 export interface ModelOutlineOptions {
   /** The ring is a hole: the tool is outside it and the surface inside. */
   readonly hole?: boolean;
-}
-
-/**
- * Each value as the median of the values found near it, `half` either way
- * around the ring. Where less than a third of them found an edge, zero.
- */
-function agreedMedian(values: Float64Array, half: number): number[] {
-  const n = values.length;
-  const span = Math.min(half, (n - 1) >> 1);
-  const near: number[] = [];
-  return Array.from(values, (_, i) => {
-    near.length = 0;
-    for (let k = -span; k <= span; k++) {
-      const value = values[(i + k + n) % n];
-      if (!Number.isNaN(value)) near.push(value);
-    }
-    if (near.length * 3 < 2 * span + 1) return 0;
-    near.sort((p, q) => p - q);
-    return near[near.length >> 1];
-  });
 }
 
 function ringMean(values: readonly number[], half: number): number[] {
@@ -144,22 +128,52 @@ export function smoothModelOutline(sketch: readonly Point[], scale = 1): Point[]
 }
 
 /**
- * `ring` with each stretch moved onto the tool's edge as far as the outline
- * `span` either way agrees, as one point every few pixels. Null: the move
- * folds the ring, also at half its length.
+ * The path's offsets, each read from a line fitted through those near it,
+ * weighted by how clear the edge is there. A place on a faint stretch reads
+ * noise, and takes its offset from the clear edge either side of it.
+ *
+ * A line and not a mean: the offsets are measured from a sketch that wavers,
+ * so along a straight edge they rise and fall, and a mean with more weight on
+ * one side would carry that waver into the outline.
+ */
+function settled(path: EdgePath, sigma: number): number[] {
+  const n = path.offsets.length;
+  const span = Math.min(Math.ceil(3 * sigma), (n - 1) >> 1);
+  const near = Array.from({ length: 2 * span + 1 }, (_, j) =>
+    Math.exp(-((j - span) ** 2) / (2 * sigma * sigma))
+  );
+  return Array.from(path.offsets, (_, i) => {
+    let [w, x, xx, y, xy] = [0, 0, 0, 0, 0];
+    for (let j = -span; j <= span; j++) {
+      const at = (i + j + n) % n;
+      const weight = near[j + span] * (path.clear[at] ** 2 + FAINT);
+      const offset = path.offsets[at];
+      w += weight;
+      x += weight * j;
+      xx += weight * j * j;
+      y += weight * offset;
+      xy += weight * j * offset;
+    }
+    const spread = w * xx - x * x;
+    // With the weight all on one place there is no line to fit, and the mean stands.
+    return spread > 1e-9 * w * w ? (xx * y - x * xy) / spread : y / w;
+  });
+}
+
+/**
+ * `ring` moved onto the path of the tool's edge beside it, as one point every
+ * few pixels. Null: the move folds the ring, also at half its length.
  */
 function movedToEdge(
   image: ImageDataLike,
   ring: readonly Point[],
   scale: number,
-  span: number,
   hole: boolean | undefined
 ): Point[] | null {
-  const steps = findEdgeSteps(image, ring, { reach: REACH * scale, hole });
-  if (steps === null) return null;
-  const { points, normals } = steps;
-  // The median drops a spur onto glare, and the mean takes the steps out of what it leaves.
-  const agreed = ringMean(agreedMedian(steps.offsets, span), Math.round(span / 3));
+  const path = followEdge(image, ring, { reach: REACH * scale, hole });
+  if (path === null) return null;
+  const { points, normals } = path;
+  const agreed = settled(path, SETTLE * scale);
   const stride = Math.max(2, Math.round(4 * scale));
   for (const share of [1, 0.5]) {
     const moved: Point[] = [];
@@ -189,9 +203,10 @@ function movedToEdge(
 /**
  * A model's by-eye outline of a tool, moved onto the tool's edge in the photo
  * and smoothed. The model finds the tool and its shape, but its hand is a few
- * pixels off. The edge snap alone would also move points onto glare and
- * reflections, so a point moves only as far as the stretch of outline around
- * it agrees. Where the photo shows no clear edge, the smooth sketch stands.
+ * pixels off and wavers along a straight edge. The edge is followed as one
+ * path round the tool, so glare beside a point does not move it and a faint
+ * stretch is carried by the clear ones. Where the photo shows no edge, the
+ * smooth sketch stands.
  */
 export function finishModelOutline(
   image: ImageDataLike,
@@ -202,10 +217,9 @@ export function finishModelOutline(
   const scale = Math.max(image.width, image.height) / SKETCH_EDGE_PX;
   const smooth = smoothModelOutline(sketch, scale);
   if (perimeterOf(sketch) > MAX_PERIMETERS * 2 * (image.width + image.height)) return smooth;
-  const span = Math.round(AGREE_SPAN * scale);
-  const moved = movedToEdge(image, softened(sketch, scale), scale, span, options.hole);
+  const moved = movedToEdge(image, softened(sketch, scale), scale, options.hole);
   if (moved === null) return smooth;
-  const finished = fitSmoothPolygon(moved, FINAL_FIT * scale * scale);
+  const finished = fitSmoothPolygon(moved, EDGE_FIT * scale * scale);
   // Every point moves at most the reach, so the area changes by less than the reach along the
   // whole outline. A fixed share of the area would refuse the right outline of a thin tool.
   const change = Math.abs(Math.abs(signedArea(finished)) - Math.abs(signedArea(smooth)));

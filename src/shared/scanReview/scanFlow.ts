@@ -282,7 +282,11 @@ function sceneOfAnswer(outlines: readonly ModelOutline[], ask: SharpenAsk): Scen
   const beside = foundByItself
     ? referenceBesideOutlines(image, inside, reference, options)
     : { reference, outlines: inside };
-  const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
+  // The outlines lie on the edges in the photo, which a guess at the tool's symmetry would move.
+  const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, {
+    ...options,
+    symmetrize: false,
+  });
   return isOk(scene) ? scene.value : 'none';
 }
 
