@@ -1,7 +1,9 @@
 import { err, isOk, ok, type Result } from '@/core/result';
+import { useSettingsStore } from '@/core/store';
 import { SLOW, within } from '@/shared/utils/within';
+import { traceWithModel } from './modelTrace';
 import { outlinesFromServer, type ServerStep } from './serverTrace';
-import { serverTraceAllowed } from './serverTraceConsent';
+import { aiTraceOn, markUnreachable, serverTraceAllowed, setRest } from './serverTraceConsent';
 import {
   detectReference,
   interiorSeed,
@@ -153,16 +155,65 @@ export async function sharpenOnServer(
     readonly options: SceneTraceOptions;
   },
   onStep: (step: ServerStep) => void = () => {},
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  asked = false
 ): Promise<SceneTrace | 'none' | null> {
   if (!(await serverTraceAllowed())) return null;
   const { canvas, image, hints, reference, foundByItself, options } = input;
+  // The AI trace costs the reader a question, so it runs on their click (`asked`) and never by itself.
+  if (aiTraceOn()) return asked ? sharpenWithModel(input, onStep, signal) : null;
   const outlines = await outlinesFromServer(canvas, hints, reference, options, onStep, signal);
   if (!outlines) return null;
   const beside = foundByItself
     ? referenceBesideOutlines(image, outlines, reference, options)
     : { reference, outlines };
   const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
+  return isOk(scene) ? scene.value : 'none';
+}
+
+const REST_WITHOUT_TIME_MS = 60 * 60_000;
+
+/**
+ * The scene as an AI model outlines it, for the trace that `sharpenOnServer`
+ * gives. A refusal that lasts is kept as the rest of the trace, so the window
+ * can say when it ends.
+ */
+async function sharpenWithModel(
+  input: {
+    readonly canvas: HTMLCanvasElement;
+    readonly image: ImageDataLike;
+    readonly reference: SceneReference | null;
+    readonly options: SceneTraceOptions;
+  },
+  onStep: (step: ServerStep) => void,
+  signal?: AbortSignal
+): Promise<SceneTrace | 'none' | null> {
+  const { canvas, image, reference, options } = input;
+  onStep({ kind: 'starting' });
+  let traced: Awaited<ReturnType<typeof traceWithModel>>;
+  try {
+    traced = await traceWithModel(canvas, {
+      analytics: useSettingsStore.getState().settings.analyticsEnabled,
+      signal,
+    });
+  } catch {
+    // The reader stopped it.
+    return null;
+  }
+  if (!isOk(traced)) {
+    const refusal = traced.error;
+    if (refusal.code === 'dailyLimit' || refusal.code === 'resting') {
+      setRest({
+        reason: refusal.code === 'dailyLimit' ? 'own' : 'full',
+        until: refusal.backAt ?? Date.now() + REST_WITHOUT_TIME_MS,
+      });
+    } else if (refusal.code === 'off') {
+      markUnreachable();
+    }
+    return null;
+  }
+  if (traced.value.outlines.length === 0) return 'none';
+  const scene = traceSceneFromOutlines(traced.value.outlines, image, reference, options);
   return isOk(scene) ? scene.value : 'none';
 }
 

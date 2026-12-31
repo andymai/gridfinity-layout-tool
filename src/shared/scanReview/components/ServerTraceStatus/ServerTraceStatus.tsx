@@ -65,8 +65,15 @@ function restText(
   rest: TraceRest | null,
   noTool: boolean,
   locale: string,
-  t: ReturnType<typeof useTranslation>
+  t: ReturnType<typeof useTranslation>,
+  model: boolean
 ): string {
+  if (model) {
+    if (rest?.reason !== 'own' && rest?.reason !== 'full')
+      return t('scan.aiTrace.rest.unavailable');
+    const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(rest.until);
+    return t(rest.reason === 'own' ? 'scan.aiTrace.rest.own' : 'scan.aiTrace.rest.full', { time });
+  }
   if (rest?.reason === 'paused') {
     const date = new Intl.DateTimeFormat(locale, {
       month: 'long',
@@ -108,8 +115,29 @@ export function ServerTraceStatus({
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
   const count = state.boxes.length;
   const step = STEP_OF[state.stage];
+  const { model } = state;
+
+  const modelText = ((): string | null => {
+    switch (state.stage) {
+      case 'offer':
+        return t(state.noTool ? 'scan.aiTrace.offer.titleNoTool' : 'scan.aiTrace.offer.title');
+      case 'done':
+        return t(onServer ? 'scan.aiTrace.status.done' : 'scan.serverTrace.status.device');
+      case 'device':
+        return t(state.noTool ? 'scan.aiTrace.status.noneNoTool' : 'scan.aiTrace.status.none');
+      case 'busy':
+        return t(state.noTool ? 'scan.aiTrace.status.busyNoTool' : 'scan.aiTrace.status.busy');
+      case 'resting':
+        return restText(state.rest, state.noTool, locale, t, true);
+      case 'off':
+        return null;
+      default:
+        return t('scan.aiTrace.status.working', { seconds });
+    }
+  })();
 
   const text = ((): string | null => {
+    if (model) return modelText;
     switch (state.stage) {
       case 'offer':
         return t(state.noTool ? 'scan.serverTrace.ask.titleNoTool' : 'scan.serverTrace.ask.title');
@@ -136,7 +164,7 @@ export function ServerTraceStatus({
           state.noTool ? 'scan.serverTrace.status.busyNoTool' : 'scan.serverTrace.status.busy'
         );
       case 'resting':
-        return restText(state.rest, state.noTool, locale, t);
+        return restText(state.rest, state.noTool, locale, t, false);
       case 'off':
         return null;
     }
@@ -167,10 +195,23 @@ export function ServerTraceStatus({
     if (!state.askable || !onAsk) return null;
     return (
       <div className={cn(BAND, 'bg-surface', className)} data-stage="ask">
-        <Button type="button" size="sm" variant="secondary" className="self-start" onClick={onAsk}>
-          <SparkIcon />
-          {t('scan.serverTrace.askAgain')}
-        </Button>
+        {model && state.noTool && (
+          <span className="font-medium text-content">{t('scan.aiTrace.askNoTool')}</span>
+        )}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <Button
+            type="button"
+            size={model ? 'md' : 'sm'}
+            variant={model && state.noTool ? 'primary' : 'secondary'}
+            onClick={onAsk}
+          >
+            <SparkIcon className={model && state.noTool ? 'text-current' : undefined} />
+            {t(model ? 'scan.aiTrace.ask' : 'scan.serverTrace.askAgain')}
+          </Button>
+          {model && (
+            <span className="text-xs text-content-secondary">{t('scan.aiTrace.askHint')}</span>
+          )}
+        </div>
       </div>
     );
   }
@@ -187,16 +228,38 @@ export function ServerTraceStatus({
           <SparkIcon />
           {text}
         </span>
-        <p className="max-w-3xl text-content">{t('scan.serverTrace.ask.benefit')}</p>
-        <p className="max-w-3xl text-xs text-content-secondary">{t('scan.serverTrace.ask.body')}</p>
+        <p className="max-w-3xl text-content">
+          {t(model ? 'scan.aiTrace.offer.benefit' : 'scan.serverTrace.ask.benefit')}
+        </p>
+        <p className="max-w-3xl text-xs text-content-secondary">
+          {t(model ? 'scan.aiTrace.offer.body' : 'scan.serverTrace.ask.body')}
+        </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button type="button" size="md" variant="primary" onClick={() => onOffer?.('always')}>
-            {t('scan.serverTrace.ask.always')}
+          <Button
+            type="button"
+            size="md"
+            variant={model ? 'secondary' : 'primary'}
+            className={model ? 'order-2' : undefined}
+            onClick={() => onOffer?.('always')}
+          >
+            {t(model ? 'scan.aiTrace.offer.always' : 'scan.serverTrace.ask.always')}
           </Button>
-          <Button type="button" size="md" variant="secondary" onClick={() => onOffer?.('once')}>
-            {t('scan.serverTrace.ask.once')}
+          <Button
+            type="button"
+            size="md"
+            variant={model ? 'primary' : 'secondary'}
+            className={model ? 'order-1' : undefined}
+            onClick={() => onOffer?.('once')}
+          >
+            {t(model ? 'scan.aiTrace.offer.once' : 'scan.serverTrace.ask.once')}
           </Button>
-          <Button type="button" size="md" variant="ghost" onClick={() => onOffer?.('no')}>
+          <Button
+            type="button"
+            size="md"
+            variant="ghost"
+            className={model ? 'order-3' : undefined}
+            onClick={() => onOffer?.('no')}
+          >
             {t('scan.serverTrace.ask.notNow')}
           </Button>
         </div>
@@ -217,7 +280,7 @@ export function ServerTraceStatus({
       )}
       data-stage={state.stage}
     >
-      {step !== undefined && (
+      {step !== undefined && !model && (
         <ol aria-hidden className="flex gap-1.5">
           {STEP_KEYS.map((key, index) => (
             <li
@@ -236,7 +299,13 @@ export function ServerTraceStatus({
         </ol>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="flex min-w-[12rem] flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span
+          className={cn(
+            'flex flex-1 flex-wrap items-center gap-x-2 gap-y-0.5',
+            // Wide enough that the button beside it wraps under it on a phone, and not the text.
+            model && step !== undefined ? 'min-w-[17rem]' : 'min-w-[12rem]'
+          )}
+        >
           {step !== undefined && <Spinner size="sm" label="" aria-hidden />}
           {state.stage === 'done' && onServer && <CheckIcon />}
           <span
@@ -249,8 +318,14 @@ export function ServerTraceStatus({
             {text}
           </span>
           {(hint ?? change) && (
-            <span aria-hidden className="text-content-secondary">
-              · {hint ?? change}
+            <span
+              aria-hidden
+              className={cn(
+                'text-content-secondary',
+                model && step !== undefined && 'w-full pl-6 text-xs'
+              )}
+            >
+              {model && step !== undefined ? hint : `· ${hint ?? change ?? ''}`}
             </span>
           )}
           <span className="sr-only" aria-live="polite">
@@ -280,7 +355,10 @@ export function ServerTraceStatus({
               }}
               options={[
                 { value: 'device', label: t('scan.serverTrace.side.device') },
-                { value: 'server', label: t('scan.serverTrace.side.server') },
+                {
+                  value: 'server',
+                  label: t(model ? 'scan.aiTrace.side.ai' : 'scan.serverTrace.side.server'),
+                },
               ]}
               aria-label={t('scan.serverTrace.side.label')}
             />
@@ -291,11 +369,11 @@ export function ServerTraceStatus({
   );
 }
 
-function SparkIcon() {
+function SparkIcon({ className = 'text-accent' }: { readonly className?: string }) {
   return (
     <svg
       aria-hidden
-      className="h-4 w-4 shrink-0 text-accent"
+      className={cn('h-4 w-4 shrink-0', className)}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

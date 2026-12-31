@@ -1,9 +1,34 @@
 import { create } from 'zustand';
+import { LABS_STORAGE_KEY } from '@/core/store/labs';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
+import { modelTraceEnabled } from './modelTrace';
 
 export const TRACE_TOKEN_ENDPOINT = '/api/trace-token';
 
 const ANSWER_KEY = 'gridfinity:server-trace';
+// A yes to our GPU server is no yes to a model company, so the AI trace asks for its own.
+const AI_ANSWER_KEY = 'gridfinity:ai-trace';
+
+const selfHosted = (): boolean => (import.meta.env.VITE_SELF_HOSTED as string | undefined) === '1';
+
+/**
+ * Whether the scan windows trace with an AI model in place of the GPU server.
+ * Read from storage and not from the Labs store, which this module must not
+ * call while it loads.
+ */
+export function aiTraceOn(): boolean {
+  if (selfHosted()) return false;
+  try {
+    const raw = globalThis.localStorage.getItem(LABS_STORAGE_KEY);
+    if (raw === null) return false;
+    const prefs = JSON.parse(raw) as { enabledFeatures?: Record<string, unknown> };
+    return prefs.enabledFeatures?.ai_trace === true;
+  } catch {
+    return false;
+  }
+}
+
+const answerKey = (): string => (aiTraceOn() ? AI_ANSWER_KEY : ANSWER_KEY);
 
 /** A scan waits on this check, so a server that never answers counts as off after this long. */
 const DOOR_TIMEOUT_MS = 5_000;
@@ -17,7 +42,8 @@ export type ServerTraceAnswer = 'allowed' | 'declined';
 
 /** Why the server takes no photo now, and when it is back, in ms since the epoch. */
 export interface TraceRest {
-  readonly reason: 'paused' | 'full' | 'unavailable';
+  /** `own`: the reader's own free AI traces of the day are used. */
+  readonly reason: 'paused' | 'full' | 'unavailable' | 'own';
   readonly until: number;
 }
 
@@ -35,7 +61,7 @@ export function restFrom(value: unknown): TraceRest | null {
 
 function readAnswer(): ServerTraceAnswer | null {
   try {
-    const value = globalThis.localStorage.getItem(ANSWER_KEY);
+    const value = globalThis.localStorage.getItem(answerKey());
     return value === 'allowed' || value === 'declined' ? value : null;
   } catch {
     return null;
@@ -44,8 +70,8 @@ function readAnswer(): ServerTraceAnswer | null {
 
 function writeAnswer(answer: ServerTraceAnswer | null): void {
   try {
-    if (answer) globalThis.localStorage.setItem(ANSWER_KEY, answer);
-    else globalThis.localStorage.removeItem(ANSWER_KEY);
+    if (answer) globalThis.localStorage.setItem(answerKey(), answer);
+    else globalThis.localStorage.removeItem(answerKey());
   } catch {
     // A blocked store keeps the answer for this page only.
   }
@@ -74,19 +100,37 @@ export const useServerTrace = create<ServerTraceState>((set) => ({
 // Another tab's answer, or a cleared store, reaches this tab too.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key !== null && event.key !== ANSWER_KEY) return;
+    if (event.key !== null && event.key !== answerKey() && event.key !== LABS_STORAGE_KEY) return;
+    followMode();
     useServerTrace.setState({ answer: readAnswer() });
   });
 }
 
 let checked: Promise<boolean> | null = null;
+let mode = aiTraceOn();
+/** 'Just this one': the reader allowed the photo on screen, and nothing after it. */
+let thisPhoto = false;
+
+/** The Labs switch can change while the page is open. What was learned for the other trace goes. */
+function followMode(): void {
+  const now = aiTraceOn();
+  if (mode === now) return;
+  mode = now;
+  checked = null;
+  // That yes was for the other trace, which sends the photo somewhere else.
+  thisPhoto = false;
+  useServerTrace.setState({ answer: readAnswer(), door: null, rest: null });
+}
 
 /** Whether the server traces photos, asked once a page. A self-hosted copy has no server. */
 export function checkServerTraceDoor(): Promise<boolean> {
+  followMode();
   checked ??= (async () => {
     let open = false;
     let rest: TraceRest | null = null;
-    if ((import.meta.env.VITE_SELF_HOSTED as string | undefined) !== '1') {
+    if (aiTraceOn()) {
+      open = await modelTraceEnabled();
+    } else if (!selfHosted()) {
       try {
         const response = await fetch(TRACE_TOKEN_ENDPOINT, {
           headers: { Accept: 'application/json' },
@@ -129,13 +173,11 @@ export function markUnreachable(): void {
  * Never, and the server rests. Null when it does not, or when no server is there.
  */
 export async function serverTraceResting(): Promise<TraceRest | null> {
+  followMode();
   if (useServerTrace.getState().answer === 'declined') return null;
   if (!(await checkServerTraceDoor())) return null;
   return activeRest();
 }
-
-/** 'Just this one': the reader allowed the photo on screen, and nothing after it. */
-let thisPhoto = false;
 
 /** Lets the photo on screen go to the server, its searches too, until {@link endThisPhoto}. */
 export function allowThisPhoto(): void {
@@ -152,6 +194,7 @@ export function endThisPhoto(): void {
  * photo on screen, and the server is on and does not rest.
  */
 export async function serverTraceAllowed(): Promise<boolean> {
+  followMode();
   const { answer } = useServerTrace.getState();
   if (answer !== 'allowed' && !(thisPhoto && answer === null)) return false;
   return (await checkServerTraceDoor()) && activeRest() === null;
@@ -159,6 +202,7 @@ export async function serverTraceAllowed(): Promise<boolean> {
 
 /** A scan may offer the server: the server is on and does not rest, and the reader kept no answer. */
 export async function serverTraceUnasked(): Promise<boolean> {
+  followMode();
   if (useServerTrace.getState().answer !== null) return false;
   return (await checkServerTraceDoor()) && activeRest() === null;
 }
