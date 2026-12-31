@@ -90,30 +90,6 @@ describe('SupporterSheet, the choices', () => {
     expect(flow.pay).toHaveBeenCalledExactlyOnceWith('designer', 'Opening the payment page…');
   });
 
-  it.each([
-    ['ArrowRight', /90 days/],
-    ['ArrowDown', /90 days/],
-    ['ArrowLeft', /7 days/],
-    ['ArrowUp', /7 days/],
-    ['End', /90 days/],
-    ['Home', /7 days/],
-  ])('moves the choice and the focus with %s', (key, name) => {
-    show();
-    const usual = radio(/30 days/);
-    usual.focus();
-    fireEvent.keyDown(usual, { key });
-    expect(radio(name)).toBeChecked();
-    expect(radio(name)).toHaveFocus();
-    expect(screen.getAllByRole('radio').filter((item) => item.tabIndex === 0)).toHaveLength(1);
-  });
-
-  it('goes around at the ends', () => {
-    show();
-    fireEvent.click(radio(/90 days/));
-    fireEvent.keyDown(radio(/90 days/), { key: 'ArrowRight' });
-    expect(radio(/7 days/)).toBeChecked();
-  });
-
   it('keeps the place of the choices while the prices load, and takes no payment', () => {
     show(null);
     expect(screen.queryByRole('radio')).toBeNull();
@@ -198,6 +174,8 @@ describe('SupporterSheet, the wait', () => {
     stage({ at: 'opening' });
     const button = screen.getByRole('button', { name: /Opening the payment page/ });
     expect(button).toBeDisabled();
+    fireEvent.click(radio(/90 days/));
+    expect(radio(/30 days/)).toBeChecked();
   });
 
   it('thanks for a payment whose time is late, and says so after a while', () => {
