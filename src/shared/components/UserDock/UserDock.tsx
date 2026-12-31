@@ -180,8 +180,12 @@ function AuthedMenuContent({
       <SyncStatusRow state={syncState} t={t} />
       <SupporterRow t={t} />
       {user.signInAgain === true && (
-        <div className="px-3 py-2 text-xs text-content-secondary">
-          {t('supporter.kofi.signInAgain')}
+        <div className="flex items-center gap-2 px-3 py-2 text-xs text-content-secondary">
+          <span
+            className="inline-block w-1.5 h-1.5 shrink-0 rounded-full bg-accent"
+            aria-hidden="true"
+          />
+          <span>{t('supporter.kofi.signInAgain')}</span>
         </div>
       )}
       {onOpenSettings && (
