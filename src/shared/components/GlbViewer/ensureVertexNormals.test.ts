@@ -106,7 +106,7 @@ describe('ensureVertexNormals', () => {
     }
   });
 
-  it('gives a face with no area the normal of its neighbors, never a zero one', () => {
+  it('gives each corner of a face with no area a normal, from its neighbors where it has any', () => {
     const geometry = new BufferGeometry();
     const corners = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0, 0];
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(corners), 3));
@@ -116,8 +116,8 @@ describe('ensureVertexNormals', () => {
     ensureVertexNormals(mesh);
 
     const normal = mesh.geometry.getAttribute('normal');
-    expect(normal.getZ(3)).toBeCloseTo(1);
-    expect(normal.getZ(5)).toBeCloseTo(1);
+    expect(normal.count).toBe(6);
+    for (let i = 0; i < normal.count; i++) expect(normal.getZ(i)).toBeCloseTo(1);
   });
 
   it('is idempotent across repeated mounts of a cached scene', () => {

@@ -7,7 +7,7 @@ import type {
 } from '@/shared/types/community';
 import { COMMUNITY_CATEGORIES, COMMUNITY_INDEX_SORTS } from '@/shared/types/community';
 import type { ExampleTechnique } from '@/shared/types/exampleTechniques';
-import { TECHNIQUE_CONFIG } from '@/shared/types/exampleTechniques';
+import { EXAMPLE_ONLY_TECHNIQUES, TECHNIQUE_CONFIG } from '@/shared/types/exampleTechniques';
 import type { BrowseFilters, BrowseSort } from '../../store/browseStore';
 import { hasDimensionConstraints } from '../../store/browseStore';
 import { cardDimensionUnits } from '../CommunityCard/cardDims';
@@ -24,7 +24,9 @@ export function cardHeightRank(card: CommunityCard): number {
   return cardDimensionUnits(card.metrics).height;
 }
 
-export const ALL_TECHNIQUES = Object.keys(TECHNIQUE_CONFIG) as readonly ExampleTechnique[];
+export const ALL_TECHNIQUES = (Object.keys(TECHNIQUE_CONFIG) as ExampleTechnique[]).filter(
+  (technique) => !EXAMPLE_ONLY_TECHNIQUES.includes(technique)
+);
 
 const SORT_LABEL_KEYS: Record<CommunityIndexSort, string> = {
   newest: 'community.gallery.sort.newest',

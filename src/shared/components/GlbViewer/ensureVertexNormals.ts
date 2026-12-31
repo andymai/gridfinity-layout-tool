@@ -33,13 +33,15 @@ function withCreasedNormals(geometry: BufferGeometry): BufferGeometry {
   geometry.computeVertexNormals();
   const split = geometry.toNonIndexed();
   const average = split.getAttribute('normal');
+  const isZero = (from: typeof average, i: number): boolean =>
+    from.getX(i) === 0 && from.getY(i) === 0 && from.getZ(i) === 0;
   const creased = toCreasedNormals(split, CREASE_ANGLE_RAD);
   const normal = creased.getAttribute('normal');
   for (let i = 0; i < normal.count; i++) {
     // A face with no area has no normal of its own, and a zero one becomes NaN in the shader.
-    if (normal.getX(i) === 0 && normal.getY(i) === 0 && normal.getZ(i) === 0) {
-      normal.setXYZ(i, average.getX(i), average.getY(i), average.getZ(i));
-    }
+    if (!isZero(normal, i)) continue;
+    if (isZero(average, i)) normal.setXYZ(i, 0, 0, 1);
+    else normal.setXYZ(i, average.getX(i), average.getY(i), average.getZ(i));
   }
   return creased;
 }
