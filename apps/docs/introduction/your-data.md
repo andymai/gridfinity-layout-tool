@@ -12,7 +12,6 @@ sources:
   - api/sync/account.ts
   - src/shared/analytics/posthog/
   - apps/docs/.vitepress/theme/index.ts
-  - src/shared/scanReview/serverTrace.ts
   - src/shared/scanReview/serverTraceConsent.ts
   - api/_lib/rateLimit.ts
   - src/shell/Modals/SettingsModal/tabs/PrivacyTab/
@@ -154,15 +153,7 @@ The <Ui k="settings.helpImprove" /> switch doesn't stop these counts, because th
 
 ## Tool photos
 
-This browser traces your tool photos first, every time. The photos stay on your device until you allow our GPU server, for one photo or for every scan.
-
-**<Ui k="settings.serverTrace" />** sends tool photos to our GPU server, as [Trace a photo](../cutouts/photo-trace#sharper-outlines-from-our-gpu-server) explains. A photo sized by a baseplate or a measuring strip stays on this device. The server runs on Modal, a GPU cloud company based in the United States. Nothing goes until you allow it. After this device's trace shows, the scan offers the server, and <Ui k="scan.serverTrace.ask.once" /> sends only that photo. After you pick <Ui k="scan.serverTrace.ask.always" />, a scan also wakes the server when it opens, without a photo, so that the server is ready. While a scan that used the server stays open, it asks the server to stay ready about every 80 seconds, also without a photo.
-
-Your answer in Settings also covers Ask AI. After you pick <Ui k="settings.serverTraceAlways" />, a photo that Ask AI measures goes to the server too, as [Ask AI](#ask-ai) explains. A yes to one photo of a scan doesn't cover a photo in Ask AI.
-
-Before this browser sends a photo, it saves the photo again as a JPEG, at up to 4096 pixels on its long edge. That copy has none of the photo's hidden data, such as where and when you took it. Everything in the picture goes, so keep other things out of the frame. The server traces the photo and sends back the outlines. It can hold the photo in a temporary file while it works, and that file is gone when the trace ends. It doesn't keep the photo, and its logs hold no part of it. As with any server, it gets your network address with each request.
-
-To limit cost, our API keeps a code made from your network address for about an hour after your last request. With it, the API counts how often that address asks to use the server, a wake-up included. When the server doesn't answer, the trace from this browser stays. To stop, turn off <Ui k="settings.serverTrace" /> in Settings, <Ui k="settings.tabs.privacy" />.
+This browser traces your tool photos. The photos stay on your device.
 
 ## Ask AI
 
@@ -196,11 +187,11 @@ The `/check` command runs the app's own checks of the tool on screen and sends w
 
 In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question. When a later question in the same chat is about the photo, Ask AI can ask for your newest photo again. The browser then sends it at up to 1024 pixels on its long edge, and does not ask you again. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo. The tab shows the photo in the chat until you reload the page, start a **New chat**, open another chat or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. If you agreed before a later question could send a photo again, Ask AI asks you one more time. After a photo, the answers in that chat link only to this site.
 
-Ask AI can measure the tools in a photo that you sent. This browser makes the trace, and Ask AI does not ask you again, because you chose to send the photo. With <Ui k="settings.serverTrace" /> set to <Ui k="settings.serverTraceAsk" /> or <Ui k="settings.serverTraceNever" />, the trace sends the photo nowhere. With <Ui k="settings.serverTraceAlways" />, our GPU server traces the photo too, as [Tool photos](#tool-photos) explains. The server gets a copy of the file that you picked, at up to 4096 pixels on its long edge and without its hidden data. For that copy, the tab holds the file in memory while it shows the photo in the chat.
+Ask AI can measure the tools in a photo that you sent. This browser makes the trace, and Ask AI does not ask you again, because you chose to send the photo. The trace sends the photo nowhere.
 
 From a scan in the bin designer, <Ui k="askAi.title" /> puts the photo of the scan in the question field. As with any photo, the server gets it only when you send the question. For that photo, Ask AI uses the outlines of the scan as you left them.
 
-The app then sends the result with the chat. The result holds the size of the photo, the number of outlines, and the size and place of each outline. It also says what gave the scale, where that lies in the photo, and whether our GPU server made the trace. A short key names the photo, so that a pocket can take one of its outlines. The points of each outline stay in this tab. When you apply a pocket, they become part of your bin design.
+The app then sends the result with the chat. The result holds the size of the photo, the number of outlines, and the size and place of each outline. It also says what gave the scale and where that lies in the photo. A short key names the photo, so that a pocket can take one of its outlines. The points of each outline stay in this tab. When you apply a pocket, they become part of your bin design.
 
 When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked. When a change to the open design also moves settings that Ask AI did not name, the result names up to 12 of them and counts the rest. It gives their old and new values when these are a number, on or off, empty, or a text of at most 40 characters. The result also tells whether the changed bin built in the bin designer, with the message of a failed build and the preview's warnings.
 
@@ -248,7 +239,7 @@ You can connect Claude or another AI assistant to the Layout Tool's MCP server, 
 
 When the assistant uses a tool, it sends the tool's input to the Layout Tool's server. The input is what the assistant chose to send for the tool: drawer sizes, bin sizes, labels, a print bed size, the name and settings of a bin design, the link of a design to change, the words of a docs search or the link of a docs page. The server answers and keeps no input. The tools at the public address can't read or change your saved layouts.
 
-An assistant can open a photo scan for you. The scan page traces your photos on your phone, or on our GPU server when your setting allows it, as [Tool photos](#tool-photos) explains. Only the outlines go to our server, so that the assistant can read them. The server deletes them when the scan ends, 30 minutes after it opens.
+An assistant can open a photo scan for you. The scan page traces your photos on your phone. Only the outlines go to our server, so that the assistant can read them. The server deletes them when the scan ends, 30 minutes after it opens.
 
 You can also give a photo to the assistant itself. Then the photo goes to the company that runs the assistant, and not to us. The assistant draws the outline of each tool and sends only those outlines to the scan. To limit use, our API keeps a code made from the network address of the request for about an hour.
 

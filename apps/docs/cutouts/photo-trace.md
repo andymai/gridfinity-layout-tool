@@ -23,7 +23,7 @@ sources:
 
 # Trace a photo
 
-Got a photo of your tools? The Gridfinity Layout Tool finds the outline of each tool in it and turns each one into a cutout that fits. Use this page when the photo is already on your computer. To take a new photo with your phone, see [Scan with your phone](./phone-scan). Either way, the photo stays on your device, unless you let [our GPU server](#sharper-outlines-from-our-gpu-server) trace it.
+Got a photo of your tools? The Gridfinity Layout Tool finds the outline of each tool in it and turns each one into a cutout that fits. Use this page when the photo is already on your computer. To take a new photo with your phone, see [Scan with your phone](./phone-scan). Either way, the photo stays on your device.
 
 ## Open Trace a photo
 
@@ -125,26 +125,6 @@ For a precise fix, move the points yourself:
 3. Click <Ui k="binDesigner.cutouts.points.done" />, or press <kbd>Esc</kbd>, when you finish.
 
 The points of the islands are editable too. One selection holds the points of one ring: the outline or one island. While you drag a point, a magnifier in the corner shows it close up, so it lands right on the edge.
-
-## Sharper outlines from our GPU server
-
-When our GPU server is on, it can trace the photo again at up to 4096 pixels on the long edge. Thin tips and shiny steel usually come out sharper than on this device.
-
-This device's trace shows at once. Unless you picked <Ui k="settings.serverTraceAlways" /> or <Ui k="settings.serverTraceNever" /> in Settings, a band below the photo then offers the server. On a phone, the band is above the buttons at the bottom of the screen. Nothing goes to the server before you pick:
-
-- <Ui k="scan.serverTrace.ask.always" /> sends this photo and the photos of later scans. It also covers a photo that [Ask AI](../getting-started/ask-ai#send-a-photo) measures.
-- <Ui k="scan.serverTrace.ask.once" /> sends only this photo.
-- <Ui k="scan.serverTrace.ask.notNow" /> keeps this device's trace, and the next photo offers the server again. To get the offer back for this photo, click <Ui k="scan.serverTrace.askAgain" /> in the band.
-
-A photo sized by a baseplate or a measuring strip stays on this device with each answer.
-
-The band shows each step on the server: <Ui k="scan.serverTrace.step.send" />, <Ui k="scan.serverTrace.step.find" /> and <Ui k="scan.serverTrace.step.trace" />. A GPU that must start first usually needs less than 30 seconds. To stop the server and keep this device's trace, click <Ui k="scan.serverTrace.keep" />. If the server doesn't answer, click <Ui k="error.tryAgain" />.
-
-Sometimes our GPU server takes no photos: it is paused, it reached its photos for today, or it doesn't answer. Then the band says so in place of the offer, with the date or the time when the server is back, and this device's trace stays. A server that doesn't answer gets 45 seconds to start. After that, this tab keeps the next photos on this device for 10 minutes. To send a photo anyway, click <Ui k="error.tryAgain" />.
-
-The server's trace takes the place of this device's when it finishes. When it found more or fewer tools, the band says how many. To go back, pick <Ui k="scan.serverTrace.side.device" /> under <Ui k="scan.serverTrace.side.label" />. Each side keeps your changes, and the side on screen is the one that goes in the bin. If you change the trace before the server finishes, your change stays, and the server's trace waits under <Ui k="scan.serverTrace.side.server" />.
-
-To change your answer, go to Settings, <Ui k="settings.tabs.privacy" />, and pick <Ui k="settings.serverTraceAsk" />, <Ui k="settings.serverTraceAlways" /> or <Ui k="settings.serverTraceNever" /> under <Ui k="settings.serverTrace" />. A self-hosted copy doesn't have the server. [Your data and privacy](../introduction/your-data#tool-photos) explains what a photo sends and where it goes.
 
 ## Save traced tools as a file
 

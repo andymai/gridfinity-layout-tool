@@ -19,7 +19,7 @@ Gridfinity Layout Tool is a free, open-source web application. Andy Aragon maint
 - Our server sends its **error logs** to PostHog, without your account ID
 - When you connect an **AI assistant**, our server counts its requests in PostHog, and the assistant can send us a written report about a problem or a missing feature
 - When you buy **Ask AI credits**, you pay on Stripe's page. We keep your balance and a record of the payment, and we never get your card number
-- Your **tool photos** are traced on your device. They go to our GPU server only when you allow it or an AI assistant sends one, and the server doesn't keep them
+- Your **tool photos** are traced on your device. Where Trace with AI is available, a photo goes through our server to Anthropic only when you ask for that trace, and we keep no copy
 - When you support the project on **Ko-fi**, our server sends PostHog the amount, currency and whether it was a subscription payment, without your name, email or message
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
 - When you share a layout, it's stored on our servers with a shareable link
@@ -72,17 +72,15 @@ Our server sends PostHog the number of credits in each sale and each refund, wit
 
 ### Tool Photos
 
-When you trace a tool from a photo, your browser traces it on your device first. The photo stays on your device unless you allow our GPU server to trace it too, for one photo or for every scan. You can change your choice in **Settings > Privacy > "Sharper tool outlines."**
+When you trace a tool from a photo, your browser traces it on your device. The photo stays on your device.
 
-When you allow it, your browser makes a copy of the photo without hidden data, such as where and when you took it. It sends that copy to our server on [Modal](https://modal.com), a cloud company based in the United States. Everything in the picture goes, so keep other things out of the frame. The server sends back the outlines and doesn't keep the photo.
+Where it is available, **Trace with AI** asks an AI model to outline the tools instead. It runs only when you click it, and it asks you first. You can change your choice in **Settings > Privacy > "Trace with AI."** Your browser then makes a smaller copy of the photo without hidden data, such as where and when you took it. The copy goes through our server to [Anthropic](https://www.anthropic.com), a company based in the United States that makes the Claude models. Everything in the picture goes, so keep other things out of the frame. Our server sends back the outlines and keeps no copy of the photo. A trace counts as an Ask AI question, with the same limits. If analytics is enabled, our server sends PostHog the number of tools found, whether a ruler was read and the cost of the trace, but not the photo or the outlines.
 
-If you choose "Always", a photo that Ask AI measures goes to this server too.
+If you choose "Do not ask", Ask AI can also use this trace for a photo that you sent with a question.
 
-**Photos that an AI assistant sends.** An AI assistant that can run commands on your computer can also send a photo file to this server. The setting above doesn't affect this. The file goes as it is, with its hidden data, which can include where and when you took it. The server doesn't use the place or time, and doesn't keep the photo. It sends the assistant a picture of your photo with the outlines on it, so that picture goes to the company that runs the assistant.
+**Photos that you give an AI assistant.** When you give a photo to an AI assistant that you connected, the photo goes to the company that runs the assistant, not to us. The assistant can draw the outlines itself and send only those outlines to our server.
 
 **Outlines.** When you scan with your phone for your computer or for an AI assistant, the outlines go through our server. We delete them 10 minutes after the scan opens, or 30 minutes after for an AI assistant's scan.
-
-**Limits.** Like any server, the GPU server gets your network address. To limit how many photos one address can send, we keep a one-way code made from it for about an hour after your last request.
 
 ### AI Assistants
 
@@ -227,24 +225,23 @@ Signed-in users can report a published design, whether or not they have publishe
 
 ## Third-Party Services
 
-| Service    | Purpose                                                                 | Privacy Policy                                                                                                                                                         |
-| ---------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PostHog    | Analytics, server error logs, product emails & support email            | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
-| Anthropic  | Ask AI answers and Write it for me drafts                               | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
-| Stripe     | Payments for Ask AI credits (only if you buy them)                      | [stripe.com/privacy](https://stripe.com/privacy)                                                                                                                       |
-| Modal      | Tracing tool photos (only if you allow it or an AI assistant sends one) | [modal.com/legal/privacy-policy](https://modal.com/legal/privacy-policy)                                                                                               |
-| Vercel     | Hosting & storage                                                       | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
-| Cloudflare | Forwarding of email to us                                               | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/)                                                                                              |
-| Liveblocks | Real-time collaboration                                                 | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
-| Google     | Sign-in (only if you sign in) & our legal inbox                         | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
-| GitHub     | Sign-in for sync and publishing (only if you sign in)                   | [docs.github.com/site-policy/privacy-policies/github-general-privacy-statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) |
+| Service    | Purpose                                                      | Privacy Policy                                                                                                                                                         |
+| ---------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PostHog    | Analytics, server error logs, product emails & support email | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
+| Anthropic  | Ask AI answers, Write it for me drafts and Trace with AI     | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
+| Stripe     | Payments for Ask AI credits (only if you buy them)           | [stripe.com/privacy](https://stripe.com/privacy)                                                                                                                       |
+| Vercel     | Hosting & storage                                            | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
+| Cloudflare | Forwarding of email to us                                    | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/)                                                                                              |
+| Liveblocks | Real-time collaboration                                      | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
+| Google     | Sign-in (only if you sign in) & our legal inbox              | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
+| GitHub     | Sign-in for sync and publishing (only if you sign in)        | [docs.github.com/site-policy/privacy-policies/github-general-privacy-statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) |
 
 ## Your Rights
 
 You can:
 
 - **Opt out of analytics** in Settings > Privacy
-- **Keep tool photos on your device** by choosing "Never" for "Sharper tool outlines" in Settings > Privacy, and by not adding one to an Ask AI question or asking an AI assistant to send one
+- **Keep tool photos on your device** by not using Trace with AI, and by not adding one to an Ask AI question or giving one to an AI assistant
 - **Stop product emails** from the link in any email, or in Settings > Account
 - **Use your browser's privacy setting** (Global Privacy Control or Do Not Track) to disable analytics automatically
 - **Delete your shared layouts** using the share modal

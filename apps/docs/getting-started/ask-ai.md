@@ -225,7 +225,7 @@ When the checks find something, Ask AI explains each finding in a short line, an
 
 ## Send a photo
 
-Click <Ui k="askAi.photo.add" /> beside the question field to send a photo of your tools with a question. You can also paste a photo. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.serverTraceAlways" /> for <Ui k="settings.serverTrace" /> in Settings, our GPU server traces the photo too, and its outlines are usually sharper.
+Click <Ui k="askAi.photo.add" /> beside the question field to send a photo of your tools with a question. You can also paste a photo. Ask AI measures each tool in the photo, on this device.
 
 Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. A bank card beside the tools works too. Ask AI then knows the real size of each tool. With no paper or card, measure the longest tool and type its length in <Ui k="askAi.photo.length" />, below the photo. The field takes the unit that you picked for <Ui k="settings.measureUnit" /> in Settings. It is optional. With nothing for scale and no length, Ask AI asks you for it.
 
