@@ -1225,7 +1225,7 @@ const en: Record<string, string> = {
     'Share app usage, errors and Ask AI chats with PostHog. A chat holds what you type, and that can include personal data.',
   'settings.aiTrace': 'Trace with AI',
   'settings.aiTraceHint':
-    'The Trace with AI button sends a tool photo to an AI model, which finds each tool and draws its outline. It never sends a photo by itself.',
+    'The Trace with AI button sends a tool photo to an AI model, which finds each tool and draws its outline. In a scan, a photo goes only when you click the button.',
   'settings.aiTraceData':
     'The photo goes through our server to Anthropic, a company based in the United States that makes the Claude models. We keep no copy. Each trace uses 1 of your free Ask AI questions for the day.',
   'settings.aiTraceAsk': 'Ask each time',
@@ -1931,6 +1931,8 @@ const en: Record<string, string> = {
   'scan.capture.exampleAlt':
     'Example photo: a tool and a bank card laid flat on a plain surface, photographed from straight above',
   'scan.capture.privacy': 'Your photo stays on your phone. Only the outline is sent.',
+  'scan.capture.privacyAi':
+    'Your photo stays on your phone, and only the outline is sent, unless you ask for Trace with AI.',
   'scan.aiTrace.ask': 'Trace with AI',
   'scan.aiTrace.askHint': 'Uses 1 of your free Ask AI questions for today.',
   'scan.aiTrace.askNoTool': 'No tool found on this device.',
@@ -4574,6 +4576,8 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.traceView.open': 'From a photo on this computer',
   'binDesigner.cutouts.traceView.openHelp':
     'Use a photo you already have. It never leaves this computer.',
+  'binDesigner.cutouts.traceView.openHelpAi':
+    'Use a photo you already have. It stays on this computer unless you ask for Trace with AI.',
   'binDesigner.cutouts.traceView.drop.title': 'Drop a photo of your tools here',
   'binDesigner.cutouts.traceView.drop.choose': 'Choose a photo',
   'binDesigner.cutouts.traceView.drop.tipSurface':
@@ -4583,6 +4587,8 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.traceView.drop.tipManual':
     'Nothing like that in frame? Measure something in the photo, or mark a sheet of paper.',
   'binDesigner.cutouts.traceView.privacy': 'Your photo never leaves this computer.',
+  'binDesigner.cutouts.traceView.privacyAi':
+    'Your photo stays on this computer unless you ask for Trace with AI.',
   'binDesigner.cutouts.traceView.photo.change': 'Choose another photo',
   'binDesigner.cutouts.traceView.needsScale':
     'Set the scale first, so the tools get their real size.',

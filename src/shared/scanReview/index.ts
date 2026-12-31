@@ -60,3 +60,4 @@ export {
   type TraceExportFormat,
   type TraceExportOptions,
 } from './traceExport';
+export { useAiTraceOffered } from './useAiTraceOffered';

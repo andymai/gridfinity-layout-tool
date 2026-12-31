@@ -33,15 +33,6 @@ export const FEATURE_FLAGS = [
       'Say what each bin holds, then find it in any layout from the command palette (Ctrl/Cmd+K) or the layouts sheet on a phone, and jump straight to it. Folders become places, areas and storage units.',
     risk: 'low',
   },
-  {
-    id: 'ai_trace',
-    name: 'Trace Photos with AI',
-    description:
-      'Adds a "Trace with AI" button where you trace a photo. It sends the photo to an AI model, which finds each tool and draws its outline. Each trace uses one of your free Ask AI questions for the day.',
-    risk: 'low',
-    warning:
-      'The photo goes through our server to Anthropic, which makes the Claude models. We do not keep it. Outlines can be off by about a millimetre, so check them before you print.',
-  },
 ] as const satisfies readonly FeatureFlag[];
 
 export type FeatureId = (typeof FEATURE_FLAGS)[number]['id'];

@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Button, Spinner } from '@/design-system';
 import type { useTranslation } from '@/i18n';
+import { useAiTraceOffered } from '../../useAiTraceOffered';
 
 export type Step = 'capture' | 'review' | 'done';
 
@@ -83,6 +84,7 @@ const MORE_TIP_KEYS = [
 export function CaptureGuide({ t }: { readonly t: ReturnType<typeof useTranslation> }) {
   const [more, setMore] = useState(false);
   const moreId = useId();
+  const aiTrace = useAiTraceOffered();
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-4">
       <ScanExamplePhoto t={t} />
@@ -126,7 +128,7 @@ export function CaptureGuide({ t }: { readonly t: ReturnType<typeof useTranslati
           ))}
         </ul>
       )}
-      <PrivacyNote text={t('scan.capture.privacy')} />
+      <PrivacyNote text={t(aiTrace ? 'scan.capture.privacyAi' : 'scan.capture.privacy')} />
     </div>
   );
 }
