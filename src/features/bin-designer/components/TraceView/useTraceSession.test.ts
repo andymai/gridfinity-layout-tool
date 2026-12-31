@@ -11,6 +11,8 @@ import {
   type SoftMask,
 } from '@/shared/scanTrace';
 import type * as ScanFlow from '@/shared/scanReview/scanFlow';
+import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
+import type { SharpenInput } from '@/shared/scanReview';
 import { useTraceSession } from './useTraceSession';
 
 const W = 200;
@@ -25,16 +27,20 @@ const mockTrace = vi.fn();
 const mockTraceSegmented = vi.fn();
 const mockSegment = vi.fn();
 const mockSharpen = vi.fn();
-const mockAllowed = vi.fn();
+const mockKept = vi.fn();
+const consent = vi.hoisted(() => ({ ai: false }));
 
 vi.mock('@/shared/scanReview/scanFlow', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanFlow>()),
   sharpenOnServer: (...args: unknown[]) => mockSharpen(...args),
+  modelSceneFor: (...args: unknown[]) => mockKept(...args),
 }));
 
 vi.mock('@/shared/scanReview/serverTraceConsent', async (importOriginal) => ({
   ...(await importOriginal<typeof Consent>()),
-  serverTraceAllowed: () => mockAllowed(),
+  aiTraceOn: () => consent.ai,
+  checkServerTraceDoor: () => Promise.resolve(consent.ai),
+  serverTraceAllowed: () => Promise.resolve(consent.ai),
   serverTraceUnasked: () => Promise.resolve(false),
 }));
 
@@ -96,7 +102,9 @@ beforeEach(() => {
   mockTrace.mockReturnValue(ok(SCENE));
   mockSegment.mockResolvedValue(SOFT);
   mockTraceSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
-  mockAllowed.mockResolvedValue(false);
+  consent.ai = false;
+  useServerTrace.setState({ answer: null });
+  mockKept.mockReturnValue(null);
   mockSharpen.mockResolvedValue(null);
 });
 
@@ -347,7 +355,7 @@ describe('useTraceSession', () => {
   });
 });
 
-describe('useTraceSession with the server trace', () => {
+describe('useTraceSession with the AI trace', () => {
   const SERVED: SceneTrace = { ...SCENE, shapes: [box(12, 12, 48, 38)] };
 
   /** The server's run, held until the test lets it finish. */
@@ -359,11 +367,22 @@ describe('useTraceSession with the server trace', () => {
     return (scene: SceneTrace | null) => act(async () => finish(scene));
   };
 
-  beforeEach(() => mockAllowed.mockResolvedValue(true));
+  beforeEach(() => {
+    consent.ai = true;
+    useServerTrace.setState({ answer: 'allowed' });
+  });
+
+  /** A loaded photo that the reader sent to the AI with a click. */
+  const asked = async () => {
+    const hook = await loaded();
+    await act(async () => hook.result.current.askSharpen());
+    expect(mockSharpen).toHaveBeenCalledTimes(1);
+    return hook;
+  };
 
   it("puts the server's trace in place of the device's, with the device's tools as hints", async () => {
     mockSharpen.mockResolvedValue(SERVED);
-    const { result } = await loaded();
+    const { result } = await asked();
 
     await waitFor(() => expect(result.current.fromServer).toBe(true));
     expect(result.current.scene?.shapes).toHaveLength(1);
@@ -371,7 +390,7 @@ describe('useTraceSession with the server trace', () => {
       expect.objectContaining({ hints: TOOLS, reference: null, foundByItself: true }),
       expect.any(Function),
       expect.any(AbortSignal),
-      false,
+      true,
       expect.any(Function),
       0
     );
@@ -381,7 +400,7 @@ describe('useTraceSession with the server trace', () => {
 
   it("keeps an edit made before the server's trace comes, with that trace on the other side", async () => {
     const finish = held();
-    const { result } = await loaded();
+    const { result } = await asked();
     act(() => result.current.remove(0));
 
     await finish(SERVED);
@@ -394,7 +413,7 @@ describe('useTraceSession with the server trace', () => {
 
   it("keeps each side's edits through a switch", async () => {
     const finish = held();
-    const { result } = await loaded();
+    const { result } = await asked();
     act(() => result.current.remove(0));
     await finish(SERVED);
 
@@ -413,7 +432,7 @@ describe('useTraceSession with the server trace', () => {
 
   it('takes a sensitivity change as an edit on the device, which undo takes back', async () => {
     mockSharpen.mockResolvedValue(SERVED);
-    const { result } = await loaded();
+    const { result } = await asked();
     await waitFor(() => expect(result.current.fromServer).toBe(true));
 
     act(() => result.current.commitSensitivity(3));
@@ -430,7 +449,7 @@ describe('useTraceSession with the server trace', () => {
   it('puts a server trace that waited on a failed tap in place once the tap ends', async () => {
     const finish = held();
     let segmented: (mask: unknown) => void = () => {};
-    const { result } = await loaded();
+    const { result } = await asked();
     mockSegment.mockImplementationOnce(() => new Promise((resolve) => (segmented = resolve)));
     act(() => result.current.tap({ x: 0.5, y: 0.5 }));
     expect(result.current.working).toBe(true);
@@ -446,8 +465,8 @@ describe('useTraceSession with the server trace', () => {
   });
 
   it('undoes a new region back to the traces it replaced, the server trace too', async () => {
-    mockSharpen.mockResolvedValueOnce(SERVED).mockResolvedValueOnce(null);
-    const { result } = await loaded();
+    mockSharpen.mockResolvedValueOnce(SERVED);
+    const { result } = await asked();
     await waitFor(() => expect(result.current.fromServer).toBe(true));
 
     // A new search traces a new scene, as the device does.
@@ -459,7 +478,6 @@ describe('useTraceSession with the server trace', () => {
         { x: 100, y: 100 },
       ])
     );
-    await waitFor(() => expect(mockSharpen).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(result.current.working).toBe(false));
     expect(result.current.fromServer).toBe(false);
 
@@ -479,7 +497,7 @@ describe('useTraceSession with the server trace', () => {
 
   it('keeps the server run through an undone scale', async () => {
     const finish = held();
-    const { result } = await loaded();
+    const { result } = await asked();
 
     act(() => result.current.setScale(RULER));
     act(() => result.current.undo());
@@ -489,32 +507,34 @@ describe('useTraceSession with the server trace', () => {
     expect(result.current.fromServer).toBe(true);
   });
 
-  it('starts the server again for an undone region whose server trace had not come', async () => {
-    mockSharpen.mockImplementationOnce(() => new Promise(() => {})).mockResolvedValueOnce(null);
-    const { result } = await loaded();
+  it('keeps the AI run through an undone region, for the search on screen again', async () => {
+    const finish = held();
+    const { result } = await asked();
+    const latest = () => ((mockSharpen.mock.calls[0] as unknown[])[4] as () => SharpenInput)();
     mockTrace.mockReturnValue(ok({ ...SCENE }));
-    act(() =>
-      result.current.setRegion([
-        { x: 0, y: 0 },
-        { x: 100, y: 0 },
-        { x: 100, y: 100 },
-      ])
-    );
-    await waitFor(() => expect(mockSharpen).toHaveBeenCalledTimes(2));
+    const region = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+    ];
+    act(() => result.current.setRegion(region));
     await waitFor(() => expect(result.current.working).toBe(false));
+    expect(latest().options).toMatchObject({ region });
 
     act(() => result.current.undo());
-
-    await waitFor(() => expect(mockSharpen).toHaveBeenCalledTimes(3));
-    expect(mockSharpen.mock.calls[2][0]).toMatchObject({
+    expect(latest()).toMatchObject({
       hints: TOOLS,
       options: expect.not.objectContaining({ region: expect.anything() }),
     });
+
+    await finish(SERVED);
+    expect(mockSharpen).toHaveBeenCalledTimes(1);
+    expect(result.current.fromServer).toBe(true);
   });
 
-  it('traces a drawn region on the server again', async () => {
+  it('gives a drawn region the answer that the photo already has', async () => {
     mockSharpen.mockResolvedValue(SERVED);
-    const { result } = await loaded();
+    const { result } = await asked();
     await waitFor(() => expect(result.current.fromServer).toBe(true));
 
     const region = [
@@ -522,11 +542,15 @@ describe('useTraceSession with the server trace', () => {
       { x: 100, y: 0 },
       { x: 100, y: 100 },
     ];
+    const inside: SceneTrace = { ...SERVED, shapes: [box(14, 14, 46, 36)] };
+    mockKept.mockReturnValue(inside);
     act(() => result.current.setRegion(region));
 
-    await waitFor(() => expect(mockSharpen).toHaveBeenCalledTimes(2));
-    expect(mockSharpen.mock.calls[1][0]).toMatchObject({
-      options: expect.objectContaining({ region }),
-    });
+    await waitFor(() => expect(result.current.scene?.shapes).toEqual(inside.shapes));
+    expect(result.current.fromServer).toBe(true);
+    expect(mockKept).toHaveBeenLastCalledWith(
+      expect.objectContaining({ options: expect.objectContaining({ region }) })
+    );
+    expect(mockSharpen).toHaveBeenCalledTimes(1);
   });
 });

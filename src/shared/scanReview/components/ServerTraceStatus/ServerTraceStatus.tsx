@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import type { TraceRest } from '../../serverTraceConsent';
-import type { OfferAnswer, SharpenStage, SharpenState } from '../../useServerSharpen';
+import type { OfferAnswer, SharpenState } from '../../useServerSharpen';
 
 interface ServerTraceStatusProps {
   readonly state: SharpenState;
@@ -29,21 +29,7 @@ interface ServerTraceStatusProps {
   readonly className?: string;
 }
 
-const STEP_OF: Partial<Record<SharpenStage, number>> = {
-  sending: 0,
-  starting: 0,
-  finding: 1,
-  found: 2,
-  tracing: 2,
-};
-
-const STEP_KEYS = [
-  'scan.serverTrace.step.send',
-  'scan.serverTrace.step.find',
-  'scan.serverTrace.step.trace',
-] as const;
-
-/** A GPU that starts from its snapshot answers well within this; past it, the line says so. */
+/** Past this long, the line says that the trace takes longer than usual. */
 const USUAL_START_S = 30;
 
 /** Whole seconds since `since`, ticking while it is set; 0 until the first tick. */
@@ -59,48 +45,19 @@ function useSecondsSince(since: number | null): number {
 
 const BAND = 'flex w-full flex-col gap-2 border-t border-stroke-subtle px-4 py-3 text-sm';
 
-/**
- * The line for a rest. `TRACE_PAUSED_UNTIL` names a UTC day, so a pause's date
- * shows in UTC: in local time, a pause until January 1 reads December 31 in
- * the Americas. The daily cap opens at a UTC midnight, which is a time of this
- * day for many makers.
- */
 // The AI trace leads with this photo alone.
 const MODEL_ANSWERS = ['once', 'always'] as const;
-const GPU_ANSWERS = ['always', 'once'] as const;
 // A yes to a price is for one photo: a standing yes is about where photos go, not about credits.
 const PAID_ANSWERS = ['once'] as const;
 
 function restText(
   rest: TraceRest | null,
-  noTool: boolean,
   locale: string,
-  t: ReturnType<typeof useTranslation>,
-  model: boolean
+  t: ReturnType<typeof useTranslation>
 ): string {
-  if (model) {
-    if (rest?.reason !== 'own' && rest?.reason !== 'full')
-      return t('scan.aiTrace.rest.unavailable');
-    const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(rest.until);
-    return t(rest.reason === 'own' ? 'scan.aiTrace.rest.own' : 'scan.aiTrace.rest.full', { time });
-  }
-  if (rest?.reason === 'paused') {
-    const date = new Intl.DateTimeFormat(locale, {
-      month: 'long',
-      day: 'numeric',
-      timeZone: 'UTC',
-    }).format(rest.until);
-    return t(noTool ? 'scan.serverTrace.rest.pausedNoTool' : 'scan.serverTrace.rest.paused', {
-      date,
-    });
-  }
-  if (rest?.reason === 'full') {
-    const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(rest.until);
-    return t(noTool ? 'scan.serverTrace.rest.fullNoTool' : 'scan.serverTrace.rest.full', { time });
-  }
-  return t(
-    noTool ? 'scan.serverTrace.rest.unavailableNoTool' : 'scan.serverTrace.rest.unavailable'
-  );
+  if (rest?.reason !== 'own' && rest?.reason !== 'full') return t('scan.aiTrace.rest.unavailable');
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(rest.until);
+  return t(rest.reason === 'own' ? 'scan.aiTrace.rest.own' : 'scan.aiTrace.rest.full', { time });
 }
 
 /**
@@ -123,9 +80,7 @@ export function ServerTraceStatus({
   const t = useTranslation();
   const locale = useCurrentLocale();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
-  const count = state.boxes.length;
-  const step = STEP_OF[state.stage];
-  const { model } = state;
+  const working = state.stage === 'starting';
 
   const modelText = ((): string | null => {
     switch (state.stage) {
@@ -138,7 +93,7 @@ export function ServerTraceStatus({
       case 'busy':
         return t(state.noTool ? 'scan.aiTrace.status.busyNoTool' : 'scan.aiTrace.status.busy');
       case 'resting':
-        return restText(state.rest, state.noTool, locale, t, true);
+        return restText(state.rest, locale, t);
       case 'off':
         return null;
       default:
@@ -146,47 +101,9 @@ export function ServerTraceStatus({
     }
   })();
 
-  const text = ((): string | null => {
-    if (model) return modelText;
-    switch (state.stage) {
-      case 'offer':
-        return t(state.noTool ? 'scan.serverTrace.ask.titleNoTool' : 'scan.serverTrace.ask.title');
-      case 'sending':
-        return t('scan.serverTrace.status.sending', { percent: state.percent });
-      case 'starting':
-        return t('scan.serverTrace.status.starting', { seconds });
-      case 'finding':
-        return t('scan.serverTrace.status.finding');
-      case 'found':
-        return t('scan.serverTrace.status.found', { count });
-      case 'tracing':
-        // Past the last box, the count holds until the result comes.
-        return t('scan.serverTrace.status.tracing', {
-          index: Math.min(state.tracing + 1, count),
-          count,
-        });
-      case 'done':
-        return t(onServer ? 'scan.serverTrace.status.done' : 'scan.serverTrace.status.device');
-      case 'device':
-        return t('scan.serverTrace.status.device');
-      case 'busy':
-        return t(
-          state.noTool ? 'scan.serverTrace.status.busyNoTool' : 'scan.serverTrace.status.busy'
-        );
-      case 'resting':
-        return restText(state.rest, state.noTool, locale, t, false);
-      case 'off':
-        return null;
-    }
-  })();
+  const text = modelText;
 
-  // The half minute is how long a GPU takes to start. The model has no usual time yet.
-  const hint =
-    state.stage !== 'starting' || (model && seconds < USUAL_START_S)
-      ? null
-      : t(
-          seconds < USUAL_START_S ? 'scan.serverTrace.status.usual' : 'scan.serverTrace.status.slow'
-        );
+  const hint = working && seconds >= USUAL_START_S ? t('scan.serverTrace.status.slow') : null;
 
   const change =
     state.stage === 'done' && onServer && gained
@@ -195,7 +112,7 @@ export function ServerTraceStatus({
         })
       : null;
 
-  const pay = model && state.stage === 'resting' ? (state.rest?.pay ?? null) : null;
+  const pay = state.stage === 'resting' ? (state.rest?.pay ?? null) : null;
   const payText = !pay
     ? null
     : pay.left >= AI_TRACE_CREDITS
@@ -216,29 +133,27 @@ export function ServerTraceStatus({
     if (!state.askable || !onAsk) return null;
     return (
       <div className={cn(BAND, 'bg-surface', className)} data-stage="ask">
-        {model && state.noTool && (
+        {state.noTool && (
           <span className="font-medium text-content">{t('scan.aiTrace.askNoTool')}</span>
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <Button
             type="button"
-            size={model ? 'md' : 'sm'}
-            variant={model && state.noTool ? 'primary' : 'secondary'}
+            size="md"
+            variant={state.noTool ? 'primary' : 'secondary'}
             onClick={() => onAsk()}
           >
-            <SparkIcon className={model && state.noTool ? 'text-current' : undefined} />
-            {t(model ? 'scan.aiTrace.ask' : 'scan.serverTrace.askAgain')}
+            <SparkIcon className={state.noTool ? 'text-current' : undefined} />
+            {t('scan.aiTrace.ask')}
           </Button>
-          {model && (
-            <span className="text-xs text-content-secondary">{t('scan.aiTrace.askHint')}</span>
-          )}
+          <span className="text-xs text-content-secondary">{t('scan.aiTrace.askHint')}</span>
         </div>
       </div>
     );
   }
 
   if (state.stage === 'offer') {
-    const priced = model && state.price > 0;
+    const priced = state.price > 0;
     return (
       <div
         role="group"
@@ -250,16 +165,14 @@ export function ServerTraceStatus({
           <SparkIcon />
           {text}
         </span>
-        <p className="max-w-3xl text-content">
-          {t(model ? 'scan.aiTrace.offer.benefit' : 'scan.serverTrace.ask.benefit')}
-        </p>
+        <p className="max-w-3xl text-content">{t('scan.aiTrace.offer.benefit')}</p>
         <p className="max-w-3xl text-xs text-content-secondary">
           {priced
             ? t('scan.aiTrace.offer.bodyPaid', { count: state.price })
-            : t(model ? 'scan.aiTrace.offer.body' : 'scan.serverTrace.ask.body')}
+            : t('scan.aiTrace.offer.body')}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {(priced ? PAID_ANSWERS : model ? MODEL_ANSWERS : GPU_ANSWERS).map((answer, index) => (
+          {(priced ? PAID_ANSWERS : MODEL_ANSWERS).map((answer, index) => (
             <Button
               key={answer}
               type="button"
@@ -269,15 +182,7 @@ export function ServerTraceStatus({
             >
               {priced
                 ? t('scan.aiTrace.pay.ask', { count: state.price })
-                : t(
-                    model
-                      ? answer === 'once'
-                        ? 'scan.aiTrace.offer.once'
-                        : 'scan.aiTrace.offer.always'
-                      : answer === 'once'
-                        ? 'scan.serverTrace.ask.once'
-                        : 'scan.serverTrace.ask.always'
-                  )}
+                : t(answer === 'once' ? 'scan.aiTrace.offer.once' : 'scan.aiTrace.offer.always')}
             </Button>
           ))}
           <Button type="button" size="md" variant="ghost" onClick={() => onOffer?.('no')}>
@@ -301,33 +206,15 @@ export function ServerTraceStatus({
       )}
       data-stage={state.stage}
     >
-      {step !== undefined && !model && (
-        <ol aria-hidden className="flex gap-1.5">
-          {STEP_KEYS.map((key, index) => (
-            <li
-              key={key}
-              data-step={index < step ? 'done' : index === step ? 'current' : 'next'}
-              className={cn(
-                'flex-1 border-t-2 pt-1 text-xs',
-                index < step && 'border-accent text-content-secondary',
-                index === step && 'border-accent font-medium text-content',
-                index > step && 'border-stroke-subtle text-content-secondary'
-              )}
-            >
-              {t(key)}
-            </li>
-          ))}
-        </ol>
-      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span
           className={cn(
             'flex flex-1 flex-wrap items-center gap-x-2 gap-y-0.5',
             // Wide enough that the button beside it wraps under it on a phone, and not the text.
-            model && step !== undefined ? 'min-w-[17rem]' : 'min-w-[12rem]'
+            working ? 'min-w-[17rem]' : 'min-w-[12rem]'
           )}
         >
-          {step !== undefined && <Spinner size="sm" label="" aria-hidden />}
+          {working && <Spinner size="sm" label="" aria-hidden />}
           {state.stage === 'done' && onServer && <CheckIcon />}
           <span
             aria-hidden
@@ -341,19 +228,16 @@ export function ServerTraceStatus({
           {(hint ?? change) && (
             <span
               aria-hidden
-              className={cn(
-                'text-content-secondary',
-                model && step !== undefined && 'w-full pl-6 text-xs'
-              )}
+              className={cn('text-content-secondary', working && 'w-full pl-6 text-xs')}
             >
-              {model && step !== undefined ? hint : `· ${hint ?? change ?? ''}`}
+              {working ? hint : `· ${hint ?? change ?? ''}`}
             </span>
           )}
           <span className="sr-only" aria-live="polite">
             {announced}
           </span>
         </span>
-        {step !== undefined && !state.noTool && onKeep && (
+        {working && !state.noTool && onKeep && (
           <Button type="button" size="sm" variant="ghost" onClick={onKeep}>
             {t('scan.serverTrace.keep')}
           </Button>
@@ -398,7 +282,7 @@ export function ServerTraceStatus({
                 { value: 'device', label: t('scan.serverTrace.side.device') },
                 {
                   value: 'server',
-                  label: t(model ? 'scan.aiTrace.side.ai' : 'scan.serverTrace.side.server'),
+                  label: t('scan.aiTrace.side.ai'),
                 },
               ]}
               aria-label={t('scan.serverTrace.side.label')}

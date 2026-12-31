@@ -15,8 +15,6 @@ import {
   ServerTraceLayer,
   ServerTraceStatus,
   TraceExportMenu,
-  useServerTraceWake,
-  useServerTraceUpload,
   usePointedTool,
   useAiScale,
 } from '@/shared/scanReview';
@@ -35,14 +33,7 @@ export interface TraceViewProps {
 
 const isImage = (file: File): boolean => file.type.startsWith('image/') || hasHeicName(file.name);
 
-function DropZone({
-  onChoose,
-  serverUpload,
-}: {
-  readonly onChoose: () => void;
-  /** The photo goes to the trace server, so the line says so. */
-  readonly serverUpload: boolean;
-}) {
+function DropZone({ onChoose }: { readonly onChoose: () => void }) {
   const t = useTranslation();
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
@@ -71,9 +62,7 @@ function DropZone({
         <li>{t('binDesigner.cutouts.traceView.drop.tipReference')}</li>
         <li>{t('binDesigner.cutouts.traceView.drop.tipManual')}</li>
       </ul>
-      <p className="text-xs text-content-tertiary">
-        {t(serverUpload ? 'scan.capture.privacyServer' : 'binDesigner.cutouts.traceView.privacy')}
-      </p>
+      <p className="text-xs text-content-tertiary">{t('binDesigner.cutouts.traceView.privacy')}</p>
     </div>
   );
 }
@@ -88,8 +77,6 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
   const session = useTraceSession();
   // The listed tool the reader points at, which the photo draws with its size.
   const { pointed, onPoint } = usePointedTool(session.shapes);
-  useServerTraceWake();
-  const serverUpload = useServerTraceUpload();
   const [mode, setMode] = useState<TraceMode>('tap');
   const [marks, setMarks] = useState<readonly Point[]>([]);
   const [paperSize, setPaperSize] = useState<PaperSize>('a4');
@@ -212,7 +199,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
                 }
               />
             ) : (
-              <DropZone onChoose={pick} serverUpload={serverUpload} />
+              <DropZone onChoose={pick} />
             )}
             {session.failed && (
               <p

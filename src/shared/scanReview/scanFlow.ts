@@ -2,7 +2,7 @@ import { err, isOk, ok, type Result } from '@/core/result';
 import { useSettingsStore } from '@/core/store';
 import { SLOW, within } from '@/shared/utils/within';
 import { traceWithModel, type ModelTraced } from './modelTrace';
-import { outlinesFromServer, type ServerStep } from './serverTrace';
+import type { ServerStep } from './serverStep';
 import {
   activeRest,
   aiTraceOn,
@@ -169,18 +169,8 @@ export async function sharpenOnServer(
   credits = 0
 ): Promise<SceneTrace | 'none' | null> {
   if (!(await serverTraceAllowed(credits))) return null;
-  const { canvas, image, hints, reference, foundByItself, options } = input;
   // The AI trace costs the reader a question, so it runs on their click (`asked`) and never by itself.
-  if (aiTraceOn()) {
-    return asked ? sharpenWithModel(input, onStep, signal, latest, credits) : null;
-  }
-  const outlines = await outlinesFromServer(canvas, hints, reference, options, onStep, signal);
-  if (!outlines) return null;
-  const beside = foundByItself
-    ? referenceBesideOutlines(image, outlines, reference, options)
-    : { reference, outlines };
-  const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
-  return isOk(scene) ? scene.value : 'none';
+  return aiTraceOn() && asked ? sharpenWithModel(input, onStep, signal, latest, credits) : null;
 }
 
 const REST_WITHOUT_TIME_MS = 60 * 60_000;

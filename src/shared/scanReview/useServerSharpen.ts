@@ -2,7 +2,6 @@ import { abandon } from '@/shared/utils/abandon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ImageDataLike,
-  Point,
   SceneReference,
   SceneShape,
   SceneTrace,
@@ -15,7 +14,7 @@ import {
   sharpenOnServer,
   visibleShapes,
 } from './scanFlow';
-import type { ServerStep, TraceBox } from './serverTrace';
+import type { ServerStep } from './serverStep';
 import {
   activeRest,
   aiTraceOn,
@@ -38,31 +37,12 @@ import type { TraceRest } from './serverTraceConsent';
  * found no tool, so the device's trace stands. `busy`: the server failed.
  * `resting`: the server takes no photo now, for the reason in `rest`.
  */
-export type SharpenStage =
-  | 'off'
-  | 'offer'
-  | 'sending'
-  | 'starting'
-  | 'finding'
-  | 'found'
-  | 'tracing'
-  | 'done'
-  | 'device'
-  | 'busy'
-  | 'resting';
+export type SharpenStage = 'off' | 'offer' | 'starting' | 'done' | 'device' | 'busy' | 'resting';
 
 export interface SharpenState {
   readonly stage: SharpenStage;
-  /** Share of the photo sent, 0 to 100. */
-  readonly percent: number;
   /** When the wait for a GPU began, for the seconds counter. */
   readonly waitingSince: number | null;
-  /** The boxes the server traces, in the canvas's pixels. */
-  readonly boxes: readonly TraceBox[];
-  /** The box being traced now, 0-based. */
-  readonly tracing: number;
-  /** Each box's outline as it comes, in the canvas's pixels; null for a box that held no tool. */
-  readonly outlines: readonly (readonly Point[] | null)[];
   /** The scene the server traced, once it is done. */
   readonly scene: SceneTrace | null;
   /** The device found no tool in the photo, so there is no trace of its own to keep. */
@@ -71,8 +51,6 @@ export interface SharpenState {
   readonly askable: boolean;
   /** Why the server takes no photo now, at the `resting` stage. */
   readonly rest: TraceRest | null;
-  /** An AI model does the trace, at the reader's click, and not our GPU server. */
-  readonly model: boolean;
   /** The credits that a yes to the offer spends, so the offer names them. */
   readonly price: number;
 }
@@ -93,23 +71,19 @@ export interface SharpenInput {
 
 export const SHARPEN_OFF: SharpenState = {
   stage: 'off',
-  percent: 0,
   waitingSince: null,
-  boxes: [],
-  tracing: 0,
-  outlines: [],
   scene: null,
   noTool: false,
   askable: false,
   rest: null,
-  model: false,
   price: 0,
 };
 
 const LET_GO: SharpenState = { ...SHARPEN_OFF, askable: true };
 
-const off = (): SharpenState => ({ ...SHARPEN_OFF, model: aiTraceOn() });
-const letGo = (): SharpenState => ({ ...LET_GO, model: aiTraceOn() });
+const off = (): SharpenState => SHARPEN_OFF;
+// With the AI trace off there is nothing to ask for.
+const letGo = (): SharpenState => (aiTraceOn() ? LET_GO : SHARPEN_OFF);
 
 /**
  * The band of a photo with no trace under way: the AI trace's rest, which holds
@@ -139,24 +113,11 @@ export function toolsGained(
   return count(served) - count(device);
 }
 
-function next(state: SharpenState, step: ServerStep): SharpenState {
-  switch (step.kind) {
-    case 'sending':
-      return { ...state, stage: 'sending', percent: Math.round(step.fraction * 100) };
-    case 'starting':
-      return { ...state, stage: 'starting', percent: 100, waitingSince: Date.now() };
-    case 'finding':
-      return { ...state, stage: 'finding', waitingSince: null };
-    case 'found':
-      return { ...state, stage: 'found', boxes: step.boxes, tracing: 0 };
-    case 'traced': {
-      const outlines = [...state.outlines];
-      outlines[step.index] = step.outline;
-      const tracing = step.index + 1;
-      return { ...state, stage: tracing < step.count ? 'tracing' : state.stage, tracing, outlines };
-    }
-  }
-}
+const working = (state: SharpenState): SharpenState => ({
+  ...state,
+  stage: 'starting',
+  waitingSince: Date.now(),
+});
 
 type Settle = (scene: SceneTrace | null, resting?: boolean) => void;
 
@@ -284,10 +245,15 @@ export function useServerSharpen(): {
           return;
         }
         if (stopped()) return;
-        const onStep = (step: ServerStep) => {
-          if (!stopped()) setState((s) => next(s, step));
+        const onStep = (_step: ServerStep) => {
+          if (!stopped()) setState(working);
         };
-        setState({ ...off(), stage: 'sending', noTool: input.hints.length === 0 });
+        setState({
+          ...off(),
+          stage: 'starting',
+          waitingSince: Date.now(),
+          noTool: input.hints.length === 0,
+        });
         paid.current = asked && aiTraceOn();
         const result = await sharpenOnServer(
           input,

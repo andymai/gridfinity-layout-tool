@@ -59,17 +59,10 @@ vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 const reviewed = vi.hoisted(() => ({ scan: vi.fn() }));
 vi.mock('../../reviewedScan', () => ({ reviewedScan: reviewed.scan }));
 
-// Whether the line under the camera says the photo goes to the server.
-const serverAsk = vi.hoisted(() => ({ upload: false }));
-vi.mock('../../useServerTraceWake', () => ({
-  useServerTraceWake: () => {},
-  useServerTraceUpload: () => serverAsk.upload,
-}));
-
 const server = vi.hoisted(() => ({
   sharpen: vi.fn(),
-  allowed: vi.fn(),
-  unasked: vi.fn(),
+  ai: false,
+  answer: null as 'allowed' | 'declined' | null,
   once: false,
   setAnswer: vi.fn(),
   rest: null as TraceRest | null,
@@ -78,25 +71,31 @@ vi.mock('../../scanFlow', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanFlow>()),
   sharpenOnServer: server.sharpen,
 }));
-vi.mock('../../serverTraceConsent', () => ({
-  aiTraceOn: () => false,
-  checkServerTraceDoor: () => Promise.resolve(true),
-  serverTraceAllowed: () => (server.once ? Promise.resolve(true) : server.allowed()),
-  serverTraceUnasked: server.unasked,
-  serverTraceResting: () => Promise.resolve(server.rest),
-  // As the real one composes the three answers above.
-  serverTraceInPlay: async () =>
-    server.once || (await server.allowed()) || (await server.unasked()) || server.rest !== null,
-  activeRest: () => server.rest,
-  setRest: () => {},
-  allowThisPhoto: () => {
-    server.once = true;
-  },
-  endThisPhoto: () => {
-    server.once = false;
-  },
-  useServerTrace: { getState: () => ({ setAnswer: server.setAnswer, answer: null }) },
-}));
+vi.mock('../../serverTraceConsent', () => {
+  const free = () => server.ai && server.rest === null;
+  const allowed = () => free() && (server.once || server.answer === 'allowed');
+  const unasked = () => free() && server.answer === null;
+  const resting = () => (server.ai && server.answer !== 'declined' ? server.rest : null);
+  return {
+    aiTraceOn: () => server.ai,
+    checkServerTraceDoor: () => Promise.resolve(server.ai),
+    serverTraceAllowed: () => Promise.resolve(allowed()),
+    serverTraceUnasked: () => Promise.resolve(unasked()),
+    serverTraceResting: () => Promise.resolve(resting()),
+    // As the real one composes the three answers above.
+    serverTraceInPlay: () => Promise.resolve(allowed() || unasked() || resting() !== null),
+    activeRest: () => server.rest,
+    setRest: () => {},
+    allowThisPhoto: () => {
+      server.once = true;
+    },
+    endThisPhoto: () => {
+      server.once = false;
+    },
+    traceAnswer: () => server.answer,
+    useServerTrace: { getState: () => ({ setAnswer: server.setAnswer, answer: server.answer }) },
+  };
+});
 
 const points = [
   { x: 10, y: 10 },
@@ -123,15 +122,19 @@ async function review(): Promise<void> {
   if (details) fireEvent.click(details);
 }
 
+/** The reader's click on the band under the photo, which each AI trace needs. */
+async function traceWithAi(): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: 'scan.aiTrace.ask' }));
+}
+
 describe('ScanCaptureFlow', () => {
   beforeEach(() => {
     mockTrace.mockReturnValue(ok(SCENE));
     mockDetect.mockReturnValue(null);
     mockSegmented.mockReset();
     segmenter.stalls = false;
-    serverAsk.upload = false;
-    server.allowed.mockResolvedValue(false);
-    server.unasked.mockResolvedValue(false);
+    server.ai = false;
+    server.answer = null;
     server.once = false;
     server.rest = null;
     server.sharpen.mockClear();
@@ -143,15 +146,15 @@ describe('ScanCaptureFlow', () => {
 
   describe('for a reader with no answer', () => {
     beforeEach(() => {
-      server.unasked.mockResolvedValue(true);
-      server.sharpen.mockResolvedValue(null);
+      server.ai = true;
     });
 
-    it("shows the device's trace, then offers the server", async () => {
+    it("shows the device's trace, then asks before the photo goes to the AI", async () => {
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
 
-      await screen.findByRole('button', { name: 'scan.serverTrace.ask.always' });
+      expect(screen.getByRole('button', { name: 'scan.aiTrace.offer.always' })).toBeTruthy();
       expect(mockTrace).toHaveBeenCalled();
       expect(server.sharpen).not.toHaveBeenCalled();
     });
@@ -159,8 +162,9 @@ describe('ScanCaptureFlow', () => {
     it('sends this photo on Just this one, and keeps no answer', async () => {
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
 
-      fireEvent.click(await screen.findByRole('button', { name: 'scan.serverTrace.ask.once' }));
+      fireEvent.click(screen.getByRole('button', { name: 'scan.aiTrace.offer.once' }));
 
       await waitFor(() => expect(server.sharpen).toHaveBeenCalledTimes(1));
       expect(server.setAnswer).not.toHaveBeenCalled();
@@ -169,21 +173,23 @@ describe('ScanCaptureFlow', () => {
     it("keeps the device's trace on Not now, and sends nothing", async () => {
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
 
-      fireEvent.click(await screen.findByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
+      fireEvent.click(screen.getByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
 
-      expect(screen.queryByRole('button', { name: 'scan.serverTrace.ask.always' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'scan.aiTrace.offer.always' })).toBeNull();
       expect(server.sharpen).not.toHaveBeenCalled();
     });
 
     it('brings the offer back from the band after Not now', async () => {
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
-      fireEvent.click(await screen.findByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
+      await traceWithAi();
+      fireEvent.click(screen.getByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
 
-      fireEvent.click(screen.getByRole('button', { name: 'scan.serverTrace.askAgain' }));
+      await traceWithAi();
 
-      expect(screen.getByRole('button', { name: 'scan.serverTrace.ask.always' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'scan.aiTrace.offer.always' })).toBeTruthy();
       expect(server.sharpen).not.toHaveBeenCalled();
     });
 
@@ -192,8 +198,9 @@ describe('ScanCaptureFlow', () => {
       mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
 
-      await screen.findByRole('group', { name: 'scan.serverTrace.ask.titleNoTool' });
+      expect(screen.getByRole('group', { name: 'scan.aiTrace.offer.titleNoTool' })).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
 
       await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
@@ -204,26 +211,20 @@ describe('ScanCaptureFlow', () => {
   it('says why the server does not look when the device found no tool and the server rests', async () => {
     mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
     mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+    server.ai = true;
     server.rest = { reason: 'unavailable', until: Date.now() + 600_000 };
     render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
     await review();
 
-    expect(await screen.findAllByText('scan.serverTrace.rest.unavailableNoTool')).not.toHaveLength(
-      0
-    );
+    expect(await screen.findAllByText('scan.aiTrace.rest.unavailable')).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: 'error.tryAgain' })).toBeTruthy();
     expect(screen.queryByText('scan.error.noObject')).toBeNull();
     expect(server.sharpen).not.toHaveBeenCalled();
   });
 
-  it('says where the photo goes', () => {
-    const { unmount } = render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-    expect(screen.getByText('scan.capture.privacy')).toBeInTheDocument();
-    unmount();
-
-    serverAsk.upload = true;
+  it('says that the photo stays on the phone', () => {
     render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-    expect(screen.getByText('scan.capture.privacyServer')).toBeInTheDocument();
+    expect(screen.getByText('scan.capture.privacy')).toBeInTheDocument();
   });
 
   it('leaves the title to the dialog it sits in', () => {
@@ -484,7 +485,8 @@ describe('ScanCaptureFlow', () => {
     };
 
     beforeEach(() => {
-      server.allowed.mockResolvedValue(true);
+      server.ai = true;
+      server.answer = 'allowed';
       mockSegmented.mockReset();
     });
 
@@ -492,6 +494,7 @@ describe('ScanCaptureFlow', () => {
       server.sharpen.mockResolvedValue(SERVED);
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
 
       await waitFor(() =>
         expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy()
@@ -499,11 +502,11 @@ describe('ScanCaptureFlow', () => {
       expect(server.sharpen.mock.calls[0][0]).toMatchObject({ hints: [TOOL], foundByItself: true });
       // The server found one tool more than the device.
       expect(
-        screen.getByText('scan.serverTrace.status.done · scan.serverTrace.change.more_one', {
+        screen.getByText('scan.aiTrace.status.done · scan.serverTrace.change.more_one', {
           selector: '.sr-only',
         })
       ).toBeInTheDocument();
-      expect(screen.getByRole('radio', { name: 'scan.serverTrace.side.server' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'scan.aiTrace.side.ai' })).toBeChecked();
     });
 
     it("keeps the length the reader typed when the server's trace takes the photo", async () => {
@@ -516,6 +519,7 @@ describe('ScanCaptureFlow', () => {
       const onUse = vi.fn(async () => ({ kind: 'taken' as const }));
       render(<ScanCaptureFlow layout="embedded" onUse={onUse} />);
       await review();
+      await traceWithAi();
       fireEvent.change(screen.getByLabelText('scan.review.lengthAskOne'), {
         target: { value: '90' },
       });
@@ -523,7 +527,7 @@ describe('ScanCaptureFlow', () => {
       expect(screen.queryByLabelText(/scan\.review\.lengthAsk/)).toBeNull();
 
       await act(async () => arrive(SERVED));
-      await screen.findByRole('radio', { name: 'scan.serverTrace.side.server' });
+      await screen.findByRole('radio', { name: 'scan.aiTrace.side.ai' });
       expect(screen.queryByLabelText(/scan\.review\.lengthAsk/)).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'scan.useMany' }));
       await waitFor(() =>
@@ -542,19 +546,20 @@ describe('ScanCaptureFlow', () => {
       const onUse = vi.fn(async () => ({ kind: 'taken' as const }));
       render(<ScanCaptureFlow layout="embedded" onUse={onUse} />);
       await review();
-      await screen.findByRole('radio', { name: 'scan.serverTrace.side.server' });
+      await traceWithAi();
+      await screen.findByRole('radio', { name: 'scan.aiTrace.side.ai' });
       const removeFirst = () =>
         fireEvent.click(screen.getAllByRole('button', { name: /scan\.review\.removeTool/ })[0]);
-      const side = (name: 'device' | 'server') =>
-        fireEvent.click(screen.getByRole('radio', { name: `scan.serverTrace.side.${name}` }));
+      const side = (name: 'scan.serverTrace.side.device' | 'scan.aiTrace.side.ai') =>
+        fireEvent.click(screen.getByRole('radio', { name }));
 
       removeFirst(); // the server's 3 tools become 2
-      side('device');
+      side('scan.serverTrace.side.device');
       removeFirst(); // the device's 2 tools become 1
       expect(screen.getByRole('button', { name: 'scan.use' })).toBeInTheDocument();
-      side('server');
+      side('scan.aiTrace.side.ai');
       // Back on the server's side, with its own edit: the device's side has 1 tool.
-      expect(screen.getByRole('radio', { name: 'scan.serverTrace.side.server' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'scan.aiTrace.side.ai' })).toBeChecked();
 
       fireEvent.click(screen.getByRole('button', { name: 'scan.useMany' }));
       await waitFor(() => expect(onUse).toHaveBeenCalledWith(expect.stringContaining('<svg'), 2));
@@ -566,6 +571,7 @@ describe('ScanCaptureFlow', () => {
       server.sharpen.mockResolvedValue(SERVED);
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
 
       await waitFor(() =>
         expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy()
@@ -574,11 +580,13 @@ describe('ScanCaptureFlow', () => {
       expect(screen.queryByRole('radiogroup', { name: 'scan.serverTrace.side.label' })).toBeNull();
     });
 
-    it('says no tool was found when the server finds none either', async () => {
+    it('says no tool was found when the AI finds none either', async () => {
+      server.sharpen.mockResolvedValue('none');
       mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
 
       await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
       expect(server.sharpen).toHaveBeenCalledTimes(1);
@@ -605,6 +613,7 @@ describe('ScanCaptureFlow', () => {
       mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: sheet(297, 210) }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
       expect(await screen.findByText('scan.paperMeasured')).toBeInTheDocument();
       await waitFor(() => expect(server.sharpen).toHaveBeenCalled());
 
@@ -647,6 +656,7 @@ describe('ScanCaptureFlow', () => {
       mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: sheet(297, 210) }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
       expect(await screen.findByText('scan.paperMeasured')).toBeInTheDocument();
       await waitFor(() => expect(server.sharpen).toHaveBeenCalled());
 
@@ -676,18 +686,17 @@ describe('ScanCaptureFlow', () => {
           heightMm: 210,
         },
       };
-      server.sharpen
-        .mockResolvedValueOnce({ ...SERVED, units: 'mm', reference: a4 })
-        .mockImplementationOnce(() => new Promise(() => {}));
+      server.sharpen.mockResolvedValueOnce({ ...SERVED, units: 'mm', reference: a4 });
       mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: a4 }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
       await screen.findByRole('radiogroup', { name: 'scan.serverTrace.side.label' });
 
       mockTrace.mockReturnValue(ok({ ...SCENE }));
       fireEvent.click(screen.getByRole('radio', { name: 'scan.paper.notPaper' }));
-      await waitFor(() => expect(server.sharpen).toHaveBeenCalledTimes(2));
-      fireEvent.click(await screen.findByText('scan.review.undo'));
+      await screen.findByRole('button', { name: 'scan.aiTrace.ask' });
+      fireEvent.click(screen.getByText('scan.review.undo'));
 
       expect(screen.getByRole('radiogroup', { name: 'scan.serverTrace.side.label' })).toBeTruthy();
     });
@@ -698,14 +707,16 @@ describe('ScanCaptureFlow', () => {
       server.sharpen.mockImplementation(() => new Promise(() => {}));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       await review();
+      await traceWithAi();
+      await waitFor(() => expect(server.sharpen).toHaveBeenCalled());
 
-      fireEvent.click(await screen.findByRole('button', { name: 'scan.retake' }));
+      fireEvent.click(screen.getByRole('button', { name: 'scan.retake' }));
 
       expect(screen.getByRole('button', { name: 'scan.takePhoto' })).toBeTruthy();
     });
 
     it('asks no server the reader did not allow', async () => {
-      server.allowed.mockResolvedValue(false);
+      server.answer = 'declined';
       mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);

@@ -1,18 +1,13 @@
 import { create } from 'zustand';
 import { LABS_STORAGE_KEY } from '@/core/store/labs';
-import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { modelTraceEnabled } from './modelTrace';
 
-export const TRACE_TOKEN_ENDPOINT = '/api/trace-token';
-
-const ANSWER_KEY = 'gridfinity:server-trace';
-// A yes to our GPU server is no yes to a model company, so the AI trace asks for its own.
-const AI_ANSWER_KEY = 'gridfinity:ai-trace';
+const ANSWER_KEY = 'gridfinity:ai-trace';
 
 const selfHosted = (): boolean => (import.meta.env.VITE_SELF_HOSTED as string | undefined) === '1';
 
 /**
- * Whether the scan windows trace with an AI model in place of the GPU server.
+ * Whether the scan windows offer the trace by an AI model.
  * Read from storage and not from the Labs store, which this module must not
  * call while it loads.
  */
@@ -28,10 +23,7 @@ export function aiTraceOn(): boolean {
   }
 }
 
-const answerKey = (): string => (aiTraceOn() ? AI_ANSWER_KEY : ANSWER_KEY);
-
-/** A scan waits on this check, so a server that never answers counts as off after this long. */
-const DOOR_TIMEOUT_MS = 5_000;
+const answerKey = (): string => ANSWER_KEY;
 
 /**
  * The reader's standing answer: `allowed` (Always) sends every scan, and
@@ -51,15 +43,6 @@ export interface TraceRest {
 
 /** After a photo that the server never took, this tab sends no photo for this long. */
 const UNREACHABLE_MS = 10 * 60_000;
-
-/** A rest as the token endpoint reports it, with an ISO time; null for anything else. */
-export function restFrom(value: unknown): TraceRest | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const { reason, until } = value as Record<string, unknown>;
-  if (reason !== 'paused' && reason !== 'full' && reason !== 'unavailable') return null;
-  const at = typeof until === 'string' ? Date.parse(until) : Number.NaN;
-  return Number.isFinite(at) ? { reason, until: at } : null;
-}
 
 function readAnswer(): ServerTraceAnswer | null {
   try {
@@ -136,33 +119,15 @@ export function checkServerTraceDoor(): Promise<boolean> {
   const asked = mode;
   if (checked) return checked;
   const mine: Promise<boolean> = (async () => {
-    let open = false;
-    let rest: TraceRest | null = null;
-    if (asked) {
-      open = await modelTraceEnabled();
-      // The AI trace asks again after a failed check, so a no is not kept either.
-      if (!open)
-        queueMicrotask(() => {
-          if (checked === mine) checked = null;
-        });
-    } else if (!selfHosted()) {
-      try {
-        const response = await fetch(TRACE_TOKEN_ENDPOINT, {
-          headers: { Accept: 'application/json' },
-          signal: timeoutSignal(DOOR_TIMEOUT_MS),
-        });
-        if (response.ok) {
-          const body = (await response.json()) as { enabled?: unknown; rest?: unknown };
-          rest = restFrom(body.rest);
-          open = body.enabled === true || rest !== null;
-        }
-      } catch {
-        // Offline, or a server without the endpoint: scans stay on the device.
-      }
-    }
-    // An answer for the other trace, which the Labs switch left behind, changes nothing.
+    const open = asked && (await modelTraceEnabled());
+    // The AI trace asks again after a failed check, so a no is not kept.
+    if (asked && !open)
+      queueMicrotask(() => {
+        if (checked === mine) checked = null;
+      });
+    // An answer from before the Labs switch changed tells nothing of now.
     if (asked !== mode) return false;
-    useServerTrace.setState(rest ? { door: open, rest } : { door: open });
+    useServerTrace.setState({ door: open });
     return open;
   })();
   checked = mine;

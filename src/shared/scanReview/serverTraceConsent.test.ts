@@ -1,6 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-const KEY = 'gridfinity:server-trace';
+const LABS = 'gridfinity-labs-v1';
+const KEY = 'gridfinity:ai-trace';
+const GPU_KEY = 'gridfinity:server-trace';
+const ON = { [LABS]: JSON.stringify({ enabledFeatures: { ai_trace: true } }) };
 
 function memoryStorage(seed: Record<string, string> = {}): Storage {
   const data = new Map(Object.entries(seed));
@@ -44,31 +47,31 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('server trace consent', () => {
   it('keeps the answer in this browser', async () => {
-    const consent = await load();
+    const consent = await load(ON);
     expect(consent.useServerTrace.getState().answer).toBeNull();
     consent.useServerTrace.getState().setAnswer('allowed');
     expect(globalThis.localStorage.getItem(KEY)).toBe('allowed');
 
-    const later = await load({ [KEY]: 'declined' });
+    const later = await load({ ...ON, [KEY]: 'declined' });
     expect(later.useServerTrace.getState().answer).toBe('declined');
   });
 
   it('sends a scan to the server only with a yes and the server on', async () => {
     fetchMock.mockResolvedValue(door(true));
-    const consent = await load({ [KEY]: 'allowed' });
+    const consent = await load({ ...ON, [KEY]: 'allowed' });
     expect(await consent.serverTraceAllowed()).toBe(true);
     consent.useServerTrace.getState().setAnswer('declined');
     expect(await consent.serverTraceAllowed()).toBe(false);
     expect(globalThis.localStorage.getItem(KEY)).toBe('declined');
 
     fetchMock.mockResolvedValue(door(false));
-    const closed = await load({ [KEY]: 'allowed' });
+    const closed = await load({ ...ON, [KEY]: 'allowed' });
     expect(await closed.serverTraceAllowed()).toBe(false);
   });
 
   it('lets the photo on screen through after Just this one, until it ends', async () => {
     fetchMock.mockResolvedValue(door(true));
-    const consent = await load();
+    const consent = await load(ON);
     expect(await consent.serverTraceAllowed()).toBe(false);
 
     consent.allowThisPhoto();
@@ -84,33 +87,26 @@ describe('server trace consent', () => {
 
   it('asks while the server is up and no answer is kept', async () => {
     fetchMock.mockResolvedValue(door(true));
-    const consent = await load();
+    const consent = await load(ON);
     expect(await consent.serverTraceUnasked()).toBe(true);
     consent.useServerTrace.getState().setAnswer('declined');
     expect(await consent.serverTraceUnasked()).toBe(false);
   });
 
   it('asks the server nothing for a reader who already answered', async () => {
-    const consent = await load({ [KEY]: 'declined' });
+    const consent = await load({ ...ON, [KEY]: 'declined' });
     expect(await consent.serverTraceUnasked()).toBe(false);
     expect(await consent.serverTraceAllowed()).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('reads a rest from the server, which holds the offer and the upload until it ends', async () => {
+  it('holds the offer and the upload through a rest, until it ends', async () => {
     vi.useFakeTimers({ now: new Date('2026-12-20T12:00:00Z'), toFake: ['Date'] });
     try {
-      const consent = await load({ [KEY]: 'allowed' });
-      fetchMock.mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            enabled: false,
-            rest: { reason: 'paused', until: '2027-01-01T00:00:00.000Z' },
-          }),
-          { status: 200 }
-        )
-      );
-      const rest = { reason: 'paused', until: Date.parse('2027-01-01T00:00:00Z') };
+      fetchMock.mockResolvedValue(door(true));
+      const consent = await load({ ...ON, [KEY]: 'allowed' });
+      const rest = { reason: 'full', until: Date.parse('2026-12-21T00:00:00Z') } as const;
+      consent.setRest(rest);
       expect(await consent.serverTraceAllowed()).toBe(false);
       expect(await consent.serverTraceResting()).toEqual(rest);
       expect(consent.useServerTrace.getState().door).toBe(true);
@@ -126,7 +122,7 @@ describe('server trace consent', () => {
       expect(await consent.serverTraceInPlay()).toBe(false);
 
       consent.useServerTrace.getState().setAnswer('allowed');
-      vi.setSystemTime(new Date('2027-01-01T00:00:01Z'));
+      vi.setSystemTime(new Date('2026-12-21T00:00:01Z'));
       expect(await consent.serverTraceAllowed()).toBe(true);
       expect(consent.useServerTrace.getState().rest).toBeNull();
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -138,7 +134,7 @@ describe('server trace consent', () => {
   it('rests this tab for a while after a photo that the server never took', async () => {
     vi.useFakeTimers({ now: new Date('2026-12-20T12:00:00Z'), toFake: ['Date'] });
     try {
-      const consent = await load({ [KEY]: 'allowed' });
+      const consent = await load({ ...ON, [KEY]: 'allowed' });
       fetchMock.mockResolvedValue(door(true));
       consent.markUnreachable();
       expect(await consent.serverTraceAllowed()).toBe(false);
@@ -150,44 +146,25 @@ describe('server trace consent', () => {
     }
   });
 
-  it('takes only a rest with a known reason and a time', async () => {
-    const { restFrom } = await load();
-    expect(restFrom({ reason: 'full', until: '2026-12-21T00:00:00.000Z' })).toEqual({
-      reason: 'full',
-      until: Date.parse('2026-12-21T00:00:00.000Z'),
-    });
-    for (const bad of [
-      null,
-      'paused',
-      { reason: 'nap', until: '2026-12-21' },
-      { reason: 'full' },
-    ]) {
-      expect(restFrom(bad)).toBeNull();
-    }
-    expect(restFrom({ reason: 'full', until: 'soon' })).toBeNull();
-  });
-
   it('asks the server once a page, and reads a closed door or no answer as off', async () => {
     fetchMock.mockResolvedValue(door(false));
-    const consent = await load();
+    const consent = await load(ON);
     expect(await consent.checkServerTraceDoor()).toBe(false);
     expect(await consent.checkServerTraceDoor()).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/trace-token');
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal: expect.any(AbortSignal) });
     expect(await consent.serverTraceUnasked()).toBe(false);
 
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal: expect.any(AbortSignal) });
-
     fetchMock.mockRejectedValue(new TypeError('offline'));
-    const offline = await load();
+    const offline = await load(ON);
     expect(await offline.checkServerTraceDoor()).toBe(false);
     expect(offline.useServerTrace.getState().door).toBe(false);
   });
-});
 
-it('reads a server that never answers as off, so no scan waits on it', async () => {
-  vi.useFakeTimers();
-  try {
+  it('reads a server that never answers as off, so no scan waits on it', async () => {
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    onTestFinished(() => timeout.mockRestore());
     fetchMock.mockImplementation(
       (_url: string, init: RequestInit) =>
         new Promise((_resolve, reject) => {
@@ -196,23 +173,17 @@ it('reads a server that never answers as off, so no scan waits on it', async () 
           );
         })
     );
-    const consent = await load();
+    const consent = await load(ON);
     const open = consent.checkServerTraceDoor();
-    await vi.advanceTimersByTimeAsync(5_000);
+    limit.abort();
     expect(await open).toBe(false);
-  } finally {
-    vi.useRealTimers();
-  }
+  });
 });
 
 describe('with the AI trace on in Labs', () => {
-  const LABS = 'gridfinity-labs-v1';
-  const AI_KEY = 'gridfinity:ai-trace';
-  const on = JSON.stringify({ enabledFeatures: { ai_trace: true } });
-
   it('lets a trace for credits past a rest that the credits of the account cover, and no other', async () => {
     fetchMock.mockResolvedValue(door(true));
-    const consent = await load({ [LABS]: on, [AI_KEY]: 'allowed' });
+    const consent = await load({ ...ON, [KEY]: 'allowed' });
     const until = Date.now() + 60_000;
     consent.setRest({ reason: 'own', until, pay: { left: 1, onSale: true } });
     expect(await consent.serverTraceAllowed()).toBe(false);
@@ -227,11 +198,12 @@ describe('with the AI trace on in Labs', () => {
     expect(await consent.serverTraceAllowed(1)).toBe(false);
   });
 
-  it('reads the answer of the trace that is on, also right after the switch changed', async () => {
-    const consent = await load({ [KEY]: 'declined' });
-    expect(consent.traceAnswer()).toBe('declined');
-    globalThis.localStorage.setItem(LABS, on);
+  it('reads the kept answer again right after the switch changed', async () => {
+    const consent = await load();
     expect(consent.traceAnswer()).toBeNull();
+    globalThis.localStorage.setItem(KEY, 'declined');
+    globalThis.localStorage.setItem(LABS, ON[LABS]);
+    expect(consent.traceAnswer()).toBe('declined');
   });
 
   it('keeps no answer that was given under the name of the other trace', async () => {
@@ -239,44 +211,48 @@ describe('with the AI trace on in Labs', () => {
     const consent = await load();
     consent.useServerTrace.getState().setAnswer('allowed', true);
     expect(consent.useServerTrace.getState().answer).toBeNull();
+    expect(globalThis.localStorage.getItem(GPU_KEY)).toBeNull();
     expect(globalThis.localStorage.getItem(KEY)).toBeNull();
-    expect(globalThis.localStorage.getItem(AI_KEY)).toBeNull();
 
-    const ai = await load({ [LABS]: on });
+    const ai = await load(ON);
     ai.useServerTrace.getState().setAnswer('allowed', false);
     expect(ai.useServerTrace.getState().answer).toBeNull();
-    expect(globalThis.localStorage.getItem(AI_KEY)).toBeNull();
+    expect(globalThis.localStorage.getItem(KEY)).toBeNull();
 
     ai.useServerTrace.getState().setAnswer('allowed', true);
-    expect(globalThis.localStorage.getItem(AI_KEY)).toBe('allowed');
+    expect(globalThis.localStorage.getItem(KEY)).toBe('allowed');
   });
 
   it('keeps its own answer, apart from the yes to the GPU server', async () => {
-    const consent = await load({ [LABS]: on, [KEY]: 'allowed' });
+    const consent = await load({ ...ON, [GPU_KEY]: 'allowed' });
     expect(consent.aiTraceOn()).toBe(true);
     expect(consent.useServerTrace.getState().answer).toBeNull();
 
     consent.useServerTrace.getState().setAnswer('declined');
-    expect(globalThis.localStorage.getItem(AI_KEY)).toBe('declined');
-    expect(globalThis.localStorage.getItem(KEY)).toBe('allowed');
+    expect(globalThis.localStorage.getItem(KEY)).toBe('declined');
+    expect(globalThis.localStorage.getItem(GPU_KEY)).toBe('allowed');
   });
 
   it('asks the AI trace of the site, and not the GPU server, whether it is on', async () => {
     fetchMock.mockResolvedValue(door(true));
-    const consent = await load({ [LABS]: on });
+    const consent = await load(ON);
     expect(await consent.checkServerTraceDoor()).toBe(true);
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(['/api/photo-trace']);
   });
 
   it('drops what it learned, and a yes to one photo, when the switch changes', async () => {
-    fetchMock.mockImplementation(() => Promise.resolve(door(true)));
-    const consent = await load({ [KEY]: 'allowed' });
-    expect(await consent.serverTraceAllowed()).toBe(true);
-    consent.useServerTrace.getState().setAnswer(null);
+    fetchMock.mockResolvedValue(door(true));
+    const consent = await load(ON);
     consent.allowThisPhoto();
     expect(await consent.serverTraceAllowed()).toBe(true);
+    consent.setRest({ reason: 'own', until: Date.now() + 60_000 });
 
-    globalThis.localStorage.setItem(LABS, on);
+    globalThis.localStorage.removeItem(LABS);
+    expect(await consent.serverTraceAllowed()).toBe(false);
+    expect(await consent.serverTraceUnasked()).toBe(false);
+    expect(consent.useServerTrace.getState()).toMatchObject({ door: false, rest: null });
+
+    globalThis.localStorage.setItem(LABS, ON[LABS]);
     expect(await consent.serverTraceAllowed()).toBe(false);
     expect(await consent.serverTraceUnasked()).toBe(true);
   });

@@ -47,7 +47,6 @@ import {
   toolsGained,
 } from '../..';
 import { ProgressSteps, CaptureGuide, ProcessingScreen, SentScreen } from './ScanCaptureGuide';
-import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWake';
 import { serverTraceInPlay } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanReviewBar } from './ScanReviewBar';
@@ -108,8 +107,6 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
   const detailsId = useId();
   // The user's word on the sheet under the tools; null until they give one.
   const [paper, setPaper] = useState<PaperChoice | null>(null);
-  useServerTraceWake();
-  const serverUpload = useServerTraceUpload();
   const {
     state: sharpenState,
     start: startSharpen,
@@ -422,7 +419,7 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
           </div>
         )}
         <div className="m-auto flex w-full flex-col items-center px-5 py-4 empty:hidden">
-          {status.kind === 'capture' && <CaptureGuide t={t} serverUpload={serverUpload} />}
+          {status.kind === 'capture' && <CaptureGuide t={t} />}
 
           {status.kind === 'processing' && (
             <ProcessingScreen t={t} photoUrl={status.photoUrl} stage={status.stage} />

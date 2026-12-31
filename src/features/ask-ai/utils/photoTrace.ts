@@ -26,7 +26,7 @@ import type {
 } from '@/shared/scanTrace';
 import { originalOf, sentFile } from './askAiPhoto';
 import { keepPhotoOutlines } from './photoOutlineStore';
-import { sharpened, wakeServer } from './photoServerTrace';
+import { sharpened } from './photoServerTrace';
 
 export interface TraceFrame {
   readonly width: number;
@@ -262,7 +262,6 @@ function onDevice(
 }
 
 async function trace(photo: AskPhoto, gone?: AbortSignal, ticket?: unknown): Promise<Traced> {
-  wakeServer();
   const canvas = await canvasOf(photo);
   const image = imageDataFromCanvas(canvas);
   const options = cardOptions(DEFAULT_CARD_SIZE);

@@ -23,10 +23,7 @@ export function useAiScale(
   units: 'mm' | 'px' | null
 ): { readonly offer: AiScale | null; readonly refuse: () => void } {
   const [refused, setRefused] = useState<object | null>(null);
-  const scale =
-    canvas && state.model && state.stage === 'done' && units === 'px'
-      ? modelScaleFor(canvas)
-      : null;
+  const scale = canvas && state.stage === 'done' && units === 'px' ? modelScaleFor(canvas) : null;
   return useMemo(() => {
     const ruler = scale && rulerReference(scale.a, scale.b, scale.lengthMm);
     const offer: AiScale | null =

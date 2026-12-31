@@ -11,7 +11,7 @@ import { decodeImageToCanvas } from '@/shared/scanTrace';
 import type { Point, SceneReference, SceneShape, SceneTrace } from '@/shared/scanTrace';
 import { originalOf } from './askAiPhoto';
 import { keepPhotoOutlines, photoOutline, photoOutlinesRevision } from './photoOutlineStore';
-import { sharpened, wakeServer } from './photoServerTrace';
+import { sharpened } from './photoServerTrace';
 import {
   keepScanTrace,
   outlinesOf,
@@ -20,7 +20,7 @@ import {
   readPhotoOutlines,
 } from './photoTrace';
 
-vi.mock(import('./photoServerTrace'), () => ({ sharpened: vi.fn(), wakeServer: vi.fn() }));
+vi.mock(import('./photoServerTrace'), () => ({ sharpened: vi.fn() }));
 vi.mock(import('./askAiPhoto'), async (original) => ({
   ...(await original()),
   originalOf: vi.fn(),
@@ -261,8 +261,7 @@ describe('readPhotoOutlines', () => {
     vi.mocked(decodeImageToCanvas).mockReset().mockResolvedValue(canvas);
     vi.mocked(traceAll).mockReset().mockResolvedValue(traced);
     vi.mocked(originalOf).mockReset();
-    vi.mocked(wakeServer).mockReset();
-    // No GPU server: the trace of the device stands.
+    // No AI trace: the trace of the device stands.
     vi.mocked(sharpened)
       .mockReset()
       .mockImplementation((_canvas, _image, device) => Promise.resolve({ scene: device }));
@@ -682,11 +681,11 @@ describe('readPhotoOutlines', () => {
     });
   });
 
-  describe('with the GPU server', () => {
+  describe('with the AI model beside the device', () => {
     const sharp = scene([tool(158, 50), tool(40, 12, box(600, 100, 100, 30))]);
 
     it('gives the outlines of the server, under a key of their own', async () => {
-      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used', by: 'model' });
       const sent = photo();
 
       const data = await readPhotoOutlines(sent);
@@ -708,7 +707,7 @@ describe('readPhotoOutlines', () => {
     it.each(['failed', 'noTool', 'unasked'] as const)(
       'gives the outlines of the device and says that the server is %s',
       async (server) => {
-        vi.mocked(sharpened).mockResolvedValue({ scene: traced.value.scene, server });
+        vi.mocked(sharpened).mockResolvedValue({ scene: traced.value.scene, server, by: 'model' });
         const sent = photo();
 
         const data = await readPhotoOutlines(sent);
@@ -719,20 +718,6 @@ describe('readPhotoOutlines', () => {
       }
     );
 
-    it('wakes the server before the device starts its trace, one time for a photo', async () => {
-      vi.mocked(traceAll).mockImplementation(() => {
-        expect(wakeServer).toHaveBeenCalledTimes(1);
-        return Promise.resolve(traced);
-      });
-      const sent = photo();
-
-      await readPhotoOutlines(sent);
-      await readPhotoOutlines(sent);
-
-      expect(traceAll).toHaveBeenCalledTimes(1);
-      expect(wakeServer).toHaveBeenCalledTimes(1);
-    });
-
     it('traces again after Stop cut a trace short, and no later read joins the cut one', async () => {
       const stop = new AbortController();
       // The server stops on the abort, and the trace of the device stands.
@@ -742,7 +727,7 @@ describe('readPhotoOutlines', () => {
             gone?.addEventListener('abort', () => resolve({ scene: device }));
           })
       );
-      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used', by: 'model' });
       const sent = photo();
 
       const cut = readPhotoOutlines(sent, stop.signal);
@@ -765,7 +750,7 @@ describe('readPhotoOutlines', () => {
             release = resolve;
           })
       );
-      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used', by: 'model' });
       const sent = photo();
 
       const cut = readPhotoOutlines(sent, stop.signal);
@@ -791,7 +776,7 @@ describe('readPhotoOutlines', () => {
             release = resolve;
           })
       );
-      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used', by: 'model' });
       const sent = photo();
 
       const cut = readPhotoOutlines(sent, stop.signal);
@@ -809,7 +794,7 @@ describe('readPhotoOutlines', () => {
 
     it('lets the server trace a photo that the device could not', async () => {
       vi.mocked(traceAll).mockRejectedValue(new Error('no model'));
-      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used', by: 'model' });
 
       const data = await readPhotoOutlines(photo());
 
@@ -819,7 +804,7 @@ describe('readPhotoOutlines', () => {
 
     it('says which of the two found no tool, and which could not trace', async () => {
       const none = (server: 'noTool' | 'unasked' | 'failed') =>
-        vi.mocked(sharpened).mockResolvedValueOnce({ scene: null, server });
+        vi.mocked(sharpened).mockResolvedValueOnce({ scene: null, server, by: 'model' });
 
       vi.mocked(traceAll).mockResolvedValue(err('noObject'));
       none('unasked');
@@ -827,12 +812,14 @@ describe('readPhotoOutlines', () => {
         photo: null,
         missing: 'noTool',
         server: 'unasked',
+        by: 'model',
       });
       none('noTool');
       expect(await readPhotoOutlines(photo())).toEqual({
         photo: null,
         missing: 'noTool',
         server: 'noTool',
+        by: 'model',
       });
 
       vi.mocked(traceAll).mockRejectedValue(new Error('no model'));
@@ -841,6 +828,7 @@ describe('readPhotoOutlines', () => {
         photo: null,
         missing: 'failed',
         server: 'failed',
+        by: 'model',
       });
       // The server looked and found no tool, so the photo has none, whatever the device did.
       none('noTool');
@@ -848,6 +836,7 @@ describe('readPhotoOutlines', () => {
         photo: null,
         missing: 'noTool',
         server: 'noTool',
+        by: 'model',
       });
     });
 
@@ -858,7 +847,7 @@ describe('readPhotoOutlines', () => {
       expect(traceAll).toHaveBeenCalledTimes(1);
 
       useServerTrace.setState({ answer: 'allowed' });
-      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used', by: 'model' });
 
       expect((await readPhotoOutlines(sent)).server).toBe('used');
       expect((await readPhotoOutlines(sent)).server).toBe('used');
@@ -888,7 +877,7 @@ describe('readPhotoOutlines', () => {
     });
 
     it('gives the server step the signal that the photo left the chat', async () => {
-      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used', by: 'model' });
       const gone = new AbortController();
 
       await readPhotoOutlines(photo(), gone.signal);
@@ -926,7 +915,6 @@ describe('readPhotoOutlines', () => {
       expect(decodeImageToCanvas).not.toHaveBeenCalled();
       expect(traceAll).not.toHaveBeenCalled();
       expect(sharpened).not.toHaveBeenCalled();
-      expect(wakeServer).not.toHaveBeenCalled();
     });
 
     it('keeps the outlines of a scan whose largest tool reads under 10 mm as needing the real length', async () => {

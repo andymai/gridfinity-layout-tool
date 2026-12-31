@@ -38,7 +38,6 @@ export { ScanToolList } from './components/ScanToolList';
 export { usePointedTool } from './usePointedTool';
 export { useAiScale } from './useAiScale';
 export { TraceExportMenu, type TraceExportMenuProps } from './components/TraceExportMenu';
-export { useServerTraceUpload, useServerTraceWake } from './useServerTraceWake';
 export { ServerTraceLayer } from './components/ServerTraceLayer';
 export { AiScaleOffer } from './components/AiScaleOffer';
 export { ServerTraceStatus } from './components/ServerTraceStatus';

@@ -56,7 +56,7 @@ describe('ScanPhoto', () => {
       <ScanPhoto
         photoUrl="blob:photo"
         image={IMAGE}
-        sharpen={{ ...SHARPEN_OFF, stage: 'finding' }}
+        sharpen={{ ...SHARPEN_OFF, stage: 'starting' }}
         trace={null}
       />
     );
