@@ -79,6 +79,7 @@ export function SupporterSheet({
     }))
   );
   const signedOut = useSessionStore((s) => s.status === 'anonymous');
+  const signInAgain = useSessionStore((s) => s.user?.signInAgain === true);
   const choices = useRef<HTMLDivElement>(null);
   const waiting = useRef<HTMLDivElement>(null);
 
@@ -165,6 +166,9 @@ export function SupporterSheet({
             <p className="text-sm text-balance text-content-secondary">
               {t('supporter.sheet.reason')}
             </p>
+            {signInAgain && (
+              <p className="text-sm text-content">{t('supporter.kofi.signInAgain')}</p>
+            )}
             <div className="relative">
               <div className={cn('space-y-4', offerFailed && 'invisible')}>
                 <SupporterChoices

@@ -17,6 +17,8 @@ export interface SessionUser {
    * without the allowance. Null: it is none. Absent: the server does not tell.
    */
   supporter?: unknown;
+  /** A Ko-fi gift waits for this account, and only a new sign-in gives it. */
+  signInAgain?: boolean;
   /** When this browser asked for `supporter`, in epoch ms: another answer can be newer. */
   supporterAskedAt?: number;
 }

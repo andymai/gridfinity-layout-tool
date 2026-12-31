@@ -38,6 +38,21 @@ export async function landKofiRewards(redis: Redis, userId: string): Promise<voi
 }
 
 /**
+ * Whether a Ko-fi reward waits that only a new sign-in gives the account of
+ * this profile. It never throws: false when it cannot look.
+ */
+export async function kofiGiftWaits(redis: Redis, profile: string): Promise<boolean> {
+  if (economy() === 'v1') return false;
+  try {
+    const { kofiRewardWaits } = await import('./kofiRewards.js');
+    return await kofiRewardWaits(redis, profile);
+  } catch (caught) {
+    logger.error('Ko-fi reward was not looked for', { error: String(caught) });
+    return false;
+  }
+}
+
+/**
  * The time of the account of a session, for the app outside the AI: a reward
  * that waits lands first, so the app can thank for it where the maker is.
  * Null: no Supporter. Undefined: the server still sells credits, or the read

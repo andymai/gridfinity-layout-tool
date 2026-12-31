@@ -3853,6 +3853,7 @@
   "supporter.kofi.thanks": "Ko-fi 후원 감사합니다! {date}까지 후원자입니다.",
   "supporter.kofi.thanksMember": "Ko-fi 멤버십 감사합니다! 멤버십이 유지되는 동안 후원자입니다.",
   "supporter.kofi.thanksGift": "Ko-fi 후원 감사합니다! 계정에 AI 사용량이 추가되었습니다.",
+  "supporter.kofi.signInAgain": "Ko-fi 후원이 기다리고 있습니다. 받으려면 로그아웃한 뒤 다시 로그인하세요.",
   "supporter.usedUp": "지금 쓸 수 있는 AI를 모두 사용했습니다.",
   "supporter.more": "{time}에 더 채워집니다.",
   "supporter.sheet.title": "후원자 되기",
