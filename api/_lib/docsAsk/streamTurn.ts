@@ -7,6 +7,7 @@ import { issueTicket } from '../photoTrace/ticket.js';
 import { logger } from '../logger.js';
 import { DEEP_MODEL, runAgent } from './agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './agent.js';
+import type { SupporterField } from './allowance.js';
 import { quickReserveUsd, roundBudget } from './budget.js';
 import { clientToolsFor, photoScaleOf, type ClientResult } from './clientTools.js';
 import { signedCopy } from './copies.js';
@@ -16,7 +17,7 @@ import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
 import type { Level, TakeStepUp, TurnLevel } from './levels.js';
-import { paidEnd } from './paid.js';
+import { paidEnd, paidMoney } from './paid.js';
 import type { Paid } from './paid.js';
 import { nextTrace, pendingSignature } from './pending.js';
 import { noteOf } from './photo.js';
@@ -39,7 +40,7 @@ const logSettleError = (caught: unknown): undefined => {
 
 export type Messages = Parameters<typeof runAgent>[0]['messages'];
 export type Chat = Extract<PreparedChat, { ok: true }>;
-export type Asker = Pick<TurnRequest, 'staff' | 'paced' | 'takeStepUp'>;
+export type Asker = Pick<TurnRequest, 'staff' | 'paced' | 'takeStepUp' | 'supporter'>;
 
 export interface TurnRequest {
   readonly door: Door;
@@ -50,6 +51,8 @@ export interface TurnRequest {
   /** The day's share of the monthly budget applies; a staff account is not paced. */
   readonly paced: boolean;
   readonly takeStepUp: TakeStepUp;
+  /** What the response tells of the asker's pass, after the charges so far. */
+  readonly supporter: () => Promise<SupporterField>;
   readonly question: string;
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
@@ -72,7 +75,7 @@ export interface TurnRequest {
   /** What the asker has left after this question. Only the request that counted it has this. */
   readonly left?: FreeLeft | null;
   readonly wanted?: Level | undefined;
-  /** Credits pay for this question. */
+  /** Credits or an allowance pays for this question. */
   readonly paid?: Paid;
   /** The turn of a request that the reader passed with this question, signed before it. */
   readonly closed?: StoredTurn;
@@ -148,7 +151,9 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     })());
   const deep = turn.level?.on === 'deep';
   try {
-    const spare = turn.paid?.credits ? null : await spareFor(turn.paced);
+    const own = paidMoney(turn.paid);
+    const spare = own ? null : await spareFor(turn.paced);
+    const budget = roundBudget(own ? 'paid' : turn.door, turn.paced);
     result = await runAgent({
       client: new Anthropic(),
       corpus: source.corpus,
@@ -163,7 +168,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         if (event.type === 'notice') notice = event.code;
         writeEvent(res, event.type, event);
       },
-      budget: roundBudget(turn.paid?.credits ? 'paid' : turn.door, turn.paced),
+      budget: turn.paid?.meter?.(budget) ?? budget,
       ...(spare === null ? {} : { spare }),
       ...(deep ? { model: DEEP_MODEL } : {}),
       ...(turn.level === undefined || deep
@@ -213,7 +218,14 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         ...leveled,
         ...(paid === undefined
           ? {}
-          : { paid: { id: paid.id, credits: paid.credits, by: paid.by } }),
+          : {
+              paid: {
+                id: paid.id,
+                credits: paid.credits,
+                by: paid.by,
+                ...(paid.allowance ? { allowance: paid.allowance } : {}),
+              },
+            }),
       };
       // The browser reads the photo's outlines for this turn, and a model may trace it there as
       // part of the question. The endpoint decides whether it does. A Quick question costs less
@@ -226,7 +238,8 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
           ? issueTicket({
               sha256: turn.photo.sha256,
               turn: pending.trace.id,
-              paid: (paid?.credits ?? 0) > 0,
+              paid: paidMoney(paid),
+              ...(paid?.allowance ? { by: paid.by } : {}),
             })
           : null;
       writeEvent(res, 'pending', {
@@ -264,6 +277,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         stopReason: result.stopReason,
         ...leveled,
         ...(used ? { paid: used } : {}),
+        ...(await turn.supporter()),
         // A compact copy differs from what streamed, so the panel keeps these messages.
         turn: { ...rest, ...(stored.compact ? { messages: storedMessages } : {}), signature },
         size: progress.sizeLimit ? { ...size, used: Math.max(size.used, size.budget) } : size,
