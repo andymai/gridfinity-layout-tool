@@ -1,6 +1,6 @@
 api/mcp/account.test.ts
-  s_bcf8548eff3923::t_e979ae1713abbb 10-13,196-232
-  s_bcf8548eff3923::t_72ae3f8d08e392 233
+  s_bcf8548eff3923::t_49240b0791adc0 10-13,196-232
+  s_bcf8548eff3923::t_a03fa554af6528 233
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -12,7 +12,7 @@ api/mcp/account.test.ts
       "agent_id": {
         "tool": "claude",
         "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
-        "model": "claude-opus-5-6"
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
