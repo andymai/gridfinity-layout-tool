@@ -166,7 +166,8 @@ local monthly = ARGV[5] == '1'
 local bought, member, gift = load(KEYS[2])
 if monthly then member = member + amount else gift = gift + amount end
 keep(KEYS[2], bought, member, gift)
-local stop = now + ${GIFT_SUPPORTER_DAYS * DAY_MS}
+-- The time of a member runs from the payment, which can land later: then it can be over already.
+local stop = math.min(now, tonumber(ARGV[6]) or now) + ${GIFT_SUPPORTER_DAYS * DAY_MS}
 -- An account can hold \`member\` with no \`memberUntil\`: its end is then \`giftUntil\`.
 -- Copy it before the mark goes, or \`supporterOf\` reads no membership.
 if redis.call('HGET', KEYS[2], 'member') == '1' and redis.call('HEXISTS', KEYS[2], 'memberUntil') == 0 then
@@ -259,7 +260,8 @@ redis.call('HSET', KEYS[1], 'user', open and ARGV[2] or '', ARGV[3], ARGV[4])
 redis.call('PERSIST', KEYS[1])
 if not open then return -1 end
 redis.call('HSET', KEYS[2], KEYS[1], 1)
-if ARGV[3] == 'passMs' and stripe then
+-- A payment that arrives with all of it refunded gives nothing, and is none to count.
+if ARGV[3] == 'passMs' and stripe and tonumber(redis.call('HGET', KEYS[1], 'refunded') or '0') < 1 then
   redis.call('HINCRBY', KEYS[2], 'supporterPayments', 1)
 end
 ${applyLua}`;
@@ -465,7 +467,8 @@ export const grantDays = (
 /**
  * Adds the whole gift to the given money, once for each payment, up to
  * `ALLOWANCE.mostMicroUsd` of it in the account. `monthly`: the payment of a member,
- * which comes again, and makes a Supporter for `GIFT_SUPPORTER_DAYS` from now.
+ * which comes again, and makes a Supporter for `GIFT_SUPPORTER_DAYS` from `paidAt`,
+ * or from now with none.
  * A gift of one time gives no time: the account is a Supporter with no end
  * while that allowance pays for something.
  */
@@ -476,11 +479,13 @@ export const grantGift = (
     readonly userId: string;
     readonly microUsd: number;
     readonly monthly: boolean;
+    readonly paidAt?: number;
   },
   now = Date.now()
 ): Promise<Grant> => {
   const microUsd = Math.max(0, Math.floor(gift.microUsd));
-  return grant(redis, GIFT_LUA, gift, ['giftMicroUsd', microUsd, gift.monthly ? '1' : '0'], now);
+  const member = [gift.monthly ? '1' : '0', String(gift.paidAt ?? now)];
+  return grant(redis, GIFT_LUA, gift, ['giftMicroUsd', microUsd, ...member], now);
 };
 
 export interface Supporter {
