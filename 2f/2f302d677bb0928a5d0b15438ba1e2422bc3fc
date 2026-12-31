@@ -1,7 +1,7 @@
-src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry.test.ts
-  s_37d1e98be2413d::t_40568fda08b6f6 6-7,29-42
 src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry.ts
-  s_044f3da04bc450::t_c4cbe4c7bd066e 19-27,39-40,60,93-94,114,138-139,159
+  s_044f3da04bc450::t_eb111f70c9b078 19-27,39-40,60,93-94,114,138-139,159
+src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry.test.ts
+  s_37d1e98be2413d::t_874e0dc80c8f9e 6-7,29-42
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -17,42 +17,10 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_0cdb0d9d5c1db8": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_16e4c3aefa66e5": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_19c1e8547e0d4e": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
     "s_37d1e98be2413d": {
       "agent_id": {
         "tool": "claude",
         "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
-        "model": "claude-opus-5-5"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_be889b4b0a110f": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
         "model": "claude-opus-5-5"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
