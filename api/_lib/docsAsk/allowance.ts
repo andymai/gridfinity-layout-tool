@@ -101,6 +101,8 @@ async function heldPayment(
 export interface AllowancePayer {
   /** Null: the allowance does not cover it now, or the paid budget rests. */
   readonly take: (use: AllowanceUse) => Promise<Paid | null>;
+  /** When the refill covers one, as the account was when the request came. Undefined: no refill brings it. */
+  readonly coversAt: (use: AllowanceUse) => string | undefined;
 }
 
 /** Pays for the calls of a Supporter. Null: the asker is none. */
@@ -108,12 +110,14 @@ export async function allowancePayer(req: VercelRequest): Promise<AllowancePayer
   const account = await supporterAccount(req);
   const by = account && payerTag(account.userId);
   if (account === null || by === null) return null;
-  const { redis, userId } = account;
+  const { redis, userId, supporter } = account;
+  const asked = Date.now();
   return {
     async take(use) {
       if (await paidRests(redis)) return null;
       return heldPayment(redis, userId, { id: randomUUID(), credits: 0, by, allowance: true }, use);
     },
+    coversAt: (use) => refillAt(supporter, USE_MICRO_USD[use], asked),
   };
 }
 
@@ -129,7 +133,10 @@ export async function resumedAllowance(
   const session = await readOptionalSession(req);
   const redis = getRedis();
   if (session === null || redis === null || payerTag(session.userId) !== turn.by) return null;
-  return { take: (use) => heldPayment(redis, session.userId, turn, use) };
+  return {
+    take: (use) => heldPayment(redis, session.userId, turn, use),
+    coversAt: () => undefined,
+  };
 }
 
 /** Whether the allowance covers a question on Standard now. */

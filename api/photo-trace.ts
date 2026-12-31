@@ -127,17 +127,17 @@ async function askerStatus(req: VercelRequest): Promise<Record<string, unknown>>
   return { ...(await traceStatus(req)), ...credits };
 }
 
-/** Who pays for a trace with `v2`: the allowance, then a free trace, then the credits that the maker agreed to use. */
+/** Who pays for a trace with `v2`: a free trace, then the allowance, then the credits that the maker agreed to use. */
 async function admitTrace(
   req: VercelRequest,
   freeMoney: boolean,
   allowance: AllowancePayer | null,
   payer: Payer | null
 ): Promise<Admitted | null> {
-  const own = (await allowance?.take('trace')) ?? null;
-  if (own !== null) return { paid: own };
   const giveBack = freeMoney ? await takeTrace(req) : null;
   if (giveBack !== null) return { giveBack };
+  const own = (await allowance?.take('trace')) ?? null;
+  if (own !== null) return { paid: own };
   const paid = (await payer?.take()) ?? null;
   return paid && { paid };
 }

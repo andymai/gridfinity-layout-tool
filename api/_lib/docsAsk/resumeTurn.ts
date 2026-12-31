@@ -15,7 +15,7 @@ import {
   resumeRequestSchema,
 } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
-import { quickShare } from './levels.js';
+import { keepLowered, quickShare } from './levels.js';
 import type { TurnLevel } from './levels.js';
 import { resumedPayment } from './paid.js';
 import type { MoneyPool } from './spend.js';
@@ -63,7 +63,9 @@ async function resumedLevel(
   takeStepUp: Asker['takeStepUp']
 ): Promise<TurnLevel | undefined> {
   if (level?.on !== 'quick' || pool !== 'app' || !results.some(refusedChange)) return level;
-  return (await takeStepUp()) === null ? level : { on: 'standard', stepUp: 'refused' };
+  return (await takeStepUp()) === null
+    ? level
+    : keepLowered({ on: 'standard', stepUp: 'refused' }, level);
 }
 
 const expired = (res: VercelResponse): VercelResponse =>

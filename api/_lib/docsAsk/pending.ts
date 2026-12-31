@@ -12,6 +12,10 @@ export const PENDING_TTL_MS = 15 * 60 * 1000;
 // Longer than the envelope lives, so a nonce cannot be claimed again before it expires.
 const NONCE_TTL_SECONDS = Math.ceil(PENDING_TTL_MS / 1000) + 60;
 
+// A level that did not go lower hashes as it did before this field existed.
+const loweredOf = ({ lowered }: TurnLevel): unknown[] =>
+  lowered === undefined ? [] : [lowered.from, lowered.until ?? null];
+
 /**
  * A turn that waits for the reader's browser: what the model said so far,
  * the browser results that earlier rounds of the turn got, the rounds used,
@@ -114,7 +118,15 @@ export function pendingSignature(key: string, pending: PendingFields, head: stri
         ...(pending.onScreen === undefined ? [] : [{ onScreen: pending.onScreen }]),
         ...(pending.level === undefined
           ? []
-          : [{ level: [pending.level.on, pending.level.stepUp ?? null] }]),
+          : [
+              {
+                level: [
+                  pending.level.on,
+                  pending.level.stepUp ?? null,
+                  ...loweredOf(pending.level),
+                ],
+              },
+            ]),
         ...(pending.paid === undefined
           ? []
           : [
