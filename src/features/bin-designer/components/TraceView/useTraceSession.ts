@@ -90,7 +90,7 @@ export interface TraceSession {
   /** Stops the server run and keeps the device's trace. */
   readonly keepDevice: () => void;
   readonly retrySharpen: () => void;
-  readonly askSharpen: () => void;
+  readonly askSharpen: (credits?: number) => void;
   /** The scene shown starts from the server's trace. */
   readonly fromServer: boolean;
   /** The other side's trace is there to switch to. */

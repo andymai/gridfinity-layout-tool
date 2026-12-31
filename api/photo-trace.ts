@@ -6,12 +6,11 @@ import { bodyBytes } from './_lib/bodyBytes.js';
 import { staffAccount } from './_lib/docsAsk/access.js';
 import { addressGroup } from './_lib/docsAsk/address.js';
 import { roundBudget } from './_lib/docsAsk/budget.js';
-import { admit, openLevels, questionsADay, rests } from './_lib/docsAsk/dayLimits.js';
+import { admit, openLevels, questionsADay, restBody, rests } from './_lib/docsAsk/dayLimits.js';
 import type { Admitted } from './_lib/docsAsk/dayLimits.js';
 import { originAllowed } from './_lib/docsAsk/origin.js';
-import { payerOf } from './_lib/docsAsk/paid.js';
+import { creditStatus, payerOf } from './_lib/docsAsk/paid.js';
 import { photoSchema, readPhoto } from './_lib/docsAsk/photo.js';
-import { noCredits } from './_lib/docsAsk/replies.js';
 import { spareFor } from './_lib/docsAsk/spare.js';
 import type { Account } from './_lib/docsAsk/spare.js';
 import { logger } from './_lib/logger.js';
@@ -143,12 +142,23 @@ async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelRes
   const levels = await openLevels('app', null, paced);
   const payer = await payerOf(req, 'app', { credits: body.data.credits }, paced);
   const paying = payer === 'resting' ? null : payer;
-  if (levels.length === 0 && paying === null) return rests(res);
+  // With the account's credits, so the window can offer a trace for one.
+  const refuse = async (status: 402 | 429, body: Record<string, unknown>) => {
+    const credits = await creditStatus(req, paced).catch((caught: unknown) => {
+      logger.error('Photo trace credits read failed', { error: String(caught) });
+      return {};
+    });
+    return res.status(status).json({ ...body, ...credits });
+  };
+  if (levels.length === 0 && paying === null) return refuse(429, restBody('RESTING'));
   // The last gate, so a trace that another gate refuses does not use the maker's day.
   const admitted = await admit(req, null, levels, paying);
   if (admitted === null) {
-    if (paying !== null) return noCredits(res);
-    return levels.length === 0 ? rests(res) : rests(res, 'DAILY_LIMIT', questionsADay(null));
+    if (paying !== null) return refuse(402, { error: 'Not enough credits', code: 'NO_CREDITS' });
+    return refuse(
+      429,
+      levels.length === 0 ? restBody('RESTING') : restBody('DAILY_LIMIT', questionsADay(null))
+    );
   }
   let traced: Traced;
   try {
@@ -170,8 +180,16 @@ async function trace(req: VercelRequest, res: VercelResponse): Promise<VercelRes
     });
   }
   if (!traced.ok) {
-    if (traced.reason === 'resting') return rests(res);
-    return sendError(res, 502, ErrorCode.SERVER_ERROR, 'The AI trace failed.');
+    if (traced.reason === 'resting') {
+      // After a paid trace, the paid budget is what rests, so there is no credit to offer.
+      return admitted.paid === undefined ? refuse(429, restBody('RESTING')) : rests(res);
+    }
+    // A reply that could not be used is still charged once the day's free drops are used.
+    return res.status(502).json({
+      error: 'The AI trace failed.',
+      code: ErrorCode.SERVER_ERROR,
+      ...(credits > 0 ? { charged: credits } : {}),
+    });
   }
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({ traceId, ...traced.trace, credits });

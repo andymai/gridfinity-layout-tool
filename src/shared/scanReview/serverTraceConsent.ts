@@ -45,6 +45,8 @@ export interface TraceRest {
   /** `own`: the reader's own free AI traces of the day are used. */
   readonly reason: 'paused' | 'full' | 'unavailable' | 'own';
   readonly until: number;
+  /** A credit still pays for an AI trace: what the account has, and whether it can buy more. */
+  readonly pay?: { readonly left: number; readonly onSale: boolean };
 }
 
 /** After a photo that the server never took, this tab sends no photo for this long. */
@@ -207,13 +209,22 @@ export function endThisPhoto(): void {
 
 /**
  * The next upload goes to the server: the reader said Always, or yes to the
- * photo on screen, and the server is on and does not rest.
+ * photo on screen, and the server is on and does not rest. A trace that the
+ * reader pays `credits` for goes past a rest that the account's credits cover.
  */
-export async function serverTraceAllowed(): Promise<boolean> {
+export async function serverTraceAllowed(credits = 0): Promise<boolean> {
   followMode();
   const { answer } = useServerTrace.getState();
   if (answer !== 'allowed' && !(thisPhoto && answer === null)) return false;
-  return (await checkServerTraceDoor()) && activeRest() === null;
+  if (!(await checkServerTraceDoor())) return false;
+  const rest = activeRest();
+  return rest === null || (credits > 0 && (rest.pay?.left ?? 0) >= credits);
+}
+
+/** The reader's answer for the trace that is on, also right after the Labs switch changed. */
+export function traceAnswer(): ServerTraceAnswer | null {
+  followMode();
+  return useServerTrace.getState().answer;
 }
 
 /** A scan may offer the server: the server is on and does not rest, and the reader kept no answer. */
