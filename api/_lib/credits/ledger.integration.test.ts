@@ -751,6 +751,22 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect(await supporter()).toMatchObject({ allowanceMicroUsd: 1_000_000, capMicroUsd: CAP });
     });
 
+    it('gets back all of a hold that another gift landed in', async () => {
+      await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      expect(await holdAllowance(redis, USER, 200_000, NOW)).toBe(true);
+      await gift('pi_2', 335_500);
+      await addAllowance(redis, USER, 200_000, {}, NOW);
+      expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 335_500);
+    });
+
+    it('reads a membership that an older version wrote with no end of its own', async () => {
+      await gift('pi_1', 400_000);
+      await redis.hdel(userCreditsKey(USER), 'memberUntil');
+      await redis.hset(userCreditsKey(USER), 'member', '1');
+      expect(await supporter()).toMatchObject({ until: NOW + GIFT_MS, member: true });
+      expect(await supporter(NOW + GIFT_MS)).toBeNull();
+    });
+
     it('gets back the unused part of a hold, also above the usual amount', async () => {
       await gift('pi_1', 3_000_000);
       expect(await holdAllowance(redis, USER, 200_000, NOW)).toBe(true);

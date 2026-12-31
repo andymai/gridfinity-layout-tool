@@ -147,6 +147,16 @@ describe('githubProvider', () => {
       expect(profile.verifiedEmails).toEqual([]);
     });
 
+    it('says that it could not ask which addresses are verified, and only then', async () => {
+      (globalThis.fetch as ReturnType<typeof vi.fn>)
+        .mockResolvedValueOnce(jsonResponse(mockUser({ email: 'public@example.com' })))
+        .mockResolvedValueOnce(jsonResponse(null, false, 500))
+        .mockResolvedValueOnce(jsonResponse(mockUser({ email: 'public@example.com' })))
+        .mockResolvedValueOnce(jsonResponse([]));
+      expect((await githubProvider.exchangeCode({ code: 'c' })).emailsUnknown).toBe(true);
+      expect(await githubProvider.exchangeCode({ code: 'c' })).not.toHaveProperty('emailsUnknown');
+    });
+
     it('does not count the /user email as verified when /user/emails says it is not', async () => {
       (globalThis.fetch as ReturnType<typeof vi.fn>)
         .mockResolvedValueOnce(jsonResponse(mockUser({ email: 'other@example.com' })))

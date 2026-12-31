@@ -349,6 +349,44 @@ describe('callback/[provider]', () => {
     ).toBe(true);
   });
 
+  describe('with a provider that could not say which addresses are verified', () => {
+    const signIn = async (profile: ProviderProfile): Promise<void> => {
+      mockGitHubProvider.exchangeCode.mockResolvedValueOnce(profile);
+      const { default: handler } = await import('./callback/[provider]');
+      await handler(
+        makeReq({
+          query: { provider: 'github', code: 'authcode', state: 'S' },
+          cookie: '__Host-gflt_oauth_state=S',
+        }),
+        makeRes() as unknown as VercelResponse
+      );
+    };
+    const candidates = (): unknown => {
+      const key = [...redisStore.keys()].find((k) => k.endsWith(':profile')) ?? '';
+      return (JSON.parse(redisStore.get(key) ?? '{}') as { donorCandidates?: unknown })
+        .donorCandidates;
+    };
+
+    it('keeps the addresses that an earlier sign-in verified', async () => {
+      await signIn(githubProfile());
+      const known = candidates();
+      expect(known).toHaveLength(2);
+      await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
+      expect(candidates()).toEqual(known);
+    });
+
+    it('drops them when the provider says that none is verified now', async () => {
+      await signIn(githubProfile());
+      await signIn({ ...githubProfile(), verifiedEmails: [] });
+      expect(candidates()).toEqual([]);
+    });
+
+    it('matches nothing for an account that was never verified', async () => {
+      await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
+      expect(candidates()).toEqual([]);
+    });
+  });
+
   describe('with a Ko-fi reward that can wait for the account', () => {
     const signIn = async (): Promise<MockRes> => {
       mockGitHubProvider.exchangeCode.mockResolvedValueOnce(githubProfile());
