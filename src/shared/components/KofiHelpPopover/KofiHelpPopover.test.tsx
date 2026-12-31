@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { KofiHelpPopover } from './KofiHelpPopover';
@@ -42,6 +42,37 @@ describe('KofiHelpPopover', () => {
     open({ onClose });
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+    ['a click outside', () => fireEvent.mouseDown(document.body)],
+    ['the button', () => fireEvent.click(screen.getByText('kofiHelp.continue'))],
+  ])('gives the focus back to its anchor after %s', (_way, leave) => {
+    function Host() {
+      const anchorRef = useRef<HTMLButtonElement>(null);
+      const [isOpen, setIsOpen] = useState(true);
+      const close = (): void => setIsOpen(false);
+      return (
+        <>
+          <button ref={anchorRef} type="button">
+            anchor
+          </button>
+          <KofiHelpPopover
+            anchorRef={anchorRef}
+            isOpen={isOpen}
+            onClose={close}
+            onContinue={close}
+          />
+        </>
+      );
+    }
+    render(<Host />);
+
+    leave();
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'anchor' })).toHaveFocus();
   });
 
   it('shows nothing while closed', () => {

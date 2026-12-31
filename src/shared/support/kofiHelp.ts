@@ -11,6 +11,7 @@ export function needsKofiHelp(locale: Locale): boolean {
   try {
     return localStorage.getItem(HELP_KEY) === null;
   } catch {
+    // Without storage, the text shows before each visit.
     return true;
   }
 }
