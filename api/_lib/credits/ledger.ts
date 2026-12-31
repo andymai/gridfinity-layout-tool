@@ -1,6 +1,6 @@
 import type { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
-import { ALLOWANCE } from './economy.js';
+import { ALLOWANCE, GIFT_SUPPORTER_DAYS } from './economy.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -58,7 +58,8 @@ return moved
 
 // The refill runs only while the pass does, so an allowance from a gift has none.
 // Each write counts it up to `now` first, before it changes the pass or the amount.
-// `supporterOf` has the same rule for a read.
+// `supporterOf` has the same rule for a read. `giftUntil` makes a Supporter too,
+// with no refill.
 const ALLOWANCE_LUA = `
 local now = tonumber(ARGV[1])
 local function refilled(account)
@@ -72,6 +73,27 @@ end
 local function keep(account, left)
   redis.call('HSET', account, 'allowance', left, 'allowanceAt', now)
 end
+local function supporterEnd(account)
+  local pass = tonumber(redis.call('HGET', account, 'passUntil') or '0')
+  return math.max(pass, tonumber(redis.call('HGET', account, 'giftUntil') or '0'))
+end
+`;
+
+// A gift adds no days: its end is a time after the gift, and the latest one counts.
+const GIFT_LUA = `${ALLOWANCE_LUA}
+local gift = tonumber(redis.call('HGET', KEYS[1], 'giftMicroUsd') or '')
+if not gift then return 0 end
+local left, cap = refilled(KEYS[2])
+if gift > cap then
+  cap = gift
+  redis.call('HSET', KEYS[2], 'allowanceCap', cap)
+end
+keep(KEYS[2], math.min(cap, left + gift))
+local stop = now + ${GIFT_SUPPORTER_DAYS * DAY_MS}
+if stop > tonumber(redis.call('HGET', KEYS[2], 'giftUntil') or '0') then
+  redis.call('HSET', KEYS[2], 'giftUntil', stop, 'member', ARGV[5])
+end
+return 1
 `;
 
 // Moves the end of the pass to what the payment gives after its refunds, and
@@ -115,7 +137,7 @@ return left
 `;
 
 const HOLD_ALLOWANCE_LUA = `${ALLOWANCE_LUA}
-if tonumber(redis.call('HGET', KEYS[1], 'passUntil') or '0') <= now then return 0 end
+if supporterEnd(KEYS[1]) <= now then return 0 end
 local left = refilled(KEYS[1]) - tonumber(ARGV[2])
 if left < 0 then return 0 end
 keep(KEYS[1], left)
@@ -228,7 +250,7 @@ async function grant(
   redis: Redis,
   applyLua: string,
   payment: { readonly id: string; readonly userId: string },
-  bought: readonly [field: 'credits' | 'passMs', amount: number],
+  bought: readonly [field: 'credits' | 'passMs' | 'giftMicroUsd', amount: number, ...string[]],
   now: number
 ): Promise<Grant> {
   const { id, userId } = payment;
@@ -254,29 +276,66 @@ export const grantPass = (
   now = Date.now()
 ): Promise<Grant> => grant(redis, PASS_LUA, payment, ['passMs', payment.days * DAY_MS], now);
 
+/**
+ * Makes the account a Supporter for `GIFT_SUPPORTER_DAYS` from now, once for
+ * each payment, and adds the gift to the allowance. The allowance can hold a
+ * whole gift, so a gift above the cap raises it. `monthly`: the payment of a
+ * member, which comes again.
+ */
+export const grantGift = (
+  redis: Redis,
+  gift: {
+    readonly id: string;
+    readonly userId: string;
+    readonly microUsd: number;
+    readonly monthly: boolean;
+  },
+  now = Date.now()
+): Promise<Grant> => {
+  const bought = ['giftMicroUsd', Math.max(0, Math.floor(gift.microUsd))] as const;
+  return grant(redis, GIFT_LUA, gift, [...bought, gift.monthly ? '1' : '0'], now);
+};
+
 export interface Supporter {
-  /** The end of the pass, in ms. */
+  /** When the account stops being a Supporter, in ms. */
   readonly until: number;
   readonly allowanceMicroUsd: number;
   readonly capMicroUsd: number;
+  /** A monthly payment gives the time up to `until`, and the next one moves it. */
+  readonly member?: true;
+  /** Only when a gift gives the time up to `until`: the end of the bought days, where the refill stops. 0: none were bought. */
+  readonly refillUntil?: number;
+  /** When a Ko-fi reward last landed on the account, in ms. */
+  readonly kofiAt?: number;
 }
 
-/** The pass that the account has now. Null: it has none, or it ended. */
+/** The account as a Supporter now. Null: it is none, or its time ended. */
 export async function supporterOf(
   redis: Redis,
   userId: string,
   now = Date.now()
 ): Promise<Supporter | null> {
-  const fields = ['passUntil', 'allowance', 'allowanceAt', 'allowanceCap'];
-  const [until, left, from, cap] = await redis.hmget(userCreditsKey(userId), ...fields);
-  if (Number(until) <= now) return null;
+  const fields = ['passUntil', 'allowance', 'allowanceAt', 'allowanceCap', 'giftUntil', 'member'];
+  const [pass, left, from, cap, gift, member, kofiAt] = await redis.hmget(
+    userCreditsKey(userId),
+    ...fields,
+    'kofiAt'
+  );
+  const passUntil = Number(pass);
+  const giftUntil = Number(gift);
+  const until = Math.max(passUntil, giftUntil);
+  if (until <= now) return null;
   const capMicroUsd = Number(cap ?? ALLOWANCE.capMicroUsd);
-  const passed = Math.max(0, now - Number(from ?? now));
+  const passed = Math.max(0, Math.min(now, passUntil) - Number(from ?? now));
   const refill = Math.floor((passed * ALLOWANCE.refillADayMicroUsd) / DAY_MS);
+  const byGift = giftUntil > passUntil;
   return {
-    until: Number(until),
+    until,
     allowanceMicroUsd: Math.min(capMicroUsd, Number(left) + refill),
     capMicroUsd,
+    ...(byGift && member === '1' ? { member: true } : {}),
+    ...(byGift ? { refillUntil: passUntil } : {}),
+    ...(kofiAt ? { kofiAt: Number(kofiAt) } : {}),
   };
 }
 

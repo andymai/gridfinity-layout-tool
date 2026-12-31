@@ -16,6 +16,31 @@ export const ALLOWANCE = {
 } as const;
 
 /**
+ * How long a gift with no bought days makes a Supporter: a monthly payment, or
+ * a small gift. A month and a few days, so a member stays one between payments.
+ */
+export const GIFT_SUPPORTER_DAYS = 35;
+
+/**
+ * What a Ko-fi payment in US dollars gives. Ko-fi names no fee, so the fee
+ * counts as 2.9% and 30 cents.
+ */
+export const KOFI = {
+  /** The cents that a one-time gift must reach for the days: the prices of the passes, largest first. */
+  days: [
+    [4200, 90],
+    [2100, 30],
+    [700, 7],
+  ],
+  microUsdOfACentAfterFee: 9_710,
+  feeMicroUsd: 300_000,
+  /** The most allowance for one payment, so that a forged payment gives a bounded amount. */
+  maxGiftMicroUsd: 25_000_000,
+  /** How long a reward waits for an account with its address. */
+  waitDays: 365,
+} as const;
+
+/**
  * About what one of each costs. The allowance refills all the time, so it is
  * at zero only for a moment: it must hold this much before a call starts.
  */

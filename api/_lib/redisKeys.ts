@@ -39,13 +39,14 @@
  *   users:{uid}:meshes              → HASH of mesh file hash → JSON {sizeBytes,url} the account holds
  *   users:{uid}:proposals           → HASH of proposal id → JSON record of a change that an assistant proposed, 30-day TTL
  *   users:{uid}:meshUsage           → HASH {bytes,count}: running totals of users:{uid}:meshes
- *   users:{uid}:credits             → HASH {balance, hold:{id}, answer:{id}, trial, passUntil, allowance, allowanceAt, allowanceCap, traces, traceDay, traceUses, credits:payment:{id}}: Ask AI credits, which never expire, the pass of a Supporter, and the free AI traces that the account used. No TTL
+ *   users:{uid}:credits             → HASH {balance, hold:{id}, answer:{id}, trial, passUntil, giftUntil, member, kofiAt, allowance, allowanceAt, allowanceCap, traces, traceDay, traceUses, credits:payment:{id}}: Ask AI credits, which never expire, the pass of a Supporter, and the free AI traces that the account used. No TTL
  *   photoTrace:free:{person}        → HASH {traces, traceDay, traceUses}: the free AI traces of one address, 90-day TTL
- *   credits:payment:{id}            → HASH {user,credits|passMs,given,refunded}: a Stripe payment that bought credits or a pass. `user` is empty after its account was deleted
+ *   credits:payment:{id}            → HASH {user,credits|passMs|giftMicroUsd,given,refunded}: a payment that bought credits or a pass, or a gift. `user` is empty after its account was deleted
  *   mesh:holders:{hash}             → SET of holder ids referencing a stored mesh file (refcount via SCARD)
  *   supporters:donors               → HASH of donorId → JSON {n,t,m} record (legacy: bare name)
  *   supporters:totals               → HASH of currency → received minor units (collect-only)
  *   supporters:msg:{messageId}      → Ko-fi webhook dedupe marker
+ *   supporters:rewards:{donorId}    → HASH of payment id → JSON {at,reward}: what Ko-fi payments give, until an account with the address takes it. TTL of a year from the last payment
  *   supporters:link:{donorId}       → userId that claimed a donor record (bind-once)
  *   supporters:user:{uid}           → donorId a user is linked to (reverse of the above)
  *   supporters:authors              → SET of authorPublicIds whose badge is public
@@ -443,6 +444,11 @@ export function supportersMessageKey(messageId: string): string {
  */
 export function supportersLinkKey(donorId: string): string {
   return `supporters:link:${donorId}`;
+}
+
+/** What the Ko-fi payments of a donor give, while no account took it (see credits/kofiRewards.ts). */
+export function kofiRewardsKey(donorId: string): string {
+  return `supporters:rewards:${donorId}`;
 }
 
 /** Reverse of `supportersLinkKey`: the donor record a user is linked to. */

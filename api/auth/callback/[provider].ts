@@ -26,6 +26,8 @@ import {
 import { resolveUserId, type AuthProvider } from '../../_lib/userId.js';
 import { userProfileKey } from '../../_lib/redisKeys.js';
 import { deriveDonorCandidates, linkSupporterAccount } from '../../_lib/supporterLink.js';
+import { economy } from '../../_lib/credits/economy.js';
+import { claimKofiRewards } from '../../_lib/credits/kofiRewards.js';
 import { getProvider, isSupportedProvider, type ProviderProfile } from '../_providers/index.js';
 
 interface UserProfileRecord {
@@ -158,6 +160,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   } catch (error) {
     logger.warn('Supporter link failed during sign-in', {
       error: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  // A reward of an earlier Ko-fi payment waits for this address. It lands on the
+  // next read of the Supporter time too, so a failure here loses nothing.
+  if (economy() === 'v2') {
+    await claimKofiRewards(redis, userId).catch((error: unknown) => {
+      logger.warn('Ko-fi reward did not land during sign-in', {
+        error: error instanceof Error ? error.message : String(error),
+      });
     });
   }
 

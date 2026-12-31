@@ -12,6 +12,8 @@ import {
   sendError,
 } from './_lib/shared.js';
 import { supportersMessageKey } from './_lib/redisKeys.js';
+import { economy } from './_lib/credits/economy.js';
+import { rewardKofiPayment } from './_lib/credits/kofiRewards.js';
 import {
   deriveDonorId,
   filterMessage,
@@ -88,6 +90,10 @@ function tokensMatch(received: string, expected: string): boolean {
  * name, a join timestamp, and — only for a public name — the message they left.
  * The amount is folded into a collect-only per-currency total and never tied to
  * a person. Never stored: the raw email.
+ *
+ * With `AI_ECONOMY=v2` a payment also gives a reward (`credits/kofiRewards.ts`):
+ * days, or a share of the amount as allowance. That is kept under the same
+ * pseudonymous donor id until an account takes it, and then in the account.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -158,17 +164,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       donor: renewal ? null : donorOf(payload, messageId),
       paid: amountMinor !== null && currency ? { currency, amountMinor } : null,
     });
+    if (recorded) {
+      captureServerEvent('kofi_payment_received', 'kofi-webhook', {
+        amount_minor: amountMinor,
+        currency,
+        is_subscription_payment: payload.is_subscription_payment === true,
+        is_first_subscription_payment:
+          typeof payload.is_first_subscription_payment === 'boolean'
+            ? payload.is_first_subscription_payment
+            : null,
+      });
+    }
+    // Also for a delivery that the wall knows: Ko-fi sends a payment again when
+    // the reward failed, and the reward counts each transaction once.
+    if (economy() === 'v2') await rewardKofiPayment(redis, payload);
     if (!recorded) return res.status(200).json({ ok: true, deduped: true });
-
-    captureServerEvent('kofi_payment_received', 'kofi-webhook', {
-      amount_minor: amountMinor,
-      currency,
-      is_subscription_payment: payload.is_subscription_payment === true,
-      is_first_subscription_payment:
-        typeof payload.is_first_subscription_payment === 'boolean'
-          ? payload.is_first_subscription_payment
-          : null,
-    });
 
     if (renewal) return res.status(200).json({ ok: true, renewal: true });
     return res.status(200).json({ ok: true });
