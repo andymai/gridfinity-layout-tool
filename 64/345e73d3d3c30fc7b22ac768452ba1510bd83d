@@ -1,0 +1,117 @@
+api/_lib/textureValidation.crossBoundary.test.ts
+  s_37f74829e5f60b::t_d8050a7c4f00a2 16-23,29,40-43
+api/_lib/textureValidation.ts
+  s_37f74829e5f60b::t_27b129702badb0 13,18,22-28
+apps/docs/designer/base.md
+  s_37f74829e5f60b::t_63f3d3bde6a328 150
+apps/docs/designer/walls.md
+  s_37f74829e5f60b::t_3cdba3611e64b8 97-98
+docs/schemas/bin-design.md
+  s_37f74829e5f60b::t_b10b2202bd6861 396-400,415-420
+public/schema/bin-design.schema.json
+  s_37f74829e5f60b::t_0c15bd5e79b441 1723-1726,1746-1749
+src/features/bin-designer/README.md
+  s_37f74829e5f60b::t_179fd1be0ed68e 118
+src/features/bin-designer/components/panel/TextureControls/TextureControls.test.tsx
+  s_37f74829e5f60b::t_91f5bcf1e447b0 35-52
+src/features/bin-designer/components/panel/TextureControls/TextureControls.tsx
+  s_37f74829e5f60b::t_b5d2f3beb34657 1,13,81-86
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_37f74829e5f60b::t_110a45bb59b4c0 3221-3232
+src/features/bin-designer/constants/paramMigrationTexture.ts
+  s_37f74829e5f60b::t_5c5e7c2d44c644 8,11-16
+src/features/bin-designer/types/texture.ts
+  s_37f74829e5f60b::t_8a266fe962692e 13-14
+src/features/bin-designer/utils/printFloorTextureVolume.ts
+  s_37f74829e5f60b::t_c8071c8ce168ca 13-14,33
+src/features/bin-designer/utils/printWallTextureVolume.ts
+  s_37f74829e5f60b::t_77b225a0c2dab6 12-13
+src/features/bin-designer/utils/stepTexture.ts
+  s_37f74829e5f60b::t_de9646329ef007 8
+src/features/generation/README.md
+  s_37f74829e5f60b::t_af7da1dade69d2 61
+src/features/generation/worker/generators/binTexture.ts
+  s_37f74829e5f60b::t_cfffdfc75e5325 17
+src/features/generation/worker/generators/floorTexture.kernel.test.ts
+  s_37f74829e5f60b::t_78840d3f0be99a 150,152-153,167
+src/features/generation/worker/generators/floorTexture.ts
+  s_37f74829e5f60b::t_6aa374b51f31c3 27-28,160
+src/features/generation/worker/generators/reliefSolids.test.ts
+  s_37f74829e5f60b::t_fb0e5b0981a3c9 5-6,22,29,41-46
+src/features/generation/worker/generators/reliefSolids.ts
+  s_37f74829e5f60b::t_7460a89b0f1c7f 6
+src/features/generation/worker/generators/scenarios/floorTexture.ts
+  s_37f74829e5f60b::t_75eb81f6788026 95-98
+src/features/generation/worker/generators/scenarios/wallTexture.ts
+  s_37f74829e5f60b::t_2715ade8ca8417 134-137,152-156
+src/features/generation/worker/generators/wallTexture.kernel.test.ts
+  s_37f74829e5f60b::t_5f1e610205956d 24,91-92,105,144,152-153,155
+src/features/generation/worker/generators/wallTexture.ts
+  s_37f74829e5f60b::t_e030ebe6b44a82 6-8,18,20
+src/i18n/locales/cs.json
+  s_37f74829e5f60b::t_5cbd83a76fac25 494-495
+src/i18n/locales/de.json
+  s_37f74829e5f60b::t_160153b33f6c08 482-483
+src/i18n/locales/en.ts
+  s_37f74829e5f60b::t_9078f301267d28 5311-5313
+src/i18n/locales/es.json
+  s_37f74829e5f60b::t_c86759c090a2c9 482-483
+src/i18n/locales/fr.json
+  s_37f74829e5f60b::t_8caceddeb4551a 482-483
+src/i18n/locales/it.json
+  s_37f74829e5f60b::t_45ed01d3c0e696 482-483
+src/i18n/locales/ja.json
+  s_37f74829e5f60b::t_a50a8a53f0a6ac 470-471
+src/i18n/locales/ka.json
+  s_37f74829e5f60b::t_6b0a6884408e93 4202-4203
+src/i18n/locales/ko.json
+  s_37f74829e5f60b::t_295811b0121028 470-471
+src/i18n/locales/nb.json
+  s_37f74829e5f60b::t_113836aa190c73 482-483
+src/i18n/locales/nl.json
+  s_37f74829e5f60b::t_8a333744c61993 482-483
+src/i18n/locales/pl.json
+  s_37f74829e5f60b::t_0dc1707a037f74 506-507
+src/i18n/locales/pt-BR.json
+  s_37f74829e5f60b::t_2de477bf4f6ce9 482-483
+src/i18n/locales/sv.json
+  s_37f74829e5f60b::t_4a6914b10cf8cc 482-483
+src/i18n/locales/uk.json
+  s_37f74829e5f60b::t_ea982c7c896f19 506-507
+src/i18n/locales/zh-CN.json
+  s_37f74829e5f60b::t_e5ed4f943cac0e 470-471
+src/shared/schema/binContentKeys.ts
+  s_37f74829e5f60b::t_68d8e39958dc22 202,205
+src/shared/utils/reliefQuarters.test.ts
+  s_37f74829e5f60b::t_70beb2d8981a0e 1-52
+src/shared/utils/reliefQuarters.ts
+  s_37f74829e5f60b::t_05bdb87d42d588 1-136
+src/shared/utils/reliefSections.ts
+  s_37f74829e5f60b::t_07466cc9ef5291 26,28-29
+src/shared/utils/reliefSolid.test.ts
+  s_37f74829e5f60b::t_59efd28c5ec271 1-138
+src/shared/utils/reliefSolid.ts
+  s_37f74829e5f60b::t_7b4142d14c9d0e 1-230
+src/shared/utils/textureRelief.test.ts
+  s_37f74829e5f60b::t_1e187434d73255 3
+src/shared/utils/textureRelief.ts
+  s_37f74829e5f60b::t_53659a420e265c 2-3,7-8,16,35-36,42,46-48,59-60,173-201,260-266,268-271,273,276,278-279,282
+src/shared/utils/wallTexturePlan.ts
+  s_37f74829e5f60b::t_e4f5d73057a3f9 40,54-56,146,162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "64345e73d3d3c30fc7b22ac768452ba1510bd83d",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
