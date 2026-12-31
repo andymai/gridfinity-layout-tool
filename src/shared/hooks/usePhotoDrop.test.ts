@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { DragEvent } from 'react';
 import { resetAllStores } from '@/test/testUtils';
-import { usePhotoDrop } from './usePhotoDrop';
+import { usePhotoDrop } from '@/shared/hooks/usePhotoDrop';
 
 const photo = new File(['x'], 'tools.png', { type: 'image/png' });
 const notes = new File(['x'], 'notes.txt', { type: 'text/plain' });
