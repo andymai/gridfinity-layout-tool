@@ -331,6 +331,36 @@ describe('useServerSharpen with the AI trace', () => {
       expect(mocks.sharpen.mock.calls[0][5]).toBe(1);
     });
 
+    it('says that a paid trace did not work, and not that the free ones are used', async () => {
+      mocks.answer = 'allowed';
+      const { result } = renderHook(() => useServerSharpen());
+      act(() => result.current.start(INPUT));
+      await waitFor(() => expect(result.current.state.stage).toBe('resting'));
+
+      const run = scripted();
+      act(() => result.current.ask(1));
+      await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+      await run.end(null);
+
+      expect(result.current.state.stage).toBe('busy');
+    });
+
+    it('shows what the account has left when a paid trace found too few credits', async () => {
+      mocks.answer = 'allowed';
+      const { result } = renderHook(() => useServerSharpen());
+      act(() => result.current.start(INPUT));
+      await waitFor(() => expect(result.current.state.stage).toBe('resting'));
+
+      const run = scripted();
+      act(() => result.current.ask(1));
+      await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+      const none: TraceRest = { ...rest, pay: { left: 0, onSale: true } };
+      mocks.rest = none;
+      await run.end(null);
+
+      expect(result.current.state).toMatchObject({ stage: 'resting', rest: none });
+    });
+
     it('asks where the photo may go before it spends a credit', async () => {
       const { result } = renderHook(() => useServerSharpen());
       act(() => result.current.start(INPUT));

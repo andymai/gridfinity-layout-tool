@@ -31,7 +31,7 @@ const consent = vi.hoisted(() => ({
 const mockModel = vi.hoisted(() => vi.fn());
 
 vi.mock('./serverTraceConsent', () => ({
-  serverTraceAllowed: () => mockAllowed(),
+  serverTraceAllowed: (credits?: number) => mockAllowed(credits),
   aiTraceOn: () => consent.ai,
   setRest: consent.setRest,
   activeRest: () => consent.rest,
@@ -216,6 +216,8 @@ describe('sharpenOnServer with the AI trace', () => {
 
     await sharpenOnServer(input, undefined, undefined, true, undefined, 1);
 
+    // The rest holds a free trace, so the check must know that this one is paid for.
+    expect(mockAllowed).toHaveBeenLastCalledWith(1);
     expect(mockModel).toHaveBeenCalledWith(input.canvas, expect.objectContaining({ credits: 1 }));
     expect(consent.setRest).toHaveBeenLastCalledWith({
       reason: 'own',
