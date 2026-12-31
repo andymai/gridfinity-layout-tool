@@ -75,31 +75,25 @@ Answers can be wrong. Check each change before you apply it, and check each size
 
 The <Ui k="askAi.effort.label" /> button below the question field sets how much work goes into an answer. A new chat starts on <Ui k="askAi.effort.standard" /> until you pick a level. The button shows the level that answers your next question.
 
-| Effort                           | Good for                           | Cost                                    |
-| -------------------------------- | ---------------------------------- | --------------------------------------- |
-| <Ui k="askAi.effort.quick" />    | Simple questions                   | Free up to a daily limit                |
-| <Ui k="askAi.effort.standard" /> | Changes and harder questions       | Free up to a daily limit, then 1 credit |
-| <Ui k="askAi.effort.deep" />     | Big changes, the hardest questions | First question free, then 2 credits     |
+| Effort                           | Good for                           | Cost                                         |
+| -------------------------------- | ---------------------------------- | -------------------------------------------- |
+| <Ui k="askAi.effort.quick" />    | Simple questions                   | Free up to a daily limit                     |
+| <Ui k="askAi.effort.standard" /> | Changes and harder questions       | 5 free questions a day, more for a Supporter |
+| <Ui k="askAi.effort.deep" />     | Big changes, the hardest questions | For Supporters                               |
 
 When you pick <Ui k="askAi.effort.quick" /> or <Ui k="askAi.effort.standard" />, new chats in this browser start on it too.
 
 If an answer on <Ui k="askAi.effort.quick" /> isn't good enough, click <Ui k="askAi.effort.more" /> under it. Ask AI then answers the question again on <Ui k="askAi.effort.standard" />. It also does this by itself when the app can't use a change from <Ui k="askAi.effort.quick" />. Both are free up to a daily limit. After a second answer, the chat stays on <Ui k="askAi.effort.standard" />.
 
-## Buy credits
+## Free questions and Supporters
 
-You can use Ask AI without credits. They pay for <Ui k="askAi.effort.deep" />, and for <Ui k="askAi.effort.standard" /> when you have no free questions left that day. To keep your credits then, click <Ui k="askAi.free.useQuick" /> above the question field. <Ui k="askAi.effort.quick" /> answers until your free questions are back.
+Each day, you have 5 free questions on <Ui k="askAi.effort.standard" />. After them, <Ui k="askAi.effort.quick" /> answers, up to its own daily limit. To pick it yourself, click <Ui k="askAi.free.useQuick" /> above the question field.
 
-Your account's first question on <Ui k="askAi.effort.deep" /> is free. Sign in, and pick <Ui k="askAi.effort.deep" />. All makers share a small number of these free questions each day. When they are gone, the menu shows the price, and you can try again the next day.
+<Ui k="askAi.effort.deep" /> is for Supporters. A Supporter pays for some days, and gets an AI allowance that pays for more questions on <Ui k="askAi.effort.standard" /> and for <Ui k="askAi.effort.deep" />. The free questions are used first. To become one, pick <Ui k="askAi.effort.deep" /> in the <Ui k="askAi.effort.label" /> menu and click <Ui k="supporter.sheet.title" />. [Free AI and Supporters](../sharing/supporter) has the steps, the Ko-fi way, and what happens when the allowance runs out.
 
-1. Click <Ui k="askAi.effort.label" />. If the menu doesn't show the pack, click <Ui k="askAi.credits.get" />, or <Ui k="askAi.credits.more" /> when you have some already.
-2. Sign in, if you didn't yet. The credits belong to your account, so they work on each device where you sign in.
-3. Click the button to buy the pack, and pay on Stripe's page. The app shows the price first, and tax can come on top.
+A question that the AI didn't answer because our server failed uses none of your free questions. The allowance pays only for the AI work that ran.
 
-Before you send a question that uses credits, a line above the question field shows how many it uses and how many you have. If our server fails to answer, the question uses none.
-
-When an answer that used credits is bad, click the thumbs down under it. You get its credits back at once. This works for one day after the answer, up to 3 times a month.
-
-Credits don't expire. The paid questions of all makers share a daily limit. At that limit, your credits wait until the next day. For a refund of unused credits, ask [Link support](https://support.link.com/topics/sold-through-link) within 14 days of the payment. Link is the service of Stripe that sells the credits. The [terms](https://gridfinitylayouttool.com/terms) have the full rules.
+Ask AI doesn't sell credits any more. Credits that your account still has stay, and the <Ui k="askAi.effort.label" /> menu shows them.
 
 ## What Ask AI can change
 
@@ -261,7 +255,7 @@ Ask AI keeps your last chats on this device, and it gives each chat a short titl
 
 ## Limits
 
-Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of free questions on <Ui k="askAi.effort.quick" />, and another on <Ui k="askAi.effort.standard" />. The <Ui k="askAi.effort.label" /> menu shows how many you have left. From the last 3 on, the panel also counts them down above the question field. While you are signed out, all makers on your network share one count. With an account you have your own, up to a limit for each network.
+Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of free questions on <Ui k="askAi.effort.quick" />, and 5 free questions a day on <Ui k="askAi.effort.standard" />. The <Ui k="askAi.effort.label" /> menu shows how many you have left. From the last 3 on, the panel also counts them down above the question field. While you are signed out, all makers on your network share one count. With an account you have your own, up to a limit for each network.
 
 When <Ui k="askAi.effort.standard" /> reaches a limit, <Ui k="askAi.effort.quick" /> still answers, and the other way round. The panel then tells you whether you used your own questions or the free questions of all makers are used up, and when they are back. When no free question is left on either level, Ask AI tells you why, and at what time it takes questions again. Until then, the panel has a link to search these docs.
 
