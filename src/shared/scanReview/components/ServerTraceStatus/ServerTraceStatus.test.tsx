@@ -64,6 +64,16 @@ describe('ServerTraceStatus', () => {
     expect(screen.getAllByText(text)).not.toHaveLength(0);
   });
 
+  it('says that the device is offline, when that is why the trace failed', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    show({ stage: 'busy', noTool: true });
+    expect(
+      screen.getAllByText('You are offline. Connect to the internet, then try again.')
+    ).not.toHaveLength(0);
+    expect(screen.queryByText('The AI trace did not work.')).not.toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
   it("says when the day's limit opens again, in local time", () => {
     const until = Date.parse('2026-12-12T00:00:00Z');
     const time = new Intl.DateTimeFormat('en', { timeStyle: 'short' }).format(until);

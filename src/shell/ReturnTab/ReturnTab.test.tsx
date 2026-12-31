@@ -23,16 +23,18 @@ describe('ReturnTab', () => {
     expect(screen.getByRole('main')).toHaveTextContent('go back to the one where you were');
   });
 
-  it.each([
-    ['trace', 'Your photo is traced there.'],
-    ['question', 'Your question is answered there.'],
-    ['<b>', 'Your Supporter time shows there.'],
-  ])('says what goes on in the other tab for %s', (waits, text) => {
-    at(`/designer?supporter=paid&waits=${encodeURIComponent(waits)}`);
-    render(<ReturnTab kind="paid" />);
-    expect(screen.getByRole('main')).toHaveTextContent(text);
-    at('/');
-  });
+  // The maker can press Cancel in the app and still pay here, and then nothing waits there.
+  it.each(['trace', 'question', '<b>'])(
+    'promises no work in the other tab, also when %s waited for the payment',
+    (waits) => {
+      at(`/designer?supporter=paid&waits=${encodeURIComponent(waits)}`);
+      render(<ReturnTab kind="paid" />);
+      const main = screen.getByRole('main');
+      expect(main).toHaveTextContent('Your Supporter time shows there.');
+      expect(main).not.toHaveTextContent(/is traced|is answered/);
+      at('/');
+    }
+  );
 
   it('gives the tool of the address to a maker whose other tab is gone', () => {
     at('/designer?id=d-1&supporter=paid');

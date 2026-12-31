@@ -2,6 +2,8 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { noteSupporter } from '@/shared/supporter';
+import { restTime } from '@/shared/utils/restTime';
+import { speakEnglishInThisTest } from '@/test/mocks/i18nEcho';
 import { resetAllStores } from '@/test/testUtils';
 import { useTraceHint } from './useTraceHint';
 
@@ -52,6 +54,24 @@ describe('useTraceHint', () => {
     const free = { freeTraces: { left: 1, backAt: null } };
     noteSupporter({ supporter: supporter(0, BACK), ...free }, 'traces');
     expect(hint().text).toBe('supporter.usedUp supporter.more scan.aiTrace.free_one');
+  });
+
+  it.each([
+    ['the free trace, when it is back first', '2027-01-11T06:00:00.000Z', BACK],
+    ['the allowance, when it pays first', '2027-01-10T18:00:00.000Z', '2027-01-10T18:00:00.000Z'],
+    ['the free trace of a member, whose allowance gets no more', undefined, BACK],
+  ])('says the time of %s', (_name, moreAt, time) => {
+    speakEnglishInThisTest();
+    const free = { freeTraces: { left: 0, backAt: BACK } };
+    noteSupporter({ supporter: supporter(0, moreAt), ...free }, 'traces');
+    expect(hint().text).toBe(
+      `You have used all of your AI for now. More comes at ${restTime('en', Date.parse(time))}.`
+    );
+  });
+
+  it('counts the traces of a server that could not read the Supporter time', () => {
+    noteSupporter({ freeTraces: { left: 2, backAt: null } }, 'traces');
+    expect(hint().text).toBe('scan.aiTrace.free_other');
   });
 
   it('says nothing when nothing counts the traces', () => {

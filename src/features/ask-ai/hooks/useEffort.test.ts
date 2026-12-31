@@ -154,6 +154,13 @@ describe('useEffort', () => {
       expect(result.current).toMatchObject({ on: 'standard', wanted: 'deep', price: 0 });
     });
 
+    it('keeps the count of the free questions from the notice on, because they are used first', () => {
+      low(4);
+      useAskAiStore.setState({ quick: { ...everyQuick, left } });
+      const { result } = renderHook(() => useEffort(chat, null, rests(false)));
+      expect(result.current).toMatchObject({ left, allowance: { low: { left: 4 } } });
+    });
+
     it('counts the free questions again once nothing is left', () => {
       low(0);
       useAskAiStore.setState({ quick: { ...everyQuick, left } });

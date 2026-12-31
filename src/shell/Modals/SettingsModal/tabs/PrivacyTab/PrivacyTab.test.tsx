@@ -2,6 +2,7 @@ import type * as DesignSystem from '@/design-system';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
+import { forgetSupporter, noteSupporter } from '@/shared/supporter';
 import { PrivacyTab } from './PrivacyTab';
 
 const mockUpdateSetting = vi.hoisted(() => vi.fn());
@@ -79,6 +80,7 @@ describe('PrivacyTab', () => {
     mockIsTrackingOptOut.mockReturnValue(false);
     mockState.analyticsEnabled = true;
     trace.door = false;
+    forgetSupporter();
     trace.selfHosted = false;
     useServerTrace.setState({ answer: null, door: null });
   });
@@ -110,6 +112,15 @@ describe('PrivacyTab', () => {
       expect(choice('settings.aiTraceAsk')).toBeChecked();
       fireEvent.click(choice('settings.aiTraceAlways'));
       expect(useServerTrace.getState().answer).toBe('allowed');
+    });
+
+    it('says that a trace uses a question only while the server counts it so', async () => {
+      trace.door = true;
+      noteSupporter({ supporter: null, freeTraces: { left: 3, backAt: null } }, 'traces');
+      render(<PrivacyTab />);
+      await screen.findByRole('radiogroup', { name: 'settings.aiTrace' });
+      expect(screen.getByText('settings.aiTraceWhere')).toBeInTheDocument();
+      expect(screen.queryByText('settings.aiTraceData')).not.toBeInTheDocument();
     });
 
     it('asks each scan until the reader picks, and keeps the answer picked', async () => {

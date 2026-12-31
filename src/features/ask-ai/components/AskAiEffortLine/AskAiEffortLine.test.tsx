@@ -196,9 +196,34 @@ describe('AskAiEffortLine', () => {
       'Too little is left for Deep now. You have used a lot of AI. About 2 more questions for now. More comes at 3:00 PM.',
     ],
     [
-      'that a Supporter used all of it, and goes on with the free questions',
+      'the free questions that a Supporter goes on with, when the allowance is used',
+      { on: 'standard', left: left(5, 50), allowance: supporter(0) },
+      '5 free questions left on Medium today.',
+    ],
+    [
+      'the same to a member, whose allowance gets no more',
+      { on: 'standard', left: left(5, 50), allowance: supporter(0, null) },
+      '5 free questions left on Medium today.',
+    ],
+    [
+      'the same on Quick, and the last ones of that level',
+      { left: left(5, 2), allowance: supporter(0) },
+      '2 free questions left on Quick today. 5 free questions left on Medium today.',
+    ],
+    [
+      'the free questions that come before a low allowance',
+      { on: 'standard', left: left(5, 50), allowance: supporter(4) },
+      'You have used a lot of AI. About 4 more questions for now. More comes at 3:00 PM. 5 free questions left on Medium today.',
+    ],
+    [
+      'one count of the last free questions',
       { on: 'standard', left: left(3, 50), allowance: supporter(0) },
-      'You have used all of your AI for now. More comes at 3:00 PM. 3 free questions left on Medium today.',
+      '3 free questions left on Medium today.',
+    ],
+    [
+      'only the allowance for a question on Deep, which no free one pays',
+      { on: 'deep', wanted: 'deep', left: left(5, 50), allowance: supporter(4) },
+      'You have used a lot of AI. About 4 more questions for now. More comes at 3:00 PM.',
     ],
     [
       'one time to wait for, when the free ones are used up too',
@@ -261,6 +286,11 @@ describe('AskAiEffortLine', () => {
     expect(shown?.textContent?.replace(/\s+/gu, ' ').trim()).toBe(text);
     fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
     expect(support.open).toHaveBeenLastCalledWith(from);
+  });
+
+  it('has no line for a used allowance while the free questions have no count', () => {
+    expect(hasEffortLine({ ...free, on: 'standard', allowance: supporter(0) })).toBe(false);
+    expect(hasEffortLine({ ...free, ...out, allowance: supporter(0) })).toBe(true);
   });
 
   it('asks for no more time while free questions are left', () => {

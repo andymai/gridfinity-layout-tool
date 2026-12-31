@@ -606,6 +606,17 @@ describe('AskAiAnswer', () => {
     expect(screen.getByText(/Its work so far stays\.$/)).toBeInTheDocument();
   });
 
+  it('says that the allowance is used up when no more comes, and that Retry asks again', () => {
+    const over = exchange({ status: 'error', notice: 'allowanceOver' });
+    const support = { label: 'Become a Supporter', open: vi.fn() };
+    render(<AskAiAnswer {...props} exchange={over} support={support} />);
+    expect(screen.getByText(/Ask AI stopped here/).textContent.replace(/\s+/gu, ' ')).toBe(
+      'You have used all of your AI, so Ask AI stopped here. Press Retry to ask this question again.'
+    );
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: support.label })).toBeInTheDocument();
+  });
+
   it('names no change after a report whose answer failed', () => {
     const failed = exchange({ status: 'error', applied: true, reported: true, text: '' });
     const { rerender } = render(
