@@ -73,7 +73,7 @@ Lip notches need all of these:
 
 ## Nest boxes on each other
 
-The <Ui k="binDesigner.base.bodyType.nesting" /> body type is for boxes that stand on top of one another, not on a baseplate. Its underside is one tapered base that sits in the stacking lip of a bin of the same size. The floor prints flat on the print bed.
+The <Ui k="binDesigner.base.bodyType.nesting" /> body type is for boxes that stand on top of one another, not on a baseplate. Its underside is one tapered base that sits in the stacking lip of a bin of the same size. The floor prints flat on the print bed. The base goes about 3.7 mm into the lip of the box below, so each box makes the stack taller by its printed height minus 3.7 mm.
 
 1. Under <Ui k="binDesigner.base.bodyType" />, pick <Ui k="binDesigner.base.bodyType.nesting" />.
 2. To hold the stack together, turn on <Ui k="binDesigner.base.magnetHoles" /> under <Ui k="binDesigner.base.section.mounting" />.

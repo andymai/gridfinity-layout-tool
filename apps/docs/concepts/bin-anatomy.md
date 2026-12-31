@@ -61,7 +61,7 @@ The <Ui k="binDesigner.group.base" /> group holds the options for the feet.
 
 ## Floor
 
-The floor sits on the feet. On a standard bin, the first height unit (7 mm) holds the feet and the floor, and the room for your items starts above it.
+The floor sits on the feet. On a standard bin, the first height unit (7 mm) holds the feet and the floor, and the room for your items starts above it. So a bin of 4 units (28 mm) has 21 mm of room. [The height table](./units#how-tall-a-bin-do-you-need-for-your-item) shows the other heights.
 
 Want to save filament? Under <Ui k="binDesigner.base.section.floor" />, <Ui k="binDesigner.lightweight" /> hollows the feet. It has two modes:
 

@@ -203,6 +203,40 @@ describe('raised shape changes', () => {
     ).toBe('r1.repeat');
   });
 
+  it('keeps a round peg round about its middle when a call sets one side', () => {
+    const sized = (set: Readonly<Record<string, number>>, extra: Partial<Cutout> = {}) => {
+      store().setParams({ raisedShapes: [peg('r1', extra)] });
+      const done = prepare(
+        Object.entries(set).map(([field, value]) => ({ path: `r1.${field}`, value }))
+      );
+      if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+      return done.rows[0]?.after;
+    };
+    const round = { x: 8, y: 8, width: 12, depth: 12 };
+    expect(sized({ width: 12 })).toMatchObject(round);
+    expect(sized({ depth: 12 })).toMatchObject(round);
+    expect(sized({ width: 12, x: 20 })).toMatchObject({ ...round, x: 20 });
+    const ellipse = { x: 8, y: 11, width: 12, depth: 6 };
+    expect(sized({ width: 12, depth: 6 })).toMatchObject(ellipse);
+    expect(sized({ depth: 6, width: 12 })).toMatchObject(ellipse);
+    expect(sized({ width: 12 }, { depth: 6 })).toMatchObject({ x: 10, y: 10, width: 12, depth: 6 });
+    expect(sized({ width: 12 }, { shape: 'rectangle' })).toMatchObject({
+      x: 10,
+      width: 12,
+      depth: 8,
+    });
+  });
+
+  it('says how to place a round peg that a larger diameter puts past the wall', () => {
+    store().setParams({ raisedShapes: [peg('r1', { x: 0 })] });
+    const wider = { path: 'r1.width', value: 12 };
+    expect(refusal([wider]).reason).toContain(
+      'Give x and y values that keep the whole shape on it'
+    );
+    const placed = [wider, { path: 'r1.x', value: 0 }, { path: 'r1.y', value: 8 }];
+    expect(prepare(placed).kind).toBe('preview');
+  });
+
   it('checks the floor when a hidden shape shows again, and hides one past the floor', () => {
     const { innerW } = cutoutInterior(store().params);
     store().setParams({ raisedShapes: [peg('r1', { x: innerW - 2, hidden: true })] });
