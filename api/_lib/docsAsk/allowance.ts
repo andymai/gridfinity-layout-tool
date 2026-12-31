@@ -24,10 +24,28 @@ interface Account {
   readonly supporter: Supporter;
 }
 
+const landed = new WeakMap<VercelRequest, Promise<void>>();
+
+/**
+ * A giver can sign in before the gift, so each request looks one time for a
+ * reward that waits, before anything reads the time or pays from it.
+ */
+function landWaiting(req: VercelRequest, redis: Redis, userId: string): Promise<void> {
+  const known = landed.get(req);
+  if (known) return known;
+  const landing = claimKofiRewards(redis, userId).then(
+    () => undefined,
+    (caught: unknown) => logger.error('Ko-fi reward did not land', { error: String(caught) })
+  );
+  landed.set(req, landing);
+  return landing;
+}
+
 async function supporterAccount(req: VercelRequest): Promise<Account | null> {
   const redis = economy() === 'v2' ? getRedis() : null;
   const session = redis && (await readOptionalSession(req));
   if (redis === null || session === null) return null;
+  await landWaiting(req, redis, session.userId);
   const supporter = await supporterOf(redis, session.userId);
   return supporter && { redis, userId: session.userId, supporter };
 }
@@ -154,15 +172,6 @@ export function supporterStatus(
   };
 }
 
-/** A giver can sign in before the gift, so each read of the time looks for a reward that waits. */
-async function landWaiting(userId: string | null): Promise<void> {
-  const redis = userId === null ? null : getRedis();
-  if (redis === null || userId === null) return;
-  await claimKofiRewards(redis, userId).catch((caught: unknown) => {
-    logger.error('Ko-fi reward did not land', { error: String(caught) });
-  });
-}
-
 export interface SupporterField {
   readonly supporter?: SupporterStatus | null;
   readonly supporterOnSale?: boolean;
@@ -176,7 +185,6 @@ export async function supporterField(
   if (economy() === 'v1') return {};
   try {
     const session = await readOptionalSession(req);
-    await landWaiting(session?.userId ?? null);
     const account = await supporterAccount(req);
     const passes = await passesForSale(session?.userId ?? null);
     return {

@@ -101,6 +101,14 @@ function waitingOf(raw: string): z.infer<typeof waitingSchema> | null {
   }
 }
 
+// The account went away between the look at its profile and the ledger, which
+// then keeps the payment as given to no one. The reward still waits, so the
+// record must go, or the next account with the address would get nothing.
+const REOPEN_LUA = `
+if redis.call('HGET', KEYS[1], 'user') == '' then return redis.call('DEL', KEYS[1]) end
+return 0
+`;
+
 /**
  * Gives the account what waits for these donors, and counts what it added.
  * The ledger takes each payment once, so requests at one time add it once.
@@ -113,7 +121,6 @@ async function land(
 ): Promise<number> {
   const waits = await Promise.all(donorIds.map((id) => redis.hgetall(kofiRewardsKey(id))));
   if (waits.every((entries) => Object.keys(entries).length === 0)) return 0;
-  // The ledger keeps a payment for no account as given, so it must not see one.
   if ((await redis.exists(userProfileKey(userId))) === 0) return 0;
   let landed = 0;
   for (const [index, entries] of waits.entries()) {
@@ -126,6 +133,10 @@ async function land(
           reward.kind === 'days'
             ? await grantPass(redis, { id, userId, days: reward.days }, now)
             : await grantGift(redis, { id, userId, ...reward }, now);
+        if (grant === 'no-account') {
+          await redis.eval(REOPEN_LUA, 1, creditPaymentKey(id));
+          return 0;
+        }
         if (grant === 'added') landed += 1;
       }
       await redis.hdel(kofiRewardsKey(donorIds[index]), id);
