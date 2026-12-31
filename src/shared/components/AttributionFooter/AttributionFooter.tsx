@@ -1,6 +1,7 @@
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { KOFI_URL } from '@/shared/constants/links';
 import { useTranslation } from '@/i18n';
+import { trackEvent } from '@/shared/analytics/posthog';
 import { useSupportersRouting } from '@/shared/hooks/useSupportersRouting';
 import { AppVersionButton } from '@/shared/components/AppVersionButton';
 
@@ -37,6 +38,7 @@ export function AttributionFooter() {
         href={KOFI_URL}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackEvent('kofi_clicked', { source: 'attribution_footer' })}
         className="text-accent hover:underline"
       >
         <svg

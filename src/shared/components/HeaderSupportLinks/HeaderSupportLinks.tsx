@@ -9,11 +9,12 @@ import {
   interactiveTransition,
   variantColors,
 } from '@/design-system';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useToastStore } from '@/core/store/toast';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { DocsLink } from '@/shared/components/DocsLink';
+import { KofiHelpPopover } from '@/shared/components/KofiHelpPopover';
 import { LanguageSelector } from '@/shared/components/LanguageSelector';
 import { useHeaderFit } from '@/shared/hooks/useHeaderFit';
 import {
@@ -29,6 +30,7 @@ import {
   KOFI_URL,
   REDDIT_GRIDFINITY_URL,
 } from '@/shared/constants/links';
+import { finishKofiHelp, needsKofiHelp } from '@/shared/support/kofiHelp';
 
 /**
  * The right end of a tool's header, in three groups and the Ko-fi button: help
@@ -91,6 +93,7 @@ export function HeaderSupportLinks({
   askAi,
 }: HeaderSupportLinksProps = {}) {
   const t = useTranslation();
+  const locale = useCurrentLocale();
   const ask = useAskAiEntry((s) => s.ask);
   // The labels are what a form's width depends on, so they name the widths to keep.
   const labels = [
@@ -104,6 +107,8 @@ export function HeaderSupportLinks({
   const folded = compact || form >= AT.communityFolds;
   const feedbackToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overflowRef = useRef<HTMLButtonElement>(null);
+  const kofiRef = useRef<HTMLButtonElement>(null);
+  const [kofiHelpOpen, setKofiHelpOpen] = useState(false);
   const [overflow, setOverflow] = useState<{ open: boolean; position: { x: number; y: number } }>({
     open: false,
     position: { x: 0, y: 0 },
@@ -149,9 +154,28 @@ export function HeaderSupportLinks({
     window.dispatchEvent(new CustomEvent('open-settings-modal'));
   };
 
-  const handleKofiClick = () => {
+  const openKofi = () => {
     trackEvent('kofi_clicked', { source: 'header' });
     window.open(KOFI_URL, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleKofiClick = () => {
+    if (kofiHelpOpen) {
+      setKofiHelpOpen(false);
+      return;
+    }
+    if (!needsKofiHelp(locale)) {
+      openKofi();
+      return;
+    }
+    trackEvent('kofi_help_shown', { locale });
+    setKofiHelpOpen(true);
+  };
+
+  const handleKofiContinue = () => {
+    setKofiHelpOpen(false);
+    finishKofiHelp();
+    openKofi();
   };
 
   const handleRedditClick = () => {
@@ -291,6 +315,7 @@ export function HeaderSupportLinks({
         : t('header.supportOnKofi');
   const kofiButton = (
     <Button
+      ref={kofiRef}
       variant="primary"
       onClick={handleKofiClick}
       className="px-3 h-8 text-sm leading-none flex items-center gap-1.5"
@@ -303,6 +328,15 @@ export function HeaderSupportLinks({
     </Button>
   );
 
+  const kofiHelp = (
+    <KofiHelpPopover
+      anchorRef={compact && !keepKofi ? overflowRef : kofiRef}
+      isOpen={kofiHelpOpen}
+      onClose={() => setKofiHelpOpen(false)}
+      onContinue={handleKofiContinue}
+    />
+  );
+
   if (compact) {
     return (
       <>
@@ -311,6 +345,7 @@ export function HeaderSupportLinks({
         {overflowTrigger}
         {overflowMenu}
         {keepKofi && kofiButton}
+        {kofiHelp}
       </>
     );
   }
@@ -419,6 +454,7 @@ export function HeaderSupportLinks({
         {kofiButton}
       </div>
       {overflowMenu}
+      {kofiHelp}
     </>
   );
 }

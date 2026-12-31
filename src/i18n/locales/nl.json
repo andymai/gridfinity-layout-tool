@@ -4257,6 +4257,8 @@
   "header.starOnGithub": "Star",
   "header.starOnGithubLong": "Ster geven op GitHub",
   "header.supportOnKofi": "Steun me op Ko-fi",
+  "kofiHelp.text": "Bedankt dat je me wilt steunen! De Ko-fi-pagina is in het Engels en in Amerikaanse dollars. Je kunt betalen met een kaart of PayPal, je geld wordt automatisch omgerekend en je kunt een eigen bedrag invullen.",
+  "kofiHelp.continue": "Doorgaan naar Ko-fi",
   "header.switchLayout": "Layout wisselen (huidig: {name})",
   "header.undo": "Ongedaan maken ({mod}+Z)",
   "header.undoAction": "Laatste actie ongedaan maken ({mod}+Z)",

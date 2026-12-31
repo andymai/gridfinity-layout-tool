@@ -1,10 +1,17 @@
 import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
+import type * as Posthog from '@/shared/analytics/posthog';
 import { useViewStore } from '@/core/store/view';
 import { MobileHeader } from './MobileHeader';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog', async (original) => ({
+  ...(await original<typeof Posthog>()),
+  trackEvent,
+}));
 
 vi.mock('@/core/store/layout', () => ({
   useLayoutStore: (selector: (state: Record<string, unknown>) => unknown) =>
@@ -79,9 +86,10 @@ describe('MobileHeader', () => {
     );
   });
 
-  it('renders the tip link', () => {
+  it('renders the tip link, and records a click', () => {
     render(<MobileHeader onMenuClick={vi.fn()} saveStatus="idle" />);
-    expect(screen.getByText('sidebar.tip')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('sidebar.tip'));
+    expect(trackEvent).toHaveBeenCalledWith('kofi_clicked', { source: 'mobile_header' });
   });
 
   it.each([

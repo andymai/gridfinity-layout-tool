@@ -1,8 +1,15 @@
-import { beforeEach, describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import type * as Posthog from '@/shared/analytics/posthog';
 import { resetAllStores } from '@/test/testUtils';
 import { MobileTitleBar } from './MobileTitleBar';
+
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog', async (original) => ({
+  ...(await original<typeof Posthog>()),
+  trackEvent,
+}));
 
 const sendButton = () => screen.queryByRole('button', { name: 'Send to my computer' });
 
@@ -17,10 +24,12 @@ describe('MobileTitleBar', () => {
     expect(screen.getByText(/gridfinity layout tool/i)).toBeInTheDocument();
   });
 
-  it('renders Ko-fi link', () => {
+  it('renders the Ko-fi link, and records a click', () => {
     render(<MobileTitleBar />);
     const link = screen.getByRole('link', { name: /tip/i });
     expect(link).toHaveAttribute('href', 'https://ko-fi.com/andyaragon');
+    fireEvent.click(link);
+    expect(trackEvent).toHaveBeenCalledWith('kofi_clicked', { source: 'designer_title_bar' });
   });
 
   it('renders GitHub link', () => {

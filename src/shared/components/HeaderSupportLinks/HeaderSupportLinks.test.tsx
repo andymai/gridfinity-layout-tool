@@ -4,7 +4,11 @@ import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { HeaderSupportLinks } from './HeaderSupportLinks';
 
 // Mock i18n
-vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+const app = vi.hoisted(() => ({ locale: 'en' }));
+vi.mock('@/i18n', async () => ({
+  ...(await import('@/test/mocks/i18nEcho')),
+  useCurrentLocale: () => app.locale,
+}));
 
 vi.mock('@/shared/components/LanguageSelector', () => ({
   LanguageSelector: ({ iconOnly }: { iconOnly?: boolean }) => (
@@ -40,6 +44,8 @@ describe('HeaderSupportLinks', () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     fit.form = 0;
+    app.locale = 'en';
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -216,6 +222,70 @@ describe('HeaderSupportLinks', () => {
       '_blank',
       'noopener,noreferrer'
     );
+  });
+
+  describe('the Ko-fi help text', () => {
+    const KOFI = ['https://ko-fi.com/andyaragon', '_blank', 'noopener,noreferrer'];
+    const kofi = (): HTMLElement => screen.getByRole('button', { name: 'header.supportOnKofi' });
+
+    it('shows before the first visit in another language, and records no Ko-fi click yet', () => {
+      app.locale = 'de';
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      render(<HeaderSupportLinks />);
+
+      fireEvent.click(kofi());
+
+      expect(screen.getByText('kofiHelp.text')).toBeInTheDocument();
+      expect(openSpy).not.toHaveBeenCalled();
+      expect(trackEvent.mock.calls).toEqual([['kofi_help_shown', { locale: 'de' }]]);
+    });
+
+    it('goes on to Ko-fi, and opens Ko-fi at once from then on', () => {
+      app.locale = 'de';
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      render(<HeaderSupportLinks />);
+
+      fireEvent.click(kofi());
+      fireEvent.click(screen.getByText('kofiHelp.continue'));
+      expect(openSpy.mock.calls).toEqual([KOFI]);
+      expect(trackEvent).toHaveBeenLastCalledWith('kofi_clicked', { source: 'header' });
+      expect(screen.queryByText('kofiHelp.text')).toBeNull();
+
+      fireEvent.click(kofi());
+      expect(openSpy.mock.calls).toEqual([KOFI, KOFI]);
+      expect(screen.queryByText('kofiHelp.text')).toBeNull();
+    });
+
+    it('shows again after a maker closed it without going on', () => {
+      app.locale = 'de';
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      render(<HeaderSupportLinks />);
+
+      fireEvent.click(kofi());
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByText('kofiHelp.text')).toBeNull();
+
+      fireEvent.click(kofi());
+      expect(screen.getByText('kofiHelp.text')).toBeInTheDocument();
+      expect(openSpy).not.toHaveBeenCalled();
+    });
+
+    it('closes on a second click of the button, and records it as shown once', () => {
+      app.locale = 'de';
+      render(<HeaderSupportLinks />);
+      fireEvent.click(kofi());
+      fireEvent.click(kofi());
+      expect(screen.queryByText('kofiHelp.text')).toBeNull();
+      expect(trackEvent).toHaveBeenCalledOnce();
+    });
+
+    it('shows from the menu of a narrow header too', () => {
+      app.locale = 'de';
+      render(<HeaderSupportLinks compact />);
+      fireEvent.click(screen.getByLabelText('header.moreLinks'));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'header.supportOnKofi' }));
+      expect(screen.getByText('kofiHelp.text')).toBeInTheDocument();
+    });
   });
 
   describe('compact', () => {

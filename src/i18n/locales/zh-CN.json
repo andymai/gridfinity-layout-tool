@@ -4148,6 +4148,8 @@
   "header.starOnGithub": "点星",
   "header.starOnGithubLong": "在 GitHub 上加星",
   "header.supportOnKofi": "在 Ko-fi 上支持我",
+  "kofiHelp.text": "谢谢你愿意支持我！Ko-fi 页面是英文的，金额以美元显示。你可以用银行卡或 PayPal 付款，货币会自动换算，也可以自己输入金额。",
+  "kofiHelp.continue": "前往 Ko-fi",
   "header.switchLayout": "切换布局（当前：{name}）",
   "header.undo": "撤销（{mod}+Z）",
   "header.undoAction": "撤销上一步操作（{mod}+Z）",

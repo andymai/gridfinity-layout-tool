@@ -4257,6 +4257,8 @@
   "header.starOnGithub": "Stjernemerke",
   "header.starOnGithubLong": "Gi stjerne på GitHub",
   "header.supportOnKofi": "Støtt meg på Ko-fi",
+  "kofiHelp.text": "Takk for at du vurderer å støtte meg! Ko-fi-siden er på engelsk og i amerikanske dollar. Du kan betale med kort eller PayPal, pengene veksles automatisk, og du kan skrive inn ditt eget beløp.",
+  "kofiHelp.continue": "Fortsett til Ko-fi",
   "header.switchLayout": "Bytt layout (gjeldende: {name})",
   "header.undo": "Angre ({mod}+Z)",
   "header.undoAction": "Angre siste handling ({mod}+Z)",

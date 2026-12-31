@@ -248,6 +248,8 @@
   "header.sendFeedback": "გამოხმაურება",
   "header.starOnGithub": "ვარსკვლავის მინიჭება",
   "header.supportOnKofi": "მხარდაჭერა Ko-fi-ზე",
+  "kofiHelp.text": "გმადლობთ, რომ ჩემს მხარდაჭერაზე ფიქრობთ! Ko-fi-ის გვერდი ინგლისურადაა, თანხები კი აშშ დოლარში. გადახდა შეგიძლიათ ბარათით ან PayPal-ით, ფული ავტომატურად კონვერტირდება და შეგიძლიათ თანხა თავად მიუთითოთ.",
+  "kofiHelp.continue": "Ko-fi-ზე გადასვლა",
   "header.moreLinks": "სხვა ბმულები",
   "header.starOnGithubLong": "ვარსკვლავის მინიჭება GitHub-ზე",
   "common.redditCommunity": "r/gridfinity",

@@ -4475,6 +4475,8 @@
   "header.starOnGithub": "Oznacz gwiazdką",
   "header.starOnGithubLong": "Oznacz gwiazdką na GitHubie",
   "header.supportOnKofi": "Wesprzyj mnie na Ko-fi",
+  "kofiHelp.text": "Dziękuję, że chcesz mnie wesprzeć! Strona Ko-fi jest po angielsku, a kwoty są w dolarach amerykańskich. Możesz zapłacić kartą lub przez PayPal, pieniądze przeliczą się automatycznie i możesz wpisać własną kwotę.",
+  "kofiHelp.continue": "Przejdź do Ko-fi",
   "header.switchLayout": "Przełącz układ (bieżący: {name})",
   "header.undo": "Cofnij ({mod}+Z)",
   "header.undoAction": "Cofnij ostatnią akcję ({mod}+Z)",
