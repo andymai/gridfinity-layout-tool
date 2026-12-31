@@ -6,7 +6,7 @@ import { ErrorCode, rateLimited, sendError, serviceUnavailable } from '../shared
 import { changesOn, doorOf } from './access.js';
 import { condenseChat, keptTurns } from './condense.js';
 import type { CondenseResult } from './condense.js';
-import { rests } from './dayLimits.js';
+import { restBody, withPass } from './dayLimits.js';
 import { MAX_CHAT_TURNS, checkChain, compactRequestSchema } from './history.js';
 import { turnKey } from './keys.js';
 import { condensePayer } from './paid.js';
@@ -52,9 +52,11 @@ export async function handleCompact(
   const originKey = turnKey(origin.door);
   if (key === null || originKey === null)
     return serviceUnavailable(res, 'Ask AI is not available.');
+  const rested = async (): Promise<VercelResponse> =>
+    res.status(429).json(withPass(restBody('RESTING'), await who.supporter()));
   const free = await freeAccounts(door, who.paced);
   const takePaid = free.length === 0 ? await condensePayer(req, door, who.paced) : null;
-  if (free.length === 0 && takePaid === null) return rests(res);
+  if (free.length === 0 && takePaid === null) return rested();
   const chain = checkChain(originKey, origin.sessionId, summary, turns);
   if (chain.repeated) return repeated(res);
   if (chain.dropped > 0 && chain.turns.length === 0 && chain.summary === undefined) {
@@ -99,7 +101,7 @@ export async function handleCompact(
   if (result === null || (!result.ok && result.reason === 'resting')) {
     const take = takePaid ?? (await condensePayer(req, door, who.paced));
     const paid = (await take?.()) ?? null;
-    if (paid === null) return rests(res);
+    if (paid === null) return rested();
     try {
       result = await condense([{ client: new Anthropic(), budget: paid.budget }]);
     } finally {
@@ -107,7 +109,7 @@ export async function handleCompact(
     }
   }
   if (!result.ok) {
-    if (result.reason === 'resting') return rests(res);
+    if (result.reason === 'resting') return rested();
     return res.status(502).json({
       error: 'Ask AI could not condense the chat.',
       code: ErrorCode.SERVER_ERROR,

@@ -13,6 +13,7 @@ import {
   questionsADay,
   restBody,
   takeStepUp,
+  withPass,
 } from './_lib/docsAsk/dayLimits.js';
 import { closedTurn } from './_lib/docsAsk/close.js';
 import { handleCompact } from './_lib/docsAsk/compactTurn.js';
@@ -65,7 +66,7 @@ async function handleAsk(
   const rested = async (code: 'RESTING' | 'DAILY_LIMIT', most?: number): Promise<VercelResponse> =>
     refused(
       code === 'RESTING' ? 'resting' : 'dailyLimit',
-      res.status(429).json({ ...restBody(code, most), ...(await who.supporter()) })
+      res.status(429).json(withPass(restBody(code, most), await who.supporter()))
     );
   const leveled = levelAsk(door, body.data);
   const allowance = door === 'app' ? await allowancePayer(req) : null;

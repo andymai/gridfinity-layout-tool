@@ -8,7 +8,7 @@ import { readOptionalSession } from '../session.js';
 import { doorAccess, isStaff, staffAccount } from './access.js';
 import { addressGroup } from './address.js';
 import { allowanceCovers, supporterField } from './allowance.js';
-import type { AllowancePayer } from './allowance.js';
+import type { AllowancePayer, SupporterField } from './allowance.js';
 import { quickShare } from './levels.js';
 import type { FreeLevel, Level, TakeStepUp, TurnLevel } from './levels.js';
 import { creditStatus } from './paid.js';
@@ -37,10 +37,24 @@ export const quickQuestions = (): number =>
 export function restBody(
   code: 'RESTING' | 'DAILY_LIMIT',
   limit = dailyQuestions()
-): Record<string, unknown> {
+): { error: string; code: string; backAt: string; limit?: number } {
   return code === 'RESTING'
     ? { error: "Ask AI used today's share of its monthly budget", code, backAt: backAt() }
     : { error: 'Too many questions today', code, backAt: backAt(), limit };
+}
+
+/**
+ * Names the asker's pass in a refusal or a status. The refill can cover a
+ * question on Standard before the new day, and the panel rests until `backAt`.
+ */
+export function withPass(
+  rest: Record<string, unknown> & { readonly backAt: string },
+  pass: SupporterField
+): Record<string, unknown> {
+  const allowance = pass.supporter?.allowance;
+  const refill = allowance?.left === 0 ? allowance.moreAt : undefined;
+  const backAt = refill !== undefined && refill < rest.backAt ? refill : rest.backAt;
+  return { ...rest, ...pass, backAt };
 }
 
 /** Answers 429 until `backAt`: the door rests, or the asker's day is full. */
@@ -316,30 +330,24 @@ export async function askStatus(door: Door, req: VercelRequest): Promise<Record<
   if ((await doorAccess(door, req)) === 'closed') return { enabled: false, resting: false };
   const paced = !(await staffAccount(req));
   const left = door === 'app' ? await freeLeft(req) : null;
+  const pass = door === 'app' ? await supporterField(req, 'standard') : {};
   const more =
     door === 'app'
-      ? {
-          ...(await quickStatus(left, paced)),
-          ...(await creditStatus(req, paced)),
-          ...(await supporterField(req, 'standard')),
-        }
+      ? { ...(await quickStatus(left, paced)), ...(await creditStatus(req, paced)), ...pass }
       : {};
   // The allowance pays, so neither the free money nor the asker's day can rest the panel.
   if (door === 'app' && (await allowanceCovers(req))) {
     return { enabled: true, resting: false, ...more };
   }
   if (await poolRests(door, paced)) {
-    return { enabled: true, resting: true, backAt: backAt(), ...more };
+    return withPass({ enabled: true, resting: true, backAt: backAt(), ...more }, pass);
   }
   if (door === 'app' && (left?.standard ?? (await dayLeft(req, 'standard'))?.left) === 0) {
-    return {
-      enabled: true,
-      resting: false,
-      limited: true,
-      limit: dailyQuestions() + (left?.quick === 0 ? quickQuestions() : 0),
-      backAt: backAt(),
-      ...more,
-    };
+    const limit = dailyQuestions() + (left?.quick === 0 ? quickQuestions() : 0);
+    return withPass(
+      { enabled: true, resting: false, limited: true, limit, backAt: backAt(), ...more },
+      pass
+    );
   }
   return { enabled: true, resting: false, ...more };
 }
