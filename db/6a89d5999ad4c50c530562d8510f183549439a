@@ -1,5 +1,5 @@
 apps/docs/sharing/accounts-and-sync.md
-  s_16e4c3aefa66e5::t_9f3f30bf9ac09b 81
+  s_37f74829e5f60b::t_02318f4c4b21bc 81
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -7,10 +7,10 @@ apps/docs/sharing/accounts-and-sync.md
   "base_commit_sha": "db6a89d5999ad4c50c530562d8510f183549439a",
   "prompts": {},
   "sessions": {
-    "s_16e4c3aefa66e5": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
