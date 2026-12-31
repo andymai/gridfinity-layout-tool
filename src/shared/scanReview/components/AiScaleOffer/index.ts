@@ -1,0 +1,1 @@
+export { AiScaleOffer } from './AiScaleOffer';

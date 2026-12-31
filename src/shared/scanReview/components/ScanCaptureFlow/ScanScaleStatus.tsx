@@ -100,10 +100,12 @@ export function ScanScaleStatus({
           </p>
           <p className="text-xs text-success">
             {scene.reference?.kind === 'ruler'
-              ? t('scan.toolLengthMeasured', {
-                  length: readoutValue(scene.reference.ruler.lengthMm),
-                  unit: symbol,
-                })
+              ? t(
+                  scene.reference.ruler.fromPhoto
+                    ? 'scan.aiTrace.scale.measured'
+                    : 'scan.toolLengthMeasured',
+                  { length: readoutValue(scene.reference.ruler.lengthMm), unit: symbol }
+                )
               : t(measuredFromKey(scene))}
           </p>
           {/* With one tool there is no list to carry the note. */}

@@ -1,5 +1,5 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
-import { toolLengthReference } from '@/shared/scanTrace';
+import { toolLengthReference, type SceneReference } from '@/shared/scanTrace';
 import type { CardSizeMm } from '../../cardSize';
 import type { PaperChoice } from '../../paperChoice';
 import { shownShapes, withoutShape } from '../../scanFlow';
@@ -49,5 +49,17 @@ export function useListEdits(
     [setStatus, keepHoles, cardSize, paper]
   );
 
-  return { remove, setLength };
+  // A scale that the reader took, such as the tape an AI trace read.
+  const setScale = useCallback(
+    (scale: SceneReference) => {
+      setStatus((prev) =>
+        prev.kind !== 'review' || busy(prev)
+          ? prev
+          : { ...prev, scale, previous: snapshotOf(prev, paper, 'scale') }
+      );
+    },
+    [setStatus, paper]
+  );
+
+  return { remove, setLength, setScale };
 }

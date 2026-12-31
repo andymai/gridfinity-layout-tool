@@ -245,6 +245,7 @@
     "scan.aiTrace.ask": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
     "scan.aiTrace.offer.always": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
     "scan.aiTrace.offer.once": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
+    "scan.aiTrace.scale.use": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
     "settings.aiTraceAlways": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released",
     "settings.aiTraceAsk": "Behind the ai_trace Labs flag. The docs name it when the AI trace is released"
   }

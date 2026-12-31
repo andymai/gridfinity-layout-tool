@@ -11,12 +11,14 @@ import { NO_CLEANUP } from '@/shared/outlineCleanup';
 import { AskAiScanButton } from '@/shared/scanReview/components/AskAiScanButton';
 import { reviewedScan } from '@/shared/scanReview/reviewedScan';
 import {
+  AiScaleOffer,
   ServerTraceLayer,
   ServerTraceStatus,
   TraceExportMenu,
   useServerTraceWake,
   useServerTraceUpload,
   usePointedTool,
+  useAiScale,
 } from '@/shared/scanReview';
 import { useTraceSession } from './useTraceSession';
 
@@ -133,6 +135,8 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
 
   const { scene, photo } = session;
   const busy = session.working || session.loading;
+  const aiScale = useAiScale(photo?.canvas ?? null, session.sharpen, scene?.units ?? null);
+  const scaleOffer = busy ? null : aiScale.offer;
   const count = session.shapes.length;
   const svg = mode === 'tap' ? session.traced() : null;
   const waitsFor =
@@ -203,6 +207,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
                     width={photo.image.width}
                     height={photo.image.height}
                     state={session.sharpen}
+                    marks={scaleOffer && [scaleOffer.a, scaleOffer.b]}
                   />
                 }
               />
@@ -229,6 +234,14 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
               onKeep={session.keepDevice}
               onRetry={session.retrySharpen}
               onAsk={session.askSharpen}
+            />
+          )}
+          {scaleOffer && (
+            <AiScaleOffer
+              offer={scaleOffer}
+              onUse={session.setScale}
+              onNo={aiScale.refuse}
+              className="mx-3 mb-2"
             />
           )}
         </div>

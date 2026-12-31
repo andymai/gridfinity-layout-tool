@@ -1968,6 +1968,12 @@ const en: Record<string, string> = {
   'scan.aiTrace.pay.ask': 'Trace for {count} credit',
   'scan.aiTrace.pay.left': 'Credits left: {count}',
   'scan.aiTrace.pay.buy': 'A credit traces one more photo. Buy credits in Ask AI.',
+  'scan.aiTrace.scale.title': 'Scale from the photo',
+  'scan.aiTrace.scale.read': 'The AI read {length} {unit} on a tape or ruler in the photo.',
+  'scan.aiTrace.scale.use': 'Use it as the scale',
+  'scan.aiTrace.scale.no': 'No',
+  'scan.aiTrace.scale.measured':
+    'Measured to scale from the tape or ruler in the photo ({length} {unit}).',
   'scan.aiTrace.side.ai': 'AI',
   'scan.serverTrace.ask.title': 'Get a sharper trace',
   'scan.serverTrace.ask.benefit':

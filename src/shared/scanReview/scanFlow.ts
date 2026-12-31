@@ -1,7 +1,7 @@
 import { err, isOk, ok, type Result } from '@/core/result';
 import { useSettingsStore } from '@/core/store';
 import { SLOW, within } from '@/shared/utils/within';
-import { traceWithModel } from './modelTrace';
+import { traceWithModel, type ModelTraced } from './modelTrace';
 import { outlinesFromServer, type ServerStep } from './serverTrace';
 import {
   activeRest,
@@ -260,12 +260,15 @@ async function sharpenWithModel(
     return null;
   }
   spent(traced.value.credits);
-  answers.set(input.canvas, traced.value.outlines);
+  answers.set(input.canvas, { outlines: traced.value.outlines, scale: traced.value.scale });
   return sceneOfAnswer(traced.value.outlines, latest());
 }
 
 // The request holds only the photo, so one answer serves every search of that photo.
-const answers = new WeakMap<HTMLCanvasElement, readonly ModelOutline[]>();
+const answers = new WeakMap<
+  HTMLCanvasElement,
+  { readonly outlines: readonly ModelOutline[]; readonly scale: ModelTraced['scale'] }
+>();
 
 function sceneOfAnswer(outlines: readonly ModelOutline[], ask: SharpenAsk): SceneTrace | 'none' {
   const { image, reference, foundByItself, options } = ask;
@@ -289,8 +292,13 @@ function sceneOfAnswer(outlines: readonly ModelOutline[], ask: SharpenAsk): Scen
  * no second question.
  */
 export function modelSceneFor(ask: SharpenAsk): SceneTrace | 'none' | null {
-  const outlines = aiTraceOn() ? answers.get(ask.canvas) : undefined;
-  return outlines ? sceneOfAnswer(outlines, ask) : null;
+  const answer = aiTraceOn() ? answers.get(ask.canvas) : undefined;
+  return answer ? sceneOfAnswer(answer.outlines, ask) : null;
+}
+
+/** Two marks of a tape or ruler that the AI read in the photo, with the length between them. */
+export function modelScaleFor(canvas: HTMLCanvasElement): ModelTraced['scale'] {
+  return (aiTraceOn() ? answers.get(canvas)?.scale : null) ?? null;
 }
 
 /** The reader keeps the trace of the device, so the next search does not bring the AI's back. */

@@ -366,6 +366,24 @@ describe('withReference', () => {
   });
 });
 
+describe('withReference names', () => {
+  it('keeps the name of each tool when the scale changes', () => {
+    const traced = traceScene(render(true, 360, 260, [TOOL_MM, BAR_MM]), { smooth: false });
+    if (!isOk(traced)) throw new Error('fixture failed');
+    const named = {
+      ...traced.value,
+      shapes: traced.value.shapes.map((shape, i) =>
+        i === 0 ? { ...shape, name: 'Scoop' } : shape
+      ),
+    };
+    const unsized: SceneReference | null = null;
+    const pixels = withReference(named, unsized);
+    expect(pixels.shapes[0].name).toBe('Scoop');
+    expect(pixels.shapes[1]).not.toHaveProperty('name');
+    expect(withReference(pixels, traced.value.reference).shapes[0].name).toBe('Scoop');
+  });
+});
+
 describe('traceScene holes', () => {
   // A 40 × 40 mm ring with a 24 × 24 mm hole, right of the card.
   const RING_MM: Point[] = [

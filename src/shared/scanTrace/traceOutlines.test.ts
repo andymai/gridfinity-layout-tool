@@ -1,3 +1,4 @@
+import { sizedShape } from './traceScene';
 import { describe, it, expect } from 'vitest';
 import { isOk } from '@/core/result';
 import {
@@ -43,6 +44,24 @@ describe('traceSceneFromOutlines', () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(200, 5);
     expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(100, 5);
     expect(small.imagePoints.map((p) => p.x)).toContain(700);
+  });
+
+  it('keeps the name of each outline on its shape, through the sort by size', () => {
+    const traced = traceSceneFromOutlines(
+      [
+        { contour: rect(600, 100, 700, 150), name: 'Bit' },
+        { contour: rect(100, 100, 500, 300), name: 'Scoop' },
+        { contour: rect(100, 400, 300, 450) },
+      ],
+      SIZE,
+      ruler,
+      RAW
+    );
+    expect(isOk(traced)).toBe(true);
+    if (!isOk(traced)) return;
+    expect(traced.value.shapes.map((shape) => shape.name)).toEqual(['Scoop', undefined, 'Bit']);
+    expect(traced.value.shapes[1]).not.toHaveProperty('name');
+    expect(sizedShape(traced.value.shapes[0], null).name).toBe('Scoop');
   });
 
   it('keeps a notch the colour trace would straighten, since the outline is already on its edge', () => {

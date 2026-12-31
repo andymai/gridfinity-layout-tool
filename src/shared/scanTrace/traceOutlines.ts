@@ -53,6 +53,8 @@ function filledIn(ring: readonly Point[], step = 1): Point[] {
 export interface FinishedOutline {
   readonly contour: readonly Point[];
   readonly holes?: readonly (readonly Point[])[];
+  /** What the tool is, where the trace says: an AI model's does. */
+  readonly name?: string;
 }
 
 const seedOf = ({ contour, holes = [] }: FinishedOutline): Point =>
@@ -96,6 +98,7 @@ export function traceSceneFromOutlines(
       contour: filledIn(outline.contour),
       holes: (outline.holes ?? []).map((hole) => filledIn(hole)),
       inHole,
+      ...(outline.name ? { name: outline.name } : {}),
     };
   });
   return finishTrace(raw, width, height, reference, {

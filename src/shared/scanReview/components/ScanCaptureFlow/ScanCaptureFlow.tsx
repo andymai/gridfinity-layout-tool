@@ -52,7 +52,9 @@ import { serverTraceInPlay } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanReviewBar } from './ScanReviewBar';
 import { ScanReviewDetails } from './ScanReviewDetails';
+import { AiScaleOffer } from '../AiScaleOffer';
 import { ServerTraceStatus } from '../ServerTraceStatus';
+import { useAiScale } from '../../useAiScale';
 import { useListEdits } from './useListEdits';
 import { useScanSearch } from './useScanSearch';
 import {
@@ -260,12 +262,11 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
     );
   }, [status, cardSize, paper, search]);
 
-  const { remove: handleRemove, setLength: handleSetLength } = useListEdits(
-    setStatus,
-    cardSize,
-    keepHoles,
-    paper
-  );
+  const {
+    remove: handleRemove,
+    setLength: handleSetLength,
+    setScale: handleSetScale,
+  } = useListEdits(setStatus, cardSize, keepHoles, paper);
 
   // A change of the paper choice is undone with the outlines it replaced.
   const handleUndo = useCallback(() => {
@@ -293,6 +294,12 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
   // card's corners are already solved, so a new card size only re-solves the
   // image→mm map. Editing the size stays instant and can't reshape the outline.
   const scene = status.kind === 'review' ? shownScene(status, cardSize) : null;
+  const aiScale = useAiScale(
+    status.kind === 'review' ? status.canvas : null,
+    sharpenState,
+    scene?.units ?? null
+  );
+  const scaleOffer = status.kind === 'review' && !busy(status) ? aiScale.offer : null;
 
   // Saved on the phone itself, so only once the outlines are in millimetres.
   const exportTools = useMemo(
@@ -392,6 +399,7 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
               photoUrl={status.photoUrl}
               image={status.image}
               sharpen={sharpenState}
+              marks={scaleOffer && [scaleOffer.a, scaleOffer.b]}
               trace={
                 status.kind === 'review' && scene
                   ? {
@@ -439,6 +447,11 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
 
       {status.kind === 'review' && scene && (
         <>
+          {scaleOffer && (
+            <div className="shrink-0 border-t border-stroke-subtle px-4 pt-2.5">
+              <AiScaleOffer offer={scaleOffer} onUse={handleSetScale} onNo={aiScale.refuse} />
+            </div>
+          )}
           <ScanReviewBar
             scene={scene}
             shown={shown}

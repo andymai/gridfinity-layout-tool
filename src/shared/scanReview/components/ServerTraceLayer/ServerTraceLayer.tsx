@@ -7,6 +7,8 @@ interface ServerTraceLayerProps {
   readonly width: number;
   readonly height: number;
   readonly state: SharpenState;
+  /** The two marks of a tape that an AI trace read, while the reader is asked about them. */
+  readonly marks?: readonly [Point, Point] | null;
 }
 
 const ring = (points: readonly Point[]): string =>
@@ -21,10 +23,12 @@ const WAITING = new Set(['sending', 'starting', 'finding']);
  * each outline draws itself as it arrives. It shows only while the server
  * works; the scene takes over after.
  */
-export function ServerTraceLayer({ width, height, state }: ServerTraceLayerProps) {
+export function ServerTraceLayer({ width, height, state, marks }: ServerTraceLayerProps) {
   const id = useId();
   if (WAITING.has(state.stage)) return <WaitingSweep id={id} width={width} height={height} />;
-  if (state.stage !== 'found' && state.stage !== 'tracing') return null;
+  if (state.stage !== 'found' && state.stage !== 'tracing') {
+    return marks ? <TapeMarks width={width} height={height} marks={marks} /> : null;
+  }
   const stroke = Math.max(width, height) * 0.003;
   const radius = Math.max(width, height) * 0.01;
 
@@ -168,6 +172,64 @@ function WaitingSweep({ id, width, height }: { id: string; width: number; height
         className="motion-safe:animate-trace-wait"
         style={{ transformBox: 'fill-box' }}
       />
+    </svg>
+  );
+}
+
+/** The stretch of a tape that the AI read: a line between its two marks, with a dot on each. */
+function TapeMarks({
+  width,
+  height,
+  marks: [a, b],
+}: {
+  readonly width: number;
+  readonly height: number;
+  readonly marks: readonly [Point, Point];
+}) {
+  const dot = Math.max(width, height) * 0.012;
+  return (
+    <svg
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
+      aria-hidden
+      data-testid="ai-scale-marks"
+    >
+      {/* A dark line under the bright one, so it reads on a yellow tape and on a steel rule. */}
+      <line
+        x1={a.x}
+        y1={a.y}
+        x2={b.x}
+        y2={b.y}
+        stroke="black"
+        strokeOpacity={0.55}
+        strokeWidth={6}
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+      <line
+        x1={a.x}
+        y1={a.y}
+        x2={b.x}
+        y2={b.y}
+        className="stroke-success"
+        strokeWidth={3}
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+      {[a, b].map((p, i) => (
+        <circle
+          key={i}
+          cx={p.x}
+          cy={p.y}
+          r={dot}
+          className="fill-success"
+          stroke="black"
+          strokeOpacity={0.55}
+          strokeWidth={2}
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
     </svg>
   );
 }

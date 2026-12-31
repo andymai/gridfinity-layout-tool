@@ -104,6 +104,7 @@ export function useTraceCleanup(
         ...ring(tool.path),
         ...(tool.holes.length > 0 ? { holes: tool.holes.map(ring) } : {}),
         ...(shape.inHole ? { inHole: true } : {}),
+        ...(shape.name ? { name: shape.name } : {}),
       };
     });
   }, [cleaned, toImage, shapes]);
