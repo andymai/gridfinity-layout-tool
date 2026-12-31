@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   Button,
   CopyButton,
@@ -92,6 +92,7 @@ export function SupporterPanel({
   const [badgePublic, setBadgePublic] = useState(status.badgePublic);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [saveError, setSaveError] = useState('');
+  const joinNameId = useId();
 
   // Adopt the server's record whenever it changes — the first settle, and every
   // successful save (which returns the FILTERED values, not what was typed, so
@@ -127,28 +128,40 @@ export function SupporterPanel({
   const handleSave = async () => {
     setSaveState('saving');
     setSaveError('');
-    const error = await save({
-      name: name.trim() || null,
-      message: message.trim() || null,
-      badgePublic,
-    });
+    const error = await save(
+      status.canJoin
+        ? { name: name.trim() }
+        : {
+            name: name.trim() || null,
+            message: message.trim() || null,
+            ...(status.removable ? {} : { badgePublic }),
+          }
+    );
     if (error) {
       setSaveState('error');
       setSaveError(error.message || t('supporters.panel.saveError'));
       return;
     }
     trackEvent('supporter_profile_updated', { anonymous: name.trim() === '' });
-    setSaveState('saved');
+    // A bin that came or went shows another form, which has nothing saved to report.
+    setSaveState(status.canJoin || (status.removable && !name.trim()) ? 'idle' : 'saved');
   };
 
   const isSupporter = status.supporter;
+  const title = isSupporter
+    ? t('supporters.panel.yoursTitle')
+    : status.canJoin
+      ? t('supporters.panel.joinTitle')
+      : t('supporters.panel.title');
+  const saveErrorLine = saveState === 'error' && (
+    <p className="text-xs text-error" role="alert">
+      {saveError}
+    </p>
+  );
 
   return (
     <Dialog.Root open onClose={onClose} size="sm" mobilePresentation="sheet">
-      <Dialog.Header
-        title={isSupporter ? t('supporters.panel.yoursTitle') : t('supporters.panel.title')}
-        closeAriaLabel={t('common.closeDialog')}
-      />
+      <Dialog.Header title={title} closeAriaLabel={t('common.closeDialog')} />
       <Dialog.Body>
         {/* Neither branch until the status read lands. Picking one early means a
             supporter who opens this on a slow connection reads "here is what
@@ -180,7 +193,14 @@ export function SupporterPanel({
               </div>
             )}
 
-            <Field label={t('supporters.panel.nameLabel')} hint={t('supporters.panel.nameHint')}>
+            <Field
+              label={t('supporters.panel.nameLabel')}
+              hint={
+                status.removable
+                  ? t('supporters.panel.nameHintRemovable')
+                  : t('supporters.panel.nameHint')
+              }
+            >
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -207,16 +227,18 @@ export function SupporterPanel({
               />
             </Field>
 
-            <Field
-              label={t('supporters.panel.badgeToggle')}
-              hint={t('supporters.panel.badgeToggleHint')}
-            >
-              <Switch
-                checked={badgePublic}
-                onChange={setBadgePublic}
-                aria-label={t('supporters.panel.badgeToggle')}
-              />
-            </Field>
+            {!status.removable && (
+              <Field
+                label={t('supporters.panel.badgeToggle')}
+                hint={t('supporters.panel.badgeToggleHint')}
+              >
+                <Switch
+                  checked={badgePublic}
+                  onChange={setBadgePublic}
+                  aria-label={t('supporters.panel.badgeToggle')}
+                />
+              </Field>
+            )}
 
             <div className="flex items-center gap-3">
               <Button
@@ -232,11 +254,30 @@ export function SupporterPanel({
                 </span>
               )}
             </div>
-            {saveState === 'error' && (
-              <p className="text-xs text-error" role="alert">
-                {saveError}
-              </p>
-            )}
+            {saveErrorLine}
+          </div>
+        ) : status.canJoin ? (
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-content-secondary">{t('supporters.panel.joinBody')}</p>
+            <Field label={t('supporters.panel.nameLabel')} htmlFor={joinNameId}>
+              <Input
+                id={joinNameId}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t('supporters.panel.namePlaceholder')}
+                maxLength={MAX_DISPLAY_NAME_LENGTH}
+                fullWidth
+              />
+            </Field>
+            <Button
+              variant="primary"
+              className="self-start"
+              onClick={() => void handleSave()}
+              disabled={saveState === 'saving' || name.trim() === ''}
+            >
+              {saveState === 'saving' ? t('header.saving') : t('supporters.panel.joinButton')}
+            </Button>
+            {saveErrorLine}
           </div>
         ) : (
           <div className="flex flex-col gap-4">

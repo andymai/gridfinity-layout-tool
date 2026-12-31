@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Redis } from 'ioredis';
 import { logger } from './logger.js';
 import { deriveDonorId } from './supporters.js';
@@ -177,6 +178,42 @@ export async function linkSupporterAccount(
   return null;
 }
 
+const ACCOUNT_DONOR = /^acct-[0-9a-f]{27}$/;
+
+/**
+ * The wall record of an account that supports in the app, where no Ko-fi
+ * address names a donor. The prefix keeps it apart from every address hash,
+ * which is 32 hex characters. Null without TOKEN_SALT.
+ */
+export function accountDonorId(userId: string): string | null {
+  const salt = process.env.TOKEN_SALT;
+  if (!salt) return null;
+  const digest = createHash('sha256').update(`${salt}:wall:${userId}`).digest('hex');
+  return `acct-${digest.slice(0, 27)}`;
+}
+
+export const isAccountDonor = (donorId: string): boolean => ACCOUNT_DONOR.test(donorId);
+
+/**
+ * Binds an account to a wall record of its own. The badge stays off: it names
+ * Ko-fi, where this account did not give.
+ */
+export async function joinWall(redis: Redis, userId: string): Promise<SupporterLink | null> {
+  const donorId = accountDonorId(userId);
+  if (donorId === null) return null;
+  const link: SupporterLink = { donorId, badgePublic: false };
+  await redis.set(supportersLinkKey(donorId), userId);
+  await redis.set(supportersUserKey(userId), serializeLink(link));
+  return link;
+}
+
+/** Takes an account's own record off the wall, and the binding with it. */
+export async function leaveWall(redis: Redis, userId: string, donorId: string): Promise<void> {
+  await redis.hdel(supportersDonorsKey(), donorId);
+  await redis.del(supportersUserKey(userId));
+  await redis.del(supportersLinkKey(donorId));
+}
+
 /** Flip whether a linked supporter's badge shows publicly. */
 export async function setSupporterBadgePublic(
   redis: Redis,
@@ -235,6 +272,8 @@ export async function resolveSupporterAuthors(
  */
 export async function unlinkSupporterAccount(redis: Redis, userId: string): Promise<void> {
   const link = await readSupporterLink(redis, userId);
+  // A record that the account made is the account's own text, so it goes too.
+  if (link && isAccountDonor(link.donorId)) await redis.hdel(supportersDonorsKey(), link.donorId);
   await applyBadgeVisibility(redis, userId, false);
   await redis.del(supportersUserKey(userId));
   if (link) {
