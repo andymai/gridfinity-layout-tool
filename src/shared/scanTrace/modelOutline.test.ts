@@ -173,6 +173,32 @@ describe('finishModelOutline', () => {
     expect(Math.max(...steps)).toBeLessThan(1.5);
   });
 
+  it('moves a short stretch of edge that shows between two glares the whole way', () => {
+    const turned = (x: number, y: number): Point => ({
+      x: W / 2 + x * Math.cos(0.12) - y * Math.sin(0.12),
+      y: H / 2 + x * Math.sin(0.12) + y * Math.cos(0.12),
+    });
+    const cover = (from: number, to: number): Layer => ({
+      outline: [turned(from, -70), turned(to, -70), turned(to, -20), turned(from, -20)],
+      colour: STEEL,
+    });
+    // 16 px of the handle's upper edge show, with 80 px hidden either side.
+    const image = photo(GLASS, STEEL, [cover(-40, 40), cover(56, 136)]);
+    const sketch = sampleRing(SCOOP, 12).map((p) => ({ x: p.x, y: p.y - 4 }));
+    const finished = finishModelOutline(image, sketch);
+    const a = turned(-120, -30);
+    const b = turned(230, -42);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const shown = sampleRing(finished, 1)
+      .map((p) => ({
+        t: ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / length,
+        d: ((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / length,
+      }))
+      .filter(({ t, d }) => t > 164 && t < 172 && Math.abs(d) < 15);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(Math.max(...shown.map(({ d }) => Math.abs(d)))).toBeLessThan(0.4);
+  });
+
   it('is not pulled to a short mark beside a tool whose edge does not show', () => {
     const turned = (x: number, y: number): Point => ({
       x: W / 2 + x * Math.cos(0.12) - y * Math.sin(0.12),
