@@ -3,13 +3,7 @@ import { useSettingsStore } from '@/core/store';
 import { SLOW, within } from '@/shared/utils/within';
 import { traceWithModel, type ModelTraced } from './modelTrace';
 import type { ServerStep } from './serverStep';
-import {
-  activeRest,
-  aiTraceOn,
-  markUnreachable,
-  serverTraceAllowed,
-  setRest,
-} from './serverTraceConsent';
+import { activeRest, markUnreachable, serverTraceAllowed, setRest } from './serverTraceConsent';
 import {
   detectReference,
   interiorSeed,
@@ -170,7 +164,7 @@ export async function sharpenOnServer(
 ): Promise<SceneTrace | 'none' | null> {
   if (!(await serverTraceAllowed(credits))) return null;
   // The AI trace costs the reader a question, so it runs on their click (`asked`) and never by itself.
-  return aiTraceOn() && asked ? sharpenWithModel(input, onStep, signal, latest, credits) : null;
+  return asked ? sharpenWithModel(input, onStep, signal, latest, credits) : null;
 }
 
 const REST_WITHOUT_TIME_MS = 60 * 60_000;
@@ -312,13 +306,13 @@ function sceneOfAnswer(outlines: readonly ModelOutline[], ask: SharpenAsk): Scen
  * no second question.
  */
 export function modelSceneFor(ask: SharpenAsk): SceneTrace | 'none' | null {
-  const answer = aiTraceOn() ? answers.get(ask.canvas) : undefined;
+  const answer = answers.get(ask.canvas);
   return answer ? sceneOfAnswer(answer.outlines, ask) : null;
 }
 
 /** Two marks of a tape or ruler that the AI read in the photo, with the length between them. */
 export function modelScaleFor(canvas: HTMLCanvasElement): ModelTraced['scale'] {
-  return (aiTraceOn() ? answers.get(canvas)?.scale : null) ?? null;
+  return answers.get(canvas)?.scale ?? null;
 }
 
 /** The reader keeps the trace of the device, so the next search does not bring the AI's back. */

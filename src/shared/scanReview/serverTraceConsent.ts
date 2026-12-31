@@ -1,27 +1,10 @@
 import { create } from 'zustand';
-import { LABS_STORAGE_KEY } from '@/core/store/labs';
 import { modelTraceEnabled } from './modelTrace';
 
 const ANSWER_KEY = 'gridfinity:ai-trace';
 
-const selfHosted = (): boolean => (import.meta.env.VITE_SELF_HOSTED as string | undefined) === '1';
-
-/**
- * Whether the scan windows offer the trace by an AI model.
- * Read from storage and not from the Labs store, which this module must not
- * call while it loads.
- */
-export function aiTraceOn(): boolean {
-  if (selfHosted()) return false;
-  try {
-    const raw = globalThis.localStorage.getItem(LABS_STORAGE_KEY);
-    if (raw === null) return false;
-    const prefs = JSON.parse(raw) as { enabledFeatures?: Record<string, unknown> };
-    return prefs.enabledFeatures?.ai_trace === true;
-  } catch {
-    return false;
-  }
-}
+export const selfHosted = (): boolean =>
+  (import.meta.env.VITE_SELF_HOSTED as string | undefined) === '1';
 
 /**
  * The reader's standing answer: `allowed` (Always) sends every scan, and
@@ -67,20 +50,14 @@ interface ServerTraceState {
   readonly door: boolean | null;
   /** The rest that holds the server: the server's own, or this tab's after a photo it never took. */
   readonly rest: TraceRest | null;
-  /**
-   * `model`: the trace that the text beside the choice named. An answer given
-   * under another state of the Labs switch, which changed in another tab, is not kept.
-   */
-  readonly setAnswer: (answer: ServerTraceAnswer | null, model?: boolean) => void;
+  readonly setAnswer: (answer: ServerTraceAnswer | null) => void;
 }
 
 export const useServerTrace = create<ServerTraceState>((set) => ({
   answer: readAnswer(),
   door: null,
   rest: null,
-  setAnswer: (answer, model) => {
-    followMode();
-    if (model !== undefined && model !== aiTraceOn()) return;
+  setAnswer: (answer) => {
     writeAnswer(answer);
     set({ answer });
   },
@@ -89,47 +66,30 @@ export const useServerTrace = create<ServerTraceState>((set) => ({
 // Another tab's answer, or a cleared store, reaches this tab too.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key !== null && event.key !== ANSWER_KEY && event.key !== LABS_STORAGE_KEY) return;
-    followMode();
+    if (event.key !== null && event.key !== ANSWER_KEY) return;
     useServerTrace.setState({ answer: readAnswer() });
   });
 }
 
 let checked: Promise<boolean> | null = null;
-let mode = aiTraceOn();
 /** 'Just this one': the reader allowed the photo on screen, and nothing after it. */
 let thisPhoto = false;
 
-/** The Labs switch can change while the page is open. What was learned before goes. */
-function followMode(): void {
-  const now = aiTraceOn();
-  if (mode === now) return;
-  mode = now;
-  checked = null;
-  // That yes was given before the switch changed.
-  thisPhoto = false;
-  useServerTrace.setState({ answer: readAnswer(), door: null, rest: null });
-}
-
 /** Whether the server traces photos, asked once a page. A self-hosted copy has no server. */
 export function checkServerTraceDoor(): Promise<boolean> {
-  followMode();
-  const asked = mode;
   if (checked) return checked;
-  const mine: Promise<boolean> = (async () => {
-    const open = asked && (await modelTraceEnabled());
-    // The AI trace asks again after a failed check, so a no is not kept.
-    if (asked && !open)
+  checked = (async () => {
+    const hosted = !selfHosted();
+    const open = hosted && (await modelTraceEnabled());
+    // A failed check must be able to run again, so a no is not kept here.
+    if (hosted && !open)
       queueMicrotask(() => {
-        if (checked === mine) checked = null;
+        checked = null;
       });
-    // An answer from before the Labs switch changed tells nothing of now.
-    if (asked !== mode) return false;
     useServerTrace.setState({ door: open });
     return open;
   })();
-  checked = mine;
-  return mine;
+  return checked;
 }
 
 /** The rest that holds now; one past its end clears. */
@@ -154,7 +114,6 @@ export function markUnreachable(): void {
  * Never, and the server rests. Null when it does not, or when no server is there.
  */
 export async function serverTraceResting(): Promise<TraceRest | null> {
-  followMode();
   if (useServerTrace.getState().answer === 'declined') return null;
   if (!(await checkServerTraceDoor())) return null;
   return activeRest();
@@ -176,7 +135,6 @@ export function endThisPhoto(): void {
  * reader pays `credits` for goes past a rest that the account's credits cover.
  */
 export async function serverTraceAllowed(credits = 0): Promise<boolean> {
-  followMode();
   const { answer } = useServerTrace.getState();
   if (answer !== 'allowed' && !(thisPhoto && answer === null)) return false;
   if (!(await checkServerTraceDoor())) return false;
@@ -184,15 +142,13 @@ export async function serverTraceAllowed(credits = 0): Promise<boolean> {
   return rest === null || (credits > 0 && (rest.pay?.left ?? 0) >= credits);
 }
 
-/** The reader's answer for the trace that is on, also right after the Labs switch changed. */
+/** The reader's standing answer now, for a caller that waited. */
 export function traceAnswer(): ServerTraceAnswer | null {
-  followMode();
   return useServerTrace.getState().answer;
 }
 
 /** A scan may offer the server: the server is on and does not rest, and the reader kept no answer. */
 export async function serverTraceUnasked(): Promise<boolean> {
-  followMode();
   if (useServerTrace.getState().answer !== null) return false;
   return (await checkServerTraceDoor()) && activeRest() === null;
 }
@@ -202,6 +158,6 @@ export async function serverTraceUnasked(): Promise<boolean> {
  * rests and its band says why.
  */
 export async function serverTraceInPlay(): Promise<boolean> {
-  if ((await serverTraceAllowed()) || (await serverTraceUnasked())) return true;
-  return (await serverTraceResting()) !== null;
+  // One ask of the door: a scan that found no tool waits on this before it says so.
+  return useServerTrace.getState().answer !== 'declined' && (await checkServerTraceDoor());
 }

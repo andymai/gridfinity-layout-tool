@@ -71,13 +71,15 @@ vi.mock('../../scanFlow', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanFlow>()),
   sharpenOnServer: server.sharpen,
 }));
+vi.mock('../../useAiTraceOffered', () => ({
+  useAiTraceOffered: () => server.ai && server.answer !== 'declined',
+}));
 vi.mock('../../serverTraceConsent', () => {
   const free = () => server.ai && server.rest === null;
   const allowed = () => free() && (server.once || server.answer === 'allowed');
   const unasked = () => free() && server.answer === null;
   const resting = () => (server.ai && server.answer !== 'declined' ? server.rest : null);
   return {
-    aiTraceOn: () => server.ai,
     checkServerTraceDoor: () => Promise.resolve(server.ai),
     serverTraceAllowed: () => Promise.resolve(allowed()),
     serverTraceUnasked: () => Promise.resolve(unasked()),
@@ -93,7 +95,9 @@ vi.mock('../../serverTraceConsent', () => {
       server.once = false;
     },
     traceAnswer: () => server.answer,
-    useServerTrace: { getState: () => ({ setAnswer: server.setAnswer, answer: server.answer }) },
+    useServerTrace: {
+      getState: () => ({ setAnswer: server.setAnswer, answer: server.answer, door: server.ai }),
+    },
   };
 });
 
@@ -225,6 +229,13 @@ describe('ScanCaptureFlow', () => {
   it('says that the photo stays on the phone', () => {
     render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
     expect(screen.getByText('scan.capture.privacy')).toBeInTheDocument();
+  });
+
+  it('says that the photo can go to the AI trace where the site offers it', () => {
+    server.ai = true;
+    render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+    expect(screen.getByText('scan.capture.privacyAi')).toBeInTheDocument();
+    expect(screen.queryByText('scan.capture.privacy')).not.toBeInTheDocument();
   });
 
   it('leaves the title to the dialog it sits in', () => {

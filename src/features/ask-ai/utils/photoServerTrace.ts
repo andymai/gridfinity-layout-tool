@@ -1,10 +1,6 @@
 import type { ReadPhotoOutlinesData } from '@/agent/contract';
 import { sharpenForQuestion } from '@/shared/scanReview/scanFlow';
-import {
-  aiTraceOn,
-  checkServerTraceDoor,
-  traceAnswer,
-} from '@/shared/scanReview/serverTraceConsent';
+import { checkServerTraceDoor, traceAnswer } from '@/shared/scanReview/serverTraceConsent';
 import { detectReference } from '@/shared/scanTrace';
 import type { ImageDataLike, SceneTrace, SceneTraceOptions } from '@/shared/scanTrace';
 
@@ -38,8 +34,7 @@ async function byModel(
     return { scene: device };
   }
   if (!(await checkServerTraceDoor())) return { scene: device };
-  // Read after the wait: the reader can say Never, or change the Labs switch, while the site answers.
-  if (!aiTraceOn()) return { scene: device };
+  // Read after the wait: the reader can say Never while the site answers.
   const answer = traceAnswer();
   if (answer === null) return { scene: device, server: 'unasked', by: 'model' };
   if (answer !== 'allowed' || gone?.aborted) return { scene: device };
@@ -63,8 +58,8 @@ async function byModel(
 }
 
 /**
- * The scene as an AI model draws it for the question in `question`, when the AI trace is on.
- * A photo that left the chat, which `gone` reports, is not sent.
+ * The scene as an AI model draws it for the question in `question`, where the site has the AI
+ * trace. A photo that left the chat, which `gone` reports, is not sent.
  */
 export async function sharpened(
   canvas: HTMLCanvasElement,
@@ -74,17 +69,18 @@ export async function sharpened(
   gone?: AbortSignal,
   question?: QuestionPhoto
 ): Promise<Sharpened> {
-  if (aiTraceOn()) {
-    const reference = device ? device.reference : detectReference(image, options);
-    const ask = {
-      canvas,
-      image,
-      hints: device?.shapes ?? [],
-      reference,
-      foundByItself: true,
-      options,
-    };
-    return byModel(ask, device, question, gone);
+  if (question === undefined || traceAnswer() === 'declined' || gone?.aborted) {
+    return { scene: device };
   }
-  return { scene: device };
+  if (!(await checkServerTraceDoor())) return { scene: device };
+  const reference = device ? device.reference : detectReference(image, options);
+  const ask = {
+    canvas,
+    image,
+    hints: device?.shapes ?? [],
+    reference,
+    foundByItself: true,
+    options,
+  };
+  return byModel(ask, device, question, gone);
 }

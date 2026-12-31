@@ -17,7 +17,6 @@ import {
 import type { ServerStep } from './serverStep';
 import {
   activeRest,
-  aiTraceOn,
   allowThisPhoto,
   checkServerTraceDoor,
   endThisPhoto,
@@ -82,15 +81,15 @@ export const SHARPEN_OFF: SharpenState = {
 const LET_GO: SharpenState = { ...SHARPEN_OFF, askable: true };
 
 const off = (): SharpenState => SHARPEN_OFF;
-// With the AI trace off there is nothing to ask for.
-const letGo = (): SharpenState => (aiTraceOn() ? LET_GO : SHARPEN_OFF);
+// Where the site has no AI trace, or has not said, there is nothing to ask for.
+const letGo = (): SharpenState => (useServerTrace.getState().door === true ? LET_GO : SHARPEN_OFF);
 
 /**
  * The band of a photo with no trace under way: the AI trace's rest, which holds
  * its credit offer, else the button to ask again.
  */
 function idle(input: SharpenInput): SharpenState {
-  const rest = aiTraceOn() ? activeRest() : null;
+  const rest = activeRest();
   return rest !== null && rest.reason !== 'unavailable'
     ? { ...off(), stage: 'resting', rest, noTool: input.hints.length === 0 }
     : letGo();
@@ -150,10 +149,9 @@ export function useServerSharpen(): {
   const offered = useRef<{
     input: SharpenInput;
     onSettled?: Settle;
-    model: boolean;
     credits?: number;
   } | null>(null);
-  const last = useRef<{ input: SharpenInput; onSettled?: Settle; model: boolean } | null>(null);
+  const last = useRef<{ input: SharpenInput; onSettled?: Settle } | null>(null);
   // An AI trace that the reader clicked for is under way. It used a question, so a new search
   // does not stop it.
   const paid = useRef(false);
@@ -182,9 +180,9 @@ export function useServerSharpen(): {
 
   const start = useCallback(
     (input: SharpenInput, onSettled?: Settle, asked = false, credits = 0) => {
-      if (paid.current && !asked && aiTraceOn()) {
+      if (paid.current && !asked) {
         // Its answer is made into the scene of this newer search when it comes.
-        last.current = { input, onSettled, model: true };
+        last.current = { input, onSettled };
         return;
       }
       abandon(run.current);
@@ -192,11 +190,11 @@ export function useServerSharpen(): {
       const controller = new AbortController();
       run.current = controller;
       offered.current = null;
-      last.current = { input, onSettled, model: aiTraceOn() };
+      last.current = { input, onSettled };
       const stopped = () => controller.signal.aborted;
       setState(SHARPEN_OFF);
       void (async () => {
-        if (aiTraceOn() && !asked) {
+        if (!asked) {
           const noTool = input.hints.length === 0;
           // Never, said since the trace, also ends the use of the answer that the photo has.
           const never = traceAnswer() === 'declined';
@@ -218,7 +216,7 @@ export function useServerSharpen(): {
           const open =
             useServerTrace.getState().answer !== 'declined' && (await checkServerTraceDoor());
           if (stopped()) return;
-          if (open) setState({ ...letGo(), noTool });
+          if (open) setState({ ...LET_GO, noTool });
           // With no tool of the device's own, the photo waits for the reader's click.
           if (!open || !noTool) onSettled?.(null);
           return;
@@ -235,7 +233,7 @@ export function useServerSharpen(): {
           }
           if (!notNow.current && (await serverTraceUnasked())) {
             if (stopped()) return;
-            offered.current = { input, onSettled, model: aiTraceOn() };
+            offered.current = { input, onSettled };
             setState({ ...off(), stage: 'offer', noTool: input.hints.length === 0 });
           } else if (!stopped()) {
             // Never asks for nothing, so only a Not now can be taken back.
@@ -254,7 +252,7 @@ export function useServerSharpen(): {
           waitingSince: Date.now(),
           noTool: input.hints.length === 0,
         });
-        paid.current = asked && aiTraceOn();
+        paid.current = true;
         const result = await sharpenOnServer(
           input,
           onStep,
@@ -284,7 +282,7 @@ export function useServerSharpen(): {
         );
         // A trace that the reader asked for and that failed keeps its band, with Try again, also
         // on a photo with no tool of the device's.
-        if (resting || (result === null && asked && aiTraceOn())) settle?.(null, true);
+        if (resting || result === null) settle?.(null, true);
         else settle?.(result === 'none' ? null : result);
       })();
     },
@@ -296,11 +294,6 @@ export function useServerSharpen(): {
       const offer = offered.current;
       offered.current = null;
       if (!offer) return;
-      if (offer.model !== aiTraceOn()) {
-        // The Labs switch changed under the question, and a yes to one trace is none to the other.
-        start(offer.input, offer.onSettled);
-        return;
-      }
       if (answer === 'no') {
         notNow.current = true;
         setState(idle(offer.input));
@@ -332,10 +325,6 @@ export function useServerSharpen(): {
   // Try again sends past this tab's own rest; the server's rests still hold.
   const retry = useCallback(() => {
     if (!last.current) return;
-    if (last.current.model !== aiTraceOn()) {
-      start(last.current.input, last.current.onSettled);
-      return;
-    }
     if (activeRest()?.reason === 'unavailable') setRest(null);
     start(last.current.input, last.current.onSettled, true);
   }, [start]);
@@ -345,15 +334,10 @@ export function useServerSharpen(): {
       const again = last.current;
       const { answer } = useServerTrace.getState();
       if (!again || answer === 'declined') return;
-      if (again.model !== aiTraceOn()) {
-        // The Labs switch changed since the button showed.
-        start(again.input, again.onSettled);
-        return;
-      }
       const rest = activeRest();
-      const credits = again.model && typeof price === 'number' && price > 0 ? price : 0;
+      const credits = typeof price === 'number' && price > 0 ? price : 0;
       // Only a credit that the account has goes past the AI trace's rest.
-      if (again.model && rest !== null && (credits === 0 || (rest.pay?.left ?? 0) < credits)) {
+      if (rest !== null && (credits === 0 || (rest.pay?.left ?? 0) < credits)) {
         setState(idle(again.input));
         return;
       }

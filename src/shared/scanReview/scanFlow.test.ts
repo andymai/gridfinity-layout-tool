@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type * as ScanTrace from '@/shared/scanTrace';
 import { err, ok } from '@/core/result';
 import type { SceneReference, SceneShape, SceneTrace } from '@/shared/scanTrace';
@@ -25,7 +25,6 @@ const mockTraceSegmented = vi.fn();
 const mockDetect = vi.fn();
 const mockAllowed = vi.fn();
 const consent = vi.hoisted(() => ({
-  ai: false,
   setRest: vi.fn(),
   markUnreachable: vi.fn(),
   rest: null as { reason: string; until: number; pay?: { left: number; onSale: boolean } } | null,
@@ -34,7 +33,6 @@ const mockModel = vi.hoisted(() => vi.fn());
 
 vi.mock('./serverTraceConsent', () => ({
   serverTraceAllowed: (credits?: number) => mockAllowed(credits),
-  aiTraceOn: () => consent.ai,
   setRest: consent.setRest,
   activeRest: () => consent.rest,
   markUnreachable: consent.markUnreachable,
@@ -168,17 +166,12 @@ describe('sharpenOnServer with the AI trace', () => {
   const tool = { name: 'Chisel', contour: rect(4, 4, 31, 41), holes: [] };
 
   beforeEach(() => {
-    consent.ai = true;
     consent.setRest.mockClear();
     consent.markUnreachable.mockClear();
     mockModel.mockReset();
     consent.rest = null;
     consent.setRest.mockClear();
   });
-  afterEach(() => {
-    consent.ai = false;
-  });
-
   it('sends no photo that the reader did not click for', async () => {
     expect(await sharpenOnServer(input)).toBeNull();
     expect(mockModel).not.toHaveBeenCalled();
@@ -186,12 +179,6 @@ describe('sharpenOnServer with the AI trace', () => {
 
   it('sends nothing without the reader allowing it', async () => {
     mockAllowed.mockResolvedValue(false);
-    expect(await sharpenOnServer(input, undefined, undefined, true)).toBeNull();
-    expect(mockModel).not.toHaveBeenCalled();
-  });
-
-  it('sends nothing, also on a click, while the AI trace is off in Labs', async () => {
-    consent.ai = false;
     expect(await sharpenOnServer(input, undefined, undefined, true)).toBeNull();
     expect(mockModel).not.toHaveBeenCalled();
   });

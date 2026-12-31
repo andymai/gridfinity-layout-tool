@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sharpenForQuestion } from '@/shared/scanReview/scanFlow';
 import {
-  aiTraceOn,
   allowThisPhoto,
   checkServerTraceDoor,
   endThisPhoto,
   useServerTrace,
 } from '@/shared/scanReview/serverTraceConsent';
-import * as consentModule from '@/shared/scanReview/serverTraceConsent';
 import { detectReference } from '@/shared/scanTrace';
 import type { ImageDataLike, Point, SceneReference, SceneTrace } from '@/shared/scanTrace';
 import { sharpened } from './photoServerTrace';
@@ -19,7 +17,6 @@ vi.mock(import('@/shared/scanReview/scanFlow'), async (original) => ({
 vi.mock(import('@/shared/scanReview/serverTraceConsent'), async (original) => ({
   ...(await original()),
   checkServerTraceDoor: vi.fn(),
-  aiTraceOn: vi.fn(() => false),
 }));
 vi.mock(import('@/shared/scanTrace'), async (original) => ({
   ...(await original()),
@@ -52,28 +49,24 @@ describe('sharpened with the AI trace', () => {
     sharpened(canvas, image, found, options, undefined, sent);
 
   beforeEach(() => {
-    vi.mocked(aiTraceOn).mockReturnValue(true);
     vi.mocked(checkServerTraceDoor).mockReset().mockResolvedValue(true);
     vi.mocked(sharpenForQuestion).mockReset().mockResolvedValue(server);
     vi.mocked(detectReference).mockReset().mockReturnValue(null);
     useServerTrace.setState({ answer: 'allowed', rest: null });
   });
   afterEach(() => {
-    vi.mocked(aiTraceOn).mockReturnValue(false);
     endThisPhoto();
     useServerTrace.setState({ answer: null, rest: null });
   });
 
-  it('sends nothing, and says nothing of the AI trace, while it is off in Labs', async () => {
-    vi.mocked(aiTraceOn).mockReturnValue(false);
+  it('sends nothing, and says nothing of the AI trace, where the site has none', async () => {
+    vi.mocked(checkServerTraceDoor).mockResolvedValue(false);
     for (const answer of ['allowed', null] as const) {
       useServerTrace.setState({ answer });
       expect(await ask()).toEqual({ scene: device });
     }
     expect(await ask(null)).toEqual({ scene: null });
-    expect(checkServerTraceDoor).not.toHaveBeenCalled();
     expect(sharpenForQuestion).not.toHaveBeenCalled();
-    expect(detectReference).not.toHaveBeenCalled();
   });
 
   it('does not ask if the site traces for a reader who said Never', async () => {
@@ -144,20 +137,13 @@ describe('sharpened with the AI trace', () => {
     expect(sharpenForQuestion).not.toHaveBeenCalled();
   });
 
-  it('reads the answer for the trace that is on, after the Labs switch changed', async () => {
-    const read = vi.spyOn(consentModule, 'traceAnswer').mockReturnValue(null);
-    expect(await ask()).toEqual({ scene: device, server: 'unasked', by: 'model' });
-    expect(sharpenForQuestion).not.toHaveBeenCalled();
-    read.mockRestore();
-  });
-
-  it('sends nothing when the Labs switch goes off while the site answers', async () => {
-    vi.mocked(checkServerTraceDoor).mockImplementation(() => {
-      vi.mocked(aiTraceOn).mockReturnValue(false);
-      return Promise.resolve(true);
+  it('does not ask the site for a photo that left the chat already', async () => {
+    const gone = new AbortController();
+    gone.abort();
+    expect(await sharpened(canvas, image, device, options, gone.signal, question)).toEqual({
+      scene: device,
     });
-    expect(await ask()).toEqual({ scene: device });
-    expect(sharpenForQuestion).not.toHaveBeenCalled();
+    expect(checkServerTraceDoor).not.toHaveBeenCalled();
   });
 
   it('sends nothing when the photo leaves the chat while the site answers', async () => {

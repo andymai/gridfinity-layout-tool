@@ -30,7 +30,7 @@ vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   segmentAt: async () => SOFT,
 }));
 
-// The AI trace, where a test turns it on.
+// The AI trace, where a test opens the door.
 const server = vi.hoisted(() => ({ sharpen: vi.fn(), ai: false }));
 vi.mock('@/shared/scanReview/scanFlow', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanFlow>()),
@@ -41,8 +41,11 @@ vi.mock('@/shared/scanReview/serverTraceConsent', async (importOriginal) => {
   const answer = () => real.useServerTrace.getState().answer;
   return {
     ...real,
-    aiTraceOn: () => server.ai,
-    checkServerTraceDoor: () => Promise.resolve(server.ai),
+    checkServerTraceDoor: () => {
+      real.useServerTrace.setState({ door: server.ai });
+      return Promise.resolve(server.ai);
+    },
+    serverTraceResting: () => Promise.resolve(null),
     serverTraceAllowed: () => Promise.resolve(server.ai && answer() === 'allowed'),
     serverTraceUnasked: () => Promise.resolve(server.ai && answer() === null),
   };
@@ -99,6 +102,7 @@ describe('TraceView', () => {
     mockTrace.mockReturnValue(ok(SCENE));
     server.ai = false;
     useServerTrace.getState().setAnswer(null);
+    useServerTrace.setState({ door: null });
     server.sharpen.mockResolvedValue(null);
   });
   afterEach(() => vi.unstubAllGlobals());

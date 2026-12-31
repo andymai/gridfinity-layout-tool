@@ -2,6 +2,7 @@ import type { ReactNode, RefObject } from 'react';
 import { Card } from '@/design-system';
 import { ImageIcon, SmartphoneIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
+import { useAiTraceOffered } from '@/shared/scanReview/useAiTraceOffered';
 
 interface ScanRouteChoiceProps {
   readonly onPhone: () => void;
@@ -11,6 +12,7 @@ interface ScanRouteChoiceProps {
 
 export function ScanRouteChoice({ onPhone, onComputer, phoneCardRef }: ScanRouteChoiceProps) {
   const t = useTranslation();
+  const aiTrace = useAiTraceOffered();
   return (
     <div className="grid w-full gap-3 sm:grid-cols-2">
       <RouteCard
@@ -23,7 +25,11 @@ export function ScanRouteChoice({ onPhone, onComputer, phoneCardRef }: ScanRoute
       <RouteCard
         icon={<ImageIcon size="lg" />}
         title={t('binDesigner.cutouts.traceView.open')}
-        help={t('binDesigner.cutouts.traceView.openHelp')}
+        help={t(
+          aiTrace
+            ? 'binDesigner.cutouts.traceView.openHelpAi'
+            : 'binDesigner.cutouts.traceView.openHelp'
+        )}
         onClick={onComputer}
       />
     </div>

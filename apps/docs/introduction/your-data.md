@@ -13,6 +13,7 @@ sources:
   - src/shared/analytics/posthog/
   - apps/docs/.vitepress/theme/index.ts
   - src/shared/scanReview/serverTraceConsent.ts
+  - api/photo-trace.ts
   - api/_lib/rateLimit.ts
   - src/shell/Modals/SettingsModal/tabs/PrivacyTab/
   - src/shell/Modals/SettingsModal/tabs/AccountTab/
@@ -153,7 +154,15 @@ The <Ui k="settings.helpImprove" /> switch doesn't stop these counts, because th
 
 ## Tool photos
 
-This browser traces your tool photos. The photos stay on your device, unless you turn on a Labs feature that sends them and allow it there.
+This browser traces your tool photos, every time. The photos stay on your device until you ask for Trace with AI.
+
+Where it is on, **<Ui k="settings.aiTrace" />** sends a tool photo to an AI model that outlines the tools, as [Trace a photo](../cutouts/photo-trace#trace-with-ai) explains. In a scan, nothing goes until you click <Ui k="scan.aiTrace.ask" />. The scan then asks where the photo may go, and <Ui k="scan.aiTrace.offer.once" /> sends only that photo. After <Ui k="scan.aiTrace.offer.always" />, a click on the button sends without that question.
+
+Before this browser sends a photo, it makes a smaller copy, at most 1568 pixels on its long edge. That copy has none of the photo's hidden data, such as where and when you took it. Everything in the picture goes, so keep other things out of the frame. The copy goes through our server to Anthropic, a company based in the United States that makes the Claude models. Our server sends back the outlines and keeps no copy of the photo, and its logs hold no part of it. Anthropic keeps the photo as its own policy says.
+
+A trace counts as an Ask AI question, with the limits that [Ask AI](#ask-ai) explains. If you allow analytics, our server sends PostHog a record of the trace: the AI model, the size of the request and of the answer, the time, the cost, the credits used, whether it worked, the number of tools found and whether a ruler was read. The record holds no photo and no outlines.
+
+To stop, pick <Ui k="settings.serverTraceNever" /> under <Ui k="settings.aiTrace" /> in Settings, <Ui k="settings.tabs.privacy" />. New scans then show no button.
 
 ## Ask AI
 
@@ -187,11 +196,11 @@ The `/check` command runs the app's own checks of the tool on screen and sends w
 
 In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question. When a later question in the same chat is about the photo, Ask AI can ask for your newest photo again. The browser then sends it at up to 1024 pixels on its long edge, and does not ask you again. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo. The tab shows the photo in the chat until you reload the page, start a **New chat**, open another chat or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. If you agreed before a later question could send a photo again, Ask AI asks you one more time. After a photo, the answers in that chat link only to this site.
 
-Ask AI can measure the tools in a photo that you sent. This browser makes the trace, and Ask AI does not ask you again, because you chose to send the photo. The trace itself sends the photo nowhere, unless you turned on a Labs feature that does and allowed it there.
+Ask AI can measure the tools in a photo that you sent. This browser makes the trace, and Ask AI does not ask you again, because you chose to send the photo. With <Ui k="settings.aiTrace" /> set to <Ui k="settings.aiTraceAsk" /> or <Ui k="settings.serverTraceNever" />, the trace sends the photo nowhere. With <Ui k="settings.aiTraceAlways" />, an AI model can outline the tools in the photo of your question too, as [Tool photos](#tool-photos) explains. That photo already went to Anthropic with the question, and the trace is part of the question and costs no other.
 
 From a scan in the bin designer, <Ui k="askAi.title" /> puts the photo of the scan in the question field. As with any photo, the server gets it only when you send the question. For that photo, Ask AI uses the outlines of the scan as you left them.
 
-The app then sends the result with the chat. The result holds the size of the photo, the number of outlines, and the size and place of each outline. It also says what gave the scale and where that lies in the photo. A short key names the photo, so that a pocket can take one of its outlines. The points of each outline stay in this tab. When you apply a pocket, they become part of your bin design.
+The app then sends the result with the chat. The result holds the size of the photo, the number of outlines, and the size and place of each outline. It also says what gave the scale, where that lies in the photo, and whether an AI model made the trace. A short key names the photo, so that a pocket can take one of its outlines. The points of each outline stay in this tab. When you apply a pocket, they become part of your bin design.
 
 When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked. When a change to the open design also moves settings that Ask AI did not name, the result names up to 12 of them and counts the rest. It gives their old and new values when these are a number, on or off, empty, or a text of at most 40 characters. The result also tells whether the changed bin built in the bin designer, with the message of a failed build and the preview's warnings.
 
