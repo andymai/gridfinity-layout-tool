@@ -10,6 +10,7 @@ import {
   type TexturePattern,
 } from '@/features/bin-designer/types/texture';
 import { useTranslation } from '@/i18n';
+import { textureScale } from './textureScale';
 
 /** What the dropdown shows for each texture: its name, and lines that hint at its relief. */
 const TEXTURES: Readonly<Record<TexturePattern, { labelKey: string; icon: string }>> = {
@@ -50,7 +51,8 @@ export function TextureControls({ texture, onChange }: TextureControlsProps) {
     if (pattern && pattern !== texture.pattern) onChange({ pattern });
   };
   const setPercent = (percent: number): void => {
-    if (Number.isFinite(percent)) onChange({ scale: Math.min(100, Math.max(0, percent)) / 100 });
+    const scale = textureScale(percent);
+    if (scale !== null) onChange({ scale });
   };
   return (
     <>

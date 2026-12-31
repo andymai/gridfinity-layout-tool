@@ -25,6 +25,10 @@ export function useWallTextureSection() {
   const t = useTranslation();
   const { wallTexture, wallThickness } = params;
   const [raised, setRaised] = useState<{ designId: string | null; fromMm: number } | null>(null);
+  // Dropped for good, so that a later return to the same thickness brings no stale note.
+  if (raised && (raised.designId !== designId || wallThickness !== WALL_TEXTURE_WALL_MM)) {
+    setRaised(null);
+  }
 
   const write = useCallback(
     (change: Partial<TextureConfig>) => {
@@ -73,16 +77,13 @@ export function useWallTextureSection() {
     [params]
   );
 
-  const showRaised =
-    raised !== null && raised.designId === designId && wallThickness === WALL_TEXTURE_WALL_MM;
-
   return {
     state: {
       texture: wallTexture,
       sides,
       noSide: !WALL_PATTERN_SIDES.some((side) => sides[side]),
       tooThin: wallThickness < WALL_TEXTURE_WALL_MM,
-      raisedFromMm: showRaised ? raised.fromMm : null,
+      raisedFromMm: raised?.fromMm ?? null,
       ...fit,
     },
     unavailable,
