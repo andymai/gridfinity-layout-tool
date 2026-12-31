@@ -1,11 +1,27 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { economy } from './_lib/credits/economy.js';
-import { createCheckout, onSale, readOrder } from './_lib/credits/stripe.js';
+import { ALLOWANCE_START, economy } from './_lib/credits/economy.js';
+import { createCheckout, onSale, passesForSale, readOrder } from './_lib/credits/stripe.js';
+import { supporterField } from './_lib/docsAsk/allowance.js';
 import { logger } from './_lib/logger.js';
 import { requireMethod } from './_lib/method.js';
-import { checkRateLimit } from './_lib/rateLimit.js';
-import { requireSession } from './_lib/session.js';
+import { checkRateLimit, getClientIP } from './_lib/rateLimit.js';
+import { readOptionalSession, requireSession } from './_lib/session.js';
 import { ErrorCode, rateLimited, sendError, serviceUnavailable } from './_lib/shared.js';
+
+/** What is on sale, and the Supporter time of the asker. The app asks again while a buyer pays. */
+async function readOffer(req: VercelRequest, res: VercelResponse): Promise<void> {
+  const rate = await checkRateLimit(getClientIP(req), 'credits.read');
+  if (!rate.allowed) {
+    rateLimited(res, rate.retryAfterSeconds);
+    return;
+  }
+  const session = await readOptionalSession(req);
+  const [products, supporter] = await Promise.all([
+    passesForSale(session?.userId ?? null),
+    supporterField(req, 'trace'),
+  ]);
+  res.status(200).json({ products, start: ALLOWANCE_START, ...supporter });
+}
 
 /**
  * Starts a payment, and answers with the address of Stripe's page.
@@ -13,8 +29,12 @@ import { ErrorCode, rateLimited, sendError, serviceUnavailable } from './_lib/sh
  * The credits or the pass come from `stripe-webhook.ts`, never from the page that a buyer returns to.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (!requireMethod(req, res, ['POST'])) return;
+  if (!requireMethod(req, res, economy() === 'v2' ? ['GET', 'POST'] : ['POST'])) return;
   res.setHeader('Cache-Control', 'private, no-store');
+  if (req.method === 'GET') {
+    await readOffer(req, res);
+    return;
+  }
   const session = await requireSession(req, res);
   if (!session) return;
   const rate = await checkRateLimit(session.userId, 'credits.checkout');

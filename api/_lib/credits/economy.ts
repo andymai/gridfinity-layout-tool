@@ -22,5 +22,14 @@ export const ALLOWANCE = {
 export const USE_MICRO_USD = { trace: 40_000, standard: 70_000, deep: 200_000 } as const;
 export type AllowanceUse = keyof typeof USE_MICRO_USD;
 
+const aboutTens = (use: AllowanceUse): number =>
+  10 * Math.round(ALLOWANCE.startMicroUsd / USE_MICRO_USD[use] / 10);
+
+/** About what the allowance of a new pass pays for, as the offer says it. */
+export const ALLOWANCE_START = {
+  traces: aboutTens('trace'),
+  questions: aboutTens('standard'),
+} as const;
+
 /** What `v2` gives everyone. */
 export const FREE = { startTraces: 3, tracesADay: 1, standardADay: 5 } as const;
