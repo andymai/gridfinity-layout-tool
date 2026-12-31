@@ -7,7 +7,7 @@ import {
   cutoutFillHeightMm,
   cutoutWallHeightMm,
   maxCutoutTopOffsetMm,
-  heldCutoutFillMm,
+  heldCutoutFill,
   reanchorCutoutFill,
   solidFillOffsetMm,
   topOffsetForFillHeight,
@@ -93,13 +93,13 @@ describe('reanchorCutoutFill', () => {
     // and the default every saved design carries.
     const before = withFill(3, 4, 'rim');
     const after = withFill(6, 4, 'rim');
-    expect(reanchorCutoutFill(after, heldCutoutFillMm(before))).toBeUndefined();
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBeUndefined();
   });
 
   it('treats an absent reference as rim, so old designs do not shift', () => {
     const before = withFill(3, 4, undefined);
     const after = withFill(6, 4, undefined);
-    expect(reanchorCutoutFill(after, heldCutoutFillMm(before))).toBeUndefined();
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBeUndefined();
   });
 
   it('holds a floor-anchored fill at its height when the bin grows', () => {
@@ -107,14 +107,14 @@ describe('reanchorCutoutFill', () => {
     // 12mm and the recess absorbs the extra 21mm.
     const before = withFill(3, 4, 'floor');
     const after = withFill(6, 4, 'floor');
-    expect(reanchorCutoutFill(after, heldCutoutFillMm(before))).toBeCloseTo(37 - 12, 6);
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBeCloseTo(37 - 12, 6);
   });
 
   it('holds the fill when the bin shrinks', () => {
     const before = withFill(6, 25, 'floor');
     const after = withFill(3, 25, 'floor');
     // 6u: wall 37, offset 25 → fill 12. 3u: wall 16, so offset becomes 4.
-    expect(reanchorCutoutFill(after, heldCutoutFillMm(before))).toBeCloseTo(4, 6);
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBeCloseTo(4, 6);
   });
 
   it('reacts to a height-unit change, not just a height change', () => {
@@ -126,7 +126,7 @@ describe('reanchorCutoutFill', () => {
       heightUnitMm: 10,
       cutoutConfig: { topOffset: 4, fillReference: 'floor' },
     });
-    expect(reanchorCutoutFill(after, heldCutoutFillMm(before))).toBeCloseTo(25 - 12, 6);
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBeCloseTo(25 - 12, 6);
   });
 
   it('reacts to a base-style change, which also moves the wall height', () => {
@@ -138,7 +138,7 @@ describe('reanchorCutoutFill', () => {
     });
     // A flat base reclaims the socket, so the wall grows the full 21mm and the
     // 4mm offset grows by SOCKET_HEIGHT to hold the same fill.
-    expect(reanchorCutoutFill(after, heldCutoutFillMm(before))).toBeCloseTo(
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBeCloseTo(
       4 + GRIDFINITY_SPEC.SOCKET_HEIGHT,
       6
     );
@@ -147,7 +147,7 @@ describe('reanchorCutoutFill', () => {
   it('does nothing when the wall height is unchanged', () => {
     const before = withFill(3, 4, 'floor');
     const after = params({ ...before, width: 5 });
-    expect(reanchorCutoutFill(after, heldCutoutFillMm(before))).toBeUndefined();
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBeUndefined();
   });
 
   it('clamps rather than going negative when the bin shrinks below the fill', () => {
@@ -156,17 +156,37 @@ describe('reanchorCutoutFill', () => {
     // above the rim.
     const before = withFill(6, 5, 'floor');
     const after = withFill(2, 5, 'floor');
-    expect(reanchorCutoutFill(after, heldCutoutFillMm(before))).toBe(0);
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBe(0);
   });
 
   it('leaves the setting of a fill that the seat holds down', () => {
     const before = withFill(3, 0, 'floor');
-    expect(reanchorCutoutFill(before, heldCutoutFillMm(before))).toBeUndefined();
+    expect(reanchorCutoutFill(before, heldCutoutFill(before))).toBeUndefined();
+  });
+
+  it('lets a fill that the lip held down rise again when the lip goes', () => {
+    const before = withFill(3, 0, 'floor');
+    const after = params({
+      ...before,
+      base: { ...before.base, stackingLip: !before.base.stackingLip },
+    });
+    expect(solidFillOffsetMm(before)).toBeCloseTo(GRIDFINITY_SPEC.LIP_SMALL_TAPER, 6);
+    expect(solidFillOffsetMm(after)).toBe(0);
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBeUndefined();
+  });
+
+  it('holds the fill as built when the bin grows under a lip', () => {
+    const before = withFill(3, 0, 'floor');
+    const after = withFill(4, 0, 'floor');
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBeCloseTo(
+      7 + GRIDFINITY_SPEC.LIP_SMALL_TAPER,
+      6
+    );
   });
 
   it('brings an offset past a shorter wall back into range', () => {
     const next = withFill(3, 50, 'floor');
-    expect(reanchorCutoutFill(next, MIN_CUTOUT_FILL_MM)).toBeCloseTo(
+    expect(reanchorCutoutFill(next, { fillMm: MIN_CUTOUT_FILL_MM })).toBeCloseTo(
       maxCutoutTopOffsetMm(cutoutWallHeightMm(next)),
       6
     );
@@ -177,6 +197,6 @@ describe('reanchorCutoutFill', () => {
     // worker for a change that is not one.
     const before = withFill(6, 0, 'floor');
     const after = withFill(2, 0, 'floor');
-    expect(reanchorCutoutFill(after, heldCutoutFillMm(before))).toBeUndefined();
+    expect(reanchorCutoutFill(after, heldCutoutFill(before))).toBeUndefined();
   });
 });

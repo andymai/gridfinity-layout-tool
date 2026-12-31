@@ -1,6 +1,6 @@
 import type { BinParams, BinStyle } from '@/features/bin-designer/types';
 import { resolveConstraints } from '@/shared/constraints';
-import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
+import { heldCutoutFill, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
 import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import {
   MASK_CELLS_PER_UNIT,
@@ -44,7 +44,7 @@ export function paramsAfterSet(
   partial: Partial<BinParams>,
   { loaded = false }: SetParamsOptions = {}
 ): BinParams {
-  const heldFill = heldCutoutFillMm(params);
+  const heldFill = heldCutoutFill(params);
   const merged: BinParams = { ...params, ...partial };
   const next: BinParams = merged.cellMask
     ? { ...merged, cellMask: reshapeOrClearMask(merged.cellMask, merged.width, merged.depth) }
