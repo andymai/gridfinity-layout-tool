@@ -9,6 +9,7 @@ import {
   resolveCutoutLeanDeg,
 } from '@/shared/types/bin';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
@@ -20,7 +21,12 @@ import {
   unitCopies,
 } from '@/shared/utils/cutoutCutPlan';
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
-import { cutoutDepthFrame, cutoutDepthMode, cutterDepth } from '@/shared/utils/cutoutDepth';
+import {
+  cutoutDepthFrame,
+  cutoutDepthMode,
+  cutterDepth,
+  withSeatedPockets,
+} from '@/shared/utils/cutoutDepth';
 import { clearedProfile, cutoutEntryProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { openSideChannels } from '@/shared/utils/cutoutOpenSides';
 import { resolveScoop } from '@/shared/utils/cutoutScoopHelpers';
@@ -271,7 +277,7 @@ function pocketsOf(
   tapered: boolean
 ): PocketSummary[] {
   const dims = binDimensions(params);
-  const meshTop = dims.floorZ + dims.wallHeight - params.cutoutConfig.topOffset;
+  const meshTop = dims.floorZ + dims.wallHeight - solidFillOffsetMm(params);
   // The mesh stage skips an imprint whose model has no outlines, as a file not yet on this thread.
   const modelled = new Set(
     visibleMeshImprintCutouts({ cutouts: [...cutouts], meshAssets: params.meshAssets }).filter(
@@ -414,10 +420,8 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   const tapered = taperedWalls(params);
   try {
     fillMm = cutoutDepthFrame(params).fillDepthMm;
-    pockets = withSockets(
-      withOpenSides(pocketsOf(params, cutouts, fillMm, tapered), params),
-      params
-    );
+    const built = withSeatedPockets({ ...params, cutouts }).cutouts;
+    pockets = withSockets(withOpenSides(pocketsOf(params, built, fillMm, tapered), params), params);
   } catch {
     fillMm = null;
     pockets = cutouts.map((cutout) => pocketOf(cutout, stored(cutout, null, tapered)));

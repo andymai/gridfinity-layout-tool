@@ -214,8 +214,7 @@ export const cutoutLabelSockets: ScenarioCase[] = [
     compareWith: {
       params: { ...board(), base: NO_LIP_SOLID_BASE },
       assert: (lipped, plain) => {
-        // Both boards have the same fill surface; only the pocket moves, so
-        // the gap between them IS the relief.
+        // The lip lowers the fill, and the pocket sinks by the rest of the relief.
         const probe = (mesh: MeshData, x: number, y: number) => surfaceZAt(mesh, x, y);
         const params = { ...DEFAULT_BIN_PARAMS, ...board() };
         const { innerW, innerD, wallHeight } = interior(params);
@@ -228,7 +227,7 @@ export const cutoutLabelSockets: ScenarioCase[] = [
           probe(plain, socket.centerX, socket.centerY) -
           probe(lipped, socket.centerX, socket.centerY);
 
-        expect(surfaceDelta).toBeCloseTo(0, 1);
+        expect(surfaceDelta).toBeCloseTo(GRIDFINITY_SPEC.LIP_SMALL_TAPER, 1);
         expect(pocketDelta).toBeCloseTo(LABEL_SOCKET_STACK_RELIEF_MM, 1);
       },
     },

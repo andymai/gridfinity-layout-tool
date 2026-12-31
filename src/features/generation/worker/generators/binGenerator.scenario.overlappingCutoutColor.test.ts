@@ -19,6 +19,7 @@ import { triangleNormalZ, triangleArea } from './__kernel-tests__/meshAssertions
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { cutoutOrdinalFromTag } from '@/shared/generation/cutoutColorUnits';
 import type { BinParams, Cutout } from '@/shared/types/bin';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -70,9 +71,8 @@ describe('GH #2443 overlapping cutout floor color', () => {
         colorScope: 'floorAndWalls',
       }),
     ];
-    // The solid fill surface a cutout is sunk into (cutoutBuilder.ts): wall
-    // height minus the global top offset. Each cutout floor sits cutDepth below.
-    const solidSurfaceZ = base.height * base.heightUnitMm - base.cutoutConfig.topOffset;
+    // Each cutout floor sits cutDepth below the solid fill surface.
+    const solidSurfaceZ = base.height * base.heightUnitMm - solidFillOffsetMm(base);
     const floorZs = cutouts.map((c) => solidSurfaceZ - c.cutDepth);
 
     const m = getGenerateBin()({ ...base, cutouts });

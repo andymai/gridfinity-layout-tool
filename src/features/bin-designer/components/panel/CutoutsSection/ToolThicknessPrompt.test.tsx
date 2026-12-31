@@ -90,7 +90,7 @@ describe('ToolThicknessPrompt', () => {
     seed(['a']);
     render(<ToolThicknessPrompt />);
     answer('20');
-    expect(screen.getByRole('alert')).toHaveTextContent('This bin has room for 15.7mm.');
+    expect(screen.getByRole('alert')).toHaveTextContent('This bin has room for 15.0mm.');
     expect(screen.getByRole('button', { name: 'Set depth' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Make the bin 4u tall' }));
     expect(useDesignerStore.getState().params.height).toBe(4);
@@ -101,9 +101,9 @@ describe('ToolThicknessPrompt', () => {
   it('lets a too-thick tool through once it is set to stick out', () => {
     seed(['a']);
     render(<ToolThicknessPrompt />);
-    answer('20', '5');
+    answer('20', '6');
     fireEvent.click(screen.getByRole('button', { name: 'Set depth' }));
-    expect(depthOf('a')).toBe(15);
+    expect(depthOf('a')).toBe(14);
   });
 
   it('answers every queued tool at once by default', () => {

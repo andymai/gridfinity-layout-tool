@@ -15,7 +15,6 @@
 
 import type { BinParams, KnifeRestStyle } from '@/shared/types/bin';
 import {
-  knifeBlockTopZMm,
   knifeRestGrooveWidthMm,
   knifeRestSaddleZMm,
   knifeRestStyle,
@@ -23,6 +22,8 @@ import {
   KNIFE_REST_GROOVE_DEPTH_MM,
 } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
+import type { SolidFillParams } from './cutoutFill';
+import { solidFillOffsetMm } from './cutoutFill';
 import type { KnifeSlotExit } from './lipGapPlan';
 import { knifeSlotWallExits } from './lipGapPlan';
 import { labelTabInteriorDims } from './labelTabPlan';
@@ -33,6 +34,14 @@ export const KNIFE_REST_MIN_FLOOR_MM = 2;
 export const KNIFE_REST_MIN_HEIGHT_UNITS = 2;
 /** At a depth of 0 the radius that {@link knifeRestGrooveRadius} gives is infinite. */
 const MIN_GROOVE_DEPTH_MM = 0.01;
+
+/**
+ * The solid fill surface's height above the print bottom, which is the seat that
+ * the block and its rest both stand on. The height in units spans the socket.
+ */
+export function knifeBlockTopZMm(params: SolidFillParams): number {
+  return params.height * params.heightUnitMm - solidFillOffsetMm(params);
+}
 
 /** One saddle groove across the rest's top. */
 export interface KnifeRestGroove {

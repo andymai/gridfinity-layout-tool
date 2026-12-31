@@ -23,12 +23,15 @@
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';
-import type { BinParams, LipTipStyle } from '@/shared/types/bin';
+import type { BinParams, Cutout, LipTipStyle } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { STACK_JUNCTION_MM, stackPitchMm, stackedTotalMm } from '@/shared/utils/heightUnits';
 import { initTestKernel } from '@/test/initTestKernel';
 import { stackSeat } from './__kernel-tests__/binStacking';
+import { boxPocket } from './__kernel-tests__/boxPocket';
+import { initMeshEngine } from './__kernel-tests__/meshEngine';
+import { prepareMeshImprints } from './meshImprint';
 import {
   assertWatertight,
   columnCrossings,
@@ -44,6 +47,7 @@ let generateBin: (params: BinParams, onProgress: undefined, forExport: boolean) 
 
 beforeAll(async () => {
   await initTestKernel();
+  await initMeshEngine();
   generateBin = (await import('./binOrchestrator')).generateBin;
 }, 60000);
 
@@ -70,6 +74,11 @@ interface Spec {
   lipTip?: LipTipStyle;
   compartments?: Partial<BinParams['compartments']>;
   wallThickness?: number;
+  extraWallHeightMm?: number;
+  /** The recess that a solid bin asks for; a bin without this is hollow. */
+  solidTopOffset?: number;
+  flat?: boolean;
+  pockets?: Pick<BinParams, 'cutouts' | 'meshAssets'>;
 }
 
 const cache = new Map<string, MeshData>();
@@ -84,8 +93,20 @@ function bin(spec: Spec = {}): MeshData {
     lipTip = 'sharp',
     compartments = {},
     wallThickness = DEFAULT_BIN_PARAMS.wallThickness,
+    extraWallHeightMm = 0,
+    solidTopOffset,
+    flat = false,
+    pockets,
   } = spec;
-  const variant = JSON.stringify([compartments, wallThickness]);
+  const solid = solidTopOffset !== undefined;
+  const variant = JSON.stringify([
+    compartments,
+    wallThickness,
+    extraWallHeightMm,
+    solidTopOffset,
+    flat,
+    pockets?.cutouts,
+  ]);
   const key = `${width}x${depth}x${height}/${heightUnitMm}/${stackingLip}/${lipTip}/${variant}`;
   let mesh = cache.get(key);
   if (!mesh) {
@@ -100,9 +121,19 @@ function bin(spec: Spec = {}): MeshData {
         depth,
         height,
         heightUnitMm,
-        base: { ...DEFAULT_BIN_PARAMS.base, stackingLip, lipTip },
+        style: solid ? 'solid' : DEFAULT_BIN_PARAMS.style,
+        base: {
+          ...DEFAULT_BIN_PARAMS.base,
+          stackingLip,
+          lipTip,
+          solid,
+          style: flat ? 'flat' : 'standard',
+        },
+        cutoutConfig: { ...DEFAULT_BIN_PARAMS.cutoutConfig, topOffset: solidTopOffset ?? 0 },
+        extraWallHeightMm,
         compartments: { ...DEFAULT_BIN_PARAMS.compartments, ...compartments },
         wallThickness,
+        ...pockets,
       },
       undefined,
       true
@@ -334,4 +365,96 @@ describe('drawer ceiling against mated solids', () => {
     // One bin adds a whole printed height; the pair adds one pitch on top.
     expect(modelTallestMm(1)).toBeCloseTo(seat.totalMm - seat.pitchMm, 1);
   }, 180000);
+});
+
+describe('a bin on a solid bin', () => {
+  const HEIGHT = 3;
+  const WALL_TOP = HEIGHT * 7;
+  const SEAT_MM = GRIDFINITY_SPEC.LIP_SMALL_TAPER;
+  const fillTop = (mesh: MeshData): number => columnCrossings(mesh, 0.3, 15.3).at(-1) ?? Number.NaN;
+
+  it.each([
+    ['1.2 mm walls', {}],
+    ['4 mm walls', { wallThickness: 4 }],
+  ])(
+    'rests on the lip and not on the fill, with %s',
+    (_name, spec) => {
+      const lower = bin({ height: HEIGHT, solidTopOffset: 0, ...spec });
+      assertWatertight(lower);
+      expect(stackSeat(bin({ height: HEIGHT }), lower).junctionMm).toBeCloseTo(JUNCTION_MM, 1);
+    },
+    180000
+  );
+
+  it.each([
+    ['no recess', { solidTopOffset: 0 }, WALL_TOP - SEAT_MM],
+    ['a recess under the seat', { solidTopOffset: 0.5 }, WALL_TOP - SEAT_MM],
+    ['a deeper recess', { solidTopOffset: 3 }, WALL_TOP - 3],
+    ['no lip', { solidTopOffset: 0, stackingLip: false }, WALL_TOP],
+    [
+      'part of the seat in extra wall',
+      { solidTopOffset: 0, extraWallHeightMm: 0.5 },
+      WALL_TOP - 0.2,
+    ],
+    ['walls that rise past the seat', { solidTopOffset: 0, extraWallHeightMm: 5 }, WALL_TOP],
+  ] as const)(
+    'ends the fill where the foot above has room, with %s',
+    (_name, spec, top) => {
+      const mesh = bin({ height: HEIGHT, ...spec });
+      assertWatertight(mesh);
+      expect(fillTop(mesh)).toBeCloseTo(top, 3);
+    },
+    180000
+  );
+
+  // Every pocket goes down with the fill, so the floors that a set depth leaves
+  // are the ones to watch.
+  describe('keeps the floor of a pocket', () => {
+    const FEET = GRIDFINITY_SPEC.SOCKET_HEIGHT;
+    const at = (cutDepth: number, shape: Cutout['shape'] = 'rectangle'): Cutout => ({
+      id: 'pocket',
+      shape,
+      x: 30.75,
+      y: 35.75,
+      width: 20,
+      depth: 10,
+      cutDepth,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+      ...(shape === 'mesh' ? { meshId: 'tool' } : {}),
+    });
+    /** Every surface over the seam between two feet, under the pocket's middle. */
+    const surfaces = (spec: Spec): number[] => columnCrossings(bin(spec), 0.07, 0.11);
+
+    it.each([
+      ['takes its set depth where the floor stays thick', 15, WALL_TOP - SEAT_MM - 15],
+      ['keeps the thinnest floor in place of a thinner one', 20, 0.6],
+      ['keeps a floor where the fill alone would leave none', 20.5, 0.6],
+    ])('on a flat base: %s', (_name, cutDepth, floor) => {
+      const spec = { solidTopOffset: 0, flat: true, pockets: { cutouts: [at(cutDepth)] } };
+      expect(surfaces(spec)).toEqual([expect.closeTo(0, 3), expect.closeTo(floor, 3)]);
+      assertWatertight(bin(spec));
+    });
+
+    it('opens the underside of a flat base for a pocket as deep as the walls', () => {
+      const spec = { solidTopOffset: 0, flat: true, pockets: { cutouts: [at(WALL_TOP)] } };
+      expect(surfaces(spec)).toEqual([]);
+      assertWatertight(bin(spec));
+    });
+
+    it.each([
+      ['a drawn pocket', 'rectangle'],
+      ['an imported shape', 'mesh'],
+    ] as const)('over the gap between two feet, for %s', async (_name, shape) => {
+      const { meshAssets } = await boxPocket();
+      const cutouts = [at(WALL_TOP - FEET - 0.3, shape)];
+      await prepareMeshImprints({ ...DEFAULT_BIN_PARAMS, cutouts, meshAssets });
+      const spec = { solidTopOffset: 0, pockets: { cutouts, meshAssets } };
+      expect(surfaces(spec).at(-1)).toBeCloseTo(FEET + 0.6, 2);
+      expect(surfaces(spec)).toHaveLength(2);
+      assertWatertight(bin(spec));
+    });
+  });
 });

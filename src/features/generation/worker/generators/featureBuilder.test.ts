@@ -498,11 +498,11 @@ describe('buildCutoutCuts', () => {
     const { cutTools, fuseTools } = buildCutoutCuts(params, 80, 80, 16);
     expect(fuseTools).toHaveLength(0);
     expect(cutTools).toHaveLength(2);
-    // Fill top = 16, cavity floor = 11. The glyph cut must cap at the floor —
+    // Fill top = 15.3, cavity floor = 10.3. The glyph cut must cap at the floor —
     // a top-surface engraving would sit inside the cavity volume and vanish.
     const zMaxes = cutTools.map((t) => shapeBounds(t).zMax).sort((a, b) => a - b);
-    expect(zMaxes[0]).toBeLessThan(11.5);
-    expect(zMaxes[1]).toBeGreaterThan(15.5);
+    expect(zMaxes[0]).toBeLessThan(10.8);
+    expect(zMaxes[1]).toBeGreaterThan(14.8);
   });
 
   it('carves a floor-embossed center label out of the cavity instead of fusing it (#2726)', () => {
@@ -560,7 +560,7 @@ describe('buildCutoutCuts', () => {
     const { cutTools } = buildCutoutCuts(params, 80, 80, 16);
     expect(cutTools).toHaveLength(2);
     for (const tool of cutTools) {
-      expect(shapeBounds(tool).zMax).toBeGreaterThan(15.5);
+      expect(shapeBounds(tool).zMax).toBeGreaterThan(14.8);
     }
   });
 
@@ -589,7 +589,7 @@ describe('buildCutoutCuts', () => {
     // One merged group cavity + one label tool, both reaching the bin top.
     expect(cutTools).toHaveLength(2);
     for (const tool of cutTools) {
-      expect(shapeBounds(tool).zMax).toBeGreaterThan(15.5);
+      expect(shapeBounds(tool).zMax).toBeGreaterThan(14.8);
     }
   });
 });

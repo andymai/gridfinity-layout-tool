@@ -13,6 +13,7 @@
  */
 
 import { activePullTab, pullTabInRimShell } from '@/shared/utils/pullTabPlan';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 
 import { unwrap, fuse, cut, translate, withScope, getKernelCapabilities } from 'brepjs';
 import type { DisposalScope, Shape3D, ValidSolid } from 'brepjs';
@@ -157,7 +158,7 @@ export const shellStage: PipelineStage = {
       // pure walled recess above it. Non-solid bins keep offset 0, so their
       // hollow cavity simply extends up into the collar as extra headroom.
       const boxWallHeight = dim.wallHeight + dim.collarHeight;
-      const cutoutTopOffset = dim.solid ? params.cutoutConfig.topOffset + dim.collarHeight : 0;
+      const cutoutTopOffset = dim.solid ? solidFillOffsetMm(params) + dim.collarHeight : 0;
       // Per-compartment cavity drawings only for the multi-cavity cut path
       // (rectangular bin + non-solid + rectangular comps). shellKey already
       // discriminates on the comp grid so `undefined` is safe otherwise.

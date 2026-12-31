@@ -72,8 +72,8 @@ describe('planKnifeRest', () => {
     expect(plan.side).toBe('right');
     expect(plan.crossU).toBe(1);
     expect(plan.alongU).toBe(1);
-    // Block fill top 56; saddle 56 - 23 - drop = 32; ideal top 38 → 6 units (42).
-    const saddle = 56 - CHEF.handleHeightMm - KNIFE_REST_HANDLE_DROP_MM;
+    // Block fill top 55.3; saddle 55.3 - 23 - drop = 31.3; ideal top 37.3 → 6 units (42).
+    const saddle = 55.3 - CHEF.handleHeightMm - KNIFE_REST_HANDLE_DROP_MM;
     expect(plan.heightUnits).toBe(6);
     expect(plan.bodyTopZMm).toBe(42);
     expect(plan.grooves).toHaveLength(1);
@@ -88,7 +88,7 @@ describe('planKnifeRest', () => {
     if (!plan) return;
     expect(plan.style).toBe('integrated');
     expect(plan.bodyTopZMm).toBeCloseTo(
-      56 - CHEF.handleHeightMm - KNIFE_REST_HANDLE_DROP_MM + KNIFE_REST_GROOVE_DEPTH_MM,
+      55.3 - CHEF.handleHeightMm - KNIFE_REST_HANDLE_DROP_MM + KNIFE_REST_GROOVE_DEPTH_MM,
       5
     );
   });

@@ -382,6 +382,9 @@ export function buildBinBox(
 
     // Solid mode: return the raw extrusion, optionally with lowered interior fill
     if (solid) {
+      // A bin that is all wall has no fill to lower.
+      const hasRecess =
+        cutoutTopOffset > 0 && (polygon || Math.min(outerW, outerD) > 2 * wallThickness);
       // A tapered solid bin is the outer loft with nothing removed —
       // there is no cavity, so the prism `box` is simply the wrong body. A
       // lowered fill surface becomes a recess CUT from that loft rather than
@@ -400,7 +403,7 @@ export function buildBinBox(
             offY
           );
           const fillHeight = wallHeight - cutoutTopOffset;
-          if (cutoutTopOffset <= 0 || fillHeight <= 0) {
+          if (!hasRecess || fillHeight <= 0) {
             scope.register(box); // unused on the taper path
             return finish(unwrap(clone(outer)));
           }
@@ -448,7 +451,7 @@ export function buildBinBox(
           });
         }
       }
-      if (cutoutTopOffset > 0) {
+      if (hasRecess) {
         let hollowWalls: Shape3D;
         if (polygon) {
           try {
@@ -474,13 +477,11 @@ export function buildBinBox(
         }
 
         // Build interior solid block stopping at wallHeight - cutoutTopOffset
-        const innerW = outerW - 2 * wallThickness;
-        const innerD = outerD - 2 * wallThickness;
         const fillHeight = wallHeight - cutoutTopOffset;
 
-        // Guard: if fillHeight or inner dimensions are non-positive, the interior fill
-        // would produce degenerate geometry that crashes WASM. Return hollow walls only.
-        if (fillHeight <= 0 || (!polygon && (innerW <= 0 || innerD <= 0))) {
+        // Guard: with no height, the interior fill would produce degenerate geometry
+        // that crashes WASM. Return hollow walls only.
+        if (fillHeight <= 0) {
           return finish(hollowWalls);
         }
 

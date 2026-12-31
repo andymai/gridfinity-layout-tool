@@ -10,7 +10,7 @@ import { squareFrustumAsset } from '@/test/meshFixtures';
 import type { CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { placeSurfaceOpenings } from './surfaceOpenings';
 
-const FRAME: CutoutDepthFrame = { fillDepthMm: 30, baseMm: 0, solidTopMm: 30 };
+const FRAME: CutoutDepthFrame = { fillDepthMm: 30, baseMm: 0, solidTopMm: 30, seatMm: 0 };
 
 const rect = (overrides: Partial<Cutout> = {}): Cutout => ({
   id: 'r',
@@ -230,7 +230,7 @@ describe('placeSurfaceOpenings on mesh imprints', () => {
   // The worker cuts an imprint into the base as well, and takes the entry
   // edge as deep as the cut.
   it('cuts as deep as the base and the fill allow, as the worker does', () => {
-    const overBase: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 5, solidTopMm: 8 };
+    const overBase: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 5, solidTopMm: 8, seatMm: 0 };
     const placed = placeSurfaceOpenings(
       [imprint({ cutDepth: 5, chamferWidth: 4 })],
       new Map(),
@@ -241,7 +241,7 @@ describe('placeSurfaceOpenings on mesh imprints', () => {
   });
 
   it('takes no more entry edge than the cut the worker can make', () => {
-    const shallow: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 0, solidTopMm: 3 };
+    const shallow: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 0, solidTopMm: 3, seatMm: 0 };
     const placed = placeSurfaceOpenings(
       [imprint({ cutDepth: 20, chamferWidth: 4 })],
       new Map(),

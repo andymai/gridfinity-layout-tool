@@ -18,6 +18,7 @@
 
 import { LIP_HEIGHT, CUT_RIM_CLEARANCE } from './generatorConstants';
 import { openSideChannelOutline } from '@/shared/utils/cutoutOpenSides';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import type { OpenSideChannel } from '@/shared/utils/cutoutOpenSides';
 import type { CrossSection, Manifold, ManifoldToplevel, Vec2, Vec3 } from 'manifold-3d';
 import type { BinParams, Cutout, CutoutEntryProfile } from '@/shared/types/bin';
@@ -112,7 +113,7 @@ export function frameFromDimensions(
     | 'wallTopZ'
   >
 ): ImprintFrame {
-  const solidTopZ = dims.baseOffsetZ + dims.wallHeight - params.cutoutConfig.topOffset;
+  const solidTopZ = dims.baseOffsetZ + dims.wallHeight - solidFillOffsetMm(params);
   return {
     originX: -dims.innerW / 2 + dims.innerOffsetX,
     originY: -dims.innerD / 2 + dims.innerOffsetY,

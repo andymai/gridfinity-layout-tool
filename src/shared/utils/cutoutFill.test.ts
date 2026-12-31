@@ -9,6 +9,7 @@ import {
   maxCutoutTopOffsetMm,
   heldCutoutFillMm,
   reanchorCutoutFill,
+  solidFillOffsetMm,
   topOffsetForFillHeight,
 } from '@/shared/utils/cutoutFill';
 
@@ -69,6 +70,20 @@ describe('cutoutFillHeightMm and topOffsetForFillHeight', () => {
   it('leaves room for a fill at the maximum offset', () => {
     expect(maxCutoutTopOffsetMm(16)).toBeCloseTo(16 - MIN_CUTOUT_FILL_MM, 6);
     expect(maxCutoutTopOffsetMm(0)).toBe(0);
+  });
+});
+
+describe('solidFillOffsetMm', () => {
+  const lip = (stackingLip: boolean) => ({ ...DEFAULT_BIN_PARAMS.base, stackingLip });
+
+  it.each([
+    ['ends the fill below the feet of a stacked bin', {}, 0.7],
+    ['keeps a recess that is deeper than the seat', { cutoutConfig: { topOffset: 3 } }, 3],
+    ['fills to the rim with no lip', { base: lip(false) }, 0],
+    ['counts the extra wall under the lip', { extraWallHeightMm: 0.5 }, 0.2],
+    ['needs no seat where the extra wall gives it', { extraWallHeightMm: 5 }, 0],
+  ])('%s', (_name, overrides, offset) => {
+    expect(solidFillOffsetMm(params(overrides))).toBeCloseTo(offset, 6);
   });
 });
 
@@ -142,6 +157,19 @@ describe('reanchorCutoutFill', () => {
     const before = withFill(6, 5, 'floor');
     const after = withFill(2, 5, 'floor');
     expect(reanchorCutoutFill(after, heldCutoutFillMm(before))).toBe(0);
+  });
+
+  it('leaves the setting of a fill that the seat holds down', () => {
+    const before = withFill(3, 0, 'floor');
+    expect(reanchorCutoutFill(before, heldCutoutFillMm(before))).toBeUndefined();
+  });
+
+  it('brings an offset past a shorter wall back into range', () => {
+    const next = withFill(3, 50, 'floor');
+    expect(reanchorCutoutFill(next, MIN_CUTOUT_FILL_MM)).toBeCloseTo(
+      maxCutoutTopOffsetMm(cutoutWallHeightMm(next)),
+      6
+    );
   });
 
   it('writes nothing when the offset is already where it should land', () => {

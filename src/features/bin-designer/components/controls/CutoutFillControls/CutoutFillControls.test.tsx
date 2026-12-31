@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { speakEnglishInThisTest } from '@/test/mocks/i18nEcho';
 import { CutoutFillControls } from './CutoutFillControls';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -82,6 +83,25 @@ describe('CutoutFillControls', () => {
     setBin(4, 'rim');
     render(<CutoutFillControls />);
     expect(screen.getByText(/fillAboveFloor/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['rim', '0.7', '15.55mm above the floor'],
+    ['floor', '15.55', '0.7mm below the rim'],
+  ] as const)('shows the fill as built under a lip, from the %s', (from, value, other) => {
+    speakEnglishInThisTest();
+    setBin(0, from);
+    render(<CutoutFillControls />);
+    expect(screen.getByRole('button', { name: new RegExp(`: ${value}\\b`) })).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(other))).toBeInTheDocument();
+    expect(screen.getByText(/A stacked bin needs this gap/)).toBeInTheDocument();
+    expect(config().topOffset).toBe(0);
+  });
+
+  it('gives no reason for the gap where the setting asks for one', () => {
+    setBin(4, 'rim');
+    render(<CutoutFillControls />);
+    expect(screen.queryByText('binDesigner.cutouts.fillSeatHint')).not.toBeInTheDocument();
   });
 
   it('bounds the offset slider short of the wall, so a fill always survives', () => {

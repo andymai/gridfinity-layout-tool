@@ -172,7 +172,7 @@ describe('GhostCutouts', () => {
     });
     render(<GhostCutouts />);
     const drawn = vi.mocked(buildCutoutGeometry).mock.lastCall?.[0] ?? [];
-    expect(drawn.map((c) => c.cutDepth)).toEqual([100, 16.25]);
+    expect(drawn.map((c) => c.cutDepth)).toEqual([100, 15.55]);
   });
 
   it('renders when a cutout is selected even without generating', () => {

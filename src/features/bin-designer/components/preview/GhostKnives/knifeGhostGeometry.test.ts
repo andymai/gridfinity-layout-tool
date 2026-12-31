@@ -4,9 +4,9 @@ import type { BinParams, Cutout, KnifeSpec } from '@/features/bin-designer/types
 import {
   DEFAULT_KNIFE_SPEC,
   KNIFE_SLOT_EDGE_FLOAT,
-  knifeBlockTopZMm,
   knifeRestSaddleZMm,
 } from '@/features/bin-designer/types';
+import { knifeBlockTopZMm } from '@/shared/utils/knifeRestPlan';
 import {
   knifeGhostProfile,
   knifeGhostPoses,

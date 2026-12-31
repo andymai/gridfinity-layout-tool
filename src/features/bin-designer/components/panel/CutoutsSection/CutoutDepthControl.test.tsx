@@ -53,7 +53,7 @@ describe('CutoutDepthControl', () => {
   it('switches to the floor the pocket already has, so the cut does not move', () => {
     const onUpdate = renderControl([pocket()]);
     fireEvent.click(modeButton('To floor'));
-    expect(onUpdate).toHaveBeenCalledWith(new Map([['p1', { depthMode: 'floor', floorMm: 16 }]]));
+    expect(onUpdate).toHaveBeenCalledWith(new Map([['p1', { depthMode: 'floor', floorMm: 15.3 }]]));
   });
 
   it('writes nothing when the active mode is picked again', () => {

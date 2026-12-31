@@ -990,7 +990,7 @@ describe('runDesignBin with pockets', () => {
     );
     const lower = [{ path: 'height', value: 3 }];
     const thin = await runDesignBin({ name: 'Insert', base: tall.data?.link, set: lower }, context);
-    expect(thin.data?.findings.map((f) => f.code)).toEqual(['pocketThinFloor']);
+    expect(thin.data?.findings.map((f) => f.code)).toEqual(['pocketThinFloor', 'pocketCutShort']);
 
     const unfixable = await runDesignBin(
       {
@@ -1018,7 +1018,7 @@ describe('runDesignBin with pockets', () => {
     expect(output.isError, output.content.slice(0, 200)).toBe(false);
     expect(output.data?.findings).toEqual([]);
     expect(output.data?.floor).toMatchObject({ added: 0, changed: 2, removed: 0 });
-    expect(output.data?.floor?.pockets[0]).toMatchObject({ id: 'pocket-1', cutDepth: 19.8 });
+    expect(output.data?.floor?.pockets[0]).toMatchObject({ id: 'pocket-1', cutDepth: 19.1 });
     const stored = (await designIn(output.data?.link ?? '')).params.cutouts as {
       path?: unknown[];
     }[];

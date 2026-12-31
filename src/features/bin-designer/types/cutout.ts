@@ -572,7 +572,11 @@ export const DEFAULT_CUTOUT_SPACING: CutoutSpacing = {
 
 /** Global cutout configuration for solid bins */
 export interface CutoutConfig {
-  /** Global top offset: lowers the solid fill surface below the rim (0 = flush with rim) */
+  /**
+   * Lowers the solid fill surface below the rim in mm. With a stacking lip, the
+   * fill ends at least 0.7 mm below the rim, less any `extraWallHeightMm`, so
+   * that a stacked bin sits on the lip.
+   */
   readonly topOffset: number;
   /**
    * Which end {@link topOffset} is held against when the bin's wall height

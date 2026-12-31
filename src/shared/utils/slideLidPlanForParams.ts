@@ -34,6 +34,7 @@ import {
   CUTOUT_FILL_STEP_MM,
   cutoutWallHeightMm,
   maxCutoutTopOffsetMm,
+  solidFillOffsetMm,
 } from '@/shared/utils/cutoutFill';
 
 /**
@@ -94,7 +95,9 @@ function solidRecessMm(
   overhang: ReturnType<typeof resolveOverhang>,
   polygon: boolean
 ): number {
-  const { topOffset } = params.cutoutConfig;
+  // The gap that seats a stacked bin is no cavity of the bin's own.
+  if (params.cutoutConfig.topOffset <= 0) return 0;
+  const topOffset = solidFillOffsetMm(params);
   if (polygon || overhang.taper === null) return topOffset;
   const { wallHeight } = binDimensions(params);
   if (topOffset >= wallHeight) return 0;

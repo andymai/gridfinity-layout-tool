@@ -16,9 +16,12 @@ import {
   splitSideB,
   throughBlockedReason,
   withResolvedCutoutDepths,
+  withSeatedPockets,
 } from './cutoutDepth';
 
-const SOLID = { ...DEFAULT_BIN_PARAMS.base, solid: true };
+// No lip, so the fill reaches the rim.
+const SOLID = { ...DEFAULT_BIN_PARAMS.base, solid: true, stackingLip: false };
+const LIPPED = { ...SOLID, stackingLip: true };
 
 function bin(overrides: Partial<BinParams> = {}): BinParams {
   return { ...DEFAULT_BIN_PARAMS, base: SOLID, ...overrides };
@@ -47,16 +50,23 @@ const FLAT = cutoutDepthFrame(bin({ base: { ...SOLID, style: 'flat' } }));
 
 describe('cutoutDepthFrame', () => {
   it('counts the socket under a socketed bin toward the floor', () => {
-    expect(SOCKETED).toEqual({ fillDepthMm: 16.25, baseMm: 4.75, solidTopMm: 21 });
+    expect(SOCKETED).toEqual({ fillDepthMm: 16.25, baseMm: 4.75, solidTopMm: 21, seatMm: 0 });
   });
 
   it('counts nothing under a flat bin', () => {
-    expect(FLAT).toEqual({ fillDepthMm: 21, baseMm: 0, solidTopMm: 21 });
+    expect(FLAT).toEqual({ fillDepthMm: 21, baseMm: 0, solidTopMm: 21, seatMm: 0 });
   });
 
   it('measures the fill from the lowered fill surface', () => {
     const frame = cutoutDepthFrame(bin({ cutoutConfig: { topOffset: 3 } }));
     expect(frame.fillDepthMm).toBeCloseTo(13.25, 6);
+  });
+
+  it('measures the fill from below the feet of a stacked bin', () => {
+    const frame = cutoutDepthFrame(bin({ base: LIPPED }));
+    expect(frame.fillDepthMm).toBeCloseTo(15.55, 6);
+    expect(frame.solidTopMm).toBeCloseTo(20.3, 6);
+    expect(frame.seatMm).toBeCloseTo(0.7, 6);
   });
 
   it.each([
@@ -90,6 +100,8 @@ describe('cutoutDepthFrame', () => {
   it.each([
     ['socketed', bin()],
     ['flat', bin({ base: { ...SOLID, style: 'flat' } })],
+    ['lipped', bin({ base: LIPPED })],
+    ['lipped and lowered', bin({ base: LIPPED, cutoutConfig: { topOffset: 4 } })],
     ['lightweight', bin({ base: { ...SOLID, lightweight: true } })],
     ['tray bottom', bin({ base: { ...SOLID, style: 'lid' } })],
     ['lowered fill', bin({ cutoutConfig: { topOffset: 4 } })],
@@ -114,7 +126,9 @@ describe('cutoutFloorRange', () => {
   });
 
   it('never offers a floor a design cannot store', () => {
-    expect(cutoutFloorRange({ fillDepthMm: 395, baseMm: 4.75, solidTopMm: 399.75 }).max).toBe(350);
+    expect(
+      cutoutFloorRange({ fillDepthMm: 395, baseMm: 4.75, solidTopMm: 399.75, seatMm: 0 }).max
+    ).toBe(350);
   });
 });
 
@@ -219,7 +233,7 @@ describe('resolveCutoutDepth', () => {
   // 80° in 300mm of fill would reach the floor about 1.7m along the lean.
   it('holds a steep floor-mode pocket in a deep bin to the longest leaning depth', () => {
     const steep = pocket({ depth: 4, leanDeg: 80, depthMode: 'floor', floorMm: 1 });
-    const deep = { fillDepthMm: 300, baseMm: 0, solidTopMm: 300 };
+    const deep = { fillDepthMm: 300, baseMm: 0, solidTopMm: 300, seatMm: 0 };
     expect(resolveCutoutDepth(steep, deep)).toBe(MAX_LEANED_CUT_DEPTH_MM);
   });
 
@@ -249,6 +263,54 @@ describe('cutterDepth', () => {
   });
 });
 
+/** Splits a pocket down its middle. */
+const line = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 } };
+
+describe('withSeatedPockets', () => {
+  const flat = (cutouts: Cutout[], overrides: Partial<BinParams> = {}) =>
+    bin({ base: { ...LIPPED, style: 'flat' }, cutouts, ...overrides });
+  const builtDepth = (params: BinParams) => withSeatedPockets(params).cutouts[0].cutDepth;
+
+  // 21mm of wall on a flat base, and the fill ends 0.7mm below it.
+  it.each([
+    ['leaves a pocket with floor to spare', 15, 15],
+    ['leaves a pocket on the thinnest floor', 19.7, 19.7],
+    ['raises a pocket whose floor would get too thin', 20, 19.7],
+    ['keeps a floor where the lower fill would leave none', 20.9, 19.7],
+    ['leaves a pocket as deep as the walls open', 21, 21],
+  ])('%s', (_name, set, built) => {
+    expect(builtDepth(flat([pocket({ cutDepth: set })]))).toBeCloseTo(built, 6);
+  });
+
+  it('measures a leaning pocket at its low edge', () => {
+    const params = flat([pocket({ depth: 10, leanDeg: 20, cutDepth: 19.5 })]);
+    const seated = withSeatedPockets(params);
+    expect(seated.cutouts[0].cutDepth).toBeLessThan(19.5);
+    expect(floorUnderCutout(seated.cutouts[0], cutoutDepthFrame(params))).toBeCloseTo(0.6, 6);
+  });
+
+  it('holds each half of a split pocket to its own floor', () => {
+    const [seated] = withSeatedPockets(
+      flat([pocket({ cutDepth: 12, split: { ...line, cutDepth: 20.5 } })])
+    ).cutouts;
+    expect(seated.cutDepth).toBe(12);
+    expect(seated.split?.cutDepth).toBeCloseTo(19.7, 6);
+  });
+
+  it('moves nothing the second time', () => {
+    const once = withSeatedPockets(flat([pocket({ cutDepth: 20.5 })]));
+    expect(withSeatedPockets(once)).toBe(once);
+  });
+
+  it.each([
+    ['no lip', { base: { ...SOLID, style: 'flat' as const } }],
+    ['a recess that gives the seat', { cutoutConfig: { topOffset: 0.7 } }],
+  ])('returns the same object with %s', (_name, overrides) => {
+    const params = flat([pocket({ cutDepth: 20 })], overrides);
+    expect(withSeatedPockets(params)).toBe(params);
+  });
+});
+
 describe('withResolvedCutoutDepths', () => {
   it('returns the same object when every depth already matches', () => {
     const params = bin({ cutouts: [pocket(), pocket({ id: 'q', depthMode: 'through' })] });
@@ -270,8 +332,6 @@ describe('withResolvedCutoutDepths', () => {
 });
 
 describe('split side B depth', () => {
-  const line = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 } };
-
   it('reads side B as a pocket of its own', () => {
     const split = pocket({
       depthMode: 'floor',

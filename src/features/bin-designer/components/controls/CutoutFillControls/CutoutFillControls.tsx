@@ -9,6 +9,9 @@
  * `topOffset` is the only stored value, so a second input would be a second
  * source of truth for one plane. The unselected reading is shown underneath so
  * the conversion is never a mystery.
+ *
+ * Both readings are of the fill as built. The slider keeps its whole range where
+ * the lip holds the fill lower, so that its steps stay on round numbers.
  */
 
 import { useShallow } from 'zustand/react/shallow';
@@ -22,18 +25,22 @@ import {
   cutoutFillHeightMm,
   cutoutWallHeightMm,
   maxCutoutTopOffsetMm,
+  solidFillOffsetMm,
   topOffsetForFillHeight,
 } from '@/shared/utils/cutoutFill';
 
+const round2 = (mm: number): number => Math.round(mm * 100) / 100;
+
 function fmt(mm: number): string {
-  return `${Math.round(mm * 100) / 100}mm`;
+  return `${round2(mm)}mm`;
 }
 
 export function CutoutFillControls() {
   const t = useTranslation();
-  const { topOffset, fillReference, wallHeight } = useDesignerStore(
+  const { topOffset, isHeldDown, fillReference, wallHeight } = useDesignerStore(
     useShallow((s) => ({
-      topOffset: s.params.cutoutConfig.topOffset,
+      topOffset: round2(solidFillOffsetMm(s.params)),
+      isHeldDown: solidFillOffsetMm(s.params) > s.params.cutoutConfig.topOffset,
       fillReference: s.params.cutoutConfig.fillReference ?? 'rim',
       // Derived here rather than passed in, so the two editors cannot disagree
       // about the height the slider is bounded by.
@@ -42,7 +49,7 @@ export function CutoutFillControls() {
   );
   const updateCutoutConfig = useDesignerStore((s) => s.updateCutoutConfig);
 
-  const fillHeight = cutoutFillHeightMm(wallHeight, topOffset);
+  const fillHeight = round2(cutoutFillHeightMm(wallHeight, topOffset));
   const fromFloor = fillReference === 'floor';
 
   return (
@@ -92,6 +99,11 @@ export function CutoutFillControls() {
         />
       )}
 
+      {isHeldDown && (
+        <p className="text-micro leading-relaxed text-content-tertiary">
+          {t('binDesigner.cutouts.fillSeatHint')}
+        </p>
+      )}
       <p className="text-micro leading-relaxed text-content-disabled">
         {fromFloor ? t('binDesigner.cutouts.fillHintFloor') : t('binDesigner.cutouts.fillHintRim')}
       </p>

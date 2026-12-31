@@ -128,6 +128,8 @@ A solid bin is plastic up to its **fill**, and each cutout goes down into the fi
 
 The line under the slider gives the other measurement. The fill is always at least 0.5 mm high.
 
+On a bin with a stacking lip, the fill ends at least 0.7 mm below the rim, also when you move the slider all the way up. A bin that you stack on top needs this gap, so that it sits on the lip.
+
 ## Shape the top edge and the floor
 
 Open <Ui k="binDesigner.cutouts.section.fit" />:

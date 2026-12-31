@@ -12,12 +12,9 @@
  */
 
 import type { BinParams, KnifeSpec } from '@/features/bin-designer/types';
-import {
-  DEFAULT_KNIFE_SPEC,
-  knifeBlockTopZMm,
-  knifeRestSaddleZMm,
-} from '@/features/bin-designer/types';
+import { DEFAULT_KNIFE_SPEC, knifeRestSaddleZMm } from '@/features/bin-designer/types';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
+import { knifeBlockTopZMm } from '@/shared/utils/knifeRestPlan';
 import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 
 /**

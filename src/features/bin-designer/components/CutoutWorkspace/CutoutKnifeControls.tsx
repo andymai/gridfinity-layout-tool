@@ -12,6 +12,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type { Cutout, KnifeSlotAxis, KnifeSpec } from '@/features/bin-designer/types';
 import { DEFAULT_KNIFE_SPEC, knifeSlotAxis } from '@/features/bin-designer/types';
 import { binDimensions } from '@/shared/utils/binDimensions';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { knifeSlotSize, withKnifeHandleSide } from '@/features/bin-designer/utils/knifeSlotCutout';
 import type { KnifeSlotHandleSide } from '@/features/bin-designer/utils/knifeSlotCutout';
 import { useTranslation } from '@/i18n';
@@ -82,7 +83,7 @@ export function CutoutKnifeControls({
         cutDepth: cutout.cutDepth,
         wallHeight,
         totalHeight: totalH,
-        topOffset: params.cutoutConfig.topOffset,
+        topOffset: solidFillOffsetMm(params),
         heightUnitMm: params.heightUnitMm,
       });
 

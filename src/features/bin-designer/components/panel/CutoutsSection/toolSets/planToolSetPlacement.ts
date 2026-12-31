@@ -2,6 +2,7 @@ import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import type { LayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import type { OutlineBounds } from '@/shared/utils/cutoutOutline';
@@ -93,7 +94,7 @@ export function boxesOverlap(a: OutlineBounds, b: OutlineBounds, gap: number): b
 }
 
 function fillDepth(params: BinParams): number {
-  return binDimensions(params).wallHeight - params.cutoutConfig.topOffset;
+  return binDimensions(params).wallHeight - solidFillOffsetMm(params);
 }
 
 /**

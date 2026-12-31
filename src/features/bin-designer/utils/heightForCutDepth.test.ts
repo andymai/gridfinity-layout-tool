@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { heightForCutDepth } from './heightForCutDepth';
 
-// 3u on a 4.75mm socket has 16.25mm of fill and holds a 15.65mm pocket, which
+// 3u on a 4.75mm socket has 15.55mm of fill and holds a 14.95mm pocket, which
 // stops 0.6mm above the feet. Each extra unit adds 7mm.
 describe('heightForCutDepth', () => {
   it('finds the shortest bin with room for the pocket', () => {
     expect(heightForCutDepth(DEFAULT_BIN_PARAMS, 17)).toBe(4);
-    expect(heightForCutDepth(DEFAULT_BIN_PARAMS, 22.65)).toBe(4);
-    expect(heightForCutDepth(DEFAULT_BIN_PARAMS, 22.7)).toBe(5);
+    expect(heightForCutDepth(DEFAULT_BIN_PARAMS, 21.95)).toBe(4);
+    expect(heightForCutDepth(DEFAULT_BIN_PARAMS, 22)).toBe(5);
   });
 
   it('accounts for a lowered fill', () => {

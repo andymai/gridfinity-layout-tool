@@ -23,6 +23,7 @@ import {
 } from '@/shared/utils/cutoutLabel';
 import type { CutoutAabb } from '@/shared/utils/cutoutLabel';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import {
   isLabelPlateIconId,
   isLabelPlateWidthU,
@@ -357,6 +358,6 @@ export function planCutoutSocketsForParams(
 
 /** Pocket top plane above the bin floor: the fill surface, less any sink. */
 export function cutoutSocketTopZ(params: BinParams, wallHeightMm: number): number {
-  const topOffset = params.cutoutConfig.topOffset;
+  const topOffset = solidFillOffsetMm(params);
   return wallHeightMm - topOffset - cutoutSocketSinkMm(params.base.stackingLip, topOffset);
 }

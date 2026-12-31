@@ -24,7 +24,8 @@ import {
 import { hashMask, isPartialMask } from '@/shared/utils/cellMask';
 import { bodyMask, withBodyMask } from '@/shared/utils/bodyShape';
 import { hasDividerLean } from '@/shared/utils/dividerOverrides';
-import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
+import { withResolvedCutoutDepths, withSeatedPockets } from '@/shared/utils/cutoutDepth';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { normalizeSlant } from '@/shared/utils/slantPlan';
 import {
   dividerGrooveDepth,
@@ -130,6 +131,7 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
   // force that flag false for any style other than 'solid', and base-only keeps
   // style 'standard' so the user can switch back out of the mode.
   const solid = params.base.solid || isTile;
+  const solidOffset = solid ? solidFillOffsetMm(params) : 0;
   // Spacer: a floorless riser that lifts a bin so mismatched heights line
   // up. Feet and stacking lip are unchanged — only the floor is gone, so every
   // height/stacking rule the bin already follows carries over. Needs a socket to
@@ -464,9 +466,7 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
       // `cutoutTopOffset`), so two bins differing only in the top offset are two
       // different shells. Without this the second one silently reuses the first
       // one's cached body and the recess never appears.
-      ...(solid && params.cutoutConfig.topOffset > 0
-        ? [`ctop${quantize(params.cutoutConfig.topOffset)}`]
-        : []),
+      ...(solidOffset > 0 ? [`ctop${quantize(solidOffset)}`] : []),
       // Shell-baked dividers get clipped where a spanning label shelf crosses
       // them, so that clip is part of the shell. Appended only when it
       // applies, keeping every other bin's v7 key byte-identical.
@@ -540,7 +540,9 @@ export function createInitialContext(
   // The store keeps a slant's lip and floored and through depths current, but a
   // params object can reach the worker without passing through it; resolving here
   // makes the mode, not the stored number, decide what gets cut.
-  const resolved = withBodyMask(withResolvedCutoutDepths(normalizeSlant(params)));
+  const resolved = withBodyMask(
+    withSeatedPockets(withResolvedCutoutDepths(normalizeSlant(params)))
+  );
   return {
     params: resolved,
     requestedParams: params,

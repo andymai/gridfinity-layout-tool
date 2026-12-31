@@ -229,7 +229,7 @@ describe('CutoutKnifeControls', () => {
   });
 
   it('stays quiet while the slot fits', () => {
-    renderControls(knifeSlot({ cutDepth: 51 }), vi.fn());
+    renderControls(knifeSlot({ cutDepth: 50 }), vi.fn());
     expect(screen.queryByText(/binDesigner.cutouts.knifeDepthClamped/)).not.toBeInTheDocument();
   });
 

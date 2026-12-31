@@ -9,6 +9,7 @@ import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
 import { nextTopZIndexIn } from '../store/slices/cutoutSliceHelpers';
 import type { BinParams, Cutout } from '../types';
 import { binDimensions } from '@/shared/utils/binDimensions';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { withFingerCut } from './fingerAccessStep';
 
 /** The pockets after the editor's Add finger access on one of them, or why it places no cut. */
@@ -33,7 +34,7 @@ export function fingerAccessCutouts(
     );
   }
   const board = binBoard(design);
-  const fill = Math.max(0, binDimensions(design).wallHeight - design.cutoutConfig.topOffset);
+  const fill = Math.max(0, binDimensions(design).wallHeight - solidFillOffsetMm(design));
   const plan = planFingerAccess(pocket, board, fill);
   if (plan === null) {
     return err('The outline of this pocket is not at hand, so no side takes a finger cut.');

@@ -21,6 +21,7 @@ import {
 import { binDimensions } from '@/shared/utils/binDimensions';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask } from './cellMask';
+import { solidFillOffsetMm } from './cutoutFill';
 import { clearedProfile } from './cutoutFit';
 import { pathCutoutCut } from './pathCutoutOutline';
 import { resolveDetachableFeet } from './detachableFeetPlan';
@@ -58,6 +59,8 @@ export interface CutoutDepthFrame {
    * mesh imprint from it: a mesh cut may reach down through any base.
    */
   readonly solidTopMm: number;
+  /** How much lower than its setting the fill ends, to let a stacked bin seat on the lip. */
+  readonly seatMm: number;
 }
 
 export interface CutoutFloorRange {
@@ -83,11 +86,12 @@ function solidBaseMm(params: BinParams): number {
 
 export function cutoutDepthFrame(params: BinParams): CutoutDepthFrame {
   const { wallHeight, floorZ } = binDimensions(params);
-  const { topOffset } = params.cutoutConfig;
+  const offset = solidFillOffsetMm(params);
   return {
-    fillDepthMm: Math.max(0, wallHeight - Math.max(0, topOffset)),
+    fillDepthMm: Math.max(0, wallHeight - Math.max(0, offset)),
     baseMm: solidBaseMm(params),
-    solidTopMm: floorZ + wallHeight - topOffset,
+    solidTopMm: floorZ + wallHeight - offset,
+    seatMm: offset - params.cutoutConfig.topOffset,
   };
 }
 
@@ -104,7 +108,17 @@ export function pocketFloorMm(frame: Pick<CutoutDepthFrame, 'baseMm'>): number {
 /** Deepest a pocket that is not cut through can go, measured from the fill surface. */
 export function maxPocketDepthMm(params: BinParams): number {
   const frame = cutoutDepthFrame(params);
-  return Math.max(0, frame.fillDepthMm - pocketFloorMm(frame));
+  const floor = frame.seatMm > 0 ? MIN_CUTOUT_FLOOR_MM : pocketFloorMm(frame);
+  return Math.max(0, frame.fillDepthMm - floor);
+}
+
+/** {@link maxPocketDepthMm}, or the set fill for a pocket deep enough to open the underside. */
+export function pocketRoomMm(cutout: DepthCutout, params: BinParams): number {
+  const frame = cutoutDepthFrame(params);
+  const setFill = frame.fillDepthMm + frame.seatMm;
+  const { cos, sweep } = leanTerms(cutout);
+  const opens = frame.baseMm <= 0 && cutout.cutDepth * cos + sweep >= setFill - 1e-6;
+  return opens ? setFill : maxPocketDepthMm(params);
 }
 
 export function cutoutFloorRange(frame: CutoutDepthFrame): CutoutFloorRange {
@@ -203,10 +217,49 @@ export function resolveCutoutDepth(cutout: DepthCutout, frame: CutoutDepthFrame)
   }
 }
 
+/**
+ * The depth to build a pocket at that is set to `depth`. The seat lowers every
+ * pocket with the fill, so one that the set fill would hold keeps the thinnest
+ * floor and loses the rest from its depth. One as deep as the set fill is meant
+ * to open the underside, and keeps its depth.
+ */
+export function seatedDepthMm(cutout: DepthCutout, depth: number, frame: CutoutDepthFrame): number {
+  if (frame.seatMm <= 0) return depth;
+  const { cos, sweep } = leanTerms(cutout);
+  const drop = depth * cos + sweep;
+  const deepest = Math.max(0, frame.fillDepthMm - MIN_CUTOUT_FLOOR_MM);
+  if (drop <= deepest || drop >= frame.fillDepthMm + frame.seatMm - 1e-6) return depth;
+  return Math.max(0, (deepest - sweep) / cos);
+}
+
+/**
+ * `params` with each pocket at the depth that leaves it a floor under the seat
+ * (see {@link seatedDepthMm}), or the same object when none moved. For what
+ * reads the built pockets, never for what is stored: the depths return when the
+ * lip goes.
+ */
+export function withSeatedPockets<P extends BinParams>(params: P): P {
+  if (params.cutouts.length === 0) return params;
+  const frame = cutoutDepthFrame(params);
+  if (frame.seatMm <= 0) return params;
+  const cutouts = params.cutouts.map((c) => {
+    if (c.shape === 'text' || cutoutDepthMode(c) === 'through') return c;
+    const cutDepth = seatedDepthMm(c, c.cutDepth, frame);
+    const split = c.split && {
+      ...c.split,
+      cutDepth: seatedDepthMm(splitSideB(c), c.split.cutDepth, frame),
+    };
+    if (cutDepth === c.cutDepth && split?.cutDepth === c.split?.cutDepth) return c;
+    return { ...c, cutDepth, ...(split ? { split } : {}) };
+  });
+  return cutouts.some((c, i) => c !== params.cutouts[i]) ? { ...params, cutouts } : params;
+}
+
 /** Floor left under the lowest point of `cutout`, measured like {@link Cutout.floorMm}. */
 export function floorUnderCutout(cutout: DepthCutout, frame: CutoutDepthFrame): number {
   const { cos, sweep } = leanTerms(cutout);
-  const drop = Math.min(frame.fillDepthMm - pocketFloorMm(frame), cutout.cutDepth * cos + sweep);
+  const depth = seatedDepthMm(cutout, cutout.cutDepth, frame);
+  const drop = Math.min(frame.fillDepthMm - pocketFloorMm(frame), depth * cos + sweep);
   return round2(frame.baseMm + frame.fillDepthMm - drop);
 }
 

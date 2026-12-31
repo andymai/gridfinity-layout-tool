@@ -11,6 +11,8 @@
  */
 
 import { signedArea } from '@/shared/utils/polygon';
+import { withSeatedPockets } from '@/shared/utils/cutoutDepth';
+import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { bodyMask } from '@/shared/utils/bodyShape';
 import { baseWallHeight, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams } from '@/features/bin-designer/types';
@@ -262,7 +264,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
       wallThickness,
       floorThickness,
       params.base.stackingLip,
-      params.base.solid ? params.cutoutConfig.topOffset + collarMm : wallTop - floorThickness
+      params.base.solid ? solidFillOffsetMm(params) + collarMm : wallTop - floorThickness
     ) -
     relief(wallTop) +
     walls.relief(innerW, innerD, floorThickness, wallTop);
@@ -392,14 +394,13 @@ function feetCoreVolume(
 /**
  * Fraction of the nominal cavity prism a solid fill actually occupies.
  *
- * The prism overstates: the interior corners are rounded and the stacking lip's
- * taper eats the top of the fill. Fitted against generated geometry, never
- * derived from the profile — `printEstimates.solidFill.scenario`
- * regenerates 2x2x3u, 2x2x6u and 3x2x4u solid bins, with and without cutouts,
- * and takes `meshVolume`. At this value the worst residual is 0.6%; the raw
- * prism runs 2.4% high. Re-run that test before changing it.
+ * The prism overstates: the interior corners are rounded, and the shell already
+ * prices the lip's support, which reaches down past the top of the fill. Fitted
+ * against generated geometry, never derived from the profile: re-run
+ * `printEstimates.solidFill.scenario` and `printEstimates.base.scenario` before
+ * changing it.
  */
-const SOLID_FILL_EFFICIENCY = 0.988;
+const SOLID_FILL_EFFICIENCY = 0.994;
 
 interface SolidFill {
   readonly volumeMm3: number;
@@ -422,7 +423,7 @@ const NO_FILL: SolidFill = { volumeMm3: 0, heightMm: 0, areaMm2: 0, pocketWallMm
  * many pockets were cut into it.
  *
  * The fill runs from the top of the floor slab to the fill surface, which
- * `cutoutConfig.topOffset` lowers. Cutout displacement comes from the fit-test
+ * {@link solidFillOffsetMm} lowers. Cutout displacement comes from the fit-test
  * plan so the card and the bin it is compared against price a pocket the same
  * way.
  */
@@ -445,7 +446,7 @@ function solidFill(
   // style constant above, because that is what the pipeline resolves it from —
   // they part company once a wall exceeds the spec floor.
   const floorThickness = resolveBinFloorMm(params);
-  const fillHeight = wallHeight - floorThickness - Math.max(0, params.cutoutConfig.topOffset);
+  const fillHeight = wallHeight - floorThickness - Math.max(0, solidFillOffsetMm(params));
   if (fillHeight <= 0) return NO_FILL;
 
   const innerW = Math.max(0, outerW - 2 * wallThickness);
@@ -463,11 +464,12 @@ function solidFill(
     fill *= area / (params.width * params.depth);
   }
 
+  const built = withSeatedPockets(params);
   return {
-    volumeMm3: Math.max(0, fill - cutoutDisplacementMm3(params, fillHeight)),
+    volumeMm3: Math.max(0, fill - cutoutDisplacementMm3(built, fillHeight)),
     heightMm: fillHeight,
     areaMm2: fill / fillHeight,
-    pocketWallMm2: cutoutWallAreaMm2(params, fillHeight),
+    pocketWallMm2: cutoutWallAreaMm2(built, fillHeight),
   };
 }
 
