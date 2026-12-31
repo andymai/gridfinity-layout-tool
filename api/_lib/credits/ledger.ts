@@ -73,9 +73,9 @@ const PASS_UNIT = 1_000_000;
 // Bought money is what bought days give: the start with each payment, and the
 // refill of each day up to the cap. It can be used only while bought days run,
 // and what is left of it after them stays with no one. `passUnits` counts the
-// payments for days that are not refunded, a part for a part: under one, the
-// bought money stops at that part of the start, so a refund takes its part
-// whichever payment it is for, and a hold that comes back after it adds none.
+// payments for the days that run and that are not refunded, a part for a part:
+// under one, the bought money stops at that part of the start, also for a hold
+// that comes back after a refund. See PASS_LUA for what a refund takes.
 //
 // Given money (`givenLeft`) is what gifts, membership payments and grants by
 // hand add, up to the most that an account holds. It has no refill, and no
@@ -100,9 +100,15 @@ local function units(account)
   -- An account of a version that did not count them has one payment for its days.
   return redis.call('HEXISTS', account, 'passUntil') == 1 and ${PASS_UNIT} or 0
 end
+local function startOf(count)
+  return math.floor(${ALLOWANCE.startMicroUsd} * count / ${PASS_UNIT})
+end
 local function room(account)
-  local part = math.min(${PASS_UNIT}, units(account))
-  return math.min(${ALLOWANCE.capMicroUsd}, math.floor(${ALLOWANCE.startMicroUsd} * part / ${PASS_UNIT}))
+  return math.min(${ALLOWANCE.capMicroUsd}, startOf(math.min(${PASS_UNIT}, units(account))))
+end
+local function putIn(account, bought)
+  -- An account of a version that did not count it holds what its payments put in.
+  return tonumber(redis.call('HGET', account, 'boughtIn') or '') or bought
 end
 local function load(account)
   local total = num(account, 'allowance')
@@ -159,30 +165,54 @@ return 1
 `;
 
 // Moves the end of the pass to what the payment gives after its refunds, and
-// never to before now. A pass that is over stays as it ended. The payment
-// counts in `passUnits` for the part of it that is not refunded, also when the
-// refund came first, and the bought money stops at what those units give.
+// never to before now. A pass that is over stays as it ended.
+//
+// `boughtIn` is what the starts of the payments put into the bought money, and
+// a refund takes back what is above the start for each unit that still counts:
+// its own part, whichever payment it is for, and not the start of a payment
+// that stays. What a call holds or used cannot go back at once: it stays owed,
+// a hold that returns pays it, and a new payment for days owes nothing of it.
+// Days that are bought after the last ones ended begin a new count
+// (`passEpoch`), so a payment whose days are over gives room for no money.
 const PASS_LUA = `${ALLOWANCE_LUA}
 local bought = tonumber(redis.call('HGET', KEYS[1], 'passMs') or '')
 if not bought then return 0 end
 local refunded = tonumber(redis.call('HGET', KEYS[1], 'refunded') or '0')
 local given = bought - math.floor(bought * refunded + 0.5)
-local change = given - num(KEYS[1], 'given')
+local before = num(KEYS[1], 'given')
 redis.call('HSET', KEYS[1], 'given', given)
+local change = given - before
 if change == 0 or redis.call('HEXISTS', KEYS[2], KEYS[1]) == 0 then return 0 end
 local unit = ${PASS_UNIT} - math.floor(${PASS_UNIT} * refunded + 0.5)
-local counted = num(KEYS[1], 'unit')
+-- A record of a version that did not count units counted for the part that it gave.
+local counted = tonumber(redis.call('HGET', KEYS[1], 'unit') or '')
+  or math.floor(${PASS_UNIT} * before / bought + 0.5)
 redis.call('HSET', KEYS[1], 'unit', unit)
 local money, member, own = load(KEYS[2])
-redis.call('HSET', KEYS[2], 'passUnits', math.max(0, units(KEYS[2]) + unit - counted))
 local ends = num(KEYS[2], 'passUntil')
+local epoch = num(KEYS[2], 'passEpoch')
+local count = units(KEYS[2])
+local put = putIn(KEYS[2], money)
 if change > 0 then
-  redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends) + change)
+  if ends <= now then
+    -- What the days before left over belonged to no one, so this start is all of the money.
+    epoch = epoch + 1
+    count = 0
+    money = 0
+  end
+  put = math.min(put, startOf(count)) + ${ALLOWANCE.startMicroUsd} - money
   money = ${ALLOWANCE.startMicroUsd}
-elseif ends > now then
-  redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends + change))
+  count = count + unit
+  redis.call('HSET', KEYS[1], 'epoch', epoch)
+  redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends) + change)
+else
+  if num(KEYS[1], 'epoch') == epoch then count = math.max(0, count + unit - counted) end
+  if ends > now then redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends + change)) end
 end
-keep(KEYS[2], math.min(money, room(KEYS[2])), member, own)
+local back = math.max(0, math.min(money, put - startOf(count)))
+put = put - back
+redis.call('HSET', KEYS[2], 'passUnits', count, 'passEpoch', epoch, 'boughtIn', put)
+keep(KEYS[2], math.min(money - back, room(KEYS[2])), member, own)
 return change
 `;
 
@@ -257,7 +287,12 @@ local back = tonumber(ARGV[2])
 local heldGiven, held = tonumber(ARGV[3]), tonumber(ARGV[4])
 local toGift = math.min(back, held)
 local toMember = math.min(back - toGift, heldGiven - held)
-bought = math.min(room(KEYS[1]), bought + back - toGift - toMember)
+local put = putIn(KEYS[1], bought)
+local returned = math.min(room(KEYS[1]), bought + back - toGift - toMember) - bought
+-- What a refund could not take from the hold, it takes when the hold returns.
+local owed = math.max(0, math.min(returned, put - startOf(units(KEYS[1]))))
+bought = bought + returned - owed
+if owed > 0 then redis.call('HSET', KEYS[1], 'boughtIn', put - owed) end
 keep(KEYS[1], bought, member + toMember, gift + toGift)
 if held > 0 then redis.call('HSET', KEYS[1], 'giftHeld', math.max(0, heldGift(KEYS[1]) - held)) end
 return usable(KEYS[1], bought, member + toMember, gift + toGift)
