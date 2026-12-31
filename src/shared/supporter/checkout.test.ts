@@ -144,6 +144,20 @@ describe('the choices', () => {
     });
   });
 
+  it('adds a choice whose price comes later, and leaves the choice of the maker alone', async () => {
+    server.offer = { supporter: null, products: [PRODUCTS[0], PRODUCTS[2]] };
+    await open();
+    expect(useCheckout.getState().choice).toBe('pass7');
+    void payForChoice('designer', '');
+    await pass(0);
+    server.offer = { supporter: null };
+    await pass(3_000);
+    expect(useCheckout.getState()).toMatchObject({
+      offer: { products: PRODUCTS },
+      choice: 'pass7',
+    });
+  });
+
   it('waits for the session before it says who saw them', async () => {
     useSessionStore.setState({ status: 'unknown', user: null });
     await open();
@@ -209,6 +223,17 @@ describe('the payment', () => {
     await open();
     await payForChoice('designer', '');
     expect(posts).toHaveBeenCalledWith({ tool: 'designer', design: 'd-1', product: 'pass30' });
+  });
+
+  it('keeps the choice that the payment page is for while the page opens', async () => {
+    await open();
+    void payForChoice('designer', '');
+    chooseProduct('pass90');
+    expect(useCheckout.getState().choice).toBe('pass30');
+    await pass(0);
+    backToChoices();
+    chooseProduct('pass90');
+    expect(useCheckout.getState().choice).toBe('pass90');
   });
 
   it('starts one payment for a double click', async () => {

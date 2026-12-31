@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { announceReturn, appAddress, markingSignInTab, onReturn, returnKind } from './returnTab';
+import {
+  announceReturn,
+  appAddress,
+  markingSignInTab,
+  markSignInLink,
+  onReturn,
+  returnKind,
+} from './returnTab';
 
 const at = (path: string): void => window.history.replaceState(null, '', path);
 
@@ -65,6 +72,17 @@ describe('a tab that comes back from a page that the app opened for it', () => {
   it('leaves no mark on the tab that opens it', () => {
     expect(markingSignInTab(() => 'tab')).toBe('tab');
     expect(returnKind()).toBeNull();
+  });
+
+  it('keeps the mark while a link opens the tab, and takes it back after that', () => {
+    vi.useFakeTimers();
+    markSignInLink();
+    // The browser follows the link after the click, so the tab gets its copy here.
+    const copied = Object.entries(sessionStorage);
+    vi.runAllTimers();
+    expect(returnKind()).toBeNull();
+    copied.forEach(([key, value]) => sessionStorage.setItem(key, value));
+    expect(returnKind()).toBe('signedIn');
   });
 
   it('is a usual visit when the sign-in was long ago', () => {
