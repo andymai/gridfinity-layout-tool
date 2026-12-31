@@ -8,6 +8,7 @@ import {
   endThisPhoto,
   useServerTrace,
 } from '@/shared/scanReview/serverTraceConsent';
+import * as consentModule from '@/shared/scanReview/serverTraceConsent';
 import { detectReference } from '@/shared/scanTrace';
 import type { ImageDataLike, Point, SceneReference, SceneTrace } from '@/shared/scanTrace';
 import { sharpened, wakeServer } from './photoServerTrace';
@@ -286,6 +287,22 @@ describe('sharpened with the AI trace', () => {
     expect(await ask()).toEqual({ scene: device, server: 'failed' });
     vi.mocked(sharpenForQuestion).mockRejectedValue(new Error('offline'));
     expect(await ask()).toEqual({ scene: device, server: 'failed' });
+  });
+
+  it('sends nothing when the reader says Never while the site answers whether it traces', async () => {
+    vi.mocked(checkServerTraceDoor).mockImplementation(() => {
+      useServerTrace.setState({ answer: 'declined' });
+      return Promise.resolve(true);
+    });
+    expect(await ask()).toEqual({ scene: device });
+    expect(sharpenForQuestion).not.toHaveBeenCalled();
+  });
+
+  it('reads the answer for the trace that is on, after the Labs switch changed', async () => {
+    const read = vi.spyOn(consentModule, 'traceAnswer').mockReturnValue(null);
+    expect(await ask()).toEqual({ scene: device, server: 'unasked' });
+    expect(sharpenForQuestion).not.toHaveBeenCalled();
+    read.mockRestore();
   });
 
   it('names no failure while the budget rests', async () => {
