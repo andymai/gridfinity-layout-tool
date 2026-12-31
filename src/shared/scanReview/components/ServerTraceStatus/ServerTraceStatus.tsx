@@ -61,6 +61,10 @@ const BAND = 'flex w-full flex-col gap-2 border-t border-stroke-subtle px-4 py-3
  * the Americas. The daily cap opens at a UTC midnight, which is a time of this
  * day for many makers.
  */
+// The AI trace leads with this photo alone.
+const MODEL_ANSWERS = ['once', 'always'] as const;
+const GPU_ANSWERS = ['always', 'once'] as const;
+
 function restText(
   rest: TraceRest | null,
   noTool: boolean,
@@ -236,28 +240,25 @@ export function ServerTraceStatus({
           {t(model ? 'scan.aiTrace.offer.body' : 'scan.serverTrace.ask.body')}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {/* The AI trace leads with this photo alone, and the tab order is the order shown. */}
-          {(model ? (['once', 'always'] as const) : (['always', 'once'] as const)).map(
-            (answer, index) => (
-              <Button
-                key={answer}
-                type="button"
-                size="md"
-                variant={index === 0 ? 'primary' : 'secondary'}
-                onClick={() => onOffer?.(answer)}
-              >
-                {t(
-                  model
-                    ? answer === 'once'
-                      ? 'scan.aiTrace.offer.once'
-                      : 'scan.aiTrace.offer.always'
-                    : answer === 'once'
-                      ? 'scan.serverTrace.ask.once'
-                      : 'scan.serverTrace.ask.always'
-                )}
-              </Button>
-            )
-          )}
+          {(model ? MODEL_ANSWERS : GPU_ANSWERS).map((answer, index) => (
+            <Button
+              key={answer}
+              type="button"
+              size="md"
+              variant={index === 0 ? 'primary' : 'secondary'}
+              onClick={() => onOffer?.(answer)}
+            >
+              {t(
+                model
+                  ? answer === 'once'
+                    ? 'scan.aiTrace.offer.once'
+                    : 'scan.aiTrace.offer.always'
+                  : answer === 'once'
+                    ? 'scan.serverTrace.ask.once'
+                    : 'scan.serverTrace.ask.always'
+              )}
+            </Button>
+          ))}
           <Button type="button" size="md" variant="ghost" onClick={() => onOffer?.('no')}>
             {t('scan.serverTrace.ask.notNow')}
           </Button>

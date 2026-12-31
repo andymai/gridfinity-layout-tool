@@ -84,14 +84,20 @@ interface ServerTraceState {
   readonly door: boolean | null;
   /** The rest that holds the server: the server's own, or this tab's after a photo it never took. */
   readonly rest: TraceRest | null;
-  readonly setAnswer: (answer: ServerTraceAnswer | null) => void;
+  /**
+   * `model`: the trace that the text beside the choice named. An answer under the name of the
+   * other trace, after the Labs switch changed in another tab, is not kept.
+   */
+  readonly setAnswer: (answer: ServerTraceAnswer | null, model?: boolean) => void;
 }
 
 export const useServerTrace = create<ServerTraceState>((set) => ({
   answer: readAnswer(),
   door: null,
   rest: null,
-  setAnswer: (answer) => {
+  setAnswer: (answer, model) => {
+    followMode();
+    if (model !== undefined && model !== aiTraceOn()) return;
     writeAnswer(answer);
     set({ answer });
   },

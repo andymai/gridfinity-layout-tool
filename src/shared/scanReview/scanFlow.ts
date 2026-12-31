@@ -7,6 +7,7 @@ import { aiTraceOn, markUnreachable, serverTraceAllowed, setRest } from './serve
 import {
   detectReference,
   interiorSeed,
+  type ModelOutline,
   referenceBesideOutlines,
   sameReference,
   seededAgrees,
@@ -213,19 +214,42 @@ async function sharpenWithModel(
     }
     return null;
   }
-  const { image, reference, foundByItself, options } = latest();
+  answers.set(input.canvas, traced.value.outlines);
+  return sceneOfAnswer(traced.value.outlines, latest());
+}
+
+// The request holds only the photo, so one answer serves every search of that photo.
+const answers = new WeakMap<HTMLCanvasElement, readonly ModelOutline[]>();
+
+function sceneOfAnswer(outlines: readonly ModelOutline[], ask: SharpenAsk): SceneTrace | 'none' {
+  const { image, reference, foundByItself, options } = ask;
   const region = traceRegion(reference, options);
   const inside = region
-    ? traced.value.outlines.filter((outline) =>
+    ? outlines.filter((outline) =>
         pointInPolygon(interiorSeed(outline.contour, 1, 1, outline.holes), region)
       )
-    : traced.value.outlines;
+    : outlines;
   if (inside.length === 0) return 'none';
   const beside = foundByItself
     ? referenceBesideOutlines(image, inside, reference, options)
     : { reference, outlines: inside };
   const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
   return isOk(scene) ? scene.value : 'none';
+}
+
+/**
+ * The scene of a search from the answer that an AI model already gave for its
+ * photo; null when the photo has none. A new search of a traced photo costs
+ * no second question.
+ */
+export function modelSceneFor(ask: SharpenAsk): SceneTrace | 'none' | null {
+  const outlines = aiTraceOn() ? answers.get(ask.canvas) : undefined;
+  return outlines ? sceneOfAnswer(outlines, ask) : null;
+}
+
+/** The reader keeps the trace of the device, so the next search does not bring the AI's back. */
+export function forgetModelAnswer(ask: Pick<SharpenAsk, 'canvas'>): void {
+  answers.delete(ask.canvas);
 }
 
 /**

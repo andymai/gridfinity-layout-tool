@@ -8,7 +8,7 @@ import type {
   SceneTrace,
   SceneTraceOptions,
 } from '@/shared/scanTrace';
-import { sharpenOnServer, visibleShapes } from './scanFlow';
+import { forgetModelAnswer, modelSceneFor, sharpenOnServer, visibleShapes } from './scanFlow';
 import type { ServerStep, TraceBox } from './serverTrace';
 import {
   activeRest,
@@ -209,6 +209,13 @@ export function useServerSharpen(): {
     void (async () => {
       if (aiTraceOn() && !asked) {
         const noTool = input.hints.length === 0;
+        const kept = modelSceneFor(input);
+        if (kept !== null) {
+          const found = kept === 'none' ? null : kept;
+          setState({ ...off(), stage: found ? 'done' : 'device', scene: found, noTool });
+          onSettled?.(found);
+          return;
+        }
         const rest = await serverTraceResting();
         if (stopped()) return;
         if (rest) {
@@ -273,7 +280,9 @@ export function useServerSharpen(): {
               ? { ...s, stage: 'resting', rest }
               : { ...s, stage: 'busy' }
       );
-      if (resting) settle?.(null, true);
+      // A trace that the reader asked for and that failed keeps its band, with Try again, also
+      // on a photo with no tool of the device's.
+      if (resting || (result === null && asked && aiTraceOn())) settle?.(null, true);
       else settle?.(result === 'none' ? null : result);
     })();
   }, []);
@@ -303,6 +312,7 @@ export function useServerSharpen(): {
 
   const keep = useCallback(() => {
     const kept = last.current;
+    if (kept) forgetModelAnswer(kept.input);
     abandon(run.current);
     paid.current = false;
     run.current = null;

@@ -113,7 +113,7 @@ export function PrivacyTab() {
               <SegmentedControl
                 size="sm"
                 value={traceChoice}
-                onChange={(choice) => setTraceAnswer(ANSWER_OF[choice])}
+                onChange={(choice) => setTraceAnswer(ANSWER_OF[choice], aiTrace)}
                 options={[
                   {
                     value: 'ask',
