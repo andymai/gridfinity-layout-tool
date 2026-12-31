@@ -4187,6 +4187,7 @@
   "binDesigner.tileHint": "კედლებს შლის და ფეხებსა და ძირს ინარჩუნებს, ამიტომ ყუთი მხოლოდ Gridfinity ძირად რჩება. ის კვლავ იკეტება საბაზისო ფირფიტაში. დატოვეთ დასაწყობი კიდე ამაღლებული საზღვრისთვის, რომელიც კვლავ იწყობა და ფერებს იღებს, ან ბრტყელი ფირფიტისთვის გამორთეთ.",
   "binDesigner.base.floorPattern": "სადრენაჟო ხვრელები",
   "binDesigner.floorTexture.title": "ძირის ტექსტურა",
+  "binDesigner.wallTexture.title": "კედლის ტექსტურა",
   "binDesigner.featureTip.floorTexture": "პატარა წვეტები ან წიბოები ძირზე, რომ ბრტყელი დეტალები ადვილად აიღოთ.",
   "help.target.binDesigner.floorTexture.title": "ძირის ტექსტურა",
   "help.target.binDesigner.floorTexture.description": "ყუთის ძირზე ამატებს პატარა წვეტებს ან დიაგონალურ წიბოებს, რომ ბრტყელი დეტალები, მაგალითად საყელურები, ადვილად აიღოთ.",

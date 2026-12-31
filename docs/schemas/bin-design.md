@@ -110,6 +110,7 @@ or rides along in a shared design.
 | `wallPattern`           | [`WallPatternConfig`](#wallpatternconfig)       |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `floorPattern`          | [`FloorPatternConfig`](#floorpatternconfig)     |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `floorTexture`          | [`TextureConfig`](#textureconfig)               |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `wallTexture`           | [`WallTextureConfig`](#walltextureconfig)       |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `splitConnectors`       | [`SplitConnectorConfig`](#splitconnectorconfig) |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `splitToFitBed`         | `boolean`                                       |          | `true`    |                         | Whether a bin larger than the print bed is cut into pieces that fit it. Omit to split. false exports the bin whole in the designer, the print list and the layout ZIP, to split in a slicer.                                                                                                                                                                                                                                                                                                                           |
 | `splitMode`             | `"equal"` \| `"gridLines"`                      |          | `"equal"` |                         | Where a bin larger than the print bed is cut. gridLines cuts only between feet, so each piece seats in a baseplate on its own and may add a piece. Omit for equal pieces.                                                                                                                                                                                                                                                                                                                                              |
@@ -396,6 +397,25 @@ closed floor. Omit it for a smooth floor.
 | --------- | ----------------------- | -------- | ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `pattern` | `"diamond"` \| `"ribs"` | yes      |         |            | `diamond` is rows of small pyramids. `ribs` is diagonal bars.                                                               |
 | `scale`   | `number`                |          |         | >= 0, <= 1 | Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The height follows the size. Omitted means 0.5. |
+
+<!-- generated:end -->
+
+### WallTextureConfig
+
+`wallTexture` cuts points or bars into the outside of the walls. Omit it for
+smooth walls. A wall of 2 mm or more gives the full depth.
+
+<!-- schema:WallTextureConfig -->
+
+<a id="walltextureconfig"></a>
+
+<!-- generated:start -->
+
+| Field     | Type                                    | Required | Default | Constraint | Notes                                                                                                                      |
+| --------- | --------------------------------------- | -------- | ------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `pattern` | `"diamond"` \| `"ribs"`                 | yes      |         |            | `diamond` is rows of small pyramids. `ribs` is diagonal bars.                                                              |
+| `scale`   | `number`                                |          |         | >= 0, <= 1 | Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The depth follows the size. Omitted means 0.5. |
+| `sides`   | [`WallPatternSides`](#wallpatternsides) |          |         |            | Which outer walls carry the texture. Omitted means all four.                                                               |
 
 <!-- generated:end -->
 

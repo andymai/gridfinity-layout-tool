@@ -467,6 +467,7 @@
   "binDesigner.base.bodyType.tray.description": "Undersiden er et lokk, så den står oppå en annen boks",
   "binDesigner.base.floorPattern": "Dreneringshull",
   "binDesigner.floorTexture.title": "Bunntekstur",
+  "binDesigner.wallTexture.title": "Veggtekstur",
   "binDesigner.featureTip.floorTexture": "Små topper eller ribber på bunnen, så flate deler er lette å plukke opp.",
   "help.target.binDesigner.floorTexture.title": "Bunntekstur",
   "help.target.binDesigner.floorTexture.description": "Legger små topper eller skrå ribber på bin-bunnen, så flate deler som skiver er lette å plukke opp.",

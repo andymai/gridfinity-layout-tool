@@ -467,6 +467,7 @@
   "binDesigner.base.bodyType.tray.description": "Seine Unterseite ist ein Deckel, also sitzt er auf einem anderen Behälter",
   "binDesigner.base.floorPattern": "Ablauflöcher",
   "binDesigner.floorTexture.title": "Bodentextur",
+  "binDesigner.wallTexture.title": "Wandtextur",
   "binDesigner.featureTip.floorTexture": "Kleine Spitzen oder Rippen auf dem Boden, damit sich flache Teile leicht greifen lassen.",
   "help.target.binDesigner.floorTexture.title": "Bodentextur",
   "help.target.binDesigner.floorTexture.description": "Setzt kleine Spitzen oder schräge Rippen auf den Bin-Boden, damit sich flache Teile wie Unterlegscheiben leicht greifen lassen.",

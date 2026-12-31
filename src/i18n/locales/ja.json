@@ -455,6 +455,7 @@
   "binDesigner.base.bodyType.tray.description": "底面がふたなので、別のビンの上に載ります",
   "binDesigner.base.floorPattern": "水抜き穴",
   "binDesigner.floorTexture.title": "底面のテクスチャ",
+  "binDesigner.wallTexture.title": "壁のテクスチャ",
   "binDesigner.featureTip.floorTexture": "底に小さな突起やリブを付けて、平たい部品をつまみやすくします。",
   "help.target.binDesigner.floorTexture.title": "底面のテクスチャ",
   "help.target.binDesigner.floorTexture.description": "ビンの底に小さな突起や斜めのリブを付けて、ワッシャーのような平たい部品をつまみやすくします。",

@@ -479,6 +479,7 @@
   "binDesigner.base.bodyType.tray.description": "Jeho spodek je víko, takže sedí na jiném boxu",
   "binDesigner.base.floorPattern": "Odtokové otvory",
   "binDesigner.floorTexture.title": "Textura dna",
+  "binDesigner.wallTexture.title": "Textura stěny",
   "binDesigner.featureTip.floorTexture": "Malé hroty nebo žebra na dně, díky kterým ploché díly snadno zvednete.",
   "help.target.binDesigner.floorTexture.title": "Textura dna",
   "help.target.binDesigner.floorTexture.description": "Přidá na dno binu malé hroty nebo šikmá žebra, takže ploché díly, například podložky, snadno zvednete.",

@@ -44,19 +44,9 @@ import {
 import { planPullTabs, pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { maximalClearRects, type WallRect } from '@/shared/utils/maximalClearRects';
-import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
 import { lowFrontWallBox, resolveLowFront } from '@/shared/utils/lowFrontPlan';
+import { wallOpeningRects } from '@/shared/utils/wallOpenings';
 import { insideWallObstacles } from '@/shared/utils/insideWallObstacles';
-import {
-  computeCutoutCenter,
-  resolveCutoutDrop,
-  resolveCutoutSpan,
-} from '@/shared/utils/wallCutoutPosition';
-import {
-  computeHandleHoleGeometry,
-  computeWallHandleSegments,
-} from '@/shared/utils/handleCutoutClip';
-import { computeMultiHandleOffsets } from '@/shared/utils/handleLayout';
 import type { TypeBlockPlan } from '@/shared/utils/typePlan';
 import { GRIDFINITY } from '@/shared/constants/bin';
 import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
@@ -136,6 +126,7 @@ export interface WallTextDims {
   readonly isSlotted: boolean;
 }
 
+/** What the outer wall on one side has in it: openings, and the opening of a low front. */
 function obstacleRects(
   params: BinParams,
   side: WallTextSide,
@@ -144,82 +135,17 @@ function obstacleRects(
   isSlotted: boolean,
   solid: boolean
 ): Rect[] {
-  const rects: Rect[] = [];
-
-  // A solid body generates neither of the obstacles below — the style disables
+  // A solid body generates none of the obstacles below: the style disables
   // wall cutouts and handles outright. Reading them anyway would shrink the
   // band around a hole nothing cuts, which an imported design can still ask for
   // by carrying the flags the constraint engine clears on the way in.
-  if (solid) return rects;
-
+  if (solid) return [];
   const lowFront = resolveLowFront(params);
   const lowBox = lowFront && lowFrontWallBox(lowFront, side);
-  if (lowBox) rects.push({ ...lowBox, maxZ: wallHeight });
-  const { joint } = planLowFrontLabel(params);
-  if (joint?.slots[0].side === side) {
-    rects.push({ minU: -wallSpan / 2, maxU: wallSpan / 2, minZ: joint.floorZ, maxZ: wallHeight });
-  }
-
-  const cutout = params.walls.enabled ? params.walls[side] : undefined;
-  if (cutout?.enabled) {
-    const cutWidth = resolveCutoutSpan(cutout, wallSpan);
-    const cutHeight = resolveCutoutDrop(
-      cutout,
-      wallHeight - plateThicknessMm(params.wallThickness)
-    );
-    if (cutWidth >= 0.1 && cutHeight >= 0.1) {
-      const centerU = computeCutoutCenter(
-        wallSpan,
-        cutWidth,
-        params.wallThickness,
-        cutout.alignment,
-        cutout.offset
-      );
-      // Wall cutouts are U-notches opening at the wall top.
-      rects.push({
-        minU: centerU - cutWidth / 2,
-        maxU: centerU + cutWidth / 2,
-        minZ: wallHeight - cutHeight,
-        maxZ: wallHeight,
-      });
-    }
-  }
-
-  const handleSide = params.handles[side];
-  if (
-    params.handles.enabled &&
-    !(isSlotted && !getSlotFreeWalls(params)[side]) &&
-    handleSide.enabled &&
-    !(side === 'back' && params.label.enabled)
-  ) {
-    const sideWidth = handleSide.width ?? params.handles.width;
-    const sideHeight = handleSide.height ?? params.handles.height;
-    // interiorHeight ≈ wallHeight; the handle Z math anchors on the interior.
-    const { centerZ, effectiveHeight } = computeHandleHoleGeometry(
-      wallHeight,
-      sideHeight,
-      params.handles.verticalPosition
-    );
-    if (effectiveHeight >= 1) {
-      const segments = computeWallHandleSegments(wallSpan, sideWidth, params.wallThickness, cutout);
-      if (segments) {
-        const handleWidthMm = wallSpan * (sideWidth / 100);
-        const offsets = computeMultiHandleOffsets(params.handles.count, wallSpan, handleWidthMm);
-        for (const handleOffset of offsets) {
-          for (const seg of segments) {
-            rects.push({
-              minU: seg.offset + handleOffset - seg.width / 2,
-              maxU: seg.offset + handleOffset + seg.width / 2,
-              minZ: centerZ - effectiveHeight / 2,
-              maxZ: centerZ + effectiveHeight / 2,
-            });
-          }
-        }
-      }
-    }
-  }
-
-  return rects;
+  return [
+    ...(lowBox ? [{ ...lowBox, maxZ: wallHeight }] : []),
+    ...wallOpeningRects(params, side, wallSpan, wallHeight, isSlotted),
+  ];
 }
 
 /**

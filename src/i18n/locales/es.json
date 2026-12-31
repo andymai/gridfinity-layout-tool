@@ -467,6 +467,7 @@
   "binDesigner.base.bodyType.tray.description": "Su parte inferior es una tapa, así que se apoya sobre otro contenedor",
   "binDesigner.base.floorPattern": "Orificios de drenaje",
   "binDesigner.floorTexture.title": "Textura del suelo",
+  "binDesigner.wallTexture.title": "Textura de pared",
   "binDesigner.featureTip.floorTexture": "Pequeñas puntas o barras en el suelo, para coger con facilidad las piezas planas.",
   "help.target.binDesigner.floorTexture.title": "Textura del suelo",
   "help.target.binDesigner.floorTexture.description": "Añade pequeñas puntas o barras diagonales al suelo del bin, para coger con facilidad piezas planas como las arandelas.",

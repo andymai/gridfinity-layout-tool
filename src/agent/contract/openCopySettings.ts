@@ -36,6 +36,7 @@ export const COPY_SETTING_IDS = [
   'detachableFeet',
   'floorPattern',
   'floorTexture',
+  'wallTexture',
   'textStyle',
   'words',
   'wallPattern',

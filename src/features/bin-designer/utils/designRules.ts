@@ -250,6 +250,8 @@ export const OBJECT_DEFS: ReadonlyMap<string, DefName> = new Map<string, DefName
   ['wallPattern.sides', 'WallPatternSides'],
   ['floorPattern', 'FloorPatternConfig'],
   ['floorTexture', 'TextureConfig'],
+  ['wallTexture', 'WallTextureConfig'],
+  ['wallTexture.sides', 'WallPatternSides'],
   ['splitConnectors', 'SplitConnectorConfig'],
   ['featureColors', 'FeatureColorConfig'],
   ['featureColors.lip', 'LipColorConfig'],

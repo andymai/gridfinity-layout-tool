@@ -9,6 +9,7 @@ describe('designerPanelGroupOf', () => {
     expect(designerPanelGroupOf('floorPattern.type')).toBe('base');
     expect(designerPanelGroupOf('surfaceText.walls.front')).toBe('text');
     expect(designerPanelGroupOf('featureColors.enabled')).toBe('appearance');
+    expect(designerPanelGroupOf('wallTexture.pattern')).toBe('appearance');
     expect(designerPanelGroupOf('gridUnitMm')).toBe('shape');
   });
 

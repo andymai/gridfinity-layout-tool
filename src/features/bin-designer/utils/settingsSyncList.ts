@@ -349,6 +349,9 @@ export const SYNC_SETTING_LIST = [
   setting('floorTexture', 'base', 'binDesigner.floorTexture.title', ['floorTexture'], {
     on: (p) => p.floorTexture !== undefined,
   }),
+  setting('wallTexture', 'appearance', 'binDesigner.wallTexture.title', ['wallTexture'], {
+    on: (p) => p.wallTexture !== undefined,
+  }),
 
   setting('textStyle', 'text', 'binDesigner.settingsSync.textStyle', ['textDefaults'], {
     perBin: true,

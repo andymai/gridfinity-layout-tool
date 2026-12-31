@@ -46,6 +46,7 @@ const GROUP_OF: Partial<Record<keyof BinParams, DesignerPanelGroup>> = {
   surfaceText: 'text',
   textDefaults: 'text',
   wallPattern: 'appearance',
+  wallTexture: 'appearance',
   featureColors: 'appearance',
   gridUnitMm: 'shape',
   gridUnitMmY: 'shape',

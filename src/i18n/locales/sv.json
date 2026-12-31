@@ -467,6 +467,7 @@
   "binDesigner.base.bodyType.tray.description": "Undersidan är ett lock, så den står ovanpå en annan låda",
   "binDesigner.base.floorPattern": "Dräneringshål",
   "binDesigner.floorTexture.title": "Bottentextur",
+  "binDesigner.wallTexture.title": "Väggtextur",
   "binDesigner.featureTip.floorTexture": "Små spetsar eller räfflor på botten, så att platta delar är lätta att plocka upp.",
   "help.target.binDesigner.floorTexture.title": "Bottentextur",
   "help.target.binDesigner.floorTexture.description": "Lägger små spetsar eller sneda räfflor på bin-botten, så att platta delar som brickor är lätta att plocka upp.",

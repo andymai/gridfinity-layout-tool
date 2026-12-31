@@ -3219,3 +3219,22 @@ describe('migrateParams floorTexture', () => {
     expect(load({ pattern: 'diamond', scale: -2 })).toEqual({ pattern: 'diamond', scale: 0 });
   });
 });
+
+describe('migrateParams wallTexture', () => {
+  const load = (wallTexture: unknown): BinParams =>
+    migrateParams({ ...DEFAULT_BIN_PARAMS, wallTexture } as unknown as BinParams);
+
+  it('leaves no key on a bin with smooth walls, or with a texture that it cannot read', () => {
+    expect('wallTexture' in migrateParams({ ...DEFAULT_BIN_PARAMS })).toBe(false);
+    expect('wallTexture' in load({ pattern: 'waves' })).toBe(false);
+  });
+
+  it('loads a stored texture beside the one on the floor', () => {
+    const stored = {
+      pattern: 'ribs',
+      sides: { left: true, right: true, front: false, back: true },
+    };
+    expect(load(stored).wallTexture).toEqual(stored);
+    expect('floorTexture' in load(stored)).toBe(false);
+  });
+});

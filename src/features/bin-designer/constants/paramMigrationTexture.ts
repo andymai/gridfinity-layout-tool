@@ -1,5 +1,6 @@
-import type { TextureConfig } from '../types/texture';
+import type { TextureConfig, WallTextureConfig } from '../types/texture';
 import { TEXTURE_PATTERNS } from '../types/texture';
+import type { WallPatternSides } from '../types/walls';
 
 /** A stored texture in the current shape, or undefined where none can be read. */
 export function migrateTexture(raw: unknown): TextureConfig | undefined {
@@ -9,4 +10,20 @@ export function migrateTexture(raw: unknown): TextureConfig | undefined {
   if (!known) return undefined;
   if (typeof scale !== 'number' || !Number.isFinite(scale)) return { pattern: known };
   return { pattern: known, scale: Math.min(1, Math.max(0, scale)) };
+}
+
+/** A side that is not off is on, and all four on is the same as no sides. */
+export function migrateWallTexture(raw: unknown): WallTextureConfig | undefined {
+  const texture = migrateTexture(raw);
+  if (!texture) return undefined;
+  const { sides } = raw as { readonly sides?: unknown };
+  if (typeof sides !== 'object' || sides === null) return texture;
+  const stored = sides as Partial<Record<keyof WallPatternSides, unknown>>;
+  const on = {
+    left: stored.left !== false,
+    right: stored.right !== false,
+    front: stored.front !== false,
+    back: stored.back !== false,
+  };
+  return on.left && on.right && on.front && on.back ? texture : { ...texture, sides: on };
 }

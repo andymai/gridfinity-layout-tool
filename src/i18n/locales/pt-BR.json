@@ -467,6 +467,7 @@
   "binDesigner.base.bodyType.tray.description": "Sua parte de baixo é uma tampa, então fica sobre outro compartimento",
   "binDesigner.base.floorPattern": "Furos de drenagem",
   "binDesigner.floorTexture.title": "Textura do fundo",
+  "binDesigner.wallTexture.title": "Textura de parede",
   "binDesigner.featureTip.floorTexture": "Pequenas pontas ou nervuras no fundo, para pegar peças planas com facilidade.",
   "help.target.binDesigner.floorTexture.title": "Textura do fundo",
   "help.target.binDesigner.floorTexture.description": "Adiciona pequenas pontas ou nervuras diagonais ao fundo do bin, para pegar com facilidade peças planas como arruelas.",

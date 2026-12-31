@@ -36,6 +36,7 @@ import type {
   SurfaceTextConfig,
   TextOffset,
   TextureConfig,
+  WallTextureConfig,
   TextStyleDefaults,
   TextStyleOverride,
 } from '@/shared/types/bin';
@@ -200,6 +201,11 @@ export type _LowFrontLabelKeys = Assert<
 
 export const TEXTURE_KEYS = ['pattern', 'scale'] as const;
 export type _TextureKeys = Assert<KeysMatch<keyof TextureConfig, (typeof TEXTURE_KEYS)[number]>>;
+
+export const WALL_TEXTURE_KEYS = ['pattern', 'scale', 'sides'] as const;
+export type _WallTextureKeys = Assert<
+  KeysMatch<keyof WallTextureConfig, (typeof WALL_TEXTURE_KEYS)[number]>
+>;
 
 export const SLANT_KEYS = ['angleDeg', 'side', 'endSupport'] as const;
 export type _SlantKeys = Assert<KeysMatch<keyof SlantConfig, (typeof SLANT_KEYS)[number]>>;

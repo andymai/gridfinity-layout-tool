@@ -12,6 +12,7 @@
  * and its four corners one step away along each axis.
  */
 
+import { applySection, type ReliefSection } from './reliefSections';
 import type { TexturePattern } from '@/shared/types/bin';
 import { boundsOf, type ConvexRegion, type PlanPoint, type RegionBounds } from './convexRegion';
 
@@ -23,6 +24,9 @@ export interface ReliefSpec {
   readonly outline: ConvexRegion;
   readonly obstacles: readonly ReliefObstacle[];
   readonly pattern: TexturePattern;
+  readonly sections?: readonly ReliefSection[];
+  /** Squares that a patch needs, or it stays off. A few alone look like a fault in the print. */
+  readonly leastPatch?: number;
   /** Side of one square before the lattice is fitted to the region (mm). */
   readonly sizeMm: number;
   /** Smooth border along the outline and round each obstacle (mm). */
@@ -163,9 +167,27 @@ function dropCornerContacts(kept: Uint8Array, columns: number, rows: number): vo
   }
 }
 
+function dropSmallPatches(kept: Uint8Array, columns: number, least: number): void {
+  const seen = new Uint8Array(kept.length);
+  for (let start = 0; start < kept.length; start++) {
+    if (kept[start] === 0 || seen[start] === 1) continue;
+    seen[start] = 1;
+    const patch = [start];
+    // Squares share an edge along the diagonals of the lattice, and its rim stays empty.
+    for (const i of patch) {
+      for (const next of [i - columns - 2, i - columns, i + columns, i + columns + 2]) {
+        if (kept[next] !== 1 || seen[next] === 1) continue;
+        seen[next] = 1;
+        patch.push(next);
+      }
+    }
+    if (patch.length < least) for (const i of patch) kept[i] = 0;
+  }
+}
+
 /** Where the texture stands in one region, or null when no square fits. */
 export function planRelief(spec: ReliefSpec): ReliefPlan | null {
-  const { outline, obstacles, pattern, sizeMm, gapMm, within } = spec;
+  const { outline, obstacles, sections = [], pattern, sizeMm, gapMm, within } = spec;
   const { x0, x1, y0, y1 } = boundsOf(outline);
   const spanX = x1 - x0 - 2 * gapMm;
   const spanY = y1 - y0 - 2 * gapMm;
@@ -215,7 +237,11 @@ export function planRelief(spec: ReliefSpec): ReliefPlan | null {
       }
     }
   }
+  for (const section of sections) {
+    applySection(kept, { left, front, rx, ry, columns, rows }, section);
+  }
   dropCornerContacts(kept, columns, rows);
+  if (spec.leastPatch !== undefined) dropSmallPatches(kept, columns, spec.leastPatch);
 
   const has = (p: number, q: number): boolean =>
     p > 0 && q > 0 && p < columns && q < rows && kept[at(p, q)] === 1;
