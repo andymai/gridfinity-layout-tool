@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.621.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.620.0...gridfinity-layout-tool-v4.621.0) (2026-12-31)
+
+
+### Features
+
+* **ask-ai:** count how long the panel was open when a person asks nothing ([#7525](https://github.com/andymai/gridfinity-layout-tool/issues/7525)) ([4a3614a](https://github.com/andymai/gridfinity-layout-tool/commit/4a3614aa6762cbeeae89ebfbd400ecc703781441))
+* **credits:** let a gift make a Supporter with no refill ([#7520](https://github.com/andymai/gridfinity-layout-tool/issues/7520)) ([85c4657](https://github.com/andymai/gridfinity-layout-tool/commit/85c4657dc3e0a4cd7e29de73163152ee4912d2cc))
+* **kofi:** turn a Ko-fi payment into Supporter time for its account ([#7521](https://github.com/andymai/gridfinity-layout-tool/issues/7521)) ([1748f29](https://github.com/andymai/gridfinity-layout-tool/commit/1748f2992bae979c8ee7bf3b4dac5346f6083b08))
+
+
+### Bug Fixes
+
+* **ask-ai:** answer a Quick question at high effort ([#7543](https://github.com/andymai/gridfinity-layout-tool/issues/7543)) ([94d9c5d](https://github.com/andymai/gridfinity-layout-tool/commit/94d9c5d8ec54eba5e5747784198beb8d3313d91d))
+* **ask-ai:** keep a right answer when an earlier docs page is shortened ([#7544](https://github.com/andymai/gridfinity-layout-tool/issues/7544)) ([aecd6db](https://github.com/andymai/gridfinity-layout-tool/commit/aecd6db390cf6ebbf778e7e546db48830404295a))
+* **ask-ai:** keep a round pocket round when a change sets one side ([#7541](https://github.com/andymai/gridfinity-layout-tool/issues/7541)) ([a88bada](https://github.com/andymai/gridfinity-layout-tool/commit/a88badac5700558beb1e471320fefcc7077a864c))
+* **baseplate:** name the setting of each slicer in the print guide ([#7545](https://github.com/andymai/gridfinity-layout-tool/issues/7545)) ([58cf0d9](https://github.com/andymai/gridfinity-layout-tool/commit/58cf0d9785cdff490506786a793f703e951afe10))
+
 ## [4.620.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.619.0...gridfinity-layout-tool-v4.620.0) (2026-12-31)
 
 
