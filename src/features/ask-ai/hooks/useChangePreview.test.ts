@@ -60,6 +60,17 @@ describe('useChangePreview', () => {
     expect(tool.clearPreview).toHaveBeenCalledOnce();
   });
 
+  it('ends a baseplate preview at the write, while the result still waits', () => {
+    const tool = adapter();
+    const { rerender } = renderHook(() =>
+      useChangePreview([exchange('sending')], tool, 'baseplate')
+    );
+    expect(tool.preview).toHaveBeenCalledOnce();
+    useAskAiDecisions.getState().record('toolu_b', { outcome: 'applied', summary: 'Add magnets' });
+    rerender();
+    expect(tool.clearPreview).toHaveBeenCalledOnce();
+  });
+
   it('shows a layout change while its card asks, and ends it with the answer', () => {
     const tool = adapter();
     const { rerender } = renderHook(

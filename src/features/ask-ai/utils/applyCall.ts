@@ -190,11 +190,11 @@ async function applyBaseplate(call: PreparedCall, context: ApplyContext): Promis
   const tool = readyTool(context);
   const rows = decisionRows(call, t);
   const madeStep = watchUndoStep();
-  const result = await applyBaseplateCall(call, mutations, tool?.checkChange);
-  if (result.outcome === 'applied') {
-    recordApplied(call, { summary: call.title, ...(rows ? { rows } : {}) }, madeStep());
-  }
-  return result;
+  return applyBaseplateCall(call, mutations, tool?.checkChange, {
+    plateShaped: tool?.plateShaped,
+    onApplied: () =>
+      recordApplied(call, { summary: call.title, ...(rows ? { rows } : {}) }, madeStep()),
+  });
 }
 
 async function applyLayout(
