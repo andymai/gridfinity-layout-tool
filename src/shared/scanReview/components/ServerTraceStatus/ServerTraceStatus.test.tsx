@@ -1,8 +1,20 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetSupporter, noteSupporter } from '@/shared/supporter';
+import type { SupporterSheetProps } from '@/shared/supporter/components/SupporterSheet';
+import { useServerTrace } from '../../serverTraceConsent';
 import { SHARPEN_OFF, type SharpenState } from '../../useServerSharpen';
 import { ServerTraceStatus } from './ServerTraceStatus';
+
+vi.mock('@/shared/supporter/components/SupporterSheet', () => ({
+  SupporterSheet: ({ from, children, onClose, onSupporter }: SupporterSheetProps) => (
+    <div role="dialog" aria-label={from}>
+      {children}
+      <button onClick={onClose}>close</button>
+      <button onClick={() => onSupporter(true)}>arrive</button>
+    </div>
+  ),
+}));
 
 const show = (
   state: Partial<SharpenState>,
@@ -13,9 +25,10 @@ const show = (
   const onKeep = vi.fn();
   const onRetry = vi.fn();
   const onAsk = vi.fn();
-  const view = render(
+  const onSend = vi.fn();
+  const band = (now: Partial<SharpenState>) => (
     <ServerTraceStatus
-      state={{ ...SHARPEN_OFF, ...state }}
+      state={{ ...SHARPEN_OFF, ...now }}
       onServer={props.onServer ?? false}
       canSwitch={props.canSwitch}
       onSwitch={onSwitch}
@@ -24,9 +37,12 @@ const show = (
       onKeep={onKeep}
       onRetry={onRetry}
       onAsk={onAsk}
+      onSend={onSend}
     />
   );
-  return { ...view, onSwitch, onOffer, onKeep, onRetry, onAsk };
+  const view = render(band(state));
+  const next = (now: Partial<SharpenState>) => view.rerender(band(now));
+  return { ...view, next, onSwitch, onOffer, onKeep, onRetry, onAsk, onSend };
 };
 
 beforeEach(() => forgetSupporter());
@@ -206,6 +222,81 @@ describe('ServerTraceStatus', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Trace to use' })).toBeNull();
     show({ stage: 'starting' }, { canSwitch: true });
     expect(screen.queryByRole('radiogroup', { name: 'Trace to use' })).toBeNull();
+  });
+});
+
+describe('ServerTraceStatus, on the way to become a Supporter', () => {
+  const NONE = { supporter: null, freeTraces: { left: 0, backAt: '2999-01-01T00:00:00.000Z' } };
+  const own = { reason: 'own', until: Date.parse(NONE.freeTraces.backAt) } as const;
+  const spent = (left: number) => ({
+    supporter: { until: '2999-02-01T00:00:00.000Z', allowance: { usedPercent: 99, left } },
+  });
+  const join = (name = 'Become a Supporter') => screen.queryByRole('button', { name });
+
+  beforeEach(() => useServerTrace.setState({ answer: null }));
+
+  it('opens the sheet from the rest, says where the photo goes, and sends it when the time arrives', async () => {
+    noteSupporter(NONE, 'traces');
+    const { onSend } = show({ stage: 'resting', rest: own });
+    fireEvent.click(join() as HTMLElement);
+    const sheet = await screen.findByRole('dialog', { name: 'trace' });
+    expect(sheet).toHaveTextContent('The photo goes through our server to Anthropic');
+    fireEvent.click(screen.getByRole('button', { name: 'arrive' }));
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does not say it again to a maker who said yes to each photo', async () => {
+    useServerTrace.setState({ answer: 'allowed' });
+    noteSupporter(NONE, 'traces');
+    show({ stage: 'resting', rest: own });
+    fireEvent.click(join() as HTMLElement);
+    expect(await screen.findByRole('dialog')).not.toHaveTextContent('Anthropic');
+  });
+
+  it('opens by itself one time, when the server refuses the trace that the maker asked for', async () => {
+    noteSupporter(NONE, 'traces');
+    const { next } = show({ stage: 'starting', waitingSince: Date.now() });
+    next({ stage: 'resting', rest: own });
+    fireEvent.click(await screen.findByRole('button', { name: 'close' }));
+    next({ stage: 'resting', rest: { ...own } });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(join()).toBeInTheDocument();
+  });
+
+  it('keeps the sheet while the band under it changes', async () => {
+    noteSupporter(NONE, 'traces');
+    const { next } = show({ stage: 'resting', rest: own });
+    fireEvent.click(join() as HTMLElement);
+    await screen.findByRole('dialog');
+    next({ stage: 'off' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('offers more time to a Supporter who used all of theirs', () => {
+    noteSupporter(spent(0), 'traces');
+    show({ stage: 'resting', rest: own });
+    expect(join('Add Supporter time')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['the server sells no time', {}, own],
+    ['a payment would not help', spent(5), { ...own, all: true }],
+    ['the account still has a credit', NONE, { ...own, pay: { left: 1, onSale: false } }],
+    ['the server does not answer', NONE, { ...own, reason: 'unavailable' }],
+  ] as const)('offers nothing while %s', (_why, body, rest) => {
+    noteSupporter(body, 'traces');
+    const { next } = show({ stage: 'starting', waitingSince: Date.now() });
+    next({ stage: 'resting', rest });
+    expect(join()).toBeNull();
+    expect(join('Add Supporter time')).toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('names the end of the time while the trace of a Supporter runs', () => {
+    noteSupporter({ supporter: { until: '2999-01-30T12:00:00.000Z' } }, 'traces');
+    show({ stage: 'starting', waitingSince: Date.now() });
+    expect(screen.getAllByText(/Supporter until Jan 30, 2999/)).not.toHaveLength(0);
   });
 });
 

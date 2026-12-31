@@ -27,6 +27,7 @@ const supporter = (left: number, moreAt: number | null = BACK - 3_600_000): Allo
   low: { left, moreAt },
   standard: left > 0,
   deep: left > 2,
+  timeHelps: left <= 2,
 });
 const credits = (left: number, open = true) => ({ onSale: true, left, open });
 const usedUp = { ...free.usedUp, standard: true };
@@ -38,7 +39,8 @@ const out = {
 const left = (standard: number, quick: number) => ({ standard, quick, until: BACK });
 const onGetCredits = vi.fn();
 const onUseQuick = vi.fn();
-const line = (effort: Partial<EffortNow>) => {
+const support = { label: 'Become a Supporter', open: vi.fn() };
+const line = (effort: Partial<EffortNow>, way: typeof support | null = null) => {
   const { container } = render(
     <AskAiEffortLine
       {...free}
@@ -46,6 +48,7 @@ const line = (effort: Partial<EffortNow>) => {
       id="line"
       onGetCredits={onGetCredits}
       onUseQuick={onUseQuick}
+      support={way}
     />
   );
   return container.querySelector('#line');
@@ -237,6 +240,32 @@ describe('AskAiEffortLine', () => {
     fireEvent.click(link);
     expect(onUseQuick).toHaveBeenCalledOnce();
     expect(element).toHaveFocus();
+  });
+
+  it.each([
+    [
+      'Deep',
+      { on: 'standard', wanted: 'deep' },
+      'deep',
+      'Deep is for Supporters. Become a Supporter',
+    ],
+    [
+      'the used questions of the day',
+      out,
+      'question',
+      'You used your 15 free questions on Medium. They are back at 4:00 PM. Quick still answers. Become a Supporter',
+    ],
+  ] as const)('leads to Supporter time from %s', (_name, effort, from, text) => {
+    const allowance = { ...NO_ALLOWANCE, sold: true, timeHelps: true };
+    const shown = line({ ...effort, allowance }, support);
+    expect(shown?.textContent?.replace(/\s+/gu, ' ').trim()).toBe(text);
+    fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
+    expect(support.open).toHaveBeenLastCalledWith(from);
+  });
+
+  it('asks for no more time while free questions are left', () => {
+    line({ on: 'standard', left: left(3, 50), allowance: supporter(0) }, support);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('opens the offer', () => {
