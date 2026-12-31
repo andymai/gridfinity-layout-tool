@@ -5,6 +5,7 @@ import {
   activeRest,
   aiTraceOn,
   checkServerTraceDoor,
+  traceAnswer,
   useServerTrace,
 } from '@/shared/scanReview/serverTraceConsent';
 import { detectReference } from '@/shared/scanTrace';
@@ -48,11 +49,14 @@ async function byModel(
   question: QuestionPhoto | undefined,
   gone?: AbortSignal
 ): Promise<Sharpened> {
-  const { answer } = useServerTrace.getState();
-  if (question === undefined || answer === 'declined' || gone?.aborted) return { scene: device };
+  if (question === undefined || traceAnswer() === 'declined' || gone?.aborted) {
+    return { scene: device };
+  }
   if (!(await checkServerTraceDoor())) return { scene: device };
+  // Read after the wait: the reader can say Never, or change the Labs switch, while the site answers.
+  const answer = traceAnswer();
   if (answer === null) return { scene: device, server: 'unasked' };
-  if (gone?.aborted) return { scene: device };
+  if (answer !== 'allowed' || gone?.aborted) return { scene: device };
   const limit = new AbortController();
   const stop = (): void => limit.abort();
   const timer = setTimeout(stop, MODEL_LIMIT_MS);
