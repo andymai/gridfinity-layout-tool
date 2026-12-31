@@ -23,7 +23,7 @@ sources:
 
 # Trace a photo
 
-Got a photo of your tools? The Gridfinity Layout Tool finds the outline of each tool in it and turns each one into a cutout that fits. Use this page when the photo is already on your computer. To take a new photo with your phone, see [Scan with your phone](./phone-scan). Either way, the photo stays on your device.
+Got a photo of your tools? The Gridfinity Layout Tool finds the outline of each tool in it and turns each one into a cutout that fits. Use this page when the photo is already on your computer. To take a new photo with your phone, see [Scan with your phone](./phone-scan). Either way, the photo stays on your device, unless you turn on a Labs feature that sends it and allow it there.
 
 ## Open Trace a photo
 

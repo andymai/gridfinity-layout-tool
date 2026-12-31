@@ -153,7 +153,7 @@ The <Ui k="settings.helpImprove" /> switch doesn't stop these counts, because th
 
 ## Tool photos
 
-This browser traces your tool photos. The photos stay on your device.
+This browser traces your tool photos. The photos stay on your device, unless you turn on a Labs feature that sends them and allow it there.
 
 ## Ask AI
 
@@ -187,7 +187,7 @@ The `/check` command runs the app's own checks of the tool on screen and sends w
 
 In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question. When a later question in the same chat is about the photo, Ask AI can ask for your newest photo again. The browser then sends it at up to 1024 pixels on its long edge, and does not ask you again. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo. The tab shows the photo in the chat until you reload the page, start a **New chat**, open another chat or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. If you agreed before a later question could send a photo again, Ask AI asks you one more time. After a photo, the answers in that chat link only to this site.
 
-Ask AI can measure the tools in a photo that you sent. This browser makes the trace, and Ask AI does not ask you again, because you chose to send the photo. The trace sends the photo nowhere.
+Ask AI can measure the tools in a photo that you sent. This browser makes the trace, and Ask AI does not ask you again, because you chose to send the photo. The trace itself sends the photo nowhere, unless you turned on a Labs feature that does and allowed it there.
 
 From a scan in the bin designer, <Ui k="askAi.title" /> puts the photo of the scan in the question field. As with any photo, the server gets it only when you send the question. For that photo, Ask AI uses the outlines of the scan as you left them.
 

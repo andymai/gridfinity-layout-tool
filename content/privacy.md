@@ -19,7 +19,7 @@ Gridfinity Layout Tool is a free, open-source web application. Andy Aragon maint
 - Our server sends its **error logs** to PostHog, without your account ID
 - When you connect an **AI assistant**, our server counts its requests in PostHog, and the assistant can send us a written report about a problem or a missing feature
 - When you buy **Ask AI credits**, you pay on Stripe's page. We keep your balance and a record of the payment, and we never get your card number
-- Your **tool photos** are traced on your device. Where Trace with AI is available, a photo goes through our server to Anthropic only when you ask for that trace, and we keep no copy
+- Your **tool photos** are traced on your device. Where Trace with AI is available, a photo goes through our server to Anthropic only after you allow it, and we keep no copy
 - When you support the project on **Ko-fi**, our server sends PostHog the amount, currency and whether it was a subscription payment, without your name, email or message
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
 - When you share a layout, it's stored on our servers with a shareable link
@@ -74,9 +74,9 @@ Our server sends PostHog the number of credits in each sale and each refund, wit
 
 When you trace a tool from a photo, your browser traces it on your device. The photo stays on your device.
 
-Where it is available, **Trace with AI** asks an AI model to outline the tools instead. It runs only when you click it, and it asks you first. You can change your choice in **Settings > Privacy > "Trace with AI."** Your browser then makes a smaller copy of the photo without hidden data, such as where and when you took it. The copy goes through our server to [Anthropic](https://www.anthropic.com), a company based in the United States that makes the Claude models. Everything in the picture goes, so keep other things out of the frame. Our server sends back the outlines and keeps no copy of the photo. A trace counts as an Ask AI question, with the same limits. If analytics is enabled, our server sends PostHog the number of tools found, whether a ruler was read and the cost of the trace, but not the photo or the outlines.
+Where it is available, **Trace with AI** asks an AI model to outline the tools instead. In a scan, it runs only when you click it. It asks you before each photo, until you choose "Do not ask". You can change your choice in **Settings > Privacy > "Trace with AI."** For a trace, your browser makes a smaller copy of the photo without hidden data, such as where and when you took it. The copy goes through our server to [Anthropic](https://www.anthropic.com), a company based in the United States that makes the Claude models. Everything in the picture goes, so keep other things out of the frame. Our server sends back the outlines and keeps no copy of the photo. A trace counts as an Ask AI question, with the same limits. If analytics is enabled, our server sends PostHog a record of the trace: the AI model, the size of the request and the answer in tokens, the time and the cost, the credits used, whether it worked, the number of tools found and whether a ruler was read. The record holds no photo and no outlines.
 
-If you choose "Do not ask", Ask AI can also use this trace for a photo that you sent with a question.
+If you choose "Do not ask", Ask AI also uses this trace for a photo that you sent with a question, without a click. That photo already went to Anthropic with your question.
 
 **Photos that you give an AI assistant.** When you give a photo to an AI assistant that you connected, the photo goes to the company that runs the assistant, not to us. The assistant can draw the outlines itself and send only those outlines to our server.
 
@@ -218,7 +218,7 @@ Signed-in users can report a published design, whether or not they have publishe
 ## Data We Don't Collect
 
 - Card or bank details (Stripe takes them when you buy Ask AI credits)
-- Precise location (a photo file that an AI assistant sends can hold it, but we don't use or keep it)
+- Precise location
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
 - Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, turn on product emails, or write to us**
@@ -261,7 +261,7 @@ You can:
 - **AI assistant usage events and reports:** Retained by PostHog per their data retention policy
 - **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions, answers and tool inputs per its policy if analytics is enabled
 - **Ask AI credits:** We keep the balance until you delete your account. We keep the record of each payment, so that it counts only once. After you delete your account, the record no longer names it
-- **Tool photos:** We keep no copy. Outlines sent between devices are deleted 10 minutes after the scan opens, or 30 minutes for an AI assistant's scan
+- **Tool photos:** We keep no copy. Anthropic retains a photo that Trace with AI sent per its policy. Outlines sent between devices are deleted 10 minutes after the scan opens, or 30 minutes for an AI assistant's scan
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Support emails:** Kept in PostHog until we delete them. To have yours deleted, write to support@gridfinitylayouttool.com
 - **Emails to our legal address:** Kept in our Google inbox until we delete them. To have yours deleted, write to legal@gridfinitylayouttool.com
