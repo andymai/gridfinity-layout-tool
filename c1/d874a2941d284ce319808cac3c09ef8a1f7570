@@ -1,0 +1,23 @@
+src/features/bin-designer/README.md
+  s_37f74829e5f60b::t_1c6ec121ab24d0 117-118
+src/features/bin-designer/utils/printWallTextureVolume.ts
+  s_37f74829e5f60b::t_5336598cbab6bd 9,63,72-73
+src/features/generation/worker/generators/wallTexture.kernel.test.ts
+  s_37f74829e5f60b::t_f210f445f9ecfb 32-36,135,142-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c1d874a2941d284ce319808cac3c09ef8a1f7570",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
