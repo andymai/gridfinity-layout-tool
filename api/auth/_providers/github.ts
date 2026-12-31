@@ -55,13 +55,14 @@ async function fetchProfile(accessToken: string): Promise<ProviderProfile> {
   const user = (await userRes.json()) as GitHubUser;
 
   const verified = await fetchVerifiedEmails(headers, !user.email);
-  const email = user.email ?? verified.at(0) ?? null;
+  const email = user.email ?? verified?.at(0) ?? null;
   if (!email) throw new Error('GitHub account has no verified email');
 
   return {
     subject: String(user.id),
     email,
-    verifiedEmails: verified,
+    verifiedEmails: verified ?? [],
+    ...(verified === null ? { emailsUnknown: true as const } : {}),
     displayName: user.name ?? user.login,
     handle: user.login,
   };
@@ -83,7 +84,7 @@ function isVerifiedEmail(e: unknown): e is GitHubEmail & { email: string } {
 async function fetchVerifiedEmails(
   headers: Record<string, string>,
   required: boolean
-): Promise<string[]> {
+): Promise<string[] | null> {
   let emails: unknown;
   try {
     const res = await fetch('https://api.github.com/user/emails', { headers });
@@ -91,7 +92,7 @@ async function fetchVerifiedEmails(
     emails = await res.json();
   } catch (error) {
     if (required) throw error;
-    return [];
+    return null;
   }
   if (!Array.isArray(emails)) return [];
   return emails

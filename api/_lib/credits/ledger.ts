@@ -87,13 +87,15 @@ end
 // A gift adds no days: its end is a time after the gift, and the latest one
 // counts. The time of a monthly payment has its own end, so that a gift of one
 // time beside it does not end the membership. A gift adds all of its amount, up
-// to the most that an account holds.
+// to the most that an account holds. The cap rises by the gift and not to the
+// new amount: a hold that is open now is not in the amount, and must fit when
+// it comes back.
 const GIFT_LUA = `${ALLOWANCE_LUA}
 local gift = tonumber(redis.call('HGET', KEYS[1], 'giftMicroUsd') or '')
 if not gift then return 0 end
 local left, cap = refilled(KEYS[2])
 left = math.min(${ALLOWANCE.mostMicroUsd}, left + gift)
-if left > cap then redis.call('HSET', KEYS[2], 'allowanceCap', left) end
+redis.call('HSET', KEYS[2], 'allowanceCap', math.min(${ALLOWANCE.mostMicroUsd}, cap + gift))
 keep(KEYS[2], left)
 local stop = now + ${GIFT_SUPPORTER_DAYS * DAY_MS}
 if stop > tonumber(redis.call('HGET', KEYS[2], 'giftUntil') or '0') then
@@ -328,8 +330,9 @@ export async function supporterOf(
   userId: string,
   now = Date.now()
 ): Promise<Supporter | null> {
-  const fields = ['passUntil', 'allowance', 'allowanceAt', 'giftUntil', 'memberUntil'];
-  const [pass, left, from, gift, member, kofiAt] = await redis.hmget(
+  // `member` is the mark of a version that kept no end for the membership: its end was `giftUntil`.
+  const fields = ['passUntil', 'allowance', 'allowanceAt', 'giftUntil', 'memberUntil', 'member'];
+  const [pass, left, from, gift, memberEnd, old, kofiAt] = await redis.hmget(
     userCreditsKey(userId),
     ...fields,
     'kofiAt'
@@ -347,7 +350,9 @@ export async function supporterOf(
     until,
     allowanceMicroUsd,
     capMicroUsd: Math.max(ALLOWANCE.capMicroUsd, allowanceMicroUsd),
-    ...(byGift && Number(member) > now ? { member: true } : {}),
+    ...(byGift && Number(memberEnd ?? (old === null ? 0 : giftUntil)) > now
+      ? { member: true }
+      : {}),
     ...(byGift ? { refillUntil: passUntil } : {}),
     ...(kofiAt ? { kofiAt: Number(kofiAt) } : {}),
   };
