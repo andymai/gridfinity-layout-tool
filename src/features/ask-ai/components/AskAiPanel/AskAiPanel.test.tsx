@@ -1,6 +1,15 @@
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { useLayoutStore } from '@/core/store';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/core/store/settings';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -1346,6 +1355,128 @@ describe('AskAiPanel', () => {
       expect(field).toHaveValue('Cut a pocket for each tool.');
       expect(useAskAiPhoto.getState().length.text).toBe('152.4');
       ask.mockRestore();
+    });
+  });
+
+  describe('a file that a person drags onto the panel', () => {
+    const jpg = new File(['x'], 'tools.jpg', { type: 'image/jpeg' });
+    const text = new File(['x'], 'notes.txt', { type: 'text/plain' });
+    const carrying = (...files: File[]) => ({
+      dataTransfer: {
+        files,
+        types: ['Files'],
+        items: files.map(({ type }) => ({ kind: 'file', type })),
+        dropEffect: 'none',
+      },
+    });
+    const panel = () => screen.getByRole('region', { name: 'Ask AI' });
+    const box = () =>
+      screen.getByRole('textbox', { name: 'Your question' }).closest('[data-focus-ring]');
+    const spyAttach = () =>
+      vi.spyOn(useAskAiPhoto.getState(), 'attach').mockImplementation(() => {
+        useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } });
+        return Promise.resolve();
+      });
+    let attach: ReturnType<typeof spyAttach>;
+
+    beforeEach(() => {
+      attach = spyAttach();
+      return () => attach.mockRestore();
+    });
+
+    const show = () =>
+      render(<AskAiPanel variant="docked" mode="designer" onClose={() => undefined} />);
+
+    it('adds the first photo of a drop, and asks for the permission before it goes out', () => {
+      show();
+      const png = new File(['x'], 'more.png', { type: 'image/png' });
+      const drop = createEvent.drop(panel(), carrying(text, jpg, png));
+      fireEvent(panel(), drop);
+      expect(drop.defaultPrevented).toBe(true);
+      expect(attach).toHaveBeenCalledExactlyOnceWith(jpg);
+      expect(screen.getByRole('img', { name: 'Your photo' })).toBeInTheDocument();
+
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: 'make a pocket for these pliers' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(screen.getByRole('group', { name: /photos that you send/ })).toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('lets no photo of its own be dragged, which would drop as a new photo', () => {
+      hanging();
+      show();
+      fireEvent.drop(panel(), carrying(jpg));
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: 'What is this?' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      const shown = screen.getAllByRole('img', { name: 'Your photo' });
+      expect(shown).toHaveLength(2);
+      for (const img of shown) expect(img).toHaveAttribute('draggable', 'false');
+      fireEvent.click(screen.getByRole('button', { name: 'Send photos to Ask AI' }));
+      expect(screen.getByRole('img', { name: 'Your photo' })).toHaveAttribute('draggable', 'false');
+    });
+
+    it('marks the question field while a photo is over the panel', () => {
+      show();
+      expect(box()).not.toHaveClass('border-accent');
+      fireEvent.dragOver(panel(), carrying(jpg));
+      expect(box()).toHaveClass('border-accent');
+      const leaveTo = (relatedTarget: Element | null) =>
+        fireEvent(
+          panel(),
+          Object.defineProperty(createEvent.dragLeave(panel()), 'relatedTarget', {
+            value: relatedTarget,
+          })
+        );
+      leaveTo(box());
+      expect(box()).toHaveClass('border-accent');
+      leaveTo(document.body);
+      expect(box()).not.toHaveClass('border-accent');
+      fireEvent.dragOver(panel(), carrying(jpg));
+      fireEvent.drop(panel(), carrying(jpg));
+      expect(box()).not.toHaveClass('border-accent');
+    });
+
+    it('claims a file that is not a photo, and changes nothing in the chat', () => {
+      show();
+      const over = createEvent.dragOver(panel(), carrying(text));
+      fireEvent(panel(), over);
+      const drop = createEvent.drop(panel(), carrying(text));
+      fireEvent(panel(), drop);
+      expect([over.defaultPrevented, drop.defaultPrevented]).toEqual([true, true]);
+      expect(box()).not.toHaveClass('border-accent');
+      expect(attach).not.toHaveBeenCalled();
+    });
+
+    it('leaves a drag of text to the question field', () => {
+      show();
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      const words = { dataTransfer: { files: [], items: [], types: ['text/plain'] } };
+      const over = createEvent.dragOver(field, words);
+      fireEvent(field, over);
+      const drop = createEvent.drop(field, words);
+      fireEvent(field, drop);
+      expect([over.defaultPrevented, drop.defaultPrevented]).toEqual([false, false]);
+    });
+
+    it('takes a HEIC photo that came with no type', () => {
+      show();
+      const heic = new File(['x'], 'IMG_4890.HEIC', { type: '' });
+      fireEvent.drop(panel(), carrying(heic));
+      expect(attach).toHaveBeenCalledExactlyOnceWith(heic);
+    });
+
+    it('adds no photo while Ask AI rests, and the browser does not open it', () => {
+      useAskAiStore.setState({ resting: true });
+      show();
+      expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument();
+      const over = createEvent.dragOver(panel(), carrying(jpg));
+      fireEvent(panel(), over);
+      const drop = createEvent.drop(panel(), carrying(jpg));
+      fireEvent(panel(), drop);
+      expect([over.defaultPrevented, drop.defaultPrevented]).toEqual([true, true]);
+      expect(attach).not.toHaveBeenCalled();
     });
   });
 

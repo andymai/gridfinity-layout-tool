@@ -39,6 +39,7 @@ export function AskAiAttachedPhoto({
           <img
             src={`data:image/jpeg;base64,${photo.data}`}
             alt={t('askAi.photo.alt')}
+            draggable={false}
             className="h-10 w-10 flex-none rounded-lg object-cover"
           />
         ) : (
