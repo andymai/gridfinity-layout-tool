@@ -126,7 +126,10 @@ describe.skipIf(!REDIS_TEST_URL)('a grant by hand (real Redis)', () => {
     };
     const donors = (): string[] => deriveDonorCandidates(['jo@example.com']);
     const signIn = (userId: string): Promise<unknown> =>
-      redis.set(userProfileKey(userId), JSON.stringify({ userId, donorCandidates: donors() }));
+      redis.set(
+        userProfileKey(userId),
+        JSON.stringify({ userId, donorCandidates: donors(), donorCandidatesVerified: true })
+      );
 
     beforeEach(async () => {
       vi.stubEnv('TOKEN_SALT', 'salt');

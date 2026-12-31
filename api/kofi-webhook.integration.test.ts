@@ -89,7 +89,11 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
   const signIn = (userId: string, ...emails: string[]): Promise<unknown> =>
     redis.set(
       userProfileKey(userId),
-      JSON.stringify({ userId, donorCandidates: deriveDonorCandidates(emails) })
+      JSON.stringify({
+        userId,
+        donorCandidates: deriveDonorCandidates(emails),
+        donorCandidatesVerified: true,
+      })
     );
   /** The account that the wall knows as this giver. */
   const link = (userId: string, email = EMAIL): Promise<unknown> =>

@@ -49,6 +49,11 @@ interface UserProfileRecord {
    * held.
    */
   donorCandidates?: string[];
+  /**
+   * The list holds only addresses that a provider said are verified. A list
+   * with no mark is from a sign-in that could not tell, and pays no reward.
+   */
+  donorCandidatesVerified?: true;
 }
 
 const PROFILE_TTL_SECONDS = 365 * 24 * 60 * 60; // 1 year, refreshed on each sign-in
@@ -131,6 +136,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const donorCandidates = profile.emailsUnknown
     ? (existing?.donorCandidates ?? [])
     : deriveDonorCandidates(profile.verifiedEmails);
+  const verified = !profile.emailsUnknown || existing?.donorCandidatesVerified === true;
+  const mark = verified ? { donorCandidatesVerified: true as const } : {};
   const profileRecord: UserProfileRecord = existing
     ? {
         ...existing,
@@ -138,6 +145,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         displayName: profile.displayName,
         handle: profile.handle,
         donorCandidates,
+        ...mark,
       }
     : {
         userId,
@@ -148,6 +156,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         handle: profile.handle,
         createdAt: now,
         donorCandidates,
+        ...mark,
       };
   // Profile TTL is bumped on every successful sign-in. Active users keep
   // their profile alive; abandoned accounts age out automatically a year
@@ -227,6 +236,7 @@ function safeParse(raw: string | null): UserProfileRecord | null {
     ) {
       delete record.donorCandidates;
     }
+    if (record.donorCandidatesVerified !== true) delete record.donorCandidatesVerified;
     return record as UserProfileRecord;
   } catch {
     return null;

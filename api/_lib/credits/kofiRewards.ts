@@ -198,12 +198,16 @@ async function land(
 function donorCandidatesOf(profile: string | null): string[] {
   if (profile === null) return [];
   try {
+    // A list with no mark can hold an address that no provider verified, and it pays nothing.
     const { donorCandidates } = z
-      .object({ donorCandidates: z.array(z.string().regex(/^[0-9a-f]{32}$/)) })
+      .object({
+        donorCandidates: z.array(z.string().regex(/^[0-9a-f]{32}$/)),
+        donorCandidatesVerified: z.literal(true),
+      })
       .parse(JSON.parse(profile));
     return donorCandidates.slice(0, MAX_DONOR_CANDIDATES);
   } catch {
-    // A profile with no candidates matches no giver.
+    // A profile with no verified candidates matches no giver.
     return [];
   }
 }
@@ -245,7 +249,10 @@ export async function rewardKofiPayment(
   const keys = [kofiRewardsKey(donorId), creditPaymentKey(id)];
   const held = await redis.eval(HOLD_LUA, 2, ...keys, id, waiting, WAIT_MS / 1000, now - WAIT_MS);
   const owner = await redis.get(supportersLinkKey(donorId));
-  const landed = owner === null ? 0 : await land(redis, owner, [donorId], now);
+  // The wall can know an account by an address that it never verified.
+  const verified =
+    owner !== null && donorCandidatesOf(await redis.get(userProfileKey(owner))).includes(donorId);
+  const landed = verified ? await land(redis, owner, [donorId], now) : 0;
   if (held !== 1) return;
   captureServerEvent('kofi_reward', 'kofi-webhook', {
     kind: reward.kind,
