@@ -61,6 +61,78 @@ function SupportBenefits() {
   );
 }
 
+function SupportInvitation() {
+  const t = useTranslation();
+  const sessionStatus = useSessionStore((state) => state.status);
+
+  const handleSignIn = (provider: AuthProvider) => {
+    // The OAuth callback lands on `/`; without this a supporter signing in to
+    // reach their own bin comes back to the layout planner instead.
+    saveAuthReturnPath('/supporters');
+    window.location.href = signInUrl(provider);
+  };
+
+  const handleKofi = () => {
+    trackEvent('kofi_clicked', { source: 'supporters_panel' });
+    window.open(KOFI_URL, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <SupportBenefits />
+      <p className="text-xs text-content-tertiary">{t('supporters.panel.noTiers')}</p>
+
+      <Button
+        variant="primary"
+        fullWidth
+        onClick={handleKofi}
+        leftIcon={
+          <img
+            src="/kofi-cup.png"
+            alt=""
+            aria-hidden="true"
+            className="kofi-cup-wiggle h-4 w-auto"
+          />
+        }
+        style={{ color: '#fff', textShadow: '0 1px 1px rgba(34,34,34,0.15)' }}
+      >
+        {t('supporters.cta.button')}
+      </Button>
+
+      <div className="border-t border-stroke-subtle pt-4">
+        <p className="text-xs font-medium text-content-secondary">
+          {t('supporters.panel.alreadySupported')}
+        </p>
+        {sessionStatus === 'authenticated' ? (
+          <p className="mt-1 text-xs text-content-tertiary">{t('supporters.panel.unmatched')}</p>
+        ) : (
+          <>
+            <p className="mt-1 text-xs text-content-tertiary">
+              {t('supporters.panel.signInPrompt')}
+            </p>
+            <div className="mt-2 flex flex-col gap-2">
+              <Button
+                variant="secondary"
+                className="min-h-11 md:min-h-0"
+                onClick={() => handleSignIn('google')}
+              >
+                {t('auth.signInWithGoogle')}
+              </Button>
+              <Button
+                variant="secondary"
+                className="min-h-11 md:min-h-0"
+                onClick={() => handleSignIn('github')}
+              >
+                {t('auth.signInWithGithub')}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The reciprocity half of /supporters: what supporting gets you, and — once
  * you're recognized — the controls for your own bin.
@@ -87,7 +159,6 @@ export function SupporterPanel({
   creditLink,
 }: SupporterPanelProps) {
   const t = useTranslation();
-  const sessionStatus = useSessionStore((state) => state.status);
   const [name, setName] = useState(status.name ?? '');
   const [message, setMessage] = useState(status.message ?? '');
   const [badgePublic, setBadgePublic] = useState(status.badgePublic);
@@ -107,18 +178,6 @@ export function SupporterPanel({
   }
 
   if (!open) return null;
-
-  const handleSignIn = (provider: AuthProvider) => {
-    // The OAuth callback lands on `/`; without this a supporter signing in to
-    // reach their own bin comes back to the layout planner instead.
-    saveAuthReturnPath('/supporters');
-    window.location.href = signInUrl(provider);
-  };
-
-  const handleKofi = () => {
-    trackEvent('kofi_clicked', { source: 'supporters_panel' });
-    window.open(KOFI_URL, '_blank', 'noopener,noreferrer');
-  };
 
   const handleSave = async () => {
     setSaveState('saving');
@@ -142,12 +201,8 @@ export function SupporterPanel({
     setSaveState(status.canJoin || (status.removable && !name.trim()) ? 'idle' : 'saved');
   };
 
-  const isSupporter = status.supporter;
-  const title = isSupporter
-    ? t('supporters.panel.yoursTitle')
-    : status.canJoin
-      ? t('supporters.panel.joinTitle')
-      : t('supporters.panel.title');
+  const titleWithoutBin = status.canJoin ? 'supporters.panel.joinTitle' : 'supporters.panel.title';
+  const title = t(status.supporter ? 'supporters.panel.yoursTitle' : titleWithoutBin);
   const saveErrorLine = saveState === 'error' && (
     <p className="text-xs text-error" role="alert">
       {saveError}
@@ -166,7 +221,7 @@ export function SupporterPanel({
           <div className="flex justify-center py-8">
             <Spinner label={t('common.loading')} />
           </div>
-        ) : isSupporter ? (
+        ) : status.supporter ? (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-content-secondary">{t('supporters.panel.yoursBody')}</p>
             {department && <DepartmentStamp department={department} />}
@@ -275,60 +330,7 @@ export function SupporterPanel({
             {saveErrorLine}
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
-            <SupportBenefits />
-            <p className="text-xs text-content-tertiary">{t('supporters.panel.noTiers')}</p>
-
-            <Button
-              variant="primary"
-              fullWidth
-              onClick={handleKofi}
-              leftIcon={
-                <img
-                  src="/kofi-cup.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="kofi-cup-wiggle h-4 w-auto"
-                />
-              }
-              style={{ color: '#fff', textShadow: '0 1px 1px rgba(34,34,34,0.15)' }}
-            >
-              {t('supporters.cta.button')}
-            </Button>
-
-            <div className="border-t border-stroke-subtle pt-4">
-              <p className="text-xs font-medium text-content-secondary">
-                {t('supporters.panel.alreadySupported')}
-              </p>
-              {sessionStatus === 'authenticated' ? (
-                <p className="mt-1 text-xs text-content-tertiary">
-                  {t('supporters.panel.unmatched')}
-                </p>
-              ) : (
-                <>
-                  <p className="mt-1 text-xs text-content-tertiary">
-                    {t('supporters.panel.signInPrompt')}
-                  </p>
-                  <div className="mt-2 flex flex-col gap-2">
-                    <Button
-                      variant="secondary"
-                      className="min-h-11 md:min-h-0"
-                      onClick={() => handleSignIn('google')}
-                    >
-                      {t('auth.signInWithGoogle')}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="min-h-11 md:min-h-0"
-                      onClick={() => handleSignIn('github')}
-                    >
-                      {t('auth.signInWithGithub')}
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
+          <SupportInvitation />
         )}
       </Dialog.Body>
     </Dialog.Root>
