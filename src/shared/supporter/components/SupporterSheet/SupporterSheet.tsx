@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { JSX, ReactNode } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useToastStore } from '@/core/store/toast';
 import { Button, cn, Dialog } from '@/design-system';
@@ -53,7 +54,14 @@ export function SupporterSheet({
 }: SupporterSheetProps): JSX.Element {
   const t = useTranslation();
   const locale = useCurrentLocale();
-  const { offer, offerFailed, choice, stage } = useCheckout();
+  const { offer, offerFailed, choice, stage } = useCheckout(
+    useShallow((state) => ({
+      offer: state.offer,
+      offerFailed: state.offerFailed,
+      choice: state.choice,
+      stage: state.stage,
+    }))
+  );
   const signedOut = useSessionStore((s) => s.status === 'anonymous');
   const has = useSupporterNow('traces').until !== null;
   const choices = useRef<HTMLDivElement>(null);
