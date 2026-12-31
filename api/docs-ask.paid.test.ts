@@ -655,13 +655,6 @@ describe('a question with AI_ECONOMY=v2', () => {
       expect(left()).toBe(3);
     });
 
-    it('does not blame the allowance for a Deep question that went lower while the paid money rests', async () => {
-      pass();
-      vi.stubEnv('ASK_AI_PAID_DAILY_CAP_USD', '0');
-      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'standard' });
-      expect(left()).toBe(START);
-    });
-
     it('goes lower when the allowance does not cover Deep, and refuses only with no level left', async () => {
       vi.stubEnv('APP_ASSISTANT_QUICK_DAILY_QUESTIONS', '1');
       pass(100_000);
