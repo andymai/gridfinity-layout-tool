@@ -116,7 +116,7 @@ beforeEach(async () => {
   localStorage.clear();
   closeDesignerDb();
   await deleteDb('gridfinity-designer-v1');
-  useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Screw bin' });
+  useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Screw bin', itemKind: 'bin' });
   useDesignerStore.getState().setParams({ width: 1, depth: 1, height: 3 });
   useDesignerStore.setState({ history: { past: [], future: [] } });
 });
@@ -380,6 +380,219 @@ describe('applyDesignCall', () => {
     expect(formatProposeDesignChanges(made, 'Spice tray')).toContain(
       `with the id ${JSON.stringify(opened)}`
     );
+  });
+});
+
+describe('a tool set that the bin is too small for', () => {
+  const SOLID = { path: 'style', value: 'solid' };
+  const hexKeys = {
+    path: 'toolSet.1',
+    value: {
+      family: 'hexKey',
+      units: 'metric',
+      sizes: ['1.5', '2', '2.5', '3', '4', '5', '6', '8', '10'],
+    },
+  };
+  const params = () => useDesignerStore.getState().params;
+  const apply = (card: PreparedCall) => applyDesignCall(card, createCqrsMutations(commandBus));
+  const rowsOf = (card: PreparedCall) => (card.data as DesignCallData).changes;
+
+  beforeEach(() => {
+    useDesignerStore.getState().setParams({ ...DEFAULT_BIN_PARAMS, width: 2, depth: 1, height: 6 });
+    useDesignerStore.setState({ history: { past: [], future: [] } });
+  });
+
+  it('shows the bigger bin with the pockets, and one Undo takes both back', async () => {
+    const card = await prepared(call([SOLID], { pockets: [hexKeys] }));
+    expect(card.settled).toBeUndefined();
+    expect(rowsOf(card)).toContainEqual({ path: 'width', from: 2, to: 4 });
+    expect(rowsOf(card)).toContainEqual({ path: 'depth', from: 1, to: 3 });
+
+    previewDesignCall(card);
+    expect(useDesignPreviewStore.getState().session?.params).toMatchObject({ width: 4, depth: 3 });
+
+    const result = await apply(card);
+    expect(result).toMatchObject({
+      outcome: 'applied',
+      grown: { from: { width: 2, depth: 1, height: 6 }, to: { width: 4, depth: 3, height: 6 } },
+    });
+    expect(result).not.toHaveProperty('alsoChanged');
+    expect(formatProposeDesignChanges(result, 'Add hex keys')).toContain(
+      'from 2 x 1 to 4 x 3 grid units'
+    );
+    expect(params()).toMatchObject({ width: 4, depth: 3, style: 'solid' });
+    expect(params().cutouts.length).toBeGreaterThanOrEqual(9);
+    expect(useDesignerStore.getState().history.past).toHaveLength(1);
+
+    designOwner.undo(card.id);
+    expect(params()).toMatchObject({ width: 2, depth: 1, style: 'standard', cutouts: [] });
+  });
+
+  it('makes a new design that holds the set', async () => {
+    const card = await prepared(
+      call([SOLID, { path: 'height', value: 6 }], {
+        target: 'new',
+        name: 'Hex keys',
+        pockets: [hexKeys],
+      })
+    );
+    expect(card.settled).toBeUndefined();
+    const result = await apply(card);
+    expect(result).toMatchObject({
+      outcome: 'applied',
+      created: true,
+      grown: { to: { width: 4, depth: 3 } },
+    });
+    const id = new URLSearchParams(window.location.search).get('id');
+    const made = await loadDesign(designId(id ?? ''));
+    expect(isOk(made) && made.value.params).toMatchObject({ width: 4, depth: 3 });
+    expect(params()).toMatchObject({ width: 2, depth: 1 });
+  });
+
+  it('names the growth when the new design goes into the open one', async () => {
+    const card = await prepared(
+      call([SOLID, { path: 'height', value: 6 }], {
+        target: 'new',
+        name: 'Hex keys',
+        pockets: [hexKeys],
+      })
+    );
+    expect((card.data as DesignCallData).into).toBeDefined();
+    expect(await apply({ ...card, alternative: true })).toMatchObject({
+      outcome: 'applied',
+      replaced: true,
+      grown: { to: { width: 4, depth: 3 } },
+    });
+    expect(params()).toMatchObject({ width: 4, depth: 3 });
+  });
+
+  it('raises a bin that is too low, with a fill held from the floor', async () => {
+    useDesignerStore.getState().setParams({
+      width: 5,
+      depth: 4,
+      height: 2,
+      style: 'solid',
+      base: { ...params().base, solid: true },
+    });
+    useDesignerStore.getState().updateCutoutConfig({ fillReference: 'floor', topOffset: 0 });
+    const card = await prepared(call([SOLID], { pockets: [hexKeys] }));
+    const height = rowsOf(card).find(({ path }) => path === 'height')?.to;
+    expect(height).toBeGreaterThan(2);
+    const result = await apply(card);
+    expect(result).toMatchObject({ outcome: 'applied', grown: { to: { height } } });
+    expect(params()).toMatchObject({ width: 5, depth: 4, height });
+    expect(params().cutoutConfig.topOffset).toBe(0);
+  });
+
+  it.each([
+    ['width', 3],
+    ['depth', 2],
+    ['height', 2],
+  ])('refuses the set when the call itself sets a %s that is too small', async (path, value) => {
+    const card = await prepared(call([SOLID, { path, value }], { pockets: [hexKeys] }));
+    expect(card.settled).toMatchObject({
+      outcome: 'refused',
+      path: 'pockets.toolSet.1',
+      reason: expect.stringContaining('The set needs a bin'),
+    });
+  });
+
+  it('refuses one pocket past the floor, which is no tool set', async () => {
+    const past = { path: 'new.1', value: { ...tape, width: 100, depth: 100 } };
+    const card = await prepared(call([SOLID], { pockets: [past] }));
+    expect(card.settled).toMatchObject({
+      outcome: 'refused',
+      path: 'pockets.new.1',
+      reason: expect.stringContaining('this tool does not resize the bin'),
+    });
+  });
+
+  it('refuses at Apply when the design changed since the card showed its size', async () => {
+    const card = await prepared(call([SOLID], { pockets: [hexKeys] }));
+    useDesignerStore.getState().setParams({ width: 6, depth: 5 });
+    const before = params();
+    expect(await apply(card)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('size'),
+    });
+    expect(params()).toBe(before);
+  });
+
+  it.each([
+    ['cutoutConfig.topOffset', 3],
+    [
+      'cutoutConfig',
+      { ...DEFAULT_BIN_PARAMS.cutoutConfig, topOffset: 3, fillReference: 'floor' as const },
+    ],
+  ])('keeps the fill that the call sets at %s when the bin gets taller', async (path, value) => {
+    useDesignerStore.getState().setParams({
+      width: 5,
+      depth: 4,
+      height: 2,
+      style: 'solid',
+      base: { ...params().base, solid: true },
+    });
+    useDesignerStore.getState().updateCutoutConfig({ fillReference: 'floor', topOffset: 0 });
+    const card = await prepared(call([SOLID, { path, value }], { pockets: [hexKeys] }));
+    expect(card.settled).toBeUndefined();
+    expect(await apply(card)).toMatchObject({ outcome: 'applied' });
+    expect(params().height).toBeGreaterThan(2);
+    expect(params().cutoutConfig.topOffset).toBe(3);
+  });
+
+  it('widens the bin when only its height changed since the card', async () => {
+    const card = await prepared(call([SOLID], { pockets: [hexKeys] }));
+    useDesignerStore.getState().setParams({ height: 7 });
+    expect(await apply(card)).toMatchObject({
+      outcome: 'applied',
+      grown: { from: { width: 2, depth: 1, height: 7 }, to: { width: 4, depth: 3, height: 7 } },
+    });
+    expect(params()).toMatchObject({ width: 4, depth: 3, height: 7 });
+  });
+
+  it('refuses at Apply when the bin now needs more height than the card showed', async () => {
+    const card = await prepared(call([SOLID], { pockets: [hexKeys] }));
+    useDesignerStore.getState().setParams({ height: 2 });
+    const before = params();
+    expect(await apply(card)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('needs another bin size than the card showed'),
+    });
+    expect(params()).toBe(before);
+  });
+
+  it.each([
+    ['holds the set', 'bin' as const],
+    ['is not a bin', 'toolRack' as const],
+  ])('names the other design at Apply when the open one %s', async (_name, itemKind) => {
+    const card = await prepared(call([SOLID], { pockets: [hexKeys] }));
+    useDesignerStore.getState().setParams({ width: 5, depth: 4 });
+    useDesignerStore.setState({ currentDesignId: 'd2', itemKind });
+    expect(await apply(card)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('opened another design'),
+    });
+  });
+
+  it('names no bigger size at Apply when the card showed none', async () => {
+    useDesignerStore.getState().setParams({ width: 4, depth: 3 });
+    const card = await prepared(call([SOLID], { pockets: [hexKeys] }));
+    expect(card.data).not.toHaveProperty('grown');
+    useDesignerStore.getState().setParams({ width: 2, depth: 1 });
+    const before = params();
+    expect(await apply(card)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('needs another bin size than the card showed'),
+    });
+    expect(params()).toBe(before);
+  });
+
+  it('names no growth for a bin that holds the set already', async () => {
+    useDesignerStore.getState().setParams({ width: 4, depth: 3 });
+    const card = await prepared(call([SOLID], { pockets: [hexKeys] }));
+    const result = await apply(card);
+    expect(result).toMatchObject({ outcome: 'applied' });
+    expect(result).not.toHaveProperty('grown');
   });
 });
 

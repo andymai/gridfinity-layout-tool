@@ -23,9 +23,22 @@ describe('AskAiEmpty', () => {
     expect(screen.getByRole('heading', { name: 'Ask about this layout' })).toBeInTheDocument();
     expect(screen.getByText('Try')).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(2);
-    const text = 'Fill the empty space in this drawer with bins.';
+    const text = 'Fill the empty space in this drawer with plain bins.';
     fireEvent.click(screen.getByRole('button', { name: text }));
     expect(onStart).toHaveBeenCalledWith(text, 'fillRest');
+  });
+
+  it('asks for bins in the open layout when the drawer is empty', () => {
+    const onStart = vi.fn();
+    const adapter: AskAiAdapter = {
+      place: () => 'app/layout',
+      openDesign: () => null,
+      situation: { subscribe: () => () => undefined, get: () => 'empty' },
+    };
+    render(<AskAiEmpty mode="layout" adapter={adapter} onStart={onStart} />);
+    const text = 'Add bins for pens, screws and tape to this layout.';
+    fireEvent.click(screen.getByRole('button', { name: text }));
+    expect(onStart).toHaveBeenCalledWith(text, 'fill');
   });
 
   it('opens a page of the docs beside the app, and asks nothing', () => {

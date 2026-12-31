@@ -245,7 +245,6 @@ export function noteEvent(target: Exchange, event: string, payload: Record<strin
   } else if (event === 'text' && typeof payload.text === 'string') {
     target.text += payload.text;
   } else if (event === 'redo' && Array.isArray(payload.steps)) {
-    // Another level writes this round again, so nothing that the round showed counts.
     const gone = new Set<unknown>(payload.steps);
     target.text = '';
     target.steps = target.steps.filter((step) => !gone.has(step.id));

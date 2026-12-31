@@ -82,6 +82,10 @@ const footprint = z.object({ width: units, depth: units }).strict();
 const packedSize = z.object({ from: footprint, to: footprint }).strict();
 export type PackedSize = z.infer<typeof packedSize>;
 
+const binSize = footprint.extend({ height: units });
+const grownSize = z.object({ from: binSize, to: binSize }).strict();
+export type GrownSize = z.infer<typeof grownSize>;
+
 const moreDesign = z
   .object({
     name: designName.describe('The name of this design.'),
@@ -237,6 +241,7 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       /** The pockets that the same Apply added, changed and removed, when the call had pockets. */
       pockets: z.object({ added: count, changed: count, removed: count }).strict().optional(),
       packed: packedSize.optional(),
+      grown: grownSize.optional(),
       alsoChanged: z.array(movedSetting).max(MOVED_SETTING_LIMITS.SETTINGS).optional(),
       moreChanged: count.optional(),
       ...designApplied,
@@ -271,6 +276,18 @@ function formatPacked(packed: PackedSize | undefined): string {
     : ` It packed every pocket, and the bin went from ${from} to ${to} grid units.`;
 }
 
+function formatGrown(grown: GrownSize | undefined, bin: string): string {
+  if (grown === undefined) return '';
+  const { from, to } = grown;
+  const sizes = [
+    ...(from.width === to.width && from.depth === to.depth
+      ? []
+      : [`from ${from.width} x ${from.depth} to ${to.width} x ${to.depth} grid units`]),
+    ...(from.height === to.height ? [] : [`from ${from.height} to ${to.height} height units`]),
+  ];
+  return ` The tool set did not fit, so the app made ${bin} bigger: ${sizes.join(', and ')}.`;
+}
+
 function formatMoved(moved: readonly MovedSetting[] = [], more = 0): string {
   if (moved.length === 0) return '';
   const list = moved.map(({ path, from, to }) =>
@@ -300,10 +317,11 @@ export function formatProposeDesignChanges(
     }
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_design_changes again, or tell the reader what stops them.`;
   }
-  const pockets =
+  const counts =
     data.pockets === undefined
       ? ''
       : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.${formatPacked(data.packed)}`;
+  const pockets = `${counts}${formatGrown(data.grown, data.replaced === true ? 'the proposed bin' : 'the bin')}`;
   const opens = (it: string): string =>
     designOpened(data.build)
       ? `the bin designer opened ${it}`

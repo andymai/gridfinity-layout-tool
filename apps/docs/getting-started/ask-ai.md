@@ -54,7 +54,7 @@ Type your question, then press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kb
 
 A new chat shows suggestions under <Ui k="askAi.try" />. They fit the tool and the state of your work:
 
-- **A change.** Click it to send it, and Ask AI prepares the change for you to review.
+- **A change.** Click it to send it, and Ask AI prepares the change for you to review. It can [ask to read your work](#let-ask-ai-read-your-work) first.
 - **A smaller bin.** When the pockets of the open design fit in a smaller bin, one suggestion offers to pack them into the smallest one. The app looks for that size first, so you see it only when there is one.
 - **A fix.** When the app's own checks find problems in the open layout, bin or baseplate, one suggestion offers to fix them. It says how many there are.
 - **A page of these docs.** It has an arrow at its end. It opens in a new tab and uses none of your questions.
@@ -114,7 +114,9 @@ You can ask from any tool. When a change is for another tool, the app opens that
 
 ## Let Ask AI read your work
 
-Ask AI doesn't see your layouts, your designs or your settings by itself. When an answer needs one of them, a card shows what Ask AI wants to read.
+Ask AI doesn't see your layouts, your designs or your settings by itself. When the answer to a question, such as one that you typed, needs one of them, a card shows what Ask AI wants to read.
+
+When you click an example request that needs your data, and you didn't allow reads yet, the card asks before the request goes out. Ask AI doesn't know yet what it needs, so this card shows no data.
 
 <Screenshot id="getting-started-ask-ai-read" alt="A card in Ask AI with the title Ask AI wants to read your saved data. It lists the layout Workbench, and it has the buttons Allow for this chat, Always allow and Not now." spec="Layout editor, desktop 1440 px, the Workbench sample layout, Ask AI open. Ask which bin is the largest. Crop to the Ask AI column, with the card that asks to read the layout." />
 
@@ -123,6 +125,8 @@ Ask AI doesn't see your layouts, your designs or your settings by itself. When a
 | <Ui k="askAi.request.allowChat" />   | Ask AI reads it, and later reads in this chat go without a card. |
 | <Ui k="askAi.request.allowAlways" /> | Ask AI reads without a card in each chat in this browser.        |
 | <Ui k="askAi.request.notNow" />      | Ask AI doesn't read it, and it answers with what it has.         |
+
+At an example request, <Ui k="askAi.request.notNow" /> sends nothing. It puts the request in the question field, where you can change it or send it.
 
 After <Ui k="askAi.request.allowAlways" />, a new chat has an <Ui k="askAi.empty.askFirst" /> button that brings the card back.
 
@@ -136,7 +140,7 @@ A design read also gives the sizes that the build uses: the outside and inside s
 
 When the build of the open design fails, Ask AI can run [Find the cause](../concepts/preview-and-export#the-preview-says-the-model-failed) on it, as a read. Like the button, it builds the bin again in your browser with one feature or pocket off at a time, which can take some minutes. Then it names the cause and proposes the change that the button makes. <Ui k="askAi.stop" /> ends the search.
 
-In the bin designer, Ask AI can also look at the 3D preview, for example when you ask why a bin looks wrong. It takes a picture of the preview as you see it, from your camera. On a computer or a tablet, it can also take the bin from a fixed side, such as from below, and your view doesn't move. The picture is a read, so the card shows the picture before Ask AI sends it. Ask AI takes at most two pictures for each question. While the designer shows a proposed change, it takes none.
+In the bin designer, Ask AI can also look at the 3D preview, for example when you ask why a bin looks wrong. It takes a picture of the preview as you see it, from your camera. On a computer or a tablet, it can also take the bin from a fixed side, such as from below, and your view doesn't move. The picture is a read. While Ask AI asks for each read, the card shows the picture before Ask AI sends it. After you allow reads, the picture goes out without a card. Ask AI takes at most two pictures for each question. While the designer shows a proposed change, it takes none.
 
 In the layout editor, Ask AI can look at the grid in the same way. It takes a picture of the whole grid at your zoom, with the bins, their labels and the row and column numbers. The picture also holds any part of the grid that you must scroll to see. When the grid shows a proposed change, the picture shows its ghost bins too. These pictures count toward the same two for each question.
 
@@ -176,7 +180,7 @@ After you apply a change in the bin designer, Ask AI waits for the 3D preview of
 
 After you apply a change to the baseplate, Ask AI knows the old and the new size of the plate, and how many pieces and detached margin strips you print. With <Ui k="baseplate.stackPrint.enable" /> on, it counts them for every set.
 
-When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card. It does the same when you ask for the smallest bin: one card packs the pockets and changes the size of the bin, and one Undo takes both back.
+When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card. When you ask for a tool set, such as a set of hex keys, that needs a bigger bin, the card also shows the bigger bin and the pockets together. It does the same when you ask for the smallest bin: one card packs the pockets and changes the size of the bin, and one Undo takes both back.
 
 ## Export a design
 
@@ -204,7 +208,7 @@ A plan can also turn off the stacking lip of a bin on its top layer, for example
 
 The answer holds a map of the plan. Click <Ui k="askAi.plan.open" /> to see the plan in the layout editor. It opens as a preview, and your own layout doesn't change. Save the preview to keep it as a new layout. Ask AI can read the preview and give a new plan. It can also change the open plan in place, for example move or add a bin, before you save it. Save keeps the plan with those changes.
 
-You don't need the command. A question such as "Fill this drawer with bins for pens, screws and tape" gives a change to the open layout.
+You don't need the command. A question such as "Add bins for pens, screws and tape to this layout" gives a change to the open layout.
 
 ## Commands
 
