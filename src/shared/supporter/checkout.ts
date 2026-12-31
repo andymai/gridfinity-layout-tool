@@ -11,7 +11,7 @@ import {
   trackSupporterSheet,
 } from '@/shared/analytics/posthog/events';
 import type { SupporterSheetFrom } from '@/shared/analytics/posthog/events';
-import { openDesignId } from '@/shared/utils/openDesignId';
+import { openDesignId } from '@/shared/utils/communityReturnPath';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { markingSignInTab, onReturn } from './returnTab';
 import type { ReturnKind } from './returnTab';
@@ -170,10 +170,11 @@ async function check(): Promise<void> {
   if (sheet === null && watchEnds === 0) return;
   const offer = answer && offerOf(answer);
   const shown = useCheckout.getState().offer;
+  const sells = (id: ProductId): boolean => offer?.products.some((item) => item.id === id) === true;
   // A later answer can leave out a price that Stripe did not give in time, and the choice must stay.
-  if (offer !== null && (before === null || shown === null)) {
-    const { choice } = useCheckout.getState();
-    const onSale = offer.products.some(({ id }) => id === choice);
+  const adds = shown?.products.every(({ id }) => sells(id)) ?? true;
+  if (offer !== null && (before === null || adds)) {
+    const onSale = sells(useCheckout.getState().choice);
     useCheckout.setState({
       offer,
       offerFailed: false,
@@ -314,7 +315,9 @@ export function reloadOffer(): Promise<void> {
 }
 
 export function chooseProduct(choice: ProductId): void {
-  if (choice === useCheckout.getState().choice) return;
+  const now = useCheckout.getState();
+  // A payment page on its way is for the choice of the click.
+  if (choice === now.choice || now.stage.at !== 'choose') return;
   useCheckout.setState({ choice });
   trackSupporterChoice({ product: choice });
 }

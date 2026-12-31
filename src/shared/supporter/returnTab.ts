@@ -5,26 +5,40 @@ const CHANNEL = 'gflt-supporter';
 const SIGN_IN_TAB_KEY = 'gridfinity:sign-in-tab';
 const SIGN_IN_MAX_MS = 15 * 60 * 1000;
 
+function mark(): void {
+  try {
+    sessionStorage.setItem(SIGN_IN_TAB_KEY, String(Date.now()));
+  } catch {
+    // Without storage the tab opens the whole app, which works too.
+  }
+}
+
+function unmark(): void {
+  try {
+    sessionStorage.removeItem(SIGN_IN_TAB_KEY);
+  } catch {
+    // Nothing was stored then.
+  }
+}
+
 /**
  * Runs `open`, and marks the tab that it opens as one for a sign-in. A new tab
  * starts with a copy of the storage of its opener, and keeps it on the way
  * through the pages of the provider.
  */
 export function markingSignInTab<T>(open: () => T): T {
-  try {
-    sessionStorage.setItem(SIGN_IN_TAB_KEY, String(Date.now()));
-  } catch {
-    // Without storage the tab opens the whole app, which works too.
-  }
+  mark();
   try {
     return open();
   } finally {
-    try {
-      sessionStorage.removeItem(SIGN_IN_TAB_KEY);
-    } catch {
-      // Nothing was stored then.
-    }
+    unmark();
   }
+}
+
+/** The same for a link. Firefox and Safari copy the storage for it some time after the click ends. */
+export function markSignInLink(): void {
+  mark();
+  setTimeout(unmark, 1_000);
 }
 
 function takeSignInMark(): boolean {
