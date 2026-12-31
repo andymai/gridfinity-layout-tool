@@ -363,7 +363,7 @@ export async function askStatus(door: Door, req: VercelRequest): Promise<Record<
   const rests = paidRestsOnce();
   const [left, pass, credits, covered] = await Promise.all([
     freeLeft(req),
-    supporterField(req, 'standard', account),
+    supporterField(req, 'standard', { account }),
     creditStatus(req, paced, rests),
     allowanceCovers(req, account, rests),
   ]);

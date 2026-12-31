@@ -217,6 +217,12 @@ export function supporterStatus(
   };
 }
 
+function saleNow(userId: string | null): boolean {
+  const sale = passSaleNow(userId);
+  if (sale.reading) waitUntil(sale.reading);
+  return sale.onSale;
+}
+
 export interface SupporterField {
   readonly supporter?: SupporterStatus | null;
   readonly supporterOnSale?: boolean;
@@ -230,17 +236,16 @@ export interface SupporterField {
 export async function supporterField(
   req: VercelRequest,
   use: AllowanceUse,
-  read?: AccountRead
+  /** What the caller reads itself: the account, or the sale of a request that waits for the prices. */
+  known: { readonly account?: AccountRead; readonly onSale?: Promise<boolean> } = {}
 ): Promise<SupporterField> {
   if (economy() === 'v1') return {};
   try {
     const session = await readOptionalSession(req);
-    const account = await (read ?? supporterAccount(req, session));
-    const sale = passSaleNow(session?.userId ?? null);
-    if (sale.reading) waitUntil(sale.reading);
+    const account = await (known.account ?? supporterAccount(req, session));
     return {
       supporter: account && supporterStatus(account.supporter, use),
-      supporterOnSale: sale.onSale,
+      supporterOnSale: await (known.onSale ?? saleNow(session?.userId ?? null)),
     };
   } catch (caught) {
     logger.error('Supporter status failed', { error: String(caught) });

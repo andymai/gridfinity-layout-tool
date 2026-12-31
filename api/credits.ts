@@ -16,15 +16,17 @@ async function readOffer(req: VercelRequest, res: VercelResponse): Promise<void>
     return;
   }
   const session = await readOptionalSession(req);
+  const passes = passesForSale(session?.userId ?? null);
+  // The sheet shows the amounts, so its sale is what Stripe gave, and not what is configured.
+  const onSale = passes.then(
+    (found) => found.length > 0,
+    () => false
+  );
   const [products, supporter] = await Promise.all([
-    passesForSale(session?.userId ?? null),
-    supporterField(req, 'trace'),
+    passes,
+    supporterField(req, 'trace', { onSale }),
   ]);
-  // The sheet shows these amounts, so the sale is what Stripe gave, and not what is configured.
-  const sale = 'supporterOnSale' in supporter ? { supporterOnSale: products.length > 0 } : {};
-  res
-    .status(200)
-    .json({ products, start: ALLOWANCE_START, aDay: ALLOWANCE_A_DAY, ...supporter, ...sale });
+  res.status(200).json({ products, start: ALLOWANCE_START, aDay: ALLOWANCE_A_DAY, ...supporter });
 }
 
 /**
