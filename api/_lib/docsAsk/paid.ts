@@ -326,7 +326,8 @@ export async function condensePayer(
 /** For the panel: the sale, and what the account has. Absent for a reader whom credits do not concern. */
 export async function creditStatus(
   req: VercelRequest,
-  paced: boolean
+  paced: boolean,
+  rests = paidRests
 ): Promise<{
   credits?: { onSale: boolean; left: number; open: boolean; trial?: 'now' | 'signIn' };
 }> {
@@ -336,10 +337,10 @@ export async function creditStatus(
   const sale = onSale(session?.userId ?? null);
   const left = session === null ? 0 : await readCredits(redis, session.userId);
   if (!sale && left === 0) return {};
-  const [rests, trial] = await Promise.all([
-    paidRests(redis),
+  const [resting, trial] = await Promise.all([
+    rests(redis),
     trialOpen(redis, trialCounts(req), session?.userId ?? null, paced),
   ]);
   const free = trial ? { trial: session === null ? ('signIn' as const) : ('now' as const) } : {};
-  return { credits: { onSale: sale, left, open: !rests, ...free } };
+  return { credits: { onSale: sale, left, open: !resting, ...free } };
 }

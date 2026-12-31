@@ -7,8 +7,9 @@ import { appAskPersonKey } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import { doorAccess, isStaff, staffAccount } from './access.js';
 import { addressGroup } from './address.js';
-import { allowanceCovers, supporterField } from './allowance.js';
+import { allowanceCovers, readAccount, supporterField } from './allowance.js';
 import type { AllowancePayer, SupporterField } from './allowance.js';
+import { paidRestsOnce } from './budget.js';
 import { quickShare } from './levels.js';
 import type { FreeLevel, Level, TakeStepUp, TurnLevel } from './levels.js';
 import { creditStatus } from './paid.js';
@@ -353,20 +354,26 @@ async function quickStatus(
 export async function askStatus(door: Door, req: VercelRequest): Promise<Record<string, unknown>> {
   if ((await doorAccess(door, req)) === 'closed') return { enabled: false, resting: false };
   const paced = !(await staffAccount(req));
-  const left = door === 'app' ? await freeLeft(req) : null;
-  const pass = door === 'app' ? await supporterField(req, 'standard') : {};
-  const more =
-    door === 'app'
-      ? { ...(await quickStatus(left, paced)), ...(await creditStatus(req, paced)), ...pass }
-      : {};
-  // The allowance pays, so neither the free money nor the asker's day can rest the panel.
-  if (door === 'app' && (await allowanceCovers(req))) {
-    return { enabled: true, resting: false, ...more };
+  if (door !== 'app') {
+    return (await poolRests(door, paced))
+      ? { enabled: true, resting: true, backAt: backAt() }
+      : { enabled: true, resting: false };
   }
+  const account = readAccount(req);
+  const rests = paidRestsOnce();
+  const [left, pass, credits, covered] = await Promise.all([
+    freeLeft(req),
+    supporterField(req, 'standard', { account }),
+    creditStatus(req, paced, rests),
+    allowanceCovers(req, account, rests),
+  ]);
+  const more = { ...(await quickStatus(left, paced)), ...credits, ...pass };
+  // The allowance pays, so neither the free money nor the asker's day can rest the panel.
+  if (covered) return { enabled: true, resting: false, ...more };
   if (await poolRests(door, paced)) {
     return withPass({ enabled: true, resting: true, backAt: backAt(), ...more }, pass);
   }
-  if (door === 'app' && (left?.standard ?? (await dayLeft(req, 'standard'))?.left) === 0) {
+  if ((left?.standard ?? (await dayLeft(req, 'standard'))?.left) === 0) {
     const limit = dailyQuestions() + (left?.quick === 0 ? quickQuestions() : 0);
     return withPass(
       { enabled: true, resting: false, limited: true, limit, backAt: backAt(), ...more },

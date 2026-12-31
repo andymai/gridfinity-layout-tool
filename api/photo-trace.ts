@@ -105,12 +105,12 @@ async function settle(req: VercelRequest, admitted: Admitted, end: End): Promise
 /** What a response of `v2` tells of the asker: the pass, and the free traces that are left. */
 async function traceStatus(req: VercelRequest): Promise<Record<string, unknown>> {
   if (economy() === 'v1') return {};
-  const field = await supporterField(req, 'trace');
   // A count that cannot be read must not lose a good trace.
-  const freeTraces = await freeTracesLeft(req).catch((caught: unknown) => {
+  const left = freeTracesLeft(req).catch((caught: unknown) => {
     logger.error('Free traces read failed', { error: String(caught) });
     return null;
   });
+  const [field, freeTraces] = await Promise.all([supporterField(req, 'trace'), left]);
   return { ...field, ...(freeTraces === null ? {} : { freeTraces }) };
 }
 

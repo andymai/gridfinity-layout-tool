@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { waitUntil } from '@vercel/functions';
 import type { VercelRequest } from '@vercel/node';
 import type { Redis } from 'ioredis';
 import { ALLOWANCE_NOTICE_PERCENT } from '../agent/index.js';
@@ -9,10 +10,11 @@ import { supporterTime } from '../credits/supporterTime.js';
 import type { AllowanceUse } from '../credits/economy.js';
 import { addAllowance, takeAllowance, spendAllowance, supporterOf } from '../credits/ledger.js';
 import type { Supporter } from '../credits/ledger.js';
-import { passesForSale } from '../credits/stripe.js';
+import { passSaleNow } from '../credits/stripe.js';
 import { logger } from '../logger.js';
 import { getRedis } from '../rateLimit.js';
 import { readOptionalSession } from '../session.js';
+import type { SessionRecord } from '../session.js';
 import { paidRests } from './budget.js';
 import { payerTag } from './keys.js';
 import type { Paid, PaidTurn } from './paid.js';
@@ -42,9 +44,12 @@ function landWaiting(req: VercelRequest, redis: Redis, userId: string): Promise<
   return landing;
 }
 
-async function supporterAccount(req: VercelRequest): Promise<Account | null> {
+async function supporterAccount(
+  req: VercelRequest,
+  asker?: SessionRecord | null
+): Promise<Account | null> {
   const redis = economy() === 'v2' ? getRedis() : null;
-  const session = redis && (await readOptionalSession(req));
+  const session = redis && (asker === undefined ? await readOptionalSession(req) : asker);
   if (redis === null || session === null) return null;
   await landWaiting(req, redis, session.userId);
   const supporter = await supporterOf(redis, session.userId);
@@ -158,13 +163,22 @@ export async function resumedAllowance(
   };
 }
 
+/** The account of the asker, for an answer that tells of it in more than one place. Rejects when its read fails. */
+export type AccountRead = Promise<Account | null>;
+
+export const readAccount = (req: VercelRequest): AccountRead => supporterAccount(req);
+
 /** Whether the allowance covers a question on Standard now. */
-export async function allowanceCovers(req: VercelRequest): Promise<boolean> {
-  const account = await supporterAccount(req);
+export async function allowanceCovers(
+  req: VercelRequest,
+  read: AccountRead = supporterAccount(req),
+  rests = paidRests
+): Promise<boolean> {
+  const account = await read;
   return (
     account !== null &&
     account.supporter.allowanceMicroUsd >= USE_MICRO_USD.standard &&
-    !(await paidRests(account.redis))
+    !(await rests(account.redis))
   );
 }
 
@@ -203,24 +217,35 @@ export function supporterStatus(
   };
 }
 
+function saleNow(userId: string | null): boolean {
+  const sale = passSaleNow(userId);
+  if (sale.reading) waitUntil(sale.reading);
+  return sale.onSale;
+}
+
 export interface SupporterField {
   readonly supporter?: SupporterStatus | null;
   readonly supporterOnSale?: boolean;
 }
 
-/** What a response tells of the pass, and whether this asker can buy one. */
+/**
+ * What a response tells of the pass, and whether this asker can buy one. It
+ * ends an answer that is ready, so it does not wait for Stripe: the host keeps
+ * the function until the prices are read, for the requests that follow.
+ */
 export async function supporterField(
   req: VercelRequest,
-  use: AllowanceUse
+  use: AllowanceUse,
+  /** What the caller reads itself: the account, or the sale of a request that waits for the prices. */
+  known: { readonly account?: AccountRead; readonly onSale?: Promise<boolean> } = {}
 ): Promise<SupporterField> {
   if (economy() === 'v1') return {};
   try {
     const session = await readOptionalSession(req);
-    const account = await supporterAccount(req);
-    const passes = await passesForSale(session?.userId ?? null);
+    const account = await (known.account ?? supporterAccount(req, session));
     return {
       supporter: account && supporterStatus(account.supporter, use),
-      supporterOnSale: passes.length > 0,
+      supporterOnSale: await (known.onSale ?? saleNow(session?.userId ?? null)),
     };
   } catch (caught) {
     logger.error('Supporter status failed', { error: String(caught) });

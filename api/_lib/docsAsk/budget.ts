@@ -33,6 +33,12 @@ export async function resting(pool: AskPool, paced: boolean): Promise<boolean> {
 export const paidRests = async (redis: Redis): Promise<boolean> =>
   (await readSpend(redis, spendDay(), 'paid')) >= dailyCapUsd('paid');
 
+/** The same, read once for all that one answer tells of it. Not for a request that spends in between. */
+export function paidRestsOnce(): typeof paidRests {
+  let read: Promise<boolean> | undefined;
+  return (redis) => (read ??= paidRests(redis));
+}
+
 /** Where one round's money comes from, and where its charge and its release go. */
 interface Money<H> {
   readonly reserve: (redis: Redis, usd: number) => Promise<H | null>;
