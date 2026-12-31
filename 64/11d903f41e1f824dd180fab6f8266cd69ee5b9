@@ -1,7 +1,7 @@
 api/_lib/mcp/__snapshots__/server.test.ts.snap
-  s_0cdb0d9d5c1db8::t_da3bb50aa62331 2211,3141
+  s_37f74829e5f60b::t_21008214f344d3 2211,3141
 skills/gridfinity-layout-tool/references/tools.md
-  s_0cdb0d9d5c1db8::t_0feb517b412f4d 51-73,79-102
+  s_37f74829e5f60b::t_7fc54ddad1b19f 51-73,79-102
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -9,11 +9,11 @@ skills/gridfinity-layout-tool/references/tools.md
   "base_commit_sha": "6411d903f41e1f824dd180fab6f8266cd69ee5b9",
   "prompts": {},
   "sessions": {
-    "s_0cdb0d9d5c1db8": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
-        "model": "unknown"
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
