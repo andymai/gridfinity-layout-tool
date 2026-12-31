@@ -1,9 +1,9 @@
 src/shared/utils/cutoutArray.test.ts
-  s_bc85724adbd064::t_6d63cbf907676f 230-238,241-254
   s_bc85724adbd064::t_76abd22523ed07 239-240
+  s_bc85724adbd064::t_6d63cbf907676f 230-238,241-254
 src/shared/utils/cutoutArray.ts
-  s_bc85724adbd064::t_604b819a72513b 450-470,518-521,524-525
   s_bc85724adbd064::t_76abd22523ed07 522-523
+  s_bc85724adbd064::t_604b819a72513b 450-470,518-521,524-525
 ---
 {
   "schema_version": "authorship/3.0.0",
