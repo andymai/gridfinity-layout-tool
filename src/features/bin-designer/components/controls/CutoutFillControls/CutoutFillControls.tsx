@@ -9,10 +9,6 @@
  * `topOffset` is the only stored value, so a second input would be a second
  * source of truth for one plane. The unselected reading is shown underneath so
  * the conversion is never a mystery.
- *
- * Both readings are of the fill as built. The slider keeps its whole range where
- * the lip holds the fill lower, so that its steps stay on round numbers. A value
- * in that part means "as high as the lip lets it", and is stored as the rim.
  */
 
 import { useShallow } from 'zustand/react/shallow';
@@ -28,6 +24,7 @@ import {
   fillSeatMm,
   maxCutoutTopOffsetMm,
   solidFillOffsetMm,
+  stackSeatMm,
   topOffsetForFillHeight,
 } from '@/shared/utils/cutoutFill';
 
@@ -39,11 +36,12 @@ function fmt(mm: number): string {
 
 export function CutoutFillControls() {
   const t = useTranslation();
-  const { topOffset, stored, seat, fillReference, wallHeight } = useDesignerStore(
+  const { topOffset, stored, seat, stackSeat, fillReference, wallHeight } = useDesignerStore(
     useShallow((s) => ({
       topOffset: round2(solidFillOffsetMm(s.params)),
       stored: s.params.cutoutConfig.topOffset,
       seat: fillSeatMm(s.params),
+      stackSeat: stackSeatMm(s.params),
       fillReference: s.params.cutoutConfig.fillReference ?? 'rim',
       // Derived here rather than passed in, so the two editors cannot disagree
       // about the height the slider is bounded by.
@@ -107,7 +105,9 @@ export function CutoutFillControls() {
 
       {seat > stored && (
         <p className="text-micro leading-relaxed text-content-tertiary">
-          {t('binDesigner.cutouts.fillSeatHint')}
+          {seat > stackSeat
+            ? t('binDesigner.cutouts.fillMagnetHint')
+            : t('binDesigner.cutouts.fillSeatHint')}
         </p>
       )}
       <p className="text-micro leading-relaxed text-content-disabled">

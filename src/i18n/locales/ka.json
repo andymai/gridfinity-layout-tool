@@ -3392,6 +3392,7 @@
   "binDesigner.cutouts.fillBelowRim": "ნაპირიდან {mm} ქვემოთ",
   "binDesigner.cutouts.fillAboveFloor": "ძირიდან {mm} ზემოთ",
   "binDesigner.cutouts.fillSeatHint": "ზემოთ დადგმულ bin-ს ეს ღრეჩო სჭირდება, რომ დასაწყობ რგოლზე დაჯდეს და არა შევსებაზე.",
+  "binDesigner.cutouts.fillMagnetHint": "თავსახურის მაგნიტებს ეს ღრეჩო სჭირდება, რომ შევსებამ მათი ბუდეები არ დაფაროს.",
   "binDesigner.cutouts.fillHintRim": "შევსების ზემოთ ჩაღრმავება თავის სიღრმეს ინარჩუნებს, ამიტომ ყუთის გაზრდასთან ერთად შევსებაც იზრდება.",
   "binDesigner.cutouts.fillHintFloor": "შევსება სიმაღლეს ინარჩუნებს, ამიტომ ყუთის სიმაღლის შეცვლა ბუდეების სიღრმეს არ ცვლის.",
   "binDesigner.cutouts.keepApart": "ამონაჭრების ერთმანეთისგან დაშორება",

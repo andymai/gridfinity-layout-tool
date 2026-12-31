@@ -1413,6 +1413,7 @@
   "binDesigner.cutouts.fillBelowRim": "{mm} sotto il bordo",
   "binDesigner.cutouts.fillAboveFloor": "{mm} sopra il fondo",
   "binDesigner.cutouts.fillSeatHint": "Un bin impilato ha bisogno di questo spazio per poggiare sul bordo di impilamento e non sul riempimento.",
+  "binDesigner.cutouts.fillMagnetHint": "I magneti del coperchio hanno bisogno di questo spazio perché il riempimento non copra le loro sedi.",
   "binDesigner.cutouts.fillHintRim": "L'incavo sopra il riempimento mantiene la sua profondità, quindi il riempimento cresce con il contenitore.",
   "binDesigner.cutouts.fillHintFloor": "Il riempimento mantiene la sua altezza, quindi le profondità degli alloggiamenti sopravvivono a un cambio di altezza.",
   "binDesigner.cutouts.keepApart": "Tieni separati i ritagli",

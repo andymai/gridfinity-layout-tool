@@ -22,7 +22,6 @@ import {
   KNIFE_REST_GROOVE_DEPTH_MM,
 } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
-import type { SolidFillParams } from './cutoutFill';
 import { solidFillOffsetMm } from './cutoutFill';
 import type { KnifeSlotExit } from './lipGapPlan';
 import { knifeSlotWallExits } from './lipGapPlan';
@@ -39,7 +38,7 @@ const MIN_GROOVE_DEPTH_MM = 0.01;
  * The solid fill surface's height above the print bottom, which is the seat that
  * the block and its rest both stand on. The height in units spans the socket.
  */
-export function knifeBlockTopZMm(params: SolidFillParams): number {
+export function knifeBlockTopZMm(params: BinParams): number {
   return params.height * params.heightUnitMm - solidFillOffsetMm(params);
 }
 

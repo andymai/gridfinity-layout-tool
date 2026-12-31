@@ -1413,6 +1413,7 @@
   "binDesigner.cutouts.fillBelowRim": "{mm} under kanten",
   "binDesigner.cutouts.fillAboveFloor": "{mm} over bunnen",
   "binDesigner.cutouts.fillSeatHint": "En stablet bin trenger denne avstanden for å stå på stablekanten og ikke på fyllet.",
+  "binDesigner.cutouts.fillMagnetHint": "Magnetene til lokket trenger denne avstanden, så fyllet ikke dekker lommene deres.",
   "binDesigner.cutouts.fillHintRim": "Fordypningen over fyllet beholder dybden, så fyllet vokser når kassen blir høyere.",
   "binDesigner.cutouts.fillHintFloor": "Fyllet beholder høyden, så lommedybder overlever en endring av kassehøyden.",
   "binDesigner.cutouts.keepApart": "Hold utskjæringer fra hverandre",

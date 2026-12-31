@@ -1413,6 +1413,7 @@
   "binDesigner.cutouts.fillBelowRim": "{mm} sous le bord",
   "binDesigner.cutouts.fillAboveFloor": "{mm} au-dessus du fond",
   "binDesigner.cutouts.fillSeatHint": "Un bin empilé a besoin de cet espace pour reposer sur le rebord d'empilage et non sur le remplissage.",
+  "binDesigner.cutouts.fillMagnetHint": "Les aimants du couvercle ont besoin de cet espace pour que le remplissage ne couvre pas leurs logements.",
   "binDesigner.cutouts.fillHintRim": "Le renfoncement au-dessus du remplissage garde sa profondeur, le remplissage grandit donc avec le bac.",
   "binDesigner.cutouts.fillHintFloor": "Le remplissage garde sa hauteur, les profondeurs de logement survivent donc à un changement de hauteur.",
   "binDesigner.cutouts.keepApart": "Garder les découpes à distance",

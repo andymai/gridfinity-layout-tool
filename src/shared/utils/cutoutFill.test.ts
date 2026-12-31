@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { DEFAULT_LID_HINGE_CONFIG } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
+import { shouldGenerateLid } from './lidCompatibility';
 import {
   MIN_CUTOUT_FILL_MM,
   cutoutFillHeightMm,
@@ -84,6 +86,75 @@ describe('solidFillOffsetMm', () => {
     ['needs no seat where the extra wall gives it', { extraWallHeightMm: 5 }, 0],
   ])('%s', (_name, overrides, offset) => {
     expect(solidFillOffsetMm(params(overrides))).toBeCloseTo(offset, 6);
+  });
+});
+
+describe('the fill of a bin whose lid holds with magnets', () => {
+  const HINGE = { ...DEFAULT_LID_HINGE_CONFIG, catchMode: 'magnets' } as const;
+  const lidded = (
+    heightUnitMm: number,
+    depth: number,
+    lid: Partial<BinParams['lid']> = { attachment: 'magnetic' },
+    overrides: Partial<BinParams> = {}
+  ) => {
+    const { retentionMagnet } = DEFAULT_BIN_PARAMS.lid;
+    return params({
+      width: 2,
+      depth: 2,
+      height: 8,
+      heightUnitMm,
+      ...overrides,
+      lid: {
+        ...DEFAULT_BIN_PARAMS.lid,
+        enabled: true,
+        retentionMagnet: { ...retentionMagnet, depth },
+        ...lid,
+      },
+    });
+  };
+
+  it.each([{ attachment: 'magnetic' }, { attachment: 'hinge', hinge: HINGE }] as const)(
+    'ends at the top of the pads for a $attachment lid',
+    (lid) => {
+      expect(solidFillOffsetMm(lidded(5, 5, lid))).toBeCloseTo(1.507, 3);
+      expect(solidFillOffsetMm(lidded(4, 3.5, lid))).toBeCloseTo(1.007, 3);
+    }
+  );
+
+  it.each([1, 2, 3.5, 5, 6])('does not move at a 7 mm unit with %s mm magnets', (depth) => {
+    expect(solidFillOffsetMm(lidded(7, depth))).toBe(GRIDFINITY_SPEC.LIP_SMALL_TAPER);
+  });
+
+  it.each([
+    ['the lid is off', { attachment: 'magnetic', enabled: false }, {}],
+    ['the lid holds with friction', { attachment: 'friction' }, {}],
+    ['the hinge has no magnets', { attachment: 'hinge', hinge: DEFAULT_LID_HINGE_CONFIG }, {}],
+  ] as const)('does not move when %s', (_name, lid, overrides) => {
+    expect(solidFillOffsetMm(lidded(5, 5, lid, overrides))).toBe(GRIDFINITY_SPEC.LIP_SMALL_TAPER);
+  });
+
+  it.each([
+    ['a bin that is too small', {}, { width: 0.5 }],
+    ['a bin that is too low', {}, { height: 1, heightUnitMm: 5 }],
+    ['a slant', {}, { slant: { angleDeg: 45, side: 'back' } }],
+    ['a low front', {}, { lowFront: { side: 'front', heightMm: 10, angleDeg: 45 } }],
+    ['a stackable top on a hinge', { attachment: 'hinge', hinge: HINGE, stackableTop: true }, {}],
+  ] as const)('does not move when the lid is blocked by %s', (_name, lid, overrides) => {
+    const blocked = lidded(5, 5, { attachment: 'magnetic', ...lid }, overrides);
+    expect(shouldGenerateLid(blocked)).toBe(false);
+    expect(solidFillOffsetMm(blocked)).toBeLessThanOrEqual(GRIDFINITY_SPEC.LIP_SMALL_TAPER);
+  });
+
+  it('keeps a recess that is deeper than the pads', () => {
+    const deep = lidded(5, 5, undefined, { cutoutConfig: { topOffset: 4 } });
+    expect(solidFillOffsetMm(deep)).toBe(4);
+  });
+
+  it('counts the extra wall that lifts the pads', () => {
+    expect(solidFillOffsetMm(lidded(5, 5, undefined, { extraWallHeightMm: 1 }))).toBeCloseTo(
+      0.507,
+      3
+    );
   });
 });
 

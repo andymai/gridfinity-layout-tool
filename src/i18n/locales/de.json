@@ -1413,6 +1413,7 @@
   "binDesigner.cutouts.fillBelowRim": "{mm} unter dem Rand",
   "binDesigner.cutouts.fillAboveFloor": "{mm} über dem Boden",
   "binDesigner.cutouts.fillSeatHint": "Ein gestapelter Bin braucht diesen Abstand, damit er auf dem Stapelrand sitzt und nicht auf der Füllung.",
+  "binDesigner.cutouts.fillMagnetHint": "Die Deckelmagnete brauchen diesen Abstand, damit die Füllung ihre Taschen nicht verdeckt.",
   "binDesigner.cutouts.fillHintRim": "Die Aussparung über der Füllung behält ihre Tiefe, die Füllung wächst also mit einer höheren Box.",
   "binDesigner.cutouts.fillHintFloor": "Die Füllung behält ihre Höhe, Fachtiefen überstehen also eine Änderung der Boxhöhe.",
   "binDesigner.cutouts.keepApart": "Aussparungen auf Abstand halten",

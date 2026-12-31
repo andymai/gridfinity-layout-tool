@@ -19,6 +19,7 @@ import { baseWallHeight, GRIDFINITY_SPEC } from '@/shared/printSettings/gridfini
 import { plateThicknessMm } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { collarHeightMm } from '@/shared/utils/binDimensions';
+import { lidMagnetPadDropMm } from './lidMagnetPads';
 
 /**
  * Thinnest fill the generator can be asked for.
@@ -38,27 +39,27 @@ export function cutoutWallHeightMm(
   return baseWallHeight(params.base, params.height * params.heightUnitMm);
 }
 
-export type SolidFillParams = Pick<
-  BinParams,
-  'base' | 'height' | 'heightUnitMm' | 'wallThickness' | 'extraWallHeightMm'
-> & { readonly cutoutConfig: Pick<BinParams['cutoutConfig'], 'topOffset'> };
+function heldDownMm(params: BinParams, belowWallTopMm: number): number {
+  if (!params.base.stackingLip) return 0;
+  const aboveFloor = cutoutWallHeightMm(params) - plateThicknessMm(params.wallThickness);
+  return Math.max(0, Math.min(belowWallTopMm, aboveFloor));
+}
 
 /**
  * The least that a fill ends below the wall top. The feet of a stacked bin reach
  * past the lip into the top of the walls, so a fill level with them would carry
  * the bin in place of the lip. Extra wall height gives the same room.
  */
-export function fillSeatMm(params: Omit<SolidFillParams, 'cutoutConfig'>): number {
-  if (!params.base.stackingLip) return 0;
-  const aboveFloor = cutoutWallHeightMm(params) - plateThicknessMm(params.wallThickness);
-  return Math.max(
-    0,
-    Math.min(GRIDFINITY_SPEC.LIP_SMALL_TAPER - collarHeightMm(params), aboveFloor)
-  );
+export function stackSeatMm(params: BinParams): number {
+  return heldDownMm(params, GRIDFINITY_SPEC.LIP_SMALL_TAPER - collarHeightMm(params));
+}
+
+export function fillSeatMm(params: BinParams): number {
+  return Math.max(stackSeatMm(params), heldDownMm(params, lidMagnetPadDropMm(params)));
 }
 
 /** How far below the wall top the solid fill is built. */
-export function solidFillOffsetMm(params: SolidFillParams): number {
+export function solidFillOffsetMm(params: BinParams): number {
   return Math.max(params.cutoutConfig.topOffset, fillSeatMm(params));
 }
 
