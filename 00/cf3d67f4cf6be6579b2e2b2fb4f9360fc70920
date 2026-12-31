@@ -1,0 +1,45 @@
+scripts/doc-budget.json
+  s_37f74829e5f60b::t_3fd46a479e22c5 64
+src/features/bin-designer/index.ts
+  s_37f74829e5f60b::t_7eaf68a1f1d3d2 93
+src/features/bin-designer/store/customBinRegistry.test.ts
+  s_37f74829e5f60b::t_d867d199d04a0d 876-890
+src/features/bin-designer/store/customBinRegistry.ts
+  s_37f74829e5f60b::t_7aa8f471f6fd83 29,299
+src/features/bin-designer/store/customBinRegistryEntry.test.ts
+  s_37f74829e5f60b::t_7549c9356de098 55,105
+src/features/bin-designer/store/customBinRegistryEntry.ts
+  s_37f74829e5f60b::t_2b060952cca703 2-3,149-150,208
+src/features/design-linking/README.md
+  s_37f74829e5f60b::t_506968deaa857c 23,82-92
+src/features/design-linking/domain/designNames.test.ts
+  s_37f74829e5f60b::t_c7f5c9249d6ed7 1-12
+src/features/design-linking/domain/designNames.ts
+  s_37f74829e5f60b::t_acda58de599045 1-7
+src/features/design-linking/domain/steppedStack.test.ts
+  s_37f74829e5f60b::t_39919d16ab413b 1-229
+src/features/design-linking/domain/steppedStack.ts
+  s_37f74829e5f60b::t_817800f1a71eca 1-199
+src/features/design-linking/hooks/buildSteppedStack.test.ts
+  s_37f74829e5f60b::t_023fea759dd8aa 1-221
+src/features/design-linking/hooks/buildSteppedStack.ts
+  s_37f74829e5f60b::t_051e1527ff5be7 1-149
+src/features/design-linking/hooks/marginCopies.ts
+  s_37f74829e5f60b::t_d22d6280841e0a 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00cf3d67f4cf6be6579b2e2b2fb4f9360fc70920",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
