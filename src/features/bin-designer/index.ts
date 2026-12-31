@@ -90,6 +90,7 @@ export {
   inDesignOrder,
   isStoredOrGone,
   queueDesignWrite,
+  settleDesignSaves,
   takeUnsavedEditOf,
 } from './hooks/designSaveGate';
 export { startTrayPlacement } from './hooks/usePlaceBinInLayout';

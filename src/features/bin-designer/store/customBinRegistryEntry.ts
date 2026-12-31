@@ -1,4 +1,6 @@
 import type { DesignId, DesignSlantFacts, DesignSplitGridFacts } from '@/core/types';
+import { LOW_FRONT_SIDES } from '@/shared/types/bin';
+import type { LowFrontSide } from '@/shared/types/bin';
 import type { ItemKind } from '@/shared/types/item';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -144,6 +146,8 @@ export interface CustomBinRef {
   readonly splitGrid?: DesignSplitGridFacts;
   /** The design's own split mode. Absent = it follows the app default. */
   readonly splitMode?: SplitMode;
+  /** The side of the design that has a low front. Absent = four full walls. */
+  readonly lowFront?: LowFrontSide;
   /** ISO timestamp of last update */
   readonly updatedAt: string;
 }
@@ -201,6 +205,7 @@ const READERS: {
   splitToFitBed: (raw) => (raw === false ? raw : undefined),
   splitGrid: parseSplitGridFacts,
   splitMode: (raw) => (isSplitMode(raw) ? raw : undefined),
+  lowFront: (raw) => LOW_FRONT_SIDES.find((side) => side === raw),
   // Called, not passed: a cycle between chunks can leave an import undefined at load (#1466).
   cellMask: (raw) => wellFormedCellMask(raw),
   overhangMm: parseOverhang,

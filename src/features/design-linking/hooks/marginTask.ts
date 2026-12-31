@@ -2,6 +2,8 @@ import { useLayoutStore } from '@/core/store';
 import type { DesignId, LayoutId, OverhangConfig } from '@/core/types';
 import { migrateStoredParams } from '@/features/bin-designer';
 import type { BinParams, SavedDesign } from '@/features/bin-designer';
+import { lentMargin } from '@/shared/utils/marginLedger';
+import type { LentMargin } from '@/shared/utils/marginLedger';
 import { sameJson } from '@/shared/utils/stableJson';
 import { marginWants, marginsKey, withoutStashed } from '../domain/marginWants';
 import type { MarginWant } from '../domain/marginWants';
@@ -44,8 +46,19 @@ export function stillWanted(
  * A margin as a load of the design gives it back: a draft gets its width from the design's own
  * walls, so the width that the layout reads, or that an older height gave, never compares equal.
  */
-export const asHeld = ({ params }: BinDesign, overhang: OverhangConfig): OverhangConfig =>
-  migrateStoredParams({ ...params, overhang }).overhang ?? overhang;
+export const asHeld = (
+  { params }: Pick<BinDesign, 'params'>,
+  overhang: OverhangConfig
+): OverhangConfig => migrateStoredParams({ ...params, overhang }).overhang ?? overhang;
+
+/** The overhang that the margin wrote into this design, while the design still has it. */
+export function notedMargin(design: Pick<BinDesign, 'id' | 'params'>): LentMargin | null {
+  const own = design.params.overhang;
+  const noted = lentMargin(design.id);
+  return noted !== null && own !== undefined && sameJson(own, asHeld(design, noted.written))
+    ? { written: own, previous: noted.previous }
+    : null;
+}
 
 export const heldBy = (design: BinDesign, wants: readonly MarginWant[]): readonly MarginWant[] =>
   wants.map((want) => {
