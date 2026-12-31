@@ -1,83 +1,83 @@
-src/agent/contract/designReader.ts
-  s_37d1e98be2413d::t_59a37ba3e21648 14,148-149,325
+src/agent/contract/measuredSizes.ts
+  s_37d1e98be2413d::t_38339f2bfb01f6 69
+  s_37d1e98be2413d::t_59a37ba3e21648 1-7,15-18,20-21,23-27,35-43,45,52,55-60,72,74-75,77,82-83,86-88,93,95-98
+  s_37d1e98be2413d::t_e60b73d294f67d 8-14,19,22,28-34,44,46-51,53-54,61-68,70-71,73,76,78-81,84-85,89-92,94
+api/_lib/docsAsk/tools.ts
+  s_37d1e98be2413d::t_59a37ba3e21648 158
 src/agent/reader/sizes.ts
   s_37d1e98be2413d::t_e60b73d294f67d 17,26,30-33,36,46
   s_37d1e98be2413d::t_59a37ba3e21648 1-16,18-25,27-29,34-35,37-45,47-62
+src/shared/utils/placedCaption.ts
+  s_37d1e98be2413d::t_c0f7253d79cdbd 54
 src/agent/reader/designs.ts
   s_37d1e98be2413d::t_59a37ba3e21648 20,117,128
-src/features/generation/worker/generators/interiorDimensions.scenario.test.ts
-  s_37d1e98be2413d::t_59a37ba3e21648 19
+src/shared/utils/designSizes.test.ts
+  s_37d1e98be2413d::t_1ad08e22312173 266-268
+  s_37d1e98be2413d::t_73c8b418efac46 257
+  s_37d1e98be2413d::t_74c8dab7f6c3e4 3-4,24-27,34-35,37-38,83-84,134,176-191
+  s_37d1e98be2413d::t_59a37ba3e21648 1-2,9-23,48-82,94-133,136-175,292-298
+  s_37d1e98be2413d::t_2bc7432f5c8f0e 6
+  s_37d1e98be2413d::t_38339f2bfb01f6 205,208-209
+  s_37d1e98be2413d::t_e24b8e0c0be582 8,241-256
+  s_37d1e98be2413d::t_34b5691228079b 5,7,39-47,85-93,135,193-204,206-207,210-212,221-240,258-265,269-290
+  s_37d1e98be2413d::t_4ed50adb98be28 213-220
+  s_37d1e98be2413d::t_c3e0b083c44fb8 291
+  s_37d1e98be2413d::t_9fb5ebb8d0e03c 28-33,36
+  s_37d1e98be2413d::t_57c86e1e3310b1 192
 src/features/generation/worker/generators/nestingFloor.geometry.test.ts
   s_37d1e98be2413d::t_c48056d500a80a 31
-src/agent/contract/measuredSizes.ts
-  s_37d1e98be2413d::t_e60b73d294f67d 8-14,19,22,28-34,44,46-51,53-54,61-68,70-71,73,76,78-81,84-85,89-92,94
-  s_37d1e98be2413d::t_59a37ba3e21648 1-7,15-18,20-21,23-27,35-43,45,52,55-60,72,74-75,77,82-83,86-88,93,95-98
-  s_37d1e98be2413d::t_38339f2bfb01f6 69
-apps/docs/getting-started/ask-ai.md
-  s_37d1e98be2413d::t_59a37ba3e21648 92-93
 src/features/generation/worker/generators/designSizes.scenario.test.ts
   s_37d1e98be2413d::t_40ad9165782fec 163
-  s_37d1e98be2413d::t_59a37ba3e21648 1-15,17-93
   s_37d1e98be2413d::t_712a745f0b60b2 16,94-120,133-162
-  s_37d1e98be2413d::t_9d028ccccb290b 121-122
+  s_37d1e98be2413d::t_59a37ba3e21648 1-15,17-93
   s_37d1e98be2413d::t_92c03183999352 123-132
-src/features/bin-designer/utils/validation.ts
-  s_37d1e98be2413d::t_24dc633b076140 21
-api/_lib/docsAsk/tools.ts
-  s_37d1e98be2413d::t_59a37ba3e21648 158
-src/features/bin-designer/components/panel/DimensionsSection/useDimensionsSection.ts
-  s_37d1e98be2413d::t_59a37ba3e21648 11
-src/agent/contract/measuredSizes.test.ts
-  s_37d1e98be2413d::t_4ed50adb98be28 51-53
-  s_37d1e98be2413d::t_59a37ba3e21648 1-5,7,17-28,59-66
-  s_37d1e98be2413d::t_38339f2bfb01f6 48-50
-  s_37d1e98be2413d::t_e24b8e0c0be582 47
-  s_37d1e98be2413d::t_e879aa0e56100f 6,8-16,29-46,54-56
-  s_37d1e98be2413d::t_5a5cf1d5a4fd5f 57-58
-src/features/bin-designer/README.md
-  s_37d1e98be2413d::t_3f415f89d6d097 158
-src/agent/reader/sizes.test.ts
-  s_37d1e98be2413d::t_bf5f974e0bb102 18,20-28,37-39
-  s_37d1e98be2413d::t_59a37ba3e21648 1-17,19,29-36,40-72
-apps/docs/introduction/your-data.md
-  s_37d1e98be2413d::t_59a37ba3e21648 178
+  s_37d1e98be2413d::t_9d028ccccb290b 121-122
 src/shared/utils/interiorDimensions.ts
-  s_37d1e98be2413d::t_f48a3ee9e6cde4 1-2
   s_37d1e98be2413d::t_c632e3268e9840 4-6,11,14-121,128
+  s_37d1e98be2413d::t_f48a3ee9e6cde4 1-2
   s_37d1e98be2413d::t_59a37ba3e21648 8-10,12-13
 scripts/docs-diagrams/diagrams.ts
   s_37d1e98be2413d::t_59a37ba3e21648 4
-src/shared/utils/placedCaption.ts
-  s_37d1e98be2413d::t_c0f7253d79cdbd 54
-src/shared/utils/designSizes.test.ts
-  s_37d1e98be2413d::t_74c8dab7f6c3e4 3-4,24-27,34-35,37-38,83-84,134,176-191
-  s_37d1e98be2413d::t_1ad08e22312173 266-268
-  s_37d1e98be2413d::t_e24b8e0c0be582 8,241-256
-  s_37d1e98be2413d::t_73c8b418efac46 257
-  s_37d1e98be2413d::t_34b5691228079b 5,7,39-47,85-93,135,193-204,206-207,210-212,221-240,258-265,269-290
-  s_37d1e98be2413d::t_57c86e1e3310b1 192
-  s_37d1e98be2413d::t_2bc7432f5c8f0e 6
-  s_37d1e98be2413d::t_9fb5ebb8d0e03c 28-33,36
-  s_37d1e98be2413d::t_59a37ba3e21648 1-2,9-23,48-82,94-133,136-175,292-298
-  s_37d1e98be2413d::t_4ed50adb98be28 213-220
-  s_37d1e98be2413d::t_38339f2bfb01f6 205,208-209
-  s_37d1e98be2413d::t_c3e0b083c44fb8 291
+src/features/bin-designer/components/panel/DimensionsSection/useDimensionsSection.ts
+  s_37d1e98be2413d::t_59a37ba3e21648 11
+apps/docs/getting-started/ask-ai.md
+  s_37d1e98be2413d::t_59a37ba3e21648 92-93
+src/features/bin-designer/utils/validation.ts
+  s_37d1e98be2413d::t_24dc633b076140 21
+src/agent/contract/designReader.ts
+  s_37d1e98be2413d::t_59a37ba3e21648 14,148-149,325
 src/shared/utils/designSizes.ts
-  s_37d1e98be2413d::t_38339f2bfb01f6 28,239-240
-  s_37d1e98be2413d::t_ed2304c2c486a8 190-194,234-236
-  s_37d1e98be2413d::t_586583064c2052 120-121
-  s_37d1e98be2413d::t_35df2bb5a4226d 13-14,16,21,27,30,32-33,39-40,129-130
-  s_37d1e98be2413d::t_63f75a4d689199 1-9,11-12,15,17-18,34-37,41-42,48-52,55-60,63-65,67,69,71,73,75-80,83,85-88,126-128,132-150,159-172,180-181,183-189,198-223,225-233,237,247,250-252,255,257-259,265-266,268-270,283-284
-  s_37d1e98be2413d::t_068478e4ae4192 43-47,53-54,61-62,66,68,70,72,74,81-82,84,89-119
-  s_37d1e98be2413d::t_8ed70f8a997602 29,122-125,131
-  s_37d1e98be2413d::t_1868bae83e4a34 19,22
-  s_37d1e98be2413d::t_f4257d2d605446 151-158,182,195-197,224,238,241-246,248-249,253-254,256,260-264,267,271-282
-  s_37d1e98be2413d::t_52862695b531a5 20,23-26,31
   s_37d1e98be2413d::t_4e2ff21ab008cd 10
+  s_37d1e98be2413d::t_38339f2bfb01f6 28,239-240
+  s_37d1e98be2413d::t_068478e4ae4192 43-47,53-54,61-62,66,68,70,72,74,81-82,84,89-119
+  s_37d1e98be2413d::t_1868bae83e4a34 19,22
+  s_37d1e98be2413d::t_586583064c2052 120-121
+  s_37d1e98be2413d::t_8ed70f8a997602 29,122-125,131
   s_37d1e98be2413d::t_3653604bfdee0d 38,173-179
+  s_37d1e98be2413d::t_f4257d2d605446 151-158,182,195-197,224,238,241-246,248-249,253-254,256,260-264,267,271-282
+  s_37d1e98be2413d::t_35df2bb5a4226d 13-14,16,21,27,30,32-33,39-40,129-130
+  s_37d1e98be2413d::t_52862695b531a5 20,23-26,31
+  s_37d1e98be2413d::t_63f75a4d689199 1-9,11-12,15,17-18,34-37,41-42,48-52,55-60,63-65,67,69,71,73,75-80,83,85-88,126-128,132-150,159-172,180-181,183-189,198-223,225-233,237,247,250-252,255,257-259,265-266,268-270,283-284
+  s_37d1e98be2413d::t_ed2304c2c486a8 190-194,234-236
+apps/docs/introduction/your-data.md
+  s_37d1e98be2413d::t_59a37ba3e21648 178
+src/features/generation/worker/generators/interiorDimensions.scenario.test.ts
+  s_37d1e98be2413d::t_59a37ba3e21648 19
 src/shared/utils/interiorDimensions.test.ts
-  s_37d1e98be2413d::t_c632e3268e9840 50-53,72-73,101-140,142-161
   s_37d1e98be2413d::t_59a37ba3e21648 1-49,54-71,74-100,141,162-197
+  s_37d1e98be2413d::t_c632e3268e9840 50-53,72-73,101-140,142-161
+src/features/bin-designer/README.md
+  s_37d1e98be2413d::t_3f415f89d6d097 158
+src/agent/reader/sizes.test.ts
+  s_37d1e98be2413d::t_59a37ba3e21648 1-17,19,29-36,40-72
+  s_37d1e98be2413d::t_bf5f974e0bb102 18,20-28,37-39
+src/agent/contract/measuredSizes.test.ts
+  s_37d1e98be2413d::t_e24b8e0c0be582 47
+  s_37d1e98be2413d::t_59a37ba3e21648 1-5,7,17-28,59-66
+  s_37d1e98be2413d::t_38339f2bfb01f6 48-50
+  s_37d1e98be2413d::t_4ed50adb98be28 51-53
+  s_37d1e98be2413d::t_5a5cf1d5a4fd5f 57-58
+  s_37d1e98be2413d::t_e879aa0e56100f 6,8-16,29-46,54-56
 ---
 {
   "schema_version": "authorship/3.0.0",
