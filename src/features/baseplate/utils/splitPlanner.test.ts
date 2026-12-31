@@ -8,7 +8,7 @@ import {
 } from './splitPlanner';
 import { TONGUE_PROTRUSION } from '@/features/generation/worker/generators/generatorConstants';
 import { computeConnectorPositions } from '@/features/generation/worker/generators/connectorUtils';
-import { CONSTRAINTS } from '@/core/constants';
+import { CONSTRAINTS, isFractional } from '@/core/constants';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { BaseplatePiece, BaseplateTiling } from '../types/tiling';
 import { computePieceFingerprint } from './pieceFingerprint';
@@ -56,10 +56,6 @@ function rowDepths(params: ResolvedBaseplateParams, printBed = 256): number[] {
     .filter((p) => p.col === 0)
     .sort((a, b) => a.row - b.row)
     .map((p) => p.depthUnits);
-}
-
-function isHalf(units: number): boolean {
-  return units % 1 === 0.5;
 }
 
 // ─── colToLetter ───────────────────────────────────────────────────────────
@@ -827,13 +823,13 @@ describe('computeBaseplateTiling', () => {
     for (const piece of computeBaseplateTiling(params, bed).pieces) {
       const { left, right, front, back } = piece.edges;
       const widthMm =
-        piece.widthUnits * 42 +
+        piece.widthUnits * params.gridUnitMm +
         piece.paddingLeft +
         piece.paddingRight +
         (left === 'join' ? startTongue : 0) +
         (right === 'join' ? endTongue : 0);
       const depthMm =
-        piece.depthUnits * 42 +
+        piece.depthUnits * params.gridUnitMm +
         piece.paddingFront +
         piece.paddingBack +
         (front === 'join' ? startTongue : 0) +
@@ -895,7 +891,7 @@ describe('computeBaseplateTiling', () => {
     expect(colWidths({ ...params, fractionalEdgeX: 'end' }, 275)).toHaveLength(2);
     const widths = colWidths(params, 275);
     expect(widths).toHaveLength(3);
-    expect(isHalf(widths[0])).toBe(true);
+    expect(isFractional(widths[0])).toBe(true);
     expectPiecesFit(params, 275);
   });
 
@@ -936,7 +932,9 @@ describe('computeBaseplateTiling', () => {
             });
             const widths = colWidths(params, bed);
             const halfCol = edge === 'start' ? 0 : widths.length - 1;
-            expect(widths.map(isHalf)).toEqual(widths.map((_, col) => col === halfCol));
+            expect(widths.map((units) => isFractional(units))).toEqual(
+              widths.map((_, col) => col === halfCol)
+            );
             expect(widths.reduce((a, b) => a + b, 0)).toBe(width);
             expectPiecesFit(params, bed);
           }

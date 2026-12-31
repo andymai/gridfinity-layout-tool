@@ -22,17 +22,6 @@ export interface AxisCaps {
   readonly maxMiddle: number;
 }
 
-/**
- * Reorder sizes for display: largest pieces at lowest indices (front/left),
- * while respecting edge constraints and fractional edge placement.
- *
- * When `fractionAtStart` is true and a fractional piece exists, it is pinned to
- * position 0 with the remaining pieces sorted descending.
- *
- * When `preferIdenticalPieces` is true, the integer-sized pieces are arranged
- * palindromically so opposite outer positions have identical sizes — this lets
- * A1 ≡ C2 and A2 ≡ C1 share a canonical fingerprint under 180° rotation.
- */
 export function reorderForDisplay(
   sizes: number[],
   caps: AxisCaps,
