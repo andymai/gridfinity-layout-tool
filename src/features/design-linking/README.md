@@ -20,6 +20,7 @@ graph TB
 ## Key Files
 
 - `domain/mergeBins.ts` — converts a set of layout bins into one divided `BinParams`
+- `domain/steppedStack.ts` — plans the bins of a stepped stack on a bin with a low front
 
 ## Data Model
 
@@ -77,6 +78,17 @@ rectangles tiling a uniform grid.
   at the BOTTOM; SVG's y grows downward. `compartmentRects` is split out from
   the component so that flip has its own test.
 - **Two bins minimum, enforced in `planMergedBin`**, which Ask AI also calls.
+
+## Stepped stack
+
+`planSteppedStack` takes one grid unit off the low side for each tier, and
+stops at the first tier that the layout refuses; `limit` says why.
+
+- **A turned bin stops before a square tier**: the layout reads a turn from the
+  footprint, and a square one has none.
+- **The build plans again with the saved tier designs**, because blocked zones
+  and margins read the registry. A shorter plan then deletes the new designs.
+- **A tier design is found by name and params**, so a second stack links to it.
 
 ## Gotchas
 

@@ -20,6 +20,7 @@ import {
   noteMarginCopy,
 } from '@/shared/utils/marginLedger';
 import { sameJson } from '@/shared/utils/stableJson';
+import { freeName } from '../domain/designNames';
 import type { MarginWant } from '../domain/marginWants';
 import { heldBy, liveWants, stillWanted } from './marginTask';
 import type { Library, MarginTask } from './marginTask';
@@ -38,13 +39,6 @@ const copyNameOf = (name: string, nameCopy: (name: string) => string): string =>
 /** The name for a copy without the margin: the original's, for a design that is a copy itself. */
 const plainNameOf = (name: string, nameCopy: (name: string) => string): string =>
   isEdgeName(name, nameCopy) ? withoutNumber(name).slice(0, -nameCopy('').length) : name;
-
-function freeName(name: string, taken: ReadonlySet<string>): string {
-  if (!taken.has(name)) return name;
-  let next = 2;
-  while (taken.has(`${name} ${next}`)) next += 1;
-  return `${name} ${next}`;
-}
 
 /** The margin that a copy is for. Null: the copy is for the bins that need none. */
 export type CopyMargin = MarginWant['overhang'];

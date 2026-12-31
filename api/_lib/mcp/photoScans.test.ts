@@ -4,7 +4,6 @@ import type { VercelResponse } from '@vercel/node';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PHOTO_SCAN_LIMITS } from '../agent/index.js';
 import { ASSISTANT_SCAN_PHOTOS, ASSISTANT_SCAN_TTL_SECONDS } from '../scanSession.js';
-import { traceTokenValid } from '../traceToken.js';
 
 const store = vi.hoisted(() => ({
   values: new Map<string, string>(),
@@ -229,158 +228,113 @@ describe('photo scan tools', () => {
     await client.close();
   });
 
-  describe('start_photo_upload', () => {
-    const SERVICE = 'https://trace.example';
-    const SECRET = 'trace-secret';
-    const warm = vi.fn(async () => new Response(null, { status: 204 }));
-
-    beforeEach(() => {
-      vi.stubEnv('TRACE_SERVER_ENABLED', 'true');
-      vi.stubEnv('TRACE_SERVER_URL', `${SERVICE}/`);
-      vi.stubEnv('TRACE_TOKEN_SECRET', SECRET);
-      vi.stubGlobal('fetch', warm);
-      warm.mockClear();
-    });
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
-
-    async function openScan(client: Client): Promise<string> {
+  describe('add_photo_outlines', () => {
+    const outline = [
+      [200, 300],
+      [1000, 300],
+      [1000, 420],
+      [200, 420],
+    ];
+    const open = async (client: Client): Promise<string> => {
       const opened = await client.callTool({ name: 'start_photo_scan', arguments: {} });
       return (opened.structuredContent as { scan: string }).scan;
-    }
+    };
+    const add = (client: Client, scan: string, more: Record<string, unknown> = {}) =>
+      client.callTool({
+        name: 'add_photo_outlines',
+        arguments: { scan, width: 1200, height: 900, tools: [{ outline }], ...more },
+      });
 
-    const upload = (client: Client, scan: string) =>
-      client.callTool({ name: 'start_photo_upload', arguments: { scan } });
-
-    it('is on the server only while photo scans and the trace service are both on', async () => {
-      const listed = async () => {
-        const client = await connect();
-        const { tools } = await client.listTools();
-        await client.close();
-        return tools.some((tool) => tool.name === 'start_photo_upload');
-      };
-      expect(await listed()).toBe(true);
-      vi.stubEnv('TRACE_SERVER_ENABLED', '');
-      expect(await listed()).toBe(false);
-      vi.stubEnv('TRACE_SERVER_ENABLED', 'true');
-      vi.stubEnv('MCP_PHOTO_TRACE_ENABLED', '');
-      expect(await listed()).toBe(false);
-    });
-
-    it('gives a command that sends one photo to the trace service, with a token for that scan', async () => {
+    it('is on the server with photo scans, with no trace service, and the upload tool is gone', async () => {
       const client = await connect();
-      const scan = await openScan(client);
-      const given = await upload(client, scan);
+      const names = (await client.listTools()).tools.map((tool) => tool.name);
       await client.close();
+      expect(names).toContain('add_photo_outlines');
+      expect(names).not.toContain('start_photo_upload');
+    });
 
-      expect(given.isError).toBeFalsy();
-      const data = given.structuredContent as {
-        url: string;
-        token: string;
-        command: string;
-        expiresInSeconds: number;
+    it('adds the outlines that the assistant drew as a photo of the scan, for a pocket of design_bin', async () => {
+      const client = await connect();
+      const scan = await open(client);
+      const added = await add(client, scan, {
+        scale: { a: [100, 800], b: [500, 800], lengthMm: 100 },
+      });
+      expect(added.isError).toBeFalsy();
+      const data = added.structuredContent as {
+        photos: {
+          id: string;
+          units: string;
+          scale: string;
+          tools: { trace: string; long: number }[];
+        }[];
       };
-      expect(data.url).toBe(`${SERVICE}/photo`);
-      expect(data.expiresInSeconds).toBe(600);
-      expect(traceTokenValid(SECRET, data.token, Math.floor(Date.now() / 1000))).toBe(true);
-      const claims = JSON.parse(Buffer.from(data.token.split('.')[1], 'base64url').toString()) as {
-        scan?: string;
-      };
-      expect(claims.scan).toBe(scan);
-      expect(data.command).toBe(
-        `curl -sS -o scan-photo.jpg -w '%{http_code}\\n' -H 'Authorization: Bearer ${data.token}' -F 'photo=@PHOTO' ${SERVICE}/photo`
-      );
-      expect((given.content as Parts)[0].text).toContain(data.command);
-      expect(warm).toHaveBeenCalledWith(
-        `${SERVICE}/warm`,
-        expect.objectContaining({
-          headers: { Authorization: `Bearer ${data.token}` },
-        })
-      );
-    });
+      expect(data.photos).toHaveLength(1);
+      expect(data.photos[0]).toMatchObject({ id: 'p1', units: 'mm', scale: 'ruler' });
+      expect(Math.round(data.photos[0].tools[0].long / 10)).toBe(20);
+      expect((added.content as Parts).some((part) => part.type === 'image')).toBe(true);
 
-    // Modal's proxy answers a cold start with JSON too: {"error":"no upstreams available"}.
-    it('tells the agent which answers of 503 to send again', async () => {
-      const client = await connect();
-      const scan = await openScan(client);
-      const given = await upload(client, scan);
+      const designed = await client.callTool({
+        name: 'design_bin',
+        arguments: {
+          name: 'Bar',
+          set: [
+            { path: 'width', value: 6 },
+            { path: 'height', value: 6 },
+          ],
+          pockets: [
+            {
+              path: 'new.1',
+              value: { shape: 'path', x: 10, y: 10, trace: data.photos[0].tools[0].trace },
+            },
+          ],
+        },
+      });
+      expect(designed.isError).toBeFalsy();
       await client.close();
-
-      const text = (given.content as Parts)[0].text;
-      expect(text).toContain('no upstreams available');
-      expect(text).toContain('try again later');
-      expect(text).not.toContain('not JSON');
     });
 
-    it('gives no token while tracing is paused or the service refused photos, and says why', async () => {
+    it('refuses a scan that is not open, a full scan, and an outline that it cannot draw', async () => {
       const client = await connect();
-      const scan = await openScan(client);
-      vi.stubEnv('TRACE_PAUSED_UNTIL', '2099-01-01');
-      const paused = await upload(client, scan);
-      expect(paused.isError).toBe(true);
-      expect((paused.content as Parts)[0].text).toContain('paused until 2099-01-01');
-
-      vi.stubEnv('TRACE_PAUSED_UNTIL', '');
-      store.values.set('trace:down', '404');
-      store.ttls.set('trace:down', 300);
-      const down = await upload(client, scan);
-      await client.close();
-      expect(down.isError).toBe(true);
-      expect((down.content as Parts)[0].text).toContain('does not answer now');
-      expect(warm).not.toHaveBeenCalled();
-    });
-
-    it('refuses a scan that is not open, and a scan that holds all its photos', async () => {
-      const client = await connect();
-      const gone = await upload(client, '3f2504e0-4f89-41d3-9a0c-0305e82c3301');
+      const gone = await add(client, '3f2504e0-4f89-41d3-9a0c-0305e82c3301');
       expect(gone.isError).toBe(true);
       expect((gone.content as Parts)[0].text).toContain('No open photo scan has that id');
 
-      const scan = await openScan(client);
-      for (let i = 0; i < ASSISTANT_SCAN_PHOTOS; i++) expect(await send(scan, WRENCH)).toBe(200);
-      const full = await upload(client, scan);
-      await client.close();
+      const scan = await open(client);
+      const flat = await add(client, scan, {
+        tools: [
+          {
+            outline: [
+              [10, 10],
+              [400, 10],
+              [800, 10],
+            ],
+          },
+        ],
+      });
+      expect(flat.isError).toBe(true);
+      expect(store.lists.get(`scan:session:${scan}:photos`) ?? []).toHaveLength(0);
+
+      for (let i = 0; i < ASSISTANT_SCAN_PHOTOS; i++)
+        expect((await add(client, scan)).isError).toBeFalsy();
+      const full = await add(client, scan);
       expect(full.isError).toBe(true);
-      expect((full.content as Parts)[0].text).toContain('the most that it takes');
-      expect(warm).not.toHaveBeenCalled();
+      expect((full.content as Parts)[0].text).toContain(`${ASSISTANT_SCAN_PHOTOS} photos`);
+      await client.close();
     });
 
-    it('gives one scan two tokens for each photo that it holds, and no more', async () => {
+    it('holds each address to a limit, and says so while the store is down', async () => {
       const client = await connect();
-      const scan = await openScan(client);
-      for (let i = 0; i < ASSISTANT_SCAN_PHOTOS * 2; i++) {
-        expect((await upload(client, scan)).isError).toBeFalsy();
-      }
-      const more = await upload(client, scan);
+      const scan = await open(client);
+      store.limited = ['mcp.photoOutlines'];
+      const limited = await add(client, scan);
+      expect(limited.isError).toBe(true);
+      expect((limited.content as Parts)[0].text).toContain('Too many');
+      store.limited = [];
+      store.on = false;
+      const down = await add(client, scan);
+      expect(down.isError).toBe(true);
+      expect((down.content as Parts)[0].text).toContain('not available now');
       await client.close();
-      expect(more.isError).toBe(true);
-      expect((more.content as Parts)[0].text).toContain('upload commands');
-      expect(store.ttls.get(`scan:session:${scan}:uploads`)).toBe(ASSISTANT_SCAN_TTL_SECONDS);
-    });
-
-    it('gives assistants half of the traces of a day, so the app keeps the rest', async () => {
-      vi.stubEnv('TRACE_DAILY_CAP', '2');
-      const client = await connect();
-      const scan = await openScan(client);
-      expect((await upload(client, scan)).isError).toBeFalsy();
-      const busy = await upload(client, scan);
-      await client.close();
-      expect(busy.isError).toBe(true);
-      expect((busy.content as Parts)[0].text).toContain('today');
-      const day = new Date().toISOString().slice(0, 10);
-      expect(store.values.get(`trace:tokens:${day}`)).toBe('1');
-    });
-
-    it('holds each address to the limit of trace tokens that the app has', async () => {
-      store.limited = ['trace.token'];
-      const client = await connect();
-      const scan = await openScan(client);
-      const held = await upload(client, scan);
-      await client.close();
-      expect(held.isError).toBe(true);
-      expect((held.content as Parts)[0].text).toContain('Too many');
-      expect(warm).not.toHaveBeenCalled();
     });
   });
 });

@@ -26,6 +26,7 @@ import {
   type AssembledHeightSource,
 } from '@/shared/printSettings/assembledHeight';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
+import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import type { SeatedLidFacts } from '@/shared/utils/linkedRise';
 import { hasOverhang } from '@/shared/utils/overhang';
@@ -295,6 +296,7 @@ export function registryParamsEntry(design: RegistrySource): CustomBinRef | null
     ...registrySplitFields(params),
     ...registrySlantFields(params),
     ...registryKnifeRestFields(params),
+    lowFront: resolveLowFront(params)?.side,
     updatedAt: design.updatedAt,
   };
 }

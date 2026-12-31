@@ -64,23 +64,65 @@ export const readPhotoScanData = z.object({
 });
 export type ReadPhotoScanData = z.infer<typeof readPhotoScanData>;
 
-export const startPhotoUploadInput = z
+export const PHOTO_SKETCH_LIMITS = {
+  /** The long side of a photo, in px, as an assistant sees it. Under `PHOTO_SCAN_LIMITS.SIZE`, which a read can show. */
+  SIDE: 8_000,
+  POINTS: 400,
+  LENGTH_MM: 5_000,
+} as const;
+
+const pixel = z.number().min(0).max(PHOTO_SKETCH_LIMITS.SIDE);
+const point = z.tuple([pixel, pixel]);
+
+export const addPhotoOutlinesInput = z
   .object({
     scan: z.string().regex(PHOTO_SCAN_ID).describe('The scan id that start_photo_scan gave.'),
+    width: z
+      .number()
+      .int()
+      .min(16)
+      .max(PHOTO_SKETCH_LIMITS.SIDE)
+      .describe('The width in px of the photo as you see it. Every point is in these px.'),
+    height: z.number().int().min(16).max(PHOTO_SKETCH_LIMITS.SIDE).describe('Its height in px.'),
+    tools: z
+      .array(
+        z
+          .object({
+            outline: z
+              .array(point)
+              .min(3)
+              .max(PHOTO_SKETCH_LIMITS.POINTS)
+              .describe(
+                'The edge of one tool as [x, y] points in order round it, x from the left and y from the top. 30 to 80 points, closer together where the edge curves.'
+              ),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(PHOTO_SCAN_LIMITS.TOOLS),
+    scale: z
+      .object({
+        a: point.describe('One end of a length that you know, in px.'),
+        b: point.describe('The other end.'),
+        lengthMm: z.number().min(1).max(PHOTO_SKETCH_LIMITS.LENGTH_MM),
+      })
+      .strict()
+      .optional()
+      .describe(
+        'Two points in the photo and the real distance between them in mm: two marks of a tape or ruler, the long side of a bank card (85.6), or a tool whose length the person gave. Without it the sizes stay in px of the photo.'
+      ),
   })
-  .strict();
-export type StartPhotoUploadInput = z.infer<typeof startPhotoUploadInput>;
+  .strict()
+  .refine(
+    ({ width, height, tools, scale }) =>
+      [...tools.flatMap((tool) => tool.outline), ...(scale ? [scale.a, scale.b] : [])].every(
+        ([x, y]) => x <= width && y <= height
+      ),
+    { message: 'Every point lies inside the photo: x up to width, y up to height.' }
+  );
+export type AddPhotoOutlinesInput = z.infer<typeof addPhotoOutlinesInput>;
 
-export const startPhotoUploadData = z.object({
-  scan: z.string(),
-  url: z.string().describe("The app's trace service, which takes the photo."),
-  token: z.string().describe('The bearer token for one photo of this scan.'),
-  expiresInSeconds: z.number().int().describe('How long the token holds.'),
-  command: z.string().describe('The curl command that sends the photo, with PHOTO for its path.'),
-});
-export type StartPhotoUploadData = z.infer<typeof startPhotoUploadData>;
-
-export const START_PHOTO_UPLOAD_DESCRIPTION = `Send one photo file from this computer to an open photo scan, when you can run a shell command and the person has the photo as a file. Returns a curl command for one photo. The app's trace service traces the photo as the scan page does, adds the outlines to the scan, and answers with a picture of the outlines on the photo. The service does not keep the photo: only the outlines reach the scan. Show the picture to the person and ask which outlines are right, then call read_photo_scan and cut pockets only from those. When you cannot run a command, give the person the link of start_photo_scan.`;
+export const ADD_PHOTO_OUTLINES_DESCRIPTION = `Add outlines that you drew yourself to an open photo scan, when the person gave you the photo and you can see it. The app never gets the photo: you look at it, find each tool, and give the edge of each as points in px of the photo. Leave out the surface, the tape or ruler, a hand and a shadow. Give a scale when the photo shows a known length, such as two marks of a tape measure that lies flat beside the tool, measured along the tape. The app draws each outline smooth, adds them to the scan as one photo, and answers as read_photo_scan does, with a trace id for each tool and a picture of the outlines. Show the picture to the person and ask whether each outline is right before you cut a pocket from it. An outline by eye is off by a millimetre or more, so set a clearance on the pocket. A scan takes up to ${PHOTO_SCAN_LIMITS.PHOTOS} photos and up to ${PHOTO_SCAN_LIMITS.TOOLS} tools in each. When the person can use the app's page instead, the link of start_photo_scan traces more exactly.`;
 
 export const START_PHOTO_SCAN_DESCRIPTION = `Open a photo scan: a page of the app where the person photographs tools on a sheet of paper, a printed calibration sheet, a baseplate or next to a bank card, and the app traces each tool to its outline in mm. The person reviews the outlines on that page and removes a wrong one before the page sends them, and can send up to ${PHOTO_SCAN_LIMITS.PHOTOS} photos. The page traces on their device, or on the app's GPU server when their setting allows it. The scan lasts ${PHOTO_SCAN_LIMITS.MINUTES} minutes. Returns the link and a QR code of it for a phone. Give the person the link, ask them to tell you when the page has sent the photos, then call read_photo_scan.`;
 

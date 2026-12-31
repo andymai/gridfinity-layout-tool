@@ -22,6 +22,7 @@ export type RateLimitAction =
   | 'scan.step'
   | 'scan.poll'
   | 'trace.token'
+  | 'mcp.photoOutlines'
   | 'binFiles.make'
   | 'binFiles.makeLayout'
   | 'kofi.webhook'
@@ -107,6 +108,8 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   'scan.poll': { limit: 240, windowSeconds: 60 }, // 240/minute per IP
   // Each GPU trace token is one photo traced on a paid GPU, keyed by IP.
   'trace.token': { limit: 30, windowSeconds: 3600 }, // 30/hour per IP
+  // An assistant platform shares a few addresses among many people.
+  'mcp.photoOutlines': { limit: 120, windowSeconds: 3600 }, // 120/hour per IP
   'binFiles.make': { limit: 30, windowSeconds: 3600 }, // 30 new print files/hour per IP
   // A layout ZIP holds up to LAYOUT_FILE_BIN_FILES_MAX bin files and a baseplate.
   'binFiles.makeLayout': { limit: 3, windowSeconds: 3600 }, // 3 new layout ZIPs/hour per IP
