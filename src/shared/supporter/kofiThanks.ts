@@ -32,17 +32,19 @@ export function useKofiThanks(): void {
   const t = useTranslation();
   const locale = useCurrentLocale();
   const userId = useSessionStore((s) => s.user?.userId);
-  const { kofiAt, until, member } = useSupporter(
-    useShallow((s) => ({ kofiAt: s.kofiAt, until: s.until, member: s.member }))
+  const { kofiAt, until, member, noEnd } = useSupporter(
+    useShallow((s) => ({ kofiAt: s.kofiAt, until: s.until, member: s.member, noEnd: s.noEnd }))
   );
   useEffect(() => {
     if (userId === undefined || kofiAt === null || until === null || until <= Date.now()) return;
     if (!claimKofiThanks(userId, kofiAt)) return;
-    const message = member
-      ? t('supporter.kofi.thanksMember')
-      : t('supporter.kofi.thanks', { date: untilDate(locale, until) });
+    const message = noEnd
+      ? t('supporter.kofi.thanksGift')
+      : member
+        ? t('supporter.kofi.thanksMember')
+        : t('supporter.kofi.thanks', { date: untilDate(locale, until) });
     useToastStore
       .getState()
       .addToast({ message, type: 'success', duration: SHOWN_MS, key: 'kofi-thanks' });
-  }, [userId, kofiAt, until, member, t, locale]);
+  }, [userId, kofiAt, until, member, noEnd, t, locale]);
 }

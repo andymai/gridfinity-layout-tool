@@ -12,6 +12,11 @@ export interface SessionUser {
   handle?: string;
   /** When this session began; tells it from a later one of the same person. */
   signedInAt?: number;
+  /**
+   * The account as a Supporter, in the fields of `@/agent/contract/supporter`
+   * without the allowance. Null: it is none. Absent: the server does not tell.
+   */
+  supporter?: unknown;
 }
 
 interface MeResponse {

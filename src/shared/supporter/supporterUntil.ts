@@ -7,14 +7,16 @@ export const untilDate = (locale: string, until: number): string =>
 
 /**
  * Until when an account is a Supporter, as one line. The time of a member has
- * no end to name. The store sets `member` with `until`, so a caller that
- * renders for `until` has the member of the same answer.
+ * no end to name, and a Supporter by the allowance of a gift has none. The
+ * store sets both with `until`, so a caller that renders for `until` has those
+ * of the same answer.
  */
-export const supporterUntil = (
+export function supporterUntil(
   t: ReturnType<typeof useTranslation>,
   locale: string,
   until: number
-): string =>
-  useSupporter.getState().member
-    ? t('supporter.member')
-    : t('supporter.until', { date: untilDate(locale, until) });
+): string {
+  const { member, noEnd } = useSupporter.getState();
+  if (noEnd) return t('supporter.noEnd');
+  return member ? t('supporter.member') : t('supporter.until', { date: untilDate(locale, until) });
+}

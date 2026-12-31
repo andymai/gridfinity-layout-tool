@@ -9,7 +9,6 @@ import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
-import { useKofiThanks } from '@/shared/supporter/kofiThanks';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { TabletPanelOverlay, inOtherDialog } from '@/shell/Tablet/TabletPanelOverlay';
 import { AskAiOfflineBoundary } from '../AskAiOfflineBoundary';
@@ -70,8 +69,6 @@ export interface AskAiMountProps {
  */
 export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountProps) {
   const t = useTranslation();
-  // Here, because this mount loads for each maker who can use the AI, and stays out of the startup files.
-  useKofiThanks();
   const open = useAskAiStore((s) => s.open);
   const setOpen = useAskAiStore((s) => s.setOpen);
   const close = useCallback(() => setOpen(false), [setOpen]);

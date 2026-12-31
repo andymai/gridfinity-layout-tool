@@ -150,10 +150,15 @@ export interface AskLevel {
   readonly told?: true;
 }
 
-/** The level that answered. `stepUp`: why Standard took the question over from Quick. */
+/**
+ * The level that answered. `stepUp`: why Standard took the question over from
+ * Quick. `lowered`: the question asked for Deep, and the allowance of the
+ * Supporter held too little for it. `until`: when it covers Deep again.
+ */
 export interface AnswerLevel {
   readonly on: 'quick' | 'standard' | 'deep';
   readonly stepUp?: string;
+  readonly lowered?: { readonly from: 'deep'; readonly until?: string };
 }
 
 export interface Exchange {
