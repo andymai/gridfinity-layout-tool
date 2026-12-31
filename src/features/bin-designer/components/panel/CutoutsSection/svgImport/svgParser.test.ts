@@ -31,6 +31,11 @@ describe('parseSvgString names', () => {
     expect(name).toHaveLength(40);
   });
 
+  it('reads no mark that turns the direction of the text beside a name', () => {
+    const result = named('8 mm&#x200F; &#x200E;wrench&#x061C;&#x200B;');
+    expect(isOk(result) && result.value[0].name).toBe('8 mm wrench');
+  });
+
   it('gives each pocket of one named path the name', () => {
     const result = parseSvgString(
       svgWrap('<path data-scan-name="Pair" d="M 0 0 L 10 0 L 10 10 Z M 50 50 L 60 50 L 60 60 Z"/>')
