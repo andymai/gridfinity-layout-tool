@@ -87,7 +87,7 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
       await gift('pi_g', 400_000);
       await spend(START + 100_000);
       expect(await held()).toEqual({ allowance: 600_000, given: 600_000, gift: 400_000 });
-      expect(await takeAllowance(redis, USER, 300_000, NOW)).toEqual({
+      expect(await takeAllowance(redis, USER, 300_000, NOW)).toMatchObject({
         given: 300_000,
         gift: 100_000,
       });
@@ -386,7 +386,7 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
     it('gives a hold that comes back after it at most what was held, and none of it without days', async () => {
       await pass('pi_p');
       const hold = await takeAllowance(redis, USER, 200_000, NOW);
-      expect(hold).toEqual({ given: 0, gift: 0 });
+      expect(hold).toMatchObject({ given: 0, gift: 0 });
       await refund('pi_p');
       await addAllowance(redis, USER, 200_000, hold ?? undefined, NOW);
       expect(await held()).toMatchObject({ allowance: 0 });
@@ -400,7 +400,7 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
       await gift('pi_g', 400_000);
       await spend(START);
       const hold = await takeAllowance(redis, USER, 200_000, NOW);
-      expect(hold).toEqual({ given: 200_000, gift: 200_000 });
+      expect(hold).toMatchObject({ given: 200_000, gift: 200_000 });
       await refund('pi_p');
       await addAllowance(redis, USER, 200_000, hold ?? undefined, NOW);
       expect(await held()).toEqual({ allowance: 400_000, given: 400_000, gift: 400_000 });

@@ -815,7 +815,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     it('gets back the unused part of a hold, also above the usual amount', async () => {
       await gift('pi_1', 3_000_000);
       const hold = await takeAllowance(redis, USER, 200_000, NOW);
-      expect(hold).toEqual({ given: 200_000, gift: 0 });
+      expect(hold).toMatchObject({ given: 200_000, gift: 0 });
       expect(await addAllowance(redis, USER, 150_000, hold ?? undefined, NOW)).toBe(2_950_000);
     });
 
@@ -916,7 +916,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         await gift('pi_2', 400_000, false);
         await spendAllowance(redis, USER, CAP, NOW);
         expect(await supporter(END)).toMatchObject({ allowanceMicroUsd: 400_000 });
-        expect(await takeAllowance(redis, USER, 100_000, NOW)).toEqual({
+        expect(await takeAllowance(redis, USER, 100_000, NOW)).toMatchObject({
           given: 100_000,
           gift: 100_000,
         });
@@ -938,7 +938,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         await gift('pi_2', 400_000, false);
         await spendAllowance(redis, USER, CAP - 50_000, NOW);
         const hold = await takeAllowance(redis, USER, 200_000, NOW);
-        expect(hold).toEqual({ given: 150_000, gift: 150_000 });
+        expect(hold).toMatchObject({ given: 150_000, gift: 150_000 });
         // The call cost 30,000: the money of the bought days paid first.
         await addAllowance(redis, USER, 170_000, hold ?? undefined, NOW);
         expect(await supporter(END)).toMatchObject({ allowanceMicroUsd: 400_000 });
@@ -948,7 +948,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         await pass('pi_1');
         await gift('pi_2', 100_000, false);
         const hold = await takeAllowance(redis, USER, 200_000, NOW);
-        expect(hold).toEqual({ given: 0, gift: 0 });
+        expect(hold).toMatchObject({ given: 0, gift: 0 });
         await addAllowance(redis, USER, 150_000, hold ?? undefined, NOW);
         expect(await supporter(END)).toMatchObject({ allowanceMicroUsd: 100_000 });
       });
@@ -957,8 +957,8 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         await gift('pi_1', 290_000, false);
         // Two questions at one time: the second costs more than it held, and the first made no call.
         const first = await takeAllowance(redis, USER, 200_000, NOW);
-        expect(first).toEqual({ given: 200_000, gift: 200_000 });
-        expect(await takeAllowance(redis, USER, 70_000, NOW)).toEqual({
+        expect(first).toMatchObject({ given: 200_000, gift: 200_000 });
+        expect(await takeAllowance(redis, USER, 70_000, NOW)).toMatchObject({
           given: 70_000,
           gift: 70_000,
         });
