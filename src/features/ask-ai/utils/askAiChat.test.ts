@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
 import { resetAllStores } from '@/test/testUtils';
 import { useAskAiPrefs } from '@/features/ask-ai/store/askAiPrefs';
-import type { ChatBridge } from './askAiChat';
+import type { ChatBridge } from '@/features/ask-ai/utils/askAiChat';
 import {
   chatSession,
   chatSnapshot,

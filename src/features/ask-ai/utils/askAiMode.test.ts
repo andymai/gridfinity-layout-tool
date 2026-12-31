@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modeOf, openReadFor, pageFor } from './askAiMode';
+import { modeOf, openReadFor, pageFor } from '@/features/ask-ai/utils/askAiMode';
 
 describe('askAiMode', () => {
   it('names the tool in the page value, and the selected bin in the layout editor', () => {
