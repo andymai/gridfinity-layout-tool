@@ -1,30 +1,30 @@
-apps/docs/reference/ai-assistants.md
-  s_bc85724adbd064::t_fcb07f9008134f 45
-src/shared/plan/designLink.test.ts
-  s_bc85724adbd064::t_ab1547bbca5a33 33-46
-  s_bc85724adbd064::t_c2af71a4e60aa0 8,11
-src/features/bin-designer/utils/openDesignLink.test.ts
-  s_bc85724adbd064::t_ab1547bbca5a33 58-72,74-78
-  s_bc85724adbd064::t_c2af71a4e60aa0 73
-  s_bc85724adbd064::t_0c2a8b58830165 31
-src/agent/tools/designBin.test.ts
-  s_bc85724adbd064::t_c2af71a4e60aa0 1249-1275
-api/lib/mcp/__snapshots__/server.test.ts.snap
-  s_bc85724adbd064::t_e1c5a1efcf1c7a 1520-1528,1700-1703
-src/agent/tools/designBin.ts
-  s_bc85724adbd064::t_ab1547bbca5a33 232,235-240,299-303,322
 src/features/bin-designer/hooks/useDesignLink.ts
   s_bc85724adbd064::t_c9ed5a780dc5c9 5,21,32-33
 src/agent/contract/designBin.ts
   s_bc85724adbd064::t_c9ed5a780dc5c9 3-7,87-92,165-170
-src/features/bin-designer/hooks/useDesignLink.test.ts
-  s_bc85724adbd064::t_ab1547bbca5a33 36-45
-skills/gridfinity-layout-tool/references/tools.md
-  s_bc85724adbd064::t_fcb07f9008134f 63
 src/features/bin-designer/utils/openDesignLink.ts
   s_bc85724adbd064::t_c9ed5a780dc5c9 9,54-56,61-62,103-106
+src/features/bin-designer/utils/openDesignLink.test.ts
+  s_bc85724adbd064::t_ab1547bbca5a33 58-72,74-78
+  s_bc85724adbd064::t_c2af71a4e60aa0 73
+  s_bc85724adbd064::t_0c2a8b58830165 31
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_e1c5a1efcf1c7a 1520-1528,1700-1703
+src/features/bin-designer/hooks/useDesignLink.test.ts
+  s_bc85724adbd064::t_ab1547bbca5a33 36-45
+src/shared/plan/designLink.test.ts
+  s_bc85724adbd064::t_ab1547bbca5a33 33-46
+  s_bc85724adbd064::t_c2af71a4e60aa0 8,11
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_fcb07f9008134f 45
 src/shared/plan/designLink.ts
   s_bc85724adbd064::t_c9ed5a780dc5c9 10-12,60-61,64-73
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_fcb07f9008134f 63
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_ab1547bbca5a33 232,235-240,299-303,322
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_c2af71a4e60aa0 1249-1275
 ---
 {
   "schema_version": "authorship/3.0.0",
