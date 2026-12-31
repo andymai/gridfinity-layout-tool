@@ -8,6 +8,7 @@ import {
   supportersDonorsKey,
   supportersLinkKey,
   supportersUserKey,
+  userProfileKey,
 } from './redisKeys.js';
 
 /**
@@ -194,17 +195,58 @@ export function accountDonorId(userId: string): string | null {
 
 export const isAccountDonor = (donorId: string): boolean => ACCOUNT_DONOR.test(donorId);
 
+// One script, because the deletion of an account runs beside it: the record is
+// written only while the profile exists, and the deletion takes the record off
+// after it removed the profile. A change also needs the binding, which the
+// deletion releases first.
+const WALL_WRITE = `
+if redis.call('EXISTS', KEYS[1]) == 0 then return 0 end
+if ARGV[4] == '' then
+  if redis.call('GET', KEYS[3]) ~= ARGV[1] then return 0 end
+else
+  redis.call('SET', KEYS[3], ARGV[1])
+  redis.call('SET', KEYS[4], ARGV[4])
+end
+redis.call('HSET', KEYS[2], ARGV[2], ARGV[3])
+return 1`;
+
 /**
- * Binds an account to a wall record of its own. The badge stays off: it names
- * Ko-fi, where this account did not give.
+ * Writes the wall record that an account made for itself, and with `join` binds
+ * the account to it. The badge stays off: it names Ko-fi, where this account
+ * did not give. Null: the account is gone, a change found no binding, or there
+ * is no TOKEN_SALT.
  */
-export async function joinWall(redis: Redis, userId: string): Promise<SupporterLink | null> {
+export async function writeAccountWallRecord(
+  redis: Redis,
+  userId: string,
+  record: string,
+  join: boolean
+): Promise<SupporterLink | null> {
   const donorId = accountDonorId(userId);
   if (donorId === null) return null;
   const link: SupporterLink = { donorId, badgePublic: false };
-  await redis.set(supportersLinkKey(donorId), userId);
-  await redis.set(supportersUserKey(userId), serializeLink(link));
-  return link;
+  const keys = [
+    userProfileKey(userId),
+    supportersDonorsKey(),
+    supportersLinkKey(donorId),
+    supportersUserKey(userId),
+  ];
+  const bind = join ? serializeLink(link) : '';
+  const written = await redis.eval(WALL_WRITE, keys.length, ...keys, userId, donorId, record, bind);
+  return Number(written) === 1 ? link : null;
+}
+
+/**
+ * Takes what an account put on the wall off, bound or not. The deletion of an
+ * account calls it after the profile is gone, so no write can come behind it.
+ */
+export async function dropAccountWallRecord(redis: Redis, userId: string): Promise<void> {
+  const donorId = accountDonorId(userId);
+  if (donorId === null) return;
+  await redis.hdel(supportersDonorsKey(), donorId);
+  await redis.del(supportersLinkKey(donorId));
+  const link = await readSupporterLink(redis, userId);
+  if (link && isAccountDonor(link.donorId)) await redis.del(supportersUserKey(userId));
 }
 
 /** Takes an account's own record off the wall, and the binding with it. */

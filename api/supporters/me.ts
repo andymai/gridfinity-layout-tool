@@ -18,8 +18,8 @@ import {
 import {
   accountDonorId,
   isAccountDonor,
-  joinWall,
   leaveWall,
+  writeAccountWallRecord,
   linkSupporterAccount,
   readSupporterLink,
   setSupporterBadgePublic,
@@ -188,6 +188,17 @@ async function buildResponse(redis: Redis, link: SupporterLink): Promise<Support
 const firstDay = (raw: string | null, donorId: string): string | undefined =>
   raw === null && isAccountDonor(donorId) ? new Date().toISOString() : undefined;
 
+/** `reason` null: the account or its binding went away, so there is no record to write. */
+interface Refusal {
+  readonly ok: false;
+  readonly reason: string | null;
+}
+
+function refuse(res: VercelResponse, { reason }: Refusal): void {
+  if (reason === null) sendError(res, 403, ErrorCode.UNAUTHORIZED, 'No linked supporter record.');
+  else sendError(res, 400, ErrorCode.CONTENT_BLOCKED, reason);
+}
+
 interface PatchBody {
   /** Empty or null switches the bin to anonymous. */
   name?: unknown;
@@ -234,14 +245,15 @@ async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<voi
         sendError(res, 403, ErrorCode.UNAUTHORIZED, 'No linked supporter record.');
         return;
       }
-      // The record first: a name that the filter refuses must leave no binding.
-      const written = await writeDonorRecord(redis, donorId, body);
-      if (!written.ok) {
-        sendError(res, 400, ErrorCode.CONTENT_BLOCKED, written.reason);
+      const joined = await writeDonorRecord(redis, donorId, body, {
+        userId: session.userId,
+        join: true,
+      });
+      if (!joined.ok) {
+        refuse(res, joined);
         return;
       }
-      link = await joinWall(redis, session.userId);
-      res.status(200).json(link ? await buildResponse(redis, link) : NOT_A_SUPPORTER);
+      res.status(200).json(await buildResponse(redis, { donorId, badgePublic: false }));
       return;
     }
 
@@ -262,9 +274,10 @@ async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<voi
     }
 
     if (body.name !== undefined || body.message !== undefined) {
-      const written = await writeDonorRecord(redis, link.donorId, body);
+      const own = isAccountDonor(link.donorId) ? { userId: session.userId, join: false } : null;
+      const written = await writeDonorRecord(redis, link.donorId, body, own);
       if (!written.ok) {
-        sendError(res, 400, ErrorCode.CONTENT_BLOCKED, written.reason);
+        refuse(res, written);
         return;
       }
     }
@@ -296,8 +309,10 @@ async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<voi
 async function writeDonorRecord(
   redis: Redis,
   donorId: string,
-  body: PatchBody
-): Promise<{ ok: true } | { ok: false; reason: string }> {
+  body: PatchBody,
+  /** The account that made this record. Null: a Ko-fi payment made it. */
+  own: { readonly userId: string; readonly join: boolean } | null = null
+): Promise<{ ok: true } | Refusal> {
   const raw = await redis.hget(supportersDonorsKey(), donorId);
   const current: SupporterRecord = raw ? parseDonorRecord(raw) : { name: null };
 
@@ -324,10 +339,15 @@ async function writeDonorRecord(
     }
   }
 
-  await redis.hset(
-    supportersDonorsKey(),
-    donorId,
-    serializeDonorRecord({ name, joinedAt: current.joinedAt ?? firstDay(raw, donorId), message })
-  );
-  return { ok: true };
+  const record = serializeDonorRecord({
+    name,
+    joinedAt: current.joinedAt ?? firstDay(raw, donorId),
+    message,
+  });
+  if (own === null) {
+    await redis.hset(supportersDonorsKey(), donorId, record);
+    return { ok: true };
+  }
+  const written = await writeAccountWallRecord(redis, own.userId, record, own.join);
+  return written ? { ok: true } : { ok: false, reason: null };
 }
