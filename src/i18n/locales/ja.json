@@ -4148,6 +4148,8 @@
   "header.starOnGithub": "スター",
   "header.starOnGithubLong": "GitHub でスターを付ける",
   "header.supportOnKofi": "Ko-fiで応援する",
+  "kofiHelp.text": "応援しようと思ってくださり、ありがとうございます！Ko-fi のページは英語で、金額は米ドルで表示されます。カードか PayPal で支払えて、通貨は自動で換算されます。金額を自分で入力することもできます。",
+  "kofiHelp.continue": "Ko-fi に進む",
   "header.switchLayout": "レイアウトを切り替え（現在: {name}）",
   "header.undo": "元に戻す({mod}+Z)",
   "header.undoAction": "最後の操作を元に戻す({mod}+Z)",

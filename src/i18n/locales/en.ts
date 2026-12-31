@@ -365,6 +365,9 @@ const en: Record<string, string> = {
   'header.sendFeedback': 'Feedback',
   'header.starOnGithub': 'Star',
   'header.supportOnKofi': 'Support me on Ko-fi',
+  'kofiHelp.text':
+    'Thank you for thinking of supporting me! The Ko-fi page is in English and in US dollars. You can pay by card or PayPal, your money is converted for you, and you can enter your own amount.',
+  'kofiHelp.continue': 'Continue to Ko-fi',
   'header.moreLinks': 'More links',
   'header.starOnGithubLong': 'Star on GitHub',
   'common.redditCommunity': 'r/gridfinity',

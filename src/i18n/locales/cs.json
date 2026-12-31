@@ -4366,6 +4366,8 @@
   "header.starOnGithub": "Hvězda",
   "header.starOnGithubLong": "Ohodnotit na GitHubu",
   "header.supportOnKofi": "Podpoř mě na Ko-fi",
+  "kofiHelp.text": "Děkuji, že mě chceš podpořit! Stránka Ko-fi je v angličtině a v amerických dolarech. Zaplatit můžeš kartou nebo přes PayPal, peníze se převedou automaticky a můžeš zadat vlastní částku.",
+  "kofiHelp.continue": "Pokračovat na Ko-fi",
   "header.switchLayout": "Přepnout rozvržení (aktuální: {name})",
   "header.undo": "Zpět ({mod}+Z)",
   "header.undoAction": "Vrátit poslední akci ({mod}+Z)",

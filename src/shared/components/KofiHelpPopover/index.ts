@@ -1,0 +1,1 @@
+export { KofiHelpPopover } from './KofiHelpPopover';

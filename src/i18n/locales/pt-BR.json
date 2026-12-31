@@ -4257,6 +4257,8 @@
   "header.starOnGithub": "Star",
   "header.starOnGithubLong": "Dar estrela no GitHub",
   "header.supportOnKofi": "Apoie-me no Ko-fi",
+  "kofiHelp.text": "Agradeço por pensar em me apoiar! A página do Ko-fi está em inglês e em dólares americanos. Você pode pagar com cartão ou PayPal, a conversão é automática e você pode digitar seu próprio valor.",
+  "kofiHelp.continue": "Continuar para o Ko-fi",
   "header.switchLayout": "Trocar de layout (atual: {name})",
   "header.undo": "Desfazer ({mod}+Z)",
   "header.undoAction": "Desfazer última ação ({mod}+Z)",
