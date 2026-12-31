@@ -5,17 +5,20 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry
   s_37d1e98be2413d::t_f59290f6a84765 6-7,29-34,36-42
   s_37d1e98be2413d::t_1b6d90f6538b9b 6-7,29-34,36-42
   s_37d1e98be2413d::t_0acf2f1f092cdd 6-7,29-34,36-42
+  s_37d1e98be2413d::t_2dd4ce8a0f8dc9 6-7,29-34,36-42
 src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry.ts
   s_be889b4b0a110f::t_d5c581c1b66795 19-27,39-40,60,93-94,114,138-139,159
   s_044f3da04bc450::t_204114e6a72e29 19-20,22-27,39-40,60,93-94,114,138-139,159
   s_044f3da04bc450::t_404c6b24b9906f 19-20,22-27,39-40,60,93-94,114,138-139,159
   s_044f3da04bc450::t_52286572b24951 19-20,22-27,39-40,60,93-94,114,138-139,159
   s_044f3da04bc450::t_a1a4dff9bed81d 19-20,22-27,39-40,60,93-94,114,138-139,159
+  s_044f3da04bc450::t_8b6a5951429c7b 19-20,22-27,39-40,60,93-94,114,138-139,159
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
   s_be889b4b0a110f::t_01010f5a0d7d80 102-113
   s_be889b4b0a110f::t_664a4edfc34eaf 102-113
   s_be889b4b0a110f::t_2b5657cce950c8 102-113
   s_be889b4b0a110f::t_07c8dd4f60a3d9 102-113
+  s_be889b4b0a110f::t_5530dee37f59e4 102-113
 apps/docs/cutouts/basics.md
   s_0cdb0d9d5c1db8::t_f17536136b15f5 68
   s_0cdb0d9d5c1db8::t_01ccde074a4570 68
@@ -25,6 +28,7 @@ apps/docs/cutouts/basics.md
   s_0cdb0d9d5c1db8::t_dd020d98e7a86e 68
   s_0cdb0d9d5c1db8::t_7d3138c668452f 68
   s_0cdb0d9d5c1db8::t_26eac252fa0cec 68
+  s_918ccb6cdae438::t_d0eb430b74c49e 68
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -72,11 +76,35 @@ apps/docs/cutouts/basics.md
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_3c59e95a981c35": {
       "agent_id": {
         "tool": "claude",
         "id": "87706eda-7f4c-4ea0-a363-e2f39753aa3e",
         "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_47fff9c8ad3241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8e120a2b-3921-4806-8f7b-d9c372692977",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_918ccb6cdae438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
