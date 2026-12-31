@@ -183,7 +183,8 @@ export function TraceCanvas({
         ? applied.paper.corners
         : [];
   const rulerMm = mode !== 'ruler' && applied?.kind === 'ruler' ? applied.ruler.lengthMm : null;
-  const shownLength = applied?.kind === 'ruler' && applied.ruler.fromTool ? readoutValue : format;
+  const read = applied?.kind === 'ruler' && (applied.ruler.fromTool || applied.ruler.fromPhoto);
+  const shownLength = read ? readoutValue : format;
 
   // A press that has not moved is a mark about to land, and on a touch screen
   // there was no hover before it; a press that moved is a pan.

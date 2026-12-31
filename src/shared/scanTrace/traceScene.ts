@@ -547,6 +547,7 @@ export function withReference(
       inHole: shape.inHole === true,
       underStrip: shape.underStrip === true,
       offSheet: shape.offSheet === true,
+      ...(shape.name ? { name: shape.name } : {}),
     }));
   return sized(outlines, reference, options);
 }
