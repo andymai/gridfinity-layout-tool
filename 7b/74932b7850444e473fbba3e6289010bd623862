@@ -1,7 +1,7 @@
 src/agent/reader/designs.test.ts
   s_c6f74ba3ee2837::t_b672d4b6ff7bd0 9,186-197
   s_c6f74ba3ee2837::t_6dc29ca46a2960 198-200
-  s_0cdb0d9d5c1db8::t_629e7d00e8bb7e 201
+  s_37f74829e5f60b::t_46a808de3c1b2c 201
 src/agent/contract/designReader.ts
   s_c6f74ba3ee2837::t_d354cd75af0324 259-261,303
 ---
@@ -11,10 +11,10 @@ src/agent/contract/designReader.ts
   "base_commit_sha": "7b74932b7850444e473fbba3e6289010bd623862",
   "prompts": {},
   "sessions": {
-    "s_0cdb0d9d5c1db8": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
