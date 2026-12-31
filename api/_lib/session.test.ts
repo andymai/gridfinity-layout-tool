@@ -397,4 +397,35 @@ describe('readOptionalSession', () => {
     expect((await read('__Host-gflt_session=tok'))?.userId).toBe('u1');
     expect(await read('__Host-gflt_session=%')).toBeNull();
   });
+
+  const record: SessionRecord = {
+    userId: 'u1',
+    provider: 'google',
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000,
+  };
+
+  it('asks Redis once for the session of one request, and again for the next request', async () => {
+    await createSession(mockRedis, 'tok', record);
+    const req = makeReq({ cookie: '__Host-gflt_session=tok' });
+    const reads = await Promise.all([readOptionalSession(req), readOptionalSession(req)]);
+    expect([...reads, await readOptionalSession(req)].map((read) => read?.userId)).toEqual([
+      'u1',
+      'u1',
+      'u1',
+    ]);
+    expect(mockRedis.get).toHaveBeenCalledTimes(1);
+    await deleteSession(mockRedis, 'tok');
+    expect(await readOptionalSession(makeReq({ cookie: '__Host-gflt_session=tok' }))).toBeNull();
+  });
+
+  it('asks again in the same request after a read that failed', async () => {
+    await createSession(mockRedis, 'tok', record);
+    const req = makeReq({ cookie: '__Host-gflt_session=tok' });
+    vi.mocked(mockRedis.get).mockRejectedValueOnce(new Error('down'));
+    expect(await readOptionalSession(req)).toBeNull();
+    expect((await readOptionalSession(req))?.userId).toBe('u1');
+    expect((await readOptionalSession(req))?.userId).toBe('u1');
+    expect(mockRedis.get).toHaveBeenCalledTimes(2);
+  });
 });
