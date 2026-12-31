@@ -32,7 +32,7 @@ interface SupporterState {
   readonly noEnd: boolean;
   /** The end of the bought days, in epoch ms: a payment for days moves it, and not always `until`. Null: none run. */
   readonly boughtUntil: number | null;
-  /** When a Ko-fi gift last landed on the account, in epoch ms. */
+  /** When a Ko-fi gift that the app thanks for last landed, in epoch ms. A renewal of a running membership does not move it. */
   readonly kofiAt: number | null;
   /** Null: nothing to tell, because most of the allowance is there. */
   readonly traces: AllowanceLeft | null;
@@ -110,6 +110,7 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
     counts: true,
     ...(typeof supporterOnSale === 'boolean' && { sold: supporterOnSale }),
     ...time,
+    // One allowance pays for both units, so an answer with no notice clears both.
     ...(low === null ? { traces: null, questions: null } : { [unit]: low }),
   });
 }

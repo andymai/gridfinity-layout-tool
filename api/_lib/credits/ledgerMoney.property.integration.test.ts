@@ -3,7 +3,7 @@
  * real Redis. Each seed gives the same order each time, so a failure names the
  * seed and the step to run again.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -13,11 +13,11 @@ import { ALLOWANCE, USE_MICRO_USD } from './economy.js';
 import {
   addAllowance,
   grantGift,
-  grantPass,
+  grantDays,
   spendAllowance,
   supporterOf,
   takeAllowance,
-  takeBackPass,
+  takeBackDays,
   type AllowanceHold,
 } from './ledger.js';
 
@@ -96,7 +96,7 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
     };
     const grant = (payment: Payment) =>
       payment.kind === 'pass'
-        ? grantPass(redis, { id: payment.id, userId: USER, days: payment.amount }, now)
+        ? grantDays(redis, { id: payment.id, userId: USER, days: payment.amount }, now)
         : grantGift(
             redis,
             {
@@ -199,7 +199,7 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
         if (payment === null) return;
         const share = Math.max(payment.refunded, pick([0.25, 0.5, 1]));
         const { given, gift } = await amounts();
-        await takeBackPass(redis, payment.id, share, now);
+        await takeBackDays(redis, payment.id, share, now);
         if (payment.run === run) {
           // What was used is owed by nothing later: only the money in open holds can still go back.
           const out = holds.reduce((sum, hold) => sum + hold.microUsd - hold.parts.given, 0);
@@ -208,8 +208,8 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
         payment.refunded = share;
         const after = await account();
         expect(await amounts()).toMatchObject({ given, gift });
-        await takeBackPass(redis, payment.id, share, now);
-        await takeBackPass(redis, payment.id, share / 2, now);
+        await takeBackDays(redis, payment.id, share, now);
+        await takeBackDays(redis, payment.id, share / 2, now);
         expect(await account()).toEqual(after);
       },
       async late() {

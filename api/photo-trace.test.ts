@@ -53,7 +53,7 @@ vi.mock('./_lib/docsAsk/paid.js', () => ({
 vi.mock('./_lib/docsAsk/allowance.js', () => ({
   allowancePayer: mocks.allowancePayer,
   resumedAllowance: mocks.resumedAllowance,
-  allowanceUsed: mocks.allowanceUsed,
+  allowanceUsedBody: mocks.allowanceUsed,
   supporterField: mocks.supporterField,
 }));
 vi.mock('./_lib/photoTrace/freeTraces.js', () => ({

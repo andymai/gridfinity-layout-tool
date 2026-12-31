@@ -3,6 +3,10 @@ export type Economy = 'v1' | 'v2';
 
 export const economy = (): Economy => (process.env.AI_ECONOMY === 'v2' ? 'v2' : 'v1');
 
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const MICRO_USD_PER_USD = 1_000_000;
+
 /**
  * What the model calls of a Supporter can cost us, in micro-dollars: a
  * millionth of a dollar, so that the ledger adds whole numbers.
@@ -28,8 +32,12 @@ export const GIFT_SUPPORTER_DAYS = 35;
  * counts as 2.9% and 30 cents.
  */
 export const KOFI = {
-  /** The cents that a one-time gift must reach for the days: the prices of the passes, largest first. */
-  days: [
+  /**
+   * The cents that a one-time gift must reach for the days: the prices of the
+   * passes, largest first. Typed by hand, because nothing here reads the Stripe
+   * prices: change both together.
+   */
+  daysForCents: [
     [4200, 90],
     [2100, 30],
     [700, 7],
@@ -37,7 +45,7 @@ export const KOFI = {
   microUsdOfACentAfterFee: 9_710,
   feeMicroUsd: 300_000,
   /** The most allowance for one payment, so that a forged payment gives a bounded amount. */
-  maxGiftMicroUsd: 25_000_000,
+  maxGiftMicroUsd: ALLOWANCE.mostMicroUsd,
   /** How long a reward waits for an account with its address. */
   waitDays: 365,
 } as const;

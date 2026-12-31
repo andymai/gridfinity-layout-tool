@@ -160,7 +160,7 @@ function TraceBand({
   const counts = useTraceCounts();
   const left = useTraceHint();
 
-  const modelText = ((): string | null => {
+  const text = ((): string | null => {
     switch (state.stage) {
       case 'offer':
         return t(state.noTool ? 'scan.aiTrace.offer.titleNoTool' : 'scan.aiTrace.offer.title');
@@ -179,8 +179,6 @@ function TraceBand({
         return t('scan.aiTrace.status.working', { seconds });
     }
   })();
-
-  const text = modelText;
 
   const hint = working && seconds >= USUAL_START_S ? t('scan.serverTrace.status.slow') : null;
   const ends = working && until !== null ? supporterUntil(t, locale, until) : null;

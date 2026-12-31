@@ -1,3 +1,4 @@
+import { GIFT_SUPPORTER_DAYS } from '../../api/_lib/credits/economy.js';
 import { handGrant, handGrantLines } from '../../api/_lib/credits/handGrant.js';
 import { loadEnv, requireEnv } from '../sync-admin/lib/env.js';
 import { connect } from '../sync-admin/lib/redis.js';
@@ -18,7 +19,7 @@ Usage:
   --days=<n>            Supporter days, added after the ones that still run.
   --allowance=<dollars> AI allowance, as a gift gives it. With no days it makes a
                         Supporter with no end date until it is used up.
-  --monthly             The allowance counts as a membership payment: 35 days from now.
+  --monthly             The allowance counts as a membership payment: ${GIFT_SUPPORTER_DAYS} days from now.
   --dry-run             Reads the account and prints what a run would do. Writes nothing.
   --help                Show this message
 

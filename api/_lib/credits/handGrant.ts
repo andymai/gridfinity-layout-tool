@@ -1,8 +1,9 @@
 import type { Redis } from 'ioredis';
 import { creditPaymentKey, userProfileKey } from '../redisKeys.js';
+import { MICRO_USD_PER_USD } from './economy.js';
 import {
   grantGift,
-  grantPass,
+  grantDays,
   MANUAL_PAYMENT,
   supporterOf,
   type Grant,
@@ -20,9 +21,7 @@ export interface HandGrant {
    * together, and one id holds either days or an allowance.
    */
   readonly kofi?: string;
-  /** 0: no days. */
   readonly days: number;
-  /** 0: no allowance. */
   readonly allowanceMicroUsd: number;
   /** The allowance counts as the payment of a member, with the time of one. */
   readonly monthly: boolean;
@@ -80,7 +79,7 @@ export async function handGrant(
   };
   const steps: HandGrantStep[] = [];
   if (days > 0) {
-    steps.push(await give('days', (id) => grantPass(redis, { id, userId, days }, now)));
+    steps.push(await give('days', (id) => grantDays(redis, { id, userId, days }, now)));
   }
   if (microUsd > 0) {
     steps.push(
@@ -102,7 +101,7 @@ const OUTCOME: Record<HandGrantStep['outcome'], string> = {
 function state(supporter: Supporter | null): string {
   if (supporter === null) return 'no Supporter';
   const end = supporter.noEnd ? 'with no end' : `until ${new Date(supporter.until).toISOString()}`;
-  return `Supporter ${end}, allowance $${(supporter.allowanceMicroUsd / 1_000_000).toFixed(2)}`;
+  return `Supporter ${end}, allowance $${(supporter.allowanceMicroUsd / MICRO_USD_PER_USD).toFixed(2)}`;
 }
 
 /** What the command prints: the account id that was typed, and no more of the account. */

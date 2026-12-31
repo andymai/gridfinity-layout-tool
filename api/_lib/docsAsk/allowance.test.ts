@@ -6,7 +6,7 @@ import type { RoundBudget } from './agent.js';
 import {
   allowanceCovers,
   allowancePayer,
-  allowanceUsed,
+  allowanceUsedBody,
   resumedAllowance,
   supporterField,
   supporterStatus,
@@ -158,7 +158,7 @@ describe('the status of a pass', () => {
       mocks.supporterOf.mock.invocationCallOrder[0]
     );
     await supporterField(req, 'standard');
-    await allowanceUsed(req, 'deep', 'standard');
+    await allowanceUsedBody(req, 'deep', 'standard');
     expect(mocks.claimKofiRewards).toHaveBeenCalledTimes(1);
     expect(mocks.supporterOf).toHaveBeenCalledTimes(3);
   });
@@ -194,6 +194,38 @@ describe('the status of a pass', () => {
     mocks.session.mockResolvedValue(null);
     expect(await supporterField(req, 'trace')).toEqual({ supporter: null, supporterOnSale: false });
     expect(mocks.passSaleNow).toHaveBeenLastCalledWith(null);
+  });
+
+  describe('while a price is still read', () => {
+    const CONTEXT = Symbol.for('@vercel/request-context');
+    const host = globalThis as { [CONTEXT]?: { get: () => unknown } };
+    const pending = { onSale: true, reading: new Promise<never>(() => {}) };
+    afterEach(() => {
+      host[CONTEXT] = undefined;
+    });
+
+    it('tells of the Supporter with no host to keep the function, as in a test or a container', async () => {
+      mocks.passSaleNow.mockReturnValue(pending);
+      expect(await supporterField(req, 'trace')).toMatchObject({
+        supporter: { until: expect.any(String) },
+        supporterOnSale: true,
+      });
+    });
+
+    it('tells of the Supporter when the host refuses to keep the function', async () => {
+      host[CONTEXT] = {
+        get: () => ({
+          waitUntil: () => {
+            throw new Error('the response has ended');
+          },
+        }),
+      };
+      mocks.passSaleNow.mockReturnValue(pending);
+      expect(await supporterField(req, 'trace')).toMatchObject({
+        supporter: { until: expect.any(String) },
+        supporterOnSale: true,
+      });
+    });
   });
 });
 
@@ -283,12 +315,12 @@ describe('the payment from an allowance', () => {
   it('says when it covers the refused call again, in the unit of the endpoint', async () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     mocks.supporterOf.mockResolvedValue(withLeft(100_000));
-    const refusal = await allowanceUsed(req, 'deep', 'standard');
+    const refusal = await allowanceUsedBody(req, 'deep', 'standard');
     // 100,000 more at 300,000 a day.
     expect(refusal).toMatchObject({ code: 'ALLOWANCE_USED', backAt: '2027-01-01T08:00:00.000Z' });
     expect(supporterSchema.parse(refusal.supporter).allowance).toMatchObject({ left: 1 });
     mocks.supporterOf.mockResolvedValue(null);
-    const over = await allowanceUsed(req, 'deep', 'standard');
+    const over = await allowanceUsedBody(req, 'deep', 'standard');
     expect(over).toMatchObject({ code: 'ALLOWANCE_USED', supporter: null });
     expect(over).not.toHaveProperty('backAt');
     vi.useRealTimers();

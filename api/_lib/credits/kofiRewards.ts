@@ -10,13 +10,12 @@ import {
   userProfileKey,
 } from '../redisKeys.js';
 import { captureServerEvent } from '../serverEvents.js';
-import { MAX_DONOR_CANDIDATES, deriveDonorCandidates } from '../supporterLink.js';
+import { kofiDonorId, storedDonorCandidates } from '../supporterLink.js';
 import { normalizeCurrency } from '../supporters.js';
 import type { KofiPayload } from '../supporters.js';
-import { KOFI } from './economy.js';
-import { KOFI_PAYMENT, grantGift, grantPass } from './ledger.js';
+import { DAY_MS, KOFI } from './economy.js';
+import { KOFI_PAYMENT, grantGift, grantDays } from './ledger.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const WAIT_MS = KOFI.waitDays * DAY_MS;
 
 const rewardSchema = z.discriminatedUnion('kind', [
@@ -67,9 +66,10 @@ export function kofiReward(payment: Payment): KofiReward | null {
   const cents = usdCents(payment.amount, payment.currency);
   if (cents === null || cents === 0) return null;
   const monthly = isMonthly(payment);
-  const tier = monthly ? undefined : KOFI.days.find(([atLeast]) => cents >= atLeast);
+  const tier = monthly ? undefined : KOFI.daysForCents.find(([atLeast]) => cents >= atLeast);
   if (tier !== undefined) return { kind: 'days', days: tier[1] };
   const afterFee = cents * KOFI.microUsdOfACentAfterFee - KOFI.feeMicroUsd;
+  // Half of what is left after the fee: the sheet promises about half of each payment.
   const microUsd = Math.min(KOFI.maxGiftMicroUsd, Math.floor(Math.max(0, afterFee) / 2));
   return { kind: 'gift', microUsd, monthly };
 }
@@ -91,12 +91,12 @@ export function skippedForCurrency(payment: Payment): SkippedReward | null {
     typeof payment.currency === 'string' ? normalizeCurrency(payment.currency) : null;
   if (!isGift(payment) || currency === null || currency === 'USD') return null;
   const cents = usdCents(payment.amount, 'USD');
-  const [most, , least] = KOFI.days.map(([atLeast]) => atLeast);
+  const [most, middle, least] = KOFI.daysForCents.map(([atLeast]) => atLeast);
   const band = (): SkippedReward['amount_band'] => {
     if (cents === null) return 'unknown';
     if (cents < least) return 'under_7';
     if (cents >= most) return '42_or_more';
-    return cents < KOFI.days[1][0] ? '7_to_21' : '21_to_42';
+    return cents < middle ? '7_to_21' : '21_to_42';
   };
   return { reason: 'currency', currency, amount_band: band(), monthly: isMonthly(payment) };
 }
@@ -166,17 +166,20 @@ async function land(
   for (const [index, entries] of waits.entries()) {
     for (const [id, raw] of Object.entries(entries)) {
       const waiting = waitingOf(raw);
+      // The payment id only: a log must not name the giver or the amount.
+      if (waiting === null) logger.warn('A waiting Ko-fi reward is unreadable', { id });
       // The key lives on with each new payment, so an old reward ends here.
       if (waiting !== null && now - waiting.at <= WAIT_MS) {
         const { reward } = waiting;
         // Of a membership only the first payment is news, not the one of each month.
+        // Read before the grant, which moves `memberUntil`.
         const renews =
           reward.kind === 'gift' &&
           reward.monthly &&
           Number(await redis.hget(userCreditsKey(userId), 'memberUntil')) > now;
         const grant =
           reward.kind === 'days'
-            ? await grantPass(redis, { id, userId, days: reward.days }, now)
+            ? await grantDays(redis, { id, userId, days: reward.days }, now)
             : await grantGift(redis, { id, userId, ...reward }, now);
         // The account went away after the look at its profile. The ledger kept
         // no record, so the reward still waits for the next account.
@@ -195,23 +198,6 @@ async function land(
   return landed;
 }
 
-function donorCandidatesOf(profile: string | null): string[] {
-  if (profile === null) return [];
-  try {
-    // A list with no mark can hold an address that no provider verified, and it pays nothing.
-    const { donorCandidates } = z
-      .object({
-        donorCandidates: z.array(z.string().regex(/^[0-9a-f]{32}$/)),
-        donorCandidatesVerified: z.literal(true),
-      })
-      .parse(JSON.parse(profile));
-    return donorCandidates.slice(0, MAX_DONOR_CANDIDATES);
-  } catch {
-    // A profile with no verified candidates matches no giver.
-    return [];
-  }
-}
-
 /**
  * Gives an account the rewards that wait for its verified addresses, and
  * counts them. The match is on the salted hashes that the sign-in stored: an
@@ -222,7 +208,7 @@ export async function claimKofiRewards(
   userId: string,
   now = Date.now()
 ): Promise<number> {
-  const donorIds = donorCandidatesOf(await redis.get(userProfileKey(userId)));
+  const donorIds = storedDonorCandidates(await redis.get(userProfileKey(userId)), 'verified');
   return donorIds.length === 0 ? 0 : land(redis, userId, donorIds, now);
 }
 
@@ -238,9 +224,8 @@ export async function rewardKofiPayment(
 ): Promise<void> {
   const reward = kofiReward(payload);
   if (reward === null) return;
-  const { email }: Unchecked<Pick<KofiPayload, 'email'>> = payload;
-  const donorId = typeof email === 'string' ? deriveDonorCandidates([email]).at(0) : undefined;
-  if (donorId === undefined) {
+  const donorId = kofiDonorId(payload);
+  if (donorId === null) {
     logger.warn('A Ko-fi reward has no address to wait for', { kind: reward.kind });
     return;
   }
@@ -251,9 +236,13 @@ export async function rewardKofiPayment(
   const owner = await redis.get(supportersLinkKey(donorId));
   // The wall can know an account by an address that it never verified.
   const verified =
-    owner !== null && donorCandidatesOf(await redis.get(userProfileKey(owner))).includes(donorId);
+    owner !== null &&
+    storedDonorCandidates(await redis.get(userProfileKey(owner)), 'verified').includes(donorId);
+  // Also when this delivery held nothing: a delivery that Ko-fi sends again
+  // must land a reward whose first try failed after the hold.
   const landed = verified ? await land(redis, owner, [donorId], now) : 0;
   if (held !== 1) return;
+  // No donor id, amount or payment id: analytics must not tie a gift to a person.
   captureServerEvent('kofi_reward', 'kofi-webhook', {
     kind: reward.kind,
     days: reward.kind === 'days' ? reward.days : null,

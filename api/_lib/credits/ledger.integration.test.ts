@@ -1,7 +1,7 @@
 /**
  * The ledger's writes are Lua scripts, which a fake cannot run.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { randomUUID } from 'crypto';
@@ -14,14 +14,13 @@ import {
   ANSWER_MS,
   beginTrial,
   endTrial,
-  forgetCredits,
+  forgetLedger,
   giveBackAnswer,
   grantCredits,
   grantGift,
-  grantPass,
+  grantDays,
   hasTrial,
   HOLD_MS,
-  holdAllowance,
   holdCredits,
   readCredits,
   settleCredits,
@@ -29,7 +28,7 @@ import {
   supporterOf,
   takeBackCredits,
   takeAllowance,
-  takeBackPass,
+  takeBackDays,
   waitCredits,
 } from './ledger.js';
 
@@ -41,6 +40,10 @@ if (!REDIS_TEST_URL && process.env.CI) {
 
 const USER = 'credits-test-user';
 const NOW = 1_800_000_000_000;
+
+/** Whether the account could take a hold of this much. */
+const holdAllowance = async (...hold: Parameters<typeof takeAllowance>): Promise<boolean> =>
+  (await takeAllowance(...hold)) !== null;
 
 describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
   let redis: Redis;
@@ -258,7 +261,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     it('make no balance for an account that is gone', async () => {
       await buy();
       await answer('a');
-      await forgetCredits(redis, USER);
+      await forgetLedger(redis, USER);
       expect(await back('a')).toBeNull();
       expect(await settleCredits(redis, USER, 'a', 2, undefined, NOW)).toBe(0);
       expect(await redis.exists(userCreditsKey(USER))).toBe(0);
@@ -322,7 +325,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
     it('leaves nothing for an account that is gone', async () => {
       await begin('a');
-      await forgetCredits(redis, USER);
+      await forgetLedger(redis, USER);
       await endTrial(redis, USER, 'a', true);
       expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     });
@@ -407,7 +410,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
   it('takes nothing from a new balance for a payment of the deleted account', async () => {
     await buy();
-    await forgetCredits(redis, USER);
+    await forgetLedger(redis, USER);
     expect(await buy()).toBe('known');
     expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     await buy('pi_2');
@@ -421,7 +424,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     await buy();
     await buy('pi_2');
     await hold('a', 1);
-    await forgetCredits(redis, USER);
+    await forgetLedger(redis, USER);
     expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     for (const id of ['pi_1', 'pi_2']) {
       expect(await redis.hget(creditPaymentKey(id), 'user')).toBe('');
@@ -450,14 +453,14 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     const DAY = 24 * 60 * 60 * 1000;
     const { startMicroUsd: START, refillADayMicroUsd: REFILL, capMicroUsd: CAP } = ALLOWANCE;
     const pass = (id: string, days = 30, now = NOW): Promise<string> =>
-      grantPass(redis, { id, userId: USER, days }, now);
+      grantDays(redis, { id, userId: USER, days }, now);
     const until = async (now = NOW): Promise<number | null> =>
       (await supporterOf(redis, USER, now))?.until ?? null;
     const allowance = async (now = NOW): Promise<number | null> =>
       (await supporterOf(redis, USER, now))?.allowanceMicroUsd ?? null;
     const spend = (microUsd: number, now = NOW): Promise<number> =>
       spendAllowance(redis, USER, microUsd, now);
-    const refund = (id: string, share: number, now = NOW) => takeBackPass(redis, id, share, now);
+    const refund = (id: string, share: number, now = NOW) => takeBackDays(redis, id, share, now);
 
     it('runs for its days, and is over after them', async () => {
       expect(await supporterOf(redis, USER, NOW)).toBeNull();
@@ -554,7 +557,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
     it('goes with its account, and a payment for no account gives none', async () => {
       await pass('pi_1');
-      await forgetCredits(redis, USER);
+      await forgetLedger(redis, USER);
       expect(await until()).toBeNull();
       expect(await redis.hget(creditPaymentKey('pi_1'), 'user')).toBe('');
       expect(await refund('pi_1', 1)).toBeNull();
@@ -752,7 +755,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     });
 
     it('adds to a full allowance of bought days, where the refill takes nothing off and adds nothing', async () => {
-      await grantPass(redis, { id: 'pi_1', userId: USER, days: 30 }, NOW);
+      await grantDays(redis, { id: 'pi_1', userId: USER, days: 30 }, NOW);
       await gift('pi_2', 2_000_000, false, NOW);
       expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 2_000_000);
       const later = (await supporter(NOW + 5 * DAY))?.allowanceMicroUsd;
@@ -779,7 +782,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     });
 
     it('gets back all of a hold that another gift landed in', async () => {
-      await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
       expect(await holdAllowance(redis, USER, 200_000, NOW)).toBe(true);
       await gift('pi_2', 335_500);
       await addAllowance(redis, USER, 200_000, undefined, NOW);
@@ -834,11 +837,11 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
       it('goes up one time for each payment, also when it arrives again', async () => {
         await Promise.all([
-          grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW),
-          grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW),
+          grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW),
+          grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW),
         ]);
         expect(await count()).toBe('1');
-        await grantPass(redis, { id: 'pi_2', userId: USER, days: 30 }, NOW);
+        await grantDays(redis, { id: 'pi_2', userId: USER, days: 30 }, NOW);
         expect(await count()).toBe('2');
       });
 
@@ -846,13 +849,13 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         await grantCredits(redis, { id: 'pi_1', userId: USER, credits: 10 });
         await gift('pi_2', 400_000, true);
         const kofi = 'kofi-0123456789abcdef0123456789abcdef';
-        await grantPass(redis, { id: kofi, userId: USER, days: 30 }, NOW);
+        await grantDays(redis, { id: kofi, userId: USER, days: 30 }, NOW);
         expect(await count()).toBeNull();
       });
 
       it('goes with the account', async () => {
-        await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
-        await forgetCredits(redis, USER);
+        await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+        await forgetLedger(redis, USER);
         expect(await redis.exists(userCreditsKey(USER))).toBe(0);
       });
     });
@@ -863,7 +866,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect(await grantGift(redis, { id, userId: USER, microUsd: 400_000, monthly: true })).toBe(
         'no-account'
       );
-      expect(await grantPass(redis, { id, userId: USER, days: 30 })).toBe('no-account');
+      expect(await grantDays(redis, { id, userId: USER, days: 30 })).toBe('no-account');
       expect(await redis.exists(creditPaymentKey(id))).toBe(0);
       expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     });
@@ -897,7 +900,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
     describe('of one time, whose money is counted apart from the money of bought days', () => {
       const pass = (id: string, days = 7, now = NOW) =>
-        grantPass(redis, { id, userId: USER, days }, now);
+        grantDays(redis, { id, userId: USER, days }, now);
       const END = NOW + 7 * DAY;
 
       it('is all that can be used when the bought days are over', async () => {
@@ -980,7 +983,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         await gift('pi_1', 335_500, false);
         await pass('pi_2');
         expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 335_500);
-        await takeBackPass(redis, 'pi_2', 1, NOW);
+        await takeBackDays(redis, 'pi_2', 1, NOW);
         expect(await supporter()).toMatchObject({ noEnd: true, allowanceMicroUsd: 335_500 });
       });
 
@@ -988,13 +991,13 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         await pass('pi_1');
         await gift('pi_2', 400_000, false);
         await spendAllowance(redis, USER, CAP + 100_000, NOW);
-        await takeBackPass(redis, 'pi_1', 1, NOW);
+        await takeBackDays(redis, 'pi_1', 1, NOW);
         expect(await supporter()).toMatchObject({ noEnd: true, allowanceMicroUsd: 300_000 });
       });
 
       it('that lands after a refund makes nothing of the refunded days usable', async () => {
         await pass('pi_1');
-        await takeBackPass(redis, 'pi_1', 1, NOW);
+        await takeBackDays(redis, 'pi_1', 1, NOW);
         await gift('pi_2', 400_000, false);
         expect(await supporter()).toMatchObject({ noEnd: true, allowanceMicroUsd: 400_000 });
         expect(await holdAllowance(redis, USER, 400_001, NOW)).toBe(false);
@@ -1003,9 +1006,9 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
     it('leaves a member none of the allowance of bought days that are refunded', async () => {
       await gift('pi_1', 400_000, true);
-      await grantPass(redis, { id: 'pi_2', userId: USER, days: 7 }, NOW);
+      await grantDays(redis, { id: 'pi_2', userId: USER, days: 7 }, NOW);
       expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 400_000);
-      await takeBackPass(redis, 'pi_2', 1, NOW);
+      await takeBackDays(redis, 'pi_2', 1, NOW);
       expect(await supporter()).toMatchObject({ member: true, allowanceMicroUsd: 400_000 });
       await gift('pi_3', 100_000, true, NOW + DAY);
       expect((await supporter(NOW + DAY))?.allowanceMicroUsd).toBe(500_000);
@@ -1024,7 +1027,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     });
 
     it('shows the end of bought days or of a membership beside a gift of one time', async () => {
-      await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
       await gift('pi_2', 400_000, false);
       const during = await supporter();
       expect(during?.until).toBe(NOW + 7 * DAY);
@@ -1033,13 +1036,13 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     });
 
     it('leaves what bought days did not use to no one, with no gift of one time', async () => {
-      await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
       expect(await supporter(NOW + 7 * DAY)).toBeNull();
       expect(await holdAllowance(redis, USER, 1, NOW + 7 * DAY)).toBe(false);
     });
 
     it('refills only while bought days run beside it', async () => {
-      await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
       await spendAllowance(redis, USER, CAP, NOW);
       await gift('pi_2', 100_000, true, NOW);
       expect(await supporter(NOW + DAY)).toEqual({
@@ -1058,7 +1061,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
     it('shows the bought days when they end later', async () => {
       await gift('pi_1', 100_000);
-      await grantPass(redis, { id: 'pi_2', userId: USER, days: 90 }, NOW);
+      await grantDays(redis, { id: 'pi_2', userId: USER, days: 90 }, NOW);
       expect(await supporter()).toEqual({
         until: NOW + 90 * DAY,
         allowanceMicroUsd: ALLOWANCE.startMicroUsd + 100_000,
@@ -1070,7 +1073,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
     it('goes with its account, and a gift for no account gives none', async () => {
       await gift('pi_1', 400_000);
-      await forgetCredits(redis, USER);
+      await forgetLedger(redis, USER);
       expect(await supporter()).toBeNull();
       expect(await redis.hget(creditPaymentKey('pi_1'), 'user')).toBe('');
       await redis.del(userProfileKey(USER));

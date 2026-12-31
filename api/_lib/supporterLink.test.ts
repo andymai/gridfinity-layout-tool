@@ -25,7 +25,7 @@ describe('the wall record of an account', () => {
   });
 });
 
-/** Just enough Redis for this module: strings with SET NX, sets, and hashes. */
+/** Just enough Redis for this module: strings, sets, and hashes. */
 function makeRedisMock() {
   const store = new Map<string, string>();
   const sets = new Map<string, Set<string>>();
@@ -40,8 +40,7 @@ function makeRedisMock() {
     sets,
     hashes,
     get: vi.fn(async (k: string) => store.get(k) ?? null),
-    set: vi.fn(async (k: string, v: string, ...args: string[]) => {
-      if (args.includes('NX') && store.has(k)) return null;
+    set: vi.fn(async (k: string, v: string) => {
       store.set(k, v);
       return 'OK';
     }),

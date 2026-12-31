@@ -1,10 +1,13 @@
 import type { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
-import { ALLOWANCE, GIFT_SUPPORTER_DAYS, USE_MICRO_USD } from './economy.js';
+import { ALLOWANCE, DAY_MS, GIFT_SUPPORTER_DAYS, USE_MICRO_USD } from './economy.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Longer than a function can run. A hold that nobody settled by then goes back to the account. */
+/**
+ * Longer than a function can run. A credit hold that nobody settled by then
+ * goes back to the account. An allowance hold does not: only `addAllowance`
+ * gives its unused part back. After this time its marks (`giftHeld`,
+ * `boughtHeld`) stop counting.
+ */
 export const HOLD_MS = 15 * 60 * 1000;
 
 /** Under the cost of the cheapest call, an allowance pays for nothing more. */
@@ -16,6 +19,8 @@ export const KOFI_PAYMENT = 'kofi-';
 /** The start of the id of a grant that a person makes by hand. */
 export const MANUAL_PAYMENT = 'manual-';
 
+// Value: `<credits> <end in ms>`, then ` used` once the credits are spent.
+// Five scripts and `readCredits` parse this form.
 const HOLD = 'hold:';
 const ANSWER = 'answer:';
 
@@ -23,7 +28,7 @@ const ANSWER = 'answer:';
 const FREE_ENDS_SECONDS = 2 * 24 * 60 * 60;
 
 /** How long the credits of an answer can still go back. */
-export const ANSWER_MS = 24 * 60 * 60 * 1000;
+export const ANSWER_MS = DAY_MS;
 
 /** Each key counts one month. */
 const BACK_SECONDS = 32 * 24 * 60 * 60;
@@ -36,7 +41,9 @@ const EARLY_REFUND_SECONDS = 30 * 24 * 60 * 60;
 // that still runs holds credits outside the balance, and would give them back
 // after the refund, so the rest comes from there. Then from the questions that
 // wait and the answers of the last day: theirs are used, so they do not count,
-// but a failure or a bad answer can give them back too. The account keeps a mark of each payment in it: a person who deletes the
+// but a failure or a bad answer can give them back too.
+//
+// The account keeps a mark of each payment in it: a person who deletes the
 // account and signs in again gets the same id, and an old refund must not take
 // from the new balance.
 const BALANCE_LUA = `
@@ -159,7 +166,8 @@ local bought, member, own = load(KEYS[2])
 if ARGV[5] == '1' then member = member + gift else own = own + gift end
 keep(KEYS[2], bought, member, own)
 local stop = now + ${GIFT_SUPPORTER_DAYS * DAY_MS}
--- A record of a version with one end for both kinds: the membership gets its own before this gift moves the other.
+-- An account can hold \`member\` with no \`memberUntil\`: its end is then \`giftUntil\`.
+-- Copy it before the mark goes, or \`supporterOf\` reads no membership.
 if redis.call('HGET', KEYS[2], 'member') == '1' and redis.call('HEXISTS', KEYS[2], 'memberUntil') == 0 then
   redis.call('HSET', KEYS[2], 'memberUntil', redis.call('HGET', KEYS[2], 'giftUntil') or '0')
 end
@@ -238,6 +246,9 @@ return change
 // payments for days, in the step that takes each one once: collect-only, for a
 // later view of the wall. The wall counts Ko-fi's, and a grant by hand stands
 // for a payment that is counted there.
+//
+// The kind of a payment is read from its key: `creditPaymentKey` ends in `:`
+// and the id, and no Stripe id holds `:kofi-` or `:manual-`.
 const grantLua = (applyLua: string): string => `
 if redis.call('HEXISTS', KEYS[1], 'user') == 1 then return 0 end
 local open = redis.call('EXISTS', KEYS[3]) == 1
@@ -245,6 +256,7 @@ local stripe = not string.find(KEYS[1], ':${KOFI_PAYMENT}', 1, true)
   and not string.find(KEYS[1], ':${MANUAL_PAYMENT}', 1, true)
 if not open and not stripe then return -1 end
 redis.call('HSET', KEYS[1], 'user', open and ARGV[2] or '', ARGV[3], ARGV[4])
+-- An early refund put an expiry on this record (REFUND_LUA). The record of a payment that arrived stays.
 redis.call('PERSIST', KEYS[1])
 if not open then return -1 end
 redis.call('HSET', KEYS[2], KEYS[1], 1)
@@ -256,6 +268,7 @@ ${applyLua}`;
 // Takes from what can be used now first, and then from the rest: a call can
 // end after the days that paid for it.
 const SPEND_LUA = `${ALLOWANCE_LUA}
+-- No \`allowance\`: the account was deleted while the call ran, and a write here would bring its hash back.
 if redis.call('HEXISTS', KEYS[1], 'allowance') == 0 then return 0 end
 local bought, member, gift = load(KEYS[1])
 local pass, any = runs(KEYS[1])
@@ -325,6 +338,7 @@ if held > 0 then redis.call('HSET', KEYS[1], 'giftHeld', math.max(0, heldGift(KE
 return usable(KEYS[1], bought, member + toMember, gift + toGift)
 `;
 
+// Writes payment keys that are not in KEYS: correct on one Redis node, not on a cluster.
 const FORGET_LUA = `
 for _, field in ipairs(redis.call('HKEYS', KEYS[1])) do
   if string.sub(field, 1, #ARGV[1]) == ARGV[1] then redis.call('HSET', field, 'user', '') end
@@ -412,9 +426,13 @@ redis.call('HSET', KEYS[1], 'trial', ARGV[1] .. ' used')
 return 0
 `;
 
-/** `no-account`: the account was deleted before its payment arrived, so the buyer gets nothing for the money. */
+/**
+ * `no-account`: the account has no profile. A Stripe buyer then gets nothing
+ * for the money, a Ko-fi reward keeps waiting, and a grant by hand writes nothing.
+ */
 export type Grant = 'added' | 'known' | 'no-account';
 
+/** `applyLua` must return more than 0 when it added: 0 reads as `known`. */
 async function grant(
   redis: Redis,
   applyLua: string,
@@ -439,7 +457,7 @@ export const grantCredits = (
  * Adds the days of a payment to the pass, once: after the ones that still run.
  * The bought money is at its start again, and the given money stays as it is.
  */
-export const grantPass = (
+export const grantDays = (
   redis: Redis,
   payment: { readonly id: string; readonly userId: string; readonly days: number },
   now = Date.now()
@@ -481,7 +499,7 @@ export interface Supporter {
   readonly boughtUntil?: number;
   /** With `boughtUntil`: what the refill can still add before the bought money is full. */
   readonly refillRoomMicroUsd?: number;
-  /** When a Ko-fi reward last landed on the account, in ms. */
+  /** When a Ko-fi reward that the app thanks for last landed, in ms. A renewal of a running membership does not move it. */
   readonly kofiAt?: number;
 }
 
@@ -491,7 +509,7 @@ const FIELDS = [
   'allowanceAt',
   'giftUntil',
   'memberUntil',
-  // The mark of a version that kept no end for the membership: its end was `giftUntil`.
+  // An account can hold `member` with no `memberUntil`: its end is then `giftUntil`.
   'member',
   'givenLeft',
   'giftLeft',
@@ -570,6 +588,8 @@ export interface AllowanceHold {
  * time cannot all start on one reading of the allowance. Null: what the
  * account can use now holds less. `addAllowance` ends the hold with what it
  * gives, and each hold must end there, also one whose call used all of it.
+ * Nothing gives a hold back by itself: a caller that never ends it loses the
+ * unused part.
  */
 export async function takeAllowance(
   redis: Redis,
@@ -583,10 +603,6 @@ export async function takeAllowance(
   const [given, gift, bought, stamp] = parts.map(Number);
   return { given, gift, bought, stamp };
 }
-
-/** Whether the account could take the cost of a call. */
-export const holdAllowance = async (...hold: Parameters<typeof takeAllowance>): Promise<boolean> =>
-  (await takeAllowance(...hold)) !== null;
 
 /**
  * Takes what a model call cost above its hold, down to zero, and gives what the
@@ -607,6 +623,7 @@ export async function spendAllowance(
  * Ends a hold: gives back the `microUsd` of it that the call did not use, each
  * part to the money that it came from, and gives what the account can use
  * then. It keeps no record of the hold, so the caller ends each one once.
+ * With no profile it writes nothing and gives 0.
  */
 export async function addAllowance(
   redis: Redis,
@@ -628,10 +645,12 @@ export async function addAllowance(
 }
 
 /**
- * Deletes the credits of an account, and takes the account out of its payment records.
- * Call it after the profile is gone: a payment adds credits only while there is one.
+ * Deletes the whole ledger of an account: its credits, its Supporter time and
+ * allowance, and the free traces that it used. Takes the account out of its
+ * payment records. Call it after the profile is gone: a payment adds to the
+ * ledger only while there is one.
  */
-export async function forgetCredits(redis: Redis, userId: string): Promise<void> {
+export async function forgetLedger(redis: Redis, userId: string): Promise<void> {
   await redis.eval(FORGET_LUA, 1, userCreditsKey(userId), creditPaymentKey(''));
 }
 
@@ -777,7 +796,7 @@ export async function takeBackCredits(
 }
 
 /** Takes back the days of a pass that was refunded. Null: this refund changes no pass. */
-export async function takeBackPass(
+export async function takeBackDays(
   redis: Redis,
   paymentId: string,
   share: number,

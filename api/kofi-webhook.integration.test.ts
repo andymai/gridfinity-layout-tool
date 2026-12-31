@@ -2,7 +2,7 @@
  * What a Ko-fi payment gives an account, against a real Redis: the ledger and
  * the wait for an account are Lua scripts.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +10,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Redis } from 'ioredis';
 import { ALLOWANCE, GIFT_SUPPORTER_DAYS, KOFI, USE_MICRO_USD } from './_lib/credits/economy.js';
 import { claimKofiRewards } from './_lib/credits/kofiRewards.js';
-import { forgetCredits, holdAllowance, supporterOf } from './_lib/credits/ledger.js';
+import { forgetLedger, supporterOf, takeAllowance } from './_lib/credits/ledger.js';
 import {
   kofiRewardsKey,
   supportersDonorsKey,
@@ -174,7 +174,7 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
         capMicroUsd: ALLOWANCE.capMicroUsd,
         kofiAt: NOW,
       });
-      expect(await holdAllowance(redis, USER, USE_MICRO_USD.deep)).toBe(true);
+      expect((await takeAllowance(redis, USER, USE_MICRO_USD.deep)) !== null).toBe(true);
     });
 
     it('marks the first payment of a membership as news, and not the next ones', async () => {
@@ -398,7 +398,7 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
     it('gives nothing again to an account that was deleted and came back', async () => {
       const gift = payment();
       await deliver(gift);
-      await forgetCredits(redis, USER);
+      await forgetLedger(redis, USER);
       await deliver({ ...gift, message_id: 'again' });
       expect(await claim()).toBe(0);
       expect(await supporter()).toBeNull();
@@ -514,6 +514,30 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
         member: true,
       });
     });
+  });
+
+  describe('one id for the wall and for the reward', () => {
+    const bins = async (): Promise<string[]> =>
+      Object.keys(await redis.hgetall(supportersDonorsKey()));
+
+    it('names the bin and the reward by the same id for an address in any case, with spaces around it', async () => {
+      expect(await deliver(payment({ email: '  Jo@Example.COM ' }))).toBe(200);
+      expect(await bins()).toEqual([donorOf(EMAIL)]);
+      expect(await waiting()).toBe(1);
+    });
+
+    it.each([
+      ['only spaces', '   '],
+      ['an address too long to be one', `${'a'.repeat(400)}@example.com`],
+    ])(
+      'gives a payment with %s a bin of its own, because its reward has no giver',
+      async (_name, email) => {
+        expect(await deliver(payment({ email }))).toBe(200);
+        expect(await bins()).toEqual([expect.stringMatching(/^anon-/)]);
+        expect(await redis.keys('supporters:rewards:*')).toEqual([]);
+        expect(await redis.hlen(supportersPaymentsKey())).toBe(0);
+      }
+    );
   });
 
   it('gives nothing while the server still sells credits', async () => {

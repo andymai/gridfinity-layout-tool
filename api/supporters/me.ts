@@ -23,6 +23,7 @@ import {
   linkSupporterAccount,
   readSupporterLink,
   setSupporterBadgePublic,
+  storedDonorCandidates,
   type SupporterLink,
 } from '../_lib/supporterLink.js';
 import { economy } from '../_lib/credits/economy.js';
@@ -33,8 +34,8 @@ import { supporterOf } from '../_lib/credits/ledger.js';
  * wall currently shows about them.
  *
  * `name: null` is the anonymous bin — indistinguishable on the wall from an
- * opted-out Ko-fi supporter, which is the point. `joinedAt` is absent on legacy
- * records that predate the dated writes.
+ * opted-out Ko-fi supporter, which is the point. `joinedAt` is absent on a
+ * record with no date.
  */
 interface SupporterMeResponse {
   supporter: boolean;
@@ -136,27 +137,16 @@ async function handleGet(req: VercelRequest, res: VercelResponse): Promise<void>
  *
  * Sign-in already attempts this, but the most common ordering is the other way
  * round — sign in first, support later — and a session in use lasts up to a
- * year. Retrying here is one HMGET over at most
- * `MAX_DONOR_CANDIDATES` fields, and only for users who are not yet linked.
+ * year. Retrying here costs two more reads and one script over the stored
+ * candidates, and only for users who are not yet linked.
  */
 async function resolveLink(redis: Redis, userId: string): Promise<SupporterLink | null> {
   const existing = await readSupporterLink(redis, userId);
   if (existing) return existing;
 
-  const raw = await redis.get(userProfileKey(userId));
-  if (!raw) return null;
-  let candidates: unknown;
-  try {
-    candidates = (JSON.parse(raw) as { donorCandidates?: unknown }).donorCandidates;
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(candidates)) return null;
-  return linkSupporterAccount(
-    redis,
-    userId,
-    candidates.filter((value): value is string => typeof value === 'string')
-  );
+  // Also a list with no verified mark: the wall takes it, as the sign-in does.
+  const candidates = storedDonorCandidates(await redis.get(userProfileKey(userId)));
+  return candidates.length === 0 ? null : linkSupporterAccount(redis, userId, candidates);
 }
 
 /** Whether an account with no Ko-fi record may put a name on the wall: a Supporter may. */
@@ -200,7 +190,7 @@ function refuse(res: VercelResponse, { reason }: Refusal): void {
 }
 
 interface PatchBody {
-  /** Empty or null switches the bin to anonymous. */
+  /** Empty or null makes a Ko-fi bin anonymous, and takes a bin that the account made off the wall. */
   name?: unknown;
   message?: unknown;
   badgePublic?: unknown;
@@ -242,7 +232,7 @@ async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<voi
     if (!link) {
       const donorId = named ? accountDonorId(session.userId) : null;
       if (donorId === null || !(await mayJoin(redis, session.userId))) {
-        sendError(res, 403, ErrorCode.UNAUTHORIZED, 'No linked supporter record.');
+        refuse(res, { ok: false, reason: null });
         return;
       }
       const joined = await writeDonorRecord(redis, donorId, body, {

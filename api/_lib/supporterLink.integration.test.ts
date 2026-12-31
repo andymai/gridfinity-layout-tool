@@ -2,7 +2,7 @@
  * The binding of an account to a wall record, against a real Redis: the
  * binding is written by Lua scripts, beside the deletion of the account.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

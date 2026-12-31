@@ -15,7 +15,9 @@ const ADDRESS_SECONDS = 90 * 24 * 60 * 60;
 
 // The starting traces need room in every count, so an account has none on an
 // address that used its own. After them a trace of the day is there while none
-// was used that day. Gives what was left before, and whether it took a starting one.
+// was used that day. A starting trace counts as the trace of its day too, so
+// the daily one begins the day after the last starting trace. `ARGV[1]` is a
+// UTC date. Gives what was left before, and whether it took a starting one.
 const TAKE_LUA = `
 local starts, today, uses = ${FREE.startTraces}, math.huge, {}
 for i, key in ipairs(KEYS) do
@@ -90,7 +92,7 @@ export async function takeTrace(req: VercelRequest): Promise<(() => Promise<void
   const { left, start } = await count(counts, 'take', day);
   if (left === 0) return null;
   return async () => {
-    // The model call ran, so a failed write must not lose its trace.
+    // A give-back that fails must not fail the answer that is on its way.
     await getRedis()
       ?.eval(GIVE_BACK_LUA, counts.keys.length, ...counts.keys, day, start)
       .catch((caught: unknown) => {

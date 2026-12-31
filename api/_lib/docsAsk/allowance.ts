@@ -4,9 +4,14 @@ import type { VercelRequest } from '@vercel/node';
 import type { Redis } from 'ioredis';
 import { ALLOWANCE_NOTICE_PERCENT } from '../agent/index.js';
 import type { SupporterStatus } from '../agent/index.js';
-import { ALLOWANCE, USE_MICRO_USD, economy } from '../credits/economy.js';
-import { claimKofiRewards } from '../credits/kofiRewards.js';
-import { supporterTime } from '../credits/supporterTime.js';
+import {
+  ALLOWANCE,
+  DAY_MS,
+  MICRO_USD_PER_USD,
+  USE_MICRO_USD,
+  economy,
+} from '../credits/economy.js';
+import { landKofiRewards, supporterTime } from '../credits/supporterTime.js';
 import type { AllowanceUse } from '../credits/economy.js';
 import { addAllowance, takeAllowance, spendAllowance, supporterOf } from '../credits/ledger.js';
 import type { Supporter } from '../credits/ledger.js';
@@ -18,8 +23,6 @@ import type { SessionRecord } from '../session.js';
 import { paidRests } from './budget.js';
 import { payerTag } from './keys.js';
 import type { Paid, PaidTurn } from './paid.js';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Account {
   readonly redis: Redis;
@@ -36,10 +39,7 @@ const landed = new WeakMap<VercelRequest, Promise<void>>();
 function landWaiting(req: VercelRequest, redis: Redis, userId: string): Promise<void> {
   const known = landed.get(req);
   if (known) return known;
-  const landing = claimKofiRewards(redis, userId).then(
-    () => undefined,
-    (caught: unknown) => logger.error('Ko-fi reward did not land', { error: String(caught) })
-  );
+  const landing = landKofiRewards(redis, userId);
   landed.set(req, landing);
   return landing;
 }
@@ -69,7 +69,7 @@ function meterOf(
     ...budget,
     async charge(usd) {
       await budget.charge(usd);
-      const cost = Math.ceil(usd * 1_000_000);
+      const cost = Math.ceil(usd * MICRO_USD_PER_USD);
       const taken = Math.min(held.microUsd, cost);
       held.microUsd -= taken;
       if (cost === taken) return;
@@ -133,7 +133,10 @@ export async function allowancePayer(req: VercelRequest): Promise<AllowancePayer
       const paid = await heldPayment(redis, userId, turn, use);
       // Another request of the account took it after the read above, so that read says too much.
       if (paid === null && supporter.allowanceMicroUsd >= USE_MICRO_USD[use]) {
-        const now = await supporterOf(redis, userId, asked).catch(() => null);
+        const now = await supporterOf(redis, userId, asked).catch((caught: unknown) => {
+          logger.error('Supporter read failed', { error: String(caught) });
+          return null;
+        });
         supporter = now ?? { ...supporter, allowanceMicroUsd: USE_MICRO_USD[use] - 1 };
       }
       return paid;
@@ -219,7 +222,14 @@ export function supporterStatus(
 
 function saleNow(userId: string | null): boolean {
   const sale = passSaleNow(userId);
-  if (sale.reading) waitUntil(sale.reading);
+  if (sale.reading) {
+    try {
+      waitUntil(sale.reading);
+    } catch (caught) {
+      // The read goes on by itself, so a host that cannot keep the function must not fail the answer.
+      logger.warn('The price read was not kept', { error: String(caught) });
+    }
+  }
   return sale.onSale;
 }
 
@@ -254,7 +264,7 @@ export async function supporterField(
 }
 
 /** The refusal of a request that goes on with a question, when the allowance does not cover `use`. `left` counts in `unit`. */
-export async function allowanceUsed(
+export async function allowanceUsedBody(
   req: VercelRequest,
   use: AllowanceUse,
   unit: AllowanceUse

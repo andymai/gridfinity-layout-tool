@@ -87,6 +87,44 @@ export function deriveDonorCandidates(emails: readonly string[]): string[] {
   return [...seen];
 }
 
+const DONOR_ID = /^[0-9a-f]{32}$/;
+
+/**
+ * The donor ids that the sign-in stored in a profile. `verified`: only a list
+ * with the mark that a provider verified every address. A list with no mark
+ * can name the account on the wall, and it pays nothing. Empty for a profile
+ * that is none, or whose list is not one of donor ids.
+ */
+export function storedDonorCandidates(profile: string | null, only?: 'verified'): string[] {
+  if (profile === null) return [];
+  let stored: unknown;
+  try {
+    stored = JSON.parse(profile);
+  } catch {
+    // A profile that is no JSON names no donor.
+    return [];
+  }
+  if (typeof stored !== 'object' || stored === null) return [];
+  const { donorCandidates: ids, donorCandidatesVerified: mark } = stored as {
+    readonly donorCandidates?: unknown;
+    readonly donorCandidatesVerified?: unknown;
+  };
+  const listed = (id: unknown): id is string => typeof id === 'string' && DONOR_ID.test(id);
+  if (!Array.isArray(ids) || !ids.every(listed)) return [];
+  if (only === 'verified' && mark !== true) return [];
+  return ids.slice(0, MAX_DONOR_CANDIDATES);
+}
+
+/**
+ * The giver of a Ko-fi payment, for the wall and for the reward, so the two
+ * cannot name one giver by two ids. The token proves the sender, not the
+ * types: an address that is no text counts as none, as does one that
+ * `deriveDonorCandidates` drops.
+ */
+export function kofiDonorId({ email }: { readonly email?: unknown }): string | null {
+  return typeof email === 'string' ? (deriveDonorCandidates([email]).at(0) ?? null) : null;
+}
+
 function parseStoredLink(raw: string | null): SupporterLink | null {
   if (!raw) return null;
   try {
@@ -106,7 +144,6 @@ function serializeLink(link: SupporterLink): string {
   return JSON.stringify(payload);
 }
 
-/** The user's existing link, or null if they have never been matched. */
 export async function readSupporterLink(
   redis: Redis,
   userId: string
@@ -275,7 +312,6 @@ export async function leaveWall(redis: Redis, userId: string, donorId: string): 
   await redis.eval(WALL_LEAVE, keys.length, ...keys, donorId);
 }
 
-/** Flip whether a linked supporter's badge shows publicly. */
 export async function setSupporterBadgePublic(
   redis: Redis,
   userId: string,
@@ -342,8 +378,8 @@ export async function unlinkSupporterAccount(redis: Redis, userId: string): Prom
   }
   await redis.del(supportersUserKey(userId));
   if (link) {
-    // Only clear the claim if it is still ours: another account can never hold
-    // it (SET NX), but a partially-applied earlier delete could have.
+    // Only clear the claim if it is still ours. `setSupporterBadgePublic` can
+    // write this link back after an unlink, when another account may hold the claim.
     const owner = await redis.get(supportersLinkKey(link.donorId));
     if (owner === userId) await redis.del(supportersLinkKey(link.donorId));
   }

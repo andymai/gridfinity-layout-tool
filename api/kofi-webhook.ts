@@ -14,8 +14,8 @@ import {
 import { supportersMessageKey } from './_lib/redisKeys.js';
 import { economy } from './_lib/credits/economy.js';
 import { rewardKofiPayment, skippedForCurrency } from './_lib/credits/kofiRewards.js';
+import { kofiDonorId } from './_lib/supporterLink.js';
 import {
-  deriveDonorId,
   filterMessage,
   messageDedupeId,
   normalizeCurrency,
@@ -28,7 +28,6 @@ import {
   type KofiPayment,
 } from './_lib/supporters.js';
 
-/** Cheap liveness probe used to tell a rate-limit rejection from a Redis outage. */
 async function isRedisReachable(redis: Redis): Promise<boolean> {
   try {
     await redis.ping();
@@ -36,12 +35,6 @@ async function isRedisReachable(redis: Redis): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-/** The id of the giver, when the payment has an address. The token proves the sender, not the types: an address that is no text counts as none. */
-function giverOf(payload: KofiPayload): string | null {
-  const { email }: { readonly email?: unknown } = payload;
-  return typeof email === 'string' && email ? deriveDonorId(email) : null;
 }
 
 function donorOf(payload: KofiPayload, messageId: string): KofiPayment['donor'] {
@@ -52,7 +45,7 @@ function donorOf(payload: KofiPayload, messageId: string): KofiPayment['donor'] 
   // No email (or no salt to hash it with) means we cannot recognise this
   // person again. An id of the payment's own still gives them a bin instead of
   // a collision with someone else.
-  const donorId = giverOf(payload);
+  const donorId = kofiDonorId(payload);
   return {
     field: donorId ?? `anon-${messageId}`,
     record: {
@@ -75,8 +68,8 @@ function tokensMatch(received: string, expected: string): boolean {
  * Ko-fi webhook receiver — the only way a new supporter reaches /supporters.
  *
  * Ko-fi POSTs form-encoded with a single `data` JSON field on every payment.
- * There is no read API to poll and no replay endpoint, so this is a one-shot
- * feed: whatever we fail to record here is gone.
+ * There is no read API to poll and no replay endpoint. Ko-fi sends a delivery
+ * again only when it got no 200, and nothing can ask for an old one.
  *
  * Order matters, and it is deliberately the reverse of every other endpoint
  * here. Elsewhere `checkRateLimit` runs first because there is no cheaper gate
@@ -94,8 +87,9 @@ function tokensMatch(received: string, expected: string): boolean {
  *
  * Stored per supporter: a pseudonymous donor id (see `deriveDonorId`), a display
  * name, a join timestamp, and — only for a public name — the message they left.
- * The amount is folded into a collect-only per-currency total. Never stored:
- * the raw email.
+ * The amount is folded into a collect-only per-currency total, and each
+ * payment with an address adds one to a count under its donor id
+ * (`supporters:payments`). Never stored: the raw email.
  *
  * Without `AI_ECONOMY=v2` the amount is never tied to a person. With it, a
  * payment also gives a reward (`credits/kofiRewards.ts`): days, or a share of
@@ -171,7 +165,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const recorded = await recordPayment(redis, supportersMessageKey(messageId), {
       donor: renewal ? null : donorOf(payload, messageId),
       paid: amountMinor !== null && currency ? { currency, amountMinor } : null,
-      counted: giverOf(payload),
+      counted: kofiDonorId(payload),
     });
     if (recorded) {
       captureServerEvent('kofi_payment_received', 'kofi-webhook', {

@@ -2,7 +2,7 @@
  * The races of a Ko-fi reward with the deletion of its account, and the life
  * of a reward that waits, against a real Redis.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +18,7 @@ import { deriveDonorCandidates } from '../supporterLink.js';
 import type { KofiPayload } from '../supporters.js';
 import { KOFI } from './economy.js';
 import { claimKofiRewards, kofiPaymentId, rewardKofiPayment } from './kofiRewards.js';
-import { forgetCredits, supporterOf } from './ledger.js';
+import { forgetLedger, supporterOf } from './ledger.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
 
@@ -90,7 +90,7 @@ describe.skipIf(!REDIS_TEST_URL)('a Ko-fi reward beside other requests (real Red
   /** The steps of `api/sync/account.ts` that touch the ledger. */
   const deleteAccount = async (userId: string): Promise<void> => {
     await redis.del(userProfileKey(userId));
-    await forgetCredits(redis, userId);
+    await forgetLedger(redis, userId);
   };
   const waiting = (): Promise<number> => redis.hlen(waitKey());
 

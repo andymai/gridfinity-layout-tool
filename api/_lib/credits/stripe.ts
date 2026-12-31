@@ -16,7 +16,7 @@ const PRICE_TIMEOUT_MS = 3_000;
 const PRICE_RETRY_MS = 60_000;
 
 /** The credits in one pack. The Stripe price has the amount of money. */
-export const PACK_CREDITS = 25;
+const PACK_CREDITS = 25;
 
 const productId = z.enum(['pass7', 'pass30', 'pass90']);
 export type ProductId = z.infer<typeof productId>;
@@ -79,7 +79,6 @@ function returnUrl({ tool, design, product, waits }: Order, paid: boolean): stri
 }
 
 interface Listing {
-  /** The variable with the ID of the Stripe price. */
   readonly priceEnv: string;
   /** What the webhook gives for it, by the names in the metadata of the session. */
   readonly bought: Readonly<Record<string, string>>;
@@ -220,7 +219,6 @@ export async function passesForSale(userId: string | null): Promise<PassForSale[
   return (await Promise.all(read)).filter((pass) => pass !== null);
 }
 
-/** Starts a payment and gives the address of Stripe's page for it. */
 export async function createCheckout(userId: string, order: Order): Promise<string> {
   const sale = saleOf(order.product);
   if (sale === null) throw new Error('Stripe is not configured');
@@ -296,7 +294,7 @@ const refundedCharge = z.object({
   payment_intent: z.string(),
 });
 
-export type CreditsEvent =
+export type SaleEvent =
   | {
       readonly kind: 'paid';
       readonly id: string;
@@ -312,7 +310,7 @@ export type CreditsEvent =
   | { readonly kind: 'refunded'; readonly id: string; readonly share: number };
 
 /** What a signed webhook means for credits and passes. Null for the sale of another product, or an event of no interest. */
-export function creditsEvent(body: string): CreditsEvent | null {
+export function saleEvent(body: string): SaleEvent | null {
   const { type, data } = eventSchema.parse(JSON.parse(body));
   if (type === 'charge.refunded') {
     const charge = refundedCharge.safeParse(data.object);

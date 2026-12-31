@@ -47,7 +47,7 @@ import {
 } from '../_lib/communityPrintStore.js';
 import { removeCommunityDesignState, withdrawCommunityDesign } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
-import { forgetCredits } from '../_lib/credits/ledger.js';
+import { forgetLedger } from '../_lib/credits/ledger.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
 import { dropAccountWallRecord, unlinkSupporterAccount } from '../_lib/supporterLink.js';
@@ -201,14 +201,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       );
     }
 
-    // 3b. Release the Ko-fi supporter link and pull the badge.
-    //
-    // The DONOR RECORD deliberately survives: it is the wall, and it carries no
-    // user identifier, so deleting an account is still a real erasure without
-    // silently reducing the supporter count. What must go is the binding — a
-    // deleted account would otherwise keep a public badge, and its claim would
-    // hold the donor record forever, so the same person could never re-link by
-    // signing in again.
+    // 3b. Release the supporter link and pull the badge. Here as well as after
+    //     the profile: a deletion that fails in a later step has then already
+    //     taken the badge and the account's own name off the wall.
     await unlinkSupporterAccount(redis, userId);
 
     // 3c. Leave every stored mesh file's holder set. The files themselves are
@@ -238,7 +233,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     // This must stay after the profile: a payment adds credits only while there is one. No
     // other step comes between, because its error would keep the credits.
-    await forgetCredits(redis, userId);
+    await forgetLedger(redis, userId);
 
     // These must stay after the profile too: a link and a name on the wall are written
     // only while there is one, so a request that still saw it can no longer bring them back.

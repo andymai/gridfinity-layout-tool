@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buyerPlace,
   createCheckout,
-  creditsEvent,
+  saleEvent,
   isSignedByStripe,
   onSale,
   passesForSale,
@@ -314,7 +314,7 @@ describe('an event', () => {
     metadata: { pack: 'ask-ai-credits', credits: '25' },
   };
   const event = (type: string, object: unknown) =>
-    creditsEvent(JSON.stringify({ id: 'evt_1', type, data: { object } }));
+    saleEvent(JSON.stringify({ id: 'evt_1', type, data: { object } }));
 
   it.each(['checkout.session.completed', 'checkout.session.async_payment_succeeded'])(
     'adds the credits of a paid pack for %s',

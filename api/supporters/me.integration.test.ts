@@ -2,7 +2,7 @@
  * A name on the wall for a Supporter with no Ko-fi record, against a real
  * Redis: the write and the deletion of an account meet in a Lua script.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +24,7 @@ import {
   writeAccountWallRecord,
 } from '../_lib/supporterLink.js';
 import { deriveDonorId, serializeDonorRecord, supporterDepartment } from '../_lib/supporters.js';
-import { grantGift, grantPass } from '../_lib/credits/ledger.js';
+import { grantGift, grantDays } from '../_lib/credits/ledger.js';
 import type * as Ledger from '../_lib/credits/ledger.js';
 import handler from './me.js';
 
@@ -147,7 +147,7 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
     const real = await vi.importActual<typeof Ledger>('../_lib/credits/ledger.js');
     mocks.supporterOf.mockImplementation(real.supporterOf);
     await redis.set(userProfileKey(USER_ID), JSON.stringify({ userId: USER_ID }));
-    await grantPass(redis, { id: 'pi_test', userId: USER_ID, days: 7 });
+    await grantDays(redis, { id: 'pi_test', userId: USER_ID, days: 7 });
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -363,7 +363,10 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
   );
 
   describe('while the account is deleted', () => {
-    /** What the deletion does to the wall, in its order: the binding, the profile, then what the account made. */
+    /**
+     * The steps of the deletion that these tests use: the binding, the profile,
+     * then what the account made. `api/sync/account.ts` also unlinks again after the profile.
+     */
     const unlink = () => unlinkSupporterAccount(redis, USER_ID);
     const endAccount = async (): Promise<void> => {
       await redis.del(userProfileKey(USER_ID));

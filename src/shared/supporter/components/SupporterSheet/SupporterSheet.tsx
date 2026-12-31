@@ -17,14 +17,14 @@ import {
 } from '../../checkout';
 import type { ChoiceNote, Waiting } from '../../checkout';
 import { priceText } from '../../priceText';
-import { useSupporter, useSupporterNow } from '../../supporterStore';
+import { useSupporter } from '../../supporterStore';
 import { untilDate } from '../../supporterUntil';
+import { useSheetTitle } from '../../useSheetTitle';
 import { SupporterChoices } from './SupporterChoices';
 import { SupporterWait } from './SupporterWait';
 import { useWaitText } from './useWaitText';
 
 export interface SupporterSheetProps {
-  /** The tool on screen. */
   readonly tool: 'layout' | 'designer' | 'baseplate';
   readonly from: SupporterSheetFrom;
   /** What `onSupporter` starts, for the text. */
@@ -71,7 +71,6 @@ export function SupporterSheet({
     }))
   );
   const signedOut = useSessionStore((s) => s.status === 'anonymous');
-  const has = useSupporterNow('traces').until !== null;
   const choices = useRef<HTMLDivElement>(null);
   const waiting = useRef<HTMLDivElement>(null);
 
@@ -132,7 +131,7 @@ export function SupporterSheet({
     moreTraces: offer?.aDay.traces ?? '0',
     moreQuestions: offer?.aDay.questions ?? '0',
   };
-  const title = t(has ? 'supporter.sheet.titleMore' : 'supporter.sheet.title');
+  const title = useSheetTitle();
   const [beforeLink, afterLink] = t('supporter.sheet.agree', { terms: LINK }).split(LINK);
   const [beforeKofi, afterKofi] = t('supporter.sheet.kofi', { kofi: LINK }).split(LINK);
 

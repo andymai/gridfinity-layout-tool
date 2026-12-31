@@ -1,11 +1,11 @@
 import type { Redis } from 'ioredis';
 import type { SupporterStatus } from '../agent/index.js';
 import { logger } from '../logger.js';
-import { economy } from './economy.js';
+import { DAY_MS, economy } from './economy.js';
 import { supporterOf } from './ledger.js';
 import type { Supporter } from './ledger.js';
 
-const NO_END_MS = 365 * 24 * 60 * 60 * 1000;
+const NO_END_MS = 365 * DAY_MS;
 
 /** What a response says of a Supporter apart from the allowance, which each AI endpoint counts in its own unit. */
 export type SupporterTime = Omit<SupporterStatus, 'allowance'>;
@@ -24,6 +24,20 @@ export function supporterTime(supporter: Supporter, now: number): SupporterTime 
 }
 
 /**
+ * Lands the rewards that wait for the account. It never throws: a reward that
+ * does not land must not fail the request that looked for it.
+ */
+export async function landKofiRewards(redis: Redis, userId: string): Promise<void> {
+  try {
+    // Loaded here: zod and posthog-node come with it, and `/api/auth/me` of a server that still sells credits must load neither.
+    const { claimKofiRewards } = await import('./kofiRewards.js');
+    await claimKofiRewards(redis, userId);
+  } catch (caught) {
+    logger.error('Ko-fi reward did not land', { error: String(caught) });
+  }
+}
+
+/**
  * The time of the account of a session, for the app outside the AI: a reward
  * that waits lands first, so the app can thank for it where the maker is.
  * Null: no Supporter. Undefined: the server still sells credits, or the read
@@ -35,11 +49,7 @@ export async function sessionSupporter(
 ): Promise<SupporterTime | null | undefined> {
   if (economy() === 'v1') return undefined;
   try {
-    // Loaded here: zod and posthog-node come with it, and `/api/auth/me` of a server that still sells credits must load neither.
-    const { claimKofiRewards } = await import('./kofiRewards.js');
-    await claimKofiRewards(redis, userId).catch((caught: unknown) => {
-      logger.error('Ko-fi reward did not land', { error: String(caught) });
-    });
+    await landKofiRewards(redis, userId);
     const supporter = await supporterOf(redis, userId);
     return supporter && supporterTime(supporter, Date.now());
   } catch (caught) {

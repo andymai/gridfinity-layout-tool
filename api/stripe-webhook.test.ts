@@ -6,9 +6,9 @@ const mocks = vi.hoisted(() => ({
   getRedis: vi.fn(),
   checkRateLimit: vi.fn(),
   grantCredits: vi.fn(),
-  grantPass: vi.fn(),
+  grantDays: vi.fn(),
   takeBackCredits: vi.fn(),
-  takeBackPass: vi.fn(),
+  takeBackDays: vi.fn(),
   captureServerEvent: vi.fn(),
   logError: vi.fn(),
 }));
@@ -19,9 +19,9 @@ vi.mock('./_lib/rateLimit.js', () => ({
 }));
 vi.mock('./_lib/credits/ledger.js', () => ({
   grantCredits: mocks.grantCredits,
-  grantPass: mocks.grantPass,
+  grantDays: mocks.grantDays,
   takeBackCredits: mocks.takeBackCredits,
-  takeBackPass: mocks.takeBackPass,
+  takeBackDays: mocks.takeBackDays,
 }));
 vi.mock('./_lib/logger.js', () => ({ logger: { error: mocks.logError } }));
 vi.mock('./_lib/serverEvents.js', () => ({ captureServerEvent: mocks.captureServerEvent }));
@@ -53,9 +53,9 @@ beforeEach(() => {
   mocks.getRedis.mockReturnValue({});
   mocks.checkRateLimit.mockResolvedValue({ allowed: true });
   mocks.grantCredits.mockResolvedValue('added');
-  mocks.grantPass.mockResolvedValue('added');
+  mocks.grantDays.mockResolvedValue('added');
   mocks.takeBackCredits.mockResolvedValue(10);
-  mocks.takeBackPass.mockResolvedValue(null);
+  mocks.takeBackDays.mockResolvedValue(null);
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -101,10 +101,10 @@ describe('the Stripe webhook', () => {
     ['known', [], 0],
     ['no-account', [], 1],
   ])('adds the days of a pass: %s', async (grant, events, errors) => {
-    mocks.grantPass.mockResolvedValue(grant);
+    mocks.grantDays.mockResolvedValue(grant);
     const metadata = { pack: 'ask-ai-credits', product: 'pass90', passDays: '90' };
     expect(await send('checkout.session.completed', { ...sale, metadata })).toBe(200);
-    expect(mocks.grantPass).toHaveBeenCalledExactlyOnceWith(
+    expect(mocks.grantDays).toHaveBeenCalledExactlyOnceWith(
       {},
       { kind: 'pass', id: 'pi_1', userId: 'u1', days: 90 }
     );
@@ -115,10 +115,10 @@ describe('the Stripe webhook', () => {
 
   it('takes the days of a refunded pass back', async () => {
     mocks.takeBackCredits.mockResolvedValue(0);
-    mocks.takeBackPass.mockResolvedValue({ boughtDays: 30, days: 15 });
+    mocks.takeBackDays.mockResolvedValue({ boughtDays: 30, days: 15 });
     const charge = { amount: 2100, amount_refunded: 1050, payment_intent: 'pi_1' };
     expect(await send('charge.refunded', charge)).toBe(200);
-    expect(mocks.takeBackPass).toHaveBeenCalledWith({}, 'pi_1', 0.5);
+    expect(mocks.takeBackDays).toHaveBeenCalledWith({}, 'pi_1', 0.5);
     expect(mocks.captureServerEvent).toHaveBeenCalledExactlyOnceWith(
       'ask_ai_pass_refunded',
       'stripe-webhook',
