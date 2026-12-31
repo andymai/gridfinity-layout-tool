@@ -84,6 +84,7 @@ export function SupporterSheet({
   const waiting = useRef<HTMLDivElement>(null);
 
   const arrived = useRef((_here: boolean): void => {});
+  const closes = useRef(onClose);
   useEffect(() => {
     arrived.current = (here) => {
       const { until } = useSupporter.getState();
@@ -97,9 +98,16 @@ export function SupporterSheet({
       }
       onSupporter(here);
     };
+    closes.current = onClose;
   });
   useEffect(
-    () => openCheckout({ from, waits: waitsFor, onSupporter: (here) => arrived.current(here) }),
+    () =>
+      openCheckout({
+        from,
+        waits: waitsFor,
+        onSupporter: (here) => arrived.current(here),
+        onNoSale: () => closes.current(),
+      }),
     [from, waitsFor]
   );
 
