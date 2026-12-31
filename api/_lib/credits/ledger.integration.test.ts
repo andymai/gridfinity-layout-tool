@@ -767,6 +767,13 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect(await supporter(NOW + GIFT_MS)).toBeNull();
     });
 
+    it('reads no membership from the mark that an older version wrote for a gift of one time', async () => {
+      await gift('pi_1', 400_000);
+      await redis.hdel(userCreditsKey(USER), 'memberUntil');
+      await redis.hset(userCreditsKey(USER), 'member', '0');
+      expect(await supporter()).not.toHaveProperty('member');
+    });
+
     it('gets back the unused part of a hold, also above the usual amount', async () => {
       await gift('pi_1', 3_000_000);
       expect(await holdAllowance(redis, USER, 200_000, NOW)).toBe(true);
