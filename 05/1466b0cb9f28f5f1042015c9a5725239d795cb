@@ -1,0 +1,83 @@
+api/_lib/textureValidation.crossBoundary.test.ts
+  s_37f74829e5f60b::t_356a5e67bf26fb 36-43
+api/_lib/textureValidation.ts
+  s_37f74829e5f60b::t_020a6c3d4c6a5f 47-51,58
+docs/schemas/bin-design.md
+  s_37f74829e5f60b::t_3234175ee39094 390-392
+public/schema/bin-design.schema.json
+  s_37f74829e5f60b::t_6cc49f877dbe5d 2272-2274
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_37f74829e5f60b::t_19346e12040601 3235-3252
+src/features/bin-designer/constants/paramMigration.ts
+  s_37f74829e5f60b::t_47f0f9721e038d 578,584,626
+src/features/bin-designer/types/lid.ts
+  s_37f74829e5f60b::t_143639d87b37b7 19,986-987
+src/features/bin-designer/utils/designRules.ts
+  s_37f74829e5f60b::t_9e8f279e979030 278
+src/features/bin-designer/utils/stepTexture.test.ts
+  s_37f74829e5f60b::t_7ddd7a49c45fdd 102-123,125-132
+src/features/bin-designer/utils/stepTexture.ts
+  s_37f74829e5f60b::t_5bdbce5e9923f3 9-14,31-33,63-73,76,81-84
+src/features/generation/README.md
+  s_37f74829e5f60b::t_f7c04ebf19664b 64
+src/features/generation/bridge/generationTimeout.test.ts
+  s_37f74829e5f60b::t_07ff21381c98c2 383-401,778-801
+src/features/generation/bridge/generationTimeout.ts
+  s_37f74829e5f60b::t_05dac895822887 16-17,104,107-113,375-377,446-460,463-465,468,489-490
+src/features/generation/worker/generators/binExporter.ts
+  s_37f74829e5f60b::t_e9d4aa41764b0f 28,103,105,137,139
+src/features/generation/worker/generators/binTexture.ts
+  s_37f74829e5f60b::t_de401a6a017368 17,23-25,33-34,38-40,157,184,230,232
+src/features/generation/worker/generators/combinedExport.ts
+  s_37f74829e5f60b::t_e5e6ffd7bcd019 36-37,195-201
+src/features/generation/worker/generators/flatPartExport.ts
+  s_37f74829e5f60b::t_1b98afec54f6fd 22-23,34-36
+src/features/generation/worker/generators/lidOrchestrator.ts
+  s_37f74829e5f60b::t_d75348c836b870 22-23,25,103,199,222-226,307,326-330
+src/features/generation/worker/generators/lidTexture.kernel.test.ts
+  s_37f74829e5f60b::t_c8d54f1b4f46a7 1-189
+src/features/generation/worker/generators/lidTexture.ts
+  s_37f74829e5f60b::t_3cda87f6295b2c 1-164
+src/features/generation/worker/generators/pipeline/cacheKeySweep.ts
+  s_37f74829e5f60b::t_466ef01da67983 111
+src/features/generation/worker/generators/reliefCut.test.ts
+  s_37f74829e5f60b::t_366b419106e686 1-74
+src/features/generation/worker/generators/reliefCut.ts
+  s_37f74829e5f60b::t_562cdbb39faa99 1-64
+src/features/generation/worker/generators/splitPieceExport.ts
+  s_37f74829e5f60b::t_69b39fad572112 15,119,129,173-175
+src/features/generation/worker/generators/utils/taggedStl.test.ts
+  s_37f74829e5f60b::t_00aa1719d4b792 1-24
+src/features/generation/worker/generators/utils/taggedStl.ts
+  s_37f74829e5f60b::t_24f56a8f8e75f3 1-16
+src/features/generation/worker/generators/wallTexture.ts
+  s_37f74829e5f60b::t_0e78c68cccdfe0 36,38,105-109
+src/shared/schema/binContentKeys.ts
+  s_37f74829e5f60b::t_a972a0b8bd79c1 156
+src/shared/utils/lidCutoutPlan.ts
+  s_37f74829e5f60b::t_8409396040eeb9 78-79
+src/shared/utils/lidTexturePlan.test.ts
+  s_37f74829e5f60b::t_0a3fce19bc61df 1-138
+src/shared/utils/lidTexturePlan.ts
+  s_37f74829e5f60b::t_6c8dfadad0f695 1-129
+src/shared/utils/reliefSolid.ts
+  s_37f74829e5f60b::t_5c6b7e581c4829 36-37
+src/shared/utils/wallTexturePlan.ts
+  s_37f74829e5f60b::t_81e7cba6d582d1 22,44-52,59-60,170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "051466b0cb9f28f5f1042015c9a5725239d795cb",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
