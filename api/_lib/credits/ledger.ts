@@ -160,11 +160,12 @@ end
 // A monthly gift adds no days: its end is a time after the gift, and the latest
 // one counts. A gift of one time gives no time: its amount is money of a gift.
 const GIFT_LUA = `${ALLOWANCE_LUA}
-local gift = tonumber(redis.call('HGET', KEYS[1], 'giftMicroUsd') or '')
-if not gift then return 0 end
-local bought, member, own = load(KEYS[2])
-if ARGV[5] == '1' then member = member + gift else own = own + gift end
-keep(KEYS[2], bought, member, own)
+local amount = tonumber(redis.call('HGET', KEYS[1], 'giftMicroUsd') or '')
+if not amount then return 0 end
+local monthly = ARGV[5] == '1'
+local bought, member, gift = load(KEYS[2])
+if monthly then member = member + amount else gift = gift + amount end
+keep(KEYS[2], bought, member, gift)
 local stop = now + ${GIFT_SUPPORTER_DAYS * DAY_MS}
 -- An account can hold \`member\` with no \`memberUntil\`: its end is then \`giftUntil\`.
 -- Copy it before the mark goes, or \`supporterOf\` reads no membership.
@@ -172,11 +173,9 @@ if redis.call('HGET', KEYS[2], 'member') == '1' and redis.call('HEXISTS', KEYS[2
   redis.call('HSET', KEYS[2], 'memberUntil', redis.call('HGET', KEYS[2], 'giftUntil') or '0')
 end
 redis.call('HDEL', KEYS[2], 'member')
-if ARGV[5] == '1' and stop > num(KEYS[2], 'giftUntil') then
-  redis.call('HSET', KEYS[2], 'giftUntil', stop)
-end
-if ARGV[5] == '1' and stop > num(KEYS[2], 'memberUntil') then
-  redis.call('HSET', KEYS[2], 'memberUntil', stop)
+if monthly then
+  if stop > num(KEYS[2], 'giftUntil') then redis.call('HSET', KEYS[2], 'giftUntil', stop) end
+  if stop > num(KEYS[2], 'memberUntil') then redis.call('HSET', KEYS[2], 'memberUntil', stop) end
 end
 return 1
 `;
@@ -194,48 +193,48 @@ return 1
 // Days that are bought after the last ones ended begin a new count
 // (`passEpoch`), so a payment whose days are over gives room for no money.
 const PASS_LUA = `${ALLOWANCE_LUA}
-local bought = tonumber(redis.call('HGET', KEYS[1], 'passMs') or '')
-if not bought then return 0 end
+local paidMs = tonumber(redis.call('HGET', KEYS[1], 'passMs') or '')
+if not paidMs then return 0 end
 local refunded = tonumber(redis.call('HGET', KEYS[1], 'refunded') or '0')
-local given = bought - math.floor(bought * refunded + 0.5)
-local before = num(KEYS[1], 'given')
-redis.call('HSET', KEYS[1], 'given', given)
-local change = given - before
-if change == 0 or redis.call('HEXISTS', KEYS[2], KEYS[1]) == 0 then return 0 end
+local givenMs = paidMs - math.floor(paidMs * refunded + 0.5)
+local beforeMs = num(KEYS[1], 'given')
+redis.call('HSET', KEYS[1], 'given', givenMs)
+local changeMs = givenMs - beforeMs
+if changeMs == 0 or redis.call('HEXISTS', KEYS[2], KEYS[1]) == 0 then return 0 end
 local unit = ${PASS_UNIT} - math.floor(${PASS_UNIT} * refunded + 0.5)
 -- A record of a version that did not count units counted for the part that it gave.
 local counted = tonumber(redis.call('HGET', KEYS[1], 'unit') or '')
-  or math.floor(${PASS_UNIT} * before / bought + 0.5)
+  or math.floor(${PASS_UNIT} * beforeMs / paidMs + 0.5)
 redis.call('HSET', KEYS[1], 'unit', unit)
-local money, member, own = load(KEYS[2])
+local bought, member, gift = load(KEYS[2])
 local ends = num(KEYS[2], 'passUntil')
 local epoch = num(KEYS[2], 'passEpoch')
 local count = units(KEYS[2])
 local put = putIn(KEYS[2])
 local held = heldBought(KEYS[2])
 local back = 0
-if change > 0 then
+if changeMs > 0 then
   if ends <= now then
     -- What the days before left over belonged to no one, so this start is all of the money.
     epoch = epoch + 1
     count = 0
-    money = 0
+    bought = 0
   end
-  put = math.min(put, startOf(count) + held) + ${ALLOWANCE.startMicroUsd} - money
-  money = ${ALLOWANCE.startMicroUsd}
+  put = math.min(put, startOf(count) + held) + ${ALLOWANCE.startMicroUsd} - bought
+  bought = ${ALLOWANCE.startMicroUsd}
   count = count + unit
   redis.call('HSET', KEYS[1], 'epoch', epoch)
-  redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends) + change)
+  redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends) + changeMs)
 elseif num(KEYS[1], 'epoch') == epoch then
   count = math.max(0, count + unit - counted)
-  if ends > now then redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends + change)) end
-  back = math.max(0, math.min(money, put - startOf(count)))
+  if ends > now then redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends + changeMs)) end
+  back = math.max(0, math.min(bought, put - startOf(count)))
   put = math.min(put - back, startOf(count) + held)
 end
 redis.call('HSET', KEYS[2], 'passUnits', count, 'passEpoch', epoch, 'boughtIn', put)
 redis.call('HINCRBY', KEYS[2], 'boughtStamp', 1)
-keep(KEYS[2], math.min(money - back, room(KEYS[2])), member, own)
-return change
+keep(KEYS[2], math.min(bought - back, room(KEYS[2])), member, gift)
+return changeMs
 `;
 
 // A payment of no account keeps its record with an empty user, so that Stripe's
@@ -480,8 +479,8 @@ export const grantGift = (
   },
   now = Date.now()
 ): Promise<Grant> => {
-  const bought = ['giftMicroUsd', Math.max(0, Math.floor(gift.microUsd))] as const;
-  return grant(redis, GIFT_LUA, gift, [...bought, gift.monthly ? '1' : '0'], now);
+  const microUsd = Math.max(0, Math.floor(gift.microUsd));
+  return grant(redis, GIFT_LUA, gift, ['giftMicroUsd', microUsd, gift.monthly ? '1' : '0'], now);
 };
 
 export interface Supporter {
@@ -535,9 +534,11 @@ export async function supporterOf(
   const passUntil = Number(read.passUntil);
   const giftUntil = Number(read.giftUntil);
   const timed = Math.max(passUntil, giftUntil);
+  const passRuns = passUntil > now;
+  const timeRuns = timed > now;
   const total = Number(read.allowance);
   const overCap = Number(read.allowanceCap) - ALLOWANCE.capMicroUsd;
-  const added = passUntil > now ? Math.min(overCap, total - ALLOWANCE.capMicroUsd) : overCap;
+  const added = passRuns ? Math.min(overCap, total - ALLOWANCE.capMicroUsd) : overCap;
   const given = Math.min(
     total,
     Number(
@@ -554,19 +555,18 @@ export async function supporterOf(
   const refill = Math.floor((passed * ALLOWANCE.refillADayMicroUsd) / DAY_MS);
   const bought = Math.min(room, total - given + refill);
   const heldGift = Number(read.giftHeldUntil) > now ? Number(read.giftHeld) : 0;
-  const noEnd = timed <= now && gift + heldGift >= MIN_USE_MICRO_USD;
-  if (timed <= now && !noEnd) return null;
-  const allowanceMicroUsd =
-    (passUntil > now ? bought : 0) + (timed > now ? given - gift : 0) + gift;
-  const byGift = noEnd || giftUntil > passUntil;
+  const giftPays = gift + heldGift >= MIN_USE_MICRO_USD;
+  if (!timeRuns && !giftPays) return null;
+  const allowanceMicroUsd = (passRuns ? bought : 0) + (timeRuns ? given - gift : 0) + gift;
   const memberUntil = Number(read.memberUntil ?? (read.member === '1' ? giftUntil : 0));
+  const byMember = timeRuns && giftUntil > passUntil && memberUntil > now;
   return {
-    until: noEnd ? Infinity : timed,
-    ...(noEnd ? { noEnd: true as const } : {}),
+    until: timeRuns ? timed : Infinity,
+    ...(timeRuns ? {} : { noEnd: true }),
     allowanceMicroUsd,
     capMicroUsd: Math.max(ALLOWANCE.capMicroUsd, allowanceMicroUsd),
-    ...(byGift && !noEnd && memberUntil > now ? { member: true } : {}),
-    ...(passUntil > now ? { boughtUntil: passUntil, refillRoomMicroUsd: room - bought } : {}),
+    ...(byMember ? { member: true } : {}),
+    ...(passRuns ? { boughtUntil: passUntil, refillRoomMicroUsd: room - bought } : {}),
     ...(read.kofiAt ? { kofiAt: Number(read.kofiAt) } : {}),
   };
 }
