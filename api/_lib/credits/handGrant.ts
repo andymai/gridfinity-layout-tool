@@ -1,5 +1,6 @@
 import type { Redis } from 'ioredis';
 import { creditPaymentKey, userProfileKey } from '../redisKeys.js';
+import { MICRO_USD_PER_USD } from './economy.js';
 import {
   grantGift,
   grantPass,
@@ -100,7 +101,7 @@ const OUTCOME: Record<HandGrantStep['outcome'], string> = {
 function state(supporter: Supporter | null): string {
   if (supporter === null) return 'no Supporter';
   const end = supporter.noEnd ? 'with no end' : `until ${new Date(supporter.until).toISOString()}`;
-  return `Supporter ${end}, allowance $${(supporter.allowanceMicroUsd / 1_000_000).toFixed(2)}`;
+  return `Supporter ${end}, allowance $${(supporter.allowanceMicroUsd / MICRO_USD_PER_USD).toFixed(2)}`;
 }
 
 /** What the command prints: the account id that was typed, and no more of the account. */

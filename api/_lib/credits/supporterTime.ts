@@ -1,11 +1,11 @@
 import type { Redis } from 'ioredis';
 import type { SupporterStatus } from '../agent/index.js';
 import { logger } from '../logger.js';
-import { economy } from './economy.js';
+import { DAY_MS, economy } from './economy.js';
 import { supporterOf } from './ledger.js';
 import type { Supporter } from './ledger.js';
 
-const NO_END_MS = 365 * 24 * 60 * 60 * 1000;
+const NO_END_MS = 365 * DAY_MS;
 
 /** What a response says of a Supporter apart from the allowance, which each AI endpoint counts in its own unit. */
 export type SupporterTime = Omit<SupporterStatus, 'allowance'>;

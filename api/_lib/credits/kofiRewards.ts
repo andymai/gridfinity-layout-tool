@@ -13,10 +13,9 @@ import { captureServerEvent } from '../serverEvents.js';
 import { MAX_DONOR_CANDIDATES, deriveDonorCandidates } from '../supporterLink.js';
 import { normalizeCurrency } from '../supporters.js';
 import type { KofiPayload } from '../supporters.js';
-import { KOFI } from './economy.js';
+import { DAY_MS, KOFI } from './economy.js';
 import { KOFI_PAYMENT, grantGift, grantPass } from './ledger.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const WAIT_MS = KOFI.waitDays * DAY_MS;
 
 const rewardSchema = z.discriminatedUnion('kind', [
@@ -92,12 +91,12 @@ export function skippedForCurrency(payment: Payment): SkippedReward | null {
     typeof payment.currency === 'string' ? normalizeCurrency(payment.currency) : null;
   if (!isGift(payment) || currency === null || currency === 'USD') return null;
   const cents = usdCents(payment.amount, 'USD');
-  const [most, , least] = KOFI.days.map(([atLeast]) => atLeast);
+  const [most, middle, least] = KOFI.days.map(([atLeast]) => atLeast);
   const band = (): SkippedReward['amount_band'] => {
     if (cents === null) return 'unknown';
     if (cents < least) return 'under_7';
     if (cents >= most) return '42_or_more';
-    return cents < KOFI.days[1][0] ? '7_to_21' : '21_to_42';
+    return cents < middle ? '7_to_21' : '21_to_42';
   };
   return { reason: 'currency', currency, amount_band: band(), monthly: isMonthly(payment) };
 }

@@ -1,4 +1,4 @@
-import { ALLOWANCE } from '../../../api/_lib/credits/economy.js';
+import { ALLOWANCE, MICRO_USD_PER_USD } from '../../../api/_lib/credits/economy.js';
 import type { HandGrant } from '../../../api/_lib/credits/handGrant.js';
 
 export interface Args {
@@ -17,9 +17,9 @@ function daysOf(value: string): number {
 }
 
 function allowanceOf(value: string): number {
-  const microUsd = /^\d+(?:\.\d{1,2})?$/.test(value) ? Math.round(Number(value) * 1_000_000) : 0;
+  const microUsd = /^\d+(?:\.\d{1,2})?$/.test(value) ? Math.round(Number(value) * MICRO_USD_PER_USD) : 0;
   if (microUsd < 1 || microUsd > ALLOWANCE.mostMicroUsd) {
-    const most = ALLOWANCE.mostMicroUsd / 1_000_000;
+    const most = ALLOWANCE.mostMicroUsd / MICRO_USD_PER_USD;
     throw new Error(`--allowance expects dollars from 0.01 to ${most}, got "${value}"`);
   }
   return microUsd;

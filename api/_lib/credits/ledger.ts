@@ -1,8 +1,6 @@
 import type { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
-import { ALLOWANCE, GIFT_SUPPORTER_DAYS, USE_MICRO_USD } from './economy.js';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { ALLOWANCE, DAY_MS, GIFT_SUPPORTER_DAYS, USE_MICRO_USD } from './economy.js';
 
 /**
  * Longer than a function can run. A credit hold that nobody settled by then
@@ -30,7 +28,7 @@ const ANSWER = 'answer:';
 const FREE_ENDS_SECONDS = 2 * 24 * 60 * 60;
 
 /** How long the credits of an answer can still go back. */
-export const ANSWER_MS = 24 * 60 * 60 * 1000;
+export const ANSWER_MS = DAY_MS;
 
 /** Each key counts one month. */
 const BACK_SECONDS = 32 * 24 * 60 * 60;

@@ -3,6 +3,10 @@ export type Economy = 'v1' | 'v2';
 
 export const economy = (): Economy => (process.env.AI_ECONOMY === 'v2' ? 'v2' : 'v1');
 
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const MICRO_USD_PER_USD = 1_000_000;
+
 /**
  * What the model calls of a Supporter can cost us, in micro-dollars: a
  * millionth of a dollar, so that the ledger adds whole numbers.
@@ -41,7 +45,7 @@ export const KOFI = {
   microUsdOfACentAfterFee: 9_710,
   feeMicroUsd: 300_000,
   /** The most allowance for one payment, so that a forged payment gives a bounded amount. */
-  maxGiftMicroUsd: 25_000_000,
+  maxGiftMicroUsd: ALLOWANCE.mostMicroUsd,
   /** How long a reward waits for an account with its address. */
   waitDays: 365,
 } as const;

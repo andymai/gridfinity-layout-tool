@@ -4,7 +4,13 @@ import type { VercelRequest } from '@vercel/node';
 import type { Redis } from 'ioredis';
 import { ALLOWANCE_NOTICE_PERCENT } from '../agent/index.js';
 import type { SupporterStatus } from '../agent/index.js';
-import { ALLOWANCE, USE_MICRO_USD, economy } from '../credits/economy.js';
+import {
+  ALLOWANCE,
+  DAY_MS,
+  MICRO_USD_PER_USD,
+  USE_MICRO_USD,
+  economy,
+} from '../credits/economy.js';
 import { claimKofiRewards } from '../credits/kofiRewards.js';
 import { supporterTime } from '../credits/supporterTime.js';
 import type { AllowanceUse } from '../credits/economy.js';
@@ -18,8 +24,6 @@ import type { SessionRecord } from '../session.js';
 import { paidRests } from './budget.js';
 import { payerTag } from './keys.js';
 import type { Paid, PaidTurn } from './paid.js';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Account {
   readonly redis: Redis;
@@ -69,7 +73,7 @@ function meterOf(
     ...budget,
     async charge(usd) {
       await budget.charge(usd);
-      const cost = Math.ceil(usd * 1_000_000);
+      const cost = Math.ceil(usd * MICRO_USD_PER_USD);
       const taken = Math.min(held.microUsd, cost);
       held.microUsd -= taken;
       if (cost === taken) return;
