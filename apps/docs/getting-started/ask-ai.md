@@ -204,7 +204,7 @@ A plan can also turn off the stacking lip of a bin on its top layer, for example
 
 The answer holds a map of the plan. Click <Ui k="askAi.plan.open" /> to see the plan in the layout editor. It opens as a preview, and your own layout doesn't change. Save the preview to keep it as a new layout. Ask AI can read the preview and give a new plan. It can also change the open plan in place, for example move or add a bin, before you save it. Save keeps the plan with those changes.
 
-You don't need the command. A question such as "Fill this drawer with bins for pens, screws and tape" gives a change to the open layout.
+You don't need the command. A question such as "Add bins for pens, screws and tape to this layout" gives a change to the open layout.
 
 ## Commands
 
