@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'trace-with-ai',
+    date: '2026-12-31',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Trace with AI outlines the tools in your photo' },
+    body: {
+      en: 'When you scan a tool, this device still traces the photo first. If the outline is wrong, click Trace with AI below the photo: an AI model finds each tool, names it and draws its outline, without the surface, the ruler or reflections. It can also read the scale from a tape measure in the photo, and asks before it uses it. A trace uses one of your free Ask AI questions for the day, or 1 credit after that. In a scan, your photo is sent only when you click the button.',
+    },
+    action: { kind: 'scanTool' },
+  },
+  {
     id: 'parts-bin',
     date: '2026-12-30',
     kind: 'new',
