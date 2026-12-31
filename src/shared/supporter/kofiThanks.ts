@@ -36,7 +36,8 @@ export function useKofiThanks(): void {
   useEffect(() => {
     if (userId === undefined || kofiAt === null || until === null || until <= Date.now()) return;
     if (!claimKofiThanks(userId, kofiAt)) return;
-    const message = byEnd(t, locale, until, {
+    // `byEnd` words the line from the store as it is now, so the date comes from there too.
+    const message = byEnd(t, locale, useSupporter.getState().until ?? until, {
       date: 'supporter.kofi.thanks',
       member: 'supporter.kofi.thanksMember',
       noEnd: 'supporter.kofi.thanksGift',
