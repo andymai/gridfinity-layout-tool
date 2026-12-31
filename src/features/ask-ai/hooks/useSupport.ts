@@ -32,13 +32,14 @@ const OPENS_FROM: Readonly<Partial<Record<NoticeCode, SupporterSheetFrom>>> = {
   supportersOnly: 'deep',
 };
 
-/** The Supporter sheet of the panel. `support` is null while more time would not help. */
+/** The Supporter sheet of the panel. `support` is null while more time would not help. `home` has the focus after it. */
 export function useSupport(
   tool: AskAiMode,
   last: Exchange | undefined,
-  retry: (exchange: Exchange) => void
+  retry: (exchange: Exchange) => void,
+  home: () => HTMLElement | null
 ): { readonly support: Support | null; readonly supporterSheet: ReactNode } {
-  const { sheet, open: openSheet, label } = useSupporterSheet(tool);
+  const { sheet, open: openSheet, label } = useSupporterSheet(tool, home);
   const { timeHelps } = useAllowance();
 
   const show = (from: SupporterSheetFrom, then?: () => void): void =>

@@ -119,6 +119,7 @@ export function AskAiPanel({
   const placeNow = (): string => adapter?.place() ?? pageFor(mode, binSelected);
   const draft = useAskAiStore((s) => s.draft);
   const setDraft = useAskAiStore((s) => s.setDraft);
+  const panel = useRef<HTMLElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const lengthField = useRef<HTMLInputElement>(null);
   // A /check that waits for its findings sends them only if nothing ended it meanwhile.
@@ -436,7 +437,10 @@ export function AskAiPanel({
       });
   }
 
-  const { support, supporterSheet } = useSupport(mode, answered, retry);
+  const { support, supporterSheet } = useSupport(mode, answered, retry, () =>
+    // On a phone, focus on the field would raise the keyboard over half of the sheet.
+    variant === 'sheet' ? panel.current : (input.current ?? panel.current)
+  );
 
   const menu = menuCommands(draft, mode).map((command) => ({
     name: command.name,
@@ -488,10 +492,11 @@ export function AskAiPanel({
 
   return (
     <section
+      ref={panel}
       id="ask-ai-panel"
       aria-label={t('askAi.title')}
       className={cn(
-        'flex h-full min-h-0 flex-col bg-surface-secondary text-content',
+        'flex h-full min-h-0 flex-col bg-surface-secondary text-content outline-none',
         variant === 'docked' && 'w-full min-w-0 border-l border-stroke-subtle',
         variant === 'overlay' && 'w-[400px] max-w-full border-l border-stroke-subtle shadow-xl'
       )}

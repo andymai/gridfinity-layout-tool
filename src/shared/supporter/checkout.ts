@@ -17,7 +17,7 @@ import { markingSignInTab, onReturn } from './returnTab';
 import type { ReturnKind } from './returnTab';
 import { isSupporter, noteSupporter, useSupporter } from './supporterStore';
 
-const PRODUCT_IDS = ['pass7', 'pass30', 'pass90'] as const;
+export const PRODUCT_IDS = ['pass7', 'pass30', 'pass90'] as const;
 export type ProductId = (typeof PRODUCT_IDS)[number];
 
 /** The choice that the sheet marks as the usual one. */

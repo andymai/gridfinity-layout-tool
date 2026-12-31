@@ -1,5 +1,6 @@
 import { AI_TRACE_CREDITS } from '../../modelTrace';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { supporterUntil, useSupporterNow, useSupporterSheet } from '@/shared/supporter';
@@ -39,6 +40,8 @@ interface TraceBandProps extends Omit<ServerTraceStatusProps, 'onSend'> {
   /** Opens the Supporter sheet. Absent while Supporter time would not help. */
   readonly onSupport?: () => void;
   readonly supportLabel: string;
+  /** One element in every stage, so that it can keep the focus from one to the next. */
+  readonly bandRef: Ref<HTMLDivElement>;
 }
 
 /** Past this long, the line says that the trace takes longer than usual. */
@@ -55,7 +58,8 @@ function useSecondsSince(since: number | null): number {
   return since === null ? 0 : Math.max(0, Math.floor((now - since) / 1000));
 }
 
-const BAND = 'flex w-full flex-col gap-2 border-t border-stroke-subtle px-4 py-3 text-sm';
+const BAND =
+  'outline-none flex w-full flex-col gap-2 border-t border-stroke-subtle px-4 py-3 text-sm';
 
 // The AI trace leads with this photo alone.
 const MODEL_ANSWERS = ['once', 'always'] as const;
@@ -84,12 +88,13 @@ const payable = ({ stage, rest }: SharpenState): boolean =>
   (rest.pay?.left ?? 0) < AI_TRACE_CREDITS;
 
 /** The server trace's band beside the photo, and the Supporter sheet when the free traces are used. */
-export function ServerTraceStatus({ onSend, ...band }: ServerTraceStatusProps) {
+export function ServerTraceStatus({ onSend, ...shown }: ServerTraceStatusProps) {
   const t = useTranslation();
-  const { sheet, open, label } = useSupporterSheet('designer');
+  const band = useRef<HTMLDivElement>(null);
+  const { sheet, open, label } = useSupporterSheet('designer', () => band.current);
   const { sold, covered } = useSupporterNow('traces');
   const everyPhoto = useServerTrace((s) => s.answer === 'allowed');
-  const { state } = band;
+  const { state } = shown;
   const helps = onSend !== undefined && sold && !covered && payable(state);
   // The trace after a payment starts with no click, so its refusal opens nothing.
   const [paid, setPaid] = useState(false);
@@ -115,7 +120,12 @@ export function ServerTraceStatus({ onSend, ...band }: ServerTraceStatusProps) {
 
   return (
     <>
-      <TraceBand {...band} onSupport={helps ? support : undefined} supportLabel={label} />
+      <TraceBand
+        {...shown}
+        bandRef={band}
+        onSupport={helps ? support : undefined}
+        supportLabel={label}
+      />
       {sheet}
     </>
   );
@@ -137,6 +147,7 @@ function TraceBand({
   onAsk,
   onSupport,
   supportLabel,
+  bandRef,
   className,
 }: TraceBandProps) {
   const t = useTranslation();
@@ -197,7 +208,7 @@ function TraceBand({
   if (text === null) {
     if (!state.askable || !onAsk) return null;
     return (
-      <div className={cn(BAND, 'bg-surface', className)} data-stage="ask">
+      <div ref={bandRef} className={cn(BAND, 'bg-surface', className)} data-stage="ask">
         {state.noTool && (
           <span className="font-medium text-content">{t('scan.aiTrace.askNoTool')}</span>
         )}
@@ -225,6 +236,7 @@ function TraceBand({
     const priced = state.price > 0;
     return (
       <div
+        ref={bandRef}
         role="group"
         aria-label={text}
         className={cn(BAND, 'bg-accent-muted motion-safe:animate-fade-in', className)}
@@ -269,6 +281,7 @@ function TraceBand({
 
   return (
     <div
+      ref={bandRef}
       className={cn(
         BAND,
         failed ? 'border-warning bg-warning-muted' : 'bg-surface',

@@ -18,6 +18,12 @@ const focusableSelector = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+/** Whether Tab from `from` meets no other control on this side of it, in the order of the page. */
+function isAtEnd(from: Element | null, last: HTMLElement | undefined, side: number): boolean {
+  if (!from || !last || from === last) return true;
+  return (last.compareDocumentPosition(from) & side) !== 0;
+}
+
 // jsdom has no checkVisibility.
 const isVisible = (el: HTMLElement): boolean => !('checkVisibility' in el) || el.checkVisibility();
 
@@ -53,7 +59,7 @@ export function useFocusTrap(
 
     const getFocusableElements = (root: ParentNode = container) => {
       return Array.from(root.querySelectorAll<HTMLElement>(focusableSelector)).filter(
-        (el) => el.tabIndex >= 0 && isVisible(el)
+        (el) => el.tabIndex >= 0 && el.closest('[inert]') === null && isVisible(el)
       );
     };
 
@@ -69,10 +75,11 @@ export function useFocusTrap(
         ? [messages, controls]
         : [controls, messages];
 
+      // A text with `tabIndex={-1}` can hold the focus before the first or after the last control.
       const isAtEdge = e.shiftKey
-        ? activeElement === here.at(0) || activeElement === container
-        : activeElement === here.at(-1);
-      if (here.length > 0 && !isAtEdge) return;
+        ? isAtEnd(activeElement, here.at(0), Node.DOCUMENT_POSITION_PRECEDING)
+        : isAtEnd(activeElement, here.at(-1), Node.DOCUMENT_POSITION_FOLLOWING);
+      if (!isAtEdge) return;
 
       e.preventDefault();
       const next = there.length > 0 ? there : here;
