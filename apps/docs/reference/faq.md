@@ -11,6 +11,8 @@ sources:
   - src/core/constants.ts
   - src/core/baseplateDefaults.ts
   - src/core/bedFit.ts
+  - src/shared/printSettings/gridfinityGeometry.ts
+  - src/features/bin-designer/types/lid.ts
   - docs/self-hosting.md
   - src/App.tsx
   - src/features/layout-library/components/LayoutManagerModal/
@@ -147,6 +149,34 @@ Yes, when the other model follows the standard Gridfinity measurements. The Layo
 ### Do I need magnets?
 
 No. Magnet holes are an option, and a new baseplate has none. Add magnet holes to the bins and to the baseplate only if you plan to fit magnets. See [Magnets and screws](../baseplates/magnets-and-screws).
+
+## Limits, and what works instead
+
+### Can I make a bin with square corners, or connect two bins together?
+
+No, but these come close:
+
+- **Square corners.** The outer corners of a bin always have a radius of 3.75 mm. A baseplate can be square: set its <Ui k="baseplate.cornerRadius" /> to 0.
+- **Two bins in one.** Two bins can't connect to each other. Make one larger bin, or [an L, T or U shape](../designer/size-and-shape#make-a-bin-that-is-not-a-rectangle). The pieces of one split baseplate can [lock together](../baseplates/splitting#lock-the-pieces-together).
+- **Magnets from the side.** The magnet holes are round and open at the bottom of the feet, so you can't slide a magnet in from the side. Turn on <Ui k="binDesigner.base.magnetCrushRibs" />, and the magnets [hold without glue](../designer/base#hold-magnets-without-glue).
+- **Quarter grid cells.** [Half-grid mode](../concepts/units#half-grid-mode) goes down to half a cell. For a gap of a few millimeters, grow a bin with [an overhang](../designer/size-and-shape#fit-a-drawer-with-overhang-and-taper), or give the plate [a margin](../baseplates/basics#add-margins-around-the-grid).
+
+### Can a lid have a handle on top, or cover only one compartment?
+
+No. For an easy lift, add [a grip](../designer/lids#add-a-grip) at the edge of the lid, so that a fingertip gets under it. A lid covers the whole bin. If each compartment needs a separate lid, make a small bin with a lid for each one.
+
+### Can I import a STEP file?
+
+No. Export the model as an STL in your CAD program. Then import the STL as [a whole bin](../designer/special-bins#other-bin-types) or as [a shape to cut into a bin](../cutouts/import-svg-stl#cut-an-stl-shape-into-a-bin).
+
+### Can I send a model directly to my printer, or print in vase mode?
+
+Not from the Layout Tool. Export the file and [open it in your slicer](../printing/slicers), and send it to the printer from there. There's no setting for vase mode (spiral mode). To use less filament, choose [a thin wall](../designer/walls#set-the-wall-thickness) and [a lightweight floor](../designer/base#make-the-floor-lighter).
+
+### Can I design the cabinet, or trim one piece of a split baseplate?
+
+- **The cabinet that holds the drawers.** The Layout Tool makes what goes inside a drawer. Use a cabinet from another model, and type the inside size of its drawer in [your layout](../layouts/drawer-setup).
+- **One piece of a split baseplate.** [Give the drawer a shape](../baseplates/odd-shaped-drawers#give-the-drawer-a-shape) with the cut in it. Each piece follows its part of the shape.
 
 ## Print and export
 
