@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AskAiLoading } from '@/features/ask-ai/components/AskAiLoading';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { Dialog } from '@/design-system';
@@ -12,7 +13,7 @@ import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { TabletPanelOverlay, inOtherDialog } from '@/shell/Tablet/TabletPanelOverlay';
 import { AskAiOfflineBoundary } from '../AskAiOfflineBoundary';
 import { adapterOf, useAskAiAdapter } from '../adapters';
-import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
+import { askAiPanel, preloadAskAiPanel, reloadAskAiPanel } from '@/shell/AskAi/askAiPanelLoader';
 import { labelTargetsFor } from '../labelTargets';
 import { controlFinder, noteOpenTool } from '../shownControl';
 import { showDesignerSettings } from '@/features/bin-designer/utils/showDesignerSettings';
@@ -85,6 +86,20 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
   useEffect(() => {
     if (open) onOpen?.();
   }, [open, onOpen]);
+
+  useEffect(() => {
+    const onReach = (event: Event): void => {
+      if (event.target instanceof Element && event.target.closest('[data-ask-ai-button]')) {
+        preloadAskAiPanel();
+      }
+    };
+    document.addEventListener('pointerover', onReach);
+    document.addEventListener('focusin', onReach);
+    return () => {
+      document.removeEventListener('pointerover', onReach);
+      document.removeEventListener('focusin', onReach);
+    };
+  }, []);
 
   // The overlay covers the tool, so it is a modal dialog, as the phone's sheet is.
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -205,7 +220,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
   const panel = (kind: 'docked' | 'overlay' | 'sheet') => (
     <PanelErrorBoundary panelName="Ask AI">
       <AskAiOfflineBoundary variant={kind} onClose={close} onOffline={reloadPanel}>
-        <Suspense fallback={null}>
+        <Suspense fallback={kind === 'docked' ? <AskAiLoading onClose={close} /> : null}>
           <AskAiPanel
             variant={kind}
             mode={mode}
@@ -261,7 +276,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
         {handoff}
         {designReview}
         {changePreview}
-        {open && panel('docked')}
+        {open && <div className="h-full w-full min-w-0 animate-fade-in">{panel('docked')}</div>}
       </>
     );
   }
