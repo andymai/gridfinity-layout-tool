@@ -275,6 +275,43 @@ describe('ServerTraceStatus with the AI trace', () => {
     expect(container).not.toHaveTextContent('GPU');
   });
 
+  it('offers the trace for a credit when the free ones are used and the account has some', () => {
+    const until = new Date(2027, 0, 5, 17, 0).getTime();
+    const rest = { reason: 'own', until, pay: { left: 3, onSale: true } } as const;
+    const { container, onAsk } = show({ ...ai, stage: 'resting', rest });
+    expect(container).toHaveTextContent("You used today's free AI traces. More at");
+    expect(container).toHaveTextContent('Credits left: 3');
+    fireEvent.click(screen.getByRole('button', { name: 'Trace for 1 credit' }));
+    expect(onAsk).toHaveBeenCalledWith(1);
+  });
+
+  it('says where credits come from to an account that has none, with no button', () => {
+    const until = new Date(2027, 0, 5, 17, 0).getTime();
+    const none = show({
+      ...ai,
+      stage: 'resting',
+      rest: { reason: 'own', until, pay: { left: 0, onSale: true } },
+    });
+    expect(none.container).toHaveTextContent(
+      'A credit traces one more photo. Buy credits in Ask AI.'
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    none.unmount();
+
+    const notOnSale = show({
+      ...ai,
+      stage: 'resting',
+      rest: { reason: 'own', until, pay: { left: 0, onSale: false } },
+    });
+    expect(notOnSale.container).not.toHaveTextContent('credit');
+  });
+
+  it('asks with no price from the Trace with AI button', () => {
+    const { onAsk } = show({ ...ai, askable: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Trace with AI' }));
+    expect(onAsk).toHaveBeenCalledWith();
+  });
+
   it('says that the AI found no tool, or did not work, in its own words', () => {
     const none = show({ ...ai, stage: 'device' });
     expect(none.container).toHaveTextContent("The AI found no tool. Keeping this device's trace.");

@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { err, ok } from '@/core/result';
 import type * as ScanTrace from '@/shared/scanTrace';
-import { forgetModelTraceStatus, modelTraceEnabled, traceWithModel } from './modelTrace';
+import {
+  AI_TRACE_CREDITS,
+  forgetModelTraceStatus,
+  modelTraceEnabled,
+  traceWithModel,
+} from './modelTrace';
+import { CREDIT_PRICES } from '@/agent/contract/credits';
 
 const mocks = vi.hoisted(() => ({
   downscale: vi.fn(),
@@ -126,13 +132,28 @@ describe('traceWithModel', () => {
 
   it.each([
     [503, { code: 'DISABLED' }, { code: 'off' }],
-    [402, { code: 'NO_CREDITS' }, { code: 'noCredits' }],
+    [402, { code: 'NO_CREDITS' }, { code: 'noCredits', credits: null }],
+    [
+      402,
+      { code: 'NO_CREDITS', credits: { onSale: true, left: 0, open: true } },
+      { code: 'noCredits', credits: { onSale: true, left: 0, open: true } },
+    ],
     [
       429,
       { code: 'DAILY_LIMIT', backAt: '2027-01-01T00:00:00.000Z' },
-      { code: 'dailyLimit', backAt: Date.parse('2027-01-01T00:00:00.000Z') },
+      { code: 'dailyLimit', backAt: Date.parse('2027-01-01T00:00:00.000Z'), credits: null },
     ],
-    [429, { code: 'RESTING' }, { code: 'resting', backAt: null }],
+    [
+      429,
+      { code: 'DAILY_LIMIT', credits: { onSale: false, left: 4, open: true, trial: 'now' } },
+      { code: 'dailyLimit', backAt: null, credits: { onSale: false, left: 4, open: true } },
+    ],
+    [
+      429,
+      { code: 'RESTING', credits: { onSale: true, left: -2, open: true } },
+      { code: 'resting', backAt: null, credits: null },
+    ],
+    [429, { code: 'RESTING' }, { code: 'resting', backAt: null, credits: null }],
     [429, { code: 'RATE_LIMITED' }, { code: 'failed' }],
     [500, null, { code: 'failed' }],
   ])('names the refusal of a %i answer', async (status, body, refusal) => {
@@ -219,5 +240,11 @@ describe('traceWithModel', () => {
     await expect(traceWithModel(CANVAS, { analytics: false, signal: stop.signal })).rejects.toThrow(
       'Aborted'
     );
+  });
+});
+
+describe('the price of an AI trace', () => {
+  it('is the price of a Standard question, which is what the server charges', () => {
+    expect(AI_TRACE_CREDITS).toBe(CREDIT_PRICES.standard);
   });
 });

@@ -372,7 +372,8 @@ describe('useTraceSession with the server trace', () => {
       expect.any(Function),
       expect.any(AbortSignal),
       false,
-      expect.any(Function)
+      expect.any(Function),
+      0
     );
     expect(result.current.canSwitch).toBe(true);
     expect(result.current.gained).toBe(-1);

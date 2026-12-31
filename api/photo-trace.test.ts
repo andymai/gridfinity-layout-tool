@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   openLevels: vi.fn(),
   admit: vi.fn(),
   payerOf: vi.fn(),
+  creditStatus: vi.fn(),
   spareFor: vi.fn(),
   roundBudget: vi.fn(),
   tracePhoto: vi.fn(),
@@ -36,7 +37,10 @@ vi.mock('./_lib/docsAsk/dayLimits.js', async (importOriginal) => ({
   admit: mocks.admit,
   questionsADay: () => 15,
 }));
-vi.mock('./_lib/docsAsk/paid.js', () => ({ payerOf: mocks.payerOf }));
+vi.mock('./_lib/docsAsk/paid.js', () => ({
+  payerOf: mocks.payerOf,
+  creditStatus: mocks.creditStatus,
+}));
 vi.mock('./_lib/docsAsk/spare.js', () => ({ spareFor: mocks.spareFor }));
 vi.mock('./_lib/docsAsk/budget.js', () => ({ roundBudget: mocks.roundBudget }));
 vi.mock('./_lib/photoTrace/trace.js', async (importOriginal) => ({
@@ -128,6 +132,7 @@ describe('/api/photo-trace', () => {
     mocks.checkRateLimit.mockResolvedValue({ allowed: true });
     mocks.openLevels.mockResolvedValue(['standard']);
     mocks.payerOf.mockResolvedValue(null);
+    mocks.creditStatus.mockResolvedValue({});
     mocks.spareFor.mockResolvedValue(null);
     mocks.roundBudget.mockImplementation((pool: string) => ({ pool }));
     mocks.tracePhoto.mockResolvedValue(found);
@@ -321,6 +326,28 @@ describe('/api/photo-trace', () => {
       body: { code: 'NO_CREDITS' },
     });
     expect(mocks.tracePhoto).not.toHaveBeenCalled();
+  });
+
+  it('says with a refusal what credits the account has, so the window can offer one', async () => {
+    const credits = { onSale: true, left: 4, open: true };
+    mocks.creditStatus.mockResolvedValue({ credits });
+    mocks.admit.mockResolvedValue(null);
+    expect((await call()).body).toMatchObject({ code: 'DAILY_LIMIT', credits });
+
+    mocks.openLevels.mockResolvedValue([]);
+    expect((await call()).body).toMatchObject({ code: 'RESTING', credits });
+
+    mocks.payerOf.mockResolvedValue({ take: vi.fn() });
+    expect((await call({ body: { photo: PHOTO, credits: 1 } })).body).toMatchObject({
+      code: 'NO_CREDITS',
+      credits,
+    });
+    expect(mocks.creditStatus).toHaveBeenCalledWith(expect.anything(), true);
+  });
+
+  it('leaves the credits out of a refusal for a reader whom they do not concern', async () => {
+    mocks.admit.mockResolvedValue(null);
+    expect((await call()).body).not.toHaveProperty('credits');
   });
 
   it('sends a trace event with counts and no photo, only when the maker allows analytics', async () => {
