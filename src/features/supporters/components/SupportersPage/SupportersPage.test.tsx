@@ -160,6 +160,14 @@ describe('SupportersPage', () => {
     expect(screen.queryByText('supporters.achievements.speedrunner')).not.toBeInTheDocument();
   });
 
+  it('names the way to a bin for a Supporter who has none yet', () => {
+    statusState.status = { ...NOT_A_SUPPORTER, canJoin: true };
+    render(<SupportersPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'supporters.credits.skip' }));
+    expect(screen.getByRole('button', { name: 'supporters.panel.joinTitle' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'supporters.panel.title' })).toBeNull();
+  });
+
   it('notices a supporter finding their own bin, even when sign-in lands afterwards', () => {
     const { rerender } = render(<SupportersPage />);
     find('Ada');
