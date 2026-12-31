@@ -343,6 +343,30 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
       await nothingLeft();
     });
 
+    it('brings no name back with a change that meets the release of the binding, also after the salt changed', async () => {
+      await patch({ name: 'Robin' });
+      const first = own();
+      vi.stubEnv('TOKEN_SALT', 'another-salt');
+      const racing = new Proxy(redis, {
+        get(target, name, receiver) {
+          const real = Reflect.get(target, name, receiver) as unknown;
+          if (name !== 'hdel' || typeof real !== 'function') return real;
+          return async (...args: unknown[]) => {
+            const removed: unknown = await (real as (...all: unknown[]) => unknown).apply(
+              target,
+              args
+            );
+            await writeAccountWallRecord(target, USER_ID, first, '{"n":"Robin H"}', false);
+            return removed;
+          };
+        },
+      });
+      await unlinkSupporterAccount(racing, USER_ID);
+      await endAccount();
+      expect(await bins()).toBe(0);
+      expect(await has(supportersLinkKey(first))).toBe(false);
+    });
+
     it('brings no name back with a change that was on its way', async () => {
       await patch({ name: 'Robin' });
       interleave(async () => {

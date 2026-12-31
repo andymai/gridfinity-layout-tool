@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ReactNode } from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SupportersPage } from './SupportersPage';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { KOFI_URL } from '@/shared/constants/links';
@@ -234,6 +234,34 @@ describe('SupportersPage', () => {
       ).toBeInTheDocument();
       expect(screen.getByText('supporters.credits.theEnd')).toBeInTheDocument();
       expect(screen.getByText('supporters.thisMonth')).toBeInTheDocument();
+    });
+
+    it('counts the bin of a Supporter as soon as its name is added', async () => {
+      statusState.status = { ...NOT_A_SUPPORTER, canJoin: true };
+      const { rerender } = render(<SupportersPage />);
+      fireEvent.click(screen.getByRole('button', { name: 'supporters.panel.joinTitle' }));
+      fireEvent.change(screen.getByLabelText('supporters.panel.nameLabel'), {
+        target: { value: 'Robin' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'supporters.panel.joinButton' }));
+      await waitFor(() =>
+        expect(trackEvent).toHaveBeenCalledWith('supporter_profile_updated', {
+          anonymous: false,
+        })
+      );
+      statusState.status = {
+        supporter: true,
+        badgePublic: false,
+        name: 'Robin',
+        message: null,
+        joinedAt: new Date().toISOString(),
+        department: 2,
+        removable: true,
+      };
+      rerender(<SupportersPage />);
+      expect(
+        await screen.findByRole('heading', { level: 1, name: /^5\s*supporters\.countLabel$/ })
+      ).toBeInTheDocument();
     });
 
     it('fires kofi_clicked with the supporters_page source', () => {

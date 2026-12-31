@@ -202,6 +202,24 @@ describe('useProfileOverlay', () => {
       ]);
     });
 
+    it('is one bin after a second rename, when the wall still loads with the first name', async () => {
+      const stale: SupportersData = {
+        supporters: [
+          { name: 'Robin', joinedAt: '2027-01-10T12:00:00.000Z', department: 2 },
+          ...list.supporters,
+        ],
+      };
+      const { result, rerender } = renderHook(({ s }) => useProfileOverlay(stale, s), {
+        initialProps: { s: own('Robin H') },
+      });
+      await act(() => result.current.saveProfile({ name: 'Robin Hood' }));
+      rerender({ s: own('Robin Hood') });
+      expect(names(result.current.effective)).toEqual(['Robin Hood', 'Jo', null, 'Sam']);
+      await act(() => result.current.saveProfile({ name: null }));
+      rerender({ s: none });
+      expect(names(result.current.effective)).toEqual(['Jo', null, 'Sam']);
+    });
+
     it('is renamed in place on a wall that loaded with it', async () => {
       const loaded: SupportersData = {
         supporters: [
