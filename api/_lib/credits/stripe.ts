@@ -1,10 +1,12 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { isStaff } from '../docsAsk/access.js';
+import { logger } from '../logger.js';
 import { getBaseUrl } from '../shared.js';
 import { economy } from './economy.js';
 
 const CHECKOUT_URL = 'https://api.stripe.com/v1/checkout/sessions';
+const PRICES_URL = 'https://api.stripe.com/v1/prices';
 /** The first version with Managed Payments, where Stripe is the seller and handles the taxes. */
 const STRIPE_VERSION = '2025-03-31.basil';
 const STRIPE_TIMEOUT_MS = 15_000;
@@ -51,11 +53,16 @@ const passOrder = buyerPlace.extend({ product: productId });
 export const readOrder = (body: unknown): z.ZodSafeParseResult<Order> =>
   (economy() === 'v2' ? passOrder : buyerPlace).safeParse(body);
 
-/** The panel opens again on both ways back, and `credits` tells it which one it was. */
-function returnUrl({ tool, design }: BuyerPlace, credits: 'bought' | 'cancelled'): string {
+/**
+ * The address says which way back it was. `credits` opens the panel again in
+ * the tab that left. `supporter` is for a tab of its own, which only tells the
+ * tab where the buyer works.
+ */
+function returnUrl({ tool, design, product }: Order, paid: boolean): string {
   const url = new URL(RETURN_PATHS[tool], getBaseUrl());
   if (tool === 'designer' && design !== undefined) url.searchParams.set('id', design);
-  url.searchParams.set('credits', credits);
+  if (product === undefined) url.searchParams.set('credits', paid ? 'bought' : 'cancelled');
+  else url.searchParams.set('supporter', paid ? 'paid' : 'cancelled');
   return url.href;
 }
 
@@ -109,6 +116,50 @@ const stripeError = z.object({
   error: z.object({ type: z.string().optional(), code: z.string().optional() }),
 });
 
+/** An amount in the smallest unit of its currency. */
+const money = z.object({
+  unit_amount: z.number().int().positive(),
+  currency: z.string().length(3),
+});
+
+export interface PassForSale {
+  readonly id: ProductId;
+  readonly days: number;
+  readonly price: { readonly amount: number; readonly currency: string };
+}
+
+// The amount of a Stripe price never changes: another amount is another price.
+const amounts = new Map<string, PassForSale['price']>();
+
+async function readAmount({ secret, price }: Sale): Promise<PassForSale['price']> {
+  const known = amounts.get(price);
+  if (known !== undefined) return known;
+  const response = await fetch(`${PRICES_URL}/${encodeURIComponent(price)}`, {
+    headers: { Authorization: `Bearer ${secret}`, 'Stripe-Version': STRIPE_VERSION },
+    signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`Stripe answered ${response.status}`);
+  const { unit_amount: amount, currency } = money.parse(await response.json());
+  const read = { amount, currency };
+  amounts.set(price, read);
+  return read;
+}
+
+/** The passes that this account can buy now, with what Stripe charges for each. */
+export async function passesForSale(userId: string | null): Promise<PassForSale[]> {
+  const read = productId.options.map(async (id): Promise<PassForSale | null> => {
+    const sale = onSale(userId, id) ? saleOf(id) : null;
+    if (sale === null) return null;
+    try {
+      return { id, days: PASSES[id].days, price: await readAmount(sale) };
+    } catch (caught) {
+      logger.error('A price of a pass cannot be read', { product: id, error: String(caught) });
+      return null;
+    }
+  });
+  return (await Promise.all(read)).filter((pass) => pass !== null);
+}
+
 /** Starts a payment and gives the address of Stripe's page for it. */
 export async function createCheckout(userId: string, order: Order): Promise<string> {
   const sale = saleOf(order.product);
@@ -131,8 +182,8 @@ export async function createCheckout(userId: string, order: Order): Promise<stri
       client_reference_id: userId,
       'metadata[pack]': PACK,
       ...metadata,
-      success_url: returnUrl(order, 'bought'),
-      cancel_url: returnUrl(order, 'cancelled'),
+      success_url: returnUrl(order, true),
+      cancel_url: returnUrl(order, false),
     }),
     signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
   });
