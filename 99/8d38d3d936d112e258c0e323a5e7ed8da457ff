@@ -1,80 +1,80 @@
-src/i18n/locales/zh-CN.json
-  s_c6f74ba3ee2837::t_32f868728195ea 3748-3749
-src/i18n/locales/ja.json
-  s_c6f74ba3ee2837::t_c5335ec3b1275d 3748-3749
-src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.test.tsx
-  s_c6f74ba3ee2837::t_f6e2e5cf61d1d6 97,119
-  s_c6f74ba3ee2837::t_91c2bd89c0d670 94-96,98-118,120-124
-src/i18n/locales/en.ts
-  s_c6f74ba3ee2837::t_5a69a1b94689cf 2138-2139
-apps/docs/layouts/placing-bins.md
-  s_c6f74ba3ee2837::t_ce8fc66d1ecd03 209-211
-src/i18n/locales/nl.json
-  s_c6f74ba3ee2837::t_32f868728195ea 3819-3820
-src/i18n/locales/it.json
-  s_c6f74ba3ee2837::t_c5335ec3b1275d 3819-3820
-src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.tsx
-  s_c6f74ba3ee2837::t_28d7d119a2da4f 11,13,20-25,76-89,94-100,165-169,190-193,195-200,237-239,241,244-246,251,258,265-268
-  s_c6f74ba3ee2837::t_8fcc77c84a2ba6 90-91,272
-  s_c6f74ba3ee2837::t_ca0ceeece7a37a 242
-  s_c6f74ba3ee2837::t_54ba6295319896 92-93
-  s_c6f74ba3ee2837::t_2ab1b21f1ca967 243
-  s_c6f74ba3ee2837::t_2c00e1c481dfa9 194,214,261
-src/i18n/locales/uk.json
-  s_c6f74ba3ee2837::t_c5335ec3b1275d 3961-3962
-src/i18n/locales/pl.json
-  s_c6f74ba3ee2837::t_c5335ec3b1275d 3961-3962
 src/features/grid-editor/utils/placement.ts
   s_c6f74ba3ee2837::t_4f165e5a4dd5d4 137
   s_c6f74ba3ee2837::t_72857c8ce62c4d 4-6,118-136
 src/i18n/locales/fr.json
   s_c6f74ba3ee2837::t_32f868728195ea 3819-3820
-src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
-  s_c6f74ba3ee2837::t_4205f9bf2083e5 485-516,521-522
-  s_c6f74ba3ee2837::t_c1ceeffb065020 517-520
-src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.test.tsx
-  s_c6f74ba3ee2837::t_e397a68f372bba 14,361-376
-  s_c6f74ba3ee2837::t_2a5d9400c886f5 402-423,439-465,468-469
-  s_c6f74ba3ee2837::t_0107aca9ea6951 466-467
-  s_c6f74ba3ee2837::t_beac027964bb9e 20-24,81,136-145,338-360,377-401,470-488
-  s_c6f74ba3ee2837::t_e751cfdcf0a10b 15,424-438
-  s_c6f74ba3ee2837::t_54ba6295319896 490-501
-  s_c6f74ba3ee2837::t_502711f52793ca 489
-src/core/store/interaction.ts
-  s_c6f74ba3ee2837::t_6301c83c05cadf 211
-  s_c6f74ba3ee2837::t_72857c8ce62c4d 59-65,74,118,196,199-210
-src/i18n/locales/cs.json
-  s_c6f74ba3ee2837::t_32f868728195ea 3890-3891
-src/i18n/locales/ka.json
-  s_c6f74ba3ee2837::t_c5335ec3b1275d 1733-1734
 src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.tsx
   s_c6f74ba3ee2837::t_e234f76ea2d97e 53
   s_c6f74ba3ee2837::t_5a69a1b94689cf 26-28,50-51,54-61,64-72
-src/features/grid-editor/hooks/usePlacementActions.ts
-  s_c6f74ba3ee2837::t_99caa84bcc8bba 3,17,36,185-224
-src/i18n/locales/sv.json
+src/i18n/locales/pt-BR.json
   s_c6f74ba3ee2837::t_32f868728195ea 3819-3820
 apps/docs/concepts/saved-designs.md
   s_c6f74ba3ee2837::t_ce8fc66d1ecd03 35
-src/core/store/interaction.test.ts
-  s_c6f74ba3ee2837::t_91c2bd89c0d670 275-290
-src/i18n/locales/pt-BR.json
-  s_c6f74ba3ee2837::t_32f868728195ea 3819-3820
+src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.tsx
+  s_c6f74ba3ee2837::t_8fcc77c84a2ba6 90-91,272
+  s_c6f74ba3ee2837::t_2ab1b21f1ca967 243
+  s_c6f74ba3ee2837::t_28d7d119a2da4f 11,13,20-25,76-89,94-100,165-169,190-193,195-200,237-239,241,244-246,251,258,265-268
+  s_c6f74ba3ee2837::t_54ba6295319896 92-93
+  s_c6f74ba3ee2837::t_2c00e1c481dfa9 194,214,261
+  s_c6f74ba3ee2837::t_ca0ceeece7a37a 242
 src/features/grid-editor/utils/placement.test.ts
-  s_c6f74ba3ee2837::t_34b044252fb022 9,197-227,229-245
-  s_c6f74ba3ee2837::t_6672469a61f375 246
   s_c6f74ba3ee2837::t_41e1a8477226c1 228
+  s_c6f74ba3ee2837::t_6672469a61f375 246
+  s_c6f74ba3ee2837::t_34b044252fb022 9,197-227,229-245
+src/i18n/locales/de.json
+  s_c6f74ba3ee2837::t_32f868728195ea 3819-3820
+src/i18n/locales/sv.json
+  s_c6f74ba3ee2837::t_32f868728195ea 3819-3820
+src/i18n/locales/ka.json
+  s_c6f74ba3ee2837::t_c5335ec3b1275d 1733-1734
+src/i18n/locales/pl.json
+  s_c6f74ba3ee2837::t_c5335ec3b1275d 3961-3962
 src/i18n/locales/ko.json
   s_c6f74ba3ee2837::t_c5335ec3b1275d 3748-3749
-src/i18n/locales/nb.json
+src/i18n/locales/es.json
   s_c6f74ba3ee2837::t_32f868728195ea 3819-3820
+src/features/grid-editor/hooks/usePlacementActions.ts
+  s_c6f74ba3ee2837::t_99caa84bcc8bba 3,17,36,185-224
+apps/docs/layouts/placing-bins.md
+  s_c6f74ba3ee2837::t_ce8fc66d1ecd03 209-211
+src/i18n/locales/cs.json
+  s_c6f74ba3ee2837::t_32f868728195ea 3890-3891
+src/i18n/locales/uk.json
+  s_c6f74ba3ee2837::t_c5335ec3b1275d 3961-3962
 src/features/bin-designer/hooks/usePlaceBinInLayout.ts
   s_c6f74ba3ee2837::t_c1ceeffb065020 227,231
   s_c6f74ba3ee2837::t_4205f9bf2083e5 225-226,228-230,232-239,257-261
-src/i18n/locales/de.json
+src/core/store/interaction.test.ts
+  s_c6f74ba3ee2837::t_91c2bd89c0d670 275-290
+src/core/store/interaction.ts
+  s_c6f74ba3ee2837::t_6301c83c05cadf 211
+  s_c6f74ba3ee2837::t_72857c8ce62c4d 59-65,74,118,196,199-210
+src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
+  s_c6f74ba3ee2837::t_4205f9bf2083e5 485-516,521-522
+  s_c6f74ba3ee2837::t_c1ceeffb065020 517-520
+src/i18n/locales/it.json
+  s_c6f74ba3ee2837::t_c5335ec3b1275d 3819-3820
+src/i18n/locales/zh-CN.json
+  s_c6f74ba3ee2837::t_32f868728195ea 3748-3749
+src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.test.tsx
+  s_c6f74ba3ee2837::t_91c2bd89c0d670 94-96,98-118,120-124
+  s_c6f74ba3ee2837::t_f6e2e5cf61d1d6 97,119
+src/i18n/locales/nb.json
   s_c6f74ba3ee2837::t_32f868728195ea 3819-3820
-src/i18n/locales/es.json
+src/i18n/locales/en.ts
+  s_c6f74ba3ee2837::t_5a69a1b94689cf 2138-2139
+src/i18n/locales/nl.json
   s_c6f74ba3ee2837::t_32f868728195ea 3819-3820
+src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.test.tsx
+  s_c6f74ba3ee2837::t_e397a68f372bba 14,361-376
+  s_c6f74ba3ee2837::t_502711f52793ca 489
+  s_c6f74ba3ee2837::t_54ba6295319896 490-501
+  s_c6f74ba3ee2837::t_2a5d9400c886f5 402-423,439-465,468-469
+  s_c6f74ba3ee2837::t_e751cfdcf0a10b 15,424-438
+  s_c6f74ba3ee2837::t_0107aca9ea6951 466-467
+  s_c6f74ba3ee2837::t_beac027964bb9e 20-24,81,136-145,338-360,377-401,470-488
+src/i18n/locales/ja.json
+  s_c6f74ba3ee2837::t_c5335ec3b1275d 3748-3749
 ---
 {
   "schema_version": "authorship/3.0.0",
