@@ -119,6 +119,8 @@ local function load(account)
   -- An account of a version that kept one amount, and in \`allowanceCap\` what gifts added
   -- above the cap of bought days. With no days ever bought, none of the amount is bought.
   local added = num(account, 'allowanceCap') - ${ALLOWANCE.capMicroUsd}
+  -- While its days run, the amount can be the refill, so only what is above their cap is given.
+  if num(account, 'passUntil') > now then added = math.min(added, total - ${ALLOWANCE.capMicroUsd}) end
   local old = redis.call('HEXISTS', account, 'passUntil') == 1 and math.max(gift, added) or total
   local given = math.min(total, tonumber(redis.call('HGET', account, 'givenLeft') or old))
   gift = math.min(given, gift)
@@ -309,11 +311,15 @@ local owed = 0
 if ARGV[6] == '' or tonumber(ARGV[6]) ~= num(KEYS[1], 'boughtStamp') then
   owed = math.max(0, math.min(returned, put - startOf(units(KEYS[1]))))
 end
+put = put - owed
 if ARGV[5] ~= '' then
-  redis.call('HSET', KEYS[1], 'boughtHeld', math.max(0, heldBought(KEYS[1]) - tonumber(ARGV[5])))
+  local open = math.max(0, heldBought(KEYS[1]) - tonumber(ARGV[5]))
+  redis.call('HSET', KEYS[1], 'boughtHeld', open)
+  -- The part that the call used is owed no more.
+  put = math.min(put, startOf(units(KEYS[1])) + open)
 end
 bought = math.min(room(KEYS[1]), bought + returned - owed)
-if owed > 0 then redis.call('HSET', KEYS[1], 'boughtIn', put - owed) end
+redis.call('HSET', KEYS[1], 'boughtIn', put)
 keep(KEYS[1], bought, member + toMember, gift + toGift)
 if held > 0 then redis.call('HSET', KEYS[1], 'giftHeld', math.max(0, heldGift(KEYS[1]) - held)) end
 return usable(KEYS[1], bought, member + toMember, gift + toGift)
@@ -512,13 +518,12 @@ export async function supporterOf(
   const giftUntil = Number(read.giftUntil);
   const timed = Math.max(passUntil, giftUntil);
   const total = Number(read.allowance);
+  const overCap = Number(read.allowanceCap) - ALLOWANCE.capMicroUsd;
+  const added = passUntil > now ? Math.min(overCap, total - ALLOWANCE.capMicroUsd) : overCap;
   const given = Math.min(
     total,
     Number(
-      read.givenLeft ??
-        (read.passUntil === null
-          ? total
-          : Math.max(Number(read.giftLeft), Number(read.allowanceCap) - ALLOWANCE.capMicroUsd))
+      read.givenLeft ?? (read.passUntil === null ? total : Math.max(Number(read.giftLeft), added))
     )
   );
   const gift = Math.min(given, Number(read.giftLeft));
