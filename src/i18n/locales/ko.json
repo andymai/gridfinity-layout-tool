@@ -461,7 +461,7 @@
   "help.target.binDesigner.floorTexture.description": "수납통 바닥에 작은 돌기나 대각선 리브를 넣어 와셔 같은 납작한 부품을 쉽게 집을 수 있습니다.",
   "help.target.binDesigner.floorTexture.keywords": "바닥 텍스처|널링|마름모|리브|그립|돌출|릴리프|피라미드|집기|와셔|작은 부품",
   "binDesigner.lidTexture.title": "뚜껑 텍스처",
-  "binDesigner.lidTexture.hint": "윗면 안쪽으로 {depth} mm 파내므로 위에 빈을 평평하게 놓을 수 있습니다",
+  "binDesigner.lidTexture.hint": "윗면 안쪽으로 {depth} mm 파내므로 위에 수납통을 평평하게 놓을 수 있습니다",
   "binDesigner.lidTexture.noRoom": "이 뚜껑은 텍스처를 넣기에 너무 작습니다.",
   "binDesigner.lidTexture.raised": "텍스처 자리를 만들기 위해 윗면을 {from} mm에서 {thickness} mm로 늘렸습니다.",
   "binDesigner.lidTexture.thin": "{thickness} mm보다 얇은 윗면에는 텍스처를 넣을 자리가 거의 없습니다.",
