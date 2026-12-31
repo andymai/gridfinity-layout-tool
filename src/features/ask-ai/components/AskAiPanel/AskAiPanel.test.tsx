@@ -1609,7 +1609,7 @@ describe('AskAiPanel', () => {
     expect(block).toHaveTextContent('Each maker can ask 15 questions a day.');
     expect(block).toHaveTextContent(/You can ask again at \d/);
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.getByText('Fill the empty space in this drawer with bins.')).toBeDisabled();
+    expect(screen.getByText('Fill the empty space in this drawer with plain bins.')).toBeDisabled();
   });
 
   it('takes questions again when the time of the rest is past', () => {
@@ -1626,7 +1626,7 @@ describe('AskAiPanel', () => {
   it('says that Ask AI rests, where to look now and who pays, and takes no question', async () => {
     fetchMock.mockResolvedValueOnce(new Response('{"code":"RESTING"}', { status: 429 }));
     render(<AskAiPanel variant="overlay" mode="layout" onClose={() => undefined} />);
-    fireEvent.click(screen.getByText('Fill the empty space in this drawer with bins.'));
+    fireEvent.click(screen.getByText('Fill the empty space in this drawer with plain bins.'));
     const block = await screen.findByRole('status');
     expect(block).toHaveTextContent("Ask AI used today's share of its monthly budget.");
     expect(within(block).getByRole('link', { name: 'Search the docs' })).toBeInTheDocument();
