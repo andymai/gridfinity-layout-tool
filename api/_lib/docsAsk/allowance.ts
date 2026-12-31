@@ -222,7 +222,14 @@ export function supporterStatus(
 
 function saleNow(userId: string | null): boolean {
   const sale = passSaleNow(userId);
-  if (sale.reading) waitUntil(sale.reading);
+  if (sale.reading) {
+    try {
+      waitUntil(sale.reading);
+    } catch (caught) {
+      // The read goes on by itself, so a host that cannot keep the function must not fail the answer.
+      logger.warn('The price read was not kept', { error: String(caught) });
+    }
+  }
   return sale.onSale;
 }
 
