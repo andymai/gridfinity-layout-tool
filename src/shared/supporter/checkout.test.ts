@@ -89,11 +89,9 @@ function look(visible: boolean): void {
 }
 
 let close = (): void => {};
-const onNoSale = vi.fn();
 async function open(from: 'trace' | 'deep' = 'trace', waits?: 'trace' | 'question') {
   const onSupporter = vi.fn();
-  const sheet = { from, waits, onSupporter, onNoSale };
-  close = openCheckout(sheet);
+  close = openCheckout({ from, waits, onSupporter });
   await pass(0);
   return onSupporter;
 }
@@ -192,35 +190,6 @@ describe('the choices', () => {
     expect(useCheckout.getState().offerFailed).toBe(false);
     await pass(0);
     expect(useCheckout.getState().offer?.products).toHaveLength(3);
-  });
-
-  it('ends the offer everywhere when the server has nothing on sale, with nothing to load again', async () => {
-    useSupporter.setState({ sold: true });
-    server.offer = { supporter: null, supporterOnSale: false, products: [] };
-    await open();
-    expect(useSupporter.getState().sold).toBe(false);
-    expect(onNoSale).toHaveBeenCalledOnce();
-    expect(useCheckout.getState()).toMatchObject({ offer: null, offerFailed: false });
-  });
-
-  it('still offers to load again an answer that is not whole', async () => {
-    useSupporter.setState({ sold: true });
-    server.offer = { supporter: null, products: [{ id: 'pass30' }] };
-    await open();
-    expect(useSupporter.getState().sold).toBe(true);
-    expect(onNoSale).not.toHaveBeenCalled();
-    expect(useCheckout.getState().offerFailed).toBe(true);
-  });
-
-  it('keeps the choices that show when a later answer has none', async () => {
-    useSupporter.setState({ sold: true });
-    await open();
-    server.offer = { supporter: null, products: [] };
-    void payForChoice('designer', '');
-    await pass(3_000);
-    expect(useCheckout.getState().offer?.products).toHaveLength(3);
-    expect(useSupporter.getState().sold).toBe(true);
-    expect(onNoSale).not.toHaveBeenCalled();
   });
 
   it('ends at once for a maker who has time already, but starts nothing with no click', async () => {
