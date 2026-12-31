@@ -15,6 +15,7 @@ const ALL_TECHNIQUES: readonly ExampleTechnique[] = [
   'customShape',
   'wallPattern',
   'knifeSlots',
+  'lowFront',
   'workshop',
 ];
 
@@ -31,7 +32,7 @@ describe('TECHNIQUE_CONFIG', () => {
     }
   });
 
-  it('has exactly the 12 known technique keys, no more', () => {
+  it('has exactly the 13 known technique keys, no more', () => {
     expect(Object.keys(TECHNIQUE_CONFIG).sort()).toEqual([...ALL_TECHNIQUES].sort());
   });
 });

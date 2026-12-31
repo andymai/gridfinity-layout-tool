@@ -143,7 +143,7 @@ The grid size, the height unit and the print settings belong to a layout or to y
 
 Don't want to start from a blank bin? At the top of the bin designer panel, click <Ui k="binExamples.sidebarEntry" />. The gallery has two tabs:
 
-- <Ui k="binExamples.gallery.tabs.examples" /> holds ready-made designs that show what the bin designer can do, such as lids, scoops and a knife block.
+- <Ui k="binExamples.gallery.tabs.examples" /> holds ready-made designs that show what the bin designer can do, such as lids, scoops, a parts bin and a knife block.
 - <Ui k="binExamples.gallery.tabs.community" /> holds bins that other makers share. See [Community designs](../sharing/community).
 
 The gallery opens on the <Ui k="binExamples.gallery.tabs.community" /> tab. To use an example:

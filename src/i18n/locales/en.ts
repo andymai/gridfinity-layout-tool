@@ -6513,6 +6513,7 @@ const en: Record<string, string> = {
   'binExamples.technique.customShape': 'Custom shape',
   'binExamples.technique.wallPattern': 'Wall pattern',
   'binExamples.technique.knifeSlots': 'Knife slots',
+  'binExamples.technique.lowFront': 'Low front',
   'binExamples.technique.workshop': 'Workshop',
 
   // Bin example presets — wall cutouts
@@ -6570,6 +6571,9 @@ const en: Record<string, string> = {
   'binExamples.heroEngravedTray.name': 'Engraved Tray',
   'binExamples.heroEngravedTray.description':
     'A 1×4 tray with numbered, engraved compartments for step-by-step sorting.',
+  'binExamples.heroPartsBin.name': 'Parts Bin',
+  'binExamples.heroPartsBin.description':
+    'A 2×3 bin with a low front for screws and other small parts. A label sits in the front, and a diamond texture covers the floor and the walls.',
   'binExamples.heroUShape.name': 'U-Shape Bin',
   'binExamples.heroUShape.description':
     'A 3×2 custom-shape bin with a U cutout and scoop for wrapping around an obstacle.',
