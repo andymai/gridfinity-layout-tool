@@ -19,6 +19,7 @@ import {
   isSupporter,
   noteSupporter,
   onOtherAccount,
+  sameAccount,
   supporterTimeOf,
   useSupporter,
 } from './supporterStore';
@@ -203,29 +204,32 @@ function arrive(answer: Answer): void {
   end?.(pressed);
 }
 
+function showOffer(offer: Offer | null): void {
+  const { offer: shown, choice } = useCheckout.getState();
+  if (offer === null) {
+    if (shown === null) useCheckout.setState({ offerFailed: true });
+    return;
+  }
+  const sells = (id: ProductId): boolean => offer.products.some((item) => item.id === id);
+  // A later answer can leave out a price that Stripe did not give in time, and the choice must stay.
+  const adds = shown === null || shown.products.every(({ id }) => sells(id));
+  if (!unread && !adds) return;
+  unread = false;
+  useCheckout.setState({
+    offer,
+    offerFailed: false,
+    choice: sells(choice) ? choice : offer.products[0].id,
+  });
+}
+
 /** Reads the offer and the account's time, and goes on when time arrived. */
 async function check(): Promise<void> {
-  const { status, user } = useSessionStore.getState();
+  const isSame = sameAccount();
   const answer = await read();
   // An answer about another account says nothing of this one.
-  if (status !== 'unknown' && useSessionStore.getState().user?.userId !== user?.userId) return;
+  if (!isSame()) return;
   if (sheet === null && watchEnds === 0) return;
-  const offer = answer && offerOf(answer);
-  const shown = useCheckout.getState().offer;
-  const sells = (id: ProductId): boolean => offer?.products.some((item) => item.id === id) === true;
-  // A later answer can leave out a price that Stripe did not give in time, and the choice must stay.
-  const adds = shown?.products.every(({ id }) => sells(id)) ?? true;
-  if (offer !== null && (unread || adds)) {
-    unread = false;
-    const onSale = sells(useCheckout.getState().choice);
-    useCheckout.setState({
-      offer,
-      offerFailed: false,
-      ...(onSale ? {} : { choice: offer.products[0].id }),
-    });
-  } else if (offer === null && shown === null) {
-    useCheckout.setState({ offerFailed: true });
-  }
+  showOffer(answer && offerOf(answer));
   if (!answer || answer.supporter === undefined) return;
   const time = supporterTimeOf(answer.supporter);
   const usable = (time?.until ?? 0) > 0 && answer.supporter?.allowance?.left !== 0;
@@ -248,8 +252,8 @@ function watch(): void {
     if (stage.at === 'waiting' && stage.paidAt === null) choices('notPaid');
   }
   const waits = sheet !== null && stageNow().at !== 'choose';
-  const wait = late ? LATE_CHECK_MS : waits ? CHECK_MS : QUIET_CHECK_MS;
-  timer = setTimeout(() => void ask().finally(watch), wait);
+  const usual = waits ? CHECK_MS : QUIET_CHECK_MS;
+  timer = setTimeout(() => void ask().finally(watch), late ? LATE_CHECK_MS : usual);
 }
 
 /** While the maker signs in, the news is the session, and its change reads the offer. */
@@ -317,10 +321,11 @@ function listen(): () => void {
     stopWatching();
     if (sheet === null) return;
     expectLaterEnd();
+    const { at } = stageNow();
     // The session already told the store of the time of an account that signs in from the sheet, and that time is what the sheet is for.
-    if (signedIn && stageNow().at === 'signIn') before = null;
-    if (stageNow().at !== 'signIn') press(false);
-    if (stageNow().at !== 'choose') choices(null);
+    if (signedIn && at === 'signIn') before = null;
+    if (at !== 'signIn') press(false);
+    if (at !== 'choose') choices(null);
     void check();
   });
   document.addEventListener('visibilitychange', look);

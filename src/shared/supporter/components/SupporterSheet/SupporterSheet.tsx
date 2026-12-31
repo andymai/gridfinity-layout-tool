@@ -15,10 +15,10 @@ import {
   signInForChoice,
   useCheckout,
 } from '../../checkout';
-import type { ChoiceNote, Waiting } from '../../checkout';
+import type { CheckoutStage, ChoiceNote, Waiting } from '../../checkout';
 import { priceText } from '../../priceText';
 import { useSupporter } from '../../supporterStore';
-import { untilDate } from '../../supporterUntil';
+import { byEnd } from '../../supporterUntil';
 import { useSheetTitle } from '../../useSheetTitle';
 import { SupporterChoices } from './SupporterChoices';
 import { SupporterWait } from './SupporterWait';
@@ -47,8 +47,16 @@ const NOTES: Readonly<Record<Exclude<ChoiceNote, 'notPaid'>, string>> = {
   cancelled: 'supporter.sheet.cancelled',
 };
 
+type Shape = CheckoutStage['at'] | 'loading' | 'failed' | 'paid';
+
 /** The shapes of the choices while the prices come. */
-const PRICES: ReadonlySet<string> = new Set(['loading', 'failed', 'choose']);
+const PRICES: ReadonlySet<Shape> = new Set(['loading', 'failed', 'choose']);
+
+function shapeOf(stage: CheckoutStage, hasOffer: boolean, offerFailed: boolean): Shape {
+  if (stage.at === 'waiting' && stage.paidAt !== null) return 'paid';
+  if (stage.at !== 'choose' || hasOffer) return stage.at;
+  return offerFailed ? 'failed' : 'loading';
+}
 
 /** What a Supporter gets and what it costs, the payment in a tab of its own, and the wait for it. */
 export function SupporterSheet({
@@ -77,13 +85,13 @@ export function SupporterSheet({
   const arrived = useRef((_here: boolean): void => {});
   useEffect(() => {
     arrived.current = (here) => {
-      const { until, member, noEnd } = useSupporter.getState();
+      const { until } = useSupporter.getState();
       if (until !== null) {
-        const message = noEnd
-          ? t('supporter.sheet.arrivedNoEnd')
-          : member
-            ? t('supporter.sheet.arrivedMember')
-            : t('supporter.sheet.arrived', { date: untilDate(locale, until) });
+        const message = byEnd(t, locale, until, {
+          date: 'supporter.sheet.arrived',
+          member: 'supporter.sheet.arrivedMember',
+          noEnd: 'supporter.sheet.arrivedNoEnd',
+        });
         useToastStore.getState().addToast({ message, type: 'success' });
       }
       onSupporter(here);
@@ -97,20 +105,15 @@ export function SupporterSheet({
   const product = offer?.products.find(({ id }) => id === choice);
   const chosen = product ? { days: product.days, price: priceText(locale, product.price) } : null;
   const wait = useWaitText(stage, chosen, goesOn);
-  const waits = stage.at === 'waiting' || stage.at === 'signIn';
+  const waitStage = stage.at === 'waiting' || stage.at === 'signIn' ? stage : null;
+  const waits = waitStage !== null;
   const why = stage.at === 'choose' ? stage.note : null;
   const note =
     why && t(why === 'notPaid' ? `supporter.sheet.notPaid.${goesOn ?? 'none'}` : NOTES[why]);
 
   // The control in focus goes away with its stage. The first stage has the focus from the dialog.
-  const prices = offer !== null ? 'choose' : offerFailed ? 'failed' : 'loading';
-  const shape =
-    stage.at === 'choose'
-      ? prices
-      : stage.at === 'waiting' && stage.paidAt !== null
-        ? 'paid'
-        : stage.at;
-  const lastShape = useRef<string>(shape);
+  const shape = shapeOf(stage, offer !== null, offerFailed);
+  const lastShape = useRef(shape);
   useEffect(() => {
     const last = lastShape.current;
     if (last === shape) return;
@@ -268,9 +271,9 @@ export function SupporterSheet({
               )}
             </div>
           </div>
-          {(stage.at === 'waiting' || stage.at === 'signIn') && wait !== null && (
+          {waitStage !== null && wait !== null && (
             <div ref={waiting} className="sticky inset-y-0 col-start-1 row-start-1 self-center">
-              <SupporterWait stage={stage} text={wait} />
+              <SupporterWait stage={waitStage} text={wait} />
             </div>
           )}
         </div>

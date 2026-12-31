@@ -71,8 +71,10 @@ export async function handGrant(
       kofi === undefined
         ? `${MANUAL_PAYMENT}${key}-${what}`
         : kofiPaymentId({ kofi_transaction_id: kofi, message_id: '' });
-    const outcome = dryRun ? 'known' : await run(id);
-    if (outcome !== 'known') return { what, id, outcome };
+    if (!dryRun) {
+      const outcome = await run(id);
+      if (outcome !== 'known') return { what, id, outcome };
+    }
     const owner = await redis.hget(creditPaymentKey(id), 'user');
     if (owner === null) return { what, id, outcome: 'would-add' };
     return { what, id, outcome: owner === userId ? 'known' : 'known-other' };

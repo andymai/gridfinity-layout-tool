@@ -178,13 +178,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             : null,
       });
     }
-    const skipped = recorded && economy() === 'v2' ? skippedForCurrency(payload) : null;
-    if (skipped !== null) captureServerEvent('kofi_reward_skipped', 'kofi-webhook', { ...skipped });
-    // Also for a delivery that the wall knows: Ko-fi sends a payment again when
-    // the reward failed, and the reward counts each transaction once.
-    if (economy() === 'v2') await rewardKofiPayment(redis, payload);
+    if (economy() === 'v2') {
+      const skipped = recorded ? skippedForCurrency(payload) : null;
+      if (skipped) captureServerEvent('kofi_reward_skipped', 'kofi-webhook', { ...skipped });
+      // Also for a delivery that the wall knows: Ko-fi sends a payment again when
+      // the reward failed, and the reward counts each transaction once.
+      await rewardKofiPayment(redis, payload);
+    }
     if (!recorded) return res.status(200).json({ ok: true, deduped: true });
-
     if (renewal) return res.status(200).json({ ok: true, renewal: true });
     return res.status(200).json({ ok: true });
   } catch (error) {

@@ -113,15 +113,15 @@ function saleOf(product: ProductId | undefined): Sale | null {
 /** Payments can arrive, so an account can have credits, also while the sale is closed. */
 export const creditsConfigured = (): boolean => Boolean(process.env.STRIPE_WEBHOOK_SECRET);
 
-/**
- * Whether a pass is on sale for this account, or with no `product` the pack of
- * credits: `staff` sells to the staff accounts only.
- */
-export function onSale(userId: string | null, product?: ProductId): boolean {
-  if (saleOf(product) === null) return false;
+/** `staff` sells to the staff accounts only. */
+function sellsTo(userId: string | null): boolean {
   const flag = process.env.ASK_AI_CREDITS_ENABLED;
   return flag === 'true' || (flag === 'staff' && userId !== null && isStaff(userId));
 }
+
+/** Whether a pass is on sale for this account, or with no `product` the pack of credits. */
+export const onSale = (userId: string | null, product?: ProductId): boolean =>
+  sellsTo(userId) && saleOf(product) !== null;
 
 const stripeError = z.object({
   error: z.object({ type: z.string().optional(), code: z.string().optional() }),
@@ -184,11 +184,13 @@ function priceRead(id: ProductId, sale: Sale): PriceRead {
   return read;
 }
 
-const salesFor = (userId: string | null): (readonly [ProductId, Sale])[] =>
-  productId.options.flatMap((id) => {
-    const sale = onSale(userId, id) ? saleOf(id) : null;
+function salesFor(userId: string | null): (readonly [ProductId, Sale])[] {
+  if (!sellsTo(userId)) return [];
+  return productId.options.flatMap((id) => {
+    const sale = saleOf(id);
     return sale === null ? [] : [[id, sale] as const];
   });
+}
 
 export interface PassSaleNow {
   readonly onSale: boolean;

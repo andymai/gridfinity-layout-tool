@@ -179,21 +179,35 @@ const firstDay = (raw: string | null, donorId: string): string | undefined =>
   raw === null && isAccountDonor(donorId) ? new Date().toISOString() : undefined;
 
 /** `reason` null: the account or its binding went away, so there is no record to write. */
-interface Refusal {
-  readonly ok: false;
-  readonly reason: string | null;
-}
+type Written = { readonly ok: true } | { readonly ok: false; readonly reason: string | null };
 
-function refuse(res: VercelResponse, { reason }: Refusal): void {
+function refuse(res: VercelResponse, reason: string | null): void {
   if (reason === null) sendError(res, 403, ErrorCode.UNAUTHORIZED, 'No linked supporter record.');
   else sendError(res, 400, ErrorCode.CONTENT_BLOCKED, reason);
 }
 
-interface PatchBody {
+/** An absent field stays as it is. */
+interface Patch {
   /** Empty or null makes a Ko-fi bin anonymous, and takes a bin that the account made off the wall. */
-  name?: unknown;
-  message?: unknown;
-  badgePublic?: unknown;
+  readonly name?: string | null;
+  readonly message?: string | null;
+  readonly badgePublic?: boolean;
+}
+
+const isTextField = (value: unknown): value is string | null | undefined =>
+  value === undefined || value === null || typeof value === 'string';
+
+/** Text: what is wrong with the body. */
+function readPatch(body: unknown): Patch | string {
+  const { name, message, badgePublic } = (
+    typeof body === 'object' && body !== null ? body : {}
+  ) as Partial<Record<keyof Patch, unknown>>;
+  if (!isTextField(name)) return 'name must be a string or null.';
+  if (!isTextField(message)) return 'message must be a string or null.';
+  if (badgePublic !== undefined && typeof badgePublic !== 'boolean') {
+    return 'badgePublic must be a boolean.';
+  }
+  return { name, message, badgePublic };
 }
 
 async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<void> {
@@ -212,78 +226,82 @@ async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<voi
     return;
   }
 
-  const body = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as PatchBody;
-  if (body.name !== undefined && body.name !== null && typeof body.name !== 'string') {
-    sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'name must be a string or null.');
-    return;
-  }
-  if (body.message !== undefined && body.message !== null && typeof body.message !== 'string') {
-    sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'message must be a string or null.');
-    return;
-  }
-  if (body.badgePublic !== undefined && typeof body.badgePublic !== 'boolean') {
-    sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'badgePublic must be a boolean.');
+  const patch = readPatch(req.body);
+  if (typeof patch === 'string') {
+    sendError(res, 400, ErrorCode.VALIDATION_ERROR, patch);
     return;
   }
 
   try {
-    let link = await resolveLink(redis, session.userId);
-    const named = typeof body.name === 'string' && body.name.trim() !== '';
-    if (!link) {
-      const donorId = named ? accountDonorId(session.userId) : null;
-      if (donorId === null || !(await mayJoin(redis, session.userId))) {
-        refuse(res, { ok: false, reason: null });
-        return;
-      }
-      const joined = await writeDonorRecord(redis, donorId, body, {
-        userId: session.userId,
-        join: true,
-      });
-      if (!joined.ok) {
-        // A Ko-fi link of this account came between the read above and the write.
-        if (joined.reason === null && (await readSupporterLink(redis, session.userId)) !== null) {
-          sendError(res, 409, ErrorCode.VALIDATION_ERROR, 'This account has a bin now. Reload.');
-          return;
-        }
-        refuse(res, joined);
-        return;
-      }
-      res.status(200).json(await buildResponse(redis, { donorId, badgePublic: false }));
-      return;
-    }
-
-    if (isAccountDonor(link.donorId)) {
-      if (body.badgePublic === true) {
-        sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'This bin has no badge.');
-        return;
-      }
-      if (body.name !== undefined && !named) {
-        await leaveWall(redis, session.userId, link.donorId);
-        res.status(200).json(withoutBin(await mayJoin(redis, session.userId)));
-        return;
-      }
-    }
-
-    if (body.badgePublic !== undefined && body.badgePublic !== link.badgePublic) {
-      link = await setSupporterBadgePublic(redis, session.userId, link, body.badgePublic);
-    }
-
-    if (body.name !== undefined || body.message !== undefined) {
-      const own = isAccountDonor(link.donorId) ? { userId: session.userId, join: false } : null;
-      const written = await writeDonorRecord(redis, link.donorId, body, own);
-      if (!written.ok) {
-        refuse(res, written);
-        return;
-      }
-    }
-
-    res.status(200).json(await buildResponse(redis, link));
+    const link = await resolveLink(redis, session.userId);
+    if (link) await changeBin(redis, res, session.userId, link, patch);
+    else await joinWall(redis, res, session.userId, patch);
   } catch (error) {
     logger.error('Supporter self-service edit failed', {
       error: error instanceof Error ? error.message : String(error),
     });
     sendError(res, 500, ErrorCode.SERVER_ERROR, 'Failed to update supporter record.');
   }
+}
+
+async function joinWall(
+  redis: Redis,
+  res: VercelResponse,
+  userId: string,
+  patch: Patch
+): Promise<void> {
+  const donorId = patch.name?.trim() ? accountDonorId(userId) : null;
+  if (donorId === null || !(await mayJoin(redis, userId))) {
+    refuse(res, null);
+    return;
+  }
+  const joined = await writeDonorRecord(redis, donorId, patch, { userId, join: true });
+  if (joined.ok) {
+    res.status(200).json(await buildResponse(redis, { donorId, badgePublic: false }));
+    return;
+  }
+  // A Ko-fi link of this account came between the read of the link and the write.
+  if (joined.reason === null && (await readSupporterLink(redis, userId)) !== null) {
+    sendError(res, 409, ErrorCode.VALIDATION_ERROR, 'This account has a bin now. Reload.');
+    return;
+  }
+  refuse(res, joined.reason);
+}
+
+async function changeBin(
+  redis: Redis,
+  res: VercelResponse,
+  userId: string,
+  link: SupporterLink,
+  patch: Patch
+): Promise<void> {
+  const ownBin = isAccountDonor(link.donorId);
+  if (ownBin && patch.badgePublic === true) {
+    sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'This bin has no badge.');
+    return;
+  }
+  if (ownBin && patch.name !== undefined && !patch.name?.trim()) {
+    await leaveWall(redis, userId, link.donorId);
+    res.status(200).json(withoutBin(await mayJoin(redis, userId)));
+    return;
+  }
+
+  const { badgePublic = link.badgePublic } = patch;
+  const changed =
+    badgePublic === link.badgePublic
+      ? link
+      : await setSupporterBadgePublic(redis, userId, link, badgePublic);
+
+  if (patch.name !== undefined || patch.message !== undefined) {
+    const own = ownBin ? { userId, join: false } : null;
+    const written = await writeDonorRecord(redis, link.donorId, patch, own);
+    if (!written.ok) {
+      refuse(res, written.reason);
+      return;
+    }
+  }
+
+  res.status(200).json(await buildResponse(redis, changed));
 }
 
 /**
@@ -304,33 +322,26 @@ async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<voi
 async function writeDonorRecord(
   redis: Redis,
   donorId: string,
-  body: PatchBody,
+  patch: Patch,
   /** The account that made this record. Null: a Ko-fi payment made it. */
-  own: { readonly userId: string; readonly join: boolean } | null = null
-): Promise<{ ok: true } | Refusal> {
+  own: { readonly userId: string; readonly join: boolean } | null
+): Promise<Written> {
   const raw = await redis.hget(supportersDonorsKey(), donorId);
   const current: SupporterRecord = raw ? parseDonorRecord(raw) : { name: null };
 
-  let name = current.name;
-  if (body.name !== undefined) {
-    const requested = typeof body.name === 'string' ? body.name.trim() : '';
-    if (!requested) {
-      name = null;
-    } else {
-      name = normalizeDisplayName(requested, true);
-      if (!name) return { ok: false, reason: "That name can't be shown on the wall." };
+  let { name, message } = current;
+  if (patch.name !== undefined) {
+    const requested = patch.name?.trim();
+    name = requested ? normalizeDisplayName(requested, true) : null;
+    if (requested && !name) {
+      return { ok: false, reason: "That name can't be shown on the wall." };
     }
   }
-
-  let message = current.message;
-  if (body.message !== undefined) {
-    const requested = typeof body.message === 'string' ? body.message.trim() : '';
-    if (!requested) {
-      message = undefined;
-    } else {
-      const filtered = filterMessage(requested);
-      if (!filtered) return { ok: false, reason: "That message can't be shown on the wall." };
-      message = filtered;
+  if (patch.message !== undefined) {
+    const requested = patch.message?.trim();
+    message = requested ? (filterMessage(requested) ?? undefined) : undefined;
+    if (requested && !message) {
+      return { ok: false, reason: "That message can't be shown on the wall." };
     }
   }
 

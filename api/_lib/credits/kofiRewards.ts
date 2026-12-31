@@ -94,9 +94,9 @@ export function skippedForCurrency(payment: Payment): SkippedReward | null {
   const [most, middle, least] = KOFI.daysForCents.map(([atLeast]) => atLeast);
   const band = (): SkippedReward['amount_band'] => {
     if (cents === null) return 'unknown';
-    if (cents < least) return 'under_7';
     if (cents >= most) return '42_or_more';
-    return cents < middle ? '7_to_21' : '21_to_42';
+    if (cents >= middle) return '21_to_42';
+    return cents >= least ? '7_to_21' : 'under_7';
   };
   return { reason: 'currency', currency, amount_band: band(), monthly: isMonthly(payment) };
 }
@@ -158,39 +158,44 @@ async function land(
   donorIds: readonly string[],
   now: number
 ): Promise<number> {
-  const waits = await Promise.all(donorIds.map((id) => redis.hgetall(kofiRewardsKey(id))));
-  if (waits.every((entries) => Object.keys(entries).length === 0)) return 0;
+  const waits = await Promise.all(
+    donorIds.map(async (donorId) => {
+      const key = kofiRewardsKey(donorId);
+      return Object.entries(await redis.hgetall(key)).map(([id, raw]) => ({ key, id, raw }));
+    })
+  );
+  const rewards = waits.flat();
+  if (rewards.length === 0) return 0;
   if ((await redis.exists(userProfileKey(userId))) === 0) return 0;
   let landed = 0;
   let news = false;
-  for (const [index, entries] of waits.entries()) {
-    for (const [id, raw] of Object.entries(entries)) {
-      const waiting = waitingOf(raw);
+  for (const { key, id, raw } of rewards) {
+    const waiting = waitingOf(raw);
+    if (waiting === null) {
       // The payment id only: a log must not name the giver or the amount.
-      if (waiting === null) logger.warn('A waiting Ko-fi reward is unreadable', { id });
+      logger.warn('A waiting Ko-fi reward is unreadable', { id });
       // The key lives on with each new payment, so an old reward ends here.
-      if (waiting !== null && now - waiting.at <= WAIT_MS) {
-        const { reward } = waiting;
-        // Of a membership only the first payment is news, not the one of each month.
-        // Read before the grant, which moves `memberUntil`.
-        const renews =
-          reward.kind === 'gift' &&
-          reward.monthly &&
-          Number(await redis.hget(userCreditsKey(userId), 'memberUntil')) > now;
-        const grant =
-          reward.kind === 'days'
-            ? await grantDays(redis, { id, userId, days: reward.days }, now)
-            : await grantGift(redis, { id, userId, ...reward }, now);
-        // The account went away after the look at its profile. The ledger kept
-        // no record, so the reward still waits for the next account.
-        if (grant === 'no-account') return 0;
-        if (grant === 'added') {
-          landed += 1;
-          news ||= !renews;
-        }
+    } else if (now - waiting.at <= WAIT_MS) {
+      const { reward } = waiting;
+      // Of a membership only the first payment is news, not the one of each month.
+      // Read before the grant, which moves `memberUntil`.
+      const renews =
+        reward.kind === 'gift' &&
+        reward.monthly &&
+        Number(await redis.hget(userCreditsKey(userId), 'memberUntil')) > now;
+      const grant =
+        reward.kind === 'days'
+          ? await grantDays(redis, { id, userId, days: reward.days }, now)
+          : await grantGift(redis, { id, userId, ...reward }, now);
+      // The account went away after the look at its profile. The ledger kept
+      // no record, so the reward still waits for the next account.
+      if (grant === 'no-account') return 0;
+      if (grant === 'added') {
+        landed += 1;
+        news ||= !renews;
       }
-      await redis.hdel(kofiRewardsKey(donorIds[index]), id);
     }
+    await redis.hdel(key, id);
   }
   if (news) {
     await redis.eval(MARK_LUA, 2, userCreditsKey(userId), userProfileKey(userId), now);

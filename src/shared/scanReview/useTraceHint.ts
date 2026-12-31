@@ -1,7 +1,7 @@
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { usePassed } from '@/shared/hooks/usePassed';
 import { supporterUntil, useSupporter, useSupporterNow, useTraceCounts } from '@/shared/supporter';
-import { restTime } from '@/shared/utils/restTime';
+import { moreText, restTime } from '@/shared/utils/restTime';
 
 export interface TraceHint {
   /** What the maker has for the next trace, or null when nothing counts it. */
@@ -26,14 +26,11 @@ export function useTraceHint(): TraceHint {
   // A free trace is used before the allowance, so a used allowance is no news while one is left.
   const freeLeft = !covered && free !== null && free.left > 0;
   const said = freeLeft ? null : low;
-  // A used allowance waits for the free trace too, which is all that comes for a member or a gift.
-  const moreAt = Math.min(said?.moreAt ?? Infinity, (covered ? null : freeBack) ?? Infinity);
   const parts = [
     said !== null &&
       (covered ? t('scan.aiTrace.low', { count: said.left }) : t('supporter.usedUp')),
-    said !== null &&
-      Number.isFinite(moreAt) &&
-      t('supporter.more', { time: restTime(locale, moreAt) }),
+    // A used allowance waits for the free trace too, which is all that comes for a member or a gift.
+    said !== null && moreText(t, locale, said.moreAt, covered ? null : freeBack),
     freeLeft && t('scan.aiTrace.free', { count: free.left }),
     low === null &&
       freeBack !== null &&
