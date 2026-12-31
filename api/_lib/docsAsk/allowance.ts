@@ -4,6 +4,7 @@ import type { Redis } from 'ioredis';
 import { ALLOWANCE_NOTICE_PERCENT } from '../agent/index.js';
 import type { SupporterStatus } from '../agent/index.js';
 import { ALLOWANCE, USE_MICRO_USD, economy } from '../credits/economy.js';
+import { claimKofiRewards } from '../credits/kofiRewards.js';
 import type { AllowanceUse } from '../credits/economy.js';
 import { addAllowance, holdAllowance, spendAllowance, supporterOf } from '../credits/ledger.js';
 import type { Supporter } from '../credits/ledger.js';
@@ -148,8 +149,18 @@ export function supporterStatus(
   return {
     until: new Date(until).toISOString(),
     ...(supporter.member ? { member: true } : {}),
+    ...(supporter.kofiAt ? { kofiAt: new Date(supporter.kofiAt).toISOString() } : {}),
     ...(usedPercent < ALLOWANCE_NOTICE_PERCENT ? {} : { allowance }),
   };
+}
+
+/** A giver can sign in before the gift, so each read of the time looks for a reward that waits. */
+async function landWaiting(userId: string | null): Promise<void> {
+  const redis = userId === null ? null : getRedis();
+  if (redis === null || userId === null) return;
+  await claimKofiRewards(redis, userId).catch((caught: unknown) => {
+    logger.error('Ko-fi reward did not land', { error: String(caught) });
+  });
 }
 
 export interface SupporterField {
@@ -164,7 +175,9 @@ export async function supporterField(
 ): Promise<SupporterField> {
   if (economy() === 'v1') return {};
   try {
-    const [account, session] = await Promise.all([supporterAccount(req), readOptionalSession(req)]);
+    const session = await readOptionalSession(req);
+    await landWaiting(session?.userId ?? null);
+    const account = await supporterAccount(req);
     const passes = await passesForSale(session?.userId ?? null);
     return {
       supporter: account && supporterStatus(account.supporter, use),

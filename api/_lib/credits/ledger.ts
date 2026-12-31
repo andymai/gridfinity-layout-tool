@@ -305,6 +305,8 @@ export interface Supporter {
   readonly member?: true;
   /** Only when a gift gives the time up to `until`: the end of the bought days, where the refill stops. 0: none were bought. */
   readonly refillUntil?: number;
+  /** When a Ko-fi reward last landed on the account, in ms. */
+  readonly kofiAt?: number;
 }
 
 /** The account as a Supporter now. Null: it is none, or its time ended. */
@@ -314,9 +316,10 @@ export async function supporterOf(
   now = Date.now()
 ): Promise<Supporter | null> {
   const fields = ['passUntil', 'allowance', 'allowanceAt', 'allowanceCap', 'giftUntil', 'member'];
-  const [pass, left, from, cap, gift, member] = await redis.hmget(
+  const [pass, left, from, cap, gift, member, kofiAt] = await redis.hmget(
     userCreditsKey(userId),
-    ...fields
+    ...fields,
+    'kofiAt'
   );
   const passUntil = Number(pass);
   const giftUntil = Number(gift);
@@ -332,6 +335,7 @@ export async function supporterOf(
     capMicroUsd,
     ...(byGift && member === '1' ? { member: true } : {}),
     ...(byGift ? { refillUntil: passUntil } : {}),
+    ...(kofiAt ? { kofiAt: Number(kofiAt) } : {}),
   };
 }
 
