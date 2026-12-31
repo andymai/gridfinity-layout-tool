@@ -359,16 +359,18 @@ export async function setSupporterBadgePublic(
   return Number(written) === 1 ? next : null;
 }
 
-// The claim is released after the profile is gone, so a change that was on its
-// way through the deletion of its account finds none.
+// A change that was on its way through the deletion of its account writes
+// nothing: the claim is still there for a moment after the profile, so the
+// script needs both.
 const KOFI_RECORD_WRITE = `
+if redis.call('EXISTS', KEYS[3]) == 0 then return 0 end
 if redis.call('GET', KEYS[2]) ~= ARGV[1] then return 0 end
 redis.call('HSET', KEYS[1], ARGV[2], ARGV[3])
 return 1`;
 
 /**
  * Writes the record of a Ko-fi payment for the account that is linked to it.
- * False: the account does not hold the record, and nothing was written.
+ * False: the account is gone or does not hold the record, and nothing was written.
  */
 export async function writeKofiWallRecord(
   redis: Redis,
@@ -376,7 +378,7 @@ export async function writeKofiWallRecord(
   donorId: string,
   record: string
 ): Promise<boolean> {
-  const keys = [supportersDonorsKey(), supportersLinkKey(donorId)];
+  const keys = [supportersDonorsKey(), supportersLinkKey(donorId), userProfileKey(userId)];
   const written = await redis.eval(
     KOFI_RECORD_WRITE,
     keys.length,

@@ -287,11 +287,11 @@ async function changeBin(
     return;
   }
 
-  const { badgePublic = link.badgePublic } = patch;
-  const changed =
-    badgePublic === link.badgePublic
-      ? link
-      : await setSupporterBadgePublic(redis, userId, link, badgePublic);
+  const { badgePublic } = patch;
+  // A request for the badge is written also when the link has it on: the first
+  // release of a deletion that failed took it out of the public set.
+  const settled = badgePublic === undefined || (!badgePublic && !link.badgePublic);
+  const changed = settled ? link : await setSupporterBadgePublic(redis, userId, link, badgePublic);
   if (!changed) {
     refuse(res, null);
     return;

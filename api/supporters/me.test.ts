@@ -113,7 +113,7 @@ function makeRedis() {
       const [first = '', second = '', third = ''] = rest.slice(0, count);
       const [a = '', b = '', c = '', d = ''] = rest.slice(count);
       if (script.includes("'HSET'")) {
-        if (store.get(second) !== a) return 0;
+        if (!store.has(third) || store.get(second) !== a) return 0;
         hashOf(first).set(b, c);
         return 1;
       }
