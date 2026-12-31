@@ -73,6 +73,23 @@ beforeEach(() => {
   });
 });
 
+describe('whether the plate has a shape', () => {
+  it('is true for a synced drawer shape and for a large corner radius only', () => {
+    const { layout } = useLayoutStore.getState();
+    const shaped = (params: Partial<StoredBaseplateParams>, outline?: DrawerOutline) =>
+      baseplateAdapter.plateShaped?.({
+        ...layout,
+        drawer: { ...layout.drawer, outline },
+        baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, ...params },
+      });
+    expect(shaped({})).toBe(false);
+    expect(shaped({}, L_SHAPE)).toBe(true);
+    expect(shaped({ syncWithLayout: false }, L_SHAPE)).toBe(false);
+    expect(shaped({ cornerRadius: mm(4) })).toBe(false);
+    expect(shaped({ cornerRadius: mm(50) })).toBe(true);
+  });
+});
+
 describe('the baseplate situation', () => {
   it('names a plate in pieces, a build that failed, and a layout that has no checks', () => {
     const { situation } = baseplateAdapter;

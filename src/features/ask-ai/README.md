@@ -9,13 +9,13 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 - `utils/changeErrors.ts`: reports a call's error with its tool, unless a write gives no `cause` or storage reported it (`isReportedStorageError`).
 - `utils/changePreview.ts` and `utils/changeGroups.ts`: the change card's map and its summary by kind.
 - `utils/cardKinds.ts`: one row for each kind of change card: the tool that applies it, where its preview shows (`null`: nowhere, as for new designs), and the label when the reader does not take it.
-- `utils/requestCard.ts`: what a waiting card offers (`cardParts`) and the answer of a press on it (`changesAnswer`). The card and the bar on the 3D view both use it.
-- `components/AskAiChangePreview`: shows the change that waits, and offers the card's answers to the bar (`offerPreviewAnswer` in `src/shared/askAi/previewAnswer.ts`). With the panel closed, 3D views keep the change; the grid and the appearance only on a phone. The shell mounts it beside the panel once the panel has loaded.
-- `store/readsAnswers.ts`: the answer to the reads of a card that also proposes a change. The card and the bar share it.
-- `hooks/useChangeUndo.ts`: when an applied change still has an Undo. The Applied row and the message of `hooks/useApplyMessage.ts`, which shows after an Apply with the panel closed (`store/applyReport.ts`), share it.
-- `utils/applyCall.ts`: applies a card's change and leaves its row. A row with no undo step has no layout Undo (`recordApplied`). A refusal at Apply leaves a declined row (`declinedDecision`), but not after Stop or a partial change. `forgetDeclined` removes it when the card comes back.
-- `store/askAiDecisions.ts`: what became of each change card, for the row that stays. `undone` marks an applied change that is taken back. The row's own Undo sets it, and `utils/followUndo.ts` follows the histories, also with the row off screen. A history that lost the step changes nothing.
-- `hooks/useStarters.ts`: the rows of a new chat. Empty rows hold their places until the tool's first checks end, 1 second at most. What those checks find later changes nothing. An edit checks again, and so does a tool that loads after that second.
+- `utils/requestCard.ts`: what a waiting card offers (`cardParts`) and the answer of a press on it (`changesAnswer`), for the card and the 3D view's bar.
+- `components/AskAiChangePreview`: shows the waiting change and offers the card's answers to the bar (`offerPreviewAnswer` in `src/shared/askAi/previewAnswer.ts`). With the panel closed, 3D views keep the change; the grid and the appearance only on a phone. The shell mounts it after the panel loads.
+- `store/readsAnswers.ts`: the answer to the reads of a card that also proposes a change, for the card and the bar.
+- `hooks/useChangeUndo.ts`: when an applied change still has an Undo, for the Applied row and the message after an Apply with the panel closed (`hooks/useApplyMessage.ts`, `store/applyReport.ts`).
+- `utils/applyCall.ts`: applies a card's change and leaves its row. A baseplate change leaves it before the facts of the plate load (`onApplied`). A row with no undo step has no layout Undo (`recordApplied`). A refusal at Apply leaves a declined row (`declinedDecision`), but not after Stop or a partial change. `forgetDeclined` removes it when the card comes back.
+- `store/askAiDecisions.ts`: what became of each change card, for the row that stays. `undone` marks an applied change taken back. The row's own Undo sets it, and `utils/followUndo.ts` follows the histories, also with the row off screen. A history that lost the step changes nothing.
+- `hooks/useStarters.ts`: the rows of a new chat. Empty rows hold their places until the tool's first checks end, 1 second at most. What they find later changes nothing. An edit, or a tool that loads after that second, checks again.
 - `utils/effort.ts`: the level (Quick, Medium or Deep; Medium is `standard` in the code) and the price of the next question: 0 for the account's free one on Deep (`credits.trial`). A chat keeps its level in sessionStorage, and a picked free one stays on the device (`store/askAiPrefs.ts`). `hooks/useEffort.ts` gives it to the menu, `components/AskAiEffortPicker`. All of it shows only when the status request reports `quick`.
 - `components/AskAiEffortLine`: the line above the question field (`utils/effortText.ts`): the price, the last 3 free questions, and what is used up until when (`utils/restTime.ts`). `hooks/useAnnounced.ts` reads its changes out.
 - `utils/limitEvents.ts`: the events `ask_ai_limit` and `ask_ai_after_limit`, once a day in a tab, with no chat id.
@@ -27,9 +27,9 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 
 - `utils/photoServerTrace.ts`: where the site has the AI trace (never a self-hosted build) and with the reader's standing yes, a photo read sends the question's photo to `/api/photo-trace` with the ticket of its waiting turn (`BrowserCall.ticket`). No ticket: the device's trace. The result says `by: 'model'`.
 - `src/shell/AskAi/AskAiShell` renders the panel once into one element; each tool's `askAiDock` slot moves it in (`DockSlot.tsx`), so a tool switch keeps its state.
-- Until the panel's code is there, the dock shows `components/AskAiLoading`. The shell fades the dock in, so neither part fades. The code loads early at pointer or focus on the Ask AI button, once the server answers (`src/shell/AskAi/askAiPanelLoader.ts`).
+- The dock shows `components/AskAiLoading` until the panel's code loads. The shell fades the dock in, so neither part fades. Pointer or focus on the Ask AI button loads the code early, once the server answers (`src/shell/AskAi/askAiPanelLoader.ts`).
 - With Quick on, `resting` in the store tells of Medium only. Read `useRest` instead.
 - Never count the free questions in the browser: a network can share them. The status and the start of each answer name what is left (`noteLeft`), until its `until` (`hooks/usePassed.ts`).
-- "Use Quick for free" lasts until `quickFreeUntil` (`store/askAiPrefs.ts`) and leaves the picked level alone, so Medium comes back by itself.
-- The server charges only what the request agrees to (`credits`). `utils/effort.ts` sends the price that the panel showed (`showPriced`), never a price that it computes at the send.
-- The answer HTML comes from `render.ts`, which escapes the model's HTML. Keep every new element in it a real button or link: one click listener on the container handles them.
+- "Use Quick for free" lasts until `quickFreeUntil` (`store/askAiPrefs.ts`) and leaves the picked level alone, so Medium comes back.
+- The server charges only what the request agrees to (`credits`). `utils/effort.ts` sends the price that the panel showed (`showPriced`), never one computed at the send.
+- The answer HTML comes from `render.ts`, which escapes the model's HTML. Keep each new element a real button or link: one click listener on the container handles them.

@@ -2,7 +2,7 @@ import { addedFindings } from '@/agent/changes/findingDiff';
 import { CHECK_LIMITS, OPEN_EXPORT } from '@/agent/contract';
 import type { CheckFinding, MemberedFinding } from '@/agent/contract';
 import type { StarterId } from '@/agent/contract/askFacts';
-import { mm } from '@/core/types';
+import { effectiveGridUnitMmY, mm } from '@/core/types';
 import type { Layout } from '@/core/types';
 import { summarizeBaseplate } from '@/agent/reader/designs';
 import { isRealLayoutId } from '@/core/constants';
@@ -16,6 +16,7 @@ import {
   registerLowProfileRule,
 } from '@/features/ask-ai/utils/baseplateCalls';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { hasEffectivePerimeter } from '@/features/baseplate/utils/buildFullParams';
 import { lowProfileConnectorsFit } from '@/features/baseplate/utils/lowProfileFit';
 import { layoutGenerationInput } from '@/features/baseplate/utils/layoutGenerationInput';
 import {
@@ -210,6 +211,15 @@ export const baseplateAdapter: AskAiAdapter = {
         .map((one) => ({ ...one.finding, added: added.has(one) })),
     };
   },
+  plateShaped: (layout) =>
+    hasEffectivePerimeter(
+      layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
+      layout.drawer.width,
+      layout.drawer.depth,
+      layout.gridUnitMm,
+      layout.drawer.outline,
+      effectiveGridUnitMmY(layout)
+    ),
   check: () => {
     const { activeLayoutId } = useLayoutStore.getState();
     if (!isRealLayoutId(activeLayoutId)) return Promise.reject(new CheckUnavailable());

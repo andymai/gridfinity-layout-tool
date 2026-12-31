@@ -84,12 +84,36 @@ const wholeCellGrid = z
 /** The grid that center wholeCells would give, for a grid that keeps a half cell. */
 export type WholeCellGrid = z.infer<typeof wholeCellGrid>;
 
+const plateSizeMm = z.number().min(0).max(100_000);
+const plateParts = z.number().int().min(0).max(100_000);
+
+const plateFacts = z
+  .object({
+    widthMm: plateSizeMm,
+    depthMm: plateSizeMm,
+    pieces: plateParts,
+    rails: plateParts,
+  })
+  .strict();
+type PlateFacts = z.infer<typeof plateFacts>;
+
+const plateChange = z
+  .object({
+    before: plateFacts,
+    after: plateFacts,
+    cornerMagnets: z.literal(true).optional(),
+    wholeCellsIdle: z.literal(true).optional(),
+  })
+  .strict();
+export type PlateChange = z.infer<typeof plateChange>;
+
 /** What the browser sends back for baseplate changes that the reader saw. */
 export const proposeBaseplateChangesData = z.discriminatedUnion('outcome', [
   z
     .object({
       outcome: z.literal('applied'),
       wholeCells: wholeCellGrid.optional(),
+      plate: plateChange.optional(),
       ...changeChecks,
     })
     .strict(),
@@ -115,6 +139,33 @@ export function wholeCellsText({ width, depth, sideMm, endMm, stashed }: WholeCe
   return `The grid ends in a half cell, so it can still look off-center. Without the half cell it is ${width} × ${depth}, with ${sideMm} mm left and right and ${endMm} mm front and back${stash}. Offer that to the reader: center wholeCells.`;
 }
 
+const plateSizeText = ({ widthMm, depthMm }: PlateFacts): string => `${widthMm} × ${depthMm} mm`;
+
+function piecesText({ pieces, rails }: PlateFacts): string {
+  const railsText =
+    rails === 0 ? '' : ` and ${rails} detached margin ${rails === 1 ? 'rail' : 'rails'}`;
+  return `${pieces} ${pieces === 1 ? 'piece' : 'pieces'}${railsText}`;
+}
+
+function plateChangeText({ before, after, cornerMagnets, wholeCellsIdle }: PlateChange): string {
+  const size = plateSizeText(after);
+  const sizeBefore = plateSizeText(before);
+  const pieces = piecesText(after);
+  const piecesBefore = piecesText(before);
+  return [
+    size === sizeBefore
+      ? ` The width and depth of the plate did not change: ${size}.`
+      : ` The plate is now ${size}, and before the change it was ${sizeBefore}.`,
+    pieces === piecesBefore
+      ? ` The number of pieces to print did not change: ${pieces}.`
+      : ` On this print bed it now has ${pieces} to print, and before the change it had ${piecesBefore}.`,
+    cornerMagnets ? ' Every whole pocket now has a magnet hole in each corner.' : '',
+    wholeCellsIdle
+      ? ' wholeCellsOnly changes nothing on this plate now, because the plate has no drawer shape and no large corner radius. It drops the pockets that a drawer shape or a large corner radius cuts, and it does nothing to half cells.'
+      : '',
+  ].join('');
+}
+
 export function formatProposeBaseplateChanges(
   data: ProposeBaseplateChangesData,
   summary: string
@@ -123,5 +174,5 @@ export function formatProposeBaseplateChanges(
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_baseplate_changes again, or tell the reader what stops them.`;
   }
-  return `The reader applied the baseplate changes (${JSON.stringify(summary)}). One Undo in the app reverts all of them.${data.wholeCells === undefined ? '' : ` The margins of the grid are equal now. ${wholeCellsText(data.wholeCells)}`}${formatChangeFindings(data)}`;
+  return `The reader applied the baseplate changes (${JSON.stringify(summary)}). One Undo in the app reverts all of them.${data.wholeCells === undefined ? '' : ` The margins of the grid are equal now. ${wholeCellsText(data.wholeCells)}`}${data.plate === undefined ? '' : plateChangeText(data.plate)}${formatChangeFindings(data)}`;
 }

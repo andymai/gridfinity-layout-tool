@@ -56,11 +56,9 @@ export function useChangePreview(
   const declined = Object.fromEntries(
     Object.entries(decisions).filter(([, decision]) => decision.outcome === 'declined')
   );
-  // In the designer an applied change ends too: the design preview holds it until its build
-  // lands, and a remount while the result waits must not show the proposal again.
   const shown = showWithoutBar || mode !== 'layout';
   const call = shown
-    ? waitingChange(exchanges, mode, mode === 'designer' ? decisions : declined)
+    ? waitingChange(exchanges, mode, mode === 'layout' ? declined : decisions)
     : null;
   useEffect(() => {
     if (call === null || adapter?.preview === undefined) return;

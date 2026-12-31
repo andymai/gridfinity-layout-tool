@@ -1,6 +1,7 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import type { ChangeChecks, ProposeBaseplateChangesData } from '@/agent/contract';
+import type { ChangeChecks, PlateChange, ProposeBaseplateChangesData } from '@/agent/contract';
 import { prepareBaseplateChanges } from '@/agent/changes/baseplateChanges';
+import { summarizeBaseplate } from '@/agent/changes/baseplateSummary';
 import { plateOfItsOwn } from '@/agent/changes/plateCentering';
 import type { DrawerResize } from '@/agent/changes/plateCentering';
 import type {
@@ -9,6 +10,8 @@ import type {
   PreparedBaseplate,
   SettingDiff,
 } from '@/agent/changes/baseplateChanges';
+import { magnetPositionsForCell } from '@/shared/generation/magnetPositions';
+import { roundMm } from '@/shared/utils/computeAnchoredPaddings';
 import { fitBinsToPlate, stashBinsWithoutRoom } from '@/shared/utils/overhangTrim';
 import { sameJson } from '@/shared/utils/stableJson';
 import { stashedBinNames, stashedByPlate, stashedByWholeCells } from '@/shared/utils/stashedBins';
@@ -22,7 +25,8 @@ import { effectiveGridUnitMmY, mm } from '@/core/types';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
 import { reportChangeError } from '@/features/ask-ai/utils/changeErrors';
-import type { AskAiAdapter, BaseplatePlate } from '../adapter';
+import { loadPlateSplit } from '@/features/ask-ai/adapter';
+import type { AskAiAdapter, BaseplatePlate, PlateSplitOf } from '@/features/ask-ai/adapter';
 
 export type BaseplateCheck = NonNullable<AskAiAdapter['checkChange']>;
 
@@ -203,22 +207,78 @@ const shiftStored = (layout: Layout, shift: GridShift): boolean =>
 const resizeStored = ({ drawer }: Layout, resize: DrawerResize): boolean =>
   drawer.width === resize.width && drawer.depth === resize.depth;
 
+interface ApplyBaseplateOptions {
+  readonly plateShaped?: AskAiAdapter['plateShaped'];
+  readonly onApplied?: () => void;
+}
+
+const WHOLE_CELL = { centerX: 0, centerY: 0, widthUnits: 1, depthUnits: 1 };
+
+function hasCornerMagnets(layout: Layout): boolean {
+  const { magnetHoles, magnetDiameter, stackPrint } = settingsOf(layout);
+  if (!magnetHoles || stackPrint?.enabled === true) return false;
+  const pitchY = effectiveGridUnitMmY(layout);
+  const { gridUnitMm, magnetAnchor } = layout;
+  return (
+    magnetPositionsForCell(WHOLE_CELL, magnetDiameter / 2, gridUnitMm, pitchY, magnetAnchor)
+      .length === 4
+  );
+}
+
+function plateFactsOf(layout: Layout, splitOf: PlateSplitOf): PlateChange['after'] {
+  const { plateMm } = summarizeBaseplate(layout);
+  const { pieces, marginRails, stack } = splitOf(layout);
+  return {
+    widthMm: roundMm(plateMm.width),
+    depthMm: roundMm(plateMm.depth),
+    pieces: stack?.plates ?? pieces,
+    rails: marginRails * (stack?.sets ?? 1),
+  };
+}
+
+async function plateChangeOf(
+  before: Layout,
+  after: Layout,
+  plateShaped: AskAiAdapter['plateShaped']
+): Promise<{ plate?: PlateChange }> {
+  try {
+    const splitOf = await loadPlateSplit();
+    if (splitOf === null) return {};
+    const was = settingsOf(before);
+    const now = settingsOf(after);
+    const magnetsOn = !was.magnetHoles && hasCornerMagnets(after);
+    const wholeCellsOn = was.wholeCellsOnly !== true && now.wholeCellsOnly === true;
+    return {
+      plate: {
+        before: plateFactsOf(before, splitOf),
+        after: plateFactsOf(after, splitOf),
+        ...(magnetsOn ? { cornerMagnets: true } : {}),
+        ...(wholeCellsOn && plateShaped?.(after) === false ? { wholeCellsIdle: true } : {}),
+      },
+    };
+  } catch (error) {
+    reportChangeError('ask_ai_apply_change', 'baseplate', error);
+    return {};
+  }
+}
+
 /**
  * Applies baseplate changes that the reader approved, as one Undo step. The
  * changes run again on the settings as they are now, so an edit since the
  * card showed cannot slip past the checks.
  */
-export function applyBaseplateCall(
+export async function applyBaseplateCall(
   call: PreparedCall,
   mutations: Mutations,
-  check?: BaseplateCheck
+  check?: BaseplateCheck,
+  { plateShaped, onApplied }: ApplyBaseplateOptions = {}
 ): Promise<ProposeBaseplateChangesData> {
   const data = call.data as BaseplateCallData;
   const open = ownLayout();
-  if (open === null) return Promise.reject(new Error('No layout of the reader is open.'));
-  if (open.id !== data.layoutId) return Promise.resolve(refusal(OTHER_LAYOUT));
+  if (open === null) throw new Error('No layout of the reader is open.');
+  if (open.id !== data.layoutId) return refusal(OTHER_LAYOUT);
   const prepared = prepareOn(open.layout, data.input);
-  if (prepared.kind === 'refused') return Promise.resolve(prepared.data);
+  if (prepared.kind === 'refused') return prepared.data;
   const before = open.layout;
   const writeParams = !sameJson(before.baseplateParams, prepared.params);
   const shift = shiftUpdate(before, prepared.shift);
@@ -229,7 +289,7 @@ export function applyBaseplateCall(
       : prepared.lowProfileBase;
   const resize = prepared.drawer;
   if (!writeParams && shift === null && lowProfile === null && resize === undefined) {
-    return Promise.resolve(refusal('The settings already have these values. Nothing changed.'));
+    return refusal('The settings already have these values. Nothing changed.');
   }
   const history = useHistoryStore.getState();
   batch(() => {
@@ -243,24 +303,27 @@ export function applyBaseplateCall(
   });
   const after = useLayoutStore.getState().layout;
   if (after === before) {
-    return Promise.resolve(refusal('The app did not take the changes. Nothing changed.'));
+    return refusal('The app did not take the changes. Nothing changed.');
   }
   const shifted = prepared.shift === undefined || shiftStored(after, prepared.shift);
   if (!shifted || (resize !== undefined && !resizeStored(after, resize))) {
     history.rollBack(history);
     const what = shifted ? 'new size of the drawer' : 'grid shift';
-    return Promise.resolve(
-      refusal(`The app did not take the ${what} as given, so it undid the change. Nothing changed.`)
+    return refusal(
+      `The app did not take the ${what} as given, so it undid the change. Nothing changed.`
     );
   }
   const was = plateOf(before);
-  return Promise.resolve({
+  const checks = checksOf(
+    check,
+    plateOf(after),
+    resize === undefined ? was : { ...was, params: plateOfItsOwn(was.params, before.drawer) }
+  );
+  onApplied?.();
+  return {
     outcome: 'applied',
     ...(prepared.wholeCells === undefined ? {} : { wholeCells: prepared.wholeCells }),
-    ...checksOf(
-      check,
-      plateOf(after),
-      resize === undefined ? was : { ...was, params: plateOfItsOwn(was.params, before.drawer) }
-    ),
-  });
+    ...(await plateChangeOf(before, after, plateShaped)),
+    ...checks,
+  };
 }
