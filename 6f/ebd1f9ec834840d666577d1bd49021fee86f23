@@ -1,0 +1,43 @@
+scripts/doc-budget.json
+  s_37f74829e5f60b::t_9909030e07344a 56
+src/features/bin-designer/README.md
+  s_37f74829e5f60b::t_028d5842f227be 447-448
+src/features/bin-designer/components/CutoutWorkspace/CutoutKnifeControls.test.tsx
+  s_37f74829e5f60b::t_64ff71e5e1f602 227-228,233,237-241
+src/features/bin-designer/components/CutoutWorkspace/CutoutKnifeControls.tsx
+  s_37f74829e5f60b::t_17a5bbff3c3aab 15,81-92
+src/features/bin-designer/components/controls/CutoutFillControls/CutoutFillControls.test.tsx
+  s_37f74829e5f60b::t_ce5d0657692a55 101-119
+src/features/bin-designer/components/controls/CutoutFillControls/CutoutFillControls.tsx
+  s_37f74829e5f60b::t_409af513735416 14-15,28,42,45-46,58-62,88,99,108
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.test.tsx
+  s_37f74829e5f60b::t_f6314066f3218e 5,60-78
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.tsx
+  s_37f74829e5f60b::t_b946aa6e18a5a0 27,107
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSectionVisibility.test.ts
+  s_37f74829e5f60b::t_6041fe8a3dd99d 75-80
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSectionVisibility.ts
+  s_37f74829e5f60b::t_f4ede6d09bf3de 67-68,94,97
+src/features/generation/README.md
+  s_37f74829e5f60b::t_37f748ed0ef717 84
+src/shared/utils/cutoutDepth.test.ts
+  s_37f74829e5f60b::t_ea020fcf85cc65 285-295
+src/shared/utils/cutoutDepth.ts
+  s_37f74829e5f60b::t_4c51483f300705 115-121,124,126-128,230-231,238-243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6febd1f9ec834840d666577d1bd49021fee86f23",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
