@@ -57,9 +57,9 @@ import {
   unavailableCall,
 } from './exchange';
 import type { PassedRequest } from './exchange';
+import { takeFirstRead } from '@/agent/client/firstRead';
 import { noteCreditsBack, noteLevel } from './level';
-import { picturesField, takePictures } from './pictures';
-import type { HeldPictures } from './pictures';
+import { picturesField, takePictures, type HeldPictures } from '@/agent/client/pictures';
 import { followReasoning } from './reasoning';
 import { readEvents } from './stream';
 import { traceFields } from './askFacts';
@@ -188,8 +188,7 @@ export function createSession(host: SessionHost): Session {
 
   async function compact(focus?: string): Promise<CompactEnd> {
     if (!canCompact()) return 'none';
-    const abort = new AbortController();
-    controller = abort;
+    const abort = (controller = new AbortController());
     try {
       return await condense(focus, abort.signal);
     } finally {
@@ -331,8 +330,7 @@ export function createSession(host: SessionHost): Session {
     const { analytics, locale } = host.settings();
     const before = chat();
     current.personal = askShares(before, state.exchanges, command, photo);
-    const abort = new AbortController();
-    controller = abort;
+    const abort = (controller = new AbortController());
     changed();
     const send = (): Promise<Response> => {
       const now = chat();
@@ -349,6 +347,8 @@ export function createSession(host: SessionHost): Session {
       );
     };
     try {
+      const reading = takeFirstRead(host, before, current, abort.signal);
+      if (reading) await reading;
       let response = await send();
       // A chat that grew past the budget in one turn condenses, and the question goes again once.
       if (

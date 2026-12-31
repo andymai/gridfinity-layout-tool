@@ -26,6 +26,8 @@ import { sizeAfter } from './prepare.js';
 import type { PanelSent, PreparedChat } from './prepare.js';
 import { DISCUSSIONS_URL } from './prompt.js';
 import { writeEvent } from './replies.js';
+import { sentReadStep } from './sentRead.js';
+import type { SentRead } from './sentRead.js';
 import { SIZE_BUDGET_TOKENS, roundTokens } from './size.js';
 import { spareFor } from './spare.js';
 import type { Door } from './tools.js';
@@ -79,7 +81,7 @@ export interface TurnRequest {
   readonly paid?: Paid;
   /** The turn of a request that the reader passed with this question, signed before it. */
   readonly closed?: StoredTurn;
-  /** What the turn holds from before a resume. */
+  readonly read?: SentRead;
   readonly earlier: {
     readonly messages: readonly unknown[];
     readonly results: readonly ClientResult[];
@@ -126,6 +128,12 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   }
 
   const progress: AgentProgress = { generations: [], steps: [], links: [] };
+  if (turn.read !== undefined) {
+    const step = sentReadStep(turn.read, clientToolsFor(turn.door));
+    writeEvent(res, 'message', { type: 'message', content: [turn.read.call] });
+    writeEvent(res, 'step', step);
+    progress.steps.push(step.label);
+  }
   let error: string | null = null;
   let result: AgentResult | null = null;
   let wrote = false;

@@ -50,6 +50,7 @@ export const askFields = (chat: Conversation, asked: Exchange, locale: string) =
   locale,
   ...(asked.command === undefined ? {} : { command: asked.command }),
   ...photoField(asked.photo),
+  ...(asked.read === undefined ? {} : { read: asked.read }),
   ...levelFields(asked.asked),
 });
 

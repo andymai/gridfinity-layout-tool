@@ -15,6 +15,7 @@ import { Button, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { trackAskAiCheckClean } from '@/shared/analytics/posthog/events';
 import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/questionMax';
+import { usePhotoDrop } from '@/shared/hooks/usePhotoDrop';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import type { OpenTool } from '../../hooks/useAskAiChat';
@@ -478,6 +479,13 @@ export function AskAiPanel({
     working
   );
 
+  const showsComposer = !resting || working;
+  function attachPhoto(file: File): void {
+    setCommandError(null);
+    void useAskAiPhoto.getState().attach(file);
+  }
+  const photoDrop = usePhotoDrop(showsComposer ? attachPhoto : null);
+
   return (
     <section
       id="ask-ai-panel"
@@ -487,6 +495,7 @@ export function AskAiPanel({
         variant === 'docked' && 'w-full min-w-0 border-l border-stroke-subtle',
         variant === 'overlay' && 'w-[400px] max-w-full border-l border-stroke-subtle shadow-xl'
       )}
+      {...photoDrop.dropHandlers}
     >
       <AskAiHeader
         title={
@@ -672,7 +681,7 @@ export function AskAiPanel({
       </div>
 
       <footer className="flex-none border-t border-stroke-subtle pb-[env(safe-area-inset-bottom)]">
-        {resting && !working ? (
+        {!showsComposer ? (
           <AskAiRest rest={rest} tool={mode} support={support} />
         ) : (
           <AskAiComposer
@@ -703,10 +712,8 @@ export function AskAiPanel({
                     useAskAiPhoto.getState().setLength(length);
                   }
             }
-            onAttachPhoto={(file) => {
-              setCommandError(null);
-              void useAskAiPhoto.getState().attach(file);
-            }}
+            onAttachPhoto={attachPhoto}
+            photoOver={photoDrop.dragging}
             onRemovePhoto={() => {
               setCommandError(null);
               setHeld(null);

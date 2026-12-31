@@ -4,7 +4,7 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 
 ## Key files
 
-- `utils/askAiChat.ts`: the one session for the page. Each change publishes a new snapshot for `useSyncExternalStore`, because React Compiler skips a child whose props keep their identity.
+- `utils/askAiChat.ts`: the one session for the page. Each change publishes a new snapshot for `useSyncExternalStore`, because React Compiler skips a child whose props keep their identity. With the reads allowed, the first question of a chat takes the read of `openReadFor` with it (`src/agent/client/firstRead.ts`), except a command, a photo question, and a read that fails or needs more than 500 ms.
 - `utils/browserCalls.ts`: runs the browser calls. `propose_changes` runs `prepareChanges` on the open layout, and Apply runs the set again before `layout.applyChangeSet`, so one Undo reverts it. A read without an id gives the preview on screen (`SHARED_PREVIEW_ID`) with `preview: true`. A layout read with `mergeBins` runs the merge window's plan (`registerMergeCheck`). `prepareChanges` refuses a shared layout, but changes an open, unsaved plan in place (`plan: true`), and Save keeps the plan with those changes. A call that throws reports `ask_ai_prepare_change` (`changeErrors.ts`) and answers for itself: a read is unavailable, and a change goes back refused (`prepareFailure`), with a card for a design change in Bins (`prepareFailed`).
 - `utils/changeErrors.ts`: reports a call's error with its tool, unless a write gives no `cause` or storage reported it (`isReportedStorageError`).
 - `utils/changePreview.ts` and `utils/changeGroups.ts`: the change card's map and its summary by kind.
@@ -28,6 +28,7 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 
 ## Gotchas
 
+- The panel claims every drag of files (`src/shared/hooks/usePhotoDrop.ts`) and takes a photo only while the question field shows. An `<img>` in the panel needs `draggable={false}`, or a drag of it drops as a new photo.
 - `utils/photoServerTrace.ts`: where the site has the AI trace (never a self-hosted build) and with the reader's standing yes, a photo read sends the question's photo to `/api/photo-trace` with the ticket of its waiting turn (`BrowserCall.ticket`). No ticket: the device's trace. The result says `by: 'model'`.
 - `src/shell/AskAi/AskAiShell` renders the panel once into one element; each tool's `askAiDock` slot moves it in (`DockSlot.tsx`), so a tool switch keeps its state.
 - The dock shows `components/AskAiLoading` until the panel's code loads. The shell fades the dock in, so neither part fades. Pointer or focus on the Ask AI button loads the code early, once the server answers (`src/shell/AskAi/askAiPanelLoader.ts`).

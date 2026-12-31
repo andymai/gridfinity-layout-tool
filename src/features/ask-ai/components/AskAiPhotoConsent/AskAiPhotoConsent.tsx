@@ -43,6 +43,7 @@ export function AskAiPhotoConsent({
         <img
           src={`data:image/jpeg;base64,${photo.data}`}
           alt={t('askAi.photo.alt')}
+          draggable={false}
           className="h-16 w-16 flex-none rounded-lg border border-stroke-subtle object-cover"
         />
         <div className="min-w-0">

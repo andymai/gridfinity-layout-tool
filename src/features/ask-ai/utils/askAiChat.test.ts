@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
+import { resetAllStores } from '@/test/testUtils';
+import { useAskAiPrefs } from '@/features/ask-ai/store/askAiPrefs';
+import type { ChatBridge } from '@/features/ask-ai/utils/askAiChat';
 import {
   chatSession,
   chatSnapshot,
@@ -180,6 +183,41 @@ describe('a report from the chat', () => {
     const sending = sendReport(call.id, report, abort.signal);
     abort.abort();
     await expect(sending).resolves.toBe('unconfirmed');
+  });
+});
+
+describe('the read with the first question', () => {
+  beforeEach(() => resetAllStores());
+
+  afterEach(() => {
+    setChatBridge(null);
+    resetAllStores();
+    useAskAiPrefs.getState().askBeforeReads();
+  });
+
+  it('goes only while the person allows the reads', async () => {
+    const read = { id: 'x', title: '', preview: '', data: { design: null }, unavailable: false };
+    const prepareCalls = vi.fn<ChatBridge['prepareCalls']>(() => Promise.resolve([read]));
+    setChatBridge({
+      settings: () => ({ analytics: false, locale: 'en' }),
+      prepareCalls,
+      apply: () => Promise.resolve(null),
+      declinedLabel: () => 'Not shared',
+    });
+    const readSent = (): unknown =>
+      (JSON.parse(fetchMock.mock.lastCall?.[1]?.body as string) as { read?: unknown }).read;
+
+    useAskAiPrefs.getState().askBeforeReads();
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/designer');
+    expect(readSent()).toBeUndefined();
+    expect(prepareCalls).not.toHaveBeenCalled();
+
+    chatSession().newChat();
+    useAskAiPrefs.getState().allowReadsForChat();
+    fetchMock.mockResolvedValueOnce(answered('Q1?', 1));
+    await chatSession().ask('Q1?', 'app/designer');
+    expect(readSent()).toEqual({ name: 'read_my_design', data: { design: null } });
   });
 });
 

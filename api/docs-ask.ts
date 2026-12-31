@@ -19,13 +19,20 @@ import { closedTurn } from './_lib/docsAsk/close.js';
 import { handleCompact } from './_lib/docsAsk/compactTurn.js';
 import { failureDetail } from './_lib/docsAsk/failure.js';
 import { handleFeedback, handleReport } from './_lib/docsAsk/feedback.js';
-import { MAX_CHAT_TURNS, askRequestSchema, userTurn } from './_lib/docsAsk/history.js';
+import { clientToolsFor } from './_lib/docsAsk/clientTools.js';
+import {
+  MAX_CHAT_TURNS,
+  askRequestSchema,
+  pendingMessages,
+  userTurn,
+} from './_lib/docsAsk/history.js';
 import { originAllowed } from './_lib/docsAsk/origin.js';
 import { payerOf } from './_lib/docsAsk/paid.js';
 import { readPhoto } from './_lib/docsAsk/photo.js';
 import { panelSent, prepareFor } from './_lib/docsAsk/prepare.js';
 import { noCredits, repeated, supportersOnly, tooLong } from './_lib/docsAsk/replies.js';
 import { handleResume } from './_lib/docsAsk/resumeTurn.js';
+import { sentRead } from './_lib/docsAsk/sentRead.js';
 import { SIZE_BUDGET_TOKENS, messageTokens, overBodyCap } from './_lib/docsAsk/size.js';
 import { streamTurn } from './_lib/docsAsk/streamTurn.js';
 import type { Asker } from './_lib/docsAsk/streamTurn.js';
@@ -75,10 +82,8 @@ async function handleAsk(
   if (levels.length === 0 && allowance === null && (payer === null || payer === 'resting')) {
     return leveled?.wanted === 'deep' && payer === null ? refusedDeep() : rested('RESTING');
   }
-  // Commands, photos and the screen come from the app panel; the docs door takes none.
-  const fromPanel =
-    command !== undefined || body.data.photo !== undefined || onScreen !== undefined;
-  if (fromPanel && door !== 'app') {
+  const panelFields = [command, body.data.photo, onScreen, body.data.read];
+  if (door !== 'app' && panelFields.some((field) => field !== undefined)) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
   }
   const photo = body.data.photo && readPhoto(body.data.photo);
@@ -96,16 +101,15 @@ async function handleAsk(
   );
   if (!chat.ok) return repeated(res);
   const locale = chat.source.locale(body.data.locale);
-  const asked = userTurn(
-    chat.source.corpus,
-    question,
-    page,
-    locale,
-    door,
-    command,
-    photo,
-    onScreen
-  );
+  const { corpus } = chat.source;
+  const read = body.data.read && sentRead(body.data.read);
+  const messages = read ? [[read.call]] : [];
+  const results = read ? [read.result] : [];
+  const open = { question, page, locale, command, onScreen, messages, results: [] };
+  const asked = read
+    ? pendingMessages(corpus, open, results, chat.run, clientToolsFor(door), door, photo)
+    : userTurn(corpus, question, page, locale, door, command, photo, onScreen);
+  if (asked === null) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid read');
   // The model never sees a chat past the budget; the panel condenses it first.
   const floor = chat.tokens + messageTokens(asked);
   if (floor > SIZE_BUDGET_TOKENS) return refused('tooLong', tooLong(res));
@@ -137,7 +141,8 @@ async function handleAsk(
     left: door === 'app' ? await freeLeft(req).catch(() => null) : null,
     // A closed turn after a turn that did not verify is dropped with it.
     ...(closed && chat.dropped === 0 ? { closed } : {}),
-    earlier: { messages: [], results: [], rounds: 0 },
+    ...(read === undefined ? {} : { read }),
+    earlier: { messages, results, rounds: 0 },
   });
 }
 

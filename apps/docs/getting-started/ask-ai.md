@@ -130,6 +130,8 @@ At an example request, <Ui k="askAi.request.notNow" /> sends nothing. It puts th
 
 After <Ui k="askAi.request.allowAlways" />, a new chat has an <Ui k="askAi.empty.askFirst" /> button that brings the card back.
 
+After you allow reads, the first question of a chat in the app takes your open work with it, so the answer comes sooner. That is the open layout, bin or baseplate, also when the question doesn't need it. While the cutout editor shows the bin's floor, it is the pockets in that floor. A photo question or a command doesn't take it. When this browser can't read your work at once, the question goes without it. With a later question, Ask AI reads your work only when it needs it.
+
 When this browser can't run a read, a card names that read, also after you allowed reads. If the card has a <Ui k="askAi.request.continue" /> button, click it to go on without that read. If not, answer the card with its other buttons.
 
 In the app, a layout read can also check whether some of your bins can [merge into one bin](../layouts/multi-select#merge-the-selection-into-one-bin). Ask AI then tells you how many compartments the new bin gets, or why the Layout Tool can't merge them. You do the merge yourself.
@@ -233,7 +235,7 @@ When the checks find something, Ask AI explains each finding in a short line, an
 
 ## Send a photo
 
-Click <Ui k="askAi.photo.add" /> beside the question field to send a photo of your tools with a question. You can also paste a photo. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.aiTraceAlways" /> for <Ui k="settings.aiTrace" /> in Settings, an AI model can outline the tools too, and it finds tools that this device misses.
+Click <Ui k="askAi.photo.add" /> beside the question field to send a photo of your tools with a question. You can also paste a photo. On a computer, you can drag a photo from a folder and drop it anywhere on the Ask AI panel. A HEIC photo from an iPhone works in every browser. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.aiTraceAlways" /> for <Ui k="settings.aiTrace" /> in Settings, an AI model can outline the tools too, and it finds tools that this device misses.
 
 Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. A bank card beside the tools works too. Ask AI then knows the real size of each tool. With no paper or card, measure the longest tool and type its length in <Ui k="askAi.photo.length" />, below the photo. The field takes the unit that you picked for <Ui k="settings.measureUnit" /> in Settings. It is optional. With nothing for scale and no length, Ask AI asks you for it.
 

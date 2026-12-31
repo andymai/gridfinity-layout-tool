@@ -32,6 +32,7 @@ graph TB
 | `useClampedMenuPosition.ts` | Keeps a menu that opens at the pointer inside the window                 |
 | `useCardEscape.ts`          | Escape for a floating card: what is open over it takes the key first     |
 | `useMenuKeyboardNav.ts`     | The keyboard contract `role="menu"` promises: focus-in, arrows, Home/End |
+| `usePhotoDrop.ts`           | A photo dropped on an element; claims every drag of files over it        |
 | `useDesignerRouting.ts`     | Bin Designer URL navigation with history integration                     |
 
 ## Collaborative Hooks
