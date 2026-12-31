@@ -768,6 +768,94 @@ describe('docs-ask streaming', () => {
     });
   });
 
+  describe('a read that came with the question', () => {
+    const read = { name: 'read_my_layout', data: { name: 'Desk' } };
+    const answered = [{ type: 'text', text: 'Your Desk layout.' }];
+    const turnKey = key('app-ask turn signature');
+    const seen: AgentOptions[] = [];
+    const answers = (waitsFor?: string) =>
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        const call = waitsFor === undefined ? null : { ...browserCall, id: waitsFor };
+        seen.push(options);
+        options.send({ type: 'message', content: call ? [call] : answered } as never);
+        const pending = call && { calls: [call], rounds: 1 };
+        return Promise.resolve({ ...result(call ? '' : 'Your Desk layout.'), pending });
+      });
+    const resume = (pending: unknown, callId: string, data: unknown) => {
+      const results = [{ callId, status: 'shared', data }];
+      return post({ op: 'resume', door: 'app', sessionId: SESSION, pending, results, turns: [] });
+    };
+    const askWith = (fields: Record<string, unknown> = { read }, door = 'app') =>
+      post({ ...questionFor(door), op: 'ask', ...fields });
+    const doneTurn = (events: Awaited<ReturnType<typeof post>>['events']) =>
+      events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
+
+    beforeEach(() => {
+      seen.length = 0;
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+    });
+
+    it('reaches the model as a normal call with the text of a resume, and names its step', async () => {
+      answers();
+      const { events } = await askWith();
+      expect(events.map((e) => e.event)).toEqual(['start', 'message', 'step', 'message', 'done']);
+      const [call] = events[1].data.content as { id: string }[];
+      expect(call).toEqual({ ...browserCall, id: call.id });
+      const label = 'Reading your layout';
+      expect(events[2].data).toMatchObject({ id: call.id, state: 'done', label });
+      const options = seen[0];
+      expect(options?.messages.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user']);
+      expect(options).toMatchObject({ firstRound: 0, clientResults: 1 });
+      expect(options?.progress.steps).toEqual([label]);
+
+      answers(call.id);
+      const { pending } = (await askWith({})).events.at(-1)?.data ?? {};
+      expect(options?.sizeFloor).toBeGreaterThan(seen[1]?.sizeFloor ?? Infinity);
+      answers();
+      await resume(pending, call.id, read.data);
+      expect(seen[2]?.messages).toEqual(options?.messages);
+    });
+
+    it('is part of the signed turn, which a second question sends back', async () => {
+      answers();
+      const first = await askWith();
+      const turn = doneTurn(first.events);
+      expect(turn.messages).toEqual([first.events[1]?.data.content, answered]);
+      expect(turn.results).toMatchObject([{ status: 'shared', data: read.data }]);
+      expect(turnSigned(turnKey, turn, SESSION)).toBe(true);
+      answers();
+      const next = await askWith({ turns: [turn] });
+      expect(next.events[0]?.data).not.toHaveProperty('dropped');
+      expect(seen[1]?.messages.slice(0, 4)).toEqual(seen[0]?.messages);
+    });
+
+    it('goes on after a resume of a later call, and signs both reads', async () => {
+      answers('toolu_b');
+      const { events } = await askWith();
+      const { pending } = events.at(-1)?.data ?? {};
+      expect(pending).toMatchObject({ rounds: 1, results: [{ data: read.data }] });
+      answers();
+      const resumed = await resume(pending, 'toolu_b', { name: 'Shelf' });
+      expect(resumed.events.map((e) => e.event)).toEqual(['start', 'message', 'done']);
+      expect(seen[1]).toMatchObject({ firstRound: 1, clientResults: 2 });
+      expect(seen[1]?.messages.slice(0, 4)).toEqual(seen[0]?.messages);
+      const turn = doneTurn(resumed.events);
+      expect(turn.messages).toHaveLength(3);
+      expect(turn.results).toHaveLength(2);
+      expect(turnSigned(turnKey, turn, SESSION)).toBe(true);
+    });
+
+    it.each([
+      ['a name that is not one of the reads', { ...read, name: 'propose_changes' }, 'app'],
+      ['data that does not fit the read', { ...read, data: { title: 'Desk' } }, 'app'],
+      ['the docs door', read, 'docs'],
+    ])('is refused with a 400 for %s', async (_case, sent, door) => {
+      expect((await askWith({ read: sent }, door)).status).toBe(400);
+      expect(mocks.runAgent).not.toHaveBeenCalled();
+      expect(mocks.counts.size).toBe(0);
+    });
+  });
+
   it('answers a failed spend reservation with an error, not the resting notice', async () => {
     mocks.reserveAskSpend.mockRejectedValue(new Error('redis down'));
     mocks.runAgent.mockImplementation(async (options: AgentOptions) => {

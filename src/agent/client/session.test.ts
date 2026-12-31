@@ -284,6 +284,88 @@ describe('createSession', () => {
     expect(state.exchanges[0]?.steps[0]).toMatchObject({ state: 'done', label: 'Not shared' });
   });
 
+  describe('the read that goes with the first question', () => {
+    const name = 'read_my_layout';
+    const prepared = {
+      id: 'x',
+      title: '',
+      preview: '',
+      data: { layout: null },
+      unavailable: false,
+    };
+    const prepare = vi.fn<SessionHost['prepareCalls']>();
+    const never = (): Promise<PreparedCall[]> => new Promise(() => undefined);
+    const fresh = (extra: Partial<SessionHost> = {}): Session => {
+      storage = memory();
+      return start({ firstRead: () => name, prepareCalls: prepare, ...extra });
+    };
+
+    beforeEach(() => {
+      prepare.mockReset();
+      prepare.mockResolvedValue([prepared]);
+      fetchMock.mockImplementation(() => Promise.resolve(answer()));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('goes with the first question only, and marks the chat as one with personal data', async () => {
+      session = fresh();
+      await session.ask('Q?', 'app/layout');
+      expect(prepare.mock.calls[0]?.[0]).toMatchObject([{ name, input: {} }]);
+      expect(bodyOf(0).read).toEqual({ name, data: prepared.data });
+      expect(state.exchanges[0]).toMatchObject({ status: 'done', personal: true });
+
+      await session.ask('Then?', 'app/layout');
+      expect(bodyOf(1)).not.toHaveProperty('read');
+      expect(prepare).toHaveBeenCalledTimes(1);
+      expect(state.exchanges[1]?.personal).toBe(true);
+    });
+
+    it('does not run for a command, a photo, the docs host, or without the permission', async () => {
+      const command: AskCommand = { name: 'check', mode: 'layout', findings: [] };
+      await fresh().ask('Q?', '/', command);
+      await fresh().ask('Q?', '/', undefined, { data: 'x', width: 1, height: 1 });
+      await fresh({ firstRead: undefined }).ask('Q?', '/');
+      await fresh({ firstRead: () => null }).ask('Q?', '/');
+      for (const n of [0, 1, 2, 3]) expect(bodyOf(n)).not.toHaveProperty('read');
+      expect(prepare).not.toHaveBeenCalled();
+    });
+
+    it('stays out when it is unavailable, fails, or loses its permission meanwhile', async () => {
+      prepare.mockResolvedValueOnce([{ ...prepared, unavailable: true }]);
+      await fresh().ask('Q?', '/');
+      prepare.mockRejectedValueOnce(new Error('no storage'));
+      await fresh().ask('Q?', '/');
+      const firstRead = vi.fn().mockReturnValueOnce(name).mockReturnValue(null);
+      await fresh({ firstRead }).ask('Q?', '/');
+      for (const n of [0, 1, 2]) expect(bodyOf(n)).not.toHaveProperty('read');
+      expect(prepare).toHaveBeenCalledTimes(3);
+    });
+
+    it('holds the question for 500 ms at most, then ends the read', async () => {
+      vi.useFakeTimers();
+      prepare.mockImplementationOnce(never);
+      const asked = fresh().ask('Q?', '/');
+      await vi.advanceTimersByTimeAsync(499);
+      expect(fetchMock).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await asked;
+      expect(bodyOf(0)).not.toHaveProperty('read');
+      expect(prepare.mock.calls[0]?.[1].aborted).toBe(true);
+      expect(state.exchanges[0]).toMatchObject({ status: 'done', personal: false });
+    });
+
+    it('sends nothing when Stop ends the question during the read', async () => {
+      prepare.mockImplementationOnce(never);
+      session = fresh();
+      const asked = session.ask('Q?', '/');
+      session.stop();
+      await asked;
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(state.exchanges[0]?.status).toBe('stopped');
+      expect(session.busy()).toBe(false);
+    });
+  });
+
   it('marks every call unavailable when the host cannot prepare them', async () => {
     prepareCalls = () => Promise.reject(new Error('no storage'));
     fetchMock.mockResolvedValueOnce(pending());

@@ -30,6 +30,7 @@ import {
 import type { ChatSummary, PendingTurn, StoredTurn } from './history.js';
 import { LAST_ROUND_NOTE, contextMessage } from './prompt.js';
 import { photoNoteText } from './photo.js';
+import { sentRead } from './sentRead.js';
 import type { ToolRun } from './tools.js';
 
 const corpus: AskCorpus = {
@@ -1189,6 +1190,22 @@ describe('browser tool results', () => {
       content: [{ tool_use_id: 'toolu_4', content: SKIPPED_CONTENT }],
     });
     expect(closed).not.toContainEqual(note);
+  });
+
+  it('does not count a read that came with the question as a round of the last-round note', () => {
+    const sent = sentRead({ name: 'read_my_layout', data: { name: 'Desk', bins: 4 } });
+    const calls = Array.from({ length: 5 }, (_, i) => ({ ...browserCall, id: `toolu_${i}` }));
+    const results = [sent.result, ...calls.map((c) => ({ ...shared, callId: c.id }))];
+    const rebuilt = rebuildMessages(
+      corpus,
+      [withResults(results, [[sent.call], ...calls.map((c) => [c]), [answer]])],
+      run,
+      localeOf,
+      signed,
+      clientTools
+    );
+    expect(rebuilt.at(-2)).toEqual({ role: 'system', content: LAST_ROUND_NOTE });
+    expect(rebuilt.filter((m) => m.content === LAST_ROUND_NOTE)).toHaveLength(1);
   });
 
   it('answers a round past the read limit with the over-limit error, as the live loop does', () => {

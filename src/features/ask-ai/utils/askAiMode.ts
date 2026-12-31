@@ -12,6 +12,16 @@ export function pageFor(mode: AskAiMode, binSelected: boolean): string {
   return binSelected ? 'app/layout/bin' : 'app/layout';
 }
 
+export function openReadFor(page: string): string | null {
+  const mode = modeOf(page);
+  if (mode === 'layout') return 'read_my_layout';
+  if (mode === 'baseplate') return 'read_my_baseplate';
+  if (mode === 'designer') {
+    return page === 'app/designer/cutouts' ? 'read_my_cutouts' : 'read_my_design';
+  }
+  return null;
+}
+
 /** The tool of a page value, or null for a page from outside the app's tools. */
 export function modeOf(page: string): AskAiMode | null {
   if (page === 'app/layout' || page.startsWith('app/layout/')) return 'layout';
