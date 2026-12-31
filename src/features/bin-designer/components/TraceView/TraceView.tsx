@@ -17,6 +17,7 @@ import {
   TraceExportMenu,
   usePointedTool,
   useAiScale,
+  useAiTraceOffered,
 } from '@/shared/scanReview';
 import { useTraceSession } from './useTraceSession';
 
@@ -35,6 +36,7 @@ const isImage = (file: File): boolean => file.type.startsWith('image/') || hasHe
 
 function DropZone({ onChoose }: { readonly onChoose: () => void }) {
   const t = useTranslation();
+  const aiTrace = useAiTraceOffered();
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
       <svg
@@ -62,7 +64,13 @@ function DropZone({ onChoose }: { readonly onChoose: () => void }) {
         <li>{t('binDesigner.cutouts.traceView.drop.tipReference')}</li>
         <li>{t('binDesigner.cutouts.traceView.drop.tipManual')}</li>
       </ul>
-      <p className="text-xs text-content-tertiary">{t('binDesigner.cutouts.traceView.privacy')}</p>
+      <p className="text-xs text-content-tertiary">
+        {t(
+          aiTrace
+            ? 'binDesigner.cutouts.traceView.privacyAi'
+            : 'binDesigner.cutouts.traceView.privacy'
+        )}
+      </p>
     </div>
   );
 }

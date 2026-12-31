@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '@/core/store';
-import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { SegmentedControl, Switch } from '@/design-system';
 import {
   clearEmailContact,
@@ -12,8 +11,8 @@ import {
 } from '@/shared/analytics/posthog';
 import { useTranslation } from '@/i18n';
 import {
-  aiTraceOn,
   checkServerTraceDoor,
+  selfHosted,
   type ServerTraceAnswer,
   useServerTrace,
 } from '@/shared/scanReview/serverTraceConsent';
@@ -48,15 +47,12 @@ export function PrivacyTab() {
   const { traceAnswer, traceDoor, setTraceAnswer } = useServerTrace(
     useShallow((s) => ({ traceAnswer: s.answer, traceDoor: s.door, setTraceAnswer: s.setAnswer }))
   );
-  // Also as the scans read the switch: a browser that could not save it has no AI trace.
-  const labsAiTrace = useFeatureFlag('ai_trace');
-  const aiTrace = labsAiTrace && aiTraceOn();
   useEffect(() => {
     void checkServerTraceDoor();
-  }, [aiTrace]);
-  // Shows while the AI trace is on, and while the reader's yes is kept, so
-  // it can always be turned off. A self-hosted copy has no AI trace.
-  const showServerTrace = aiTrace && (traceDoor === true || traceAnswer !== null);
+  }, []);
+  // Shows where the site has the AI trace, and while the reader's answer is
+  // kept, so it can always be changed. A self-hosted copy has no AI trace.
+  const showServerTrace = !selfHosted() && (traceDoor === true || traceAnswer !== null);
   const traceChoice = TRACE_CHOICE_OF[traceAnswer ?? 'ask'];
 
   const setAnalytics = (enabled: boolean) => {
@@ -102,7 +98,7 @@ export function PrivacyTab() {
               <SegmentedControl
                 size="sm"
                 value={traceChoice}
-                onChange={(choice) => setTraceAnswer(ANSWER_OF[choice], aiTrace)}
+                onChange={(choice) => setTraceAnswer(ANSWER_OF[choice])}
                 options={[
                   { value: 'ask', label: t('settings.aiTraceAsk') },
                   { value: 'always', label: t('settings.aiTraceAlways') },

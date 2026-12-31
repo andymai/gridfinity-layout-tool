@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
   setAnswer: vi.fn(),
   answer: null as 'allowed' | 'declined' | null,
   rest: null as TraceRest | null,
-  ai: true,
   refused: false,
   door: true,
 }));
@@ -29,18 +28,11 @@ vi.mock('./scanFlow', async (importOriginal) => ({
   modelRefused: () => mocks.refused,
 }));
 vi.mock('./serverTraceConsent', () => ({
-  aiTraceOn: () => mocks.ai,
-  // As in the real one, the Labs switch closes the door for each of these.
-  checkServerTraceDoor: () => Promise.resolve(mocks.ai && mocks.door),
+  checkServerTraceDoor: () => Promise.resolve(mocks.door),
   serverTraceAllowed: (credits?: number) =>
-    mocks.ai
-      ? mocks.once
-        ? Promise.resolve(true)
-        : mocks.allowed(credits)
-      : Promise.resolve(false),
-  serverTraceUnasked: () => (mocks.ai ? mocks.unasked() : Promise.resolve(false)),
-  serverTraceResting: () =>
-    Promise.resolve(mocks.ai && mocks.answer !== 'declined' ? mocks.rest : null),
+    mocks.once ? Promise.resolve(true) : mocks.allowed(credits),
+  serverTraceUnasked: () => mocks.unasked(),
+  serverTraceResting: () => Promise.resolve(mocks.answer !== 'declined' ? mocks.rest : null),
   activeRest: () => mocks.rest,
   setRest: (rest: TraceRest | null) => {
     mocks.rest = rest;
@@ -51,7 +43,9 @@ vi.mock('./serverTraceConsent', () => ({
   endThisPhoto: () => {
     mocks.once = false;
   },
-  useServerTrace: { getState: () => ({ setAnswer: mocks.setAnswer, answer: mocks.answer }) },
+  useServerTrace: {
+    getState: () => ({ setAnswer: mocks.setAnswer, answer: mocks.answer, door: mocks.door }),
+  },
   traceAnswer: () => mocks.answer,
 }));
 
@@ -92,7 +86,6 @@ beforeEach(() => {
   mocks.unasked.mockImplementation(() => Promise.resolve(mocks.answer === null));
   mocks.once = false;
   mocks.answer = null;
-  mocks.ai = true;
   mocks.refused = false;
   mocks.door = true;
   mocks.rest = null;
@@ -186,21 +179,6 @@ describe('useServerSharpen with the AI trace', () => {
     expect(result.current.state).toMatchObject({ stage: 'done', scene });
   });
 
-  it('sends nothing, and keeps no answer, when the Labs switch went off under the question', async () => {
-    const { result } = renderHook(() => useServerSharpen());
-    act(() => result.current.start(INPUT));
-    await waitFor(() => expect(result.current.state.askable).toBe(true));
-    act(() => result.current.ask());
-    expect(result.current.state).toMatchObject({ stage: 'offer' });
-
-    mocks.ai = false;
-    await act(async () => result.current.answerOffer('always'));
-
-    expect(result.current.state).toMatchObject({ stage: 'off', askable: false });
-    expect(mocks.setAnswer).not.toHaveBeenCalled();
-    expect(mocks.sharpen).not.toHaveBeenCalled();
-  });
-
   it('lets a trace that the reader clicked for finish through a new search, for that search', async () => {
     mocks.answer = 'allowed';
     const first = vi.fn();
@@ -237,19 +215,6 @@ describe('useServerSharpen with the AI trace', () => {
 
     act(() => result.current.reset());
     expect(mocks.sharpen.mock.calls[0][2].aborted).toBe(true);
-  });
-
-  it('sends nothing, and takes the button away, when the switch went off under it', async () => {
-    mocks.answer = 'allowed';
-    const { result } = renderHook(() => useServerSharpen());
-    act(() => result.current.start(INPUT));
-    await waitFor(() => expect(result.current.state.askable).toBe(true));
-
-    mocks.ai = false;
-    await act(async () => result.current.ask());
-
-    expect(result.current.state).toMatchObject({ stage: 'off', askable: false });
-    expect(mocks.sharpen).not.toHaveBeenCalled();
   });
 
   it('keeps the window, with Try again, when a trace that the reader asked for fails', async () => {
@@ -316,19 +281,16 @@ describe('useServerSharpen with the AI trace', () => {
     expect(mocks.forget).toHaveBeenCalledWith(INPUT);
   });
 
-  it('shows no button after the Labs switch went off, when the reader keeps the trace of the device', async () => {
-    mocks.answer = 'allowed';
+  it('shows no button where the site has no AI trace, when the reader keeps the trace of the device', async () => {
+    mocks.door = false;
+    const onSettled = vi.fn();
     const { result } = renderHook(() => useServerSharpen());
-    act(() => result.current.start(INPUT));
-    await waitFor(() => expect(result.current.state.askable).toBe(true));
-    scripted();
-    act(() => result.current.ask());
-    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(1));
+    await act(async () => result.current.start(INPUT, onSettled));
 
-    mocks.ai = false;
     act(() => result.current.keep());
 
     expect(result.current.state).toMatchObject({ stage: 'off', askable: false });
+    expect(mocks.sharpen).not.toHaveBeenCalled();
   });
 
   describe('when the free traces of the day are used', () => {
