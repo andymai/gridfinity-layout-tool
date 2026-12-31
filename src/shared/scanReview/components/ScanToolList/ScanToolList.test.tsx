@@ -17,6 +17,18 @@ const box = (w: number, h: number): SceneShape => {
 };
 
 describe('ScanToolList', () => {
+  it('names a tool as the AI named it, beside its number, and numbers one with no name', () => {
+    render(
+      <ScanToolList
+        shapes={[{ ...box(120, 30), name: 'Ice cream scoop' }, box(40, 12)]}
+        units="mm"
+        onRemove={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Ice cream scoop')).toBeInTheDocument();
+    expect(screen.getAllByText('scan.review.toolLabel')).toHaveLength(1);
+  });
+
   it('asks for a look at a tool whose edge ran under the measuring strip', () => {
     render(
       <ScanToolList

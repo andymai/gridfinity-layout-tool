@@ -302,6 +302,23 @@ describe('sharpenOnServer with the AI trace', () => {
     });
   });
 
+  it('keeps the name that the model gave a tool on its shape', async () => {
+    mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [tool], scale: null, credits: 0 }));
+    const scene = await sharpenOnServer(input, undefined, undefined, true);
+    expect(scene === 'none' || scene === null ? [] : scene.shapes.map((s) => s.name)).toEqual([
+      'Chisel',
+    ]);
+    const found = await sharpenOnServer(
+      { ...input, foundByItself: true },
+      undefined,
+      undefined,
+      true
+    );
+    expect(found === 'none' || found === null ? [] : found.shapes.map((s) => s.name)).toEqual([
+      'Chisel',
+    ]);
+  });
+
   it('says none for a photo the model found no tool in', async () => {
     mockModel.mockResolvedValue(ok({ traceId: 't', outlines: [], scale: null, credits: 0 }));
     expect(await sharpenOnServer(input, undefined, undefined, true)).toBe('none');
