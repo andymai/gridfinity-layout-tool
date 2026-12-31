@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { plateSplitOf, proposeBaseplateChangesData } from '@/agent/contract';
 import type { ChangeFinding } from '@/agent/contract';
 import { commandBus, connectSelectionPruning, eventBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
@@ -9,8 +10,9 @@ import { STAGING_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { binId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
-import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
-import { lowProfileConnectorsFit } from '@/features/baseplate/domain';
+import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
+import { registerPlateSplit } from '@/features/ask-ai/adapter';
+import { lowProfileConnectorsFit, splitLayoutBaseplate } from '@/features/baseplate/domain';
 import type { Mutations } from '@/shared/contexts';
 import { placedSlant, slantConflicts } from '@/shared/utils/placedSlant';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -135,6 +137,106 @@ describe('baseplate calls', () => {
     useLayoutStore.setState({ activeLayoutId: null });
     expect(prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]))).toMatchObject({
       unavailable: true,
+    });
+  });
+
+  describe('the facts of the applied plate', () => {
+    const splitOf = (layout: Layout) => plateSplitOf(splitLayoutBaseplate(layout));
+    const open = (params: Partial<StoredBaseplateParams> = {}, over: Partial<Layout> = {}) =>
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          drawer: { width: gridUnits(6), depth: gridUnits(4), height: heightUnits(12) },
+          baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, ...params },
+          ...over,
+        }),
+      });
+    const apply = (
+      set: { path: string; value: unknown }[],
+      options?: Parameters<typeof applyBaseplateCall>[3]
+    ) =>
+      applyBaseplateCall(
+        prepareBaseplateCall(call(set)),
+        createCqrsMutations(commandBus),
+        undefined,
+        options
+      );
+    const magnets = [{ path: 'magnetHoles', value: true }];
+    const wholeCells = [{ path: 'wholeCellsOnly', value: true }];
+
+    beforeEach(() => {
+      captured.mockReset();
+      registerPlateSplit(() => Promise.resolve(splitOf));
+      open();
+    });
+
+    afterEach(() => registerPlateSplit(null));
+
+    it('gives the size and the pieces of a plate that padding makes too wide for the bed', async () => {
+      const result = await apply([
+        { path: 'paddingLeft', value: 5 },
+        { path: 'paddingRight', value: 5 },
+      ]);
+      expect(result).toEqual({
+        outcome: 'applied',
+        plate: {
+          before: { widthMm: 252, depthMm: 168, pieces: 1, rails: 0 },
+          after: { widthMm: 262, depthMm: 168, pieces: 2, rails: 0 },
+        },
+      });
+      expect(proposeBaseplateChangesData.parse(result)).toEqual(result);
+    });
+
+    it('keeps the changes and leaves the facts out when their calculation throws', async () => {
+      const error = new Error('broken');
+      const broken = () => {
+        throw error;
+      };
+      registerPlateSplit(() => Promise.resolve(broken));
+      expect(await apply(magnets)).toEqual({ outcome: 'applied' });
+      expect(useLayoutStore.getState().layout.baseplateParams?.magnetHoles).toBe(true);
+      expect(captured).toHaveBeenCalledExactlyOnceWith(error, {
+        source: 'ask_ai_apply_change',
+        tool: 'baseplate',
+      });
+      registerPlateSplit(() => Promise.reject(error));
+      expect(await apply(wholeCells)).toEqual({ outcome: 'applied' });
+      expect(useLayoutStore.getState().layout.baseplateParams?.wholeCellsOnly).toBe(true);
+    });
+
+    it('tells of the write before it waits for the split', async () => {
+      const order: string[] = [];
+      registerPlateSplit(() => {
+        order.push('split');
+        return Promise.resolve(splitOf);
+      });
+      await apply(magnets, { onApplied: () => order.push('applied') });
+      expect(order).toEqual(['applied', 'split']);
+    });
+
+    it('names corner magnets only when the change turned them on and the plate prints them', async () => {
+      expect(await apply(magnets)).toHaveProperty('plate.cornerMagnets', true);
+      expect(await apply([{ path: 'magnetDepth', value: 3 }])).not.toHaveProperty(
+        'plate.cornerMagnets'
+      );
+      open({ stackPrint: { enabled: true, gapMm: mm(0.2) } });
+      expect(await apply(magnets)).not.toHaveProperty('plate.cornerMagnets');
+      open({}, { gridUnitMm: mm(20) });
+      expect(await apply(magnets)).not.toHaveProperty('plate.cornerMagnets');
+    });
+
+    it('says that whole cells only is idle on a plate that the app calls plain', async () => {
+      expect(await apply(wholeCells, { plateShaped: () => false })).toHaveProperty(
+        'plate.wholeCellsIdle',
+        true
+      );
+      open();
+      expect(await apply(wholeCells, { plateShaped: () => true })).not.toHaveProperty(
+        'plate.wholeCellsIdle'
+      );
+      open();
+      expect(await apply(magnets, { plateShaped: () => false })).not.toHaveProperty(
+        'plate.wholeCellsIdle'
+      );
     });
   });
 

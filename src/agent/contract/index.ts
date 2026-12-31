@@ -112,6 +112,8 @@ export {
 } from './baseplateChanges';
 export type {
   PlateCenter,
+  PlateChange,
+  PlateFacts,
   ProposeBaseplateChangesData,
   WholeCellGrid,
   ProposeBaseplateChangesInput,

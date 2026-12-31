@@ -11,6 +11,7 @@ import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { getStaticTranslation as t } from '@/i18n';
 import { createTestLayout, createTestLibrary, resetAllStores } from '@/test/testUtils';
+import { registerPlateSplit } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter } from '../adapter';
 import { useChatBridge } from '../hooks/useAskAiChat';
 import { undoStepOf, useAskAiDecisions } from '../store/askAiDecisions';
@@ -85,6 +86,21 @@ describe('the row of an applied change', () => {
       rows: { tool: 'baseplate', groups: [{ rows: [{ path: 'magnetHoles' }] }] },
     });
     expect(useAskAiPrefs.getState().appliedOnce).toBe(true);
+  });
+
+  it('has the undo step of a baseplate change, also with an edit while its facts load', async () => {
+    onTestFinished(() => registerPlateSplit(null));
+    let applied: number | undefined;
+    registerPlateSplit(() => {
+      applied = useHistoryStore.getState().past.at(-1)?.step;
+      expect(undoStepOf('toolu_magnets')).toBe(applied);
+      createCqrsMutations(commandBus).setName('Edited');
+      return Promise.reject(new Error('offline'));
+    });
+    await applyCall(magnets(), contextOf());
+    expect(useLayoutStore.getState().layout.name).toBe('Edited');
+    expect(applied).toBeDefined();
+    expect(undoStepOf('toolu_magnets')).toBe(applied);
   });
 
   it('has no undo step of the layout for a rename, which has its own Undo', async () => {
