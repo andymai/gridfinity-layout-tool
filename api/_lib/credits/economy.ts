@@ -16,6 +16,12 @@ export const ALLOWANCE = {
 } as const;
 
 /**
+ * How long a gift with no bought days makes a Supporter: a monthly payment, or
+ * a small gift. A month and a few days, so a member stays one between payments.
+ */
+export const GIFT_SUPPORTER_DAYS = 35;
+
+/**
  * About what one of each costs. The allowance refills all the time, so it is
  * at zero only for a moment: it must hold this much before a call starts.
  */
