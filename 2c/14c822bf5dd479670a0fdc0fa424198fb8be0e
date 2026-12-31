@@ -1,7 +1,7 @@
 apps/docs/concepts/print-bed-fit.md
-  s_19c1e8547e0d4e::t_1c3938becbe969 70-71
+  s_37f74829e5f60b::t_617e503fa4808b 70-71
 apps/docs/designer/lids.md
-  s_bcf8548eff3923::t_3cccb1f1728e05 21,161-166
+  s_918ccb6cdae438::t_6ab898ae8a875c 21,161-166
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -9,27 +9,19 @@ apps/docs/designer/lids.md
   "base_commit_sha": "2c14c822bf5dd479670a0fdc0fa424198fb8be0e",
   "prompts": {},
   "sessions": {
-    "s_1656c38c3f3630": {
+    "s_37f74829e5f60b": {
       "agent_id": {
         "tool": "claude",
-        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
-        "model": "claude-fable-5-2"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_19c1e8547e0d4e": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
-    "s_bcf8548eff3923": {
+    "s_918ccb6cdae438": {
       "agent_id": {
         "tool": "claude",
-        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
-        "model": "unknown"
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
