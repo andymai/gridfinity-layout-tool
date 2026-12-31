@@ -2,7 +2,6 @@ import type { Redis } from 'ioredis';
 import type { SupporterStatus } from '../agent/index.js';
 import { logger } from '../logger.js';
 import { economy } from './economy.js';
-import { claimKofiRewards } from './kofiRewards.js';
 import { supporterOf } from './ledger.js';
 import type { Supporter } from './ledger.js';
 
@@ -36,6 +35,8 @@ export async function sessionSupporter(
 ): Promise<SupporterTime | null | undefined> {
   if (economy() === 'v1') return undefined;
   try {
+    // Loaded here: zod and posthog-node come with it, and `/api/auth/me` of a server that still sells credits must load neither.
+    const { claimKofiRewards } = await import('./kofiRewards.js');
     await claimKofiRewards(redis, userId).catch((caught: unknown) => {
       logger.error('Ko-fi reward did not land', { error: String(caught) });
     });
