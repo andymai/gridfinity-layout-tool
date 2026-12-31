@@ -264,6 +264,24 @@ describe('ServerTraceStatus, on the way to become a Supporter', () => {
     expect(join()).toBeInTheDocument();
   });
 
+  it('does not open again by itself when the server refuses the trace that followed the payment', async () => {
+    noteSupporter(NONE, 'traces');
+    const { next, onAsk } = show({ stage: 'resting', rest: own });
+    fireEvent.click(join() as HTMLElement);
+    fireEvent.click(await screen.findByRole('button', { name: 'arrive' }));
+    next({ stage: 'starting', waitingSince: Date.now() });
+    next({ stage: 'resting', rest: own });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(join()).toBeInTheDocument();
+    // The next click of the maker counts again.
+    next({ askable: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Trace with AI' }));
+    expect(onAsk).toHaveBeenCalledTimes(1);
+    next({ stage: 'starting', waitingSince: Date.now() });
+    next({ stage: 'resting', rest: own });
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
   it('keeps the sheet while the band under it changes', async () => {
     noteSupporter(NONE, 'traces');
     const { next } = show({ stage: 'resting', rest: own });
@@ -282,6 +300,7 @@ describe('ServerTraceStatus, on the way to become a Supporter', () => {
   it.each([
     ['the server sells no time', {}, own],
     ['a payment would not help', spent(5), { ...own, all: true }],
+    ['it would not help either after the time ended', NONE, { ...own, all: true }],
     ['the account still has a credit', NONE, { ...own, pay: { left: 1, onSale: false } }],
     ['the server does not answer', NONE, { ...own, reason: 'unavailable' }],
   ] as const)('offers nothing while %s', (_why, body, rest) => {

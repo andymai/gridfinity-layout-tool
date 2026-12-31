@@ -106,12 +106,23 @@ describe('Supporter time in the panel', () => {
     await ask();
     await screen.findByRole('dialog', { name: 'layout deep' });
     press('close');
-    expect(button('Retry')).not.toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Become a Supporter' })[0]);
     status = { ...status, ...PAID };
     fireEvent.click(await screen.findByRole('button', { name: 'arrive' }));
     await waitFor(() => expect(posts).toHaveLength(2));
     expect(posts[1]).toMatchObject({ level: 'deep' });
+  });
+
+  it('asks a refused question on Deep again without Deep on Retry', async () => {
+    noteSupporter(PAID, 'questions');
+    useAskAiPrefs.setState({ effort: { on: 'deep' } });
+    show();
+    answers = [refusal('SUPPORTERS_ONLY', { supporter: null }, 402), answer('It is 6 wide.')];
+    await ask();
+    fireEvent.click(await screen.findByRole('button', { name: 'close' }));
+    press('Retry');
+    await waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts[1]).toMatchObject({ level: 'standard' });
   });
 
   it('leaves the work of a Supporter in view when their allowance runs out, with both ways to go on', async () => {

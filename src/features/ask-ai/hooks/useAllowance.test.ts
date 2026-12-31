@@ -48,6 +48,9 @@ describe('useAllowance', () => {
       deep: false,
       timeHelps: false,
     });
+    // The time can end while it rests, and more of it would still open nothing.
+    noteSupporter({ supporter: null }, 'questions');
+    expect(renderHook(() => useAllowance()).result.current.timeHelps).toBe(false);
   });
 
   it('pays again by itself when that rest ends', () => {
