@@ -73,7 +73,7 @@ Answers can be wrong. Check each change before you apply it, and check each size
 
 ## Choose the effort
 
-The <Ui k="askAi.effort.label" /> button below the question field sets how much work goes into an answer. A new chat starts on <Ui k="askAi.effort.standard" /> until you pick a level. The button shows the level of the chat.
+The <Ui k="askAi.effort.label" /> button below the question field sets how much work goes into an answer. A new chat starts on <Ui k="askAi.effort.standard" /> until you pick a level. The button shows the level that answers your next question.
 
 | Effort                           | Good for                           | Cost                                    |
 | -------------------------------- | ---------------------------------- | --------------------------------------- |
