@@ -10,7 +10,7 @@ import { useCredits } from '../../hooks/useCredits';
 import type { Support } from '../../hooks/useSupport';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { sells } from '../../utils/effort';
-import { restTime } from '@/shared/utils/restTime';
+import { restTime, sentences } from '@/shared/utils/restTime';
 import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
 
 export interface AskAiRestProps {
@@ -36,10 +36,13 @@ export function AskAiRest({ rest, tool, support = null }: AskAiRestProps): JSX.E
   const offers = sells(useCredits());
   const own = rest?.own === true;
   // The day of a Supporter is not only the free questions.
-  const supporter = useAllowance().until !== null;
+  const { until, low } = useAllowance();
+  const supporter = until !== null;
   const limit = own && !supporter ? rest.limit : null;
-  const backAt = rest?.backAt ?? null;
-  const time = backAt === null ? null : restTime(locale, backAt);
+  // The refill pays for a question of this maker's own day, and it can come before the new day.
+  const refill = own && low?.left === 0 ? low.moreAt : null;
+  const backAt = Math.min(rest?.backAt ?? Infinity, refill ?? Infinity);
+  const time = Number.isFinite(backAt) ? restTime(locale, backAt) : null;
   return (
     <div
       ref={block}
@@ -52,9 +55,10 @@ export function AskAiRest({ rest, tool, support = null }: AskAiRestProps): JSX.E
       </p>
       {(limit !== null || time !== null) && (
         <p>
-          {limit !== null && t('askAi.rest.ownCount', { count: limit })}
-          {limit !== null && time !== null && ' '}
-          {time !== null && t(own ? 'askAi.rest.ownBack' : 'askAi.rest.back', { time })}
+          {sentences(locale, [
+            limit !== null && t('askAi.rest.ownCount', { count: limit }),
+            time !== null && t(own ? 'askAi.rest.ownBack' : 'askAi.rest.back', { time }),
+          ])}
         </p>
       )}
       {offers && (

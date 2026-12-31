@@ -1,6 +1,6 @@
 import { CREDIT_PRICES } from '@/agent/contract/credits';
 import type { useTranslation } from '@/i18n';
-import { moreText, restTime } from '@/shared/utils/restTime';
+import { moreText, restTime, sentences } from '@/shared/utils/restTime';
 import {
   bothOut,
   countdown,
@@ -96,5 +96,5 @@ export function effortText(
     few !== null && on === 'quick' && t('askAi.free.leftQuick', { count: few }),
     standardLeft !== null && t('askAi.free.leftStandard', { count: standardLeft }),
   ];
-  return parts.filter(Boolean).join(' ');
+  return sentences(locale, parts);
 }

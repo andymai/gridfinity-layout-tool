@@ -10,7 +10,7 @@ import type { Effort } from '../../store/askAiPrefs';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { sells, takesDeep } from '../../utils/effort';
-import { restTime } from '@/shared/utils/restTime';
+import { restTime, sentences } from '@/shared/utils/restTime';
 import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
@@ -99,15 +99,13 @@ function EffortChoice({
         : t('askAi.credits.standardHint', { count: CREDIT_PRICES.standard }),
     deep:
       allowance.givesDeep && left < CREDIT_PRICES.deep
-        ? [
+        ? sentences(locale, [
             t('askAi.supporter.deepHint'),
             needsTime('deep') &&
               t(
                 allowance.until === null ? 'askAi.supporter.deepOnly' : 'askAi.supporter.deepNeeds'
               ),
-          ]
-            .filter(Boolean)
-            .join(' ')
+          ])
         : credits?.trial === undefined
           ? t('askAi.credits.deepHint', { count: CREDIT_PRICES.deep })
           : t('askAi.credits.deepFirst', { price: CREDIT_PRICES.deep }),

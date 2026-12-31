@@ -5,7 +5,7 @@ import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { supporterUntil, useSupporterNow, useTraceCounts } from '@/shared/supporter';
 import { useSupporterSheet } from '@/shared/supporter/useSupporterSheet';
-import { restTime } from '@/shared/utils/restTime';
+import { restTime, sentences } from '@/shared/utils/restTime';
 import { useTraceHint } from '../../useTraceHint';
 import { useServerTrace } from '../../serverTraceConsent';
 import type { TraceRest } from '../../serverTraceConsent';
@@ -251,7 +251,7 @@ function TraceBand({
           {priced
             ? t('scan.aiTrace.offer.bodyPaid', { count: state.price })
             : counts
-              ? [t('scan.aiTrace.offer.privacy'), left.inOffer].filter(Boolean).join(' ')
+              ? sentences(locale, [t('scan.aiTrace.offer.privacy'), left.inOffer])
               : t('scan.aiTrace.offer.body')}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">

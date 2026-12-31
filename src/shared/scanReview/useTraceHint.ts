@@ -1,7 +1,7 @@
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { usePassed } from '@/shared/hooks/usePassed';
 import { supporterUntil, useSupporter, useSupporterNow, useTraceCounts } from '@/shared/supporter';
-import { moreText, restTime } from '@/shared/utils/restTime';
+import { moreText, restTime, sentences } from '@/shared/utils/restTime';
 
 export interface TraceHint {
   /** What the maker has for the next trace, or null when nothing counts it. */
@@ -36,6 +36,6 @@ export function useTraceHint(): TraceHint {
       freeBack !== null &&
       t('scan.aiTrace.rest.own', { time: restTime(locale, freeBack) }),
   ];
-  const text = parts.filter(Boolean).join(' ') || null;
+  const text = sentences(locale, parts) || null;
   return { text, inOffer: text };
 }
