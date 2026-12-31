@@ -11,30 +11,16 @@ const SEEN_KEY = 'gridfinity-kofi-thanks-v1';
 const NEWS_MS = 14 * 24 * 60 * 60 * 1000;
 const SHOWN_MS = 10_000;
 
-/** How many accounts keep a mark in one browser. */
-const MARKS = 8;
-
-/** When each account of this browser was thanked last, the newest at the end. */
-function seenMarks(): Record<string, unknown> {
-  try {
-    const seen: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null');
-    return typeof seen === 'object' && seen !== null ? { ...seen } : {};
-  } catch {
-    // A mark that cannot be read is no mark.
-    return {};
-  }
-}
-
 /**
  * Marks a gift as thanked for in this browser. False: it has the mark, it is
  * no news, or the mark cannot be kept and each page load would thank again.
  */
 export function claimKofiThanks(userId: string, kofiAt: number, now = Date.now()): boolean {
-  const { [userId]: at, ...others } = seenMarks();
-  if (typeof at === 'number' && at >= kofiAt) return false;
-  const marks = [...Object.entries(others), [userId, kofiAt]].slice(-MARKS);
+  // One key for each account: two tabs with two accounts never write over each other.
+  const key = `${SEEN_KEY}:${userId}`;
   try {
-    localStorage.setItem(SEEN_KEY, JSON.stringify(Object.fromEntries(marks)));
+    if (Number(localStorage.getItem(key)) >= kofiAt) return false;
+    localStorage.setItem(key, String(kofiAt));
   } catch {
     return false;
   }
