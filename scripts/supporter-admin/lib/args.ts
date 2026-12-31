@@ -25,9 +25,9 @@ function allowanceOf(value: string): number {
   return microUsd;
 }
 
-function keyOf(value: string): string {
+function nameOf(flag: string, value: string): string {
   if (!/^[A-Za-z0-9._-]{1,64}$/.test(value)) {
-    throw new Error('--key expects 1 to 64 letters, digits, dots, dashes or underscores');
+    throw new Error(`${flag} expects 1 to 64 letters, digits, dots, dashes or underscores`);
   }
   return value;
 }
@@ -35,7 +35,8 @@ function keyOf(value: string): string {
 export function parseArgs(argv: readonly string[]): Args {
   const positional: string[] = [];
   let help = false;
-  let key: string | null = null;
+  let key: string | undefined;
+  let kofi: string | undefined;
   let days = 0;
   let allowanceMicroUsd = 0;
   let monthly = false;
@@ -44,7 +45,8 @@ export function parseArgs(argv: readonly string[]): Args {
     if (arg === '--help' || arg === '-h') help = true;
     else if (arg === '--monthly') monthly = true;
     else if (arg === '--dry-run') dryRun = true;
-    else if (arg.startsWith('--key=')) key = keyOf(arg.slice('--key='.length));
+    else if (arg.startsWith('--key=')) key = nameOf('--key', arg.slice('--key='.length));
+    else if (arg.startsWith('--kofi=')) kofi = nameOf('--kofi', arg.slice('--kofi='.length));
     else if (arg.startsWith('--days=')) days = daysOf(arg.slice('--days='.length));
     else if (arg.startsWith('--allowance=')) {
       allowanceMicroUsd = allowanceOf(arg.slice('--allowance='.length));
@@ -56,12 +58,27 @@ export function parseArgs(argv: readonly string[]): Args {
   if (command !== 'grant') throw new Error(`Unknown command: ${command}`);
   if (userId === '') throw new Error('grant expects an account id');
   if (more.length > 0) throw new Error('grant expects one account id');
-  if (key === null) throw new Error('grant expects --key=<a name for this grant>');
+  if (key === undefined && kofi === undefined) {
+    throw new Error('grant expects --key=<a name for this grant> or --kofi=<transaction id>');
+  }
+  if (key !== undefined && kofi !== undefined) {
+    throw new Error('grant expects --key or --kofi, not both');
+  }
+  if (kofi !== undefined && days > 0 && allowanceMicroUsd > 0) {
+    throw new Error('a grant with --kofi gives one of --days and --allowance');
+  }
   if (days === 0 && allowanceMicroUsd === 0) throw new Error('grant expects --days or --allowance');
   if (monthly && allowanceMicroUsd === 0) throw new Error('--monthly goes with --allowance');
   return {
     help: false,
     command,
-    grant: { userId, key, days, allowanceMicroUsd, monthly, dryRun },
+    grant: {
+      userId,
+      ...(kofi === undefined ? { key } : { kofi }),
+      days,
+      allowanceMicroUsd,
+      monthly,
+      dryRun,
+    },
   };
 }

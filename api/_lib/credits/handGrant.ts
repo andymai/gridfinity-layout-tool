@@ -8,11 +8,18 @@ import {
   type Grant,
   type Supporter,
 } from './ledger.js';
+import { kofiPaymentId } from './kofiRewards.js';
 
 export interface HandGrant {
   readonly userId: string;
-  /** Names the grant: the same key gives the same thing one time only. */
-  readonly key: string;
+  /** Names a grant with no Ko-fi payment: the same key gives the same thing one time only. */
+  readonly key?: string;
+  /**
+   * The Ko-fi transaction that the grant is for, as the webhook names it. The
+   * grant then has the id of that payment's reward, so the two give one time
+   * together, and one id holds either days or an allowance.
+   */
+  readonly kofi?: string;
   /** 0: no days. */
   readonly days: number;
   /** 0: no allowance. */
@@ -25,7 +32,8 @@ export interface HandGrant {
 interface HandGrantStep {
   readonly what: 'days' | 'allowance';
   readonly id: string;
-  readonly outcome: Grant | 'would-add';
+  /** `known-other`: the id gave its thing to another account. */
+  readonly outcome: Grant | 'would-add' | 'known-other';
 }
 
 export interface HandGrantReport {
@@ -45,7 +53,13 @@ export async function handGrant(
   request: HandGrant,
   now = Date.now()
 ): Promise<HandGrantReport> {
-  const { userId, key, days, allowanceMicroUsd: microUsd, monthly, dryRun } = request;
+  const { userId, key, kofi, days, allowanceMicroUsd: microUsd, monthly, dryRun } = request;
+  if ((key === undefined) === (kofi === undefined)) {
+    throw new Error('A grant by hand needs a key or a Ko-fi transaction, not both');
+  }
+  if (kofi !== undefined && days > 0 && microUsd > 0) {
+    throw new Error('A grant for a Ko-fi transaction gives one of days and allowance');
+  }
   if ((await redis.exists(userProfileKey(userId))) === 0) {
     return { account: false, before: null, after: null, steps: [] };
   }
@@ -54,10 +68,15 @@ export async function handGrant(
     what: HandGrantStep['what'],
     run: (id: string) => Promise<Grant>
   ): Promise<HandGrantStep> => {
-    const id = `${MANUAL_PAYMENT}${key}-${what}`;
-    if (!dryRun) return { what, id, outcome: await run(id) };
-    const known = (await redis.hexists(creditPaymentKey(id), 'user')) === 1;
-    return { what, id, outcome: known ? 'known' : 'would-add' };
+    const id =
+      kofi === undefined
+        ? `${MANUAL_PAYMENT}${key}-${what}`
+        : kofiPaymentId({ kofi_transaction_id: kofi, message_id: '' });
+    const outcome = dryRun ? 'known' : await run(id);
+    if (outcome !== 'known') return { what, id, outcome };
+    const owner = await redis.hget(creditPaymentKey(id), 'user');
+    if (owner === null) return { what, id, outcome: 'would-add' };
+    return { what, id, outcome: owner === userId ? 'known' : 'known-other' };
   };
   const steps: HandGrantStep[] = [];
   if (days > 0) {
@@ -75,6 +94,7 @@ export async function handGrant(
 const OUTCOME: Record<HandGrantStep['outcome'], string> = {
   added: 'added',
   known: 'known, this key gave it before: nothing changed',
+  'known-other': 'known, this key gave it to another account before: nothing changed for this one',
   'no-account': 'no account: nothing was written',
   'would-add': 'would add',
 };

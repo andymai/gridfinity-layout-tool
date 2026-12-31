@@ -6,10 +6,15 @@ import { parseArgs, type Args } from './lib/args.js';
 const HELP = `supporter-admin: gives Supporter time or AI allowance to one account by hand
 
 Usage:
+  pnpm supporter-admin grant <account id> --kofi=<transaction id> [--days=<n> | --allowance=<dollars>] [flags]
   pnpm supporter-admin grant <account id> --key=<name> [--days=<n>] [--allowance=<dollars>] [flags]
 
-  --key=<name>          Names this grant, for example the Ko-fi receipt. The same key
-                        gives the same thing one time only, however often it runs.
+  --kofi=<transaction id>  The Ko-fi transaction that the grant is for, exactly as Ko-fi
+                        shows it. The grant and the automatic reward of that payment
+                        then give one time together, whichever comes first. One
+                        transaction gives days or an allowance, not both.
+  --key=<name>          Names a grant with no Ko-fi payment. The same key gives the
+                        same thing one time only, however often it runs.
   --days=<n>            Supporter days, added after the ones that still run.
   --allowance=<dollars> AI allowance, as a gift gives it. With no days it makes a
                         Supporter with no end date until it is used up.
@@ -18,9 +23,9 @@ Usage:
   --help                Show this message
 
 Examples:
-  pnpm supporter-admin grant 589314dfbe7f... --key=kofi-receipt-1 --days=30 --dry-run
-  pnpm supporter-admin grant 589314dfbe7f... --key=kofi-receipt-1 --days=30
-  pnpm supporter-admin grant 589314dfbe7f... --key=kofi-receipt-2 --allowance=2.50
+  pnpm supporter-admin grant 589314dfbe7f... --kofi=00000000-1111-... --days=30 --dry-run
+  pnpm supporter-admin grant 589314dfbe7f... --kofi=00000000-1111-... --days=30
+  pnpm supporter-admin grant 589314dfbe7f... --key=thanks-1 --allowance=2.50
 `;
 
 async function main(): Promise<number> {
