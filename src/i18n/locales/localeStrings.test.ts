@@ -18,6 +18,16 @@ describe('translated strings', () => {
   });
 });
 
+describe('Korean word for a bin', () => {
+  it('names the bin in the warning about missing letters', () => {
+    const warning = Object.fromEntries(locales)['ko.json']['binDesigner.type.missingGlyphs'];
+    expect(warning).not.toContain('빈에');
+    expect(warning).toContain('수납통에');
+    expect(warning).toContain('{font}');
+    expect(warning).toContain('{chars}');
+  });
+});
+
 describe('search keywords', () => {
   const lists = [['en.ts', en] as [string, Record<string, string>], ...locales];
 
