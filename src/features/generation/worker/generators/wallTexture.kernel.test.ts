@@ -29,6 +29,11 @@ const RING: BinParams['cellMask'] = {
   cells: Array.from({ length: 36 }, (_, i) => ([14, 15, 20, 21].includes(i) ? 0 : 1)),
 };
 
+const LEFT_TO_RIGHT: BinParams['slotConfig'] = {
+  ...DEFAULTS.slotConfig,
+  x: { ...DEFAULTS.slotConfig.x, enabled: true },
+};
+
 const bin = (pattern: TexturePattern | null, over: Partial<BinParams> = {}): BinParams => ({
   ...DEFAULTS,
   width: 2,
@@ -127,13 +132,17 @@ describe('the print estimate of textured walls', () => {
       'divider slots, which keep the holes away',
       {
         style: 'slotted',
-        slotConfig: { ...DEFAULTS.slotConfig, x: { ...DEFAULTS.slotConfig.x, enabled: true } },
+        slotConfig: LEFT_TO_RIGHT,
         wallPattern: { ...DEFAULTS.wallPattern, enabled: true },
       },
     ],
     ['a thick wall', { depth: 2, wallThickness: 6 }],
     ['a solid bin', { style: 'solid', base: { ...DEFAULTS.base, solid: true } }],
     ['a hole in its shape', { width: 3, depth: 3, cellMask: RING }],
+    [
+      'a custom shape, which gets no divider slots',
+      { width: 3, depth: 3, cellMask: RING, style: 'slotted', slotConfig: LEFT_TO_RIGHT },
+    ],
   ])('stays within 0.2% of the bin that it exports, with %s', async (_name, over) => {
     const [plain, textured] = [bin(null, over), bin('diamond', over)];
     const real = (await stl(plain)).volume - (await stl(textured)).volume;

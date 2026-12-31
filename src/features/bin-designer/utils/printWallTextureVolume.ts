@@ -6,7 +6,7 @@ import { isPartialMask } from '@/shared/utils/cellMask';
 import { lowFrontReachMm, resolveLowFront, type LowFrontPlan } from '@/shared/utils/lowFrontPlan';
 import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
 import { TEXTURE_BORDER_MM } from '@/shared/utils/floorTexturePlan';
-import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
+import { getSlotFreeWalls, isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { getEffectiveSlotDimensions, resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
 import { reliefVolume, type ReliefObstacle, type ReliefPlan } from '@/shared/utils/textureRelief';
@@ -60,7 +60,7 @@ function wallDims(params: BinParams): WallTextureDims {
 
 /**
  * The divider slots of one wall, where the wall behind them is too thin for the
- * texture. A custom grid is left out, as the estimate leaves out the slots.
+ * texture. A custom shape gets no slots, and a custom grid is left out.
  */
 function slotObstacles(
   params: BinParams,
@@ -69,7 +69,8 @@ function slotObstacles(
   depthMm: number
 ): readonly ReliefObstacle[] {
   const { slotConfig, dividerPieces, wallThickness } = params;
-  if (slotConfig.layout === 'custom') return [];
+  const cut = isSlottedBody(params) && !isPartialMask(params.cellMask);
+  if (!cut || slotConfig.layout === 'custom') return [];
   const { slotWidth, slotDepth } = getEffectiveSlotDimensions(
     wallThickness,
     dividerPieces.thickness,
