@@ -4,6 +4,7 @@ import {
   DESIGN_BINS_MAX,
   DESIGN_TEXT_PATHS,
   OWN_CALL_HEADS,
+  PARTS_BIN_TEXT,
   POCKET_HEADS,
   POCKET_OPTIONS,
   RENAMES_MAX,
@@ -103,6 +104,12 @@ describe('the setting tool text that the model reads', () => {
     expect(unnamed(optional, ['interiorFilletMm', 'floorRaises', 'dividerHeight'])).toEqual([]);
     const docsTools = JSON.stringify(toolDefinitions(corpus, true, 'docs'));
     expect(docsTools).not.toContain('interiorFilletMm');
+  });
+
+  it('says what a low front and a texture take, which a new design shows no example of', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(unnamed(design, ['lowFront', 'floorTexture', 'wallTexture', 'lid.texture'])).toEqual([]);
+    expect(design).toContain(PARTS_BIN_TEXT);
   });
 
   it('names each text setting, which a design with no text leaves out of its read', () => {

@@ -66,6 +66,7 @@ export type { DesignBinsData, DesignBinsInput } from './contract/designBins';
 export { runDesignBins } from './tools/designBins';
 export type { DesignBinsOutput } from './tools/designBins';
 export { optionalDesignSettings, runDesignBin } from './tools/designBin';
+export { PARTS_BIN_TEXT } from './contract/partsBinText';
 export {
   PROPOSAL_LIMITS,
   describeProposal,

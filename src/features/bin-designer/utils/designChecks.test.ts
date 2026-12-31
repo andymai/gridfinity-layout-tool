@@ -57,6 +57,13 @@ describe('checkDesignOnBed', () => {
     ]);
   });
 
+  it('warns of a setting that is on and prints nothing', () => {
+    const slots = { ...params, wallPattern: { ...params.wallPattern, enabled: true } };
+    expect(
+      checkDesignOnBed({ ...slots, wallTexture: { pattern: 'diamond' } }, 256, 256)
+    ).toContainEqual({ code: 'featureUnavailable', severity: 'warning', key: 'wallTexture' });
+  });
+
   it('gives each finding no members, so a comparison keys it by its code and key', () => {
     const wide = { ...params, width: 60 };
     expect(checkDesignOnBedMembers(wide, 256, 256)).toEqual(

@@ -6,6 +6,7 @@ import { migrateParams } from '@/features/bin-designer/constants/paramMigration'
 import { migrateFeatureColors } from '@/features/bin-designer/constants/paramMigrationColors';
 import type { LegacyFeatureColorInput } from '@/features/bin-designer/constants/paramMigrationColors';
 import { withStoreSyncs } from '@/shared/utils/derivedParams';
+import { withFloorBand } from '@/shared/utils/floorBand';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { BinParams } from '@/features/bin-designer/types';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
@@ -15,6 +16,7 @@ import { validateImportedBinParams } from '@/features/bin-designer/utils/importe
 import { withImportedTypes } from '@/features/bin-designer/utils/importedSettings';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import { paramsAfterSet, paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
+import { withTexturedThickness } from '@/features/bin-designer/utils/texturedThickness';
 import { suggestSettings } from '@/features/bin-designer/utils/settingPaths';
 import { kindProblem } from '@/features/bin-designer/utils/settingSchema';
 import { toStorable } from '@/features/bin-designer/utils/storableParams';
@@ -431,9 +433,14 @@ export function designRules(options: {
       migrateParams(params, {
         maxOverhang: widestOverhang(asParams(before).overhang),
       }) as unknown as Settings,
-    derive: (params) => withLipGrids(withSyncedWallDraft(asParams(params))) as unknown as Settings,
-    controls: (before, after) =>
-      withStyleSwitch(asParams(before), asParams(after)) as unknown as Settings,
+    derive: (params) =>
+      withLipGrids(withFloorBand(withSyncedWallDraft(asParams(params)))) as unknown as Settings,
+    controls: (before, after, named) =>
+      withTexturedThickness(
+        asParams(before),
+        withStyleSwitch(asParams(before), asParams(after)),
+        named
+      ) as unknown as Settings,
     check: (params, before) =>
       checkDesign(asParams(params), options.t, before && asParams(before)) ??
       (before ? badChange(before, params) : null),

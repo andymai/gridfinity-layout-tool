@@ -7,6 +7,7 @@ import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { slantedBinFitsBed } from '@/shared/utils/slantPlan';
 import type { BinParams } from '../types';
 import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
+import { idleSettings } from '@/features/bin-designer/utils/idleSettings';
 import { binParamProblems } from '@/features/bin-designer/utils/validation';
 
 const SAFE_KEY = /[^A-Za-z0-9_.-]/g;
@@ -51,6 +52,9 @@ export function checkDesignOnBed(
     if (status.enabled && !status.available) {
       findings.push({ code: 'featureUnavailable', severity: 'warning', key: status.feature });
     }
+  }
+  for (const key of idleSettings(params)) {
+    findings.push({ code: 'featureUnavailable', severity: 'warning', key });
   }
   if (params.lid.enabled) {
     for (const issue of checkLidCompatibility(params)) {

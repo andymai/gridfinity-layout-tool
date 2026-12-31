@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { designBinData, designBinInput } from '@/agent/contract';
 import type { DesignBinInput } from '@/agent/contract';
+import { PARTS_BIN_TEXT } from '@/agent/contract/partsBinText';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { designForFiles, readDesignFile } from '@/features/bin-designer/domain';
 import {
@@ -36,6 +37,35 @@ async function designIn(link: string): Promise<{ name: string; params: Record<st
 }
 
 describe('runDesignBin', () => {
+  it('makes a parts bin in one call from the examples of the tool text', async () => {
+    const examples = [...PARTS_BIN_TEXT.matchAll(/\{[^{}]*\}/g)].map(
+      ([json]) => JSON.parse(json) as Record<string, unknown>
+    );
+    const [wide, cells, band] = examples;
+    expect(examples).toHaveLength(3);
+    for (const label of [wide, cells]) {
+      const lowFront = { side: 'front', heightMm: 14, angleDeg: 45, label };
+      const output = await runDesignBin(
+        {
+          name: 'Screws',
+          set: [
+            { path: 'depth', value: 4 },
+            { path: 'height', value: 6 },
+            { path: 'lowFront', value: lowFront },
+            { path: 'floorTexture', value: { pattern: 'diamond', scale: 1, straightEdges: true } },
+            { path: 'wallTexture', value: { pattern: 'ribs' } },
+            { path: 'featureColors.bottomAccent', value: band },
+          ],
+        },
+        context
+      );
+      expect(output.content).toContain('found no problem');
+      const { settings, findings } = designBinData.strict().parse(output.data);
+      expect(settings).toMatchObject({ lowFront, wallThickness: 2 });
+      expect(findings).toEqual([]);
+    }
+  });
+
   it('designs a bin from the defaults and gives a link that holds it', async () => {
     const output = await runDesignBin(tray, context);
     expect(output.isError).toBe(false);
