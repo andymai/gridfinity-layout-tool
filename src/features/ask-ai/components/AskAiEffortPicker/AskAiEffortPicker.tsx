@@ -98,7 +98,7 @@ function EffortChoice({
           : t('askAi.effort.standardLeft', { left: free.standard, limit: standardADay })
         : t('askAi.credits.standardHint', { count: CREDIT_PRICES.standard }),
     deep:
-      allowance.sold && left < CREDIT_PRICES.deep
+      allowance.givesDeep && left < CREDIT_PRICES.deep
         ? [
             t('askAi.supporter.deepHint'),
             needsTime('deep') &&
@@ -121,7 +121,8 @@ function EffortChoice({
     onClose();
   };
   const offers = onSale && (buying || buyable(looked));
-  const showsDeep = onSale || takesDeep(credits) || left >= CREDIT_PRICES.deep || allowance.sold;
+  const showsDeep =
+    onSale || takesDeep(credits) || left >= CREDIT_PRICES.deep || allowance.givesDeep;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the radios inside take the focus and the keys
     <div ref={root} className="flex flex-col gap-2.5 text-sm" onKeyDown={onKeyDown}>

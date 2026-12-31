@@ -39,6 +39,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe('the sale', () => {
@@ -125,15 +127,24 @@ describe('the passes that a buyer can choose', () => {
     });
   });
 
-  it('leave out one whose price cannot be read, and ask for it again the next time', async () => {
+  it('leave out one whose price cannot be read, and ask for it again after a minute', async () => {
+    vi.useFakeTimers({ now: NOW });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     sellPasses();
     vi.stubEnv('STRIPE_PASS_30_PRICE_ID', 'price_new');
     amounts['price_new'] = 2200;
-    stripe((price) =>
+    const failing = stripe((price) =>
       price === 'price_new' ? new Response(null, { status: 500 }) : priced(price)
     );
-    expect((await passesForSale('u1')).map(({ id }) => id)).toEqual(['pass7', 'pass90']);
+    // Many visitors at one time are one request to Stripe, and one line in the log.
+    const seen = await Promise.all([1, 2, 3].map(() => passesForSale(null)));
+    vi.advanceTimersByTime(59_000);
+    seen.push(await passesForSale('u1'));
+    for (const passes of seen) expect(passes.map(({ id }) => id)).toEqual(['pass7', 'pass90']);
+    expect(failing.mock.calls.filter(([url]) => priceOf(url) === 'price_new')).toHaveLength(1);
+    expect(log).toHaveBeenCalledTimes(1);
     stripe(priced);
+    vi.advanceTimersByTime(1_000);
     expect((await passesForSale('u1'))[1]).toMatchObject({ id: 'pass30', price: { amount: 2200 } });
   });
 
@@ -162,6 +173,9 @@ describe('an order', () => {
       expect(readOrder({ tool: 'layout', product }).success).toBe(false);
     }
     expect(readOrder({ tool: 'https://evil.test', product: 'pass30' }).success).toBe(false);
+    const waits = { tool: 'layout', product: 'pass30', waits: 'question' } as const;
+    expect(readOrder(waits).data).toEqual(waits);
+    expect(readOrder({ ...waits, waits: 'https://evil.test' }).success).toBe(false);
   });
 
   it('reads no product in the old one', () => {
@@ -199,6 +213,17 @@ describe('a checkout', () => {
       'metadata[passDays]': days,
       success_url: 'https://example.test/?supporter=paid',
       cancel_url: 'https://example.test/?supporter=cancelled',
+    });
+  });
+
+  it('names what waits for the payment to the tab that comes back', async () => {
+    sellPasses();
+    const fetched = stripe();
+    await createCheckout('u1', { tool: 'designer', product: 'pass7', waits: 'trace' });
+    const sent = Object.fromEntries(fetched.mock.calls[0]?.[1].body as URLSearchParams);
+    expect(sent).toMatchObject({
+      success_url: 'https://example.test/designer?supporter=paid&waits=trace',
+      cancel_url: 'https://example.test/designer?supporter=cancelled',
     });
   });
 

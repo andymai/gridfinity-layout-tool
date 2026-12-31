@@ -20,7 +20,9 @@ export interface FreeTracesLeft {
 }
 
 interface SupporterState {
-  /** The server sells Supporter time. Until it says so, the app shows nothing of it. */
+  /** The server counts what a maker uses in free traces and Supporter time, and not in credits. */
+  readonly counts: boolean;
+  /** This asker can buy Supporter time now. */
   readonly sold: boolean;
   /** The end of this account's time, in epoch ms. Null: it has none. */
   readonly until: number | null;
@@ -33,8 +35,10 @@ interface SupporterState {
 
 const NOTHING_KNOWN = { until: null, traces: null, questions: null, freeTraces: null };
 
+const NO_SERVER = { counts: false, sold: false, ...NOTHING_KNOWN };
+
 /** This account as a Supporter, as the last answers of the server told it. */
-export const useSupporter = create<SupporterState>(() => ({ sold: false, ...NOTHING_KNOWN }));
+export const useSupporter = create<SupporterState>(() => NO_SERVER);
 
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
@@ -55,21 +59,18 @@ function allowanceOf(value: unknown): AllowanceLeft | null {
  * because the app's startup must not load the schemas.
  */
 export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
-  const { supporter, freeTraces } = record(body);
+  const { supporter, supporterOnSale, freeTraces } = record(body);
   const free = record(freeTraces);
   if (typeof free.left === 'number') {
     useSupporter.setState({ freeTraces: { left: free.left, backAt: timeOf(free.backAt) } });
   }
-  if (supporter === null) {
-    useSupporter.setState({ sold: true, until: null, traces: null, questions: null });
-    return;
-  }
   const { until: ends, allowance } = record(supporter);
   const until = timeOf(ends);
-  if (until === null) return;
+  if (until === null && supporter !== null) return;
   const low = allowanceOf(allowance);
   useSupporter.setState({
-    sold: true,
+    counts: true,
+    ...(typeof supporterOnSale === 'boolean' && { sold: supporterOnSale }),
     until,
     ...(low === null ? { traces: null, questions: null } : { [unit]: low }),
   });
@@ -101,6 +102,7 @@ export function covers(unit: AllowanceUnit, uses = 1): boolean {
 }
 
 export interface SupporterNow {
+  readonly counts: boolean;
   readonly sold: boolean;
   readonly until: number | null;
   readonly low: AllowanceLeft | null;
@@ -110,17 +112,17 @@ export interface SupporterNow {
 
 /** The same as `covers`, for a component. It changes by itself when the time ends or the refill comes. */
 export function useSupporterNow(unit: AllowanceUnit): SupporterNow {
-  const { sold, until, low } = useSupporter(
-    useShallow((s) => ({ sold: s.sold, until: s.until, low: s[unit] }))
+  const { until, low, ...server } = useSupporter(
+    useShallow((s) => ({ counts: s.counts, sold: s.sold, until: s.until, low: s[unit] }))
   );
   const over = usePassed(until);
   const refilled = usePassed(low?.moreAt ?? null);
-  if (until === null || over) return { sold, until: null, low: null, covered: false };
+  if (until === null || over) return { ...server, until: null, low: null, covered: false };
   const now = low !== null && refilled ? { left: low.left + 1, moreAt: null } : low;
-  return { sold, until, low: now, covered: now === null || now.left > 0 };
+  return { ...server, until, low: now, covered: now === null || now.left > 0 };
 }
 
 /** Test seam: the store as a page load starts it. */
 export function forgetSupporter(): void {
-  useSupporter.setState({ sold: false, ...NOTHING_KNOWN });
+  useSupporter.setState(NO_SERVER);
 }

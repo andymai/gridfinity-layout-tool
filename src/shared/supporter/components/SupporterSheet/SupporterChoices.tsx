@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import type { JSX, KeyboardEvent } from 'react';
 import { Badge, Button, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
-import { chooseProduct, USUAL } from '../../checkout';
+import { chooseProduct, PRODUCT_IDS, USUAL } from '../../checkout';
 import type { Product, ProductId } from '../../checkout';
 import { priceText } from '../../priceText';
 
@@ -21,12 +21,15 @@ const STEPS: Readonly<Partial<Record<string, number>>> = {
 };
 
 export interface SupporterChoicesProps {
-  /** Null while the server names them. */
+  /** Null while the server did not name them. */
   readonly products: readonly Product[] | null;
   readonly choice: ProductId;
   /** The payment page for the choice is on its way. */
   readonly locked: boolean;
 }
+
+/** It holds the place of a price of the usual length, and nobody sees it. */
+const PLACE = { amount: 4200, currency: 'usd' };
 
 export function SupporterChoices({ products, choice, locked }: SupporterChoicesProps): JSX.Element {
   const t = useTranslation();
@@ -36,12 +39,17 @@ export function SupporterChoices({ products, choice, locked }: SupporterChoicesP
   if (products === null) {
     return (
       <div className={ROW} aria-hidden="true">
-        {[7, 30, 90].map((days) => (
+        {PRODUCT_IDS.map((id) => (
           <div
-            key={days}
+            key={id}
             className={cn(CARD, 'animate-pulse border-stroke-subtle motion-reduce:animate-none')}
           >
-            <CardText days="0" price="0" gives={t('supporter.sheet.gives.pass90')} hidden />
+            <CardText
+              days={t('supporter.sheet.days', { days: '00' })}
+              price={priceText(locale, PLACE)}
+              gives={t(`supporter.sheet.gives.${id}`)}
+              hidden
+            />
           </div>
         ))}
       </div>

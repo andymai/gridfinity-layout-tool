@@ -13,7 +13,7 @@ import {
   signInForChoice,
   useCheckout,
 } from '../../checkout';
-import type { ChoiceNote } from '../../checkout';
+import type { ChoiceNote, Waiting } from '../../checkout';
 import { priceText } from '../../priceText';
 import { useSupporter, useSupporterNow } from '../../supporterStore';
 import { untilDate } from '../../supporterUntil';
@@ -25,6 +25,8 @@ export interface SupporterSheetProps {
   /** The tool on screen. */
   readonly tool: 'layout' | 'designer' | 'baseplate';
   readonly from: SupporterSheetFrom;
+  /** What `onSupporter` starts, for the text. */
+  readonly waits?: Waiting | undefined;
   /** What the maker must know before what they want runs, such as where a photo goes. */
   readonly children?: ReactNode;
   readonly onClose: () => void;
@@ -38,28 +40,32 @@ export interface SupporterSheetProps {
 /** Stands for the link in the sentence, because each language puts it in another place. */
 const LINK = '\n';
 
-const NOTES: Readonly<Record<ChoiceNote, string>> = {
+const NOTES: Readonly<Record<Exclude<ChoiceNote, 'notPaid'>, string>> = {
   failed: 'askAi.credits.failed',
   cancelled: 'supporter.sheet.cancelled',
-  notPaid: 'supporter.sheet.notPaid',
 };
+
+/** The shapes of the choices while the prices come. */
+const PRICES: ReadonlySet<string> = new Set(['loading', 'failed', 'choose']);
 
 /** What a Supporter gets and what it costs, the payment in a tab of its own, and the wait for it. */
 export function SupporterSheet({
   tool,
   from,
+  waits: waitsFor,
   children,
   onClose,
   onSupporter,
 }: SupporterSheetProps): JSX.Element {
   const t = useTranslation();
   const locale = useCurrentLocale();
-  const { offer, offerFailed, choice, stage } = useCheckout(
+  const { offer, offerFailed, choice, stage, goesOn } = useCheckout(
     useShallow((state) => ({
       offer: state.offer,
       offerFailed: state.offerFailed,
       choice: state.choice,
       stage: state.stage,
+      goesOn: state.goesOn,
     }))
   );
   const signedOut = useSessionStore((s) => s.status === 'anonymous');
@@ -78,25 +84,48 @@ export function SupporterSheet({
       onSupporter(here);
     };
   });
-  useEffect(() => openCheckout({ from, onSupporter: (here) => arrived.current(here) }), [from]);
+  useEffect(
+    () => openCheckout({ from, waits: waitsFor, onSupporter: (here) => arrived.current(here) }),
+    [from, waitsFor]
+  );
 
   const product = offer?.products.find(({ id }) => id === choice);
   const chosen = product ? { days: product.days, price: priceText(locale, product.price) } : null;
-  const wait = useWaitText(stage, chosen);
+  const wait = useWaitText(stage, chosen, goesOn);
   const waits = stage.at === 'waiting' || stage.at === 'signIn';
-  const note = stage.at === 'choose' && stage.note !== null ? t(NOTES[stage.note]) : null;
+  const why = stage.at === 'choose' ? stage.note : null;
+  const note =
+    why && t(why === 'notPaid' ? `supporter.sheet.notPaid.${goesOn ?? 'none'}` : NOTES[why]);
 
   // The control in focus goes away with its stage. The first stage has the focus from the dialog.
-  const shape = stage.at === 'waiting' && stage.paidAt !== null ? 'paid' : stage.at;
-  const lastShape = useRef(shape);
+  const prices = offer !== null ? 'choose' : offerFailed ? 'failed' : 'loading';
+  const shape =
+    stage.at === 'choose'
+      ? prices
+      : stage.at === 'waiting' && stage.paidAt !== null
+        ? 'paid'
+        : stage.at;
+  const lastShape = useRef<string>(shape);
   useEffect(() => {
-    if (lastShape.current === shape) return;
+    const last = lastShape.current;
+    if (last === shape) return;
     lastShape.current = shape;
     if (shape === 'opening') return;
+    const { activeElement } = document;
+    const lost = activeElement === document.body || activeElement === choices.current;
+    // The prices come by themselves, so they take the focus from no other control.
+    if (PRICES.has(last) && PRICES.has(shape) && !lost) return;
     const stageNow = waiting.current ?? choices.current;
-    stageNow?.querySelector<HTMLElement>('[data-stage-focus]')?.focus({ preventScroll: true });
+    const target = stageNow?.querySelector<HTMLElement>('[data-stage-focus]') ?? stageNow;
+    target?.focus({ preventScroll: true });
   }, [shape]);
 
+  const amounts = {
+    traces: offer?.start.traces ?? '00',
+    questions: offer?.start.questions ?? '00',
+    moreTraces: offer?.aDay.traces ?? '0',
+    moreQuestions: offer?.aDay.questions ?? '0',
+  };
   const title = t(has ? 'supporter.sheet.titleMore' : 'supporter.sheet.title');
   const [beforeLink, afterLink] = t('supporter.sheet.agree', { terms: LINK }).split(LINK);
 
@@ -113,101 +142,115 @@ export function SupporterSheet({
         <p role="status" className="sr-only">
           {wait?.join(' ') ?? note}
         </p>
-        {/* Both stages share one cell, so the sheet keeps its height from one to the other. */}
+        {/* Both stages share one cell, so the sheet keeps its height from one to the other. In a low window
+            the choices scroll, and what is sticky stays in the part that shows. */}
         <div className="grid" aria-busy={offer === null && !offerFailed}>
           <div
             ref={choices}
             // Not `invisible`: the buttons put a transition on that too, and take no focus while it starts.
-            className={cn('col-start-1 row-start-1 space-y-4', waits && 'opacity-0')}
+            className={cn('col-start-1 row-start-1 space-y-4 outline-none', waits && 'opacity-0')}
             aria-hidden={waits}
             inert={waits}
+            tabIndex={-1}
           >
             <p className="text-sm text-balance text-content-secondary">
               {t('supporter.sheet.reason')}
             </p>
-            {offerFailed ? (
-              <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
-                <p className="text-sm text-content">{t('supporter.sheet.loadFailed')}</p>
-                <Button type="button" className="min-h-[44px]" onClick={() => void reloadOffer()}>
-                  {t('askAi.retry')}
-                </Button>
-              </div>
-            ) : (
-              <SupporterChoices
-                products={offer?.products ?? null}
-                choice={choice}
-                locked={stage.at === 'opening'}
-              />
-            )}
-            <div className="space-y-1.5 text-xs text-content-secondary">
-              <p className={cn(offer === null && 'invisible')}>
-                {t('supporter.sheet.start', offer?.start ?? { traces: '', questions: '' })}
-              </p>
-              <p>{t('supporter.sheet.once')}</p>
-              {children !== undefined && <p>{children}</p>}
-            </div>
-            <div className="space-y-2.5">
-              <p
-                className={cn(
-                  'min-h-5 text-sm',
-                  note === null ? 'text-content-secondary' : 'text-warning'
-                )}
-              >
-                {note ?? t(signedOut ? 'supporter.sheet.signIn' : 'supporter.sheet.newTab')}
-              </p>
-              {signedOut ? (
-                <div className="grid gap-2 md:grid-cols-2">
-                  <Button
-                    type="button"
-                    variant="primary"
-                    className="min-h-[44px]"
-                    disabled={offer === null}
-                    onClick={() => signInForChoice('google')}
-                  >
-                    {t('auth.signInWithGoogle')}
-                  </Button>
-                  <Button
-                    type="button"
-                    className="min-h-[44px]"
-                    disabled={offer === null}
-                    onClick={() => signInForChoice('github')}
-                  >
-                    {t('auth.signInWithGithub')}
-                  </Button>
+            <div className="relative">
+              <div className={cn('space-y-4', offerFailed && 'invisible')}>
+                <SupporterChoices
+                  products={offer?.products ?? null}
+                  choice={choice}
+                  locked={stage.at === 'opening'}
+                />
+                <div className="space-y-1.5 text-xs text-content-secondary">
+                  <p className={cn(offer === null && 'invisible')}>
+                    {t('supporter.sheet.start', amounts)}
+                  </p>
+                  <p>{t('supporter.sheet.once')}</p>
+                  {children !== undefined && <p>{children}</p>}
                 </div>
-              ) : (
-                <Button
-                  type="button"
-                  variant="primary"
-                  fullWidth
-                  className="min-h-[44px]"
-                  disabled={chosen === null}
-                  loading={stage.at === 'opening'}
-                  onClick={() => void payForChoice(tool, t('askAi.credits.opening'))}
-                >
-                  {stage.at === 'opening'
-                    ? t('askAi.credits.opening')
-                    : chosen === null
-                      ? title
-                      : t('supporter.sheet.buy', chosen)}
-                </Button>
+                <div className="space-y-2.5">
+                  <p
+                    className={cn(
+                      'min-h-5 text-sm',
+                      note === null ? 'text-content-secondary' : 'text-warning'
+                    )}
+                  >
+                    {note ?? t(signedOut ? 'supporter.sheet.signIn' : 'supporter.sheet.newTab')}
+                  </p>
+                  {signedOut ? (
+                    <div className="grid gap-2 md:grid-cols-2">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        className="min-h-[44px]"
+                        disabled={offer === null}
+                        onClick={() => signInForChoice('google')}
+                      >
+                        {t('auth.signInWithGoogle')}
+                      </Button>
+                      <Button
+                        type="button"
+                        className="min-h-[44px]"
+                        disabled={offer === null}
+                        onClick={() => signInForChoice('github')}
+                      >
+                        {t('auth.signInWithGithub')}
+                      </Button>
+                    </div>
+                  ) : chosen === null ? (
+                    <div
+                      aria-hidden="true"
+                      className="h-11 animate-pulse rounded-md bg-surface-elevated motion-reduce:animate-none"
+                    />
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      fullWidth
+                      className="min-h-[44px]"
+                      loading={stage.at === 'opening'}
+                      onClick={() => void payForChoice(tool, t('askAi.credits.opening'))}
+                    >
+                      {stage.at === 'opening'
+                        ? t('askAi.credits.opening')
+                        : t('supporter.sheet.buy', chosen)}
+                    </Button>
+                  )}
+                  <p className="text-xs text-content-tertiary">
+                    {beforeLink}
+                    <a
+                      className="underline underline-offset-2 hover:text-content pointer-coarse:py-4"
+                      href="/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t('settings.termsOfService')}
+                    </a>
+                    {afterLink}
+                  </p>
+                </div>
+              </div>
+              {offerFailed && (
+                <div role="alert" className="absolute inset-0 grid">
+                  <div className="sticky inset-y-0 flex flex-col items-center gap-3 self-center py-4 text-center">
+                    <p className="text-sm text-content">{t('supporter.sheet.loadFailed')}</p>
+                    <Button
+                      type="button"
+                      className="min-h-[44px]"
+                      data-stage-focus=""
+                      onClick={() => void reloadOffer()}
+                    >
+                      {t('askAi.retry')}
+                    </Button>
+                  </div>
+                </div>
               )}
-              <p className="text-xs text-content-tertiary">
-                {beforeLink}
-                <a
-                  className="underline underline-offset-2 hover:text-content pointer-coarse:py-4"
-                  href="/terms"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t('settings.termsOfService')}
-                </a>
-                {afterLink}
-              </p>
             </div>
           </div>
           {(stage.at === 'waiting' || stage.at === 'signIn') && wait !== null && (
-            <div ref={waiting} className="col-start-1 row-start-1 grid">
+            <div ref={waiting} className="sticky inset-y-0 col-start-1 row-start-1 self-center">
               <SupporterWait stage={stage} text={wait} />
             </div>
           )}

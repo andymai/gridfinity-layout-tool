@@ -122,7 +122,7 @@ export function useEffort(
     const next = nextEffort(state, { page, photo }).on;
     // Without credits to buy or to use, the menu has no Deep. While paid ones
     // are on their way, a line that sells more would ask for a second payment.
-    const noDeep = !allowance.sold && (credits === null || (onTheWay && !takesDeep(credits)));
+    const noDeep = !allowance.givesDeep && (credits === null || (onTheWay && !takesDeep(credits)));
     const level = next === 'deep' && noDeep ? 'standard' : next;
     const standardFree = !standardUsedUp;
     // The answer that takes the last question on Quick names it before the next status does.

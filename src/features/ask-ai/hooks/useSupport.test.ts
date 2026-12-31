@@ -13,8 +13,7 @@ const seen = vi.hoisted(() => ({
   afterLimit: vi.fn(),
   exchanges: [] as unknown[],
 }));
-vi.mock('@/shared/supporter', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
+vi.mock('@/shared/supporter/useSupporterSheet', () => ({
   useSupporterSheet: () => ({ sheet: null, open: seen.open, label: 'Become a Supporter' }),
 }));
 vi.mock('../store/askAiStore', async (importOriginal) => ({
@@ -29,7 +28,7 @@ const exchange = (status: 'waiting' | 'error', notice: NoticeCode | null = null)
 
 function show(first?: Exchange) {
   const retry = vi.fn();
-  const view = renderHook(({ last }) => useSupport('designer', last, retry), {
+  const view = renderHook(({ last }) => useSupport('designer', last, retry, () => null), {
     initialProps: { last: first },
   });
   return { ...view, retry, next: (last: Exchange) => view.rerender({ last }) };
@@ -40,7 +39,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   seen.exchanges = [];
   useAskAiStore.setState({ allowanceRestsUntil: null });
-  noteSupporter({ supporter: null }, 'questions');
+  noteSupporter({ supporter: null, supporterOnSale: true }, 'questions');
 });
 
 describe('useSupport', () => {
@@ -49,6 +48,14 @@ describe('useSupport', () => {
     expect(result.current.support?.label).toBe('Become a Supporter');
     act(() => noteSupporter({ supporter: { until: '2999-01-01T00:00:00.000Z' } }, 'questions'));
     expect(result.current.support).toBeNull();
+  });
+
+  it('gives none and opens nothing while nothing is on sale', () => {
+    noteSupporter({ supporter: null, supporterOnSale: false }, 'questions');
+    const { result, next } = show(exchange('waiting'));
+    next(exchange('error', 'dailyLimit'));
+    expect(result.current.support).toBeNull();
+    expect(seen.open).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -81,6 +88,7 @@ describe('useSupport', () => {
     const then = vi.fn();
     act(() => result.current.support?.open('deep', then));
     expect(seen.afterLimit).toHaveBeenCalledExactlyOnceWith('supporter');
+    expect(seen.open.mock.calls[0][0].waits).toBe('question');
     await act(async () => seen.open.mock.calls[0][0].onSupporter?.());
     expect(then).toHaveBeenCalledTimes(1);
     expect(seen.refresh).toHaveBeenCalledTimes(1);
@@ -91,6 +99,7 @@ describe('useSupport', () => {
     seen.exchanges = [exchange('error', 'failed')];
     const { result, retry } = show();
     act(() => result.current.support?.open('question'));
+    expect(seen.open.mock.calls[0][0].waits).toBeUndefined();
     await act(async () => seen.open.mock.calls[0][0].onSupporter?.());
     expect(retry).not.toHaveBeenCalled();
   });

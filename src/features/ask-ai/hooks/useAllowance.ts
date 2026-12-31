@@ -5,7 +5,9 @@ import type { SupporterNow } from '@/shared/supporter';
 import { useAskAiStore } from '../store/askAiStore';
 
 /** The reader as a Supporter, and the levels that their allowance pays for now. */
-export interface AllowanceNow extends Omit<SupporterNow, 'covered'> {
+export interface AllowanceNow extends Pick<SupporterNow, 'until' | 'low'> {
+  /** Supporter time opens Deep, and the reader has it or can buy it. */
+  readonly givesDeep: boolean;
   readonly standard: boolean;
   readonly deep: boolean;
   /** A payment for more Supporter time opens a level that is closed now. */
@@ -13,7 +15,7 @@ export interface AllowanceNow extends Omit<SupporterNow, 'covered'> {
 }
 
 export const NO_ALLOWANCE: AllowanceNow = {
-  sold: false,
+  givesDeep: false,
   until: null,
   low: null,
   standard: false,
@@ -30,5 +32,5 @@ export function useAllowance(): AllowanceNow {
   const deep = standard && (low === null || low.left >= DEEP_IN_QUESTIONS);
   // While the budget behind the Supporters rests, the payment would open nothing.
   const timeHelps = sold && !deep && open;
-  return { sold, until, low, standard, deep, timeHelps };
+  return { givesDeep: sold || until !== null, until, low, standard, deep, timeHelps };
 }

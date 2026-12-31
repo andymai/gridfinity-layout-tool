@@ -19,11 +19,13 @@ const mocks = vi.hoisted(() => ({
   spendAllowance: vi.fn(),
   addAllowance: vi.fn(),
   paidRests: vi.fn(),
+  passesForSale: vi.fn(),
 }));
 
 vi.mock('../rateLimit.js', () => ({ getRedis: () => ({}) }));
 vi.mock('../session.js', () => ({ readOptionalSession: mocks.session }));
 vi.mock('./budget.js', () => ({ paidRests: mocks.paidRests }));
+vi.mock('../credits/stripe.js', () => ({ passesForSale: mocks.passesForSale }));
 vi.mock('../credits/ledger.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Ledger>()),
   supporterOf: mocks.supporterOf,
@@ -52,6 +54,7 @@ beforeEach(() => {
   mocks.spendAllowance.mockResolvedValue(0);
   mocks.addAllowance.mockResolvedValue(0);
   mocks.paidRests.mockResolvedValue(false);
+  mocks.passesForSale.mockResolvedValue([{ id: 'pass30' }]);
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -86,7 +89,7 @@ describe('the status of a pass', () => {
 
   it('is null with no pass, and absent for v1 or when it cannot be read', async () => {
     mocks.supporterOf.mockResolvedValueOnce(null);
-    expect(await supporterField(req, 'trace')).toEqual({ supporter: null });
+    expect(await supporterField(req, 'trace')).toEqual({ supporter: null, supporterOnSale: true });
     mocks.supporterOf.mockRejectedValueOnce(new Error('redis down'));
     expect(await supporterField(req, 'trace')).toEqual({});
     mocks.supporterOf.mockClear();
@@ -94,6 +97,18 @@ describe('the status of a pass', () => {
     expect(await supporterField(req, 'trace')).toEqual({});
     expect(await allowancePayer(req)).toBeNull();
     expect(mocks.supporterOf).not.toHaveBeenCalled();
+  });
+
+  it('says whether this asker can buy time, whether or not they have some', async () => {
+    mocks.passesForSale.mockResolvedValue([]);
+    expect(await supporterField(req, 'trace')).toMatchObject({
+      supporter: { until: expect.any(String) },
+      supporterOnSale: false,
+    });
+    expect(mocks.passesForSale).toHaveBeenLastCalledWith('u1');
+    mocks.session.mockResolvedValue(null);
+    expect(await supporterField(req, 'trace')).toEqual({ supporter: null, supporterOnSale: false });
+    expect(mocks.passesForSale).toHaveBeenLastCalledWith(null);
   });
 });
 

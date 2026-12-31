@@ -59,6 +59,7 @@ describe('a tab that comes back from a page that the app opened for it', () => {
     ['/?supporter=paid', '/'],
     ['/designer?id=d-1&supporter=cancelled', '/designer?id=d-1'],
     ['/baseplate/?supporter=paid', '/baseplate/'],
+    ['/?supporter=paid&waits=trace', '/'],
   ])('leads from %s to the tool at %s', (path, address) => {
     expect(appAddress(new URL(path, 'https://app.test'))).toBe(address);
   });

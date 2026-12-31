@@ -163,10 +163,13 @@ describe('useEffort', () => {
   });
 
   it('keeps a chat on Deep there for a maker with no Supporter time, so the panel can say why', () => {
-    noteSupporter({ supporter: null }, 'questions');
+    noteSupporter({ supporter: null, supporterOnSale: true }, 'questions');
     useAskAiPrefs.getState().pickEffort('deep');
     const { result } = renderHook(() => useEffort(chat, null, rests(false)));
     expect(result.current).toMatchObject({ on: 'standard', wanted: 'deep', price: 0 });
+    // With nothing on sale, the reason would lead nowhere.
+    act(() => noteSupporter({ supporter: null, supporterOnSale: false }, 'questions'));
+    expect(result.current).toMatchObject({ on: 'standard', wanted: 'standard', price: 0 });
   });
 
   it('sells nothing for Deep while the credits of a payment are on their way', () => {

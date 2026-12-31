@@ -22,7 +22,7 @@ const free: EffortNow = {
   allowance: NO_ALLOWANCE,
 };
 const supporter = (left: number, moreAt: number | null = BACK - 3_600_000): AllowanceNow => ({
-  sold: true,
+  givesDeep: true,
   until: BACK,
   low: { left, moreAt },
   standard: left > 0,
@@ -212,7 +212,7 @@ describe('AskAiEffortLine', () => {
     ],
     [
       'that Deep is for Supporters',
-      { on: 'standard', wanted: 'deep', allowance: { ...NO_ALLOWANCE, sold: true } },
+      { on: 'standard', wanted: 'deep', allowance: { ...NO_ALLOWANCE, givesDeep: true } },
       'Deep is for Supporters.',
     ],
   ] as const)('says %s', (_name, effort, text) => {
@@ -256,7 +256,7 @@ describe('AskAiEffortLine', () => {
       'You used your 15 free questions on Medium. They are back at 4:00 PM. Quick still answers. Become a Supporter',
     ],
   ] as const)('leads to Supporter time from %s', (_name, effort, from, text) => {
-    const allowance = { ...NO_ALLOWANCE, sold: true, timeHelps: true };
+    const allowance = { ...NO_ALLOWANCE, givesDeep: true, timeHelps: true };
     const shown = line({ ...effort, allowance }, support);
     expect(shown?.textContent?.replace(/\s+/gu, ' ').trim()).toBe(text);
     fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));

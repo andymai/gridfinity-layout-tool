@@ -38,6 +38,7 @@ const OFFER: Checkout.Offer = {
     { id: 'pass90', days: 90, price: { amount: 4200, currency: 'usd' } },
   ],
   start: { traces: 40, questions: 20 },
+  aDay: { traces: 7, questions: 4 },
 };
 const PAY_URL = 'https://checkout.stripe.com/c/pay/1';
 const waiting = { at: 'waiting', url: PAY_URL, blocked: false, paidAt: null } as const;
@@ -54,6 +55,10 @@ const show = (offer: Checkout.Offer | null = OFFER) => {
 };
 const stage = (next: CheckoutStage): void => act(() => useCheckout.setState({ stage: next }));
 const radio = (name: RegExp) => screen.getByRole('radio', { name });
+const buttons = (): (string | null)[] =>
+  screen
+    .getAllByRole('button')
+    .map((button) => button.getAttribute('aria-label') ?? button.textContent);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -70,6 +75,9 @@ describe('SupporterSheet, the choices', () => {
     show();
     const dialog = screen.getByRole('dialog', { name: 'Become a Supporter' });
     expect(dialog).toHaveTextContent('The AI costs money for each use.');
+    expect(dialog).toHaveTextContent(
+      'Enough for about 40 traces or 20 questions at the start, and about 7 traces or 4 questions more each day.'
+    );
     expect(dialog).toHaveTextContent('One payment, no renewal.');
     expect(dialog).toHaveTextContent('The photo goes to Anthropic.');
     expect(screen.getAllByRole('radio').map((item) => item.getAttribute('aria-checked'))).toEqual([
@@ -94,29 +102,65 @@ describe('SupporterSheet, the choices', () => {
     show(null);
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.getByRole('dialog').querySelector('[aria-busy="true"]')).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Become a Supporter' })).toBeDisabled();
+    expect(buttons()).toEqual(['Close']);
   });
 
-  it('offers to load them again when they did not', () => {
+  it('offers to load them again when they did not, and nothing to pay with', () => {
     show(null);
     act(() => useCheckout.setState({ offerFailed: true }));
     expect(screen.getByRole('alert')).toHaveTextContent('The choices did not load.');
+    expect(buttons()).toEqual(['Close', 'Retry']);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(flow.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the focus in the sheet from Retry to the choice', () => {
+    const prices = (state: object): void => act(() => useCheckout.setState(state));
+    show(null);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveFocus();
+    prices({ offerFailed: true });
+    // The maker did not press anything yet, so the sheet still has it.
+    expect(dialog).toHaveFocus();
+    screen.getByRole('button', { name: 'Retry' }).focus();
+    prices({ offerFailed: false });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    prices({ offerFailed: true });
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+    prices({ offerFailed: false });
+    prices({ offer: OFFER });
+    expect(radio(/30 days/)).toHaveFocus();
+  });
+
+  it('takes the focus from no control when the prices come late', () => {
+    show(null);
+    const close = screen.getByRole('button', { name: 'Close' });
+    close.focus();
+    act(() => useCheckout.setState({ offer: OFFER }));
+    expect(close).toHaveFocus();
   });
 
   it.each([
     ['failed', 'The payment page did not open. Try again.'],
     ['cancelled', 'The payment was cancelled, and nothing was charged.'],
-    ['notPaid', 'No payment arrived yet. If you paid, this goes on by itself.'],
+    ['notPaid', 'No payment arrived yet. If you paid, wait here. This closes by itself.'],
   ] as const)('says why it came back after %s', (note, text) => {
     show();
     stage({ at: 'choose', note });
     expect(screen.getByRole('status')).toHaveTextContent(text);
   });
 
+  it('says what a payment that comes late still starts', () => {
+    show();
+    act(() => useCheckout.setState({ goesOn: 'trace' }));
+    stage({ at: 'choose', note: 'notPaid' });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'If you paid, wait here, and your photo is traced.'
+    );
+  });
+
   it('calls it more time for a maker who is a Supporter already', () => {
-    useSupporter.setState({ sold: true, until: Date.now() + 86_400_000 });
+    useSupporter.setState({ until: Date.now() + 86_400_000 });
     show();
     expect(screen.getByRole('dialog', { name: 'Add Supporter time' })).toBeInTheDocument();
   });
@@ -137,7 +181,7 @@ describe('SupporterSheet, the wait', () => {
     show();
     stage(waiting);
     expect(screen.getByRole('status')).toHaveTextContent(
-      'The payment page is open in a new tab. Pay there for 30 days ($21). This goes on by itself when the payment arrives.'
+      'The payment page is open in a new tab. Pay there for 30 days ($21). This closes by itself when the payment arrives.'
     );
     const link = screen.getByRole('link', { name: 'Open the payment page again' });
     expect(link).toHaveAttribute('href', PAY_URL);
@@ -207,7 +251,7 @@ describe('SupporterSheet, the wait', () => {
 describe('SupporterSheet, the end', () => {
   it('thanks, closes and runs what waited', () => {
     show();
-    useSupporter.setState({ sold: true, until: Date.parse('2027-02-01T12:00:00Z') });
+    useSupporter.setState({ until: Date.parse('2027-02-01T12:00:00Z') });
     act(() => flow.arrive(true));
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
     expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([

@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ALLOWANCE_START, economy } from './_lib/credits/economy.js';
+import { ALLOWANCE_A_DAY, ALLOWANCE_START, economy } from './_lib/credits/economy.js';
 import { createCheckout, onSale, passesForSale, readOrder } from './_lib/credits/stripe.js';
 import { supporterField } from './_lib/docsAsk/allowance.js';
 import { logger } from './_lib/logger.js';
@@ -20,7 +20,7 @@ async function readOffer(req: VercelRequest, res: VercelResponse): Promise<void>
     passesForSale(session?.userId ?? null),
     supporterField(req, 'trace'),
   ]);
-  res.status(200).json({ products, start: ALLOWANCE_START, ...supporter });
+  res.status(200).json({ products, start: ALLOWANCE_START, aDay: ALLOWANCE_A_DAY, ...supporter });
 }
 
 /**

@@ -98,7 +98,7 @@ describe('AskAiEffortPicker', () => {
   it('gives a Supporter all three levels, with no count and no word of credits', () => {
     const until = new Date(2027, 0, 30, 12).getTime();
     const allowance = {
-      sold: true,
+      givesDeep: true,
       until,
       low: null,
       standard: true,

@@ -4,11 +4,14 @@
  */
 
 import { useCallback, useRef } from 'react';
+import { useSessionLifecycle } from '@/core/sync/session/useSession';
+import { ToastContainer } from '@/shared/components/Toast';
 import {
   ScanCaptureFlow,
   type ScanPhoneStep,
   type ScanUseOutcome,
 } from '@/shared/scanReview/components/ScanCaptureFlow';
+import { useSupporter } from '@/shared/supporter';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 
 // A request that the network holds would keep the send button busy with no end.
@@ -23,6 +26,12 @@ interface ScanPageProps {
 function uploadError(status: number, forAssistant: boolean): string {
   if (status === 404) return forAssistant ? 'scan.error.expiredAssistant' : 'scan.error.expired';
   return status === 409 ? 'scan.error.full' : 'scan.error.send';
+}
+
+/** What a payment on this page needs of the app: an account that can change in another tab, and thanks. */
+function SupporterSession() {
+  useSessionLifecycle();
+  return <ToastContainer />;
 }
 
 export function ScanPage({ token, forAssistant = false }: ScanPageProps) {
@@ -64,12 +73,17 @@ export function ScanPage({ token, forAssistant = false }: ScanPageProps) {
     [token, nextSeq]
   );
 
+  const sellsTime = useSupporter((s) => s.counts);
+
   return (
-    <ScanCaptureFlow
-      layout="page"
-      onUse={upload}
-      onStep={report}
-      sentTo={forAssistant ? 'assistant' : 'computer'}
-    />
+    <>
+      <ScanCaptureFlow
+        layout="page"
+        onUse={upload}
+        onStep={report}
+        sentTo={forAssistant ? 'assistant' : 'computer'}
+      />
+      {sellsTime && <SupporterSession />}
+    </>
   );
 }

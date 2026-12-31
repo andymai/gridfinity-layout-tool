@@ -26,17 +26,35 @@ afterEach(() => vi.useRealTimers());
 describe('noteSupporter', () => {
   it('leaves everything as it was for a server that still sells credits', () => {
     noteSupporter({ enabled: true }, 'traces');
-    expect(useSupporter.getState()).toMatchObject({ sold: false, until: null, freeTraces: null });
+    expect(useSupporter.getState()).toMatchObject({
+      counts: false,
+      sold: false,
+      until: null,
+      freeTraces: null,
+    });
   });
 
   it('tells a Supporter from an account with no time', () => {
     noteSupporter({ supporter: null }, 'questions');
-    expect(useSupporter.getState()).toMatchObject({ sold: true, until: null });
+    expect(useSupporter.getState()).toMatchObject({ counts: true, until: null });
     noteSupporter({ supporter: { until: UNTIL } }, 'questions');
-    expect(useSupporter.getState()).toMatchObject({ sold: true, until: Date.parse(UNTIL) });
+    expect(useSupporter.getState()).toMatchObject({ counts: true, until: Date.parse(UNTIL) });
     // A read that failed on the server names nothing, and says nothing of the time either.
     noteSupporter({ enabled: true }, 'questions');
     expect(useSupporter.getState().until).toBe(Date.parse(UNTIL));
+  });
+
+  it('sells time only while the server says that this asker can buy it', () => {
+    const sold = (body: object): boolean => {
+      noteSupporter(body, 'questions');
+      return useSupporter.getState().sold;
+    };
+    expect(sold({ supporter: null })).toBe(false);
+    expect(sold({ supporter: null, supporterOnSale: true })).toBe(true);
+    // A refusal names the time of the account, and nothing of the sale.
+    expect(sold({ code: 'SUPPORTERS_ONLY', supporter: null })).toBe(true);
+    expect(sold({ supporter: { until: UNTIL }, supporterOnSale: false })).toBe(false);
+    expect(sold({ supporterOnSale: true })).toBe(false);
   });
 
   it('keeps what is left apart for traces and questions, and forgets both once it is quiet', () => {
@@ -65,13 +83,19 @@ describe('noteSupporter', () => {
     for (const body of [null, 'x', { supporter: 7 }, { supporter: { until: 'soon' } }]) {
       noteSupporter(body, 'traces');
     }
-    expect(useSupporter.getState()).toMatchObject({ sold: false, until: null });
+    expect(useSupporter.getState()).toMatchObject({ counts: false, until: null });
   });
 
   it('forgets the time and the counts of another account, and that the time is for sale stays', () => {
-    noteSupporter({ supporter: { until: UNTIL }, freeTraces: { left: 0, backAt: MORE } }, 'traces');
+    const free = { freeTraces: { left: 0, backAt: MORE } };
+    noteSupporter({ supporter: { until: UNTIL }, supporterOnSale: true, ...free }, 'traces');
     useSessionStore.setState({ status: 'anonymous', user: null });
-    expect(useSupporter.getState()).toMatchObject({ sold: true, until: null, freeTraces: null });
+    expect(useSupporter.getState()).toMatchObject({
+      counts: true,
+      sold: true,
+      until: null,
+      freeTraces: null,
+    });
   });
 
   it('keeps them when the first read of the session names the account', () => {
@@ -113,16 +137,12 @@ describe('useSupporterNow', () => {
   it('ends by itself when the time is over', () => {
     noteSupporter({ supporter: { until: UNTIL } }, 'questions');
     const { result } = renderHook(() => useSupporterNow('questions'));
-    expect(result.current).toEqual({
-      sold: true,
-      until: Date.parse(UNTIL),
-      low: null,
-      covered: true,
-    });
+    const none = { counts: true, sold: false, low: null };
+    expect(result.current).toEqual({ ...none, until: Date.parse(UNTIL), covered: true });
     act(() => {
       vi.advanceTimersByTime(Date.parse(UNTIL) - NOW + 2000);
     });
-    expect(result.current).toEqual({ sold: true, until: null, low: null, covered: false });
+    expect(result.current).toEqual({ ...none, until: null, covered: false });
   });
 
   it('gives what is left from the notice of the server on', () => {
