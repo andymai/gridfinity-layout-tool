@@ -7,7 +7,7 @@
 import type { VercelRequest } from '@vercel/node';
 import { Redis } from 'ioredis';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { userCreditsKey } from '../redisKeys.js';
+import { userCreditsKey, userProfileKey } from '../redisKeys.js';
 import { freeTracesLeft, takeTrace } from './freeTraces.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
@@ -30,6 +30,7 @@ vi.mock('../session.js', () => ({
 }));
 
 const MIDNIGHT = '2026-12-09T00:00:00.000Z';
+const ACCOUNTS = ['a', 'b', 'c', 'd', 'e'].map((id) => `traces-test-${id}`);
 
 describe.skipIf(!REDIS_TEST_URL)('the free traces (real Redis)', () => {
   let redis: Redis;
@@ -50,7 +51,7 @@ describe.skipIf(!REDIS_TEST_URL)('the free traces (real Redis)', () => {
   const nextDay = () => vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
   const clear = async () => {
     const keys = await redis.keys('photoTrace:free:*');
-    keys.push(...['a', 'b', 'c', 'd', 'e'].map((id) => userCreditsKey(`traces-test-${id}`)));
+    keys.push(...ACCOUNTS.map(userCreditsKey), ...ACCOUNTS.map(userProfileKey));
     await redis.del(...keys);
   };
 
@@ -67,6 +68,7 @@ describe.skipIf(!REDIS_TEST_URL)('the free traces (real Redis)', () => {
     vi.setSystemTime(new Date('2026-12-08T19:30:00Z'));
     mocks.redis = redis;
     await clear();
+    await redis.mset(...ACCOUNTS.flatMap((id) => [userProfileKey(id), '{}']));
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -151,6 +153,40 @@ describe.skipIf(!REDIS_TEST_URL)('the free traces (real Redis)', () => {
     await redis.del(userCreditsKey('traces-test-a'));
     await giveBack?.();
     expect(await redis.exists(userCreditsKey('traces-test-a'))).toBe(0);
+  });
+
+  describe('for an account that was deleted while its request was on its way', () => {
+    const account = 'traces-test-a';
+    /** As `api/sync/account.ts`: the profile, then the ledger. */
+    const deleteAccount = (): Promise<number> =>
+      redis.del(userProfileKey(account), userCreditsKey(account));
+
+    it('write no count of the account, and count the trace for its address', async () => {
+      await deleteAccount();
+      expect(await take('1.1.1.1', 'a')).not.toBeNull();
+      expect(await redis.exists(userCreditsKey(account))).toBe(0);
+      expect(await left('1.1.1.1')).toBe(2);
+    });
+
+    it('are what a signed-out asker of the address has, and no more', async () => {
+      await use(3, '1.1.1.1');
+      nextDay();
+      await use(1, '1.1.1.1');
+      await deleteAccount();
+      expect(await left('1.1.1.1', 'a')).toBe(0);
+      expect(await take('1.1.1.1', 'a')).toBeNull();
+      expect(await redis.exists(userCreditsKey(account))).toBe(0);
+    });
+
+    it('come back to the address only, also when the account is there again', async () => {
+      await deleteAccount();
+      const giveBack = await take('1.1.1.1', 'a');
+      await redis.set(userProfileKey(account), '{}');
+      await use(1, '1.1.1.1', 'a');
+      await giveBack?.();
+      expect(await left('1.1.1.1')).toBe(2);
+      expect(await left('2.2.2.2', 'a')).toBe(2);
+    });
   });
 
   it('do not fail the reply when the one of a trace cannot come back', async () => {
