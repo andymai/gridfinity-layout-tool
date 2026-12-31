@@ -1,7 +1,7 @@
 ---
 title: 'Generador de placas base Gridfinity: STL gratis en línea'
 description: Generador de placas base Gridfinity con vista previa 3D. Configura la cuadrícula, orificios para imanes y márgenes. Exporta a STL, STEP o 3MF. Gratis.
-lastmod: 2026-08-09
+lastmod: 2026-12-31
 keywords: generador placa gridfinity, gridfinity baseplate, placa gridfinity personalizada, gridfinity STL, placa para cajón, placa con imanes
 schema: HowTo
 breadcrumbs:
@@ -99,6 +99,6 @@ Un generador paramétrico de placas que funciona en tu navegador. Define el tama
 
 ## Siguientes pasos
 
-¿Necesitas bins a medida para tu placa? Usa el [generador de bins](/es/gridfinity-bin-generator) para crear bins con compartimentos, recortes y etiquetas. Planifica el cajón entero con el [planificador de layout](/), o consulta la [referencia de tamaños](/es/gridfinity-sizes) para calcular tus medidas.
+¿Necesitas bins a medida para tu placa? Usa el [diseñador de contenedores Gridfinity](/es/gridfinity-bin-generator) para crear bins con compartimentos, recortes y etiquetas. Planifica el cajón entero con el [planificador de layout](/), o consulta la [referencia de tamaños](/es/gridfinity-sizes) para calcular tus medidas.
 
 [CTA: Generar placa](/baseplate?standalone=1)
