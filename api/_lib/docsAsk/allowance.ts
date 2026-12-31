@@ -120,15 +120,15 @@ export async function allowanceCovers(req: VercelRequest): Promise<boolean> {
   );
 }
 
-/** When the refill brings the allowance to an amount. Undefined: not before the pass ends. */
+/** When the refill brings the allowance to an amount. Undefined: not before the bought days end. */
 function refillAt(
-  { until, allowanceMicroUsd: left }: Supporter,
+  { until, refillUntil = until, allowanceMicroUsd: left }: Supporter,
   microUsd: number,
   now: number
 ): string | undefined {
   const at =
     now + Math.ceil((Math.max(0, microUsd - left) * DAY_MS) / ALLOWANCE.refillADayMicroUsd);
-  return at < until ? new Date(at).toISOString() : undefined;
+  return at < refillUntil ? new Date(at).toISOString() : undefined;
 }
 
 export function supporterStatus(
@@ -147,6 +147,7 @@ export function supporterStatus(
   };
   return {
     until: new Date(until).toISOString(),
+    ...(supporter.member ? { member: true } : {}),
     ...(usedPercent < ALLOWANCE_NOTICE_PERCENT ? {} : { allowance }),
   };
 }

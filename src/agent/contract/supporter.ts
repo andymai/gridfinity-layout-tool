@@ -11,8 +11,10 @@ export const DEEP_IN_QUESTIONS = 3;
  * has none. Absent: the server still sells credits, or it could not read the pass.
  */
 export const supporterSchema = z.object({
-  /** The end of the pass. */
+  /** When the account stops being a Supporter. */
   until: z.iso.datetime(),
+  /** A monthly payment gives the time up to `until`, and the next one moves it. */
+  member: z.literal(true).optional(),
   /** Absent under `ALLOWANCE_NOTICE_PERCENT`. */
   allowance: z
     .object({
