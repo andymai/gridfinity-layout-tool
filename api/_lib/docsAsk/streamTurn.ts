@@ -216,10 +216,12 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
           : { paid: { id: paid.id, credits: paid.credits, by: paid.by } }),
       };
       // The browser reads the photo's outlines for this turn, and a model may trace it there as
-      // part of the question. The endpoint decides whether it does.
+      // part of the question. The endpoint decides whether it does. A Quick question costs less
+      // than the trace, and a day holds many more of them.
       const photoTrace =
         turn.door === 'app' &&
         turn.photo !== undefined &&
+        level?.on !== 'quick' &&
         result.pending.calls.some((call) => call.name === READ_PHOTO_OUTLINES)
           ? issueTicket({
               sha256: turn.photo.sha256,

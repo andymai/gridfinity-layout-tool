@@ -160,7 +160,7 @@ On `/api/mcp/account`, `save_design` reads the same traces, and `save_cutouts` (
 
 A trace is paid as a Standard question of Ask AI: it takes one of the asker's free questions and is charged to the spare account, then to the app budget. With none left, a signed-in maker who sent `credits: 1` pays one credit from the paid budget. A trace that fails with no charged call gives the question or the credit back. A charged call that leaves no tool or no usable reply, or that broke, gives the question back 3 times a day per address group (`app.photoTraceEmpty`), and the credit as a dropped question does. The refusals: 429 `RESTING` or `DAILY_LIMIT`, and 402 `NO_CREDITS` for a maker who agreed to pay and has too few credits. With `analytics`, one `$ai_generation` and one `$ai_trace` (`photo-trace`) go to PostHog with counts and cost, and never the photo or the names.
 
-With a `ticket`, the trace is part of an Ask AI question and takes no question or credit. A turn that waits for `read_photo_outlines` hands the browser the ticket (`_lib/photoTrace/ticket.ts`): signed for the photo's hash and the question, good for 15 minutes and for one trace a question (409 `USED`). The paid budget pays when credits paid for the question.
+With a `ticket`, the trace is part of an Ask AI question and takes no question or credit. A turn that waits for `read_photo_outlines` hands the browser the ticket (`_lib/photoTrace/ticket.ts`): signed for the photo's hash and the question, good for 15 minutes and for one trace a question (409 `USED`). A turn that Quick answers gets none. The paid budget pays when credits paid for the question.
 
 ## GPU trace token (`trace-token.ts`, `_lib/traceToken.ts`)
 
