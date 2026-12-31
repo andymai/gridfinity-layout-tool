@@ -1,52 +1,52 @@
-skills/gridfinity-layout-tool/SKILL.md
-  s_bc85724adbd064::t_a601e1bc3862a7 37
-src/agent/contract/index.ts
-  s_bc85724adbd064::t_6016c3115d485a 82
-src/shell/AskAi/adapters/cutoutRules.ts
-  s_bc85724adbd064::t_097293636ec93f 4-5,7-8,10,12,15-22
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_e88b3a49f2e33a 1489,1520-1523,1530-1550,1766-1771,1773-1777,1779-2031,2033-2107
+  s_bc85724adbd064::t_d77b95d0b37ebe 1772,1778,2032
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_bdc601d961042c 745-748
+  s_bc85724adbd064::t_67fff3f4ee00c3 595-646,648-652,655-656,670-671,681-740,791-812
+  s_bc85724adbd064::t_b06795ca90d59e 814
+  s_bc85724adbd064::t_e73d0c0d22c765 500,647,653-654,657-669,672-680
+  s_bc85724adbd064::t_734ffc1ac28f0a 741,758,782-788
+  s_bc85724adbd064::t_79871b7c7595a8 759-781
+  s_bc85724adbd064::t_fe1d95375bf273 742-744,749-757,789-790,813
 src/features/bin-designer/utils/cutoutRules.ts
   s_bc85724adbd064::t_bd29202dafc13c 1-23
   s_bc85724adbd064::t_01e75173e65425 24-152
-src/agent/contract/cutoutReader.ts
-  s_bc85724adbd064::t_0853305a916d96 203,254
-  s_bc85724adbd064::t_83eea2846b899f 42-77,80-83,90-102,110-121
-src/agent/contract/designBin.ts
-  s_bc85724adbd064::t_79871b7c7595a8 88-89
-  s_bc85724adbd064::t_4fd2e7d02009f9 51
-  s_bc85724adbd064::t_6016c3115d485a 6,8,48-50,52-60,70,131-147
-scripts/doc-budget.json
-  s_bc85724adbd064::t_88aedd674a2802 44
-skills/gridfinity-layout-tool/references/tools.md
-  s_bc85724adbd064::t_79871b7c7595a8 39,41-62
+src/agent/reader/cutoutArrange.ts
+  s_bc85724adbd064::t_0853305a916d96 286
+src/features/bin-designer/domain.ts
+  s_bc85724adbd064::t_734ffc1ac28f0a 278-283
+  s_bc85724adbd064::t_2da5399c2315be 284-285
+  s_bc85724adbd064::t_0853305a916d96 11-14,17,22,25,90-98,140,198-231,239-260,267-277,286-301
+  s_bc85724adbd064::t_79871b7c7595a8 232-238,261-266
+  s_bc85724adbd064::t_02fabb3038f352 302
+src/agent/contract/index.ts
+  s_bc85724adbd064::t_6016c3115d485a 82
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_05175471f5c76c 230
+src/features/bin-designer/utils/cutoutSmoothRule.ts
+  s_bc85724adbd064::t_9f06a17ad971c0 7-31
 src/features/bin-designer/utils/cutoutArrangeRules.ts
   s_bc85724adbd064::t_9f06a17ad971c0 3-324
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_6016c3115d485a 6,8,48-50,52-60,70,131-147
+  s_bc85724adbd064::t_4fd2e7d02009f9 51
+  s_bc85724adbd064::t_79871b7c7595a8 88-89
 src/agent/tools/designBin.ts
   s_bc85724adbd064::t_4fd2e7d02009f9 140-141,148,159,163,214-215,221,279
   s_bc85724adbd064::t_734ffc1ac28f0a 10,222-223,284-288
   s_bc85724adbd064::t_6016c3115d485a 7,9,15,27,81-111,142-144,146,160,208-213,216-220,224-233,257,280-283,301,311,313
-src/features/bin-designer/utils/cutoutSmoothRule.ts
-  s_bc85724adbd064::t_9f06a17ad971c0 7-31
-src/agent/tools/designBin.test.ts
-  s_bc85724adbd064::t_fe1d95375bf273 742-744,749-757,789-790,813
-  s_bc85724adbd064::t_e73d0c0d22c765 500,647,653-654,657-669,672-680
-  s_bc85724adbd064::t_67fff3f4ee00c3 595-646,648-652,655-656,670-671,681-740,791-812
-  s_bc85724adbd064::t_bdc601d961042c 745-748
-  s_bc85724adbd064::t_79871b7c7595a8 759-781
-  s_bc85724adbd064::t_b06795ca90d59e 814
-  s_bc85724adbd064::t_734ffc1ac28f0a 741,758,782-788
-src/agent/reader/cutoutArrange.ts
-  s_bc85724adbd064::t_0853305a916d96 286
-api/lib/mcp/server.ts
-  s_bc85724adbd064::t_05175471f5c76c 230
-src/features/bin-designer/domain.ts
-  s_bc85724adbd064::t_2da5399c2315be 284-285
-  s_bc85724adbd064::t_734ffc1ac28f0a 278-283
-  s_bc85724adbd064::t_79871b7c7595a8 232-238,261-266
-  s_bc85724adbd064::t_0853305a916d96 11-14,17,22,25,90-98,140,198-231,239-260,267-277,286-301
-  s_bc85724adbd064::t_02fabb3038f352 302
-api/lib/mcp/__snapshots__/server.test.ts.snap
-  s_bc85724adbd064::t_e88b3a49f2e33a 1489,1520-1523,1530-1550,1766-1771,1773-1777,1779-2031,2033-2107
-  s_bc85724adbd064::t_d77b95d0b37ebe 1772,1778,2032
+scripts/doc-budget.json
+  s_bc85724adbd064::t_88aedd674a2802 44
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_a601e1bc3862a7 37
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_bc85724adbd064::t_097293636ec93f 4-5,7-8,10,12,15-22
+src/agent/contract/cutoutReader.ts
+  s_bc85724adbd064::t_0853305a916d96 203,254
+  s_bc85724adbd064::t_83eea2846b899f 42-77,80-83,90-102,110-121
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_79871b7c7595a8 39,41-62
 ---
 {
   "schema_version": "authorship/3.0.0",
