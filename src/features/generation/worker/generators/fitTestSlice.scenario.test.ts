@@ -491,8 +491,11 @@ describe('fit-test card — an exterior wall collar', () => {
   const COLLAR = 3;
 
   it('takes the band from the fill surface, not the raised rim', () => {
-    const plain = boardParams();
-    const collared = boardParams({ extraWallHeightMm: COLLAR });
+    // A recess deeper than the lip's own gap: a collar closes that gap, and the
+    // two bins would then not share a fill surface.
+    const cutoutConfig = { topOffset: 1 };
+    const plain = boardParams({ cutoutConfig });
+    const collared = boardParams({ cutoutConfig, extraWallHeightMm: COLLAR });
 
     const plainCard = card(plain, { thicknessMm: 4 }).pieces[0];
     const collaredCard = card(collared, { thicknessMm: 4 }).pieces[0];
@@ -505,6 +508,18 @@ describe('fit-test card — an exterior wall collar', () => {
     expect(collaredBox.maxZ - collaredBox.minZ).toBeCloseTo(4, 2);
     expect(meshVolume(asMeshData(collaredCard))).toBeCloseTo(meshVolume(asMeshData(plainCard)), -2);
     expect(collaredBox.maxZ).toBeCloseTo(plainBox.maxZ, 2);
+  });
+
+  it.each([
+    ['under the lip', 0],
+    ['under a collar', COLLAR],
+  ])('starts at the fill that the bin has %s', (_name, extraWallHeightMm) => {
+    const params = boardParams({ extraWallHeightMm });
+    const a = cutoutCentre(params, 'shallow');
+    const b = cutoutCentre(params, 'deep');
+    const fillTop = Math.max(...columnCrossings(bin(params), (a.x + b.x) / 2, (a.y + b.y) / 2));
+    const theCard = card(params, { thicknessMm: 4 }).pieces[0];
+    expect(boundingBox(theCard.vertices).maxZ).toBeCloseTo(fillTop, 2);
   });
 
   it('still cuts a real board with a collar taller than the card', () => {
