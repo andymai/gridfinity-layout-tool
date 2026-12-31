@@ -44,9 +44,13 @@ const planOf = (
 const build = vi.fn(() => Promise.resolve(true));
 const onClose = vi.fn();
 
-function show(plan: SteppedStackPlan | null, isLoading = false): void {
+function show(
+  plan: SteppedStackPlan | null,
+  isLoading = false,
+  design: BinParams | null = isLoading ? null : params
+): void {
   vi.mocked(useSteppedStack).mockReturnValue({
-    params: isLoading ? null : params,
+    params: design,
     plan,
     isLoading,
     build,
@@ -91,7 +95,13 @@ describe('SteppedStackDialog', () => {
     expect(screen.getByText(/Another bin stands on this one/)).toBeInTheDocument();
   });
 
-  it('says that a stack does not fit when the design is gone', () => {
+  it('says that the design did not load, which is not the same as a stack that does not fit', () => {
+    show(null, false, null);
+    expect(screen.getByText('Failed to load design')).toBeInTheDocument();
+    expect(screen.queryByText('A stepped stack does not fit here.')).not.toBeInTheDocument();
+  });
+
+  it('says that a stack does not fit when the design takes none', () => {
     show(null);
     expect(screen.getByText('A stepped stack does not fit here.')).toBeInTheDocument();
   });
@@ -112,6 +122,18 @@ describe('SteppedStackDialog', () => {
     fireEvent.click(confirm());
     await waitFor(() => expect(confirm()).toBeEnabled());
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('stays open while it builds, because a build that started adds its bins', async () => {
+    let finish: (built: boolean) => void = () => {};
+    build.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    show(planOf(3));
+    fireEvent.click(confirm());
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    finish(true);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   it('holds the keyboard', async () => {

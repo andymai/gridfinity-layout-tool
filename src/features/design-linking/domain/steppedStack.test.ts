@@ -104,6 +104,14 @@ describe('planSteppedStack', () => {
     expect(planSteppedStack(placed({ linkedDesignId: undefined }), design(), layout)).toBeNull();
   });
 
+  it('is null for a bin that stands at a size other than its design, which would shift each tier', () => {
+    for (const over of [{ depth: gridUnits(3) }, { height: heightUnits(4) }]) {
+      const bin = placed(over);
+      const layout = createTestLayout({ drawer: drawer(), bins: [bin] });
+      expect(planSteppedStack(bin, design(), layout)).toBeNull();
+    }
+  });
+
   it('stops at a bin of one unit', () => {
     const plan = planned(placed({ depth: gridUnits(2) }), design({ depth: 2 }));
     expect(plan.tiers).toHaveLength(1);

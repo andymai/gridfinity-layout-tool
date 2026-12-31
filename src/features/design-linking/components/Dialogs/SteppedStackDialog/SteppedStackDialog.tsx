@@ -50,6 +50,13 @@ export function SteppedStackDialog({ bin, onClose }: SteppedStackDialogProps) {
   const canBuild = most >= STACK_MIN_BINS;
   const tiers = plan?.tiers.slice(0, count - 1) ?? [];
   const limit = plan ? plan.limit : 'noRoom';
+  const reason =
+    params === null ? t('designLinking.toast.failedToLoad') : limit && limitText(limit, t);
+
+  // A build that started adds its bins, so the dialog stays until it ends.
+  const close = (): void => {
+    if (!isBuilding) onClose();
+  };
 
   const handleBuild = async (): Promise<void> => {
     setIsBuilding(true);
@@ -59,7 +66,7 @@ export function SteppedStackDialog({ bin, onClose }: SteppedStackDialogProps) {
   };
 
   return (
-    <Dialog.Root open onClose={onClose} size="sm">
+    <Dialog.Root open onClose={close} size="sm">
       <Dialog.Header title={t('designLinking.steppedStack.title')} showCloseButton={false} />
       <Dialog.Body>
         {!isLoading && (
@@ -87,9 +94,7 @@ export function SteppedStackDialog({ bin, onClose }: SteppedStackDialogProps) {
                 </div>
               </>
             )}
-            {limit !== null && (
-              <p className="text-sm text-content-secondary">{limitText(limit, t)}</p>
-            )}
+            {reason !== null && <p className="text-sm text-content-secondary">{reason}</p>}
             {tiers.some((tier) => tier.canTip) && (
               <div className="flex items-start gap-2 text-sm text-content-secondary">
                 <AlertTriangleIcon size="sm" className="mt-0.5 shrink-0 text-warning" />
@@ -100,7 +105,7 @@ export function SteppedStackDialog({ bin, onClose }: SteppedStackDialogProps) {
         )}
       </Dialog.Body>
       <Dialog.Footer>
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="ghost" onClick={close} disabled={isBuilding}>
           {canBuild ? t('common.cancel') : t('common.dismiss')}
         </Button>
         {canBuild && (

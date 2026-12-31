@@ -152,6 +152,18 @@ describe('LinkedDesignSection', () => {
       }
     );
 
+    it('offers no stack while the bin has another size than its design', () => {
+      linked('front');
+      vi.mocked(useDesignSizeMatch).mockReturnValueOnce({
+        binSize: '2×2×5u',
+        designSize: '2×3×5u',
+        canResize: true,
+        resize: vi.fn(),
+      });
+      render(<LinkedDesignSection bin={testBin} variant="desktop" />);
+      expect(screen.queryByRole('button', { name: open })).not.toBeInTheDocument();
+    });
+
     it('offers no stack for a bin with four full walls', () => {
       linked();
       render(<LinkedDesignSection bin={testBin} variant="desktop" />);

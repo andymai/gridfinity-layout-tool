@@ -462,7 +462,7 @@ export function LinkedDesignSection({ bin, variant }: LinkedDesignSectionProps) 
         </div>
       </div>
 
-      {linkedDesign.lowFront !== undefined && bin.layerId !== STAGING_ID && (
+      {linkedDesign.lowFront !== undefined && !sizeMatch && bin.layerId !== STAGING_ID && (
         <Button
           variant="secondary"
           fullWidth

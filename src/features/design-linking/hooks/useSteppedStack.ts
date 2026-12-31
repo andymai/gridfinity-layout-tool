@@ -11,8 +11,9 @@ import type { SteppedStackPlan } from '../domain/steppedStack';
 import { buildSteppedStack, stackParams } from './buildSteppedStack';
 
 export interface UseSteppedStack {
+  /** Null while the design loads, and when it did not load. */
   readonly params: BinParams | null;
-  /** Null while the design loads, and for a design with no low front. */
+  /** Null with no params, and for a bin that takes no stack. */
   readonly plan: SteppedStackPlan | null;
   readonly isLoading: boolean;
   /** False when nothing was built, so the caller can stay open. */
