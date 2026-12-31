@@ -40,7 +40,7 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D
   s_0cdb0d9d5c1db8::t_018c905fa14e34 24,27
   s_0cdb0d9d5c1db8::t_b43194d5bbd3bd 24,27
   s_0cdb0d9d5c1db8::t_1234ed2d8962c6 24,27
-  s_0cdb0d9d5c1db8::t_374f9eb8d75f58 27
+  s_0cdb0d9d5c1db8::t_374f9eb8d75f58 24,27
 ---
 {
   "schema_version": "authorship/3.0.0",
