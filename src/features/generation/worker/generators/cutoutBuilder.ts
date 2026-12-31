@@ -34,10 +34,11 @@ import {
   fuse,
   fuseAll,
   isValid,
+  getEdges,
   getSolids,
 } from 'brepjs';
 import type { TransformOp } from 'brepjs';
-import type { Shape3D, ValidSolid, Edge, Dimension, Drawing, Sketch } from 'brepjs';
+import type { Bounds3D, Shape3D, ValidSolid, Edge, Dimension, Drawing, Sketch } from 'brepjs';
 import type { BinParams, Cutout, CutoutEntryProfile, PathPoint, GroupOp } from '@/shared/types/bin';
 import { DEFAULT_KNIFE_SPEC } from '@/shared/types/bin';
 import {
@@ -75,6 +76,7 @@ import {
   planCutoutCuts,
   buildableCutouts,
 } from '@/shared/utils/cutoutCutPlan';
+import { hasFlatFloor } from '@/features/generation/worker/generators/cutoutGroupFloor';
 import { combineGroupSolids } from './cutoutGroupOps';
 import {
   resolveScoop,
@@ -1080,9 +1082,12 @@ export function applyFilletWithFallback(
   shape: Shape3D,
   edges: readonly Edge[],
   radius: number,
-  { requireValid = false }: { requireValid?: boolean } = {}
+  {
+    requireValid = false,
+    factors = FALLBACK_FACTORS,
+  }: { requireValid?: boolean; factors?: readonly number[] } = {}
 ): Shape3D {
-  for (const factor of FALLBACK_FACTORS) {
+  for (const factor of factors) {
     const r = radius * factor;
     if (r < MIN_FILLET_RADIUS) break;
     try {
@@ -1152,6 +1157,48 @@ function applyAdaptiveScoop(
   return applyCallbackFilletWithFallback(shape, edges, pickRadius);
 }
 
+function applyFallbackScoop(
+  square: Shape3D,
+  bounds: readonly Bounds3D[],
+  scoops: readonly ResolvedScoop[],
+  fuseRounded: (factor: number) => Shape3D | null
+): Shape3D {
+  const radii = scoops.flatMap(wallRadii);
+  const groupRadius = Math.max(...radii);
+  const oneScoop = radii.every((r) => r === groupRadius);
+
+  const filletFloors = (radius: number): Shape3D | null => {
+    const edges = getEdges(square).filter((edge) => {
+      const { zMin, zMax } = getBounds(edge);
+      return bounds.some(
+        (member) => Math.abs(zMin - member.zMin) < 0.01 && Math.abs(zMax - member.zMin) < 0.01
+      );
+    });
+    const result = fillet(square as ValidSolid, edges, radius);
+    return isOk(result) ? unwrap(result) : null;
+  };
+
+  for (const factor of FALLBACK_FACTORS) {
+    const radius = groupRadius * factor;
+    if (radius < MIN_FILLET_RADIUS) break;
+    const attempts = [() => fuseRounded(factor)];
+    if (oneScoop) attempts.unshift(() => filletFloors(radius));
+    for (const attempt of attempts) {
+      let rounded: Shape3D | null = null;
+      try {
+        rounded = attempt();
+        if (rounded && isValid(rounded) && hasFlatFloor(rounded, square, bounds, radius)) {
+          return rounded;
+        }
+      } catch {
+        // The kernel refused this way, and the next one is tried
+      }
+      rounded?.delete();
+    }
+  }
+  return square;
+}
+
 /**
  * Build and position an ungrouped cutout with axis-aware scoop fillet.
  *
@@ -1209,14 +1256,15 @@ function buildLocalTool(
   cutout: Cutout,
   solidSurfaceZ: number,
   sunk: SunkMouth | undefined,
-  corners?: CornerTrim
+  corners?: CornerTrim,
+  exact?: { readonly scoop: ResolvedScoop; readonly factor: number }
 ): Shape3D | null {
   const atDepth =
     (c: Cutout) =>
     (cutDepth: number): Shape3D | null => {
       let shape = buildUnrotatedCutoutShape({ ...c, cutDepth }, sunk);
       if (!shape) return null;
-      const scoop = resolveScoop(c, cutDepth);
+      const scoop = exact?.scoop ?? resolveScoop(c, cutDepth);
       const leanDeg = resolveCutoutLeanDeg(c);
       // Trimmed before a scoop that is the same on every wall, so the scoop follows the corner: a
       // trim after it cuts its corner patch, and the export mesh drops a strip of that patch. A
@@ -1227,8 +1275,16 @@ function buildLocalTool(
         corners ? trimToCorners(tool, { ...corners, at: { ...corners.at, lean } }) : tool;
       const trimFirst = sameScoopOnEveryWall(scoop);
       if (trimFirst) shape = trim(shape);
-      if (scoop.w > 0 || scoop.d > 0) {
-        const filleted = applyAxisAwareScoop(shape, c, scoop);
+      const wantsScoop = exact
+        ? Math.max(...wallRadii(scoop)) * exact.factor >= MIN_FILLET_RADIUS
+        : scoop.w > 0 || scoop.d > 0;
+      if (wantsScoop) {
+        const factors = exact ? [exact.factor] : FALLBACK_FACTORS;
+        const filleted = applyAxisAwareScoop(shape, c, scoop, factors);
+        if (exact && filleted === shape) {
+          shape.delete();
+          return null;
+        }
         if (filleted !== shape) {
           shape.delete();
           shape = filleted;
@@ -1248,9 +1304,12 @@ function buildLocalTool(
   return buildSplitTool(shared, split, depthA, depthB, atDepth(shared));
 }
 
+function wallRadii({ edges, w, d }: ResolvedScoop): readonly number[] {
+  return [edges.left ? w : 0, edges.right ? w : 0, edges.front ? d : 0, edges.back ? d : 0];
+}
+
 function sameScoopOnEveryWall(scoop: ResolvedScoop): boolean {
-  const { edges, w, d } = scoop;
-  const walls = [edges.left ? w : 0, edges.right ? w : 0, edges.front ? d : 0, edges.back ? d : 0];
+  const walls = wallRadii(scoop);
   return walls.every((r) => r === walls[0]);
 }
 
@@ -1267,7 +1326,12 @@ function sameScoopOnEveryWall(scoop: ResolvedScoop): boolean {
  * decisions by scaling the returned radii, never falling back to a uniform
  * radius that would re-enable disabled edges.
  */
-function applyAxisAwareScoop(shape: Shape3D, cutout: Cutout, scoop: ResolvedScoop): Shape3D {
+function applyAxisAwareScoop(
+  shape: Shape3D,
+  cutout: Cutout,
+  scoop: ResolvedScoop,
+  factors: readonly number[]
+): Shape3D {
   const halfW = cutout.width / 2;
   const halfD = cutout.depth / 2;
   const edges = findBottomEdges(shape, 0, {
@@ -1284,14 +1348,14 @@ function applyAxisAwareScoop(shape: Shape3D, cutout: Cutout, scoop: ResolvedScoo
   // and shrinks the radius on short ones, so the scoop actually lands. Paths
   // can't classify walls as W/D, so every edge gets the uniform radius.
   if (cutout.shape === 'path') {
-    return applyCallbackFilletWithFallback(shape, edges, () => scoop.w);
+    return applyCallbackFilletWithFallback(shape, edges, () => scoop.w, factors);
   }
 
   // Uniform path: both axes equal AND all edges on → preserve historical
   // progressive-uniform fallback so existing geometry is unchanged.
   const allEdgesOn = scoop.edges.left && scoop.edges.right && scoop.edges.front && scoop.edges.back;
   if (scoop.w === scoop.d && allEdgesOn) {
-    return applyFilletWithFallback(shape, edges, scoop.w);
+    return applyFilletWithFallback(shape, edges, scoop.w, { factors });
   }
 
   // Pick the radius for one edge in local frame. Edge gates apply per-wall;
@@ -1318,7 +1382,7 @@ function applyAxisAwareScoop(shape: Shape3D, cutout: Cutout, scoop: ResolvedScoo
     return wAllowed && dAllowed ? Math.max(scoop.w, scoop.d) : 0;
   };
 
-  return applyCallbackFilletWithFallback(shape, edges, pickRadius);
+  return applyCallbackFilletWithFallback(shape, edges, pickRadius, factors);
 }
 
 /**
@@ -1332,9 +1396,10 @@ function applyAxisAwareScoop(shape: Shape3D, cutout: Cutout, scoop: ResolvedScoo
 function applyCallbackFilletWithFallback(
   shape: Shape3D,
   edges: readonly Edge[],
-  pickRadius: (edge: Edge<Dimension>) => number
+  pickRadius: (edge: Edge<Dimension>) => number,
+  factors: readonly number[] = FALLBACK_FACTORS
 ): Shape3D {
-  for (const factor of FALLBACK_FACTORS) {
+  for (const factor of factors) {
     if (factor < MIN_FILLET_RADIUS) break;
     const callback = (edge: Edge<Dimension>): number | null => {
       const len = curveLength(edge);
@@ -1475,6 +1540,7 @@ function buildGroupSolid(
     memberShapes.push(positioned);
   }
   if (memberShapes.length === 0) return null;
+  const memberBounds = memberShapes.map((shape) => getBounds(shape));
 
   const op: GroupOp = groupMembers[0].groupOp ?? DEFAULT_GROUP_OP;
 
@@ -1496,6 +1562,55 @@ function buildGroupSolid(
   if (op !== 'union') return combined;
 
   let fused: Shape3D = combined;
+
+  const wallsBelowEntryEdge = builtMembers.map(
+    (cutout, i) =>
+      builtDepths[i] -
+      entryChamferWidth({ ...cutout, cutDepth: builtDepths[i] }) -
+      (sunkOf(cutout.id)?.depth ?? 0)
+  );
+
+  const fuseStraight = (factor: number): Shape3D | null => {
+    const tools: Shape3D[] = [];
+    try {
+      for (const [i, cutout] of builtMembers.entries()) {
+        const at = {
+          x: originX + cutout.x + cutout.width / 2,
+          y: originY + cutout.y + cutout.depth / 2,
+          rotation: cutout.rotation,
+        };
+        const corners = trimFirst ? cornerTrimAt(interior, at, cutout) : undefined;
+        const straight = { ...cutout, chamferWidth: 0, split: undefined };
+        const exact = { scoop: memberScoops[i], factor };
+        const tool = buildLocalTool(straight, solidSurfaceZ, undefined, corners, exact);
+        if (!tool) return null;
+        const turned = rotate(tool, -cutout.rotation, { axis: [0, 0, 1] });
+        tool.delete();
+        tools.push(translate(turned, [at.x, at.y, solidSurfaceZ - builtDepths[i]]));
+        turned.delete();
+      }
+      return combineGroupSolids(tools, builtMembers, op);
+    } finally {
+      for (const s of tools) s.delete();
+    }
+  };
+
+  const fuseRounded = (factor: number): Shape3D | null => {
+    const climbsEntryEdge = memberScoops.some(
+      (s, i) => Math.max(...wallRadii(s)) * factor > wallsBelowEntryEdge[i]
+    );
+    if (climbsEntryEdge) return null;
+    const rounded = fuseStraight(factor);
+    if (!rounded || wallsBelowEntryEdge.every((wall, i) => wall === builtDepths[i])) return rounded;
+    return withScope((scope) => {
+      scope.register(rounded);
+      const straight = fuseStraight(0);
+      if (!straight) return null;
+      scope.register(straight);
+      const leftByScoops = scope.register(unwrap(cut(straight, rounded)));
+      return unwrap(cut(combined, leftByScoops));
+    });
+  };
 
   const groupCutDepth = Math.min(...builtDepths);
   const groupMaxR = Math.max(0, ...memberScoops.flatMap((s) => [s.w, s.d]));
@@ -1522,7 +1637,7 @@ function buildGroupSolid(
     const zBottom = solidSurfaceZ - groupCutDepth;
     const groupScoopEdges = findBottomEdges(fused, zBottom, groupBounds);
     if (groupScoopEdges.length > 0) {
-      const filleted = applyAdaptiveScoop(
+      let filleted = applyAdaptiveScoop(
         fused,
         groupScoopEdges,
         groupMaxR,
@@ -1530,6 +1645,9 @@ function buildGroupSolid(
         builtMembers,
         memberScoops
       );
+      if (filleted === fused) {
+        filleted = applyFallbackScoop(fused, memberBounds, memberScoops, fuseRounded);
+      }
       if (filleted !== fused) {
         fused.delete();
         fused = filleted;

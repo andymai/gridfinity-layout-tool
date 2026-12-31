@@ -4,7 +4,7 @@ exports[`cutout corners > W-only scoop in a 0.8mm corner 1`] = `2464`;
 
 exports[`cutout corners > chamfered + scooped array in a corner 1`] = `5348`;
 
-exports[`cutout corners > chamfered + scooped group with a small member in a 0.8mm corner 1`] = `2560`;
+exports[`cutout corners > chamfered + scooped group with a small member in a 0.8mm corner 1`] = `2829`;
 
 exports[`cutout corners > chamfered + scooped rectangle in a 0.8mm corner 1`] = `3004`;
 
