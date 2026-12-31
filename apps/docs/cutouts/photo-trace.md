@@ -131,27 +131,27 @@ The points of the islands are editable too. One selection holds the points of on
 
 Where Trace with AI is on, an AI model can outline the tools in place of this device. It looks at the photo, finds each tool and draws its outline by eye, and the app then moves each outline onto the tool's edge. It leaves out the surface, rulers and reflections, so it helps most with a shiny tool or a busy background.
 
-This device's trace always shows first. A band below the photo then has the <Ui k="scan.aiTrace.ask" /> button. On a phone, the band is above the buttons at the bottom of the screen. Nothing goes anywhere until you click it. The first time, the band asks where the photo may go:
+This device's trace always shows first. A band below the photo then has the <Ui k="scan.aiTrace.ask" /> button. On a phone, the band is above the buttons at the bottom of the screen. Nothing goes anywhere until you click it. The band then asks where the photo may go:
 
 - <Ui k="scan.aiTrace.offer.once" /> sends only this photo.
-- <Ui k="scan.aiTrace.offer.always" /> sends this photo, and later clicks on the button send without this question. It also lets [Ask AI](../getting-started/ask-ai#send-a-photo) use the trace for a photo that you sent with a question.
+- <Ui k="scan.aiTrace.offer.always" /> sends this photo, and from then on a click on the button sends without this question. It also lets [Ask AI](../getting-started/ask-ai#send-a-photo) use the trace for a photo that you sent with a question.
 - <Ui k="scan.serverTrace.ask.notNow" /> keeps this device's trace.
 
 The photo goes through our server to Anthropic, which makes the Claude models. Our server keeps no copy. [Your data](../introduction/your-data#tool-photos) has the details. To change your answer, open Settings, <Ui k="settings.tabs.privacy" />, and pick <Ui k="settings.aiTraceAsk" />, <Ui k="settings.aiTraceAlways" /> or <Ui k="settings.serverTraceNever" /> under <Ui k="settings.aiTrace" />.
 
-A trace takes up to a minute. To stop it and keep this device's trace, click <Ui k="scan.serverTrace.keep" />. If it fails, click <Ui k="error.tryAgain" />.
+A trace can take a minute or more. To stop it and keep this device's trace, click <Ui k="scan.serverTrace.keep" />. If it fails, click <Ui k="error.tryAgain" />.
 
-The AI's trace takes the place of this device's when it finishes. When it found more or fewer tools, the band says how many. Each tool gets the name that the AI gave it. To go back, pick <Ui k="scan.serverTrace.side.device" /> under <Ui k="scan.serverTrace.side.label" />. Each side keeps your changes, and the side on screen is the one that goes in the bin.
+The AI's trace takes the place of this device's when it finishes. When it found more or fewer tools, the band says how many. Each tool gets the name that the AI gave it. To go back, pick <Ui k="scan.serverTrace.side.device" /> under <Ui k="scan.serverTrace.side.label" />. Each side keeps your changes, and the side on screen is the one that goes in the bin. If you change this device's trace before the AI finishes, your change stays, and the AI's trace waits under <Ui k="scan.aiTrace.side.ai" />.
 
-An AI outline can be off by about a millimeter, so look at each one against the photo before you print. The points are editable like any other outline.
+The AI draws each outline by eye before the app moves it onto the edge, so look at each one against the photo before you print. The points are editable like any other outline.
 
 ### What a trace costs
 
-A trace uses one of your free [Ask AI](../getting-started/ask-ai) questions for the day. When those are used, the band says when more come. If you are signed in and have Ask AI credits, the band offers a trace for a credit instead, and its button names the price before you click. A trace that fails, or that finds no tool, gives the question or the credit back.
+A trace uses one of your free [Ask AI](../getting-started/ask-ai) questions for the day. When those are used, the band says when more come. If you are signed in and have Ask AI credits, the band offers a trace for a credit instead, and its button names the price before you click. A trace that fails gives the question or the credit back. So does a trace that finds no tool, up to 3 times a day.
 
 ### Scale from a tape or ruler
 
-When the photo has no paper, card or calibration sheet but shows a tape measure or a ruler, the AI reads a stretch of it. The app then draws that stretch on the photo and asks before it uses it. Click <Ui k="scan.aiTrace.scale.use" /> when the two marks sit on the right lines of the tape, and drag the ends of the ruler if they are a little off. A size reference that this device found in the photo always wins over the tape.
+When the photo has no paper, card or calibration sheet but shows a tape measure or a ruler, the AI reads a stretch of it. The app then draws that stretch on the photo and asks before it uses it. Click <Ui k="scan.aiTrace.scale.use" /> when the two marks sit on the right lines of the tape. If they don't, click <Ui k="scan.aiTrace.scale.no" /> and [set the scale](#set-the-scale) yourself. A size reference that this device found in the photo always wins over the tape.
 
 ## Save traced tools as a file
 

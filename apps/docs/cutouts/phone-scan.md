@@ -191,7 +191,7 @@ The outline goes from the phone to the computer through the server of the Layout
 
 Connect the phone to the internet again. Then tap <Ui k="scan.retake" /> and take the photo again.
 
-The phone makes the outline by itself, or an AI model does when you ask for [Trace with AI](./photo-trace#trace-with-ai). Only the outline goes over the connection to the computer, so a lost connection stops it at the last step.
+The phone makes the outline by itself, and only the outline goes over the connection to the computer, so a lost connection stops it at the last step. [Trace with AI](./photo-trace#trace-with-ai) needs the connection for the whole trace.
 
 ### The cutout is the wrong size
 

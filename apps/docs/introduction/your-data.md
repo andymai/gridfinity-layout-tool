@@ -156,13 +156,13 @@ The <Ui k="settings.helpImprove" /> switch doesn't stop these counts, because th
 
 This browser traces your tool photos, every time. The photos stay on your device until you ask for Trace with AI.
 
-Where it is on, **<Ui k="settings.aiTrace" />** sends a tool photo to an AI model that outlines the tools, as [Trace a photo](../cutouts/photo-trace#trace-with-ai) explains. In a scan, nothing goes until you click <Ui k="scan.aiTrace.ask" />. The first time, the scan asks where the photo may go, and <Ui k="scan.aiTrace.offer.once" /> sends only that photo. After <Ui k="scan.aiTrace.offer.always" />, a click on the button sends without that question.
+Where it is on, **<Ui k="settings.aiTrace" />** sends a tool photo to an AI model that outlines the tools, as [Trace a photo](../cutouts/photo-trace#trace-with-ai) explains. In a scan, nothing goes until you click <Ui k="scan.aiTrace.ask" />. The scan then asks where the photo may go, and <Ui k="scan.aiTrace.offer.once" /> sends only that photo. After <Ui k="scan.aiTrace.offer.always" />, a click on the button sends without that question.
 
 Before this browser sends a photo, it makes a smaller copy, at most 1568 pixels on its long edge. That copy has none of the photo's hidden data, such as where and when you took it. Everything in the picture goes, so keep other things out of the frame. The copy goes through our server to Anthropic, a company based in the United States that makes the Claude models. Our server sends back the outlines and keeps no copy of the photo, and its logs hold no part of it. Anthropic keeps the photo as its own policy says.
 
 A trace counts as an Ask AI question, with the limits that [Ask AI](#ask-ai) explains. If you allow analytics, our server sends PostHog a record of the trace: the AI model, the size of the request and of the answer, the time, the cost, the credits used, whether it worked, the number of tools found and whether a ruler was read. The record holds no photo and no outlines.
 
-To stop, pick <Ui k="settings.serverTraceNever" /> under <Ui k="settings.aiTrace" /> in Settings, <Ui k="settings.tabs.privacy" />. The button then no longer shows.
+To stop, pick <Ui k="settings.serverTraceNever" /> under <Ui k="settings.aiTrace" /> in Settings, <Ui k="settings.tabs.privacy" />. New scans then show no button.
 
 ## Ask AI
 
