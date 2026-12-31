@@ -130,7 +130,7 @@ At an example request, <Ui k="askAi.request.notNow" /> sends nothing. It puts th
 
 After <Ui k="askAi.request.allowAlways" />, a new chat has an <Ui k="askAi.empty.askFirst" /> button that brings the card back.
 
-After you allow reads, the first question of a chat in the app takes your open work with it, so the answer comes sooner. That is the open layout, bin or baseplate, also when the question doesn't need it. In the cutout editor, it is the pockets in the bin's floor. A photo question or a command doesn't take it, and later questions wait until Ask AI asks for a read.
+After you allow reads, the first question of a chat in the app takes your open work with it, so the answer comes sooner. That is the open layout, bin or baseplate, also when the question doesn't need it. While the cutout editor shows the bin's floor, it is the pockets in that floor. A photo question or a command doesn't take it. When this browser can't read your work at once, the question goes without it. With a later question, Ask AI reads your work only when it needs it.
 
 When this browser can't run a read, a card names that read, also after you allowed reads. If the card has a <Ui k="askAi.request.continue" /> button, click it to go on without that read. If not, answer the card with its other buttons.
 

@@ -1,6 +1,5 @@
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
-import type { AgentEvent } from './agent.js';
 import type { ClientTools } from './clientTools.js';
 
 const SENT_READS = [
@@ -26,17 +25,9 @@ export const opensWithRead = (
   messages: readonly (readonly { readonly type: string; readonly id?: string }[])[]
 ): boolean => messages.at(0)?.at(0)?.id?.startsWith(ID_PREFIX) === true;
 
-export function sentReadStep(
-  { call }: SentRead,
-  clientTools: ClientTools
-): Extract<AgentEvent, { type: 'step' }> {
+export function sentReadStep({ call }: SentRead, clientTools: ClientTools) {
   const tool = clientTools.get(call.name);
-  return {
-    type: 'step',
-    id: call.id,
-    kind: tool?.kind ?? 'yours',
-    state: 'done',
-    label: tool?.label(call.input) ?? call.name,
-    ...tool?.step,
-  };
+  const label = tool?.label(call.input) ?? call.name;
+  const kind = tool?.kind ?? 'yours';
+  return { type: 'step', id: call.id, kind, state: 'done', label, ...tool?.step };
 }

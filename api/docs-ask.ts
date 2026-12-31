@@ -105,16 +105,9 @@ async function handleAsk(
   const read = body.data.read && sentRead(body.data.read);
   const messages = read ? [[read.call]] : [];
   const results = read ? [read.result] : [];
+  const open = { question, page, locale, command, onScreen, messages, results: [] };
   const asked = read
-    ? pendingMessages(
-        corpus,
-        { question, page, locale, command, onScreen, messages, results: [] },
-        results,
-        chat.run,
-        clientToolsFor(door),
-        door,
-        photo
-      )
+    ? pendingMessages(corpus, open, results, chat.run, clientToolsFor(door), door, photo)
     : userTurn(corpus, question, page, locale, door, command, photo, onScreen);
   if (asked === null) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid read');
   // The model never sees a chat past the budget; the panel condenses it first.

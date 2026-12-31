@@ -286,17 +286,13 @@ describe('createSession', () => {
 
   describe('the read that goes with the first question', () => {
     const name = 'read_my_layout';
-    const prepared = {
-      id: 'x',
-      title: '',
-      preview: '',
-      data: { layout: null },
-      unavailable: false,
-    };
+    const data = { layout: null };
+    const prepared = { id: 'x', title: '', preview: '', data, unavailable: false };
     const prepare = vi.fn<SessionHost['prepareCalls']>();
     const never = (): Promise<PreparedCall[]> => new Promise(() => undefined);
     const fresh = (extra: Partial<SessionHost> = {}): Session => {
       storage = memory();
+      state.exchanges = [];
       return start({ firstRead: () => name, prepareCalls: prepare, ...extra });
     };
 
@@ -311,13 +307,34 @@ describe('createSession', () => {
       session = fresh();
       await session.ask('Q?', 'app/layout');
       expect(prepare.mock.calls[0]?.[0]).toMatchObject([{ name, input: {} }]);
-      expect(bodyOf(0).read).toEqual({ name, data: prepared.data });
+      expect(bodyOf(0).read).toEqual({ name, data });
       expect(state.exchanges[0]).toMatchObject({ status: 'done', personal: true });
 
       await session.ask('Then?', 'app/layout');
       expect(bodyOf(1)).not.toHaveProperty('read');
       expect(prepare).toHaveBeenCalledTimes(1);
       expect(state.exchanges[1]?.personal).toBe(true);
+    });
+
+    it('goes again with a Retry of the first question, but not with the question after it', async () => {
+      session = fresh();
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+      await session.ask('Q?', '/');
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+      await session.retry('/');
+      expect(bodyOf(1).read).toEqual({ name, data });
+      await session.ask('Then?', '/');
+      expect(bodyOf(2)).not.toHaveProperty('read');
+    });
+
+    it.each([
+      { summary: { text: 'A drawer.', signature: 'a'.repeat(64) } },
+      { earlier: [{ question: 'Q?', text: 'A.' }] },
+    ])('does not go in a chat whose turns are gone: %o', async (chat) => {
+      session = fresh();
+      storage.setItem(KEY, JSON.stringify({ sessionId: 'session-0001', turns: [], ...chat }));
+      await session.ask('Then?', '/');
+      expect(bodyOf(0)).not.toHaveProperty('read');
     });
 
     it('does not run for a command, a photo, the docs host, or without the permission', async () => {

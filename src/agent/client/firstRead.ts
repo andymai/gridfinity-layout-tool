@@ -1,7 +1,7 @@
 import type { Conversation } from '@/agent/client/history';
 import type { Exchange, SessionHost } from '@/agent/client/sessionTypes';
 
-type ReadHost = Pick<SessionHost, 'firstRead' | 'prepareCalls'>;
+type ReadHost = Pick<SessionHost, 'state' | 'firstRead' | 'prepareCalls'>;
 
 const FIRST_READ_MS = 500;
 
@@ -11,8 +11,9 @@ export function takeFirstRead(
   asked: Exchange,
   signal: AbortSignal
 ): Promise<void> | null {
+  const isAlone = host.state.exchanges.every((item) => item.id === asked.id || item.local);
   const isFirst = chat.turns.length === 0 && !chat.summary && !chat.earlier?.length;
-  if (!isFirst || asked.command !== undefined || asked.photo !== undefined) return null;
+  if (!isAlone || !isFirst || asked.command !== undefined || asked.photo !== undefined) return null;
   const name = host.firstRead?.(asked.page) ?? null;
   return name === null ? null : runRead(host, name, asked, signal);
 }

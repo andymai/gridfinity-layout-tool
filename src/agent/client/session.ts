@@ -346,7 +346,7 @@ export function createSession(host: SessionHost): Session {
       );
     };
     try {
-      const reading = passed ? null : takeFirstRead(host, before, current, abort.signal);
+      const reading = takeFirstRead(host, before, current, abort.signal);
       if (reading) await reading;
       let response = await send();
       // A chat that grew past the budget in one turn condenses, and the question goes again once.
