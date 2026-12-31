@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isPrepareFailure } from '../agent/index.js';
 import { getRedis } from '../rateLimit.js';
 import { ErrorCode, sendError, serviceUnavailable } from '../shared.js';
-import { allowanceUsed, resumedAllowance } from './allowance.js';
+import { allowanceUsedBody, resumedAllowance } from './allowance.js';
 import { clientToolsFor } from './clientTools.js';
 import type { ClientResult, ClientTools } from './clientTools.js';
 import { rests } from './dayLimits.js';
@@ -156,7 +156,7 @@ export async function handleResume(
     // No model call was made, so the turn can go on when the allowance is back.
     await releaseNonce(getRedis(), pending.nonce).catch(() => undefined);
     if (analytics) sendAskRefusal({ code: 'allowanceUsed', door, staff: who.staff, resumed: true });
-    return res.status(429).json(await allowanceUsed(req, use, 'standard'));
+    return res.status(429).json(await allowanceUsedBody(req, use, 'standard'));
   }
   // After the claim, so an envelope that comes twice counts one time.
   const level = await resumedLevel(waited, results, pool, who.takeStepUp);

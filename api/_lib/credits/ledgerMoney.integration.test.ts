@@ -11,12 +11,12 @@ import { ALLOWANCE, GIFT_SUPPORTER_DAYS, USE_MICRO_USD } from './economy.js';
 import {
   addAllowance,
   grantGift,
-  grantPass,
+  grantDays,
   HOLD_MS,
   spendAllowance,
   supporterOf,
   takeAllowance,
-  takeBackPass,
+  takeBackDays,
 } from './ledger.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
@@ -33,13 +33,13 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
   let redis: Redis;
   const key = userCreditsKey(USER);
   const pass = (id: string, days = 7, now = NOW) =>
-    grantPass(redis, { id, userId: USER, days }, now);
+    grantDays(redis, { id, userId: USER, days }, now);
   const gift = (id: string, microUsd: number, monthly = false, now = NOW) =>
     grantGift(redis, { id, userId: USER, microUsd, monthly }, now);
   const supporter = (now = NOW) => supporterOf(redis, USER, now);
   const usable = async (now = NOW) => (await supporter(now))?.allowanceMicroUsd ?? null;
   const spend = (microUsd: number, now = NOW) => spendAllowance(redis, USER, microUsd, now);
-  const refund = (id: string, share = 1, now = NOW) => takeBackPass(redis, id, share, now);
+  const refund = (id: string, share = 1, now = NOW) => takeBackDays(redis, id, share, now);
   const held = async (): Promise<Record<string, number>> =>
     Object.fromEntries(
       (await redis.hmget(key, 'allowance', 'givenLeft', 'giftLeft')).map((value, i) => [

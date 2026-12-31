@@ -37,7 +37,7 @@ export const KOFI = {
    * passes, largest first. Typed by hand, because nothing here reads the Stripe
    * prices: change both together.
    */
-  days: [
+  daysForCents: [
     [4200, 90],
     [2100, 30],
     [700, 7],

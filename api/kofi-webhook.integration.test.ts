@@ -10,7 +10,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Redis } from 'ioredis';
 import { ALLOWANCE, GIFT_SUPPORTER_DAYS, KOFI, USE_MICRO_USD } from './_lib/credits/economy.js';
 import { claimKofiRewards } from './_lib/credits/kofiRewards.js';
-import { forgetCredits, supporterOf, takeAllowance } from './_lib/credits/ledger.js';
+import { forgetLedger, supporterOf, takeAllowance } from './_lib/credits/ledger.js';
 import {
   kofiRewardsKey,
   supportersDonorsKey,
@@ -398,7 +398,7 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
     it('gives nothing again to an account that was deleted and came back', async () => {
       const gift = payment();
       await deliver(gift);
-      await forgetCredits(redis, USER);
+      await forgetLedger(redis, USER);
       await deliver({ ...gift, message_id: 'again' });
       expect(await claim()).toBe(0);
       expect(await supporter()).toBeNull();

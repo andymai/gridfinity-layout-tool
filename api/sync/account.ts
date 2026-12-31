@@ -47,7 +47,7 @@ import {
 } from '../_lib/communityPrintStore.js';
 import { removeCommunityDesignState, withdrawCommunityDesign } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
-import { forgetCredits } from '../_lib/credits/ledger.js';
+import { forgetLedger } from '../_lib/credits/ledger.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
 import { dropAccountWallRecord, unlinkSupporterAccount } from '../_lib/supporterLink.js';
@@ -233,7 +233,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     // This must stay after the profile: a payment adds credits only while there is one. No
     // other step comes between, because its error would keep the credits.
-    await forgetCredits(redis, userId);
+    await forgetLedger(redis, userId);
 
     // These must stay after the profile too: a link and a name on the wall are written
     // only while there is one, so a request that still saw it can no longer bring them back.

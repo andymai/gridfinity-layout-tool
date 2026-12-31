@@ -6,7 +6,7 @@ import type { RoundBudget } from './agent.js';
 import {
   allowanceCovers,
   allowancePayer,
-  allowanceUsed,
+  allowanceUsedBody,
   resumedAllowance,
   supporterField,
   supporterStatus,
@@ -158,7 +158,7 @@ describe('the status of a pass', () => {
       mocks.supporterOf.mock.invocationCallOrder[0]
     );
     await supporterField(req, 'standard');
-    await allowanceUsed(req, 'deep', 'standard');
+    await allowanceUsedBody(req, 'deep', 'standard');
     expect(mocks.claimKofiRewards).toHaveBeenCalledTimes(1);
     expect(mocks.supporterOf).toHaveBeenCalledTimes(3);
   });
@@ -283,12 +283,12 @@ describe('the payment from an allowance', () => {
   it('says when it covers the refused call again, in the unit of the endpoint', async () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     mocks.supporterOf.mockResolvedValue(withLeft(100_000));
-    const refusal = await allowanceUsed(req, 'deep', 'standard');
+    const refusal = await allowanceUsedBody(req, 'deep', 'standard');
     // 100,000 more at 300,000 a day.
     expect(refusal).toMatchObject({ code: 'ALLOWANCE_USED', backAt: '2027-01-01T08:00:00.000Z' });
     expect(supporterSchema.parse(refusal.supporter).allowance).toMatchObject({ left: 1 });
     mocks.supporterOf.mockResolvedValue(null);
-    const over = await allowanceUsed(req, 'deep', 'standard');
+    const over = await allowanceUsedBody(req, 'deep', 'standard');
     expect(over).toMatchObject({ code: 'ALLOWANCE_USED', supporter: null });
     expect(over).not.toHaveProperty('backAt');
     vi.useRealTimers();

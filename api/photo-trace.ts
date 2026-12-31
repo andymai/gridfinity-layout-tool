@@ -8,7 +8,7 @@ import { staffAccount } from './_lib/docsAsk/access.js';
 import { addressGroup } from './_lib/docsAsk/address.js';
 import {
   allowancePayer,
-  allowanceUsed,
+  allowanceUsedBody,
   resumedAllowance,
   supporterField,
 } from './_lib/docsAsk/allowance.js';
@@ -230,7 +230,7 @@ async function traceForQuestion(
   const own = await allowance?.take('trace');
   if (own === null) {
     await release();
-    return res.status(429).json(await allowanceUsed(req, 'trace', 'trace'));
+    return res.status(429).json(await allowanceUsedBody(req, 'trace', 'trace'));
   }
   let traced: Traced;
   try {

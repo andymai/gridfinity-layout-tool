@@ -14,7 +14,7 @@ import { kofiDonorId, storedDonorCandidates } from '../supporterLink.js';
 import { normalizeCurrency } from '../supporters.js';
 import type { KofiPayload } from '../supporters.js';
 import { DAY_MS, KOFI } from './economy.js';
-import { KOFI_PAYMENT, grantGift, grantPass } from './ledger.js';
+import { KOFI_PAYMENT, grantGift, grantDays } from './ledger.js';
 
 const WAIT_MS = KOFI.waitDays * DAY_MS;
 
@@ -66,7 +66,7 @@ export function kofiReward(payment: Payment): KofiReward | null {
   const cents = usdCents(payment.amount, payment.currency);
   if (cents === null || cents === 0) return null;
   const monthly = isMonthly(payment);
-  const tier = monthly ? undefined : KOFI.days.find(([atLeast]) => cents >= atLeast);
+  const tier = monthly ? undefined : KOFI.daysForCents.find(([atLeast]) => cents >= atLeast);
   if (tier !== undefined) return { kind: 'days', days: tier[1] };
   const afterFee = cents * KOFI.microUsdOfACentAfterFee - KOFI.feeMicroUsd;
   // Half of what is left after the fee: the sheet promises about half of each payment.
@@ -91,7 +91,7 @@ export function skippedForCurrency(payment: Payment): SkippedReward | null {
     typeof payment.currency === 'string' ? normalizeCurrency(payment.currency) : null;
   if (!isGift(payment) || currency === null || currency === 'USD') return null;
   const cents = usdCents(payment.amount, 'USD');
-  const [most, middle, least] = KOFI.days.map(([atLeast]) => atLeast);
+  const [most, middle, least] = KOFI.daysForCents.map(([atLeast]) => atLeast);
   const band = (): SkippedReward['amount_band'] => {
     if (cents === null) return 'unknown';
     if (cents < least) return 'under_7';
@@ -179,7 +179,7 @@ async function land(
           Number(await redis.hget(userCreditsKey(userId), 'memberUntil')) > now;
         const grant =
           reward.kind === 'days'
-            ? await grantPass(redis, { id, userId, days: reward.days }, now)
+            ? await grantDays(redis, { id, userId, days: reward.days }, now)
             : await grantGift(redis, { id, userId, ...reward }, now);
         // The account went away after the look at its profile. The ledger kept
         // no record, so the reward still waits for the next account.

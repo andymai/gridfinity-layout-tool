@@ -457,7 +457,7 @@ export const grantCredits = (
  * Adds the days of a payment to the pass, once: after the ones that still run.
  * The bought money is at its start again, and the given money stays as it is.
  */
-export const grantPass = (
+export const grantDays = (
   redis: Redis,
   payment: { readonly id: string; readonly userId: string; readonly days: number },
   now = Date.now()
@@ -645,10 +645,12 @@ export async function addAllowance(
 }
 
 /**
- * Deletes the credits of an account, and takes the account out of its payment records.
- * Call it after the profile is gone: a payment adds credits only while there is one.
+ * Deletes the whole ledger of an account: its credits, its Supporter time and
+ * allowance, and the free traces that it used. Takes the account out of its
+ * payment records. Call it after the profile is gone: a payment adds to the
+ * ledger only while there is one.
  */
-export async function forgetCredits(redis: Redis, userId: string): Promise<void> {
+export async function forgetLedger(redis: Redis, userId: string): Promise<void> {
   await redis.eval(FORGET_LUA, 1, userCreditsKey(userId), creditPaymentKey(''));
 }
 
@@ -794,7 +796,7 @@ export async function takeBackCredits(
 }
 
 /** Takes back the days of a pass that was refunded. Null: this refund changes no pass. */
-export async function takeBackPass(
+export async function takeBackDays(
   redis: Redis,
   paymentId: string,
   share: number,

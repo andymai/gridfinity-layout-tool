@@ -294,7 +294,7 @@ const refundedCharge = z.object({
   payment_intent: z.string(),
 });
 
-export type CreditsEvent =
+export type SaleEvent =
   | {
       readonly kind: 'paid';
       readonly id: string;
@@ -310,7 +310,7 @@ export type CreditsEvent =
   | { readonly kind: 'refunded'; readonly id: string; readonly share: number };
 
 /** What a signed webhook means for credits and passes. Null for the sale of another product, or an event of no interest. */
-export function creditsEvent(body: string): CreditsEvent | null {
+export function saleEvent(body: string): SaleEvent | null {
   const { type, data } = eventSchema.parse(JSON.parse(body));
   if (type === 'charge.refunded') {
     const charge = refundedCharge.safeParse(data.object);

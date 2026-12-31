@@ -24,7 +24,7 @@ import {
   writeAccountWallRecord,
 } from '../_lib/supporterLink.js';
 import { deriveDonorId, serializeDonorRecord, supporterDepartment } from '../_lib/supporters.js';
-import { grantGift, grantPass } from '../_lib/credits/ledger.js';
+import { grantGift, grantDays } from '../_lib/credits/ledger.js';
 import type * as Ledger from '../_lib/credits/ledger.js';
 import handler from './me.js';
 
@@ -147,7 +147,7 @@ describe.skipIf(!REDIS_TEST_URL)('a Supporter with no Ko-fi record (real Redis)'
     const real = await vi.importActual<typeof Ledger>('../_lib/credits/ledger.js');
     mocks.supporterOf.mockImplementation(real.supporterOf);
     await redis.set(userProfileKey(USER_ID), JSON.stringify({ userId: USER_ID }));
-    await grantPass(redis, { id: 'pi_test', userId: USER_ID, days: 7 });
+    await grantDays(redis, { id: 'pi_test', userId: USER_ID, days: 7 });
   });
   afterEach(() => vi.unstubAllEnvs());
 

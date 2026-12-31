@@ -3,7 +3,7 @@ import { creditPaymentKey, userProfileKey } from '../redisKeys.js';
 import { MICRO_USD_PER_USD } from './economy.js';
 import {
   grantGift,
-  grantPass,
+  grantDays,
   MANUAL_PAYMENT,
   supporterOf,
   type Grant,
@@ -79,7 +79,7 @@ export async function handGrant(
   };
   const steps: HandGrantStep[] = [];
   if (days > 0) {
-    steps.push(await give('days', (id) => grantPass(redis, { id, userId, days }, now)));
+    steps.push(await give('days', (id) => grantDays(redis, { id, userId, days }, now)));
   }
   if (microUsd > 0) {
     steps.push(

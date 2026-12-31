@@ -257,7 +257,7 @@ export async function supporterField(
 }
 
 /** The refusal of a request that goes on with a question, when the allowance does not cover `use`. `left` counts in `unit`. */
-export async function allowanceUsed(
+export async function allowanceUsedBody(
   req: VercelRequest,
   use: AllowanceUse,
   unit: AllowanceUse
