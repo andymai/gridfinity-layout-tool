@@ -1,53 +1,53 @@
 package.json
-  s_2081e8468b72cd::t_5fbe39da33db99 100
+  s_918ccb6cdae438::t_9b64e282933bcb 100
 src/features/grid-editor/components/Grid/Bin/Bin.test.tsx
-  s_16e4c3aefa66e5::t_27e2f03daa4ef2 227-255
+  s_16e4c3aefa66e5::t_35c72659a6ed23 227-255
 src/features/grid-editor/components/Grid/Bin/Bin.tsx
-  s_16e4c3aefa66e5::t_be4653cd6f7fb9 22-24,178-184,196-200,204-214,238,240-241,260,264-265,270-271,273-274,390-502,510,527
+  s_16e4c3aefa66e5::t_25b657ca4181d4 22-24,178-184,196-200,204-214,238,240-241,260,264-265,270-271,273-274,390-502,510,527
 src/features/grid-editor/components/Grid/Bin/binPropsAreEqual.ts
-  s_aa4b7d0016c241::t_99d180d2ad041e 48
+  s_aa4b7d0016c241::t_ef593d82a91c3b 48
 src/features/grid-editor/components/Grid/Bin/binVisualStyles.test.ts
-  s_c6f74ba3ee2837::t_1179fb5b959fab 1-49
+  s_c6f74ba3ee2837::t_f693f4bceb6ad9 1-49
 src/features/grid-editor/components/Grid/Bin/binVisualStyles.ts
-  s_c6f74ba3ee2837::t_a757924cd428da 1-79
+  s_c6f74ba3ee2837::t_41de852d942153 1-79
 src/features/grid-editor/components/Grid/IsometricPreview/IsometricPreview.tsx
-  s_2081e8468b72cd::t_b6268acd84e72f 10,178-186,189-197
+  s_2081e8468b72cd::t_21a7228a5a9be9 10,178-186,189-197
 src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/SelectedBin.test.tsx
-  s_37d1e98be2413d::t_f748dee9c569a5 5,69-85
+  s_37d1e98be2413d::t_12a16286506882 5,69-85
 src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/SelectedBin.tsx
-  s_bcf8548eff3923::t_7fb2112d0f4dc2 5,23-37
+  s_bcf8548eff3923::t_ba878cb157859b 5,23-37
 src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/index.ts
-  s_37d1e98be2413d::t_48eea73f3a5196 5
+  s_37d1e98be2413d::t_be245415a3c75b 5
 src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.test.ts
-  s_bcf8548eff3923::t_2bf2181ff8a82f 99-126
+  s_bcf8548eff3923::t_046b9a9af42799 99-126
 src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.ts
-  s_bcf8548eff3923::t_611c19141dcfbb 2-3,70,75-98
+  s_bcf8548eff3923::t_3e0bf5589ceed8 2-3,70,75-98
 src/features/grid-editor/components/Grid/Overlay/Overlay.test.tsx
-  s_c6f74ba3ee2837::t_828085fef59aa6 79-125
+  s_c6f74ba3ee2837::t_d8edf2763939d2 79-125
 src/features/grid-editor/components/Grid/Overlay/Overlay.tsx
-  s_c6f74ba3ee2837::t_7e8f3d830d7999 13-14,337,349,351,353-363,498,510,512,514-525
+  s_c6f74ba3ee2837::t_2da9fa4d493516 13-14,337,349,351,353-363,498,510,512,514-525
 src/shared/components/BinShapeFill/BinShapeFill.test.tsx
-  s_c6f74ba3ee2837::t_1e6069ce2ccd84 1-48
+  s_c6f74ba3ee2837::t_dd553718fd24fe 1-48
 src/shared/components/BinShapeFill/BinShapeFill.tsx
-  s_c6f74ba3ee2837::t_d47f778eb72203 1-72
+  s_c6f74ba3ee2837::t_d6802c11f02618 1-72
 src/shared/components/BinShapeFill/index.ts
-  s_c6f74ba3ee2837::t_7f0b802cf4ca63 1
+  s_c6f74ba3ee2837::t_9104d3a9012422 1
 src/shared/utils/binShape.test.ts
-  s_c6f74ba3ee2837::t_183040fcfacd7e 4,145-156
+  s_c6f74ba3ee2837::t_23911cb8ec52b2 4,145-156
 src/shared/utils/binShape.ts
-  s_c6f74ba3ee2837::t_a2886c39a1277d 26,165-213
+  s_c6f74ba3ee2837::t_aa8e9899636986 26,165-213
 src/shared/utils/binShapeOutline.test.ts
-  s_c6f74ba3ee2837::t_5d8b43078c4b9d 1-67
+  s_c6f74ba3ee2837::t_eb4c734b992a29 1-67
 src/shared/utils/binShapeOutline.ts
-  s_8b91d2dc8d6915::t_a08235d26b8b7b 1-68
+  s_8b91d2dc8d6915::t_ab96ac4708226a 1-68
 src/shared/utils/restingStack.test.ts
-  s_c6f74ba3ee2837::t_3fc9636268e23a 523-538
+  s_c6f74ba3ee2837::t_2598ccaf3ec227 523-538
 src/shared/utils/restingStack.ts
-  s_37d1e98be2413d::t_abc39390e08e56 16,393,399
+  s_37d1e98be2413d::t_6dd64eeb0089c4 16,393,399
 src/shell/DragPreview/DragPreview.test.tsx
-  s_16e4c3aefa66e5::t_46e787f36c6f57 192-213
+  s_16e4c3aefa66e5::t_3af8412661af71 192-213
 src/shell/DragPreview/DragPreview.tsx
-  s_16e4c3aefa66e5::t_48f5d65759e1e7 7-8,100,111,113,117-125,138-143
+  s_16e4c3aefa66e5::t_8bce9534b7224c 7-8,100,111,113,117-125,138-143
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -83,6 +83,14 @@ src/shell/DragPreview/DragPreview.tsx
       "agent_id": {
         "tool": "claude",
         "id": "0ab296c2-50b5-4065-96b2-1aa001d7e821",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_918ccb6cdae438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
         "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
