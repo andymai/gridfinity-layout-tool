@@ -3,7 +3,13 @@ import { appReadMyLayoutData, readMyLayoutData } from '../agent/index.js';
 import type { MyLayoutData } from '../agent/index.js';
 import { CLIENT_TOOLS } from './clientTools.js';
 import type { ClientResult } from './clientTools.js';
-import { compactImages, compactServerResult, compactTurn, withoutThinking } from './compact.js';
+import {
+  compactImages,
+  compactServerResult,
+  compactTurn,
+  PAGE_NOTE,
+  withoutThinking,
+} from './compact.js';
 import type { AskCorpus } from './corpus.js';
 import { checkChain, rebuildMessages, turnSignature } from './history.js';
 import type { StoredTurn } from './history.js';
@@ -85,7 +91,22 @@ describe('compactServerResult', () => {
     expect(compact).toContain('# Work in layers {#layers}');
     expect(compact).toContain('## Add a layer {#add-a-layer}');
     expect(compact).not.toContain('Click the plus button.');
+    expect(compact).toContain('## Move a bin to another layer {#move}');
     expect(compact).toMatch(/read_page/);
+    expect(compact).toContain('the answer there used its text');
+    expect(compact).toContain('a fact of that answer is not wrong because it is missing here');
+    expect(compact).toContain(
+      'Call read_page again for the text, also before you correct that answer.'
+    );
+  });
+
+  it('keeps a page of at most 1500 characters whole, with no note', () => {
+    const heading = '# Short page {#short}\n\n';
+    const page = heading.padEnd(1500, 'x');
+    expect(compactServerResult('read_page', page)).toBe(page);
+    expect(compactServerResult('read_page', `${page}x`)).toBe(
+      `${PAGE_NOTE}\n# Short page {#short}`
+    );
   });
 
   it('keeps each search hit and its link, without the snippets', () => {
