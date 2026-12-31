@@ -1,7 +1,7 @@
 apps/docs/cutouts/arranging.md
-  s_37d1e98be2413d::t_b03a1b0b114b8a 94-95
+  s_918ccb6cdae438::t_037c29cc5487a9 94-95
 apps/docs/cutouts/basics.md
-  s_0cdb0d9d5c1db8::t_fa83461901372a 61,189-191
+  s_918ccb6cdae438::t_9c8bbf8c909a95 61,189-191
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -9,19 +9,11 @@ apps/docs/cutouts/basics.md
   "base_commit_sha": "a3a72881cdca32e794e5bf2082069178a1337a41",
   "prompts": {},
   "sessions": {
-    "s_0cdb0d9d5c1db8": {
+    "s_918ccb6cdae438": {
       "agent_id": {
         "tool": "claude",
-        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "id": "29e18a05-367a-4a92-a0c6-ca25b1f40ed4",
         "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_37d1e98be2413d": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
-        "model": "claude-opus-5-5"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
