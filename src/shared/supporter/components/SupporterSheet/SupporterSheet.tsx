@@ -13,7 +13,7 @@ import {
   signInForChoice,
   useCheckout,
 } from '../../checkout';
-import type { ChoiceNote } from '../../checkout';
+import type { ChoiceNote, Waiting } from '../../checkout';
 import { priceText } from '../../priceText';
 import { useSupporter, useSupporterNow } from '../../supporterStore';
 import { untilDate } from '../../supporterUntil';
@@ -25,6 +25,8 @@ export interface SupporterSheetProps {
   /** The tool on screen. */
   readonly tool: 'layout' | 'designer' | 'baseplate';
   readonly from: SupporterSheetFrom;
+  /** What `onSupporter` starts, for the text. */
+  readonly waits?: Waiting | undefined;
   /** What the maker must know before what they want runs, such as where a photo goes. */
   readonly children?: ReactNode;
   readonly onClose: () => void;
@@ -38,10 +40,9 @@ export interface SupporterSheetProps {
 /** Stands for the link in the sentence, because each language puts it in another place. */
 const LINK = '\n';
 
-const NOTES: Readonly<Record<ChoiceNote, string>> = {
+const NOTES: Readonly<Record<Exclude<ChoiceNote, 'notPaid'>, string>> = {
   failed: 'askAi.credits.failed',
   cancelled: 'supporter.sheet.cancelled',
-  notPaid: 'supporter.sheet.notPaid',
 };
 
 /** The shapes of the choices while the prices come. */
@@ -51,18 +52,20 @@ const PRICES: ReadonlySet<string> = new Set(['loading', 'failed', 'choose']);
 export function SupporterSheet({
   tool,
   from,
+  waits: waitsFor,
   children,
   onClose,
   onSupporter,
 }: SupporterSheetProps): JSX.Element {
   const t = useTranslation();
   const locale = useCurrentLocale();
-  const { offer, offerFailed, choice, stage } = useCheckout(
+  const { offer, offerFailed, choice, stage, goesOn } = useCheckout(
     useShallow((state) => ({
       offer: state.offer,
       offerFailed: state.offerFailed,
       choice: state.choice,
       stage: state.stage,
+      goesOn: state.goesOn,
     }))
   );
   const signedOut = useSessionStore((s) => s.status === 'anonymous');
@@ -81,13 +84,18 @@ export function SupporterSheet({
       onSupporter(here);
     };
   });
-  useEffect(() => openCheckout({ from, onSupporter: (here) => arrived.current(here) }), [from]);
+  useEffect(
+    () => openCheckout({ from, waits: waitsFor, onSupporter: (here) => arrived.current(here) }),
+    [from, waitsFor]
+  );
 
   const product = offer?.products.find(({ id }) => id === choice);
   const chosen = product ? { days: product.days, price: priceText(locale, product.price) } : null;
-  const wait = useWaitText(stage, chosen);
+  const wait = useWaitText(stage, chosen, goesOn);
   const waits = stage.at === 'waiting' || stage.at === 'signIn';
-  const note = stage.at === 'choose' && stage.note !== null ? t(NOTES[stage.note]) : null;
+  const why = stage.at === 'choose' ? stage.note : null;
+  const note =
+    why && t(why === 'notPaid' ? `supporter.sheet.notPaid.${goesOn ?? 'none'}` : NOTES[why]);
 
   // The control in focus goes away with its stage. The first stage has the focus from the dialog.
   const prices = offer !== null ? 'choose' : offerFailed ? 'failed' : 'loading';
@@ -112,6 +120,12 @@ export function SupporterSheet({
     target?.focus({ preventScroll: true });
   }, [shape]);
 
+  const amounts = {
+    traces: offer?.start.traces ?? '00',
+    questions: offer?.start.questions ?? '00',
+    moreTraces: offer?.aDay.traces ?? '0',
+    moreQuestions: offer?.aDay.questions ?? '0',
+  };
   const title = t(has ? 'supporter.sheet.titleMore' : 'supporter.sheet.title');
   const [beforeLink, afterLink] = t('supporter.sheet.agree', { terms: LINK }).split(LINK);
 
@@ -151,7 +165,7 @@ export function SupporterSheet({
                 />
                 <div className="space-y-1.5 text-xs text-content-secondary">
                   <p className={cn(offer === null && 'invisible')}>
-                    {t('supporter.sheet.start', offer?.start ?? { traces: '00', questions: '00' })}
+                    {t('supporter.sheet.start', amounts)}
                   </p>
                   <p>{t('supporter.sheet.once')}</p>
                   {children !== undefined && <p>{children}</p>}

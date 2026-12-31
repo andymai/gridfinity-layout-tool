@@ -70,6 +70,7 @@ export function appAddress(here = thisPage()): string {
   if (!TOOL_PATH.test(here.pathname)) return '/';
   const params = new URLSearchParams(here.search);
   params.delete('supporter');
+  params.delete('waits');
   const query = params.toString();
   return here.pathname + (query === '' ? '' : `?${query}`);
 }

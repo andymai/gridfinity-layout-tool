@@ -412,7 +412,7 @@ const en: Record<string, string> = {
   'supporter.sheet.gives.pass30': 'A month of AI traces and questions',
   'supporter.sheet.gives.pass90': 'Three months of AI traces and questions',
   'supporter.sheet.start':
-    'Enough for about {traces} traces or {questions} questions at the start, and it refills each day. Deep in Ask AI is included.',
+    'Enough for about {traces} traces or {questions} questions at the start, and about {moreTraces} traces or {moreQuestions} questions more each day. Deep in Ask AI is included.',
   'supporter.sheet.once':
     'One payment, no renewal. If you pay again, the days add up. Stripe adds sales tax or VAT where it applies.',
   'supporter.sheet.agree': 'By paying, you agree to the {terms}.',
@@ -421,14 +421,20 @@ const en: Record<string, string> = {
   'supporter.sheet.signIn': 'Sign in first, so that the time belongs to your account.',
   'supporter.sheet.loadFailed': 'The choices did not load.',
   'supporter.sheet.cancelled': 'The payment was cancelled, and nothing was charged.',
-  'supporter.sheet.notPaid': 'No payment arrived yet. If you paid, this goes on by itself.',
+  'supporter.sheet.notPaid.trace':
+    'No payment arrived yet. If you paid, wait here, and your photo is traced.',
+  'supporter.sheet.notPaid.question':
+    'No payment arrived yet. If you paid, wait here, and your question is answered.',
+  'supporter.sheet.notPaid.none':
+    'No payment arrived yet. If you paid, wait here. This closes by itself.',
   'supporter.sheet.payOpen': 'The payment page is open in a new tab.',
-  'supporter.sheet.payThere':
-    'Pay there for {days} days ({price}). This goes on by itself when the payment arrives.',
+  'supporter.sheet.payThere': 'Pay there for {days} days ({price}).',
   'supporter.sheet.payAgain': 'Open the payment page again',
   'supporter.sheet.payBlocked': 'Your browser did not open the payment page.',
-  'supporter.sheet.payHere':
-    'Open it here and pay for {days} days ({price}). This goes on by itself when the payment arrives.',
+  'supporter.sheet.payHere': 'Open it here and pay for {days} days ({price}).',
+  'supporter.sheet.arrives.trace': 'Your photo is traced when the payment arrives.',
+  'supporter.sheet.arrives.question': 'Your question is answered when the payment arrives.',
+  'supporter.sheet.arrives.none': 'This closes by itself when the payment arrives.',
   'supporter.sheet.payPage': 'Open the payment page',
   'supporter.sheet.signInOpen': 'The sign-in page is open in a new tab.',
   'supporter.sheet.signInThere': 'Sign in there, and come back. Your choice stays as it is.',
@@ -437,19 +443,31 @@ const en: Record<string, string> = {
   'supporter.sheet.signInHere': 'Open it here, sign in, and come back. Your choice stays as it is.',
   'supporter.sheet.signInPage': 'Open the sign-in page',
   'supporter.sheet.paid': 'Thank you! Your payment arrived.',
-  'supporter.sheet.soon': 'Your Supporter time follows in a moment.',
-  'supporter.sheet.late':
-    'This takes longer than usual. You can close this. Your Supporter time shows by itself as soon as it is here.',
+  'supporter.sheet.soon.trace':
+    'Your Supporter time follows in a moment. Then your photo is traced.',
+  'supporter.sheet.soon.question':
+    'Your Supporter time follows in a moment. Then your question is answered.',
+  'supporter.sheet.soon.none': 'Your Supporter time follows in a moment.',
+  'supporter.sheet.late.trace':
+    'This takes longer than usual. Wait here, and your photo is traced when the time arrives. If you close this, the time still arrives, but you start the trace yourself.',
+  'supporter.sheet.late.question':
+    'This takes longer than usual. Wait here, and your question is answered when the time arrives. If you close this, the time still arrives, but you ask again yourself.',
+  'supporter.sheet.late.none':
+    'This takes longer than usual. You can close this. Your Supporter time arrives by itself.',
   'supporter.sheet.arrived': 'Thank you! You are a Supporter until {date}.',
   'supporter.return.paid': 'Thank you for your support',
-  'supporter.return.paidLine':
-    'Your payment is done. Close this tab and go back to the one where you were. It goes on by itself.',
+  'supporter.return.paidLine.trace':
+    'Your payment is done. Close this tab and go back to the one where you were. Your photo is traced there.',
+  'supporter.return.paidLine.question':
+    'Your payment is done. Close this tab and go back to the one where you were. Your question is answered there.',
+  'supporter.return.paidLine.none':
+    'Your payment is done. Close this tab and go back to the one where you were. Your Supporter time shows there.',
   'supporter.return.cancelled': 'No payment was made',
   'supporter.return.cancelledLine':
     'Close this tab and go back to the one where you were. Your choice is still there.',
   'supporter.return.signedIn': 'You are signed in',
   'supporter.return.signedInLine':
-    'Close this tab and go back to the one where you were. It goes on from there.',
+    'Close this tab and go back to the one where you were. Your choice is still there.',
   'supporter.return.here': 'Or open the app here',
   'dock.yearReview.ready': 'Your 2026 is ready.',
   'dock.yearReview.hide': 'Hide Your 2026',

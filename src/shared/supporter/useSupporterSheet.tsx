@@ -12,6 +12,8 @@ const SupporterSheet = lazyWithRetry(() =>
 
 export interface SupportAsk {
   readonly from: SupporterSheetFrom;
+  /** What `onSupporter` starts. Absent: nothing that the maker waits for. */
+  readonly waits?: SupporterSheetProps['waits'];
   /** What the maker must know before what waits runs, such as where a photo goes. */
   readonly about?: string;
   /** What waits for the time. It runs with no second click after a payment from this sheet. */
@@ -67,6 +69,7 @@ export function useSupporterSheet(
       <SupporterSheet
         tool={tool}
         from={ask.from}
+        waits={ask.waits}
         onClose={close}
         onSupporter={(here: boolean) => {
           arrived.current = true;

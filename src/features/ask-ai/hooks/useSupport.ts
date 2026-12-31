@@ -42,15 +42,20 @@ export function useSupport(
   const { sheet, open: openSheet, label } = useSupporterSheet(tool, home);
   const { timeHelps } = useAllowance();
 
+  const waiting = (): Exchange | undefined => {
+    const sent = lastSent(chatSnapshot().exchanges);
+    return sent && WAITS.has(sent.notice) ? sent : undefined;
+  };
   const show = (from: SupporterSheetFrom, then?: () => void): void =>
     openSheet({
       from,
+      waits: waiting() && 'question',
       onSupporter: () => {
         then?.();
         // The panel then shows the level that the question can have now.
         void refreshAskAiStatus().then(() => {
-          const waiting = lastSent(chatSnapshot().exchanges);
-          if (waiting && WAITS.has(waiting.notice)) retry(waiting);
+          const refused = waiting();
+          if (refused) retry(refused);
         });
       },
     });

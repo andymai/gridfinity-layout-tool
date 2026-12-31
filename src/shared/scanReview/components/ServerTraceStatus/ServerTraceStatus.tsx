@@ -101,6 +101,7 @@ export function ServerTraceStatus({ onSend, ...shown }: ServerTraceStatusProps) 
   const support = (): void =>
     open({
       from: 'trace',
+      waits: 'trace',
       about: everyPhoto ? undefined : t('scan.aiTrace.offer.privacy'),
       onSupporter: () => {
         setPaid(true);

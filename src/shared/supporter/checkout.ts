@@ -33,8 +33,18 @@ export interface Product {
 export interface Offer {
   readonly products: readonly Product[];
   /** About what a new Supporter can use at once. */
-  readonly start: { readonly traces: number; readonly questions: number };
+  readonly start: Uses;
+  /** About what each day adds. */
+  readonly aDay: Uses;
 }
+
+interface Uses {
+  readonly traces: number;
+  readonly questions: number;
+}
+
+/** What can wait for the payment, and start by itself after it. */
+export type Waiting = 'trace' | 'question';
 
 /** Why the choices show again. */
 export type ChoiceNote = 'failed' | 'cancelled' | 'notPaid';
@@ -57,6 +67,8 @@ interface CheckoutState {
   readonly offerFailed: boolean;
   readonly choice: ProductId;
   readonly stage: CheckoutStage;
+  /** What starts by itself when the time arrives. Null: nothing, as before the maker presses Pay. */
+  readonly goesOn: Waiting | null;
 }
 
 const START: CheckoutState = {
@@ -64,6 +76,7 @@ const START: CheckoutState = {
   offerFailed: false,
   choice: USUAL,
   stage: { at: 'choose', note: null },
+  goesOn: null,
 };
 
 export const useCheckout = create<CheckoutState>(() => START);
@@ -85,7 +98,10 @@ interface Opened {
 }
 
 /** The sheet on screen. Null: it closed, and a payment can still arrive. */
-let sheet: { readonly onSupporter: (here: boolean) => void } | null = null;
+let sheet: {
+  readonly waits: Waiting | undefined;
+  readonly onSupporter: (here: boolean) => void;
+} | null = null;
 /** The maker pressed Pay or Sign in on this sheet. Without that, time that arrives sends nothing of theirs. */
 let pressed = false;
 /** The end of the account's time before the payment, or 0. Null: nothing told it yet. */
@@ -98,6 +114,11 @@ let watchEnds = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let backTimer: ReturnType<typeof setTimeout> | null = null;
 let stopListening: (() => void) | null = null;
+
+function press(now: boolean): void {
+  pressed = now;
+  useCheckout.setState({ goesOn: now ? (sheet?.waits ?? null) : null });
+}
 
 const stageNow = (): CheckoutStage => useCheckout.getState().stage;
 
@@ -138,17 +159,20 @@ const isProduct = (value: unknown): value is Product => {
   );
 };
 
-function offerOf(body: { products?: unknown; start?: unknown }): Offer | null {
-  const products = Array.isArray(body.products) ? body.products.filter(isProduct) : [];
-  const { traces, questions } = (body.start ?? {}) as Partial<Offer['start']>;
-  return products.length > 0 && typeof traces === 'number' && typeof questions === 'number'
-    ? { products, start: { traces, questions } }
-    : null;
+const isUses = (value: unknown): value is Uses => {
+  const { traces, questions } = (value ?? {}) as Partial<Uses>;
+  return typeof traces === 'number' && typeof questions === 'number';
+};
+
+function offerOf({ products: named, start, aDay }: Answer): Offer | null {
+  const products = Array.isArray(named) ? named.filter(isProduct) : [];
+  return products.length > 0 && isUses(start) && isUses(aDay) ? { products, start, aDay } : null;
 }
 
 interface Answer {
   readonly products?: unknown;
   readonly start?: unknown;
+  readonly aDay?: unknown;
   /** Absent: the server could not read it. */
   readonly supporter?: { readonly until: string; readonly allowance?: { left: number } } | null;
 }
@@ -237,7 +261,7 @@ function hear(kind: ReturnKind): void {
   }
   const stage = stageNow();
   if (kind === 'cancelled') {
-    pressed = false;
+    press(false);
     if (stage.at === 'waiting')
       trackSupporterCancelled({ product: useCheckout.getState().choice, how: 'page' });
     if (stage.at === 'waiting' || (stage.at === 'choose' && stage.note === 'notPaid'))
@@ -286,7 +310,7 @@ function listen(): () => void {
     stopWatching();
     if (sheet === null) return;
     expectLaterEnd();
-    if (stageNow().at !== 'signIn') pressed = false;
+    if (stageNow().at !== 'signIn') press(false);
     if (stageNow().at !== 'choose') choices(null);
     void check();
   });
@@ -304,14 +328,16 @@ function listen(): () => void {
  */
 export function openCheckout({
   from,
+  waits,
   onSupporter,
 }: {
   readonly from: SupporterSheetFrom;
+  readonly waits?: Waiting | undefined;
   readonly onSupporter: (here: boolean) => void;
 }): () => void {
-  const own = { onSupporter };
+  const own = { waits, onSupporter };
   sheet = own;
-  pressed = false;
+  press(false);
   expectLaterEnd();
   stopListening ??= listen();
   const { status, refresh } = useSessionStore.getState();
@@ -352,7 +378,12 @@ async function startPayment(tool: string, product: ProductId): Promise<Payment> 
     const response = await apiFetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tool, design: openDesignId(tool), product }),
+      body: JSON.stringify({
+        tool,
+        design: openDesignId(tool),
+        product,
+        waits: useCheckout.getState().goesOn ?? undefined,
+      }),
       signal: timeoutSignal(LIMIT_MS),
     });
     if (response.status === 401) return 'signedOut';
@@ -372,7 +403,7 @@ export async function payForChoice(
 ): Promise<void> {
   const { choice, stage } = useCheckout.getState();
   if (stage.at !== 'choose') return;
-  pressed = true;
+  press(true);
   trackSupporterCheckout({ product: choice });
   if (opened?.product === choice) {
     const { url } = opened;
@@ -410,7 +441,7 @@ export async function payForChoice(
 /** Opens the provider's page. Call it in the click, or the browser blocks the tab. */
 export function signInForChoice(provider: AuthProvider): void {
   if (stageNow().at !== 'choose') return;
-  pressed = true;
+  press(true);
   const url = signInUrl(provider);
   const blocked = markingSignInTab(() => window.open(url, '_blank')) === null;
   waitForTab({ at: 'signIn', url, blocked });
@@ -420,7 +451,7 @@ export function signInForChoice(provider: AuthProvider): void {
 export function backToChoices(): void {
   const { stage, choice } = useCheckout.getState();
   if (stage.at === 'choose') return;
-  pressed = false;
+  press(false);
   if (stage.at === 'waiting') trackSupporterCancelled({ product: choice, how: 'button' });
   choices(null);
 }
