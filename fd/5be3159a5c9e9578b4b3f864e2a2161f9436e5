@@ -1,0 +1,31 @@
+scripts/doc-budget.json
+  s_37f74829e5f60b::t_5bf3828544ef69 56
+skills/gridfinity-layout-tool/references/tools.md
+  s_37f74829e5f60b::t_baf40e73853183 49
+src/agent/contract/partsBinText.ts
+  s_37f74829e5f60b::t_430b6fba9df427 12
+src/agent/tools/designBin.test.ts
+  s_37f74829e5f60b::t_b74fe85167fce4 6-8,10,44-62
+src/features/bin-designer/README.md
+  s_37f74829e5f60b::t_3c9b27435734b5 155-156
+src/features/bin-designer/utils/designRules.test.ts
+  s_37f74829e5f60b::t_1fdc3d282e9694 7-10,444-465
+src/features/bin-designer/utils/designRules.ts
+  s_37f74829e5f60b::t_a8ac986e6c1774 4,415-425,449-451
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fd5be3159a5c9e9578b4b3f864e2a2161f9436e5",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
