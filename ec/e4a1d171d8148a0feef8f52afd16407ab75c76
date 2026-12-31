@@ -1,0 +1,85 @@
+scripts/user-docs-label-allowlist.json
+  s_e657dd9f1dda20::t_178d02e7835074 244-245
+src/features/bin-designer/components/DesignerPage/MobileTitleBar.test.tsx
+  s_47fff9c8ad3241::t_c9cca6d1995197 1-2,4,8-13,27,31-32
+src/features/bin-designer/components/DesignerPage/MobileTitleBar.tsx
+  s_47fff9c8ad3241::t_1d34aca846d24b 4,25
+src/i18n/locales/cs.json
+  s_47fff9c8ad3241::t_db537b40c557f5 4369-4370
+src/i18n/locales/de.json
+  s_47fff9c8ad3241::t_c8d43d9ec427e0 4260-4261
+src/i18n/locales/en.ts
+  s_47fff9c8ad3241::t_cd4b265c2cbe60 368-370
+src/i18n/locales/es.json
+  s_47fff9c8ad3241::t_a63c45900bcc36 4260-4261
+src/i18n/locales/fr.json
+  s_47fff9c8ad3241::t_914214f7ff4eed 4260-4261
+src/i18n/locales/it.json
+  s_47fff9c8ad3241::t_835604b682f464 4260-4261
+src/i18n/locales/ja.json
+  s_47fff9c8ad3241::t_5a894ca888576d 4151-4152
+src/i18n/locales/ka.json
+  s_47fff9c8ad3241::t_5461bb26b8851e 251-252
+src/i18n/locales/ko.json
+  s_47fff9c8ad3241::t_7de24cc44f8db3 4151-4152
+src/i18n/locales/nb.json
+  s_47fff9c8ad3241::t_25279ee4fe8f5f 4260-4261
+src/i18n/locales/nl.json
+  s_47fff9c8ad3241::t_a44e30dc4f3b7c 4260-4261
+src/i18n/locales/pl.json
+  s_47fff9c8ad3241::t_62d3543145f9de 4478-4479
+src/i18n/locales/pt-BR.json
+  s_47fff9c8ad3241::t_c9abd45fff289a 4260-4261
+src/i18n/locales/sv.json
+  s_47fff9c8ad3241::t_b3dba3a360f0d4 4260-4261
+src/i18n/locales/uk.json
+  s_47fff9c8ad3241::t_8d1ca320fbf2f4 4478-4479
+src/i18n/locales/zh-CN.json
+  s_47fff9c8ad3241::t_f874f987c6b1a0 4151-4152
+src/shared/components/AttributionFooter/AttributionFooter.test.tsx
+  s_47fff9c8ad3241::t_a1457253203e52 1,3,7,10-15,67-72
+src/shared/components/AttributionFooter/AttributionFooter.tsx
+  s_47fff9c8ad3241::t_894e765c8b4217 4,41
+src/shared/components/HeaderSupportLinks/HeaderSupportLinks.test.tsx
+  s_47fff9c8ad3241::t_1296d980878c4d 7-11,47-48,227-290
+src/shared/components/HeaderSupportLinks/HeaderSupportLinks.tsx
+  s_47fff9c8ad3241::t_55ccf2f7a3faf0 12,17,33,96,110-111,157,162-180,318,331-339,348,457
+src/shared/components/KofiHelpPopover/KofiHelpPopover.test.tsx
+  s_47fff9c8ad3241::t_f9dd49babeaae4 1-51
+src/shared/components/KofiHelpPopover/KofiHelpPopover.tsx
+  s_47fff9c8ad3241::t_17707a1bc99883 1-36
+src/shared/components/KofiHelpPopover/index.ts
+  s_47fff9c8ad3241::t_4006dbc43cbc5d 1
+src/shared/support/kofiHelp.test.ts
+  s_47fff9c8ad3241::t_b9b8b2f6795a81 1-29
+src/shared/support/kofiHelp.ts
+  s_47fff9c8ad3241::t_49eb766a68fd12 1-25
+src/shell/Mobile/MobileHeader/MobileHeader.test.tsx
+  s_47fff9c8ad3241::t_cea2190ba9540c 4,10-15,89,91-92
+src/shell/Mobile/MobileHeader/MobileHeader.tsx
+  s_47fff9c8ad3241::t_3795fdf8fb6b37 122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ece4a1d171d8148a0feef8f52afd16407ab75c76",
+  "prompts": {},
+  "sessions": {
+    "s_47fff9c8ad3241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8e120a2b-3921-4806-8f7b-d9c372692977",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_e657dd9f1dda20": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0805d3f9-b8f1-46f5-895b-2cbf0a0976c8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
