@@ -100,12 +100,14 @@ describe('claimKofiThanks', () => {
     expect(claimKofiThanks('b', at - DAY, NOW)).toBe(false);
   });
 
-  it('keeps the marks of a few accounts only, the newest ones', () => {
-    for (let n = 0; n < 12; n++) claimKofiThanks(`account-${n}`, at, NOW);
-    const kept: unknown = JSON.parse(localStorage.getItem('gridfinity-kofi-thanks-v1') ?? '');
-    expect(Object.keys(kept as object)).toHaveLength(8);
-    expect(claimKofiThanks('account-11', at, NOW)).toBe(false);
-    expect(claimKofiThanks('account-0', at, NOW)).toBe(true);
+  it('keeps the mark of an account when a tab of another account writes at the same moment', () => {
+    // The other tab read the storage before this claim and writes its own mark after it.
+    const before = { ...localStorage };
+    expect(claimKofiThanks('a', at, NOW)).toBe(true);
+    for (const [key, value] of Object.entries(before)) localStorage.setItem(key, String(value));
+    expect(claimKofiThanks('b', at, NOW)).toBe(true);
+    expect(claimKofiThanks('a', at, NOW)).toBe(false);
+    expect(claimKofiThanks('b', at, NOW)).toBe(false);
   });
 
   it('marks an old gift without thanks, so it never shows later', () => {
