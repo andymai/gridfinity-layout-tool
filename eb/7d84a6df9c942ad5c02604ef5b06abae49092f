@@ -1,44 +1,44 @@
-api/lib/mcp/proposalStore.test.ts
-  s_bc85724adbd064::t_5e6d3fcbf63db8 1-6,8-21,45-78,80-139,141-174
-  s_bc85724adbd064::t_dacdae58651759 7,22-44,79,140
-src/agent/changes/layoutProposal.test.ts
-  s_bc85724adbd064::t_5e6d3fcbf63db8 1-39,41,43-74,76-97
-  s_bc85724adbd064::t_e20408ad0b9466 40,42,75
-api/lib/mcp/proposalTools.ts
-  s_bc85724adbd064::t_e80550372acf11 1-89
 src/agent/server.ts
   s_bc85724adbd064::t_89c00254516480 151-162
-api/sync/account.test.ts
-  s_bc85724adbd064::t_ffe6efc0f0b958 355-369
-src/agent/changes/layoutProposal.ts
-  s_bc85724adbd064::t_25cc716e2e7a55 47-51
-  s_bc85724adbd064::t_e80550372acf11 1-46,52-55
-api/lib/mcp/proposalStore.integration.test.ts
-  s_bc85724adbd064::t_b85db19668c385 1-106
 src/agent/contract/proposals.ts
-  s_bc85724adbd064::t_25cc716e2e7a55 11
   s_bc85724adbd064::t_e80550372acf11 1-10,12-102
+  s_bc85724adbd064::t_25cc716e2e7a55 11
 api/lib/mcp/proposalStore.ts
+  s_bc85724adbd064::t_dacdae58651759 5,31-71,109-121,124
   s_bc85724adbd064::t_25cc716e2e7a55 99-104
   s_bc85724adbd064::t_e80550372acf11 1-4,6-30,72-98,105-108,122-123,125-134
-  s_bc85724adbd064::t_dacdae58651759 5,31-71,109-121,124
 api/sync/account.ts
   s_bc85724adbd064::t_e80550372acf11 281
   s_bc85724adbd064::t_25cc716e2e7a55 28
-api/lib/agent/index.ts
-  s_bc85724adbd064::t_89c00254516480 5-13,121
-api/mcp/account.test.ts
-  s_bc85724adbd064::t_5e6d3fcbf63db8 164-166
-api/lib/redisKeys.ts
-  s_bc85724adbd064::t_5f2eb63de0e4e3 161-162
-  s_bc85724adbd064::t_e80550372acf11 27,158-160
 api/README.md
   s_bc85724adbd064::t_005c5a95c59d57 114
-api/lib/mcp/proposalTools.test.ts
-  s_bc85724adbd064::t_5e6d3fcbf63db8 1-147,161-165,167-198
-  s_bc85724adbd064::t_697b7477ff745b 148-160,166
+api/lib/mcp/proposalTools.ts
+  s_bc85724adbd064::t_e80550372acf11 1-89
+api/lib/mcp/proposalStore.integration.test.ts
+  s_bc85724adbd064::t_b85db19668c385 1-106
+src/agent/changes/layoutProposal.test.ts
+  s_bc85724adbd064::t_e20408ad0b9466 40,42,75
+  s_bc85724adbd064::t_5e6d3fcbf63db8 1-39,41,43-74,76-97
 api/lib/mcp/door.ts
   s_bc85724adbd064::t_e80550372acf11 16-17,32,45
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_89c00254516480 5-13,121
+api/lib/redisKeys.ts
+  s_bc85724adbd064::t_e80550372acf11 27,158-160
+  s_bc85724adbd064::t_5f2eb63de0e4e3 161-162
+api/mcp/account.test.ts
+  s_bc85724adbd064::t_5e6d3fcbf63db8 164-166
+api/lib/mcp/proposalTools.test.ts
+  s_bc85724adbd064::t_697b7477ff745b 148-160,166
+  s_bc85724adbd064::t_5e6d3fcbf63db8 1-147,161-165,167-198
+api/lib/mcp/proposalStore.test.ts
+  s_bc85724adbd064::t_dacdae58651759 7,22-44,79,140
+  s_bc85724adbd064::t_5e6d3fcbf63db8 1-6,8-21,45-78,80-139,141-174
+src/agent/changes/layoutProposal.ts
+  s_bc85724adbd064::t_25cc716e2e7a55 47-51
+  s_bc85724adbd064::t_e80550372acf11 1-46,52-55
+api/sync/account.test.ts
+  s_bc85724adbd064::t_ffe6efc0f0b958 355-369
 ---
 {
   "schema_version": "authorship/3.0.0",
