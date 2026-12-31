@@ -54,7 +54,7 @@ interface Payment {
 interface OpenHold {
   readonly microUsd: number;
   readonly parts: AllowanceHold;
-  /** The payments for days that the run had seen at the hold. */
+  /** The run of bought days that the hold took from. */
   readonly since: number;
 }
 
@@ -84,7 +84,6 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
     // starts less the refunded parts, the most that the clock can refill, less
     // what calls took. A new payment owes nothing of what went above it before.
     let boughtRoom = 0;
-    let starts = 0;
     const START = ALLOWANCE.startMicroUsd;
     let run = 0;
 
@@ -116,7 +115,6 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
       granted += payment.kind === 'pass' ? START : payment.amount;
       if (payment.kind !== 'pass') return;
       if (!running) run += 1;
-      starts += 1;
       payment.run = run;
       boughtRoom = (running ? Math.max(0, boughtRoom) : 0) + START * (1 - payment.refunded);
     };
@@ -145,8 +143,8 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
       boughtRoom -= boughtBefore - (await bought());
       await addAllowance(redis, USER, unused, parts, now);
       used += microUsd - unused + over;
-      // The given money gets its part back first. A start since the hold made the bought money full.
-      if (since === starts) boughtRoom += Math.max(0, unused - parts.given);
+      // The given money gets its part back first. The bought money of days that ended comes back to no one.
+      if (since === run) boughtRoom += Math.max(0, unused - parts.given);
     };
 
     const steps: Record<string, (known?: Payment) => Promise<void>> = {
@@ -166,7 +164,7 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
         const parts = await takeAllowance(redis, USER, microUsd, now);
         expect(parts !== null).toBe(microUsd <= can);
         if (parts === null) return;
-        holds.push({ microUsd, parts, since: starts });
+        holds.push({ microUsd, parts, since: run });
         boughtRoom -= microUsd - parts.given;
       },
       async settle() {
@@ -202,7 +200,11 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
         const share = Math.max(payment.refunded, pick([0.25, 0.5, 1]));
         const { given, gift } = await amounts();
         await takeBackPass(redis, payment.id, share, now);
-        if (payment.run === run) boughtRoom -= START * (share - payment.refunded);
+        if (payment.run === run) {
+          // What was used is owed by nothing later: only the money in open holds can still go back.
+          const out = holds.reduce((sum, hold) => sum + hold.microUsd - hold.parts.given, 0);
+          boughtRoom = Math.max(-out, boughtRoom - START * (share - payment.refunded));
+        }
         payment.refunded = share;
         const after = await account();
         expect(await amounts()).toMatchObject({ given, gift });
