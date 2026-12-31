@@ -168,6 +168,26 @@ describe('GET /api/sync/export', () => {
     const { unzipSync, strFromU8 } = await import('fflate');
     const zip = unzipSync(new Uint8Array(res._body as Buffer));
     expect(JSON.parse(strFromU8(zip['manifest.json'])).askAiCredits).toBe(7);
+    expect(JSON.parse(strFromU8(zip['manifest.json']))).not.toHaveProperty('askAiPass');
+  });
+
+  it('names a running pass of the account and its allowance', async () => {
+    const now = Date.now();
+    const pass = { passUntil: now + 60_000, allowance: 200_000, allowanceAt: now + 30_000 };
+    for (const [field, value] of Object.entries(pass)) {
+      await mockRedis.hset('users:user-1:credits', field, String(value));
+    }
+    const { default: handler } = await import('./export');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const zip = unzipSync(new Uint8Array(res._body as Buffer));
+    expect(JSON.parse(strFromU8(zip['manifest.json'])).askAiPass).toEqual({
+      until: now + 60_000,
+      allowanceMicroUsd: 200_000,
+      capMicroUsd: 1_500_000,
+    });
   });
 
   it('includes published community designs in the manifest and as files', async () => {

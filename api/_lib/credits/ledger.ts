@@ -1,5 +1,8 @@
 import type { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
+import { ALLOWANCE } from './economy.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Longer than a function can run. A hold that nobody settled by then goes back to the account. */
 export const HOLD_MS = 15 * 60 * 1000;
@@ -28,7 +31,8 @@ const EARLY_REFUND_SECONDS = 30 * 24 * 60 * 60;
 // account and signs in again gets the same id, and an old refund must not take
 // from the new balance.
 const BALANCE_LUA = `
-local bought = tonumber(redis.call('HGET', KEYS[1], 'credits'))
+local bought = tonumber(redis.call('HGET', KEYS[1], 'credits') or '')
+if not bought then return 0 end
 local refunded = tonumber(redis.call('HGET', KEYS[1], 'refunded') or '0')
 local given = bought - math.floor(bought * refunded + 0.5)
 local change = given - tonumber(redis.call('HGET', KEYS[1], 'given') or '0')
@@ -52,16 +56,75 @@ end
 return moved
 `;
 
+// The refill runs only while the pass does, so an allowance from a gift has none.
+// Each write counts it up to `now` first, before it changes the pass or the amount.
+// `supporterOf` has the same rule for a read.
+const ALLOWANCE_LUA = `
+local now = tonumber(ARGV[1])
+local function refilled(account)
+  local cap = tonumber(redis.call('HGET', account, 'allowanceCap') or '${ALLOWANCE.capMicroUsd}')
+  local left = tonumber(redis.call('HGET', account, 'allowance') or '0')
+  local from = tonumber(redis.call('HGET', account, 'allowanceAt') or now)
+  local to = math.min(now, tonumber(redis.call('HGET', account, 'passUntil') or '0'))
+  local refill = math.floor(math.max(0, to - from) * ${ALLOWANCE.refillADayMicroUsd} / ${DAY_MS})
+  return math.min(cap, left + refill), cap
+end
+local function keep(account, left)
+  redis.call('HSET', account, 'allowance', left, 'allowanceAt', now)
+end
+`;
+
+// Moves the end of the pass to what the payment gives after its refunds, and
+// never to before now. A pass that is over stays as it ended.
+const PASS_LUA = `${ALLOWANCE_LUA}
+local bought = tonumber(redis.call('HGET', KEYS[1], 'passMs') or '')
+if not bought then return 0 end
+local refunded = tonumber(redis.call('HGET', KEYS[1], 'refunded') or '0')
+local given = bought - math.floor(bought * refunded + 0.5)
+local change = given - tonumber(redis.call('HGET', KEYS[1], 'given') or '0')
+redis.call('HSET', KEYS[1], 'given', given)
+if change == 0 or redis.call('HEXISTS', KEYS[2], KEYS[1]) == 0 then return 0 end
+local left = refilled(KEYS[2])
+local ends = tonumber(redis.call('HGET', KEYS[2], 'passUntil') or '0')
+if change > 0 then
+  redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends) + change)
+  left = math.max(left, ${ALLOWANCE.startMicroUsd})
+elseif ends > now then
+  redis.call('HSET', KEYS[2], 'passUntil', math.max(now, ends + change))
+end
+keep(KEYS[2], left)
+return change
+`;
+
 // A payment of no account keeps its record with an empty user, so that Stripe's
 // next try of the same event does not count as a new payment.
-const GRANT_LUA = `
+const grantLua = (applyLua: string): string => `
 if redis.call('HEXISTS', KEYS[1], 'user') == 1 then return 0 end
 local open = redis.call('EXISTS', KEYS[3]) == 1
-redis.call('HSET', KEYS[1], 'user', open and ARGV[1] or '', 'credits', ARGV[2])
+redis.call('HSET', KEYS[1], 'user', open and ARGV[2] or '', ARGV[3], ARGV[4])
 redis.call('PERSIST', KEYS[1])
 if not open then return -1 end
 redis.call('HSET', KEYS[2], KEYS[1], 1)
-${BALANCE_LUA}`;
+${applyLua}`;
+
+const SPEND_LUA = `${ALLOWANCE_LUA}
+if redis.call('HEXISTS', KEYS[1], 'allowance') == 0 then return 0 end
+local left = math.max(0, refilled(KEYS[1]) - tonumber(ARGV[2]))
+keep(KEYS[1], left)
+return left
+`;
+
+const ADD_LUA = `${ALLOWANCE_LUA}
+if redis.call('EXISTS', KEYS[2]) == 0 then return 0 end
+local left, cap = refilled(KEYS[1])
+if tonumber(ARGV[3]) > cap then
+  cap = tonumber(ARGV[3])
+  redis.call('HSET', KEYS[1], 'allowanceCap', cap)
+end
+left = math.min(cap, left + tonumber(ARGV[2]))
+keep(KEYS[1], left)
+return left
+`;
 
 const FORGET_LUA = `
 for _, field in ipairs(redis.call('HKEYS', KEYS[1])) do
@@ -150,19 +213,94 @@ redis.call('HSET', KEYS[1], 'trial', ARGV[1] .. ' used')
 return 0
 `;
 
-/**
- * Adds the credits of a payment, once. `no-account` says that the account was
- * deleted before its payment arrived, so the buyer gets nothing for the money.
- */
-export async function grantCredits(
+/** `no-account`: the account was deleted before its payment arrived, so the buyer gets nothing for the money. */
+type Grant = 'added' | 'known' | 'no-account';
+
+async function grant(
   redis: Redis,
-  payment: { readonly id: string; readonly userId: string; readonly credits: number }
-): Promise<'added' | 'known' | 'no-account'> {
-  const { id, userId, credits } = payment;
+  applyLua: string,
+  payment: { readonly id: string; readonly userId: string },
+  bought: readonly [field: 'credits' | 'passMs', amount: number],
+  now: number
+): Promise<Grant> {
+  const { id, userId } = payment;
   const keys = [creditPaymentKey(id), userCreditsKey(userId), userProfileKey(userId)];
-  const added = Number(await redis.eval(GRANT_LUA, 3, ...keys, userId, credits));
+  const added = Number(await redis.eval(grantLua(applyLua), 3, ...keys, now, userId, ...bought));
   if (added < 0) return 'no-account';
   return added > 0 ? 'added' : 'known';
+}
+
+/** Adds the credits of a payment, once. */
+export const grantCredits = (
+  redis: Redis,
+  payment: { readonly id: string; readonly userId: string; readonly credits: number }
+): Promise<Grant> => grant(redis, BALANCE_LUA, payment, ['credits', payment.credits], Date.now());
+
+/**
+ * Adds the days of a payment to the pass, once: after the ones that still run.
+ * The allowance goes up to its start again, and keeps what it has above that.
+ */
+export const grantPass = (
+  redis: Redis,
+  payment: { readonly id: string; readonly userId: string; readonly days: number },
+  now = Date.now()
+): Promise<Grant> => grant(redis, PASS_LUA, payment, ['passMs', payment.days * DAY_MS], now);
+
+export interface Supporter {
+  /** The end of the pass, in ms. */
+  readonly until: number;
+  readonly allowanceMicroUsd: number;
+  readonly capMicroUsd: number;
+}
+
+/** The pass that the account has now. Null: it has none, or it ended. */
+export async function supporterOf(
+  redis: Redis,
+  userId: string,
+  now = Date.now()
+): Promise<Supporter | null> {
+  const fields = ['passUntil', 'allowance', 'allowanceAt', 'allowanceCap'];
+  const [until, left, from, cap] = await redis.hmget(userCreditsKey(userId), ...fields);
+  if (Number(until) <= now) return null;
+  const capMicroUsd = Number(cap ?? ALLOWANCE.capMicroUsd);
+  const passed = Math.max(0, now - Number(from ?? now));
+  const refill = Math.floor((passed * ALLOWANCE.refillADayMicroUsd) / DAY_MS);
+  return {
+    until: Number(until),
+    allowanceMicroUsd: Math.min(capMicroUsd, Number(left) + refill),
+    capMicroUsd,
+  };
+}
+
+/**
+ * Takes what a model call cost from the allowance, down to zero, and gives what
+ * is left. It takes it after the end of the pass too, because a call can end later.
+ */
+export async function spendAllowance(
+  redis: Redis,
+  userId: string,
+  microUsd: number,
+  now = Date.now()
+): Promise<number> {
+  const args = [now, Math.ceil(microUsd)];
+  return Number(await redis.eval(SPEND_LUA, 1, userCreditsKey(userId), ...args));
+}
+
+/**
+ * Adds to the allowance, up to its cap, and gives what it holds then.
+ * `raiseCapTo` makes the cap larger for good, and never smaller. It keeps no
+ * record of the payment, so the caller makes sure that each one adds once.
+ */
+export async function addAllowance(
+  redis: Redis,
+  userId: string,
+  microUsd: number,
+  { raiseCapTo = 0 }: { readonly raiseCapTo?: number } = {},
+  now = Date.now()
+): Promise<number> {
+  const keys = [userCreditsKey(userId), userProfileKey(userId)];
+  const args = [now, Math.floor(microUsd), Math.floor(raiseCapTo)];
+  return Number(await redis.eval(ADD_LUA, 2, ...keys, ...args));
 }
 
 /**
@@ -289,20 +427,43 @@ export async function endTrial(
 }
 
 /**
- * Takes back the credits of a payment that was refunded, and gives their number.
- * `share` is the part of the price that went back in all refunds together.
+ * Writes the refunded share of a payment, and gives its account. `share` is the
+ * part of the price that went back in all refunds together. Null: nothing to
+ * take back.
  *
  * Stripe can tell of a refund before its payment, and this account also sells
  * other things. So the share of an unknown payment waits for a while, and
- * `grantCredits` counts it.
+ * the grant counts it.
  */
+async function refund(redis: Redis, key: string, share: number): Promise<string | null> {
+  const userId = await redis.eval(REFUND_LUA, 1, key, share, EARLY_REFUND_SECONDS);
+  return typeof userId === 'string' && userId !== '' ? userId : null;
+}
+
+/** Takes back the credits of a payment that was refunded, and gives their number. */
 export async function takeBackCredits(
   redis: Redis,
   paymentId: string,
   share: number
 ): Promise<number> {
   const key = creditPaymentKey(paymentId);
-  const userId = await redis.eval(REFUND_LUA, 1, key, share, EARLY_REFUND_SECONDS);
-  if (typeof userId !== 'string' || userId === '') return 0;
+  const userId = await refund(redis, key, share);
+  if (userId === null) return 0;
   return 0 - Number(await redis.eval(BALANCE_LUA, 2, key, userCreditsKey(userId)));
+}
+
+/** Takes back the days of a pass that was refunded. Null: this refund changes no pass. */
+export async function takeBackPass(
+  redis: Redis,
+  paymentId: string,
+  share: number,
+  now = Date.now()
+): Promise<{ readonly boughtDays: number; readonly days: number } | null> {
+  const key = creditPaymentKey(paymentId);
+  const userId = await refund(redis, key, share);
+  if (userId === null) return null;
+  const change = Number(await redis.eval(PASS_LUA, 2, key, userCreditsKey(userId), now));
+  if (change === 0) return null;
+  const bought = Number(await redis.hget(key, 'passMs'));
+  return { boughtDays: bought / DAY_MS, days: Math.round(-change / DAY_MS) };
 }
