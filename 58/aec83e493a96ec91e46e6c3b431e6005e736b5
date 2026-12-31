@@ -1,0 +1,14 @@
+apps/docs/cutouts/arranging.md
+  h_b755e1950659f4 121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "58aec83e493a96ec91e46e6c3b431e6005e736b5",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
