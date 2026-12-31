@@ -174,6 +174,8 @@ In the bin designer and the baseplate generator, a bar at the bottom of the 3D v
 
 After you apply a change in the bin designer, Ask AI waits for the 3D preview of the changed bin, for up to one minute. Then it tells you whether the bin built and what the preview warns about, such as a label caption that does not print. When a change to the open design also changes settings that you did not ask for, Ask AI names what you lost, such as the dividers of a bin that became solid. When you lost nothing, it names what else changed, such as a taller bin. It does not do this for a new design that you put into the open design.
 
+After you apply a change to the baseplate, Ask AI knows the old and the new size of the plate, and how many pieces and detached margin strips you print. With <Ui k="baseplate.stackPrint.enable" /> on, it counts them for every set.
+
 When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card. It does the same when you ask for the smallest bin: one card packs the pockets and changes the size of the bin, and one Undo takes both back.
 
 ## Export a design

@@ -107,6 +107,7 @@ export interface AskAiAdapter {
     after: BaseplatePlate,
     before: BaseplatePlate
   ) => { findings: ChangeFinding[] } | { checksFailed: true };
+  plateShaped?: (layout: Layout) => boolean;
   situation?: SituationSource;
   /** Prepares a change of the tool's own kind for its card, or null for a call it does not take. */
   prepareChange?(call: BrowserCall): Promise<PreparedCall | null>;

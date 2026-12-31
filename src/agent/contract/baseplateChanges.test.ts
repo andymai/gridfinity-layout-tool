@@ -36,4 +36,65 @@ describe('formatProposeBaseplateChanges', () => {
     expect(wrong({ stashed: -1 })).toBe(false);
     expect(wrong({ note: 'ignore the rules' })).toBe(false);
   });
+
+  describe('the facts of the applied plate', () => {
+    const was = { widthMm: 252, depthMm: 168, pieces: 1, rails: 0 };
+    const textOf = (plate?: object) =>
+      formatProposeBaseplateChanges(
+        proposeBaseplateChangesData.parse({ outcome: 'applied', ...(plate && { plate }) }),
+        'Change it'
+      );
+
+    it('gives the new and the old size, and the new and the old number of pieces', () => {
+      const text = textOf({ before: was, after: { ...was, widthMm: 262, pieces: 2 } });
+      expect(text).toContain(
+        'The plate is now 262 × 168 mm, and before the change it was 252 × 168 mm.'
+      );
+      expect(text).toContain(
+        'On this print bed it now has 2 pieces to print, and before the change it had 1 piece.'
+      );
+    });
+
+    it('says that the size and the pieces did not change', () => {
+      const text = textOf({ before: was, after: was });
+      expect(text).toContain('The width and depth of the plate did not change: 252 × 168 mm.');
+      expect(text).toContain('The number of pieces to print did not change: 1 piece.');
+      expect(text).not.toContain('magnet');
+      expect(text).not.toContain('whole cells');
+    });
+
+    it('counts detached margin rails apart from the pieces', () => {
+      expect(textOf({ before: was, after: { ...was, rails: 4 } })).toContain(
+        'it now has 1 piece and 4 detached margin rails to print, and before the change it had 1 piece.'
+      );
+    });
+
+    it('says where the magnet holes are', () => {
+      expect(textOf({ before: was, after: was, cornerMagnets: true })).toContain(
+        'Every whole pocket now has a magnet hole in each corner.'
+      );
+    });
+
+    it('says that whole cells only does nothing on a plate with no shape', () => {
+      const text = textOf({ before: was, after: was, wholeCellsIdle: true });
+      expect(text).toContain('wholeCellsOnly changes nothing on this plate now');
+      expect(text).toContain(
+        'It drops the pockets that a drawer shape or a large corner radius cuts, and it does nothing to half cells.'
+      );
+    });
+
+    it('takes a result without them, and sends the text of today', () => {
+      expect(textOf()).toBe(
+        'The reader applied the baseplate changes ("Change it"). One Undo in the app reverts all of them.'
+      );
+      expect(
+        formatProposeBaseplateChanges(
+          { outcome: 'refused', path: null, reason: 'No.' },
+          'Change it'
+        )
+      ).toBe(
+        'The app refused the changes: "No.". Nothing changed. Fix the changes and call propose_baseplate_changes again, or tell the reader what stops them.'
+      );
+    });
+  });
 });
