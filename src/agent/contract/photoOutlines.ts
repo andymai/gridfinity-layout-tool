@@ -167,7 +167,7 @@ function modelLine({ server, photo: traced }: ReadPhotoOutlinesData): string[] {
       ];
     case 'unasked':
       return [
-        `An AI model can outline the tools in a photo, and it finds tools that this trace misses. It is off for this reader. Tell the reader about it when the app found no tool or an outline is in doubt: with ${MODEL_SETTING}, set to Do not ask, the app sends the photo of a question through this site to the AI model, and neither keeps a copy. The trace is part of the question and costs no other. It needs the photo with a new question: a new read of this photo does not use the model.`,
+        `An AI model can outline the tools in a photo, and it finds tools that this trace misses. It is off for this reader. Tell the reader about it when the app found no tool or an outline is in doubt: with ${MODEL_SETTING}, set to Do not ask, the app sends the photo of a question through this site to Anthropic, and this site keeps no copy. The trace is part of the question and costs no other. It needs the photo with a new question: a new read of this photo does not use the model.`,
       ];
     default:
       return [];
