@@ -1,11 +1,14 @@
 import { createHash } from 'crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { FREE, economy } from '../credits/economy.js';
 import { capFromEnv, countToday } from '../dailyCount.js';
 import { getClientIP, getRedis } from '../rateLimit.js';
 import { appAskPersonKey } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import { doorAccess, isStaff, staffAccount } from './access.js';
 import { addressGroup } from './address.js';
+import { allowanceMeter, supporterField } from './allowance.js';
+import type { AllowancePayer } from './allowance.js';
 import { quickShare } from './levels.js';
 import type { FreeLevel, Level, TakeStepUp, TurnLevel } from './levels.js';
 import { creditStatus } from './paid.js';
@@ -17,9 +20,10 @@ import type { Door } from './tools.js';
 export const DEFAULT_DAILY_QUESTIONS = 15;
 
 /** The questions that one person can ask at the app door in a UTC day. */
-export const dailyQuestions = (): number =>
-  Math.floor(capFromEnv(process.env.APP_ASSISTANT_DAILY_QUESTIONS, DEFAULT_DAILY_QUESTIONS)) ||
-  DEFAULT_DAILY_QUESTIONS;
+export function dailyQuestions(): number {
+  const usual = economy() === 'v2' ? FREE.standardADay : DEFAULT_DAILY_QUESTIONS;
+  return Math.floor(capFromEnv(process.env.APP_ASSISTANT_DAILY_QUESTIONS, usual)) || usual;
+}
 
 export const DEFAULT_QUICK_QUESTIONS = 50;
 
@@ -204,20 +208,29 @@ export function levelAsk(
   return { wanted: asked.level, stepUp: asked.stepUp === true && asked.level === 'standard' };
 }
 
+function freeLevels({ wanted, stepUp }: LevelAsk, supporter: boolean): FreeLevel[] {
+  if (wanted === 'deep') {
+    if (!supporter) return [];
+    return quickShare() === null ? ['standard'] : ['standard', 'quick'];
+  }
+  if (stepUp) return [wanted];
+  return [wanted, wanted === 'quick' ? 'standard' : 'quick'];
+}
+
 /**
  * The levels with free money for a question, the wanted one first. The other
  * one answers when the wanted one is used up, but not for a step up: the reader
- * has the answer of Quick already. Deep has no free money.
+ * has the answer of Quick already. Deep has no free money, so a Supporter whose
+ * allowance is used up goes on with the free levels.
  */
 export async function openLevels(
   door: Door,
   asked: LevelAsk | null,
-  paced: boolean
+  paced: boolean,
+  supporter = false
 ): Promise<FreeLevel[]> {
   if (asked === null) return (await poolRests(door, paced)) ? [] : ['standard'];
-  if (asked.wanted === 'deep') return [];
-  const other: FreeLevel = asked.wanted === 'quick' ? 'standard' : 'quick';
-  const levels = asked.stepUp ? [asked.wanted] : [asked.wanted, other];
+  const levels = freeLevels(asked, supporter);
   const rest = await Promise.all(
     levels.map((level) => poolRests(level === 'quick' ? 'quick' : 'app', paced))
   );
@@ -227,7 +240,7 @@ export async function openLevels(
 export interface Admitted {
   /** Absent for a question that Standard alone answers. */
   readonly level?: TurnLevel;
-  /** Absent for a question that credits pay for, which ends its own payment. */
+  /** Absent for a question that credits or an allowance pays for, which ends its own payment. */
   readonly giveBack?: () => Promise<void>;
   readonly paid?: Paid;
 }
@@ -236,18 +249,26 @@ export interface Admitted {
  * Counts the question on the level that the reader wants, while they have a
  * free one there. A step up that they asked for uses a question on Standard
  * once its own free ones are gone. Then their credits pay, if they agreed to
- * that. Only then the other level answers. Null: none of these can.
+ * that. Only then the other level answers. Null: none of these can. The
+ * allowance of a Supporter pays before all of these, so nothing is counted, and
+ * for Standard when it holds too little for Deep.
  */
 export async function admit(
   req: VercelRequest,
   asked: LevelAsk | null,
   levels: readonly FreeLevel[],
-  payer: Payer | null = null
+  payer: Payer | null = null,
+  allowance: AllowancePayer | null = null
 ): Promise<Admitted | null> {
   const wanted = asked?.wanted ?? 'standard';
   const onLevel = (on: Level): Pick<Admitted, 'level'> => {
-    if (asked === null) return {};
+    // A Deep question that goes on lower must not turn Quick on.
+    if (asked === null || (on !== 'deep' && quickShare() === null)) return {};
     return { level: asked.stepUp ? { on, stepUp: 'asked' } : { on } };
+  };
+  const covered = async (on: 'standard' | 'deep'): Promise<Admitted | null> => {
+    const paid = (await allowance?.take(on)) ?? null;
+    return paid && { ...onLevel(on), paid };
   };
   const free = async (open: readonly FreeLevel[]): Promise<Admitted | null> => {
     for (const on of open) {
@@ -257,16 +278,20 @@ export async function admit(
     }
     return null;
   };
+  const own = wanted === 'quick' ? null : await covered(wanted);
+  if (own !== null) return own;
   const first = await free(levels.filter((level) => level === wanted));
   if (first !== null) return first;
   const paid = (await payer?.take()) ?? null;
   if (paid !== null) return { ...onLevel(wanted), paid };
-  return free(levels.filter((level) => level !== wanted));
+  const lower = wanted === 'deep' ? await covered('standard') : null;
+  return lower ?? free(levels.filter((level) => level !== wanted));
 }
 
 /** The questions that the asker had today, when no level has room for one more. */
 export const questionsADay = (asked: LevelAsk | null): number =>
-  dailyQuestions() + (asked === null || asked.stepUp ? 0 : quickQuestions());
+  dailyQuestions() +
+  (asked === null || asked.stepUp || quickShare() === null ? 0 : quickQuestions());
 
 /** For a panel with levels. The other fields tell of Standard, as a panel without levels reads them. */
 async function quickStatus(
@@ -293,8 +318,16 @@ export async function askStatus(door: Door, req: VercelRequest): Promise<Record<
   const left = door === 'app' ? await freeLeft(req) : null;
   const more =
     door === 'app'
-      ? { ...(await quickStatus(left, paced)), ...(await creditStatus(req, paced)) }
+      ? {
+          ...(await quickStatus(left, paced)),
+          ...(await creditStatus(req, paced)),
+          ...(await supporterField(req, 'standard')),
+        }
       : {};
+  // The allowance pays, so neither the free money nor the asker's day can rest the panel.
+  if (door === 'app' && (await allowanceMeter(req)) !== null) {
+    return { enabled: true, resting: false, ...more };
+  }
   if (await poolRests(door, paced)) {
     return { enabled: true, resting: true, backAt: backAt(), ...more };
   }

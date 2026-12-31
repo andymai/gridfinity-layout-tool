@@ -25,7 +25,8 @@ import {
 } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import type { AgentResult, RoundBudget } from './agent.js';
-import { paidRests } from './budget.js';
+import { allowanceMeter, resumedAllowance } from './allowance.js';
+import { paidRests, roundBudget } from './budget.js';
 import { addressTag, payerTag } from './keys.js';
 import type { Level } from './levels.js';
 import { PENDING_TTL_MS } from './pending.js';
@@ -67,7 +68,13 @@ export interface PaidTurn {
   /** 0: the free question on Deep of the account, or a call that an allowance pays for. */
   readonly credits: number;
   readonly by: string;
+  /** The allowance of a Supporter pays. */
+  readonly allowance?: true | undefined;
 }
+
+/** Whether the paid budget is the money of a turn. The free question on Deep has the free money. */
+export const paidMoney = (turn: PaidTurn | undefined): boolean =>
+  turn !== undefined && (turn.credits > 0 || turn.allowance === true);
 
 /** A call that credits or an allowance pays for, or the free question on Deep. */
 export interface Paid extends PaidTurn {
@@ -243,9 +250,10 @@ export async function payerOf(
  * The payment of a turn that waited for the reader's browser. Its credits were
  * used when it began to wait, or a reader could take the change that it
  * proposes and never come back. So a failure gives them back here, to the
- * account that paid.
+ * account that paid. Null: an allowance paid, and this is not its account.
  */
-export async function resumedPayment(req: VercelRequest, turn: PaidTurn): Promise<Paid> {
+export async function resumedPayment(req: VercelRequest, turn: PaidTurn): Promise<Paid | null> {
+  if (turn.allowance === true) return resumedAllowance(req, turn);
   const session = await readOptionalSession(req);
   const redis = getRedis();
   if (session === null || redis === null || payerTag(session.userId) !== turn.by) {
@@ -273,22 +281,28 @@ export async function creditsForBadAnswer(
 }
 
 /**
- * An account with credits can still condense its chat when the free money is
- * used up. The result counts one chat, and is false when the account had all of
- * its day. Null: this account cannot.
+ * An account with credits or an allowance can still condense its chat when the
+ * free money is used up. The result counts one chat and gives its budget, or
+ * null when the account had all of its day. Null: this account cannot.
  */
 export async function condensePayer(
   req: VercelRequest,
-  door: Door
-): Promise<(() => Promise<boolean>) | null> {
+  door: Door,
+  paced: boolean
+): Promise<(() => Promise<RoundBudget | null>) | null> {
   const session = door === 'app' && creditsConfigured() ? await readOptionalSession(req) : null;
   const redis = getRedis();
   if (session === null || redis === null || (await paidRests(redis))) return null;
   const by = payerTag(session.userId);
-  if (by === null || (await readCredits(redis, session.userId)) === 0) return null;
-  return async () =>
-    (await countToday((day) => askAiPaidCondenseKey(by, day), 'Paid condenses')) <=
-    PAID_CONDENSES_A_DAY;
+  if (by === null) return null;
+  const meter = (await allowanceMeter(req)) ?? undefined;
+  if (meter === undefined && (await readCredits(redis, session.userId)) === 0) return null;
+  return async () => {
+    const chats = await countToday((day) => askAiPaidCondenseKey(by, day), 'Paid condenses');
+    if (chats > PAID_CONDENSES_A_DAY) return null;
+    const budget = roundBudget('paid', paced);
+    return meter?.(budget) ?? budget;
+  };
 }
 
 /** For the panel: the sale, and what the account has. Absent for a reader whom credits do not concern. */

@@ -4,7 +4,6 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
 import { ErrorCode, rateLimited, sendError, serviceUnavailable } from '../shared.js';
 import { changesOn, doorOf } from './access.js';
-import { roundBudget } from './budget.js';
 import { condenseChat, keptTurns } from './condense.js';
 import type { CondenseResult } from './condense.js';
 import { rests } from './dayLimits.js';
@@ -54,7 +53,7 @@ export async function handleCompact(
   if (key === null || originKey === null)
     return serviceUnavailable(res, 'Ask AI is not available.');
   const free = await freeAccounts(door, who.paced);
-  const takePaid = free.length === 0 ? await condensePayer(req, door) : null;
+  const takePaid = free.length === 0 ? await condensePayer(req, door, who.paced) : null;
   if (free.length === 0 && takePaid === null) return rests(res);
   const chain = checkChain(originKey, origin.sessionId, summary, turns);
   if (chain.repeated) return repeated(res);
@@ -96,11 +95,12 @@ export async function handleCompact(
       signal,
     });
   let result = free.length === 0 ? null : await condense(free);
-  // Only a call tells that the spare account has no credit, so the reader's credits can still pay.
+  // Only a call tells that the spare account has no credit, so the reader's own money can still pay.
   if (result === null || (!result.ok && result.reason === 'resting')) {
-    const take = takePaid ?? (await condensePayer(req, door));
-    if (take === null || !(await take())) return rests(res);
-    result = await condense([{ client: new Anthropic(), budget: roundBudget('paid', who.paced) }]);
+    const take = takePaid ?? (await condensePayer(req, door, who.paced));
+    const budget = (await take?.()) ?? null;
+    if (budget === null) return rests(res);
+    result = await condense([{ client: new Anthropic(), budget }]);
   }
   if (!result.ok) {
     if (result.reason === 'resting') return rests(res);

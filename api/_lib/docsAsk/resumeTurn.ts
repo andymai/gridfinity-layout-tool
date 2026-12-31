@@ -50,6 +50,9 @@ async function resumedLevel(
   return (await takeStepUp()) === null ? level : { on: 'standard', stepUp: 'refused' };
 }
 
+const expired = (res: VercelResponse): VercelResponse =>
+  res.status(410).json({ error: 'This request expired. Ask again.', code: 'EXPIRED' });
+
 /**
  * Goes on with a turn that waited for the reader's browser. Not counted
  * against the question limit: it continues a question that was counted, and
@@ -74,8 +77,7 @@ export async function handleResume(
   const check = pendingCheck(key, pending, Date.now(), head);
   if (check === 'forged')
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid pending turn');
-  if (check === 'expired')
-    return res.status(410).json({ error: 'This request expired. Ask again.', code: 'EXPIRED' });
+  if (check === 'expired') return expired(res);
   const clientTools = clientToolsFor(door);
   const awaited = awaitedCalls(pending, clientTools);
   const answered = new Set(results.map((result) => result.callId));
@@ -115,6 +117,8 @@ export async function handleResume(
   if (current === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
   }
+  const paid = pending.paid && (await resumedPayment(req, pending.paid));
+  if (paid === null) return expired(res);
   const claim = await claimNonce(
     getRedis(),
     pending.nonce,
@@ -139,7 +143,7 @@ export async function handleResume(
     ...(pending.onScreen === undefined ? {} : { onScreen: pending.onScreen }),
     chat,
     ...(level === undefined ? {} : { level }),
-    ...(pending.paid === undefined ? {} : { paid: await resumedPayment(req, pending.paid) }),
+    ...(paid === undefined ? {} : { paid }),
     panel: panelSent(body.data),
     messages: [...chat.history, ...current],
     // The envelope signed what the turn's last round read and wrote; the new results follow it.

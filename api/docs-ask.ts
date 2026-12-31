@@ -1,7 +1,9 @@
 import { waitUntil } from '@vercel/functions';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { bodyBytes } from './_lib/bodyBytes.js';
+import { economy } from './_lib/credits/economy.js';
 import { doorAccess, doorOf, staffAccount } from './_lib/docsAsk/access.js';
+import { allowancePayer, supporterField } from './_lib/docsAsk/allowance.js';
 import {
   admit,
   askStatus,
@@ -9,7 +11,7 @@ import {
   levelAsk,
   openLevels,
   questionsADay,
-  rests,
+  restBody,
   takeStepUp,
 } from './_lib/docsAsk/dayLimits.js';
 import { closedTurn } from './_lib/docsAsk/close.js';
@@ -21,7 +23,7 @@ import { originAllowed } from './_lib/docsAsk/origin.js';
 import { payerOf } from './_lib/docsAsk/paid.js';
 import { readPhoto } from './_lib/docsAsk/photo.js';
 import { panelSent, prepareFor } from './_lib/docsAsk/prepare.js';
-import { noCredits, repeated, tooLong } from './_lib/docsAsk/replies.js';
+import { noCredits, repeated, supportersOnly, tooLong } from './_lib/docsAsk/replies.js';
 import { handleResume } from './_lib/docsAsk/resumeTurn.js';
 import { SIZE_BUDGET_TOKENS, messageTokens, overBodyCap } from './_lib/docsAsk/size.js';
 import { streamTurn } from './_lib/docsAsk/streamTurn.js';
@@ -56,13 +58,21 @@ async function handleAsk(
     if (analytics) sendAskRefusal({ code, door, staff: who.staff, level: body.data.level });
     return reply;
   };
+  const refusedDeep = (): VercelResponse =>
+    economy() === 'v2'
+      ? refused('supportersOnly', supportersOnly(res))
+      : refused('noCredits', noCredits(res));
+  const rested = async (code: 'RESTING' | 'DAILY_LIMIT', most?: number): Promise<VercelResponse> =>
+    refused(
+      code === 'RESTING' ? 'resting' : 'dailyLimit',
+      res.status(429).json({ ...restBody(code, most), ...(await who.supporter()) })
+    );
   const leveled = levelAsk(door, body.data);
-  const levels = await openLevels(door, leveled, who.paced);
+  const allowance = door === 'app' ? await allowancePayer(req) : null;
+  const levels = await openLevels(door, leveled, who.paced, allowance !== null);
   const payer = await payerOf(req, door, body.data, who.paced);
-  if (levels.length === 0 && (payer === null || payer === 'resting')) {
-    return leveled?.wanted === 'deep' && payer === null
-      ? refused('noCredits', noCredits(res))
-      : refused('resting', rests(res));
+  if (levels.length === 0 && allowance === null && (payer === null || payer === 'resting')) {
+    return leveled?.wanted === 'deep' && payer === null ? refusedDeep() : rested('RESTING');
   }
   // Commands, photos and the screen come from the app panel; the docs door takes none.
   const fromPanel =
@@ -100,11 +110,11 @@ async function handleAsk(
   if (floor > SIZE_BUDGET_TOKENS) return refused('tooLong', tooLong(res));
   // The last gate, so a question that another gate refuses does not use the asker's day.
   const paying = payer === 'resting' ? null : payer;
-  const admitted = door === 'app' ? await admit(req, leveled, levels, paying) : {};
+  const admitted = door === 'app' ? await admit(req, leveled, levels, paying, allowance) : {};
   if (admitted === null) {
-    if (leveled?.wanted === 'deep') return refused('noCredits', noCredits(res));
-    if (levels.length === 0) return refused('resting', rests(res));
-    return refused('dailyLimit', rests(res, 'DAILY_LIMIT', questionsADay(leveled)));
+    if (leveled?.wanted === 'deep' && allowance === null) return refusedDeep();
+    if (levels.length === 0) return rested('RESTING');
+    return rested('DAILY_LIMIT', questionsADay(leveled));
   }
   return streamTurn(res, {
     door,
@@ -150,6 +160,7 @@ async function respond(
       staff,
       paced: !staff,
       takeStepUp: () => takeStepUp(req),
+      supporter: async () => (door === 'app' ? supporterField(req, 'standard') : {}),
     };
     if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
     const op = (req.body as { op?: unknown } | undefined)?.op;

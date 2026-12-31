@@ -35,7 +35,7 @@ export interface PendingFields {
   readonly onScreen?: OnScreen;
   /** Signed, so a browser cannot move a question of Quick to Standard. */
   readonly level?: TurnLevel;
-  /** The credits that the question used so far, and whose they were. */
+  /** The credits that the question used so far, and whose they were, or the allowance that pays. */
   readonly paid?: PaidTurn;
   /** The trace of the question so far, over each request that it took. */
   readonly trace?: PendingTrace;
@@ -117,7 +117,16 @@ export function pendingSignature(key: string, pending: PendingFields, head: stri
           : [{ level: [pending.level.on, pending.level.stepUp ?? null] }]),
         ...(pending.paid === undefined
           ? []
-          : [{ paid: [pending.paid.id, pending.paid.credits, pending.paid.by] }]),
+          : [
+              {
+                paid: [
+                  pending.paid.id,
+                  pending.paid.credits,
+                  pending.paid.by,
+                  ...(pending.paid.allowance ? ['allowance'] : []),
+                ],
+              },
+            ]),
       ])
     )
     .digest('hex');

@@ -6,7 +6,7 @@ import { bodyBytes } from './_lib/bodyBytes.js';
 import { FREE, economy } from './_lib/credits/economy.js';
 import { staffAccount } from './_lib/docsAsk/access.js';
 import { addressGroup } from './_lib/docsAsk/address.js';
-import { allowancePayer, supporterField } from './_lib/docsAsk/allowance.js';
+import { allowancePayer, resumedAllowance, supporterField } from './_lib/docsAsk/allowance.js';
 import type { AllowancePayer } from './_lib/docsAsk/allowance.js';
 import { roundBudget } from './_lib/docsAsk/budget.js';
 import { admit, openLevels, questionsADay, restBody, rests } from './_lib/docsAsk/dayLimits.js';
@@ -183,6 +183,14 @@ async function traceForQuestion(
   if (checkTicket(ticket, photo.sha256, Date.now()) !== 'ok') {
     return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'No question waits for this photo');
   }
+  const { turn: id, by } = ticket;
+  const own =
+    by === undefined
+      ? undefined
+      : await resumedAllowance(req, { id, by, credits: 0, allowance: true });
+  if (own === null) {
+    return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Another account asked this question');
+  }
   const staff = await staffAccount(req);
   const paced = !staff;
   // Before the claim, so the question can trace when the budget is back.
@@ -199,7 +207,7 @@ async function traceForQuestion(
   if (claim === 'used') {
     return res.status(409).json({ error: 'This question traced its photo.', code: 'USED' });
   }
-  const traced = await tracePhoto(await accountsFor(ticket.paid, paced), photo);
+  const traced = await tracePhoto(await accountsFor(ticket.paid, paced, own?.meter), photo);
   if (analytics && traced.call !== undefined) {
     sendTrace(ticket.turn, traced.call, {
       end: endOf(traced),

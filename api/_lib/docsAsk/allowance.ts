@@ -34,11 +34,7 @@ async function supporterAccount(req: VercelRequest): Promise<Account | null> {
  * Takes each charge of a budget from the allowance too, so a call that failed
  * or that its reader stopped costs both the same. `held` of it is taken already.
  */
-function meterOf(
-  redis: Redis,
-  userId: string,
-  held: { microUsd: number }
-): NonNullable<Paid['meter']> {
+function meterOf(redis: Redis, userId: string, held = { microUsd: 0 }): NonNullable<Paid['meter']> {
   return (budget) => ({
     ...budget,
     async charge(usd) {
@@ -55,7 +51,7 @@ function meterOf(
   });
 }
 
-function allowancePayment(redis: Redis, userId: string, turn: PaidTurn, microUsd: number): Paid {
+function allowancePayment(redis: Redis, userId: string, turn: PaidTurn, microUsd = 0): Paid {
   const held = { microUsd };
   return {
     ...turn,
@@ -84,9 +80,27 @@ export async function allowancePayer(req: VercelRequest): Promise<AllowancePayer
     async take(use) {
       const microUsd = USE_MICRO_USD[use];
       if ((await paidRests(redis)) || !(await holdAllowance(redis, userId, microUsd))) return null;
-      return allowancePayment(redis, userId, { id: randomUUID(), credits: 0, by }, microUsd);
+      const turn = { id: randomUUID(), credits: 0, by, allowance: true } as const;
+      return allowancePayment(redis, userId, turn, microUsd);
     },
   };
+}
+
+/** Goes on with a turn that an allowance pays for. Null: another account asks, which must not end the charges. */
+export async function resumedAllowance(req: VercelRequest, turn: PaidTurn): Promise<Paid | null> {
+  const session = await readOptionalSession(req);
+  const redis = getRedis();
+  if (session === null || redis === null || payerTag(session.userId) !== turn.by) return null;
+  return allowancePayment(redis, session.userId, turn);
+}
+
+/** For a call beside an answer, such as a summary. Null: the allowance does not cover a question on Standard now. */
+export async function allowanceMeter(req: VercelRequest): Promise<Paid['meter'] | null> {
+  const account = await supporterAccount(req);
+  if (account === null) return null;
+  const { redis, userId, supporter } = account;
+  if (supporter.allowanceMicroUsd < USE_MICRO_USD.standard || (await paidRests(redis))) return null;
+  return meterOf(redis, userId);
 }
 
 export function supporterStatus(
