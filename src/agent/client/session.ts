@@ -77,6 +77,8 @@ import type {
   SessionHost,
 } from './sessionTypes';
 
+type Say = NonNullable<SessionHost['said']>;
+
 export type * from './sessionTypes';
 
 export { costLineDue, isLive, isWorking, lastSent, thanksLineDue } from './exchange';
@@ -225,11 +227,20 @@ export function createSession(host: SessionHost): Session {
     if (prepared.length > 0 && prepared.every(isDecided)) void answerRequest(current, {});
   }
 
+  /** `host.said` for a request that starts now, which says nothing once the account is another one. */
+  function sayFor(): Say {
+    const asked = host.account?.();
+    return (body) => {
+      if (asked === undefined || host.account?.() === asked) host.said?.(body);
+    };
+  }
+
   /** Reads one response stream into the exchange: a whole turn, or the rest of one after a resume. */
   async function consume(
     current: Exchange,
     body: ReadableStream<Uint8Array>,
     messages: unknown[],
+    say: Say,
     passed: PassedRequest | null = null
   ): Promise<void> {
     current.status = 'streaming';
@@ -269,7 +280,7 @@ export function createSession(host: SessionHost): Session {
         current.request = loadingRequest(payload.pending, messages);
         void prepare(current, payload.calls, payload.photoTrace);
       } else if (event === 'done') {
-        host.said?.(payload);
+        say(payload);
         current.status = 'done';
         // A reload shows only the last message, so the live view does too.
         if (messages.length > 0) current.text = messageText(messages.at(-1));
@@ -346,6 +357,7 @@ export function createSession(host: SessionHost): Session {
         abort.signal
       );
     };
+    const say = sayFor();
     try {
       const reading = takeFirstRead(host, before, current, abort.signal);
       if (reading) await reading;
@@ -358,10 +370,10 @@ export function createSession(host: SessionHost): Session {
       )
         response = await send();
       if (!response.ok || !response.body) {
-        await failed(state, current, response, false, host.said);
+        await failed(state, current, response, false, say);
         return true;
       }
-      await consume(current, response.body, [], passed);
+      await consume(current, response.body, [], say, passed);
     } catch (caught) {
       // A stopped question takes no answer for a request that it had asked.
       if (abort.signal.aborted) dropRequest(current);
@@ -418,6 +430,7 @@ export function createSession(host: SessionHost): Session {
     const before = chat();
     changed();
     let gone = false;
+    const say = sayFor();
     try {
       const response = await post(
         {
@@ -433,13 +446,13 @@ export function createSession(host: SessionHost): Session {
       );
       target.request = null;
       if (!response.ok || !response.body) {
-        await failed(state, target, response, true, host.said);
+        await failed(state, target, response, true, say);
         // Expired or already used: this envelope can never answer.
         gone = response.status === 410 || response.status === 409;
         return;
       }
       unanswered.delete(target.id);
-      await consume(target, response.body, [...sent.messages]);
+      await consume(target, response.body, [...sent.messages], say);
     } catch (caught) {
       target.request = null;
       if (abort.signal.aborted) target.status = 'stopped';

@@ -114,6 +114,20 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
   });
 }
 
+/**
+ * `noteSupporter` for the account that is here now: call it before the request
+ * goes out. An answer that comes after a change to another account is dropped,
+ * because it tells of the account that asked.
+ */
+export function supporterNoteFor(unit: AllowanceUnit): (body: unknown) => void {
+  const { status, user } = useSessionStore.getState();
+  return (body) => {
+    // The first answer about the session names the account that the server answered already.
+    const same = status === 'unknown' || useSessionStore.getState().user?.userId === user?.userId;
+    if (same) noteSupporter(body, unit);
+  };
+}
+
 /** Runs `forget` when this browser changes to another account. */
 export function onOtherAccount(forget: (signedIn: boolean) => void): () => void {
   return useSessionStore.subscribe(({ user }, before) => {

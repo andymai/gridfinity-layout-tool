@@ -297,6 +297,11 @@ export interface SessionHost {
   /** Called with the body of a refusal and of the end of an answer, which name the reader's Supporter time. */
   readonly said?: (body: unknown) => void;
   /**
+   * The account of the reader, or null for none. Undefined: not known yet. What the server says
+   * to `said` is dropped when the account is another one than at the start of the request.
+   */
+  readonly account?: () => string | null | undefined;
+  /**
    * Runs each call in the browser. It must resolve, with a call marked
    * unavailable when it cannot run. The signal aborts on Stop and on another chat.
    */

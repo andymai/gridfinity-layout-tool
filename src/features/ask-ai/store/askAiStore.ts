@@ -302,6 +302,12 @@ export function noteLeft(left: FreeLeft): void {
   });
 }
 
+/** The account that asks, for the chat. Undefined: the session is not read yet. */
+export function readerAccount(): string | null | undefined {
+  const { status, user } = useSessionStore.getState();
+  return status === 'unknown' ? undefined : (user?.userId ?? null);
+}
+
 /** Keeps what a refusal or the end of an answer says of the reader as a Supporter. */
 export function noteSaid(body: unknown): void {
   noteSupporter(body, 'questions');
