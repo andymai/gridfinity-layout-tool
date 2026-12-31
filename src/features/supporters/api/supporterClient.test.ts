@@ -64,6 +64,25 @@ describe('fetchSupporterStatus', () => {
     expect(status).toMatchObject({ supporter: true, name: null, badgePublic: false });
   });
 
+  it('reads that a Supporter can add a name, and that a bin is their own making', async () => {
+    apiFetch.mockResolvedValue(jsonResponse(200, { supporter: false, canJoin: true, name: 'x' }));
+    expect(await fetchSupporterStatus()).toEqual({
+      supporter: false,
+      badgePublic: false,
+      name: null,
+      message: null,
+      canJoin: true,
+    });
+    apiFetch.mockResolvedValue(
+      jsonResponse(200, { supporter: true, badgePublic: false, name: 'Robin', removable: true })
+    );
+    expect(await fetchSupporterStatus()).toMatchObject({ name: 'Robin', removable: true });
+    apiFetch.mockResolvedValue(jsonResponse(200, { supporter: false, canJoin: 'yes' }));
+    expect(await fetchSupporterStatus()).not.toHaveProperty('canJoin');
+    apiFetch.mockResolvedValue(jsonResponse(200, { supporter: true, name: 'Jo', removable: 1 }));
+    expect(await fetchSupporterStatus()).not.toHaveProperty('removable');
+  });
+
   it('narrows a hostile payload rather than trusting it', async () => {
     apiFetch.mockResolvedValue(
       jsonResponse(200, { supporter: 'yes', name: { toString: 'nope' }, badgePublic: 1 })

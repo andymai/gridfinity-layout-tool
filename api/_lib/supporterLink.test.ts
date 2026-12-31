@@ -7,11 +7,28 @@ import {
   MAX_DONOR_CANDIDATES,
   deriveDonorCandidates,
   linkSupporterAccount,
+  accountDonorId,
+  isAccountDonor,
+  joinWall,
   readSupporterLink,
   resolveSupporterAuthors,
   setSupporterBadgePublic,
   unlinkSupporterAccount,
 } from './supporterLink.js';
+
+describe('the wall record of an account', () => {
+  it('is a salted hash that no Ko-fi address can make, and none without the salt', () => {
+    vi.stubEnv('TOKEN_SALT', 'test-salt');
+    const id = accountDonorId('user-1') ?? '';
+    expect(id).toMatch(/^acct-[0-9a-f]{27}$/);
+    expect(isAccountDonor(id)).toBe(true);
+    expect(accountDonorId('user-2')).not.toBe(id);
+    expect(isAccountDonor(deriveDonorId('user-1') ?? '')).toBe(false);
+    vi.stubEnv('TOKEN_SALT', '');
+    expect(accountDonorId('user-1')).toBeNull();
+    vi.unstubAllEnvs();
+  });
+});
 
 /** Just enough Redis for this module: strings with SET NX, sets, and hashes. */
 function makeRedisMock() {
@@ -64,6 +81,11 @@ function makeRedisMock() {
     hset: vi.fn(async (k: string, f: string, v: string) => {
       hashOf(k).set(f, v);
       return 1;
+    }),
+    hdel: vi.fn(async (k: string, ...fields: string[]) => {
+      let removed = 0;
+      for (const f of fields) if (hashOf(k).delete(f)) removed++;
+      return removed;
     }),
     hmget: vi.fn(async (k: string, ...fields: string[]) => {
       const h = hashOf(k);
@@ -277,6 +299,18 @@ describe('unlinkSupporterAccount', () => {
 
     const relinked = await linkSupporterAccount(redis, 'user-2', candidates);
     expect(relinked?.donorId).toBe(deriveDonorId('kofi@example.com'));
+  });
+
+  it('takes the bin of an account-made record off the wall with the account', async () => {
+    const donorId = accountDonorId('user-1') ?? '';
+    await joinWall(redis, 'user-1');
+    await redis.hset(supportersDonorsKey(), donorId, '{"n":"Robin"}');
+
+    await unlinkSupporterAccount(redis, 'user-1');
+
+    expect(redis.hashes.get(supportersDonorsKey())?.has(donorId)).toBe(false);
+    expect(await redis.get(supportersLinkKey(donorId))).toBeNull();
+    expect(await readSupporterLink(redis, 'user-1')).toBeNull();
   });
 
   it('never releases a claim held by a different account', async () => {
