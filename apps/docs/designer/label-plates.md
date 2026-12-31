@@ -103,6 +103,8 @@ A layout export also includes the plates for every bin that has sockets, and the
 
 A **label slot** is a vertical slot in an outer wall that takes a 1U plate. The plate drops in from the top and shows through a window in the wall. [Add label slots](./walls#add-label-slots) gives the steps and the limits. The plates for the slots appear in a plate list with the same export buttons.
 
+The app prints the plates for these slots blank, and no field sets their text. A slot takes the same 1U plate as a label socket. So a 1U plate with text from a socket fits in a slot too.
+
 ## Add sockets on cutout bins
 
 A bin with custom cutouts can carry label sockets too, right beside each cutout.

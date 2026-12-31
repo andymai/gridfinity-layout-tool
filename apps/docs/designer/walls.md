@@ -201,7 +201,7 @@ Want labels that you can swap later? <Ui k="binDesigner.walls.labelSlots.heading
 
 <Screenshot id="designer-walls-label-slots" alt="Turning on Label slots shows Walls with label slots, with Front on, and Slot spacing at Every cell. Turning on Right adds two slots. The preview shows a window in each cell of the front and right walls, with label plates beside the bin." spec="Bin designer, bin 3 x 2 x 6. In close-up, turn on Label slots and turn on the right wall. Then show the bin." />
 
-When the wall is too thin to hold the slot, a rib on the inside backs it. Each slot also notches the stacking lip. A wall thinner than 0.8 mm leaves a fragile frame in front of the plate. Label slots need a rectangular bin with no overhang, and walls tall enough for an 11 mm plate. [Swappable label plates](./label-plates) explains the plates.
+When the wall is too thin to hold the slot, a rib on the inside backs it. Each slot also notches the stacking lip. A wall thinner than 0.8 mm leaves a fragile frame in front of the plate. Label slots need a rectangular bin with no overhang, and walls tall enough for an 11 mm plate. The plates for these slots print blank, as [Add label slots to the outer walls](./label-plates#add-label-slots-to-the-outer-walls) explains.
 
 ## Add drainage holes
 
