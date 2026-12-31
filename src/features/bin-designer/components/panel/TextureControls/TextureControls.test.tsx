@@ -25,6 +25,24 @@ describe('TextureControls', () => {
     expect(onChange).toHaveBeenLastCalledWith({ pattern: 'ribs' });
   });
 
+  it('holds a typed size at its limits, and writes nothing for a word', () => {
+    const onChange = vi.fn();
+    render(<TextureControls texture={{ pattern: 'diamond' }} onChange={onChange} />);
+    const type = (value: string): void => {
+      fireEvent.click(screen.getByRole('button', { name: /binDesigner\.texture\.size/ }));
+      const field = screen.getByRole('textbox');
+      fireEvent.change(field, { target: { value } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+    };
+    type('140');
+    expect(onChange).toHaveBeenLastCalledWith({ scale: 1 });
+    type('-5');
+    expect(onChange).toHaveBeenLastCalledWith({ scale: 0 });
+    onChange.mockClear();
+    type('bold');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('writes nothing when the shape is picked again', () => {
     const onChange = vi.fn();
     render(<TextureControls texture={{ pattern: 'diamond' }} onChange={onChange} />);

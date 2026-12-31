@@ -106,9 +106,12 @@ type CatalogFeature = Extract<
  * in `FEATURE_FLAGS` fails the type check here until it is classified.
  * - `reload`: the kernel switch takes effect only after a reload
  *   (`EngineSelector`), which the card can neither preview nor undo.
+ * - `consent`: turning it on lets a photo leave the device, which is the
+ *   reader's own choice to make in Labs.
  */
-const LABS_EXCLUDED: Record<Exclude<FeatureId, CatalogFeature>, 'reload'> = {
+const LABS_EXCLUDED: Record<Exclude<FeatureId, CatalogFeature>, 'reload' | 'consent'> = {
   brepkit_kernel: 'reload',
+  ai_trace: 'consent',
 };
 
 /** `UserSettings` keys that DEFAULT_SETTINGS leaves out, because they are optional. */

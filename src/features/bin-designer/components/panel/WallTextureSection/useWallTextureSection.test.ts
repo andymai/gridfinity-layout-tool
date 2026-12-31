@@ -36,12 +36,19 @@ describe('useWallTextureSection', () => {
     expect(result.current.state.raisedFromMm).toBeNull();
   });
 
-  it('stops to say so on another design, or after a change of the wall', () => {
+  it('stops to say so after a change of the wall, also when the wall returns to 2 mm', () => {
     const { result } = renderHook(() => useWallTextureSection());
     act(() => result.current.handlers.toggle());
     act(() => useDesignerStore.getState().setParam('wallThickness', 2.4));
     expect(result.current.state.raisedFromMm).toBeNull();
     act(() => useDesignerStore.getState().setParam('wallThickness', 2));
+    expect(result.current.state.raisedFromMm).toBeNull();
+  });
+
+  it('stops to say so on another design', () => {
+    const { result } = renderHook(() => useWallTextureSection());
+    act(() => result.current.handlers.toggle());
+    expect(result.current.state.raisedFromMm).toBe(1.2);
     act(() => useDesignerStore.setState({ currentDesignId: 'b' }));
     expect(result.current.state.raisedFromMm).toBeNull();
   });

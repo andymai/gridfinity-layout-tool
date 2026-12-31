@@ -826,3 +826,19 @@ describe('warmServerTrace', () => {
     expect(mocks.fetch).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('the GPU trace while the AI trace is on in Labs', () => {
+  const LABS = 'gridfinity-labs-v1';
+  beforeEach(() => {
+    globalThis.localStorage.setItem(LABS, JSON.stringify({ enabledFeatures: { ai_trace: true } }));
+  });
+  afterEach(() => globalThis.localStorage.removeItem(LABS));
+
+  it('starts no server and sends no photo, also for a reader who allowed it', async () => {
+    mocks.allowed.mockResolvedValue(true);
+    await client.warmServerTrace();
+    await client.keepServerWarm();
+    expect(await client.outlinesFromServer(CANVAS, [], null, {})).toBeNull();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+});

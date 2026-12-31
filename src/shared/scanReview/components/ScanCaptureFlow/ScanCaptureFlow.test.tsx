@@ -79,6 +79,8 @@ vi.mock('../../scanFlow', async (importOriginal) => ({
   sharpenOnServer: server.sharpen,
 }));
 vi.mock('../../serverTraceConsent', () => ({
+  aiTraceOn: () => false,
+  checkServerTraceDoor: () => Promise.resolve(true),
   serverTraceAllowed: () => (server.once ? Promise.resolve(true) : server.allowed()),
   serverTraceUnasked: server.unasked,
   serverTraceResting: () => Promise.resolve(server.rest),

@@ -370,7 +370,9 @@ describe('useTraceSession with the server trace', () => {
     expect(mockSharpen).toHaveBeenCalledWith(
       expect.objectContaining({ hints: TOOLS, reference: null, foundByItself: true }),
       expect.any(Function),
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      false,
+      expect.any(Function)
     );
     expect(result.current.canSwitch).toBe(true);
     expect(result.current.gained).toBe(-1);

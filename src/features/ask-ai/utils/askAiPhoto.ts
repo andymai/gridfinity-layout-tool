@@ -1,16 +1,8 @@
 import type { AskPhoto, Exchange } from '@/agent/client/session';
 import { downscalePhoto } from '@/shared/photo';
+import { toBase64 } from '@/shared/photo/base64';
 
-// String.fromCharCode takes the bytes as arguments, and an engine caps how many.
-const CHUNK = 0x8000;
-
-export function toBase64(bytes: Uint8Array): string {
-  let binary = '';
-  for (let at = 0; at < bytes.length; at += CHUNK) {
-    binary += String.fromCharCode(...bytes.subarray(at, at + CHUNK));
-  }
-  return btoa(binary);
-}
+export { toBase64 };
 
 /** The photo as it went to the model, for when the picked file does not open again. */
 export const sentFile = (photo: AskPhoto): Blob =>
