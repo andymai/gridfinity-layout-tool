@@ -212,6 +212,99 @@ describe.skipIf(!REDIS_TEST_URL)('bought and given money (real Redis)', () => {
       expect(await usable()).toBe(800_000);
     });
 
+    it.each([
+      [1, 30, 30],
+      [0.5, 90, 90],
+    ])(
+      'leaves the days of a later payment when days that are over go back',
+      async (share, days, left) => {
+        await pass('pi_1', 30);
+        const later = NOW + 40 * DAY;
+        await pass('pi_2', days, later);
+        await refund('pi_1', share, later);
+        expect(await supporter(later)).toMatchObject({
+          until: later + left * DAY,
+          allowanceMicroUsd: START,
+        });
+      }
+    );
+
+    it('keeps the bought money of an earlier layout as bought after its days', async () => {
+      await redis.hset(key, { passUntil: NOW - DAY, allowance: START, allowanceAt: NOW - DAY });
+      await gift('pi_m', 300_000, true);
+      expect(await usable()).toBe(300_000);
+    });
+
+    it('remembers what an account of an earlier layout used of its start', async () => {
+      await redis.hset(key, {
+        passUntil: NOW + 30 * DAY,
+        allowance: LEFT,
+        allowanceAt: NOW,
+        [creditPaymentKey('pi_old')]: 1,
+      });
+      await redis.hset(creditPaymentKey('pi_old'), {
+        user: USER,
+        passMs: 30 * DAY,
+        given: 30 * DAY,
+      });
+      await pass('pi_2', 30);
+      await refund('pi_2');
+      expect(await usable()).toBe(LEFT);
+    });
+
+    describe('with a hold that returns after new days were bought', () => {
+      const HELD = 200_000;
+      const returns = async (now = NOW): Promise<number | null> => {
+        await spend(HELD, now);
+        expect(await usable(now)).toBe(START - HELD);
+        return usable(now);
+      };
+
+      it('brings nothing back after a refund', async () => {
+        await pass('pi_1');
+        const hold = await takeAllowance(redis, USER, HELD, NOW);
+        await refund('pi_1');
+        await pass('pi_2');
+        await returns();
+        await addAllowance(redis, USER, HELD, hold ?? undefined, NOW);
+        expect(await usable()).toBe(START - HELD);
+      });
+
+      it('brings nothing back after a refund of one of two', async () => {
+        await pass('pi_1');
+        await pass('pi_2');
+        const hold = await takeAllowance(redis, USER, HELD, NOW);
+        await refund('pi_1');
+        await pass('pi_3');
+        await returns();
+        await addAllowance(redis, USER, HELD, hold ?? undefined, NOW);
+        expect(await usable()).toBe(START - HELD);
+      });
+
+      it('brings nothing back after the end of its days', async () => {
+        await pass('pi_1', 7);
+        const hold = await takeAllowance(redis, USER, HELD, NOW + 7 * DAY - 1);
+        const later = NOW + 7 * DAY + 60_000;
+        await pass('pi_2', 7, later);
+        await returns(later);
+        await addAllowance(redis, USER, HELD, hold ?? undefined, later);
+        expect(await usable(later)).toBe(START - HELD);
+      });
+    });
+
+    it('takes nothing of a later refill for what a refunded payment had used', async () => {
+      await pass('pi_1', 90);
+      await spend(START);
+      await pass('pi_2', 30);
+      await spend(START);
+      await refund('pi_2');
+      const later = NOW + 5 * DAY;
+      expect(await usable(later)).toBe(START);
+      const hold = await takeAllowance(redis, USER, 70_000, later);
+      await addAllowance(redis, USER, 70_000, hold ?? undefined, later);
+      expect(await usable(later)).toBe(START);
+    });
+
     it('owes nothing for what a refunded payment had used, once new days are bought', async () => {
       await pass('pi_1');
       await spend(START);
