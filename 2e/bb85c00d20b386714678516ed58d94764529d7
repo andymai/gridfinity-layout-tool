@@ -1,74 +1,74 @@
-apps/docs/cutouts/basics.md
-  s_be889b4b0a110f::t_07a3840077cd07 109
-  s_be889b4b0a110f::t_b3d48ffe561f1a 110
-src/features/generation/worker/generators/cutoutEntryContour.ts
-  s_be889b4b0a110f::t_2660b698ff02f1 1-42,48-60,62-99
-  s_be889b4b0a110f::t_d365439504afb2 43-47,61
-src/features/generation/worker/generators/cutoutBuilder.ts
-  s_be889b4b0a110f::t_42c97c1b8d996a 62
-  s_be889b4b0a110f::t_7ebc5381394a2d 61,160-166,169,204-208,213-258,330,332,338,341,395,397-399,402,896
-  s_be889b4b0a110f::t_b39ca0cc3d0573 342,403
-src/shared/utils/fitTestPlan.test.ts
-  s_be889b4b0a110f::t_f1ca5b9bac768c 204-223
-src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cutoutLean.test.ts.snap
-  s_be889b4b0a110f::t_97a140a79f2cf0 5,7,9,11,15,21,23
-src/shared/utils/leanedOpening.ts
-  s_b065107671e0fb::t_fd4893b33950b5 21,59,70-72,88,169
-  s_be889b4b0a110f::t_e21ff7eb0b50ca 9,159-161,163-166
-  s_be889b4b0a110f::t_e4f75408b514e5 8
-  s_be889b4b0a110f::t_0bb5a0af77e6f3 111-114
-  s_be889b4b0a110f::t_b39ca0cc3d0573 162
-  s_b065107671e0fb::t_9f122d888579af 115
+src/shared/utils/leanedOpening.test.ts
+  s_be889b4b0a110f::t_7900c3b8c0a748 101-103
+  s_be889b4b0a110f::t_e852cf92f401fa 72,77-80,149,165
+  s_be889b4b0a110f::t_aeb3e4870817d9 32-40,81,83-100,104-118,120-131
+  s_be889b4b0a110f::t_4cd112f90e9eed 119,132-135
+  s_be889b4b0a110f::t_5ca9041ddcf250 82
 src/features/generation/worker/generators/cutoutLeanedEntry.ts
-  s_be889b4b0a110f::t_51077c00da674c 214,274
-  s_be889b4b0a110f::t_ca4c94015bae8b 91-92,96-97,260-263,330-333,335-338
-  s_be889b4b0a110f::t_9bec3f1e74af13 334
-  s_be889b4b0a110f::t_b225566df0e2b1 177,189,191
-  s_be889b4b0a110f::t_8f4537cda0c9b6 266
-  s_be889b4b0a110f::t_e4f75408b514e5 17
-  s_be889b4b0a110f::t_b376cd5e347b0e 121-123,130-147,150,158-167,187,190,192,194-195
   s_be889b4b0a110f::t_9af4b1496d4317 59,64,180,227-232,267
-  s_be889b4b0a110f::t_63c129853f849f 293-294,299
+  s_be889b4b0a110f::t_4fc1d6740e9e79 293-294,299
+  s_be889b4b0a110f::t_2fcba72536277a 74-81,83-84
+  s_be889b4b0a110f::t_8211ff5cf0facd 201,213,225-226,254,275
   s_be889b4b0a110f::t_e818b4919eda1e 113-114,188
+  s_be889b4b0a110f::t_51077c00da674c 214,274
   s_be889b4b0a110f::t_1f0f88ed0639f7 1-13,268-271
   s_be889b4b0a110f::t_ab8eaea8193b2e 115-120,124-129,148-149,151-157
-  s_be889b4b0a110f::t_2fcba72536277a 74-81,83-84
+  s_be889b4b0a110f::t_b376cd5e347b0e 121-123,130-147,150,158-167,187,190,192,194-195
+  s_be889b4b0a110f::t_9bec3f1e74af13 334
+  s_be889b4b0a110f::t_e4f75408b514e5 17
+  s_be889b4b0a110f::t_b225566df0e2b1 177,189,191
   s_be889b4b0a110f::t_69b6886a1985f3 14,18,22-25,31,55-58,60-63,65-73,82,85-90,93-95,98-112,168-176,178-179,181-186,193,196-200,202-212,215-224,233-253,255-259,264-265,272-273,276-278,295-298,309-314,322-328,340-341,343,347,349
-  s_be889b4b0a110f::t_8211ff5cf0facd 201,213,225-226,254,275
+  s_be889b4b0a110f::t_ca4c94015bae8b 91-92,96-97,260-263,330-333,335-338
+  s_be889b4b0a110f::t_8f4537cda0c9b6 266
 src/shared/utils/fitTestPlan.ts
   s_be889b4b0a110f::t_433e1fd034997c 217-219,227
 src/features/generation/worker/generators/scenarios/cutoutLean.ts
-  s_be889b4b0a110f::t_8f248d777fb6de 218-221,230-231,233,235
+  s_be889b4b0a110f::t_f042e2baed318c 218-221,230-231,233,235
+src/shared/utils/fitTestPlan.test.ts
+  s_be889b4b0a110f::t_f1ca5b9bac768c 204-223
 src/shared/utils/sweptOutline.ts
-  s_be889b4b0a110f::t_81646423b33e57 1-125,129-175,180,209,212,216
   s_be889b4b0a110f::t_e4f75408b514e5 126-128,176-179,181-208,210-211,213-215
-src/shared/utils/leanedOpening.test.ts
-  s_be889b4b0a110f::t_aeb3e4870817d9 32-40,81,83-100,104-118,120-131
-  s_be889b4b0a110f::t_6636815dc1e183 72,77-80,149,165
-  s_be889b4b0a110f::t_7900c3b8c0a748 101-103
-  s_be889b4b0a110f::t_4cd112f90e9eed 119,132-135
-  s_be889b4b0a110f::t_b7ffec5027460f 82
+  s_be889b4b0a110f::t_81646423b33e57 1-125,129-175,180,209,212,216
+apps/docs/cutouts/basics.md
+  s_be889b4b0a110f::t_b3d48ffe561f1a 110
+  s_be889b4b0a110f::t_07a3840077cd07 109
+src/features/generation/worker/generators/cutoutEntryContour.ts
+  s_be889b4b0a110f::t_2660b698ff02f1 1-42,48-60,62-99
+  s_be889b4b0a110f::t_d365439504afb2 43-47,61
 src/shared/generation/meshPersistence.ts
   s_be889b4b0a110f::t_5e042c1e0a6afd 99-100,185
-src/features/generation/worker/generators/cutoutEntryContour.test.ts
-  s_be889b4b0a110f::t_b076d5b9184c38 60
-  s_be889b4b0a110f::t_0c886e4ec4aad7 1-16,27-46,48-58,61,64-74,77-94
-  s_be889b4b0a110f::t_07a3840077cd07 17-26,47,59,62-63,75-76
 src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.trapezoidCutouts.test.ts.snap
   s_be889b4b0a110f::t_eba4b6c433c35f 3
+src/shared/utils/leanedOpening.ts
+  s_56cdbfe7709b88::t_a7ce9999f795af 21,59,70-72,88,169
+  s_be889b4b0a110f::t_e4f75408b514e5 8
+  s_be889b4b0a110f::t_b39ca0cc3d0573 162
+  s_be889b4b0a110f::t_e21ff7eb0b50ca 9,159-161,163-166
+  s_be889b4b0a110f::t_0bb5a0af77e6f3 111-114
+  s_56cdbfe7709b88::t_9313f97ec0fd90 115
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_be889b4b0a110f::t_7ebc5381394a2d 61,160-166,169,204-208,213-258,330,332,338,341,395,397-399,402,896
+  s_be889b4b0a110f::t_42c97c1b8d996a 62
+  s_be889b4b0a110f::t_b39ca0cc3d0573 342,403
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cutoutLean.test.ts.snap
+  s_be889b4b0a110f::t_97a140a79f2cf0 5,7,9,11,15,21,23
+src/features/generation/worker/generators/cutoutEntryContour.test.ts
+  s_be889b4b0a110f::t_0c886e4ec4aad7 1-16,27-46,48-58,61,64-74,77-94
+  s_be889b4b0a110f::t_07a3840077cd07 17-26,47,59,62-63,75-76
+  s_be889b4b0a110f::t_b076d5b9184c38 60
 src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.nestedChamfers.test.ts.snap
   s_be889b4b0a110f::t_55832fde1beb7c 3
-src/features/generation/worker/generators/cutoutLeanedEntry.test.ts
-  s_be889b4b0a110f::t_9bec3f1e74af13 183-184,186-205
-  s_be889b4b0a110f::t_b39ca0cc3d0573 3
-  s_be889b4b0a110f::t_eac77236c66001 185
-  s_be889b4b0a110f::t_48ae2f4d4b9c14 7-8,59-87,132-163,167-182
-  s_be889b4b0a110f::t_2b89baf19debd9 22,24
-  s_be889b4b0a110f::t_3a3599031c70bd 99,106-131,232-233
-  s_be889b4b0a110f::t_581fe318963a02 164-166
 src/shared/utils/sweptOutline.test.ts
   s_e620ea7d6bc444::t_e0941b6a494ce2 150-160
   s_be889b4b0a110f::t_e76ed986e7e5a9 1-149
+src/features/generation/worker/generators/cutoutLeanedEntry.test.ts
+  s_be889b4b0a110f::t_48ae2f4d4b9c14 7-8,59-87,132-163,167-182
+  s_be889b4b0a110f::t_b39ca0cc3d0573 3
+  s_be889b4b0a110f::t_e590f0fa93be81 99,106-131,232-233
+  s_be889b4b0a110f::t_2b89baf19debd9 22,24
+  s_be889b4b0a110f::t_eac77236c66001 185
+  s_be889b4b0a110f::t_9bec3f1e74af13 183-184,186-205
+  s_be889b4b0a110f::t_581fe318963a02 164-166
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -76,11 +76,11 @@ src/shared/utils/sweptOutline.test.ts
   "base_commit_sha": "2ebb85c00d20b386714678516ed58d94764529d7",
   "prompts": {},
   "sessions": {
-    "s_b065107671e0fb": {
+    "s_56cdbfe7709b88": {
       "agent_id": {
         "tool": "claude",
-        "id": "19fb9581-80c3-4402-ac97-1690870f2846",
-        "model": "claude-opus-5-5"
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
