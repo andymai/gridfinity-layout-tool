@@ -606,10 +606,6 @@ export async function takeAllowance(
   return { given, gift, bought, stamp };
 }
 
-/** Whether the account could take the cost of a call. */
-export const holdAllowance = async (...hold: Parameters<typeof takeAllowance>): Promise<boolean> =>
-  (await takeAllowance(...hold)) !== null;
-
 /**
  * Takes what a model call cost above its hold, down to zero, and gives what the
  * account can use then. It takes it after the end of the days too, because a

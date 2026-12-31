@@ -16,7 +16,7 @@ const PRICE_TIMEOUT_MS = 3_000;
 const PRICE_RETRY_MS = 60_000;
 
 /** The credits in one pack. The Stripe price has the amount of money. */
-export const PACK_CREDITS = 25;
+const PACK_CREDITS = 25;
 
 const productId = z.enum(['pass7', 'pass30', 'pass90']);
 export type ProductId = z.infer<typeof productId>;
