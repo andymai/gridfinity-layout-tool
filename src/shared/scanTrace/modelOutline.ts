@@ -147,10 +147,18 @@ function settled(path: EdgePath, sigma: number, lone: number): number[] {
   const near = Array.from({ length: 2 * span + 1 }, (_, j) =>
     Math.exp(-((j - span) ** 2) / (2 * sigma * sigma))
   );
+  // A short mark with no edge round it is a scratch or a glint, not the tool's edge. Past the
+  // end of an edge that shows, the offset falls away over a stretch: at one place it would
+  // leave a notch. Twice the mean keeps the whole offset wherever the edge does show.
+  const shown = ringMean(
+    Array.from(path.offsets, (_, i) => {
+      const from = (i - reach + n) % n;
+      return (seen[from + 2 * reach + 1] - seen[from]) * 3 < 2 * reach + 1 ? 0 : 1;
+    }),
+    2 * reach
+  ).map((share) => Math.min(1, 2 * share));
   return Array.from(path.offsets, (_, i) => {
-    // A short mark with no edge round it is a scratch or a glint, not the tool's edge.
-    const from = (i - reach + n) % n;
-    if ((seen[from + 2 * reach + 1] - seen[from]) * 3 < 2 * reach + 1) return 0;
+    if (shown[i] === 0) return 0;
     let [w, x, xx, y, xy] = [0, 0, 0, 0, 0];
     let [low, high] = [Infinity, -Infinity];
     for (let j = -span; j <= span; j++) {
@@ -168,7 +176,7 @@ function settled(path: EdgePath, sigma: number, lone: number): number[] {
     const spread = w * xx - x * x;
     // With the weight all on one place there is no line to fit, and the mean stands.
     const fitted = spread > 1e-9 * w * w ? (xx * y - x * xy) / spread : y / w;
-    return Math.min(high, Math.max(low, fitted));
+    return Math.min(high, Math.max(low, fitted)) * shown[i];
   });
 }
 
