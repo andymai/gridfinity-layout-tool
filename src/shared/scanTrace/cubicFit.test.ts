@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fitCurve from 'fit-curve';
-import { fitCubics, type Vec } from './cubicFit';
+import { fitCubics, type Vec } from '@/shared/scanTrace/cubicFit';
 
 function ring(count: number, radius: (angle: number, i: number) => number): Vec[] {
   const points = Array.from({ length: count }, (_, i): Vec => {
