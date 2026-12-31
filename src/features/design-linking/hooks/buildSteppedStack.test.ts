@@ -25,6 +25,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
+import { noteLentMargin } from '@/shared/utils/marginLedger';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { buildSteppedStack } from './buildSteppedStack';
 import { useDesignMargins } from './useDesignMargins';
@@ -247,6 +248,24 @@ describe('buildSteppedStack', () => {
     await waitFor(async () => expect(await backOf(-1)).toBe(5));
     await build(2, 'beside');
     expect(await names()).toEqual(['Screws', 'Screws, tier 2']);
+  });
+
+  it('makes a new tier when someone edited the margin of the first one', async () => {
+    const low = await design();
+    const bin = lowBin(low, { extendToMargin: false });
+    open([bin, { ...bin, id: binId('beside'), x: gridUnits(3) }]);
+    await build(2);
+    const tier = expectOk(await listDesigns()).find(({ name }) => name === 'Screws, tier 2');
+    if (!tier?.params?.overhang) throw new Error('expected a tier with an overhang');
+    const { overhang } = tier.params;
+    noteLentMargin(tier.id, { written: { ...overhang, back: 5 }, previous: overhang });
+    const store = async (back: number): Promise<void> => {
+      const params = { ...tier.params, overhang: { ...overhang, back } } as BinParams;
+      expectOk(await saveDesign({ ...tier, params, thumbnail: null, exportFileNameConfig: null }));
+    };
+    await store(8);
+    await build(2, 'beside');
+    expect(await names()).toEqual(['Screws', 'Screws, tier 2', 'Screws, tier 2 2']);
   });
 
   it('gives each tier the drawer margin on the sides that it still touches', async () => {

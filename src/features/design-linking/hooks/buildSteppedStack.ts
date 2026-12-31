@@ -14,11 +14,11 @@ import {
   settleDesignSaves,
 } from '@/features/bin-designer';
 import type { BinParams, SavedDesign } from '@/features/bin-designer';
-import { lentMargin } from '@/shared/utils/marginLedger';
 import { sameJson } from '@/shared/utils/stableJson';
 import { freeName } from '../domain/designNames';
 import { planSteppedStack, tierBin } from '../domain/steppedStack';
 import type { SteppedStackPlan } from '../domain/steppedStack';
+import { notedMargin } from './marginTask';
 
 export interface BuildStackArgs {
   readonly binId: BinId;
@@ -37,7 +37,7 @@ export interface BuildStackArgs {
 export function stackParams(
   design: Pick<SavedDesign, 'id'> & { readonly params: BinParams }
 ): BinParams {
-  const lent = lentMargin(design.id);
+  const lent = notedMargin(design);
   return lent === null ? design.params : { ...design.params, overhang: lent.previous };
 }
 

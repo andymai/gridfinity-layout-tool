@@ -23,6 +23,8 @@ import { canPlaceBin } from '@/shared/utils/validation';
 
 export const STACK_MIN_BINS = 2;
 export const STACK_MAX_BINS = 4;
+/** A tier of half a unit is mostly slope, with little room for parts. */
+const MIN_TIER_UNITS = 1;
 /** Part of a bin's depth that the bin below must hold, or a load at its front tips it. */
 const MIN_HELD_PART = 2 / 3;
 
@@ -162,7 +164,8 @@ export function planSteppedStack(
   let stacked = layout;
   let below = params;
   for (let by = 1; by < STACK_MAX_BINS; by++) {
-    if ((runsAlongX(side) ? placed.width : placed.depth) - by < 1) return done('depth');
+    if ((runsAlongX(side) ? placed.width : placed.depth) - by < MIN_TIER_UNITS)
+      return done('depth');
     const at = tierParams(params, low.side, by);
     // A layout tells a turned bin by its swapped sides, which a square one does not have.
     if (turned && at.width === at.depth) return done('turned');

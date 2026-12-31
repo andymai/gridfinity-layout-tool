@@ -18,7 +18,7 @@ import { movedDesigns, withoutStashed } from '../domain/marginWants';
 import type { MarginWant, MarginWants } from '../domain/marginWants';
 import { extendedInAnotherLayout, usedInAnotherLayout } from './designUsers';
 import { moveToCopies } from './marginCopies';
-import { asHeld, heldBy, stillWanted } from './marginTask';
+import { heldBy, notedMargin, stillWanted } from './marginTask';
 import type { BinDesign, Library, MarginTask } from './marginTask';
 
 const NO_OVERHANG: OverhangConfig = { left: 0, right: 0, front: 0, back: 0, feet: false };
@@ -36,13 +36,10 @@ interface Followed {
   readonly waiting: boolean;
 }
 
-/** The overhang that the margin wrote into this design, while the design still has it. */
 function lentTo(design: BinDesign, before: readonly MarginWant[]): LentMargin | null {
   const own = design.params.overhang;
-  const noted = lentMargin(design.id);
-  if (noted !== null && own !== undefined && sameJson(own, asHeld(design, noted.written))) {
-    return { written: own, previous: noted.previous };
-  }
+  const noted = notedMargin(design);
+  if (noted !== null) return noted;
   // A design made before these notes, or on another device, has none.
   const made = before.some((want) => want.overhang !== null && sameJson(own, want.overhang));
   return made && own !== undefined ? { written: own, previous: NO_OVERHANG } : null;
