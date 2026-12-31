@@ -121,6 +121,58 @@ describe('finishModelOutline', () => {
     expect(polylineCrosses(finished)).toBe(false);
   });
 
+  // The handle's upper edge, which is straight: how far the outline strays from the line through it.
+  function waver(ring: readonly Point[]): number {
+    const turned = (x: number, y: number): Point => ({
+      x: W / 2 + x * Math.cos(0.12) - y * Math.sin(0.12),
+      y: H / 2 + x * Math.sin(0.12) + y * Math.cos(0.12),
+    });
+    const a = turned(-120, -30);
+    const b = turned(230, -42);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const along = sampleRing(ring, 1)
+      .map((p) => ({
+        t: ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / length ** 2,
+        d: ((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / length,
+      }))
+      .filter(({ t, d }) => t > 0.15 && t < 0.85 && Math.abs(d) < 15);
+    const mean = along.reduce((sum, { d }) => sum + d, 0) / along.length;
+    return Math.sqrt(along.reduce((sum, { d }) => sum + (d - mean) ** 2, 0) / along.length);
+  }
+
+  it('draws a straight edge straight, though the sketch wavers along it', () => {
+    const sketch = byEye(SCOOP, 3, 1.5);
+    expect(waver(smoothModelOutline(sketch, W / 1568))).toBeGreaterThan(0.8);
+    expect(waver(finishModelOutline(photo(GLASS, STEEL), sketch))).toBeLessThan(0.3);
+  });
+
+  it('finds the edge where a reflection lies beside the tool, as a lamp leaves on glass', () => {
+    // Along the handle's upper edge the surface is no longer the glass: it is nearly the tool's colour.
+    const reflection: Layer = {
+      outline: [
+        { x: W / 2 - 180, y: H / 2 - 190 },
+        { x: W / 2 + 330, y: H / 2 - 190 },
+        { x: W / 2 + 330, y: H / 2 + 5 },
+        { x: W / 2 - 180, y: H / 2 - 10 },
+      ],
+      colour: [128, 127, 126],
+      soften: 8,
+    };
+    const lit = renderPhoto({
+      width: W,
+      height: H,
+      surface: GLASS,
+      layers: [reflection, { outline: SCOOP, colour: STEEL }],
+      blur: 1.2,
+      noise: 3,
+    });
+    const finished = finishModelOutline(lit, byEye(SCOOP, 3, 1.5));
+    const error = outlineError(finished, SCOOP);
+    expect(error.meanAbs).toBeLessThan(0.6);
+    expect(error.p95).toBeLessThan(1.5);
+    expect(waver(finished)).toBeLessThan(0.3);
+  });
+
   it('leaves the smooth sketch where the photo shows no edge', () => {
     const sketch = byEye(SCOOP, 3, 1.5);
     const smooth = smoothModelOutline(sketch, W / 1568);
