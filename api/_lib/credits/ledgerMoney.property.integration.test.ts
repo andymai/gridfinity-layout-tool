@@ -80,6 +80,8 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
     const holds: OpenHold[] = [];
     let granted = 0;
     let used = 0;
+    // The payments for days that gave some: one that arrives with all of it refunded gives none.
+    let counted = 0;
     // What the payments for the days that run still give of bought money: their
     // starts less the refunded parts, the most that the clock can refill, less
     // what calls took. A new payment owes nothing of what went above it before.
@@ -114,6 +116,7 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
       if (outcome !== 'added') return;
       granted += payment.kind === 'pass' ? START : payment.amount;
       if (payment.kind !== 'pass') return;
+      counted += 1;
       if (!running) run += 1;
       payment.run = run;
       boughtRoom = (running ? Math.max(0, boughtRoom) : 0) + START * (1 - payment.refunded);
@@ -241,6 +244,7 @@ describe.skipIf(!REDIS_TEST_URL)('the allowance in random orders (real Redis)', 
       const refill = Math.ceil(((now - start) * ALLOWANCE.refillADayMicroUsd) / DAY);
       const out = holds.reduce((sum, hold) => sum + hold.microUsd, 0);
       expect(used + out + allowance, at).toBeLessThanOrEqual(granted + refill);
+      expect(Number(await redis.hget(key, 'supporterPayments')), at).toBe(counted);
       const usableBought = Number(await redis.hget(key, 'passUntil')) > now ? allowance - given : 0;
       expect(usableBought, at).toBeLessThanOrEqual(Math.max(0, boughtRoom) + ROUNDING);
     }

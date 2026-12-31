@@ -35,7 +35,8 @@ vi.mock('./_providers/index', async (importOriginal) => {
 const claimKofiRewards = vi.hoisted(() => vi.fn());
 vi.mock('../_lib/credits/kofiRewards', () => ({ claimKofiRewards }));
 const sessionSupporter = vi.hoisted(() => vi.fn());
-vi.mock('../_lib/credits/supporterTime', () => ({ sessionSupporter }));
+const kofiGiftWaits = vi.hoisted(() => vi.fn());
+vi.mock('../_lib/credits/supporterTime', () => ({ sessionSupporter, kofiGiftWaits }));
 
 let redisStore: Map<string, string>;
 let redisSets: Map<string, Set<string>>;
@@ -799,8 +800,12 @@ describe('me', () => {
   });
 
   describe('with the time of a Supporter', () => {
-    beforeEach(() => sessionSupporter.mockReset());
-    afterEach(() => sessionSupporter.mockReset());
+    const reset = (): void => {
+      sessionSupporter.mockReset();
+      kofiGiftWaits.mockReset();
+    };
+    beforeEach(reset);
+    afterEach(reset);
 
     const visit = async (): Promise<Record<string, unknown>> => {
       seedSession('tok', 'u1');
@@ -835,6 +840,15 @@ describe('me', () => {
       const user = await visit();
       expect(user).toMatchObject({ userId: 'u1', email: 'a@example.com' });
       expect(user).not.toHaveProperty('supporter');
+    });
+
+    it('says to sign in again when a Ko-fi gift waits for a list that no sign-in verified', async () => {
+      sessionSupporter.mockResolvedValue(null);
+      kofiGiftWaits.mockResolvedValue(false);
+      expect(await visit()).not.toHaveProperty('signInAgain');
+      kofiGiftWaits.mockResolvedValue(true);
+      expect(await visit()).toMatchObject({ supporter: null, signInAgain: true });
+      expect(kofiGiftWaits).toHaveBeenLastCalledWith(mockRedis, redisStore.get('users:u1:profile'));
     });
 
     it('asks for no time without a session', async () => {

@@ -16,8 +16,13 @@ import {
 } from '../redisKeys.js';
 import { deriveDonorCandidates } from '../supporterLink.js';
 import type { KofiPayload } from '../supporters.js';
-import { KOFI } from './economy.js';
-import { claimKofiRewards, kofiPaymentId, rewardKofiPayment } from './kofiRewards.js';
+import { GIFT_SUPPORTER_DAYS, KOFI } from './economy.js';
+import {
+  claimKofiRewards,
+  kofiPaymentId,
+  kofiRewardWaits,
+  rewardKofiPayment,
+} from './kofiRewards.js';
 import { forgetLedger, supporterOf } from './ledger.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
@@ -183,6 +188,134 @@ describe.skipIf(!REDIS_TEST_URL)('a Ko-fi reward beside other requests (real Red
       await rewardKofiPayment(redis, payment(), NOW);
       expect(await supporterOf(redis, USER, NOW)).toBeNull();
       expect(await waiting()).toBe(1);
+    });
+  });
+
+  describe('for a list of a sign-in before the mark', () => {
+    /** A profile as a sign-in wrote it before the mark: the provider, and the addresses in their order. */
+    const signedInWith = (provider: 'google' | 'github', ...emails: string[]): Promise<unknown> =>
+      redis.set(
+        userProfileKey(USER),
+        JSON.stringify({
+          userId: USER,
+          provider,
+          email: emails[0],
+          donorCandidates: deriveDonorCandidates(emails),
+        })
+      );
+    const mustSignInAgain = async (userId = USER): Promise<boolean> =>
+      kofiRewardWaits(redis, await redis.get(userProfileKey(userId)), NOW);
+
+    it('gives a Google account its reward with no new sign-in', async () => {
+      await rewardKofiPayment(redis, payment(), NOW);
+      await signedInWith('google', EMAIL);
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(1);
+      expect((await supporterOf(redis, USER, NOW))?.until).toBe(NOW + 30 * DAY);
+      expect(await waiting()).toBe(0);
+      expect(await mustSignInAgain()).toBe(false);
+    });
+
+    it('gives a Google account that the wall knows its reward at once', async () => {
+      await signedInWith('google', EMAIL);
+      await redis.set(supportersLinkKey(deriveDonorCandidates([EMAIL])[0]), USER);
+      await rewardKofiPayment(redis, payment(), NOW);
+      expect((await supporterOf(redis, USER, NOW))?.until).toBe(NOW + 30 * DAY);
+      expect(await waiting()).toBe(0);
+    });
+
+    it('gives nothing for the first address of a GitHub account, and says to sign in again', async () => {
+      await rewardKofiPayment(redis, payment(), NOW);
+      await signedInWith('github', EMAIL, 'second@example.com');
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(0);
+      expect(await supporterOf(redis, USER, NOW)).toBeNull();
+      expect(await waiting()).toBe(1);
+      expect(await mustSignInAgain()).toBe(true);
+
+      await signIn(USER);
+      expect(await mustSignInAgain()).toBe(false);
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(1);
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(0);
+      expect((await supporterOf(redis, USER, NOW))?.until).toBe(NOW + 30 * DAY);
+      expect(await mustSignInAgain()).toBe(false);
+    });
+
+    it('gives a GitHub account the reward of an address after the first', async () => {
+      await rewardKofiPayment(redis, payment(), NOW);
+      await signedInWith('github', 'public@example.com', EMAIL);
+      expect(await mustSignInAgain()).toBe(false);
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(1);
+      expect((await supporterOf(redis, USER, NOW))?.until).toBe(NOW + 30 * DAY);
+    });
+
+    it('gives nothing for a list with no provider, and says to sign in again', async () => {
+      await rewardKofiPayment(redis, payment(), NOW);
+      await signedInBefore(USER);
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(0);
+      expect(await mustSignInAgain()).toBe(true);
+    });
+
+    it('tells no account of a reward for an address that is not in its list', async () => {
+      await rewardKofiPayment(redis, payment(), NOW);
+      await signedInWith('github', 'other@example.com');
+      expect(await mustSignInAgain()).toBe(false);
+      await redis.set(supportersLinkKey(deriveDonorCandidates([EMAIL])[0]), USER);
+      expect(await mustSignInAgain()).toBe(false);
+      expect(await kofiRewardWaits(redis, null, NOW)).toBe(false);
+      expect(await kofiRewardWaits(redis, 'no json', NOW)).toBe(false);
+    });
+
+    it('says nothing of a reward that waited too long, or that nothing can read', async () => {
+      await rewardKofiPayment(redis, payment(), NOW);
+      await signedInWith('github', EMAIL);
+      expect(await kofiRewardWaits(redis, await redis.get(userProfileKey(USER)), NOW)).toBe(true);
+      const late = NOW + (KOFI.waitDays + 1) * DAY;
+      expect(await kofiRewardWaits(redis, await redis.get(userProfileKey(USER)), late)).toBe(false);
+      await redis.del(waitKey());
+      await redis.hset(waitKey(), 'kofi-x', 'no json');
+      expect(await mustSignInAgain()).toBe(false);
+    });
+  });
+
+  describe('for a reward that lands after its payment', () => {
+    const member = { type: 'Subscription', is_subscription_payment: true, amount: '5.00' } as const;
+
+    it('counts the time of a member from the payment', async () => {
+      await rewardKofiPayment(redis, payment(member), NOW);
+      await signIn(USER);
+      const later = NOW + 10 * DAY;
+      expect(await claimKofiRewards(redis, USER, later)).toBe(1);
+      expect(await supporterOf(redis, USER, later)).toMatchObject({
+        until: NOW + GIFT_SUPPORTER_DAYS * DAY,
+        member: true,
+        allowanceMicroUsd: 2_277_500,
+      });
+    });
+
+    it('gives a member whose time is over the money, and no time', async () => {
+      await rewardKofiPayment(redis, payment(member), NOW);
+      await signIn(USER);
+      const later = NOW + 200 * DAY;
+      expect(await claimKofiRewards(redis, USER, later)).toBe(1);
+      expect(await supporterOf(redis, USER, later)).toBeNull();
+      expect(await redis.hmget(userCreditsKey(USER), 'givenLeft', 'giftLeft')).toEqual([
+        '2277500',
+        '0',
+      ]);
+      // The money is there for the time that the next payment gives.
+      await rewardKofiPayment(redis, payment(member), later);
+      expect(await claimKofiRewards(redis, USER, later)).toBe(1);
+      expect(await supporterOf(redis, USER, later)).toMatchObject({
+        until: later + GIFT_SUPPORTER_DAYS * DAY,
+        allowanceMicroUsd: 4_555_000,
+      });
+    });
+
+    it('gives the days of a gift from when it lands, for as long as it waits', async () => {
+      await rewardKofiPayment(redis, payment(), NOW);
+      await signIn(USER);
+      const later = NOW + KOFI.waitDays * DAY;
+      expect(await claimKofiRewards(redis, USER, later)).toBe(1);
+      expect((await supporterOf(redis, USER, later))?.until).toBe(later + 30 * DAY);
     });
   });
 

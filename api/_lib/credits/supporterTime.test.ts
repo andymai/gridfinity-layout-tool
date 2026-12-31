@@ -1,14 +1,18 @@
 import type { Redis } from 'ioredis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sessionSupporter, supporterTime } from './supporterTime.js';
+import { kofiGiftWaits, sessionSupporter, supporterTime } from './supporterTime.js';
 
 const mocks = vi.hoisted(() => ({
   claimKofiRewards: vi.fn(),
+  kofiRewardWaits: vi.fn(),
   supporterOf: vi.fn(),
   error: vi.fn(),
 }));
 
-vi.mock('./kofiRewards.js', () => ({ claimKofiRewards: mocks.claimKofiRewards }));
+vi.mock('./kofiRewards.js', () => ({
+  claimKofiRewards: mocks.claimKofiRewards,
+  kofiRewardWaits: mocks.kofiRewardWaits,
+}));
 vi.mock('./ledger.js', () => ({ supporterOf: mocks.supporterOf }));
 vi.mock('../logger.js', () => ({ logger: { error: mocks.error } }));
 
@@ -23,6 +27,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   vi.stubEnv('AI_ECONOMY', 'v2');
   mocks.claimKofiRewards.mockResolvedValue(0);
+  mocks.kofiRewardWaits.mockResolvedValue(false);
   mocks.supporterOf.mockResolvedValue(pass);
 });
 afterEach(() => {
@@ -93,6 +98,28 @@ describe('the time of a Supporter for a session', () => {
   it('is undefined when the time cannot be read, and tells no caller of the failure', async () => {
     mocks.supporterOf.mockRejectedValue(new Error('down'));
     expect(await sessionSupporter(redis, 'u1')).toBeUndefined();
+    expect(mocks.error).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a Ko-fi gift that waits for a new sign-in', () => {
+  it('says what the rewards say of the profile', async () => {
+    expect(await kofiGiftWaits(redis, '{"userId":"u1"}')).toBe(false);
+    mocks.kofiRewardWaits.mockResolvedValue(true);
+    expect(await kofiGiftWaits(redis, '{"userId":"u1"}')).toBe(true);
+    expect(mocks.kofiRewardWaits).toHaveBeenCalledWith(redis, '{"userId":"u1"}');
+  });
+
+  it('looks for none while the server still sells credits', async () => {
+    vi.stubEnv('AI_ECONOMY', '');
+    mocks.kofiRewardWaits.mockResolvedValue(true);
+    expect(await kofiGiftWaits(redis, '{}')).toBe(false);
+    expect(mocks.kofiRewardWaits).not.toHaveBeenCalled();
+  });
+
+  it('says none when it cannot look, and tells no caller of the failure', async () => {
+    mocks.kofiRewardWaits.mockRejectedValue(new Error('down'));
+    expect(await kofiGiftWaits(redis, '{}')).toBe(false);
     expect(mocks.error).toHaveBeenCalledTimes(1);
   });
 });

@@ -247,13 +247,24 @@ describe('the payment from an allowance', () => {
     expect(mocks.spendAllowance).toHaveBeenCalledWith({}, 'u1', 30_000);
     expect(charge.mock.calls).toEqual([[0.05], [0.05]]);
     expect(await paid?.settle('used')).toBe(0);
-    expect(mocks.addAllowance).not.toHaveBeenCalled();
+    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 0, NO_HOLD]]);
 
     const cheap = await (await allowancePayer(req))?.take('trace');
     await cheap?.meter?.(base).charge(0.015);
     await cheap?.settle('failed');
     await cheap?.settle('failed');
-    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 25_000, NO_HOLD]]);
+    expect(mocks.addAllowance.mock.calls.at(-1)).toEqual([{}, 'u1', 25_000, NO_HOLD]);
+    expect(mocks.addAllowance).toHaveBeenCalledTimes(2);
+  });
+
+  it('ends a hold on bought money one time, also when the call used all of it', async () => {
+    const hold = { given: 0, gift: 0, bought: 70_000, stamp: 3 };
+    mocks.takeAllowance.mockResolvedValueOnce(hold);
+    const paid = await (await allowancePayer(req))?.take('standard');
+    await paid?.meter?.(base).charge(0.07);
+    await paid?.settle('used');
+    await paid?.settle('used');
+    expect(mocks.addAllowance.mock.calls).toEqual([[{}, 'u1', 0, hold]]);
   });
 
   it('gives the gift its part of a hold back, after what the call cost', async () => {

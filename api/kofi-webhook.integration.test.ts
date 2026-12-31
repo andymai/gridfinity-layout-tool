@@ -182,10 +182,14 @@ describe.skipIf(!REDIS_TEST_URL)('the reward of a Ko-fi payment (real Redis)', (
       vi.setSystemTime(NOW + 30 * DAY);
       await deliver(monthly('5'));
       expect(await supporter()).toMatchObject({ member: true, kofiAt: NOW });
-      // A membership that starts again after its time ended is news again.
+      // A member who pays again after the time ended is thanked no second time.
       vi.setSystemTime(NOW + 120 * DAY);
       await deliver(monthly('5'));
-      expect((await supporter())?.kofiAt).toBe(NOW + 120 * DAY);
+      expect(await supporter()).toMatchObject({
+        until: NOW + (120 + GIFT_SUPPORTER_DAYS) * DAY,
+        member: true,
+        kofiAt: NOW,
+      });
     });
 
     it('marks each gift of one time as news, also beside a membership', async () => {

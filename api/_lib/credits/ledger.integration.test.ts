@@ -845,6 +845,17 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         expect(await count()).toBe('2');
       });
 
+      it('leaves out a payment that arrives with all of it refunded, and never goes down', async () => {
+        await takeBackDays(redis, 'pi_1', 1, NOW);
+        await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+        expect(await count()).toBeNull();
+        await takeBackDays(redis, 'pi_2', 0.5, NOW);
+        await grantDays(redis, { id: 'pi_2', userId: USER, days: 7 }, NOW);
+        expect(await count()).toBe('1');
+        await takeBackDays(redis, 'pi_2', 1, NOW);
+        expect(await count()).toBe('1');
+      });
+
       it('leaves out credits, gifts and the days of a Ko-fi reward, which the wall counts', async () => {
         await grantCredits(redis, { id: 'pi_1', userId: USER, credits: 10 });
         await gift('pi_2', 400_000, true);
