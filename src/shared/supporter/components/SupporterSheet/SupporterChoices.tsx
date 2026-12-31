@@ -20,6 +20,14 @@ const STEPS: Readonly<Partial<Record<string, number>>> = {
   ArrowUp: -1,
 };
 
+/** Null: the key is not one of a radio group. */
+function indexAfter(key: string, index: number, count: number): number | null {
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  const step = STEPS[key];
+  return step === undefined ? null : (index + step + count) % count;
+}
+
 export interface SupporterChoicesProps {
   /** Null while the server did not name them. */
   readonly products: readonly Product[] | null;
@@ -59,17 +67,8 @@ export function SupporterChoices({ products, choice, locked }: SupporterChoicesP
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     // With a modifier the key belongs to the browser, such as Alt and Left for the page before.
     if (locked || event.altKey || event.ctrlKey || event.metaKey) return;
-    const last = products.length - 1;
     const index = products.findIndex(({ id }) => id === choice);
-    const step = STEPS[event.key];
-    const next =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? last
-          : step === undefined
-            ? null
-            : (index + step + products.length) % products.length;
+    const next = indexAfter(event.key, index, products.length);
     if (next === null) return;
     event.preventDefault();
     const { id } = products[next];
