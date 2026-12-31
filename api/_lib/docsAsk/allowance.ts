@@ -6,7 +6,7 @@ import type { SupporterStatus } from '../agent/index.js';
 import { ALLOWANCE, USE_MICRO_USD, economy } from '../credits/economy.js';
 import { claimKofiRewards } from '../credits/kofiRewards.js';
 import type { AllowanceUse } from '../credits/economy.js';
-import { addAllowance, holdAllowance, spendAllowance, supporterOf } from '../credits/ledger.js';
+import { addAllowance, takeAllowance, spendAllowance, supporterOf } from '../credits/ledger.js';
 import type { Supporter } from '../credits/ledger.js';
 import { passesForSale } from '../credits/stripe.js';
 import { logger } from '../logger.js';
@@ -83,14 +83,16 @@ async function heldPayment(
   use: AllowanceUse
 ): Promise<Paid | null> {
   const held: { microUsd: number } = { microUsd: USE_MICRO_USD[use] };
-  if (!(await holdAllowance(redis, userId, held.microUsd))) return null;
+  const gift = await takeAllowance(redis, userId, held.microUsd);
+  if (gift === null) return null;
   return {
     ...turn,
     meter: meterOf(redis, userId, held),
     async settle() {
       const unused = held.microUsd;
       held.microUsd = 0;
-      if (unused > 0) await addAllowance(redis, userId, unused);
+      // The rest of the allowance pays first, so the unused end of the hold is the gift's.
+      if (unused > 0) await addAllowance(redis, userId, unused, { toGift: Math.min(unused, gift) });
       return 0;
     },
   };
