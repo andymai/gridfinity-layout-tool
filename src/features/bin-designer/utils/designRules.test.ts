@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import { settingsOf } from '@/agent/changes/designSummary';
 import { DESIGN_TEXT_PATHS } from '@/agent/contract';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import {
+  DEFAULT_BIN_PARAMS,
+  DEFAULT_FEATURE_COLOR_CONFIG,
+} from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { paramsWithStyle } from './paramWrite';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
@@ -416,6 +419,65 @@ describe('a change of style', () => {
       );
     }
   );
+
+  it('makes a wall thick enough for a texture that the change turns on', () => {
+    const open = settingsOf(DEFAULT_BIN_PARAMS).settings;
+    const run = (...set: { path: string; value: unknown }[]) => {
+      const prepared = prepareDesignChanges(
+        open,
+        { summary: 'Texture', target: 'open', set },
+        rules
+      );
+      if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+      return prepared;
+    };
+    const texture = { path: 'wallTexture', value: { pattern: 'ribs' } };
+    const raised = run(texture);
+    expect(raised.params.wallThickness).toBe(2);
+    expect(raised.patch).toMatchObject({ wallThickness: 2 });
+    expect(raised.changes).toContainEqual({ path: 'wallThickness', from: 1.2, to: 2 });
+    for (const value of [1.2, 1.6]) {
+      expect(run(texture, { path: 'wallThickness', value }).params.wallThickness).toBe(value);
+    }
+  });
+
+  it.each([
+    ['slanted', { ...DEFAULT_BIN_PARAMS, slant: { angleDeg: 20, side: 'front' as const } }],
+    ['solid', paramsWithStyle({ ...DEFAULT_BIN_PARAMS }, 'solid')],
+  ])('gives that band the height of a new one on a %s bin, which has no level floor', (_, bin) => {
+    const band = { enabled: true, color: '#333333', heightMode: 'floor' };
+    const prepared = prepareDesignChanges(
+      settingsOf(bin).settings,
+      {
+        summary: 'Band',
+        target: 'open',
+        set: [{ path: 'featureColors.bottomAccent', value: band }],
+      },
+      rules
+    );
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    const colors = prepared.params.featureColors as Record<string, unknown>;
+    expect(colors.bottomAccent).toEqual({
+      ...band,
+      heightMm: DEFAULT_FEATURE_COLOR_CONFIG.topAccent.heightMm,
+    });
+  });
+
+  it('takes a bottom band that ends at the floor with no height, and works out the height', () => {
+    const band = { enabled: true, color: '#333333', heightMode: 'floor' };
+    const prepared = prepareDesignChanges(
+      settingsOf(DEFAULT_BIN_PARAMS).settings,
+      {
+        summary: 'Band',
+        target: 'open',
+        set: [{ path: 'featureColors.bottomAccent', value: band }],
+      },
+      rules
+    );
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    const colors = prepared.params.featureColors as Record<string, unknown>;
+    expect(colors.bottomAccent).toEqual({ ...band, heightMm: 7 });
+  });
 
   it('keeps the pockets of a solid design that turns standard', () => {
     const open = { ...solid, cutouts: [createDefaultCutout('p', 'rectangle', 5, 5, 10, 10)] };

@@ -58,9 +58,9 @@ export interface DesignRules {
    * The settings after the designer's own control for a changed setting runs,
    * where that control writes more than the setting: the style picker sets
    * base.solid with the style. The migration reads those settings, so they
-   * must move before it runs.
+   * must move before it runs. `named` holds the paths that the change sets.
    */
-  controls?(before: Settings, after: Settings): Settings;
+  controls?(before: Settings, after: Settings, named: readonly string[]): Settings;
   check(
     params: Settings,
     before?: Settings
@@ -491,10 +491,11 @@ function prepare(
   const tapered = withWallTaper(set, base, params);
   if (isErr(tapered)) return refused(tapered.error.path, tapered.error.reason);
   params = tapered.value;
+  const paths = [...new Set(set.map((change) => change.path))];
   let cleaned: Settings;
   try {
     // The intent stays the raw settings, so a named value that a control overwrites is refused.
-    cleaned = rules.migrate(rules.controls?.(base, params) ?? params, base);
+    cleaned = rules.migrate(rules.controls?.(base, params, paths) ?? params, base);
   } catch {
     return refused(null, 'The designer could not read these settings.');
   }
@@ -504,7 +505,6 @@ function prepare(
     const reset = nullReset(change.path, rules, cleaned);
     if (reset !== null) return refused(change.path, reset);
   }
-  const paths = [...new Set(set.map((change) => change.path))];
   const derived = rules.derive?.(params) ?? params;
   for (const path of paths) {
     // Compared with the settings after every change, since a later change can refine an earlier one.
