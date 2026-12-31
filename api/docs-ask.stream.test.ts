@@ -1289,6 +1289,25 @@ describe('docs-ask streaming', () => {
       expect(none).not.toHaveProperty('photoTrace');
     });
 
+    it('hands no ticket to a turn that Quick answers, whose question costs less than the trace', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({
+          type: 'message',
+          content: [{ ...browserCall, name: 'read_photo_outlines' }],
+        } as never);
+        return Promise.resolve({
+          ...result(''),
+          level: { on: 'quick' },
+          pending: {
+            calls: [{ id: 'toolu_b', name: 'read_photo_outlines', input: {} }],
+            rounds: 1,
+          },
+        });
+      });
+      const quick = (await post(asked)).events.find((e) => e.event === 'pending')?.data;
+      expect(quick).not.toHaveProperty('photoTrace');
+    });
+
     it('signs its note into the envelope, and goes on only with the same photo again', async () => {
       mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
         options.send({ type: 'message', content: [browserCall] } as never);
