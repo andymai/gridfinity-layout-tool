@@ -10,6 +10,7 @@ import {
   type ModelOutline,
   type Point,
 } from '@/shared/scanTrace';
+import { eitherSignal } from '@/shared/utils/eitherSignal';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 
 const ENDPOINT = '/api/photo-trace';
@@ -51,6 +52,8 @@ let enabled: Promise<boolean> | null = null;
 export function modelTraceEnabled(): Promise<boolean> {
   enabled ??= fetch(ENDPOINT, { signal: timeoutSignal(STATUS_LIMIT_MS) })
     .then(async (response) => {
+      // A server in trouble says nothing about the switch, so the next ask goes out again.
+      if (response.status >= 500) enabled = null;
       const body: unknown = response.ok ? await response.json() : null;
       return (body as { enabled?: unknown } | null)?.enabled === true;
     })
@@ -101,9 +104,10 @@ export async function traceWithModel(
         ...(ask.credits === undefined ? {} : { credits: ask.credits }),
         analytics: ask.analytics,
       }),
-      signal: ask.signal ? AbortSignal.any([ask.signal, limit]) : limit,
+      signal: ask.signal ? eitherSignal(ask.signal, limit) : limit,
     });
     body = await response.json().catch(() => null);
+    if (ask.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   } catch (caught) {
     // The maker's own stop is theirs to handle, and not a failure to show.
     if (ask.signal?.aborted) throw caught;

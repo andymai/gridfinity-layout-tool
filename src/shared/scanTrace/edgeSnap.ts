@@ -134,12 +134,18 @@ export function findEdgeSteps(
   });
 
   const margin = Math.ceil(reach + PLATEAU) + 3;
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const x0 = Math.max(0, Math.floor(Math.min(...xs)) - margin);
-  const y0 = Math.max(0, Math.floor(Math.min(...ys)) - margin);
-  const x1 = Math.min(image.width - 1, Math.ceil(Math.max(...xs)) + margin);
-  const y1 = Math.min(image.height - 1, Math.ceil(Math.max(...ys)) + margin);
+  // No spread: a long ring has more points than a call takes arguments.
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of points) {
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x);
+    maxY = Math.max(maxY, p.y);
+  }
+  const x0 = Math.max(0, Math.floor(minX) - margin);
+  const y0 = Math.max(0, Math.floor(minY) - margin);
+  const x1 = Math.min(image.width - 1, Math.ceil(maxX) + margin);
+  const y1 = Math.min(image.height - 1, Math.ceil(maxY) + margin);
   const width = x1 - x0 + 1;
   const height = y1 - y0 + 1;
   if (width < 2 || height < 2) return null;

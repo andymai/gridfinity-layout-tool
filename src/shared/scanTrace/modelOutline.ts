@@ -16,8 +16,48 @@ const AGREE_SPAN = 30;
 /** In pixels of that photo. The sketch is averaged this far either way. */
 const SOFTEN = 4;
 const FINAL_FIT = 2;
-/** A finished outline whose area left this band lost the tool, so the sketch stands. */
-const AREA_BAND = [0.8, 1.25] as const;
+/** In strides. A loop this short is a corner that the move folded, and is cut. */
+const SMALL_LOOP = 12;
+/** A sketch with more outline than this, in perimeters of the photo, is not searched for edges. */
+const MAX_PERIMETERS = 2;
+
+const perimeterOf = (ring: readonly Point[]): number =>
+  ring.reduce((sum, p, i) => {
+    const q = ring[(i + 1) % ring.length];
+    return sum + Math.hypot(q.x - p.x, q.y - p.y);
+  }, 0);
+
+const turn = (o: Point, a: Point, b: Point): number =>
+  (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+const cross = (a: Point, b: Point, c: Point, d: Point): boolean =>
+  turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0;
+
+/**
+ * `ring` with each short loop cut out. A move into a sharp corner folds the
+ * ring there and nowhere else, so the corner loses its tip and the rest of
+ * the ring keeps its move.
+ */
+function withoutSmallLoops(ring: readonly Point[]): Point[] {
+  let points = ring.slice();
+  for (let round = 0; round < 64; round++) {
+    const n = points.length;
+    let cut: [number, number] | null = null;
+    for (let i = 0; i < n && cut === null; i++) {
+      for (let length = 2; length <= SMALL_LOOP && length < n - 2; length++) {
+        const j = (i + length) % n;
+        if (cross(points[i], points[(i + 1) % n], points[j], points[(j + 1) % n])) {
+          cut = [i, j];
+          break;
+        }
+      }
+    }
+    if (cut === null) break;
+    const [i, j] = cut;
+    points = points.filter((_, k) => (i < j ? k <= i || k > j : k > j && k <= i));
+  }
+  return points;
+}
 
 export interface ModelOutlineOptions {
   /** The ring is a hole: the tool is outside it and the surface inside. */
@@ -71,7 +111,7 @@ function resample(ring: readonly Point[], spacing: number): Point[] {
 
 /**
  * The sketch as points a pixel apart, each the average of the stretch around
- * it: half the way to the next point of the sketch, either side. A curve
+ * it, a few pixels either way. A curve
  * fitted to the sketch itself can overshoot into a fold where the hand
  * wavered, and an average cannot.
  */
@@ -140,7 +180,8 @@ function movedToEdge(
       moved.push(next);
       kept = i;
     }
-    if (moved.length >= 3 && !polylineCrosses(moved)) return moved;
+    const whole = withoutSmallLoops(moved);
+    if (whole.length >= 3 && !polylineCrosses(whole)) return whole;
   }
   return null;
 }
@@ -160,15 +201,17 @@ export function finishModelOutline(
   if (sketch.length < 3) return sketch.slice();
   const scale = Math.max(image.width, image.height) / SKETCH_EDGE_PX;
   const smooth = smoothModelOutline(sketch, scale);
+  if (perimeterOf(sketch) > MAX_PERIMETERS * 2 * (image.width + image.height)) return smooth;
   const span = Math.round(AGREE_SPAN * scale);
   const moved = movedToEdge(image, softened(sketch, scale), scale, span, options.hole);
   if (moved === null) return smooth;
   const finished = fitSmoothPolygon(moved, FINAL_FIT * scale * scale);
-  const ratio = Math.abs(signedArea(finished)) / (Math.abs(signedArea(smooth)) || 1);
+  // Every point moves at most the reach, so the area changes by less than the reach along the
+  // whole outline. A fixed share of the area would refuse the right outline of a thin tool.
+  const change = Math.abs(Math.abs(signedArea(finished)) - Math.abs(signedArea(smooth)));
   const sound =
     finished.length >= 3 &&
-    ratio >= AREA_BAND[0] &&
-    ratio <= AREA_BAND[1] &&
+    change <= perimeterOf(smooth) * REACH * scale * 1.25 &&
     !polylineCrosses(finished);
   return sound ? finished : smooth;
 }
@@ -192,9 +235,13 @@ export function outlinesOfModelTrace(
     image
       ? finishModelOutline(image, inPixels(ring), { hole })
       : smoothModelOutline(inPixels(ring), scale);
-  return trace.tools.map((tool) => ({
-    name: tool.name,
-    contour: finished(tool.outline, false),
-    holes: tool.holes.map((hole) => finished(hole, true)),
-  }));
+  // A ring that crosses itself is cut as its bounding box, so it goes.
+  const sound = (ring: readonly Point[]): boolean => ring.length >= 3 && !polylineCrosses(ring);
+  return trace.tools
+    .map((tool) => ({
+      name: tool.name,
+      contour: finished(tool.outline, false),
+      holes: tool.holes.map((hole) => finished(hole, true)).filter(sound),
+    }))
+    .filter((tool) => sound(tool.contour));
 }
