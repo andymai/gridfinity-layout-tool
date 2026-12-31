@@ -18,6 +18,7 @@ sources:
   - src/features/bin-designer/store/slices/paramSlice/compartmentActions.ts
   - src/shared/utils/slottedFillet.ts
   - src/shared/utils/slotMath.ts
+  - src/shared/utils/authoredDividerMath.ts
 ---
 
 # Compartments and dividers
@@ -176,6 +177,11 @@ The walls must be 0.8 mm or thicker for slots. Removable dividers turn off the c
 With <Ui k="binDesigner.extraWallHeight" />, the slots run up to the raised rim, so the pieces still go in from the top. The automatic height of the pieces doesn't change.
 
 An [interior fillet](./getting-things-out#round-the-inside-with-an-interior-fillet) works with removable dividers. It rounds the outer walls, and each wall slot follows the curve down into the floor. The end of a piece that goes into a wall slot gets a round bottom corner to fit the curve. When a piece has one round end, put that end into the wall slot.
+
+### Which divider pieces the export holds
+
+- With <Ui k="binDesigner.slotLayoutEven" />, the export holds one piece of each kind. The preview shows sample pieces beside the bin. Print a copy for each pair of slots that you want to fill.
+- With <Ui k="binDesigner.slotLayoutCustom" />, the export holds every piece, with a number in its name, such as `divider-01`. The preview shows no loose pieces. It shows a line with the same number where each piece goes.
 
 ### Fix the fit of the pieces
 

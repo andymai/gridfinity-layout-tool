@@ -63,7 +63,9 @@ A wider nozzle prints wider lines, so the outside of the bin is thicker. A bin w
 
 The bin list and the layout manifest know only the width, depth and height of each bin. So they count a standard bin: the walls, the floor, the feet and the stacking lip. They don't count cutouts, dividers or compartments. For standard bins from 1 by 1 by 2 to 4 by 4 by 6, this model is within about 2% of the real volume of the shape.
 
-The estimate in the bin designer uses the full design. It counts the type of base, a custom shape, an overhang, the dividers, the label tabs and the scoops. It takes off the magnet holes and the screw holes, but not the material that handles and wall cutouts remove. Use it when a bin has many features.
+The estimate in the bin designer uses the full design. It counts the type of base, a custom shape, an overhang, the dividers, the label tabs and the scoops. It takes off the magnet holes, the screw holes, the drainage holes and the holes of a wall pattern, but not the material that handles and wall cutouts remove. Use it when a bin has many features.
+
+It counts the bin alone. For a lid or the pieces of removable dividers, add the grams that your slicer shows.
 
 A few cases change the count:
 
