@@ -19,6 +19,7 @@ export type ExampleTechnique =
   | 'customShape'
   | 'wallPattern'
   | 'knifeSlots'
+  | 'lowFront'
   | 'workshop';
 
 export const TECHNIQUE_CONFIG: Record<ExampleTechnique, { readonly labelKey: string }> = {
@@ -33,5 +34,13 @@ export const TECHNIQUE_CONFIG: Record<ExampleTechnique, { readonly labelKey: str
   customShape: { labelKey: 'binExamples.technique.customShape' },
   wallPattern: { labelKey: 'binExamples.technique.wallPattern' },
   knifeSlots: { labelKey: 'binExamples.technique.knifeSlots' },
+  lowFront: { labelKey: 'binExamples.technique.lowFront' },
   workshop: { labelKey: 'binExamples.technique.workshop' },
 };
+
+/**
+ * The server gives no published design these tags, because an older app drops
+ * a card with a tag that it does not know. So a community filter for one would
+ * never match.
+ */
+export const EXAMPLE_ONLY_TECHNIQUES: readonly ExampleTechnique[] = ['lowFront'];

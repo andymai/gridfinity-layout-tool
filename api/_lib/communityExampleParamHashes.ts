@@ -22,6 +22,7 @@ export const COMMUNITY_EXAMPLE_PARAM_HASHES: ReadonlySet<string> = new Set<strin
   '8c5fb2e5cf6bb5e60b7d11812758a252',
   '92647368e2a80820a30d513d6f1ab8e3',
   '9681dfc923e20308d78468efdfa2c8e6',
+  '9c97d87d2412c8ee52eb30a53445225c',
   'a6fb1bbefbec7c6e755521ef2202f0aa',
   'ac25de9a9a4a13e9123d2ce275f4d997',
   'b5859d9f1a655e86f097f560ccc32298',

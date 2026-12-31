@@ -146,7 +146,7 @@ When two neighboring sides are open, the corner between them is open too. The sa
 
 ## Lower the front wall
 
-<Ui k="binDesigner.lowFront.title" /> turns a bin into a parts bin, like the ones on a workshop shelf. One wall becomes a short front, and the two walls beside it slope up from there. Your hand then reaches the parts from that side, also with another bin on top. The feature is <Ui k="settings.experimental" />, so print one bin before you print a set.
+<Ui k="binDesigner.lowFront.title" /> turns a bin into a parts bin, like the ones on a workshop shelf. One wall becomes a short front, and the two walls beside it slope up from there. Your hand then reaches the parts from that side, also with another bin on top. The feature is <Ui k="settings.experimental" />, so print one bin before you print a set. To start from a ready bin, use the [parts bin example](./save-and-reuse#start-from-an-example).
 
 1. In the <Ui k="binDesigner.group.shape" /> group, turn on <Ui k="binDesigner.lowFront.title" />.
 2. Pick the wall in <Ui k="binDesigner.lowFront.side" />.

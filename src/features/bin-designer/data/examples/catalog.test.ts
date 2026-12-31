@@ -4,6 +4,7 @@ import { thumbnailUrl } from './thumbnails';
 import { meshUrl } from './meshes';
 import { validateBinParams } from '@/features/bin-designer/utils/validation';
 import { isOk } from '@/core/result';
+import { withFloorBand } from '@/shared/utils/floorBand';
 
 describe('example catalog integrity', () => {
   it('has unique ids', () => {
@@ -22,6 +23,12 @@ describe('example catalog integrity', () => {
       expect(e.metrics.width, e.id).toBe(e.params.width);
       expect(e.metrics.depth, e.id).toBe(e.params.depth);
       expect(e.metrics.height, e.id).toBe(e.params.height);
+    }
+  });
+
+  it('a color band that ends at the floor has the height of its own floor', () => {
+    for (const e of EXAMPLE_DESIGNS) {
+      expect(withFloorBand(e.params), e.id).toEqual(e.params);
     }
   });
 

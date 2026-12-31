@@ -253,6 +253,21 @@ exports[`migrateParams - recorded output > loads the example hero-multicolor-org
 }
 `;
 
+exports[`migrateParams - recorded output > loads the example hero-parts-bin 1`] = `
+{
+  "(fingerprint)": "39030fd8d583d3f9e595350d34ee93bb",
+  "depth": "3",
+  "featureColors": "{"base":"#e0a82e","body":"#e0a82e","bottomAccent":{"color":"#3a3f44","enabled":true,"heightMm":8.2,"heightMode":"floor"},"dividers":"#e0a82e","enabled":true,"labelTab":"#e0a82e","lid":"#e0a82e","lip":{"bands":1,"cells":{"lip:backLeft:0":"#e0a82e","lip:backLeft:1":"#e0a82e","lip:backLeft:2":"#e0a82e","lip:backLeft:3":"#e0a82e","lip:backRight:0":"#e0a82e","lip:backRight:1":"#e0a82e","lip:backRight:2":"#e0a82e","lip:backRight:3":"#e0a82e","lip:frontLeft:0":"#e0a82e","lip:frontLeft:1":"#e0a82e","lip:frontLeft:2":"#e0a82e","lip:frontLeft:3":"#e0a82e","lip:frontRight:0":"#e0a82e","lip:frontRight:1":"#e0a82e","lip:frontRight:2":"#e0a82e","lip:frontRight:3":"#e0a82e"},"corners":1},"scoop":"#e0a82e","text":"#3a3f44","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "floorTexture": "{"pattern":"diamond","scale":1}",
+  "height": "7",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "lowFront": "{"angleDeg":45,"heightMm":14,"label":{"plates":"wide","text":"M3"},"side":"front"}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+  "wallTexture": "{"pattern":"diamond","scale":1}",
+  "wallThickness": "2",
+}
+`;
+
 exports[`migrateParams - recorded output > loads the example hero-u-shape 1`] = `
 {
   "(fingerprint)": "ec76cbe231d32caf89bd7a93b481414d",

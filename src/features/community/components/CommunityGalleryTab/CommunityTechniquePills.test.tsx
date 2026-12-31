@@ -1,20 +1,25 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { TECHNIQUE_CONFIG } from '@/shared/types/exampleTechniques';
+import { EXAMPLE_ONLY_TECHNIQUES, TECHNIQUE_CONFIG } from '@/shared/types/exampleTechniques';
 import { ALL_TECHNIQUES } from './galleryFilterOptions';
 import { CommunityTechniquePills } from './CommunityTechniquePills';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
 describe('CommunityTechniquePills', () => {
-  it('renders the full static technique enum plus an All pill', () => {
+  it('renders each technique that a published design can have plus an All pill', () => {
     render(<CommunityTechniquePills selected={null} onChange={vi.fn()} />);
     const radios = screen.getAllByRole('radio');
-    expect(radios).toHaveLength(Object.keys(TECHNIQUE_CONFIG).length + 1);
+    expect(radios).toHaveLength(
+      Object.keys(TECHNIQUE_CONFIG).length - EXAMPLE_ONLY_TECHNIQUES.length + 1
+    );
     expect(radios[0]).toHaveTextContent('community.gallery.techniqueAll');
     for (const technique of ALL_TECHNIQUES) {
       expect(screen.getByText(TECHNIQUE_CONFIG[technique].labelKey)).toBeInTheDocument();
+    }
+    for (const technique of EXAMPLE_ONLY_TECHNIQUES) {
+      expect(screen.queryByText(TECHNIQUE_CONFIG[technique].labelKey)).not.toBeInTheDocument();
     }
   });
 

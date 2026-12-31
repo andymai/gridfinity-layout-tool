@@ -12,7 +12,9 @@
  * never reach a design that is already published.
  */
 
-import type { Material, Mesh, Object3D } from 'three';
+import type { BufferGeometry, Material, Mesh, Object3D } from 'three';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { CREASE_ANGLE_RAD } from '@/shared/constants/tessellation';
 
 function isMesh(object: Object3D): object is Mesh {
   return 'isMesh' in object && object.isMesh === true;
@@ -20,6 +22,28 @@ function isMesh(object: Object3D): object is Mesh {
 
 function isFlatShadable(material: Material): material is Material & { flatShading: boolean } {
   return 'flatShading' in material;
+}
+
+/**
+ * Draco joins the corners of neighboring faces, so an average over a corner
+ * would smear the light across each sharp edge. This one keeps the edges that
+ * the designer's own preview keeps.
+ */
+function withCreasedNormals(geometry: BufferGeometry): BufferGeometry {
+  geometry.computeVertexNormals();
+  const split = geometry.toNonIndexed();
+  const average = split.getAttribute('normal');
+  const isZero = (from: typeof average, i: number): boolean =>
+    from.getX(i) === 0 && from.getY(i) === 0 && from.getZ(i) === 0;
+  const creased = toCreasedNormals(split, CREASE_ANGLE_RAD);
+  const normal = creased.getAttribute('normal');
+  for (let i = 0; i < normal.count; i++) {
+    // A face with no area has no normal of its own, and a zero one becomes NaN in the shader.
+    if (!isZero(normal, i)) continue;
+    if (isZero(average, i)) normal.setXYZ(i, 0, 0, 1);
+    else normal.setXYZ(i, average.getX(i), average.getY(i), average.getZ(i));
+  }
+  return creased;
 }
 
 /**
@@ -36,7 +60,8 @@ export function ensureVertexNormals(root: Object3D): void {
     if (!isMesh(object)) return;
     if (object.geometry.hasAttribute('normal')) return;
 
-    object.geometry.computeVertexNormals();
+    if (object.geometry.index) object.geometry = withCreasedNormals(object.geometry);
+    else object.geometry.computeVertexNormals();
 
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of materials) {

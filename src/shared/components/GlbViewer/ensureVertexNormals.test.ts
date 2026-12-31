@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   Group,
@@ -8,6 +9,7 @@ import {
   Mesh,
   MeshStandardMaterial,
 } from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ensureVertexNormals } from './ensureVertexNormals';
 
 function triangleGeometry(): BufferGeometry {
@@ -84,6 +86,38 @@ describe('ensureVertexNormals', () => {
 
     expect(mesh.geometry.hasAttribute('normal')).toBe(true);
     expect(lines.geometry.hasAttribute('normal')).toBe(false);
+  });
+
+  it('keeps the edges of a compressed model sharp, where its faces share their corners', () => {
+    const box = new BoxGeometry(2, 2, 2);
+    const welded = new BufferGeometry();
+    welded.setAttribute('position', box.getAttribute('position'));
+    welded.setIndex(box.index);
+    const mesh = new Mesh(mergeVertices(welded), new MeshStandardMaterial());
+    expect(mesh.geometry.getAttribute('position').count).toBe(8);
+
+    ensureVertexNormals(mesh);
+
+    const normal = mesh.geometry.getAttribute('normal');
+    expect(normal.count).toBe(36);
+    for (let i = 0; i < normal.count; i++) {
+      const axes = [normal.getX(i), normal.getY(i), normal.getZ(i)].map(Math.abs);
+      expect(Math.max(...axes)).toBeCloseTo(1);
+    }
+  });
+
+  it('gives each corner of a face with no area a normal, from its neighbors where it has any', () => {
+    const geometry = new BufferGeometry();
+    const corners = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0, 0];
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(corners), 3));
+    geometry.setIndex([0, 1, 2, 0, 3, 1]);
+    const mesh = new Mesh(geometry, new MeshStandardMaterial());
+
+    ensureVertexNormals(mesh);
+
+    const normal = mesh.geometry.getAttribute('normal');
+    expect(normal.count).toBe(6);
+    for (let i = 0; i < normal.count; i++) expect(normal.getZ(i)).toBeCloseTo(1);
   });
 
   it('is idempotent across repeated mounts of a cached scene', () => {
