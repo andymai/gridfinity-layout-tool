@@ -668,7 +668,11 @@ describe('a question with AI_ECONOMY=v2', () => {
       const { until: deepAt } = (level(free) as { lowered: { until: string } }).lowered;
       expect((Date.parse(deepAt) - asked) / 3_600_000).toBeCloseTo(8, 1);
       expect(left()).toBe(100_000);
-      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'standard', lowered });
+      // The allowance pays for this answer on Standard, so Deep is further away: 170,000 are missing.
+      const paid = await ask({ level: 'deep' });
+      expect(level(paid)).toEqual({ on: 'standard', lowered });
+      const { until: later } = (level(paid) as { lowered: { until: string } }).lowered;
+      expect((Date.parse(later) - Date.now()) / 3_600_000).toBeCloseTo(13.6, 1);
       expect(left()).toBe(30_000);
       expect(level(await ask({ level: 'deep' }))).toMatchObject({
         on: 'quick',
@@ -693,6 +697,24 @@ describe('a question with AI_ECONOMY=v2', () => {
     it('says nothing of Deep for a question that asked for Standard or got Deep', async () => {
       expect(level(await ask({ level: 'standard' }))).toEqual({ on: 'standard' });
       expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'deep' });
+    });
+
+    it('says that a Deep question went lower while Quick is off, and still does not turn Quick on', async () => {
+      vi.stubEnv('ASK_AI_QUICK_SHARE', '');
+      pass(100_000);
+      const lowered = { from: 'deep', until: expect.any(String) };
+      const sent = await ask({ level: 'deep' });
+      expect(level(sent)).toEqual({ on: 'standard', lowered });
+      expect(sent.last?.data.level).toEqual({ on: 'standard', lowered });
+      expect(lastOptions()).not.toHaveProperty('quick');
+      expect(lastOptions()).not.toHaveProperty('model');
+    });
+
+    it('does not blame the allowance for a Deep question that went lower while the paid money rests', async () => {
+      pass();
+      vi.stubEnv('ASK_AI_PAID_DAILY_CAP_USD', '0');
+      expect(level(await ask({ level: 'deep' }))).toEqual({ on: 'standard' });
+      expect(left()).toBe(START);
     });
 
     it('does not turn Quick on for a Deep question that goes lower', async () => {
