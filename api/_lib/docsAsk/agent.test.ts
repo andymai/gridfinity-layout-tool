@@ -684,6 +684,14 @@ describe('runAgent', () => {
         expect(events).toEqual([...once, ...once, ...once]);
       });
 
+      it('leaves no text after an API error that gets no second try', async () => {
+        const reset = new Anthropic.APIConnectionError({ message: 'reset' });
+        const { run, calls, events } = resumed([broken([textEvent(halves[0])], reset), short]);
+        await expect(run).rejects.toBe(reset);
+        expect(calls).toHaveLength(1);
+        expect(events).toEqual([text(halves[0]), redo]);
+      });
+
       it('tries again after 279 characters', async () => {
         const { run, calls } = resumed([broken([textEvent('a'.repeat(279))]), short]);
         await run;
