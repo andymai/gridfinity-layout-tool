@@ -33,6 +33,14 @@ src/shared/utils/sizeStep.test.ts
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_5dc26f4f007d08": {
       "agent_id": {
         "tool": "claude",
