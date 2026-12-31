@@ -135,18 +135,40 @@ async function applyBadgeVisibility(
   }
 }
 
+// One script, because the deletion of an account runs beside it: the claim, the
+// link and the badge are written only while the profile exists, and the
+// deletion releases them again after it removed the profile. The first account
+// keeps a contested record, and the script goes on to the next candidate. The
+// link has the form of `serializeLink` with the badge on.
+const LINK = `
+if redis.call('EXISTS', KEYS[1]) == 0 then return false end
+local existing = redis.call('GET', KEYS[2])
+if existing then return existing end
+for i = 3, #ARGV do
+  local claim = KEYS[i + 2]
+  local owner = redis.call('GET', claim)
+  if redis.call('HEXISTS', KEYS[4], ARGV[i]) == 1 and (not owner or owner == ARGV[1]) then
+    local link = cjson.encode({ d = ARGV[i] })
+    redis.call('SET', claim, ARGV[1])
+    redis.call('SET', KEYS[2], link)
+    if ARGV[2] ~= '' then redis.call('SADD', KEYS[3], ARGV[2]) end
+    return link
+  end
+end
+return false`;
+
 /**
  * Match an account against the donor hash and bind the first candidate that
- * hits, returning the resulting link (or the existing one).
+ * hits, returning the resulting link (or the existing one). Null also for an
+ * account whose profile is gone.
  *
  * Idempotent, and safe to call on every sign-in: an already-linked user
  * short-circuits on their stored record, so a badge they turned off is never
  * silently re-published.
  *
- * `SET NX` decides a contested donor record. Losing to another account is not
- * an error — it means that mailbox is verified on two accounts and one of them
- * claimed it first — so we simply move on to the next candidate rather than
- * failing the sign-in.
+ * Losing a contested donor record to another account is not an error — it
+ * means that mailbox is verified on two accounts and one of them claimed it
+ * first — so the next candidate is tried rather than failing the sign-in.
  */
 export async function linkSupporterAccount(
   redis: Redis,
@@ -156,27 +178,16 @@ export async function linkSupporterAccount(
   const existing = await readSupporterLink(redis, userId);
   if (existing) return existing;
   if (candidates.length === 0) return null;
-
-  // One round trip for the whole candidate set: the common answer is "none of
-  // these supported", and that should not cost a request per address.
-  const present = await redis.hmget(supportersDonorsKey(), ...candidates);
-
-  for (const [index, value] of present.entries()) {
-    if (value === null) continue;
-    const donorId = candidates[index];
-    const won = await redis.set(supportersLinkKey(donorId), userId, 'NX');
-    if (won !== 'OK') {
-      const owner = await redis.get(supportersLinkKey(donorId));
-      // Another account holds this donor record. Ours may still match a later
-      // candidate, so keep looking rather than giving up.
-      if (owner !== userId) continue;
-    }
-    const link: SupporterLink = { donorId, badgePublic: true };
-    await redis.set(supportersUserKey(userId), serializeLink(link));
-    await applyBadgeVisibility(redis, userId, true);
-    return link;
-  }
-  return null;
+  const keys = [
+    userProfileKey(userId),
+    supportersUserKey(userId),
+    supportersAuthorsKey(),
+    supportersDonorsKey(),
+    ...candidates.map(supportersLinkKey),
+  ];
+  const badge = deriveAuthorPublicId(userId) ?? '';
+  const linked = await redis.eval(LINK, keys.length, ...keys, userId, badge, ...candidates);
+  return parseStoredLink(typeof linked === 'string' ? linked : null);
 }
 
 const ACCOUNT_DONOR = /^acct-[0-9a-f]{27}$/;
@@ -198,12 +209,15 @@ export const isAccountDonor = (donorId: string): boolean => ACCOUNT_DONOR.test(d
 // One script, because the deletion of an account runs beside it: the record is
 // written only while the profile exists, and the deletion takes the record off
 // after it removed the profile. A change also needs the binding, which the
-// deletion releases first.
+// deletion releases first. A join leaves another link of the account alone: a
+// Ko-fi link can come between the read of the request and this write.
 const WALL_WRITE = `
 if redis.call('EXISTS', KEYS[1]) == 0 then return 0 end
 if ARGV[4] == '' then
   if redis.call('GET', KEYS[3]) ~= ARGV[1] then return 0 end
 else
+  local bound = redis.call('GET', KEYS[4])
+  if bound and bound ~= ARGV[4] then return 0 end
   redis.call('SET', KEYS[3], ARGV[1])
   redis.call('SET', KEYS[4], ARGV[4])
 end
@@ -213,7 +227,8 @@ return 1`;
 /**
  * Writes the wall record that an account made for itself, and with `join` binds
  * the account to it. The badge stays off: it names Ko-fi, where this account
- * did not give. Null: the account is gone, or a change found no binding.
+ * did not give. Null: the account is gone, a change found no binding, or a
+ * join found another link of the account.
  */
 export async function writeAccountWallRecord(
   redis: Redis,

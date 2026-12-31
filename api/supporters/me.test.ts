@@ -8,9 +8,15 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { supportersDonorsKey, userProfileKey } from '../_lib/redisKeys.js';
+import { deriveAuthorPublicId } from '../_lib/communityIds.js';
+import {
+  supportersAuthorsKey,
+  supportersDonorsKey,
+  supportersLinkKey,
+  supportersUserKey,
+  userProfileKey,
+} from '../_lib/redisKeys.js';
 import { deriveDonorId, serializeDonorRecord, supporterDepartment } from '../_lib/supporters.js';
-import { supportersUserKey } from '../_lib/redisKeys.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
@@ -113,7 +119,10 @@ async function handle(req: Partial<VercelRequest>) {
   return res;
 }
 
-/** Seed a Ko-fi donor record and the profile candidates that would match it. */
+/**
+ * Seed a Ko-fi donor record and the account that is linked to it. The link
+ * itself is a Lua script, which `me.integration.test.ts` runs on a real Redis.
+ */
 function seedSupporter(name: string | null = 'Jo', message?: string) {
   const donorId = deriveDonorId(KOFI_EMAIL);
   if (!donorId) throw new Error('salt not set');
@@ -127,6 +136,9 @@ function seedSupporter(name: string | null = 'Jo', message?: string) {
     userProfileKey(USER_ID),
     JSON.stringify({ userId: USER_ID, email: KOFI_EMAIL, donorCandidates: [donorId] })
   );
+  redis.store.set(supportersUserKey(USER_ID), JSON.stringify({ d: donorId }));
+  redis.store.set(supportersLinkKey(donorId), USER_ID);
+  redis.sets.set(supportersAuthorsKey(), new Set([deriveAuthorPublicId(USER_ID) ?? '']));
   return donorId;
 }
 
@@ -161,7 +173,7 @@ describe('GET /api/supporters/me', () => {
     expect(res._body).toMatchObject({ supporter: false });
   });
 
-  it('links lazily from the stored candidates, covering support given after sign-in', async () => {
+  it('reports the bin of a linked supporter', async () => {
     seedSupporter('Jo', 'Nice tool');
     const res = await handle({ method: 'GET' });
     expect(res._body).toMatchObject({
@@ -171,8 +183,6 @@ describe('GET /api/supporters/me', () => {
       badgePublic: true,
       joinedAt: '2026-01-02T03:04:05.000Z',
     });
-    // The link is persisted, so the next read costs no re-match.
-    expect(redis.store.get(supportersUserKey(USER_ID))).toBeTruthy();
   });
 
   it('reports an anonymous supporter as a supporter with no name', async () => {

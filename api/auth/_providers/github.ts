@@ -40,7 +40,9 @@ function client(): GitHub {
  * (`api/_lib/supporterLink.ts`) when
  * someone paid from a different address than their public one — which is the
  * common case, not the exotic one. A failure there is soft: sign-in still
- * succeeds on `/user`'s address alone, it just matches fewer supporters.
+ * succeeds on `/user`'s address alone, and matches no supporter. The address
+ * of `/user` names the profile and proves nothing: only `/user/emails` says
+ * which addresses GitHub verified, and a match gives a paid reward.
  */
 async function fetchProfile(accessToken: string): Promise<ProviderProfile> {
   const headers = {
@@ -53,13 +55,14 @@ async function fetchProfile(accessToken: string): Promise<ProviderProfile> {
   const user = (await userRes.json()) as GitHubUser;
 
   const verified = await fetchVerifiedEmails(headers, !user.email);
-  const email = user.email ?? verified.at(0) ?? null;
+  const email = user.email ?? verified?.at(0) ?? null;
   if (!email) throw new Error('GitHub account has no verified email');
 
   return {
     subject: String(user.id),
     email,
-    verifiedEmails: verified.includes(email) ? verified : [email, ...verified],
+    verifiedEmails: verified ?? [],
+    ...(verified === null ? { emailsUnknown: true as const } : {}),
     displayName: user.name ?? user.login,
     handle: user.login,
   };
@@ -81,7 +84,7 @@ function isVerifiedEmail(e: unknown): e is GitHubEmail & { email: string } {
 async function fetchVerifiedEmails(
   headers: Record<string, string>,
   required: boolean
-): Promise<string[]> {
+): Promise<string[] | null> {
   let emails: unknown;
   try {
     const res = await fetch('https://api.github.com/user/emails', { headers });
@@ -89,7 +92,7 @@ async function fetchVerifiedEmails(
     emails = await res.json();
   } catch (error) {
     if (required) throw error;
-    return [];
+    return null;
   }
   if (!Array.isArray(emails)) return [];
   return emails

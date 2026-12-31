@@ -14,7 +14,7 @@ import { MAX_DONOR_CANDIDATES, deriveDonorCandidates } from '../supporterLink.js
 import { normalizeCurrency } from '../supporters.js';
 import type { KofiPayload } from '../supporters.js';
 import { KOFI } from './economy.js';
-import { grantGift, grantPass } from './ledger.js';
+import { KOFI_PAYMENT, grantGift, grantPass } from './ledger.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WAIT_MS = KOFI.waitDays * DAY_MS;
@@ -81,15 +81,30 @@ export function kofiPaymentId(
     typeof transaction === 'string' && transaction !== ''
       ? `transaction:${transaction}`
       : `message:${payment.message_id}`;
-  return `kofi-${createHash('sha256').update(source).digest('hex').slice(0, 32)}`;
+  return `${KOFI_PAYMENT}${createHash('sha256').update(source).digest('hex').slice(0, 32)}`;
 }
 
-// A payment that the ledger knows has landed, and must not wait again.
+// A payment that the ledger knows has landed, and must not wait again. Each
+// payment moves the end of the whole key, so the rewards that waited too long
+// go here.
 const HOLD_LUA = `
 if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end
+local waits = redis.call('HGETALL', KEYS[1])
+for i = 1, #waits, 2 do
+  local read, waiting = pcall(cjson.decode, waits[i + 1])
+  local at = read and type(waiting) == 'table' and tonumber(waiting.at)
+  if not at or at < tonumber(ARGV[4]) then redis.call('HDEL', KEYS[1], waits[i]) end
+end
 if redis.call('HSETNX', KEYS[1], ARGV[1], ARGV[2]) == 0 then return 0 end
 redis.call('EXPIRE', KEYS[1], ARGV[3])
 return 1
+`;
+
+// The deletion of an account removes its credits after its profile, so a mark
+// that is written only while the profile exists cannot stay behind it.
+const MARK_LUA = `
+if redis.call('EXISTS', KEYS[2]) == 0 then return 0 end
+return redis.call('HSET', KEYS[1], 'kofiAt', ARGV[1])
 `;
 
 function waitingOf(raw: string): z.infer<typeof waitingSchema> | null {
@@ -100,14 +115,6 @@ function waitingOf(raw: string): z.infer<typeof waitingSchema> | null {
     return null;
   }
 }
-
-// The account went away between the look at its profile and the ledger, which
-// then keeps the payment as given to no one. The reward still waits, so the
-// record must go, or the next account with the address would get nothing.
-const REOPEN_LUA = `
-if redis.call('HGET', KEYS[1], 'user') == '' then return redis.call('DEL', KEYS[1]) end
-return 0
-`;
 
 /**
  * Gives the account what waits for these donors, and counts what it added.
@@ -133,16 +140,17 @@ async function land(
           reward.kind === 'days'
             ? await grantPass(redis, { id, userId, days: reward.days }, now)
             : await grantGift(redis, { id, userId, ...reward }, now);
-        if (grant === 'no-account') {
-          await redis.eval(REOPEN_LUA, 1, creditPaymentKey(id));
-          return 0;
-        }
+        // The account went away after the look at its profile. The ledger kept
+        // no record, so the reward still waits for the next account.
+        if (grant === 'no-account') return 0;
         if (grant === 'added') landed += 1;
       }
       await redis.hdel(kofiRewardsKey(donorIds[index]), id);
     }
   }
-  if (landed > 0) await redis.hset(userCreditsKey(userId), 'kofiAt', now);
+  if (landed > 0) {
+    await redis.eval(MARK_LUA, 2, userCreditsKey(userId), userProfileKey(userId), now);
+  }
   return landed;
 }
 
@@ -194,7 +202,7 @@ export async function rewardKofiPayment(
   const id = kofiPaymentId(payload);
   const waiting = JSON.stringify({ at: now, reward });
   const keys = [kofiRewardsKey(donorId), creditPaymentKey(id)];
-  const held = await redis.eval(HOLD_LUA, 2, ...keys, id, waiting, KOFI.waitDays * 24 * 60 * 60);
+  const held = await redis.eval(HOLD_LUA, 2, ...keys, id, waiting, WAIT_MS / 1000, now - WAIT_MS);
   const owner = await redis.get(supportersLinkKey(donorId));
   const landed = owner === null ? 0 : await land(redis, owner, [donorId], now);
   if (held !== 1) return;

@@ -58,7 +58,8 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
   });
 
   beforeEach(async () => {
-    await redis.del(userCreditsKey(USER), creditPaymentKey('pi_1'), creditPaymentKey('pi_2'));
+    const payments = await redis.keys(creditPaymentKey('*'));
+    await redis.del(userCreditsKey(USER), ...payments);
     await redis.set(userProfileKey(USER), '{}');
   });
 
@@ -704,14 +705,114 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect((await supporter(NOW + 31 * DAY))?.until).toBe(NOW + 31 * DAY + GIFT_MS);
     });
 
-    it('holds up to the larger of the usual cap and the gift', async () => {
+    it('adds every gift whole to what the account holds, up to the most in total', async () => {
       await gift('pi_1', 4_700_000);
       expect(await supporter()).toMatchObject({
         allowanceMicroUsd: 4_700_000,
         capMicroUsd: 4_700_000,
       });
       await gift('pi_2', 4_700_000, true, NOW + 30 * DAY);
-      expect((await supporter(NOW + 30 * DAY))?.allowanceMicroUsd).toBe(4_700_000);
+      expect(await supporter(NOW + 30 * DAY)).toMatchObject({
+        allowanceMicroUsd: 9_400_000,
+        capMicroUsd: 9_400_000,
+      });
+      await gift('pi_3', 2_277_500, false, NOW + 30 * DAY);
+      await gift('pi_4', 2_277_500, false, NOW + 30 * DAY);
+      expect((await supporter(NOW + 30 * DAY))?.allowanceMicroUsd).toBe(13_955_000);
+      await gift('pi_5', 25_000_000, true, NOW + 30 * DAY);
+      expect((await supporter(NOW + 30 * DAY))?.allowanceMicroUsd).toBe(25_000_000);
+      await gift('pi_6', 400_000, true, NOW + 30 * DAY);
+      expect((await supporter(NOW + 30 * DAY))?.allowanceMicroUsd).toBe(25_000_000);
+    });
+
+    it('adds to a full allowance of bought days, where the refill takes nothing off and adds nothing', async () => {
+      await grantPass(redis, { id: 'pi_1', userId: USER, days: 30 }, NOW);
+      await gift('pi_2', 2_000_000, false, NOW);
+      expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 2_000_000);
+      const later = (await supporter(NOW + 5 * DAY))?.allowanceMicroUsd;
+      expect(later).toBe(CAP + 2_000_000);
+      expect(await spendAllowance(redis, USER, 0, NOW + 5 * DAY)).toBe(later);
+
+      await spendAllowance(redis, USER, 2_500_000, NOW + 5 * DAY);
+      expect((await supporter(NOW + 6 * DAY))?.allowanceMicroUsd).toBe(1_000_000 + REFILL);
+      const full = (await supporter(NOW + 20 * DAY))?.allowanceMicroUsd;
+      expect(full).toBe(CAP);
+      expect(await spendAllowance(redis, USER, 0, NOW + 20 * DAY)).toBe(full);
+    });
+
+    it('shows as full what is at or above the usual amount, and as used what is below it', async () => {
+      await gift('pi_1', 3_000_000);
+      await spendAllowance(redis, USER, 1_000_000, NOW);
+      expect(await supporter()).toMatchObject({
+        allowanceMicroUsd: 2_000_000,
+        capMicroUsd: 2_000_000,
+      });
+      await spendAllowance(redis, USER, 1_000_000, NOW);
+      expect(await supporter()).toMatchObject({ allowanceMicroUsd: 1_000_000, capMicroUsd: CAP });
+    });
+
+    it('gets back all of a hold that another gift landed in', async () => {
+      await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      expect(await holdAllowance(redis, USER, 200_000, NOW)).toBe(true);
+      await gift('pi_2', 335_500);
+      await addAllowance(redis, USER, 200_000, {}, NOW);
+      expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 335_500);
+    });
+
+    it('reads a membership that an older version wrote with no end of its own', async () => {
+      await gift('pi_1', 400_000);
+      await redis.hdel(userCreditsKey(USER), 'memberUntil');
+      await redis.hset(userCreditsKey(USER), 'member', '1');
+      expect(await supporter()).toMatchObject({ until: NOW + GIFT_MS, member: true });
+      expect(await supporter(NOW + GIFT_MS)).toBeNull();
+    });
+
+    it('keeps the end of an older membership when a gift of one time lands after it', async () => {
+      await gift('pi_1', 400_000);
+      await redis.hdel(userCreditsKey(USER), 'memberUntil');
+      await redis.hset(userCreditsKey(USER), 'member', '1');
+      await gift('pi_2', 100_000, false, NOW + 10 * DAY);
+      expect(await supporter(NOW + GIFT_MS - 1)).toMatchObject({ member: true });
+      const after = await supporter(NOW + GIFT_MS);
+      expect(after?.until).toBe(NOW + 10 * DAY + GIFT_MS);
+      expect(after).not.toHaveProperty('member');
+    });
+
+    it('reads no membership from the mark that an older version wrote for a gift of one time', async () => {
+      await gift('pi_1', 400_000);
+      await redis.hdel(userCreditsKey(USER), 'memberUntil');
+      await redis.hset(userCreditsKey(USER), 'member', '0');
+      expect(await supporter()).not.toHaveProperty('member');
+    });
+
+    it('gets back the unused part of a hold, also above the usual amount', async () => {
+      await gift('pi_1', 3_000_000);
+      expect(await holdAllowance(redis, USER, 200_000, NOW)).toBe(true);
+      expect(await addAllowance(redis, USER, 150_000, {}, NOW)).toBe(2_950_000);
+    });
+
+    it('stays a member while the time of a monthly payment runs, also after a gift of one time', async () => {
+      await gift('pi_1', 400_000, true);
+      await gift('pi_2', 100_000, false, NOW + DAY);
+      expect(await supporter(NOW + DAY)).toMatchObject({
+        until: NOW + DAY + GIFT_MS,
+        member: true,
+      });
+      expect(await supporter(NOW + GIFT_MS - 1)).toMatchObject({ member: true });
+      const after = await supporter(NOW + GIFT_MS);
+      expect(after?.until).toBe(NOW + DAY + GIFT_MS);
+      expect(after).not.toHaveProperty('member');
+    });
+
+    it('keeps no record of a Ko-fi payment for no account, so that it can still wait', async () => {
+      await redis.del(userProfileKey(USER));
+      const id = 'kofi-0123456789abcdef0123456789abcdef';
+      expect(await grantGift(redis, { id, userId: USER, microUsd: 400_000, monthly: true })).toBe(
+        'no-account'
+      );
+      expect(await grantPass(redis, { id, userId: USER, days: 30 })).toBe('no-account');
+      expect(await redis.exists(creditPaymentKey(id))).toBe(0);
+      expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     });
 
     it('is a member only for a monthly payment', async () => {

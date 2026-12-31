@@ -250,6 +250,11 @@ async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<voi
         join: true,
       });
       if (!joined.ok) {
+        // A Ko-fi link of this account came between the read above and the write.
+        if (joined.reason === null && (await readSupporterLink(redis, session.userId)) !== null) {
+          sendError(res, 409, ErrorCode.VALIDATION_ERROR, 'This account has a bin now. Reload.');
+          return;
+        }
         refuse(res, joined);
         return;
       }

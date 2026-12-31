@@ -61,11 +61,12 @@ export const googleProvider: OAuthProvider = {
     }
     // Google's id_token carries exactly one address; there is no equivalent of
     // GitHub's verified-email list, so supporter matching here only ever sees
-    // the account's primary.
+    // the account's primary. A token with no claim still signs in, and matches
+    // no supporter: a match gives a paid reward.
     return {
       subject: payload.sub,
       email: payload.email,
-      verifiedEmails: [payload.email],
+      verifiedEmails: payload.email_verified === true ? [payload.email] : [],
       displayName: payload.name,
     };
   },

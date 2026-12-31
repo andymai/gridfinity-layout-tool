@@ -11,8 +11,10 @@ export const ALLOWANCE = {
   /** With each payment for a pass. */
   startMicroUsd: 1_500_000,
   refillADayMicroUsd: 300_000,
-  /** Without a gift that raises it. */
+  /** Where the refill stops. Gifts add above it. */
   capMicroUsd: 1_500_000,
+  /** The most that an account holds, with all its gifts. */
+  mostMicroUsd: 25_000_000,
 } as const;
 
 /**
