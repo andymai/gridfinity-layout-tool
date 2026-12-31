@@ -1,4 +1,4 @@
-import { hasHeicName } from '@/shared/scanTrace';
+import { hasHeicName } from '@/shared/scanTrace/heic';
 
 /**
  * The first photo among dropped or pasted files. An SVG is an image type but

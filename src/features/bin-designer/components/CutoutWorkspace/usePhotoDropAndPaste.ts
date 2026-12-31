@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react';
-import type { DragEvent, RefObject } from 'react';
-import { dragHasPhoto, firstPhoto } from '../panel/CutoutsSection/scanImport/photoFile';
+import { useEffect } from 'react';
+import type { RefObject } from 'react';
+import { usePhotoDrop } from '@/shared/hooks/usePhotoDrop';
+import { firstPhoto } from '@/shared/photo/photoFile';
 import { focusKeepsKey } from '../panel/CutoutsSection/handlers/keyboardHandler';
 
 export type PhotoArrival = 'drop' | 'paste';
-
-const carriesFiles = (types: readonly string[] | DOMStringList): boolean =>
-  Array.from(types).includes('Files');
 
 /**
  * A photo dropped on the board, or pasted into the editor, goes to Trace a
@@ -19,8 +17,6 @@ export function usePhotoDropAndPaste(
   onPhoto: (file: File, how: PhotoArrival) => void,
   scope?: RefObject<HTMLElement | null>
 ) {
-  const [dragging, setDragging] = useState(false);
-
   useEffect(() => {
     if (!enabled) return;
     const onPaste = (e: ClipboardEvent) => {
@@ -36,28 +32,5 @@ export function usePhotoDropAndPaste(
     return () => window.removeEventListener('paste', onPaste);
   }, [enabled, onPhoto, scope]);
 
-  // Any file drag is claimed, so a file that isn't a photo is refused here
-  // rather than opened by the browser in place of the app.
-  const dropHandlers = {
-    onDragOver: (e: DragEvent<HTMLElement>) => {
-      if (!enabled || !carriesFiles(e.dataTransfer.types)) return;
-      e.preventDefault();
-      const photo = dragHasPhoto(e.dataTransfer.items);
-      e.dataTransfer.dropEffect = photo ? 'copy' : 'none';
-      setDragging(photo);
-    },
-    onDragLeave: (e: DragEvent<HTMLElement>) => {
-      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-      setDragging(false);
-    },
-    onDrop: (e: DragEvent<HTMLElement>) => {
-      setDragging(false);
-      if (!enabled || !carriesFiles(e.dataTransfer.types)) return;
-      e.preventDefault();
-      const file = firstPhoto(e.dataTransfer.files);
-      if (file) onPhoto(file, 'drop');
-    },
-  };
-
-  return { dragging: enabled && dragging, dropHandlers };
+  return usePhotoDrop((file) => onPhoto(file, 'drop'), enabled);
 }

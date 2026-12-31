@@ -46,10 +46,9 @@ export interface AskAiComposerProps {
   readonly error?: string | null;
   /** The photo for the next question. */
   readonly photo?: AskPhoto | null;
-  /** A picked or pasted file is being made ready to send. */
   readonly photoPreparing?: boolean;
-  /** Takes a picked or pasted image. Without it, the composer takes no photos. */
   readonly onAttachPhoto?: (file: File) => void;
+  readonly photoOver?: boolean;
   readonly onRemovePhoto?: () => void;
   /** The length of the longest tool in the photo, as the reader typed it. */
   readonly photoLength?: PhotoLength;
@@ -150,6 +149,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
       photo = null,
       photoPreparing = false,
       onAttachPhoto,
+      photoOver = false,
       onRemovePhoto,
       photoLength = NO_PHOTO_LENGTH,
       photoLengthRef,
@@ -370,7 +370,8 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
           data-focus-ring
           className={cn(
             'flex items-end border border-stroke bg-surface focus-within:border-accent',
-            touch ? 'gap-2 rounded-[22px] p-1.5' : 'gap-1.5 rounded-xl p-1.5'
+            touch ? 'gap-2 rounded-[22px] p-1.5' : 'gap-1.5 rounded-xl p-1.5',
+            photoOver && 'border-accent'
           )}
         >
           <Button

@@ -13,7 +13,7 @@ sources:
   - src/shell/Modals/SettingsModal/tabs/PrivacyTab/
   - src/shared/scanTrace/heic.ts
   - src/shared/scanTrace/decodeImage.ts
-  - src/features/bin-designer/components/panel/CutoutsSection/scanImport/photoFile.ts
+  - src/shared/photo/photoFile.ts
   - src/shared/outlineCleanup/
   - src/features/bin-designer/components/panel/CutoutsSection/handlers/pathEditHandler.ts
   - src/features/bin-designer/components/panel/CutoutsSection/handlers/falloffDrag.ts
