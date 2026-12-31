@@ -1,0 +1,79 @@
+api/README.md
+  s_37f74829e5f60b::t_a0ea1f0f3d7e69 153
+api/_lib/mcp/photoScans.test.ts
+  s_37f74829e5f60b::t_94b6d57c85ac01 231-238,241-246,248,250,252-253,256,258-292,296,298,302-315,317-321,325,327-336
+api/_lib/mcp/photoScans.ts
+  s_37f74829e5f60b::t_3687ad90176c4f 4,8,12,16-17,19,25,34,116,178,182-197,199,201-204,206,210,213-215,218-230
+api/_lib/rateLimit.ts
+  s_37f74829e5f60b::t_5524c7a3e18759 25,111-112
+apps/docs/introduction/your-data.md
+  s_37f74829e5f60b::t_5de50bb6e9b71c 254
+apps/docs/reference/ai-assistants.md
+  s_37f74829e5f60b::t_5078a039bf97e8 42,155
+scripts/build-agent-skill.test.ts
+  s_37f74829e5f60b::t_3786d29774ae9e 58
+scripts/build-agent-skill.ts
+  s_37f74829e5f60b::t_837a4d82589e35 114
+scripts/doc-budget.json
+  s_37f74829e5f60b::t_4c21ddb36b5fba 46,64
+skills/gridfinity-layout-tool/SKILL.md
+  s_37f74829e5f60b::t_03ad9eb5581a02 39
+skills/gridfinity-layout-tool/references/tools.md
+  s_37f74829e5f60b::t_9bfd2af40c96df 7-22
+src/agent/contract/index.ts
+  s_37f74829e5f60b::t_300f7641dcec00 192-194,206
+src/agent/contract/photoScan.ts
+  s_37f74829e5f60b::t_c7a4808b99e285 67-77,80-113,115-123,125
+src/agent/server.ts
+  s_37f74829e5f60b::t_47390f0bfeda81 19
+src/agent/tools/photoSketch.test.ts
+  s_37f74829e5f60b::t_59d903192dd497 1-171
+src/agent/tools/photoSketch.ts
+  s_37f74829e5f60b::t_795e647e99fccf 1-74
+src/features/bin-designer/index.ts
+  s_37f74829e5f60b::t_8090f1c89215c9 93
+src/features/bin-designer/store/customBinRegistry.test.ts
+  s_37f74829e5f60b::t_4af12d589741a2 876-890
+src/features/bin-designer/store/customBinRegistry.ts
+  s_37f74829e5f60b::t_cd6caf2f401f21 29,299
+src/features/bin-designer/store/customBinRegistryEntry.test.ts
+  s_37f74829e5f60b::t_aacf74c319c0d2 55,105
+src/features/bin-designer/store/customBinRegistryEntry.ts
+  s_37f74829e5f60b::t_e1c0d6f286ad94 2-3,149-150,208
+src/features/design-linking/README.md
+  s_37f74829e5f60b::t_084c1787fe6cde 23,82-92
+src/features/design-linking/domain/designNames.test.ts
+  s_37f74829e5f60b::t_76192173817863 1-12
+src/features/design-linking/domain/designNames.ts
+  s_37f74829e5f60b::t_a661338aaef3a6 1-7
+src/features/design-linking/domain/steppedStack.test.ts
+  s_37f74829e5f60b::t_095784d94df94f 1-227
+src/features/design-linking/domain/steppedStack.ts
+  s_37f74829e5f60b::t_1627b14ae1fffd 1-202
+src/features/design-linking/hooks/buildSteppedStack.test.ts
+  s_37f74829e5f60b::t_6dd2880e7277f2 1-291
+src/features/design-linking/hooks/buildSteppedStack.ts
+  s_37f74829e5f60b::t_2d18d18adeeb5f 1-158
+src/features/design-linking/hooks/followMargin.ts
+  s_37f74829e5f60b::t_ad3097bcfa5e7a 21,41-42
+src/features/design-linking/hooks/marginCopies.ts
+  s_37f74829e5f60b::t_cdf32a4cf21dc4 23
+src/features/design-linking/hooks/marginTask.ts
+  s_37f74829e5f60b::t_57f77781fb42ca 5-6,49-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "023a5e07adfcf38735ac50aeda6aa0c21e5c4e6b",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
