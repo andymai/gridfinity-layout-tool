@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { noteSupporter } from '@/shared/supporter';
+import { restTime } from '@/shared/utils/restTime';
 import { resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
 import { AskAiRest } from './AskAiRest';
@@ -11,6 +12,9 @@ vi.mock('@/shared/analytics/posthog', () => ({ trackEvent: vi.fn() }));
 const BACK = Date.parse('2026-12-09T00:00:00Z');
 // The clock time of the test machine's zone: a UTC midnight is at a whole or part hour there.
 const TIME = String.raw`\d{1,2}:\d{2}\s[AP]M`;
+
+// The matcher reads the no-break space of the time as a plain one.
+const clock = (at: number): string => restTime('en', at).replace('\u00A0', ' ');
 
 describe('AskAiRest', () => {
   beforeEach(() => {
@@ -52,6 +56,31 @@ describe('AskAiRest', () => {
     const block = screen.getByRole('status');
     expect(block).toHaveTextContent(new RegExp(`You can ask again at ${TIME}\\.`));
     expect(block).not.toHaveTextContent('Each maker');
+  });
+
+  it('names the refill of a Supporter when it comes before the new day, and not when it is later', () => {
+    // Ahead of the clock: a refill that is over counts as one more question.
+    const day = Date.now() + 4 * 3_600_000;
+    const refill = day - 3 * 3_600_000;
+    const supporter = (moreAt: number) => ({
+      until: '2999-01-01T00:00:00.000Z',
+      allowance: { usedPercent: 99, left: 0, moreAt: new Date(moreAt).toISOString() },
+    });
+    const again = (at: number): string => `You can ask again at ${clock(at)}.`;
+    noteSupporter({ supporter: supporter(refill) }, 'questions');
+    render(<AskAiRest tool="layout" rest={{ own: true, limit: 55, backAt: day }} />);
+    expect(screen.getByRole('status')).toHaveTextContent(again(refill));
+    act(() => noteSupporter({ supporter: supporter(day + 3_600_000) }, 'questions'));
+    expect(screen.getByRole('status')).toHaveTextContent(again(day));
+  });
+
+  it('names only the day for a rest of all makers, which the refill does not end', () => {
+    const day = Date.now() + 4 * 3_600_000;
+    const moreAt = new Date(day - 3 * 3_600_000).toISOString();
+    const allowance = { usedPercent: 99, left: 0, moreAt };
+    noteSupporter({ supporter: { until: '2999-01-01T00:00:00.000Z', allowance } }, 'questions');
+    render(<AskAiRest tool="layout" rest={{ own: false, limit: null, backAt: day }} />);
+    expect(screen.getByRole('status')).toHaveTextContent(`It is back at ${clock(day)}.`);
   });
 
   it('leaves out a count and a time that the server did not give', () => {

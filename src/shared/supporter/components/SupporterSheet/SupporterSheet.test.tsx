@@ -11,6 +11,7 @@ import { SupporterSheet } from '.';
 
 const flow = vi.hoisted(() => ({
   arrive: (_here: boolean): void => {},
+  noSale: (): void => {},
   close: vi.fn(),
   open: vi.fn(),
   pay: vi.fn(),
@@ -20,9 +21,14 @@ const flow = vi.hoisted(() => ({
 }));
 vi.mock('../../checkout', async (importOriginal) => ({
   ...(await importOriginal<typeof Checkout>()),
-  openCheckout: (asked: { from: string; onSupporter: (here: boolean) => void }) => {
+  openCheckout: (asked: {
+    from: string;
+    onSupporter: (here: boolean) => void;
+    onNoSale?: () => void;
+  }) => {
     flow.open(asked.from);
     flow.arrive = asked.onSupporter;
+    flow.noSale = () => asked.onNoSale?.();
     return flow.close;
   },
   payForChoice: flow.pay,
@@ -295,6 +301,14 @@ describe('SupporterSheet, the end', () => {
     useSupporter.setState({ until: Date.parse('2027-12-31T12:00:00Z'), ...kind });
     act(() => flow.arrive(true));
     expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([message]);
+  });
+
+  it('closes when nothing is on sale, with no thanks', () => {
+    show(null);
+    act(() => flow.noSale());
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onSupporter).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts).toEqual([]);
   });
 
   it('closes with Escape and with its button, and ends the flow', () => {
