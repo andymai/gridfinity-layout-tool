@@ -59,6 +59,8 @@ A new chat shows suggestions under <Ui k="askAi.try" />. They fit the tool and t
 - **A fix.** When the app's own checks find problems in the open layout, bin or baseplate, one suggestion offers to fix them. It says how many there are.
 - **A page of these docs.** It has an arrow at its end. It opens in a new tab and uses none of your questions.
 
+Empty rows can show for up to 1 second while the app checks your work. If the checks take longer, a fix or a smaller bin can stay out of the list until you change your work.
+
 While Ask AI works, it shows each step, such as a search of these docs or a read of your layout. Click <Ui k="askAi.stop" /> to stop an answer.
 
 - **Answers with buttons.** Ask AI can ask you a question back, with a button for each usual answer. Click one, or type your own answer.

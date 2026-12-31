@@ -9,15 +9,31 @@ import { useSituation } from './useSituation';
 const NONE: SituationSource = { subscribe: () => () => undefined, get: () => 'default' };
 // A drag or a slider writes many times a second, and the checks of a full bin take a while.
 const STILL_MS = 800;
+const HOLD_MS = 1000;
 
 interface Found {
-  readonly adapter: AskAiAdapter;
   readonly subject: unknown;
   readonly fixes: Fixes | null;
   readonly packs: boolean;
 }
 
-export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): StarterSet {
+interface Visit {
+  readonly adapter: AskAiAdapter | null;
+  readonly isShown: boolean;
+  readonly found: Found | null;
+}
+
+interface Progress {
+  hasChecked: boolean;
+  isShown: boolean;
+  inTime: Found | null;
+}
+
+export interface Starters extends StarterSet {
+  readonly isChecking: boolean;
+}
+
+export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): Starters {
   const source = adapter?.situation ?? NONE;
   const situation = useSituation(adapter);
   const subject = useSyncExternalStore(source.subscribe, () => source.subject?.());
@@ -25,34 +41,53 @@ export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): Star
   const unfit = useSyncExternalStore(source.subscribe, () =>
     STARTER_IDS.filter((id) => source.fits?.(id) === false).join(' ')
   );
-  const [found, setFound] = useState<Found | null>(null);
-  const checked = useRef<AskAiAdapter | null>(null);
+  const [visit, setVisit] = useState<Visit>({ adapter, isShown: false, found: null });
+  if (visit.adapter !== adapter) setVisit({ adapter, isShown: false, found: null });
+  const progress = useRef<Progress>({ hasChecked: false, isShown: false, inTime: null });
+  useEffect(() => {
+    const now: Progress = { hasChecked: false, isShown: false, inTime: null };
+    progress.current = now;
+    const timer = window.setTimeout(() => {
+      if (now.isShown) return;
+      now.isShown = true;
+      setVisit({ adapter, isShown: true, found: now.inTime });
+    }, HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [adapter]);
   useEffect(() => {
     // A tool that still loads has no work to check yet.
     if (!adapter?.check || (adapter.situation?.subject && subject === undefined)) return;
-    // A row that comes late moves the others, and a click then asks the wrong one.
-    const wait = checked.current === adapter ? STILL_MS : 0;
-    checked.current = adapter;
+    const now = progress.current;
     let live = true;
-    const timer = window.setTimeout(() => {
+    const run = (): void => {
+      const isDroppedLate = !now.hasChecked && !now.isShown;
+      now.hasChecked = true;
       const fixes = adapter.check?.().then(fixesOf, () => null) ?? null;
       const packs = adapter.packsSmaller?.().catch(() => false) ?? false;
-      void Promise.all([fixes, packs]).then(([nowFixes, nowPacks]) => {
-        if (live) setFound({ adapter, subject, fixes: nowFixes, packs: nowPacks });
+      void fixes?.then((nowFixes) => {
+        if (live) now.inTime = { subject, fixes: nowFixes, packs: false };
       });
-    }, wait);
+      void Promise.all([fixes, packs]).then(([nowFixes, nowPacks]) => {
+        if (!live || (isDroppedLate && now.isShown)) return;
+        now.isShown = true;
+        const found = { subject, fixes: nowFixes, packs: nowPacks };
+        setVisit({ adapter, isShown: true, found });
+      });
+    };
+    const timer = window.setTimeout(run, now.hasChecked ? STILL_MS : 0);
     return () => {
       live = false;
       window.clearTimeout(timer);
     };
   }, [adapter, subject]);
-  const here = found !== null && found.adapter === adapter ? found : null;
-  const fixes = here?.fixes ?? null;
+  const { found } = visit;
+  const isChecking = adapter?.check !== undefined && !visit.isShown;
+  const fixes = found?.fixes ?? null;
   // A click on a fix runs the checks again; one on a pack goes to the model as it is.
-  const packs = here !== null && here.subject === subject && here.packs;
+  const packs = found !== null && found.subject === subject && found.packs;
   return useMemo(() => {
     const without = new Set(unfit.split(' '));
     if (!packs) without.add('pack');
-    return startersFor(mode, situation, without, fixes);
-  }, [mode, situation, unfit, fixes, packs]);
+    return { ...startersFor(mode, situation, without, fixes), isChecking };
+  }, [mode, situation, unfit, fixes, packs, isChecking]);
 }

@@ -24,7 +24,7 @@ export interface StarterSet {
   readonly docs: readonly DocsLinkId[];
 }
 
-const SHOWN = 3;
+export const SHOWN = 3;
 // One place stays for a page of the docs, which answers a how-to at no cost.
 const REQUESTS = 2;
 
