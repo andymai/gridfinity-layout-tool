@@ -4,9 +4,12 @@
  * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
  */
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Redis } from 'ioredis';
-import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
+import { creditPaymentKey, kofiRewardsKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
+import { deriveDonorCandidates } from '../supporterLink.js';
+import type { KofiPayload } from '../supporters.js';
+import { claimKofiRewards, kofiPaymentId, rewardKofiPayment } from './kofiRewards.js';
 import { handGrant, handGrantLines, type HandGrant } from './handGrant.js';
 import { supporterOf } from './ledger.js';
 
@@ -19,6 +22,8 @@ if (!REDIS_TEST_URL && process.env.CI) {
 const USER = 'hand-grant-test-user';
 const NOW = 1_800_000_000_000;
 const DAY = 24 * 60 * 60 * 1000;
+
+vi.mock('../serverEvents.js', () => ({ captureServerEvent: vi.fn() }));
 
 describe.skipIf(!REDIS_TEST_URL)('a grant by hand (real Redis)', () => {
   let redis: Redis;
@@ -105,6 +110,89 @@ describe.skipIf(!REDIS_TEST_URL)('a grant by hand (real Redis)', () => {
 
     await redis.set(userProfileKey(USER), '{}');
     expect((await handGrant(redis, request(), NOW)).steps[0]?.outcome).toBe('added');
+  });
+
+  describe('for a Ko-fi payment', () => {
+    const OTHER = 'hand-grant-other-user';
+    const kofi = 'tx-hand-1';
+    const payment: KofiPayload = {
+      verification_token: 'token',
+      message_id: 'm-1',
+      kofi_transaction_id: kofi,
+      type: 'Donation',
+      email: 'jo@example.com',
+      amount: '21.00',
+      currency: 'USD',
+    };
+    const donors = (): string[] => deriveDonorCandidates(['jo@example.com']);
+    const signIn = (userId: string): Promise<unknown> =>
+      redis.set(userProfileKey(userId), JSON.stringify({ userId, donorCandidates: donors() }));
+
+    beforeEach(async () => {
+      vi.stubEnv('TOKEN_SALT', 'salt');
+      await redis.del(userCreditsKey(OTHER), userProfileKey(OTHER), kofiRewardsKey(donors()[0]));
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('uses the id that the reward of the payment has in the ledger', async () => {
+      const { steps } = await handGrant(redis, request({ key: undefined, kofi }), NOW);
+      expect(steps).toEqual([{ what: 'days', id: kofiPaymentId(payment), outcome: 'added' }]);
+    });
+
+    it('leaves nothing for the reward that comes after it', async () => {
+      await handGrant(redis, request({ key: undefined, kofi }), NOW);
+      const held = await account();
+      await signIn(USER);
+      await rewardKofiPayment(redis, payment, NOW);
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(0);
+      expect(await redis.hlen(kofiRewardsKey(donors()[0]))).toBe(0);
+      expect(await account()).toMatchObject(held);
+      expect((await supporterOf(redis, USER, NOW))?.until).toBe(NOW + 30 * DAY);
+    });
+
+    it('gives one time when the reward waits, also for the account that signs in later', async () => {
+      await rewardKofiPayment(redis, payment, NOW);
+      const first = await handGrant(redis, request({ key: undefined, kofi }), NOW);
+      expect(first.steps[0]?.outcome).toBe('added');
+      await signIn(OTHER);
+      expect(await claimKofiRewards(redis, OTHER, NOW)).toBe(0);
+      expect(await supporterOf(redis, OTHER, NOW)).toBeNull();
+      await signIn(USER);
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(0);
+      expect((await supporterOf(redis, USER, NOW))?.until).toBe(NOW + 30 * DAY);
+    });
+
+    it('is known when the reward landed first', async () => {
+      await signIn(USER);
+      await rewardKofiPayment(redis, payment, NOW);
+      await claimKofiRewards(redis, USER, NOW);
+      const held = await account();
+      const { steps } = await handGrant(redis, request({ key: undefined, kofi, days: 90 }), NOW);
+      expect(steps[0]?.outcome).toBe('known');
+      expect(await account()).toEqual(held);
+    });
+
+    it('refuses days and an allowance for one payment, and a grant with no name', async () => {
+      const both = request({ key: undefined, kofi, allowanceMicroUsd: 1_000_000 });
+      await expect(handGrant(redis, both, NOW)).rejects.toThrow('one of days and allowance');
+      await expect(handGrant(redis, request({ key: undefined }), NOW)).rejects.toThrow('key');
+    });
+  });
+
+  it('says that another account has what a key gave', async () => {
+    const OTHER = 'hand-grant-other-user';
+    await redis.set(userProfileKey(OTHER), '{}');
+    await redis.del(userCreditsKey(OTHER));
+    await handGrant(redis, request({ userId: OTHER }), NOW);
+    for (const dryRun of [true, false]) {
+      const again = request({ dryRun });
+      const report = await handGrant(redis, again, NOW);
+      expect(report.steps[0]?.outcome).toBe('known-other');
+      expect(handGrantLines(again, report)[2]).toBe(
+        'days (manual-receipt-1-days): known, this key gave it to another account before: nothing changed for this one'
+      );
+    }
+    expect(await account()).toEqual({});
   });
 
   it('is no payment in the count of payments', async () => {
