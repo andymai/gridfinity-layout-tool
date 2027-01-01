@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { useSettingsStore } from '@/core/store/settings';
 import type { SessionUser } from '@/core/sync/session/sessionApi';
@@ -309,6 +309,51 @@ describe('Ask AI availability', () => {
       expect(useAskAiStore.getState().quick).toEqual({ ...quick, quickADay: null, left: null })
     );
     expect(useAskAiStore.getState().credits?.left).toBe(0);
+  });
+
+  it('names when it asked for the status, so a session that was asked for later keeps its word', async () => {
+    vi.useFakeTimers({ now: 1000, toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const a = { userId: 'a' } as SessionUser;
+    useSessionStore.setState({ status: 'authenticated', user: a });
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const read = refreshAskAiStatus();
+    vi.setSystemTime(2000);
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { ...a, supporterOnSale: false, supporterAskedAt: 1500 },
+    });
+    vi.setSystemTime(3000);
+    answer(Response.json({ enabled: true, supporter: null, supporterOnSale: true }));
+    await read;
+    expect(useSupporter.getState()).toMatchObject({ counts: true, sold: false });
+  });
+
+  it('offers a pass after the sign-out only when the status for no account says so', async () => {
+    const quick = { share: 50, open: true, standardADay: 15 };
+    const status = (supporterOnSale: boolean) =>
+      Response.json({ enabled: true, quick, supporter: null, supporterOnSale });
+    const staff = { userId: 'a', supporterOnSale: true } as SessionUser;
+    const signOutTo = async (onSale: boolean): Promise<boolean> => {
+      fetchMock.mockImplementation(() => Promise.resolve(status(true)));
+      useSessionStore.setState({ status: 'authenticated', user: { ...staff } });
+      await refreshAskAiStatus();
+      expect(useSupporter.getState().sold).toBe(true);
+      let answer: (response: Response) => void = () => undefined;
+      fetchMock.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+      const asked = fetchMock.mock.calls.length;
+      act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
+      expect(fetchMock).toHaveBeenCalledTimes(asked + 1);
+      expect(useSupporter.getState().sold).toBe(false);
+      answer(status(onSale));
+      await vi.waitFor(() => expect(useSupporter.getState().counts).toBe(true));
+      await act(() => Promise.resolve());
+      return useSupporter.getState().sold;
+    };
+    await checkAskAiAvailability();
+    expect(await signOutTo(false)).toBe(false);
+    expect(await signOutTo(true)).toBe(true);
   });
 
   it('asks nothing for another account while the server has no levels', async () => {
