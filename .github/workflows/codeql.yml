@@ -1,11 +1,9 @@
 name: CodeQL
 
-# Each pull request gets a scan, and main gets one a day: its commits all come
-# from pull requests, and the scan is the longest job of a merge.
+# Main gets one scan a day, and pull requests get none: a scan holds a runner for
+# about eight minutes, and every repo of the account shares the same runners. To
+# scan a branch before its merge, start this workflow on it by hand.
 on:
-  # Unfiltered by base branch so a PR stacked on another PR is analysed too --
-  # see ci.yml for why the `branches:` filter silently exempted those.
-  pull_request:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
@@ -17,7 +15,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 # Makes a very slow or silent checkout fail and retry: see ci.yml.
 env:

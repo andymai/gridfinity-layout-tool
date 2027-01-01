@@ -43,7 +43,7 @@ to fail closed on the patterns those attacks exploited:
 | OSV scan (PRs report-only, main and daily blocking)                  | `.github/workflows/osv-scan.yml`             | Known-CVE versions in the lockfile.                                                                                                                                        |
 | Toolchain advisory check (PRs report-only, main and weekly blocking) | `.github/workflows/toolchain-advisories.yml` | Known advisories in pins outside the lockfile: pnpm (`packageManager`), corepack, the Docker base images and the pinned actions. Fails only when a fix can be adopted now. |
 | Dependabot cooldown (7d / 14d major)                                 | `.github/dependabot.yml`                     | Dependabot suggesting fresh-from-publish versions that would fail install anyway.                                                                                          |
-| CodeQL analysis (each PR, main daily)                                | `.github/workflows/codeql.yml`               | First-party code vulns.                                                                                                                                                    |
+| CodeQL analysis (main daily)                                         | `.github/workflows/codeql.yml`               | First-party code vulns.                                                                                                                                                    |
 
 **Cooldown exclusions** are deliberate and listed in
 [`pnpm-workspace.yaml`](pnpm-workspace.yaml) under `minimumReleaseAgeExclude`.
