@@ -6,7 +6,7 @@ keywords: gridfinity schublade planen, gridfinity anleitung, gridfinity layout, 
 schema: Article
 breadcrumbs:
   - name: Start
-    url: https://gridfinitylayouttool.com/
+    url: https://gridfinitylayouttool.com/de
   - name: Schublade planen
     url: https://gridfinitylayouttool.com/de/guide
 faqs:
@@ -96,7 +96,7 @@ Viele kleine Boxen sehen ordentlich aus, sind im Alltag aber unpraktisch. Oft is
 - **Etwas Platz lassen.** Mit 10 bis 20 % freien Feldern musst du nicht neu planen, wenn etwas dazukommt.
 - **Tiefe Schubladen in Ebenen planen.** Schweres nach unten, oft Gebrauchtes nach oben.
 
-In der App heißen die Boxen „Bins“.
+Alle Funktionen zeigt die Seite zum [Gridfinity-Planer](/de). In der App heißen die Boxen „Bins“.
 
 ## Schritt 6: Druckliste nutzen
 

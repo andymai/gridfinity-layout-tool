@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { pathToRegexp } from 'path-to-regexp';
 import { describe, expect, it } from 'vitest';
 import { ErrorCode } from '../api/_lib/shared';
-import { CONTENT_LOCALES, CONTENT_SLUGS, DOCS_PREFIX } from './contentRoutes';
+import { CONTENT_HOME_LOCALES, CONTENT_LOCALES, CONTENT_SLUGS, DOCS_PREFIX } from './contentRoutes';
 
 const ROOT = join(import.meta.dirname, '..');
 const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8');
@@ -167,6 +167,9 @@ const SAMPLE_PATHS = [
   '/Guide',
   '/guide/',
   '/privacy',
+  '/de',
+  '/de/',
+  '/nl',
   '/de/guide',
   '/de/privacy',
   '/xx/guide',
@@ -301,6 +304,13 @@ describe('docker/nginx.conf mirrors vercel.json', () => {
           `|${slug}`.replace(/^\|what-is-gridfinity$/, 'what-is-gridfinity')
         );
       for (const locale of CONTENT_LOCALES) expect(localizedBlock?.text).toContain(locale);
+    });
+
+    it('serves a home page for exactly the locales that have one', () => {
+      const homes = rewrites.filter((r) => r.destination === `${r.source}/index.html`);
+      expect(homes.map((r) => r.source.slice(1)).filter((s) => s !== DOCS_PREFIX.slice(1))).toEqual(
+        [...CONTENT_HOME_LOCALES]
+      );
     });
   });
 

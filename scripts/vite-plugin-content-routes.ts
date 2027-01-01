@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import type { Plugin } from 'vite';
+import { CONTENT_HOME_LOCALES } from './contentRoutes';
 
 // Mirror of vercel.json's content rewrites. The prod CDN serves the generated
 // public/<slug>/index.html for these extensionless paths, but Vite's dev server
@@ -49,6 +50,7 @@ const LOCALES = ['de', 'fr', 'es', 'pt-BR', 'nl', 'sv', 'nb', 'uk', 'pl', 'zh-CN
 
 const ROUTE = new RegExp(`^/(${SLUGS.join('|')})/?$`);
 const LOCALIZED_ROUTE = new RegExp(`^/(${LOCALES.join('|')})/(${LOCALIZED_SLUGS.join('|')})/?$`);
+const HOME_ROUTE = new RegExp(`^/(${CONTENT_HOME_LOCALES.join('|')})/?$`);
 
 export function contentRoutesPlugin(): Plugin {
   return {
@@ -59,7 +61,7 @@ export function contentRoutesPlugin(): Plugin {
         const pathname = (req.url ?? '').split('?')[0];
 
         let file: string | null = null;
-        const plain = ROUTE.exec(pathname);
+        const plain = ROUTE.exec(pathname) ?? HOME_ROUTE.exec(pathname);
         if (plain) {
           file = path.join(PUBLIC_DIR, plain[1], 'index.html');
         } else {

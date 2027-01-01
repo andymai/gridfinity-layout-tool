@@ -6,7 +6,7 @@ keywords: gridfinity box generator, gridfinity box, gridfinity boxen, gridfinity
 schema: HowTo
 breadcrumbs:
   - name: Start
-    url: https://gridfinitylayouttool.com/
+    url: https://gridfinitylayouttool.com/de
   - name: Box-Generator
     url: https://gridfinitylayouttool.com/de/gridfinity-bin-generator
 howTo:

@@ -22,6 +22,7 @@ import {
   type DesignerChunkRule,
 } from './scripts/vite-chunk-groups';
 import {
+  CONTENT_HOME_NAVIGATION,
   CONTENT_LOCALES,
   CONTENT_SLUGS,
   DOCS_NAVIGATION,
@@ -49,13 +50,14 @@ const CONTENT_ROUTE_SOURCE = `/(?:(?:${CONTENT_LOCALES_ALT})/)?(?:${CONTENT_SLUG
 // NavigationRoute tests its denylist against the pathname, so this one anchors.
 const CONTENT_ROUTE = new RegExp(`^${CONTENT_ROUTE_SOURCE}`);
 // RegExpRoute tests against the full href, where a leading ^ could never match.
-const CONTENT_ROUTE_HREF = new RegExp(CONTENT_ROUTE_SOURCE);
+const CONTENT_ROUTE_HREF = new RegExp(`${CONTENT_ROUTE_SOURCE}|${CONTENT_HOME_NAVIGATION.source}`);
 
 const PAGES_OUTSIDE_THE_APP = [
   /^\/api\//,
   /^\/sitemap\.xml$/,
   /^\/robots\.txt$/,
   CONTENT_ROUTE,
+  CONTENT_HOME_NAVIGATION,
   DOCS_NAVIGATION,
   LLMS_NAVIGATION,
   /^\/storage-bridge\.html$/,

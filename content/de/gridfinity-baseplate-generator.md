@@ -6,7 +6,7 @@ keywords: gridfinity baseplate generator, gridfinity grundplatte, gridfinity bas
 schema: HowTo
 breadcrumbs:
   - name: Start
-    url: https://gridfinitylayouttool.com/
+    url: https://gridfinitylayouttool.com/de
   - name: Grundplatten-Generator
     url: https://gridfinitylayouttool.com/de/gridfinity-baseplate-generator
 howTo:
