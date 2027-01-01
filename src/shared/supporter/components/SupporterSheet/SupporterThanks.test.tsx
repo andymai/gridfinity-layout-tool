@@ -12,12 +12,14 @@ vi.mock('@/shared/analytics/posthog', async (original) => ({
 }));
 
 const WALL = 'Add your name to the supporters wall';
-const onDone = vi.fn();
+const onClose = vi.fn();
 const fetchMock = vi.fn<(url: string) => Promise<Response>>();
 
-const show = () =>
+const show = (backTo: 'trace' | 'question' | null = null) =>
   act(async () => {
-    render(<SupporterThanks title="Thank you!" lines={['It runs.', 'Use it.']} onDone={onDone} />);
+    render(
+      <SupporterThanks title="Thank you!" runs="It runs." backTo={backTo} onClose={onClose} />
+    );
     await Promise.resolve();
   });
 
@@ -33,15 +35,21 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('SupporterThanks', () => {
-  it('shows each line under the heading, and Done closes it', async () => {
+  it.each([
+    [null, 'Done'],
+    ['trace', 'Back to your photo'],
+    ['question', 'Back to your question'],
+  ] as const)('says what the maker has, and closes (%s)', async (backTo, label) => {
     fetchMock.mockResolvedValue(Response.json({ supporter: false }));
-    await show();
+    await show(backTo);
     expect(screen.getByRole('heading', { name: 'Thank you!' })).toBeInTheDocument();
     expect(screen.getByText('It runs.')).toBeInTheDocument();
-    expect(screen.getByText('Use it.')).toBeInTheDocument();
+    expect(
+      screen.getByText('You can use it for AI traces and questions. Deep in Ask AI is included.')
+    ).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(onDone).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('links to the wall when the server says that the account can join', async () => {

@@ -89,17 +89,13 @@ function look(visible: boolean): void {
 }
 
 let close = (): void => {};
-const isFull = vi.fn();
 const onLater = vi.fn();
 async function open(from: 'trace' | 'deep' = 'trace', waits?: 'trace' | 'question') {
   const onSupporter = vi.fn();
   close = openCheckout({
     from,
     waits,
-    onSupporter: (here, full) => {
-      onSupporter(here);
-      isFull(full);
-    },
+    onSupporter,
     onLater,
   });
   await pass(0);
@@ -652,37 +648,6 @@ describe('the payment', () => {
     expect(onSupporter).not.toHaveBeenCalled();
     expect(useSupporter.getState().until).toBe(Date.parse(UNTIL));
     expect(onLater).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    ['full after a payment', { until: UNTIL }, true],
-    ['not full for a member', { until: UNTIL, member: true, boughtUntil: UNTIL }, false],
-    ['not full for a gift', { until: UNTIL, noEnd: true, boughtUntil: UNTIL }, false],
-    ['not full with a notice', { until: UNTIL, allowance: { left: 3 } }, false],
-  ])('calls the allowance %s', async (_what, supporter, full) => {
-    await open();
-    void payForChoice('designer', '');
-    await pass(0);
-    server.offer = { supporter };
-    await pass(3_000);
-    expect(isFull).toHaveBeenCalledExactlyOnceWith(full);
-    expect(onLater).not.toHaveBeenCalled();
-  });
-
-  it('calls the allowance full when the first word of the account comes after the payment', async () => {
-    server.offer = { supporter: undefined };
-    await open();
-    void payForChoice('designer', '');
-    await pass(0);
-    server.offer = { supporter: { until: UNTIL } };
-    await pass(3_000);
-    expect(isFull).toHaveBeenCalledExactlyOnceWith(true);
-  });
-
-  it('calls the allowance not full for time that the account had before', async () => {
-    server.offer = { supporter: { until: UNTIL } };
-    await open();
-    expect(isFull).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it('ends in a tab where nobody pressed anything, but starts nothing there', async () => {

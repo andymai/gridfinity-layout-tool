@@ -10,7 +10,7 @@ import { useSupporter } from '../../supporterStore';
 import { SupporterSheet } from '.';
 
 const flow = vi.hoisted(() => ({
-  arrive: (_here: boolean, _full: boolean): void => {},
+  arrive: (_here: boolean): void => {},
   later: (): void => {},
   close: vi.fn(),
   open: vi.fn(),
@@ -322,7 +322,7 @@ describe('SupporterSheet, the end', () => {
   it('thanks in place of the choices, and runs what waited', () => {
     show();
     useSupporter.setState({ until: Date.parse('2027-02-01T12:00:00Z') });
-    act(() => flow.arrive(true, true));
+    act(() => flow.arrive(true));
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Thank you!' })).toBeInTheDocument();
@@ -334,7 +334,7 @@ describe('SupporterSheet, the end', () => {
   it('keeps what it said when the account signs out in another tab', () => {
     show();
     useSupporter.setState({ until: Date.parse('2027-12-31T12:00:00Z'), noEnd: true });
-    act(() => flow.arrive(false, false));
+    act(() => flow.arrive(false));
     act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
     expect(screen.getByRole('dialog')).toHaveTextContent('You have an AI Pass.');
   });

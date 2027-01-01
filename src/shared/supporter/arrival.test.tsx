@@ -15,9 +15,7 @@ import { useSupporterSheet } from './useSupporterSheet';
 
 const UNTIL = '2027-02-01T12:00:00.000Z';
 const LATER = '2027-03-03T12:00:00.000Z';
-const NUMBERS =
-  'Enough for about 40 traces or 20 questions at the start, and about 7 traces or 4 questions more each day. Deep in Ask AI is included.';
-const NO_NUMBERS = 'You can use it for AI traces and questions. Deep in Ask AI is included.';
+const USE = 'You can use it for AI traces and questions. Deep in Ask AI is included.';
 const RUNS_UNTIL = /^Your AI Pass runs until Feb.1,.2027\.$/;
 const WALL = 'Add your name to the supporters wall';
 const USER = { userId: 'u1', provider: 'github', email: 'maker@example.com' } as const;
@@ -122,7 +120,7 @@ describe('the AI Pass arrives while the sheet is open', () => {
     const sheet = within(thanks() as HTMLElement);
     expect(sheet.getByRole('heading', { name: 'Thank you!' })).toBeInTheDocument();
     expect(sheet.getByText(RUNS_UNTIL)).toBeInTheDocument();
-    expect(read()).toContain(NUMBERS);
+    expect(read()).toContain(USE);
     expect(sheet.queryByText(/being/)).toBeNull();
     expect(sheet.queryByRole('radio')).toBeNull();
     expect(read()).not.toMatch(/credit|unlimited|subscription|token/i);
@@ -132,28 +130,31 @@ describe('the AI Pass arrives while the sheet is open', () => {
   });
 
   it.each([
-    ['trace', 'Your photo is being traced.'],
-    ['question', 'Your question is being answered.'],
-  ] as const)('starts the %s that waited at once, one time, and says so', async (waits, text) => {
-    await openSheet(waits);
-    await pay();
-    expect(goOn).not.toHaveBeenCalled();
-    await arrive();
-    expect(goOn).toHaveBeenCalledTimes(1);
-    expect(within(thanks() as HTMLElement).getByText(text)).toBeInTheDocument();
-    await press('Done');
-    await pass(60_000);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(goOn).toHaveBeenCalledTimes(1);
-  });
+    ['trace', 'Back to your photo'],
+    ['question', 'Back to your question'],
+  ] as const)(
+    'starts the %s that waited at once, one time, and leads back to it',
+    async (waits, back) => {
+      await openSheet(waits);
+      await pay();
+      expect(goOn).not.toHaveBeenCalled();
+      await arrive();
+      expect(goOn).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+      await press(back);
+      await pass(60_000);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(goOn).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('thanks and starts nothing after Cancel', async () => {
     await openSheet('question');
     await pay();
     await press('Cancel');
     await arrive();
-    expect(read()).toContain(NUMBERS);
-    expect(read()).not.toContain('being answered');
+    expect(read()).toContain(USE);
+    expect(button('Done')).toBeInTheDocument();
     await press('Done');
     expect(goOn).not.toHaveBeenCalled();
   });
@@ -166,7 +167,7 @@ describe('the AI Pass arrives while the sheet is open', () => {
     await press('More AI');
     await arrive();
     expect(read()).toMatch(/runs until/);
-    expect(read()).not.toContain('being answered');
+    expect(button('Done')).toBeInTheDocument();
     expect(goOn).not.toHaveBeenCalled();
     expect(toasts()).toEqual([]);
   });
@@ -175,8 +176,8 @@ describe('the AI Pass arrives while the sheet is open', () => {
     await openSheet('question');
     announceReturn('paid');
     await arrive();
-    expect(read()).toContain(NUMBERS);
-    expect(read()).not.toContain('being answered');
+    expect(read()).toContain(USE);
+    expect(button('Done')).toBeInTheDocument();
     expect(goOn).not.toHaveBeenCalled();
   });
 
@@ -188,7 +189,7 @@ describe('the AI Pass arrives while the sheet is open', () => {
     await pay();
     await arrive({ until: LATER });
     expect(read()).toMatch(/runs until Mar.3,.2027/);
-    expect(read()).toContain(NUMBERS);
+    expect(read()).toContain(USE);
   });
 
   it.each([
@@ -202,43 +203,36 @@ describe('the AI Pass arrives while the sheet is open', () => {
       { until: '2027-12-31T12:00:00.000Z', noEnd: true },
       'You have an AI Pass.',
     ],
-  ])('names no date and no amounts to %s', async (_who, supporter, line) => {
+  ])('names no date to %s', async (_who, supporter, line) => {
     server.supporter = supporter;
     await openSheet();
     const sheet = within(thanks() as HTMLElement);
     expect(sheet.getByText(line)).toBeInTheDocument();
-    expect(sheet.getByText(NO_NUMBERS)).toBeInTheDocument();
+    expect(sheet.getByText(USE)).toBeInTheDocument();
     expect(read()).not.toMatch(/\d/);
   });
 
-  it.each([
-    ['of a pass that the account had before', { until: UNTIL }],
-    ['of an allowance that is partly used', { until: UNTIL, allowance: { left: 3 } }],
-  ])('names no amounts %s', async (_what, supporter) => {
-    server.supporter = supporter;
-    await openSheet();
-    expect(read()).toMatch(/runs until Feb.1,.2027/);
-    expect(read()).toContain(NO_NUMBERS);
-    expect(read()).not.toContain('40');
-  });
-
-  it('moves the focus to Done, and tells a screen reader one time', async () => {
+  it('moves the focus to the button, and tells a screen reader one time', async () => {
     await openSheet('question');
     await pay();
     const status = screen.getByRole('status');
     await arrive();
-    expect(button('Done')).toHaveFocus();
+    expect(button('Back to your question')).toHaveFocus();
     // The same region as before: a new one with its text in it is not read out.
     expect(screen.getByRole('status')).toBe(status);
     expect(status).toHaveTextContent(
-      /^Thank you! Your AI Pass runs until Feb.1,.2027\. Enough for about 40 .* included\. Your question is being answered\.$/
+      /^Thank you! Your AI Pass runs until Feb.1,.2027\. You can use it for AI traces and questions\. Deep in Ask AI is included\.$/
     );
   });
 
   it.each([
-    ['Done', () => press('Done')],
+    ['its button', () => press('Back to your photo')],
     ['X', () => press('Close')],
-    ['Escape', () => act(async () => void fireEvent.keyDown(button('Done'), { key: 'Escape' }))],
+    [
+      'Escape',
+      () =>
+        act(async () => void fireEvent.keyDown(button('Back to your photo'), { key: 'Escape' })),
+    ],
   ])('closes with %s, gives the focus back, and pays for nothing again', async (_name, leave) => {
     await openSheet('trace');
     await pay();
@@ -257,7 +251,7 @@ describe('the AI Pass arrives while the sheet is open', () => {
     await openSheet('trace');
     await pay();
     await arrive();
-    await press('Done');
+    await press('Back to your photo');
     await press('More AI');
     expect(dialog('Add AI Pass days')).toBeInTheDocument();
     expect(button(/^Get 30 days/)).toBeInTheDocument();
@@ -317,7 +311,7 @@ describe('the AI Pass arrives in the sheet of the account menu', () => {
     await press('Get an AI Pass');
     await pay();
     await arrive();
-    expect(read()).toContain(NUMBERS);
+    expect(read()).toContain(USE);
     expect(read()).not.toContain('being');
     expect(toasts()).toEqual([]);
     await press('Done');
