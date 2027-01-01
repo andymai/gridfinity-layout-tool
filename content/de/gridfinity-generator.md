@@ -135,6 +135,8 @@ Im [Schubladenplaner](/?tool=layout) ordnest du die Boxen auf der Grundplatte an
 5. **Herunterladen.** Als STL, 3MF oder STEP.
 6. **Slicen und drucken.** Mit 0,2 mm Schichthöhe und 15 bis 20 % Infill, meist ohne Stützen.
 
+![Gridfinity-Generator auf Deutsch: Box mit 3 × 2 Einheiten, sechs Fächern und Etikettenhaltern, links die Maße](/images/landing/gridfinity-box-generator.png '1200x675')
+
 ## Gridfinity-Boxen erstellen
 
 Diese Übersicht zeigt das Wichtigste. Mehr zu Fächern, Beschriftung und Deckeln steht auf der Seite zum [Gridfinity-Box-Generator](/de/gridfinity-bin-generator).
@@ -173,6 +175,8 @@ Eine Fingermulde ist eine Schräge vom Boden zur Wand, über die du Kleinteile l
 ## Gridfinity-Grundplatten erstellen
 
 Magnete, Schrauben und geteilte Platten beschreibt die Seite zum [Grundplatten-Generator](/de/gridfinity-baseplate-generator) genauer.
+
+![Gridfinity-Grundplatten-Generator auf Deutsch: Platte mit 14 × 11 Feldern und Magnetlöchern, links Maße und Rand](/images/landing/gridfinity-grundplatten-generator.png '1200x675')
 
 ### Passend zur Schublade
 

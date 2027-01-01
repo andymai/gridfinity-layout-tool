@@ -92,6 +92,8 @@ Erstelle deine Gridfinity-Box in genau der Größe, die du brauchst, und lade si
 
 Deine Entwürfe werden im Browser gespeichert. Ein Konto brauchst du nur, wenn du sie auch auf anderen Geräten nutzen willst.
 
+![Gridfinity-Generator auf Deutsch: Box mit 3 × 2 Einheiten, sechs Fächern und Etikettenhaltern, links die Maße](/images/landing/gridfinity-box-generator.png '1200x675')
+
 ## Größe und Form
 
 Eine Box kann 0,5 bis 50 Rastereinheiten breit und tief sein, zusammen höchstens 1024 Felder, und 2 bis 50 Höheneinheiten hoch. Eine Box mit 2 × 3 Einheiten und 6 Höheneinheiten ist zum Beispiel rund 84 × 126 mm groß und 42 mm hoch. Alle Größen findest du in der Tabelle mit den [Gridfinity-Maßen](/de/gridfinity-sizes).

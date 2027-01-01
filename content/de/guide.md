@@ -37,6 +37,8 @@ Mit einem Plan druckst du nur die Boxen, die du wirklich brauchst. Diese Anleitu
 
 [CTA: Planer öffnen](/?tool=layout)
 
+![Gridfinity-Schubladenplaner auf Deutsch: Werkzeugschublade mit 15 beschrifteten Boxen auf einem Raster mit 14 × 11 Feldern](/images/landing/gridfinity-schubladenplaner.png '1200x675')
+
 ## Schritt 1: Schublade ausmessen
 
 Miss **innen** und in Millimetern:
