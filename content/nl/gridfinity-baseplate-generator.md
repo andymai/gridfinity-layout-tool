@@ -61,7 +61,7 @@ faqs:
   - q: Welke magneten passen erin?
     a: Ronde magneten van 6 mm doorsnede en 2 mm dik, vier per rastereenheid. Met klemribbels blijven ze zonder lijm zitten. Je kunt ook andere maten instellen.
   - q: Kan ik de basisplaat vastschroeven?
-    a: Ja. Zet ‘Vastschroeven’ aan om de plaat op de bodem van de lade, op een werkbank of aan de muur te bevestigen. Elk geprint deel krijgt standaard eigen schroefgaten.
+    a: Ja. Zet ‘Vastschroeven’ aan om de plaat op de bodem van de lade, op een werkbank of aan de muur te bevestigen. Elk geprint deel krijgt standaard eigen schroefgaten, als er genoeg ruimte is.
   - q: Welke bestandsformaten zijn er?
     a: STL, 3MF en STEP. STL en 3MF kun je in bijna elke slicer openen. STEP kies je om de plaat in een CAD-programma aan te passen.
   - q: Passen gekochte of gedownloade Gridfinity-bakjes op de plaat?

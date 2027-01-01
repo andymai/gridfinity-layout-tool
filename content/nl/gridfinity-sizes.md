@@ -124,7 +124,7 @@ Het bakje moet altijd iets langer zijn dan wat erin komt. Meet dat na voordat je
 | 256 × 256 mm | 6 × 6 eenheden              |
 | 300 × 300 mm | 7 × 7 eenheden              |
 
-Grotere basisplaten en de meeste grotere bakken kan de tool in passende stukken splitsen.
+Grotere basisplaten en bakken kan de tool in passende stukken splitsen, behalve bakjes met een schuinstand en bakjes uit een geïmporteerde STL.
 
 ## Waarom 42 mm?
 

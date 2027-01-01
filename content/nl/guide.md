@@ -25,7 +25,7 @@ faqs:
   - q: Hoeveel ruimte laat ik vrij?
     a: Laat ongeveer 10 tot 20% van de cellen vrij. Dan heb je plek als er iets bijkomt.
   - q: Welke 3D-printer is geschikt voor Gridfinity?
-    a: Elke gangbare FDM-printer. Op een printbed van 180 mm passen bakjes tot 4 × 4 eenheden, op 256 mm tot 6 × 6. Grotere basisplaten en de meeste grotere bakken kan de tool splitsen.
+    a: Elke gangbare FDM-printer. Op een printbed van 180 mm passen bakjes tot 4 × 4 eenheden, op 256 mm tot 6 × 6. Grotere basisplaten en bakken kan de tool splitsen, behalve bakjes met een schuinstand en bakjes uit een geïmporteerde STL.
 navCta:
   label: Planner openen
   href: /?tool=layout

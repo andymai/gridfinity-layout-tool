@@ -114,7 +114,7 @@ Met ‘Aangepaste uitsparingen’ krijg je een massief bakje waaruit de generato
 
 - **Tekenen:** met een rechthoek, cirkel, veelhoek of sleuf, of met de pen voor vrije vormen.
 - **Importeren:** uit een SVG- of STL-bestand.
-- **Fotograferen:** leg het gereedschap op een vel A4 of naast een bankpas en maak een foto met je telefoon. De tool trekt de omtrek in je browser over.
+- **Fotograferen:** leg het gereedschap op een vel A4 of naast een bankpas en maak een foto met je telefoon. De tool trekt de omtrek in je browser over. De foto verlaat je apparaat alleen als je ‘Overtrekken met AI’ kiest.
 
 Om de uitsparingen te bewerken heb je een breed scherm nodig, zoals dat van een computer. Meer voorbeelden staan op de pagina over de [uitsparingsgenerator](/gridfinity-cutout-generator) (in het Engels).
 
