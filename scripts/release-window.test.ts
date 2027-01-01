@@ -125,6 +125,103 @@ describe('release-window.sh GitHub lookup', () => {
   });
 });
 
+describe('release-window.sh release count', () => {
+  const SCHEDULED = 'Release-Trigger: schedule';
+  let dir = '';
+
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** Runs the script's own jq filter over commits, as `gh api --jq` does. */
+  function gateFor(nowIso: string, commits: Array<{ date: string; message: string }>): string {
+    dir = mkdtempSync(join(tmpdir(), 'release-window-'));
+    writeFileSync(
+      join(dir, 'commits.json'),
+      JSON.stringify(
+        commits.map(({ date, message }) => ({ commit: { message, committer: { date } } }))
+      )
+    );
+    writeFileSync(
+      join(dir, 'gh'),
+      `#!/usr/bin/env bash\nwhile [ "$1" != --jq ]; do shift; done\njq -r "$2" "${join(dir, 'commits.json')}"\n`
+    );
+    chmodSync(join(dir, 'gh'), 0o755);
+    return execFileSync('bash', [SCRIPT], {
+      env: {
+        PATH: `${dir}:${process.env.PATH ?? ''}`,
+        NOW: String(at(nowIso)),
+        GITHUB_REPOSITORY: 'owner/repo',
+      },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  }
+
+  const release = (date: string, body = ''): { date: string; message: string } => ({
+    date,
+    message: `chore(main): release gridfinity-layout-tool 4.0.0 (#1)${body && `\n\n${body}`}`,
+  });
+
+  it('does not count manual releases, on the date or in the window', () => {
+    expect(
+      gateFor('2026-11-17T23:40:00Z', [
+        release('2026-11-17T00:23:00Z'),
+        release('2026-11-17T05:23:00Z', 'Release-Trigger: manual'),
+        release('2026-11-17T23:10:00Z', 'Release-Trigger: manual'),
+      ])
+    ).toBe('go=true');
+  });
+
+  it('counts scheduled releases on the date', () => {
+    expect(
+      gateFor('2026-11-17T23:40:00Z', [
+        release('2026-11-17T00:23:00Z', SCHEDULED),
+        release('2026-11-17T05:23:00Z', SCHEDULED),
+      ])
+    ).toBe('go=false');
+  });
+
+  it('counts a scheduled release in the window', () => {
+    expect(gateFor('2026-11-17T06:23:00Z', [release('2026-11-17T05:30:00Z', SCHEDULED)])).toBe(
+      'go=false'
+    );
+  });
+
+  it('does not count another commit that names the trailer', () => {
+    expect(
+      gateFor('2026-11-17T06:23:00Z', [
+        { date: '2026-11-17T05:30:00Z', message: `fix: a gate\n\n${SCHEDULED}` },
+      ])
+    ).toBe('go=true');
+  });
+
+  it('counts a trailer that other trailers follow', () => {
+    expect(
+      gateFor('2026-11-17T06:23:00Z', [
+        release('2026-11-17T05:30:00Z', `${SCHEDULED}\nCo-authored-by: A <a@example.com>`),
+      ])
+    ).toBe('go=false');
+  });
+
+  it('does not count a line that only starts like the trailer', () => {
+    expect(
+      gateFor('2026-11-17T06:23:00Z', [release('2026-11-17T05:30:00Z', `${SCHEDULED}-later`)])
+    ).toBe('go=true');
+  });
+
+  it('reads the trailer that release.yml writes', () => {
+    const workflow = readFileSync(
+      join(import.meta.dirname, '../.github/workflows/release.yml'),
+      'utf8'
+    );
+    expect(workflow).toContain('--body "Release-Trigger: $TRIGGER"');
+    expect(workflow).toContain(
+      "TRIGGER: ${{ github.event_name == 'workflow_dispatch' && !inputs.gate && 'manual' || 'schedule' }}"
+    );
+  });
+});
+
 describe('release-window.sh next', () => {
   const plan = (nowIso: string): { next: string; wait: number } => {
     const out = execFileSync('bash', [SCRIPT, 'next'], {

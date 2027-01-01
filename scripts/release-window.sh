@@ -61,21 +61,23 @@ fi
 day_start=$((now - now % 86400))
 
 # The release PR's squash merge is the deploy trigger (scripts/vercel-ignore.sh),
-# so the merge times say what already shipped. `since` bounds the lookup to the
-# span the checks below need, and --paginate reads all of it: a fixed page can
-# end before an earlier release on a busy day.
+# so the merge times say what already shipped. Only commits with the trailer that
+# a scheduled run writes count, so a manual release does not hold the next
+# scheduled one. `since` bounds the lookup to the span the checks below need, and
+# --paginate reads all of it: a fixed page can end before an earlier release on a
+# busy day.
 if [ -z "${RELEASE_EPOCHS+set}" ]; then
   since=$((window_start < day_start ? window_start : day_start))
   since_iso=$(iso "$since")
   RELEASE_EPOCHS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits?sha=main&since=$since_iso&per_page=100" \
-    --jq '.[] | select(.commit.message | startswith("chore(main): release ")) | .commit.committer.date | fromdateiso8601')
+    --jq '.[] | select(.commit.message | startswith("chore(main): release ") and test("\nRelease-Trigger: schedule(\n|$)")) | .commit.committer.date | fromdateiso8601')
 fi
 
 today=0
 for t in $RELEASE_EPOCHS; do
   if [ "$t" -ge "$window_start" ]; then
     echo "go=false"
-    echo "A release already merged in this window." >&2
+    echo "A scheduled release already merged in this window." >&2
     exit 0
   fi
   if [ "$t" -ge "$day_start" ]; then
@@ -85,7 +87,7 @@ done
 
 if [ "$today" -ge "$MAX_PER_DAY" ]; then
   echo "go=false"
-  echo "$today releases already merged on this UTC date." >&2
+  echo "$today scheduled releases already merged on this UTC date." >&2
   exit 0
 fi
 
