@@ -138,6 +138,13 @@ describe('the level that answers, and its price', () => {
     ],
     ['Quick for Standard without credits', 'standard', { ...now, standard: false }, 'quick', 0],
     ['Deep for two credits', 'deep', { ...now, credits: credits(2) }, 'deep', 2],
+    [
+      'Deep for no credits while the allowance pays, as the server takes from it first',
+      'deep',
+      { ...now, credits: credits(15), deep: true },
+      'deep',
+      0,
+    ],
     ['Standard for Deep with one credit', 'deep', { ...now, credits: credits(1) }, 'standard', 0],
     [
       'Standard for Deep while credits pay for nothing',

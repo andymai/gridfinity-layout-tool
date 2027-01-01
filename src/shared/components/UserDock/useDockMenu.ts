@@ -10,7 +10,8 @@ interface DockMenuApi {
   };
 }
 
-export function useDockMenu(): DockMenuApi {
+/** `held`: something that the menu opened is on screen, so a press or Escape there is not for the menu. */
+export function useDockMenu(held = false): DockMenuApi {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -18,7 +19,7 @@ export function useDockMenu(): DockMenuApi {
   const toggle = useCallback(() => setOpen((v) => !v), []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || held) return;
     const onPointer = (e: PointerEvent) => {
       const root = rootRef.current;
       if (root && !root.contains(e.target as Node)) close();
@@ -34,7 +35,7 @@ export function useDockMenu(): DockMenuApi {
       document.removeEventListener('pointerdown', onPointer);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open, close]);
+  }, [open, held, close]);
 
   return {
     open,

@@ -7,7 +7,8 @@ import { UserDock } from './UserDock';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
 import { useLibraryStore } from '@/core/store/library';
-import { noteSupporter } from '@/shared/supporter';
+import { forgetSupporter, noteSupporter } from '@/shared/supporter';
+import type { SupporterSheetProps } from '@/shared/supporter/components/SupporterSheet';
 import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/core/sync/signOut', () => ({
@@ -15,6 +16,21 @@ vi.mock('@/core/sync/signOut', () => ({
 }));
 vi.mock('@/core/sync/adapters/layoutAdapter', () => ({ layoutAdapter: {} }));
 vi.mock('@/features/bin-designer/sync/designAdapter', () => ({ designAdapter: {} }));
+
+/** Set: the sheet's file is still on its way, as on a slow connection. */
+const sheetFile = vi.hoisted(() => ({ loading: null as Promise<never> | null }));
+
+vi.mock('@/shared/supporter/components/SupporterSheet', () => ({
+  SupporterSheet: ({ tool, from, waits, onClose }: SupporterSheetProps) => {
+    // oxlint-disable-next-line typescript/only-throw-error -- a thrown promise is how a file on its way suspends
+    if (sheetFile.loading !== null) throw sheetFile.loading;
+    return (
+      <div role="dialog" aria-label={`${tool} ${from}`} data-waits={waits}>
+        <button onClick={onClose}>close</button>
+      </div>
+    );
+  },
+}));
 
 import { runSignOut } from '@/core/sync/signOut';
 
@@ -68,6 +84,8 @@ function DockWithSettings() {
 describe('UserDock', () => {
   beforeEach(() => {
     resetAllStores();
+    forgetSupporter();
+    sheetFile.loading = null;
     setSession('unknown');
     setLayoutCount(0);
     useSyncStatusStore.setState({ state: 'idle', pendingCount: 0 });
@@ -111,6 +129,107 @@ describe('UserDock', () => {
     act(() => noteSupporter({ supporter: { until, member: true } }, 'questions'));
     expect(screen.getByText('Supporter with a Ko-fi membership')).toBeInTheDocument();
     expect(screen.queryByText(/2999/)).toBeNull();
+  });
+
+  describe('the way to the Supporter sheet', () => {
+    const user = { userId: 'u1', provider: 'google' as const, email: 'ann@example.com' };
+    const until = new Date(2999, 0, 30, 12).toISOString();
+    const menu = (): HTMLElement => screen.getByRole('button', { name: /open account menu/i });
+    const row = (name: string): HTMLElement | null => screen.queryByRole('button', { name });
+
+    it('names the sheet for an account that is no Supporter, and for one that is', () => {
+      setSession('authenticated', user);
+      render(<UserDock />);
+      fireEvent.click(menu());
+      act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
+      expect(row('Become a Supporter')).toBeInTheDocument();
+      expect(row('Add Supporter time')).toBeNull();
+      act(() => noteSupporter({ supporter: { until }, supporterOnSale: true }, 'questions'));
+      expect(row('Add Supporter time')).toBeInTheDocument();
+      expect(row('Become a Supporter')).toBeNull();
+    });
+
+    it('has no row while the time is not on sale, and none for a signed-out visitor', () => {
+      setSession('authenticated', user);
+      const { rerender } = render(<UserDock />);
+      fireEvent.click(menu());
+      act(() => noteSupporter({ supporter: null, supporterOnSale: false }, 'questions'));
+      expect(row('Become a Supporter')).toBeNull();
+      act(() => noteSupporter({ supporter: { until }, supporterOnSale: false }, 'questions'));
+      expect(row('Add Supporter time')).toBeNull();
+      act(() => {
+        setSession('anonymous');
+        noteSupporter({ supporter: null, supporterOnSale: true }, 'questions');
+      });
+      rerender(<UserDock />);
+      expect(useSessionStore.getState().status).toBe('anonymous');
+      expect(row('Become a Supporter')).toBeNull();
+    });
+
+    it('opens the sheet with nothing that waits, keeps the menu open, and gives the focus back to its row', async () => {
+      setSession('authenticated', user);
+      render(<UserDock />);
+      act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
+      fireEvent.click(menu());
+      fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
+      const sheet = await screen.findByRole('dialog', { name: 'layout account' });
+      expect(sheet).not.toHaveAttribute('data-waits');
+      // The sheet is outside the dock, and a press in it must not take its row away.
+      fireEvent.pointerDown(sheet);
+      expect(menu()).toHaveAttribute('aria-expanded', 'true');
+      const close = screen.getByRole('button', { name: 'close' });
+      close.focus();
+      fireEvent.click(close);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Become a Supporter' })).toHaveFocus();
+      fireEvent.pointerDown(document.body);
+      expect(menu()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it.each([
+      ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+      ['a press outside', () => fireEvent.pointerDown(document.body)],
+    ])(
+      'closes the menu on %s while the sheet loads, and the sheet then stays away',
+      async (_, leave) => {
+        sheetFile.loading = new Promise<never>(() => undefined);
+        setSession('authenticated', user);
+        const { rerender } = render(<UserDock />);
+        act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
+        fireEvent.click(menu());
+        fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
+        // The lazy file of the sheet resolves, and the sheet itself still waits.
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(menu()).toHaveAttribute('aria-expanded', 'true');
+        leave();
+        expect(menu()).toHaveAttribute('aria-expanded', 'false');
+        sheetFile.loading = null;
+        rerender(<UserDock />);
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(screen.queryByRole('dialog')).toBeNull();
+      }
+    );
+
+    it('opens the sheet for the tool that holds the dock', async () => {
+      setSession('authenticated', user);
+      render(<UserDock tool="designer" />);
+      act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
+      fireEvent.click(menu());
+      fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
+      expect(await screen.findByRole('dialog', { name: 'designer account' })).toBeInTheDocument();
+    });
+
+    it('has no row in the compact dock', () => {
+      setSession('authenticated', user);
+      render(<UserDock variant="compact" />);
+      act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
+      expect(row('Become a Supporter')).toBeNull();
+    });
   });
 
   it('renders nothing while session status is "unknown"', () => {

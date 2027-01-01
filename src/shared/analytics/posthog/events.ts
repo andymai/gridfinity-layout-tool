@@ -243,7 +243,7 @@ export function trackAskAiBuyCredits(press: {
 }
 
 /** What the maker wanted when the Supporter sheet opened. */
-export type SupporterSheetFrom = 'trace' | 'question' | 'deep';
+export type SupporterSheetFrom = 'trace' | 'question' | 'deep' | 'account';
 
 type SupporterProduct = 'pass7' | 'pass30' | 'pass90';
 
