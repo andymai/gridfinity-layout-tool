@@ -127,7 +127,7 @@ const stripeError = z.object({
   error: z.object({
     type: z.string().optional(),
     code: z.string().optional(),
-    param: z.string().optional(),
+    param: z.string().nullish(),
   }),
 });
 
