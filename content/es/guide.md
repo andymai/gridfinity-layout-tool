@@ -1,7 +1,7 @@
 ---
 title: 'Planificar un cajón Gridfinity: guía paso a paso'
 description: 'Cómo planificar un cajón Gridfinity: mídelo, calcula las unidades, elige los contenedores, colócalos en el planificador gratuito e imprímelos.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: planificar cajón gridfinity, guía gridfinity, gridfinity layout, gridfinity cajón, organizar cajones impresión 3d, organizador de cajones 3d, lista de impresión gridfinity
 schema: Article
 breadcrumbs:

@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity Generator en français : bacs et plaques'
 description: 'Créez vos bacs et plaques de base Gridfinity en ligne : entrez les dimensions, vérifiez en 3D, téléchargez en STL, 3MF ou STEP. Gratuit, sans compte.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity generator, générateur gridfinity, gridfinity generator français, gridfinity bin generator, gridfinity box, gridfinity baseplate generator, plaque de base gridfinity, gridfinity STL
 schema: HowTo
 breadcrumbs:

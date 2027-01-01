@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-bakjes maken: bin- en box-generator'
 description: 'Maak een Gridfinity-bakje in je eigen maat en download de STL. Met vakken, uitsparingen voor gereedschap en een deksel. Gratis in je browser.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity bin generator, gridfinity box generator, gridfinity bakjes, gridfinity bins, gridfinity boxes, gridfinity box STL, gridfinity bakje met vakken, gridfinity bakje met deksel, gridfinity gereedschap
 schema: HowTo
 breadcrumbs:

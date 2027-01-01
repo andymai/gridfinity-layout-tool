@@ -1,7 +1,7 @@
 ---
 title: 'Planifier un tiroir Gridfinity : guide étape par étape'
 description: 'Planifiez votre tiroir Gridfinity : mesurez-le, convertissez en unités de grille, choisissez les bacs, placez-les dans le planificateur gratuit, imprimez.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: planifier tiroir gridfinity, guide gridfinity, gridfinity layout, planificateur gridfinity, tiroir gridfinity, organiseur tiroir impression 3d, liste d’impression gridfinity
 schema: Article
 breadcrumbs:

@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-baseplate-generator: basisplaat op maat'
 description: 'Maak een Gridfinity-basisplaat (baseplate) die je lade vult. Met rand, magneten of schroeven, gesplitst voor je printbed. Gratis STL, 3MF of STEP.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity baseplate generator, gridfinity baseplate, gridfinity basisplaat, gridfinity bodemplaat, gridfinity basisplaat generator, gridfinity baseplate magneten, gridfinity basisplaat lade, gridfinity baseplate STL
 schema: HowTo
 breadcrumbs:

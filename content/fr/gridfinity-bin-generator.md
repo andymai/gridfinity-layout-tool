@@ -1,7 +1,7 @@
 ---
 title: 'Générateur de bacs Gridfinity (bin, box) en STL'
 description: 'Créez un bac Gridfinity à vos dimensions et téléchargez le STL. Avec compartiments, découpes pour outils et couvercle. Gratuit, dans le navigateur.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity bin generator, bac gridfinity, bacs gridfinity, gridfinity box, gridfinity bins, générateur de bacs gridfinity, bac gridfinity STL, bac gridfinity avec compartiments, bac gridfinity avec couvercle, gridfinity outils
 schema: HowTo
 breadcrumbs:

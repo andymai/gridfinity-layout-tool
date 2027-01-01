@@ -1,7 +1,7 @@
 ---
 title: 'Generador de placas base Gridfinity (baseplate) en STL'
 description: 'Crea una placa base Gridfinity que llene tu cajón: con margen, imanes o tornillos, y dividida para tu cama de impresión. Gratis, en STL, 3MF y STEP.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity baseplate, placa base gridfinity, generador placa base gridfinity, gridfinity baseplate generator, placa base gridfinity imanes, placa gridfinity cajón, gridfinity baseplate STL
 schema: HowTo
 breadcrumbs:

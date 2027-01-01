@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity Baseplate : générateur de plaques de base'
 description: 'Créez une plaque de base Gridfinity (baseplate) qui remplit votre tiroir. Marge, aimants ou vis, division selon le plateau d’impression. STL, 3MF, STEP.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity baseplate generator, plaque de base gridfinity, gridfinity baseplate, générateur plaque de base gridfinity, plaque gridfinity aimants, plaque gridfinity tiroir, gridfinity baseplate STL
 schema: HowTo
 breadcrumbs:

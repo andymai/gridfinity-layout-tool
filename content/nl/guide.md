@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-lade plannen: handleiding stap voor stap'
 description: 'Zo plan je een Gridfinity-lade: opmeten, omrekenen naar rastereenheden, bakjes kiezen, indelen in de gratis planner en printen.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity lade plannen, gridfinity handleiding, gridfinity layout, gridfinity planner, gridfinity lade, lade indelen 3d printen, gridfinity printlijst
 schema: Article
 breadcrumbs:

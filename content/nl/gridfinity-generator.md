@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-generator: bakjes en baseplates op maat'
 description: 'Maak Gridfinity-bakjes en basisplaten online: vul de maat in, bekijk ze in 3D en download STL, 3MF of STEP. Gratis, in het Nederlands, zonder account.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity generator, gridfinity generator nederlands, gridfinity bin generator, gridfinity box generator, gridfinity bakjes maken, gridfinity baseplate generator, gridfinity basisplaat, gridfinity STL
 schema: HowTo
 breadcrumbs:

@@ -1,7 +1,7 @@
 ---
 title: 'Generador Gridfinity en español: contenedores y placas'
 description: 'Crea contenedores y placas base Gridfinity online: elige el tamaño, revísalo en 3D y descarga el STL, 3MF o STEP. Gratis, en español y sin cuenta.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: generador gridfinity, generador gridfinity en español, gridfinity generator, contenedores gridfinity, placa base gridfinity, gridfinity baseplate, gridfinity STL
 schema: HowTo
 breadcrumbs:

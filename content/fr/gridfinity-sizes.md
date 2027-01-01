@@ -1,7 +1,7 @@
 ---
 title: 'Dimensions Gridfinity : toutes les tailles en mm'
 description: 'Une case Gridfinity mesure 42 × 42 mm, une unité de hauteur 7 mm. Toutes les dimensions des bacs, plaques et aimants, et le calcul pour votre tiroir.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity dimensions, dimensions gridfinity, tailles gridfinity, grille gridfinity, gridfinity 42mm, dimensions bac gridfinity, hauteur gridfinity, taille aimants gridfinity
 schema: Article
 breadcrumbs:
