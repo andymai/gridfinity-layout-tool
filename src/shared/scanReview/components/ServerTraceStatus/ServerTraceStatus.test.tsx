@@ -100,7 +100,7 @@ describe('ServerTraceStatus', () => {
       const free = (left: number) => ({ supporter: null, freeTraces: { left, backAt: null } });
       expect(hint(free(3))).toBe('3 free AI traces left.');
       expect(hint(free(1))).toBe('1 free AI trace left.');
-      expect(hint({ supporter: { until } })).toBe('Supporter until Jan 30, 2999');
+      expect(hint({ supporter: { until } })).toBe('AI Pass until Jan 30, 2999');
       expect(hint({ supporter: { until, allowance: { usedPercent: 85, left: 5, moreAt } } })).toBe(
         'You have used a lot of AI. About 5 more traces for now. More comes at 3:05 PM.'
       );
@@ -246,7 +246,7 @@ describe('ServerTraceStatus, on the way to become a Supporter', () => {
     supporter: { until: '2999-02-01T00:00:00.000Z', allowance: { usedPercent: 99, left } },
     supporterOnSale: true,
   });
-  const join = (name = 'Become a Supporter') => screen.queryByRole('button', { name });
+  const join = (name = 'Get an AI Pass') => screen.queryByRole('button', { name });
 
   beforeEach(() => useServerTrace.setState({ answer: null }));
 
@@ -313,7 +313,7 @@ describe('ServerTraceStatus, on the way to become a Supporter', () => {
   it('offers more time to a Supporter who used all of theirs', () => {
     noteSupporter(spent(0), 'traces');
     show({ stage: 'resting', rest: own });
-    expect(join('Add Supporter time')).toBeInTheDocument();
+    expect(join('Add AI Pass days')).toBeInTheDocument();
   });
 
   it.each([
@@ -329,14 +329,14 @@ describe('ServerTraceStatus, on the way to become a Supporter', () => {
     const { next } = show({ stage: 'starting', waitingSince: Date.now() });
     next({ stage: 'resting', rest });
     expect(join()).toBeNull();
-    expect(join('Add Supporter time')).toBeNull();
+    expect(join('Add AI Pass days')).toBeNull();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('names the end of the time while the trace of a Supporter runs', () => {
     noteSupporter({ supporter: { until: '2999-01-30T12:00:00.000Z' } }, 'traces');
     show({ stage: 'starting', waitingSince: Date.now() });
-    expect(screen.getAllByText(/Supporter until Jan 30, 2999/)).not.toHaveLength(0);
+    expect(screen.getAllByText(/AI Pass until Jan 30, 2999/)).not.toHaveLength(0);
   });
 });
 

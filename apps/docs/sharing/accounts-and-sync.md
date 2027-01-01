@@ -122,7 +122,7 @@ The deletion removes these items from the server:
 - your account and the sign-in on every device
 - every synced layout, design, baseplate, version and folder
 - your published designs in the community gallery, your likes and your print reports
-- your Supporter time, your AI allowance and a bin that you added to the supporters wall yourself
+- your AI Pass, your AI allowance and a bin that you added to the supporters wall yourself
 
 A bin that a Ko-fi gift made stays on the supporters wall, also with a name that you changed on it. To take the name off, empty it on the wall before you delete the account.
 

@@ -39,7 +39,7 @@ const out = {
 const left = (standard: number, quick: number) => ({ standard, quick, until: BACK });
 const onGetCredits = vi.fn();
 const onUseQuick = vi.fn();
-const support = { label: 'Become a Supporter', open: vi.fn() };
+const support = { label: 'Get an AI Pass', open: vi.fn() };
 const line = (effort: Partial<EffortNow>, way: typeof support | null = null) => {
   const { container } = render(
     <AskAiEffortLine
@@ -246,9 +246,9 @@ describe('AskAiEffortLine', () => {
       'You have used all of your AI for now. More comes at 4:00 PM. Quick still answers.',
     ],
     [
-      'that Deep is for Supporters',
+      'that Deep comes with an AI Pass',
       { on: 'standard', wanted: 'deep', allowance: { ...NO_ALLOWANCE, givesDeep: true } },
-      'Deep is for Supporters.',
+      'Deep comes with an AI Pass.',
     ],
   ] as const)('says %s', (_name, effort, text) => {
     expect(line(effort)?.textContent?.replace(/\s+/gu, ' ').trim()).toBe(text);
@@ -282,19 +282,19 @@ describe('AskAiEffortLine', () => {
       'Deep',
       { on: 'standard', wanted: 'deep' },
       'deep',
-      'Deep is for Supporters. Become a Supporter',
+      'Deep comes with an AI Pass. Get an AI Pass',
     ],
     [
       'the used questions of the day',
       out,
       'question',
-      'You used your 15 free questions on Medium. They are back at 4:00 PM. Quick still answers. Become a Supporter',
+      'You used your 15 free questions on Medium. They are back at 4:00 PM. Quick still answers. Get an AI Pass',
     ],
   ] as const)('leads to Supporter time from %s', (_name, effort, from, text) => {
     const allowance = { ...NO_ALLOWANCE, givesDeep: true, timeHelps: true };
     const shown = line({ ...effort, allowance }, support);
     expect(shown?.textContent?.replace(/\s+/gu, ' ').trim()).toBe(text);
-    fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get an AI Pass' }));
     expect(support.open).toHaveBeenLastCalledWith(from);
   });
 

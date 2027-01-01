@@ -32,7 +32,7 @@ describe('useWaitText', () => {
   it.each([
     ['trace', 'your photo is traced', 'you start the trace yourself'],
     ['question', 'your question is answered', 'you ask again yourself'],
-    [null, 'by itself|in a moment', 'Your Supporter time arrives by itself'],
+    [null, 'by itself|in a moment', 'Your AI Pass arrives by itself'],
   ] as const)('says what goes on when the payment arrives for %s', (goesOn, then, closed) => {
     const line = (stage: CheckoutStage) => text(stage, goesOn).result.current?.[1];
     for (const stage of [

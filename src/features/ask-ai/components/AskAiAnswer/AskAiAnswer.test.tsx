@@ -608,7 +608,7 @@ describe('AskAiAnswer', () => {
 
   it('says that the allowance is used up when no more comes, and that Retry asks again', () => {
     const over = exchange({ status: 'error', notice: 'allowanceOver' });
-    const support = { label: 'Become a Supporter', open: vi.fn() };
+    const support = { label: 'Get an AI Pass', open: vi.fn() };
     render(<AskAiAnswer {...props} exchange={over} support={support} />);
     expect(screen.getByText(/Ask AI stopped here/).textContent.replace(/\s+/gu, ' ')).toBe(
       'You have used all of your AI, so Ask AI stopped here. Press Retry to ask this question again.'
