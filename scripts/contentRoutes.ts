@@ -22,7 +22,7 @@ export const CONTENT_HOME_LOCALES = ['de'] as const;
 // Matches a pathname as well as a full URL, because workbox tests its denylist
 // against the first and its runtime routes against the second.
 export const CONTENT_HOME_NAVIGATION = new RegExp(
-  `^(?:https?://[^/]+)?/(?:${CONTENT_HOME_LOCALES.join('|')})/?(?:[?#]|$)`
+  `^(?:https?://[^/]+)?/(?:${CONTENT_HOME_LOCALES.join('|')})(?:/(?:index\\.html)?)?(?:[?#]|$)`
 );
 
 export const CONTENT_SLUGS = [

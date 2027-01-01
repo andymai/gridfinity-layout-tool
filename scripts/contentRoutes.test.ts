@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   CONTENT_HOME_LOCALES,
   CONTENT_HOME_NAVIGATION,
-  CONTENT_LOCALES,
   DOCS_NAVIGATION,
   LLMS_NAVIGATION,
   ROOT_LLMS_FILES,
@@ -15,7 +14,7 @@ describe('CONTENT_HOME_NAVIGATION', () => {
 
   it('matches each home page as a path and as a full URL', () => {
     for (const locale of CONTENT_HOME_LOCALES)
-      for (const suffix of ['', '/', '?utm_source=x', '#top'])
+      for (const suffix of ['', '/', '/index.html', '?utm_source=x', '#top'])
         for (const url of [`/${locale}${suffix}`, `${origin}/${locale}${suffix}`])
           expect(CONTENT_HOME_NAVIGATION.test(url), url).toBe(true);
   });
@@ -27,8 +26,9 @@ describe('CONTENT_HOME_NAVIGATION', () => {
   });
 
   it('lists exactly the locales that have a home page', () => {
-    const withHome = CONTENT_LOCALES.filter((locale) =>
-      existsSync(join(import.meta.dirname, '..', 'content', locale, 'home.md'))
+    const contentDir = join(import.meta.dirname, '..', 'content');
+    const withHome = readdirSync(contentDir).filter((name) =>
+      existsSync(join(contentDir, name, 'home.md'))
     );
     expect([...CONTENT_HOME_LOCALES]).toEqual(withHome);
   });

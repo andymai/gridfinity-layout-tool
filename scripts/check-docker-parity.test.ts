@@ -308,9 +308,12 @@ describe('docker/nginx.conf mirrors vercel.json', () => {
 
     it('serves a home page for exactly the locales that have one', () => {
       const homes = rewrites.filter((r) => r.destination === `${r.source}/index.html`);
-      expect(homes.map((r) => r.source.slice(1)).filter((s) => s !== DOCS_PREFIX.slice(1))).toEqual(
-        [...CONTENT_HOME_LOCALES]
-      );
+      const sources = homes.map((r) => r.source).filter((s) => s !== DOCS_PREFIX);
+      expect(sources).toEqual(CONTENT_HOME_LOCALES.map((locale) => `/${locale}`));
+      for (const source of sources) {
+        const block = marked.find((m) => /^\s*location/.test(m.text) && m.sources.includes(source));
+        expect(block?.text, source).toContain('{ try_files $uri/index.html =404; }');
+      }
     });
   });
 

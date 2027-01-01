@@ -80,7 +80,7 @@ Hat deine Schublade schräge oder runde Ecken, öffnest du das Menü „…“ n
 
 ### Mehrere Ebenen
 
-In tiefen Schubladen stapelst du Boxen. Dafür kannst du bis zu zehn Ebenen anlegen. Eine Box auf einer oberen Ebene steht auf der höchsten Box unter ihr, so wie später in der Schublade.
+In tiefen Schubladen kannst du Boxen stapeln, wenn die unteren einen Stapelrand haben. Dafür legst du bis zu zehn Ebenen an. Eine Box auf einer oberen Ebene steht auf der höchsten Box unter ihr, so wie später in der Schublade.
 
 ### Druckliste und Papierplan
 
