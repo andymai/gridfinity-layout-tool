@@ -24,6 +24,6 @@ export const ITEM_MESH_REVISION = 'item5';
  */
 export const KERNEL_MESH_REVISION: Record<KernelName, string> = {
   'occt-wasm': 'r11',
-  brepkit: 'r7',
+  brepkit: 'r8',
   manifold: 'r1',
 };
