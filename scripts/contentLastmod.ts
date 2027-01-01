@@ -22,10 +22,14 @@ export function resolvePageLastmod(value: unknown, fallback: string): PageLastmo
 export interface DatedPage {
   slug: string;
   locale: string;
-  lastmod: string;
+  /** The page's own date, never the sitemap fallback. */
+  lastmod: string | undefined;
 }
 
-export interface StaleTranslation extends DatedPage {
+export interface StaleTranslation {
+  slug: string;
+  locale: string;
+  lastmod: string;
   sourceLastmod: string;
 }
 
@@ -35,15 +39,17 @@ export function findStaleTranslations(
 ): StaleTranslation[] {
   const sourceLastmodBySlug = new Map<string, string>();
   for (const page of pages) {
-    if (page.locale === 'en') sourceLastmodBySlug.set(page.slug, page.lastmod);
+    if (page.locale === 'en' && page.lastmod !== undefined) {
+      sourceLastmodBySlug.set(page.slug, page.lastmod);
+    }
   }
 
   const stale: StaleTranslation[] = [];
-  for (const page of pages) {
-    if (!watchedLocales.includes(page.locale)) continue;
-    const sourceLastmod = sourceLastmodBySlug.get(page.slug);
-    if (sourceLastmod !== undefined && page.lastmod < sourceLastmod) {
-      stale.push({ ...page, sourceLastmod });
+  for (const { slug, locale, lastmod } of pages) {
+    if (lastmod === undefined || !watchedLocales.includes(locale)) continue;
+    const sourceLastmod = sourceLastmodBySlug.get(slug);
+    if (sourceLastmod !== undefined && lastmod < sourceLastmod) {
+      stale.push({ slug, locale, lastmod, sourceLastmod });
     }
   }
   return stale;

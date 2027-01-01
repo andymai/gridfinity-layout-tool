@@ -12,7 +12,7 @@ import { marked } from 'marked';
 import { composeSerpTitle, estimateTitlePx, SERP_TITLE_MAX_PX } from './serpTitle';
 import { renderContentImage } from './contentImage';
 import { findStaleTranslations, resolvePageLastmod } from './contentLastmod';
-import type { DatedPage } from './contentLastmod';
+import type { DatedPage, PageLastmod } from './contentLastmod';
 import { parseFrontmatter } from './contentFrontmatter';
 import { organizationPublisher, SITE_URL } from './brandProfiles';
 
@@ -958,7 +958,7 @@ function processFile(
   slug: string,
   locale: Locale,
   availableLocales: ReadonlySet<Locale>
-): string {
+): PageLastmod {
   const fileContent = fs.readFileSync(filePath, 'utf-8');
   let parsed: { data: Record<string, unknown>; content: string };
   try {
@@ -1011,7 +1011,7 @@ function processFile(
   fs.writeFileSync(outputFile, fullHtml);
 
   console.log(`✓ Generated ${path.relative(process.cwd(), outputFile)}`);
-  return lastmod.sitemap;
+  return lastmod;
 }
 
 interface DiscoveredEntry {
@@ -1224,8 +1224,8 @@ function build(): void {
   for (const entry of entries) {
     const locales = localesBySlug.get(entry.slug) ?? new Set<Locale>();
     const lastmod = processFile(entry.filePath, entry.slug, entry.locale, locales);
-    lastmodByUrl.set(getUrl(entry.slug, entry.locale), lastmod);
-    datedPages.push({ slug: entry.slug, locale: entry.locale, lastmod });
+    lastmodByUrl.set(getUrl(entry.slug, entry.locale), lastmod.sitemap);
+    datedPages.push({ slug: entry.slug, locale: entry.locale, lastmod: lastmod.own });
   }
 
   writeSitemap(localesBySlug, lastmodByUrl);

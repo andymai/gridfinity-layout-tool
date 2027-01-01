@@ -45,7 +45,11 @@ describe('resolvePageLastmod', () => {
 });
 
 describe('findStaleTranslations', () => {
-  const page = (slug: string, locale: string, lastmod: string) => ({ slug, locale, lastmod });
+  const page = (slug: string, locale: string, lastmod: string | undefined) => ({
+    slug,
+    locale,
+    lastmod,
+  });
 
   it('reports a watched translation that is older than its English page', () => {
     expect(
@@ -82,6 +86,15 @@ describe('findStaleTranslations', () => {
 
   it('ignores a page with no English version', () => {
     expect(findStaleTranslations([page('werkstatt', 'de', '2026-05-18')], ['de'])).toEqual([]);
+  });
+
+  it.each([
+    ['English page', undefined, '2026-05-18'],
+    ['translation', '2026-10-15', undefined],
+  ])('skips a pair when the %s has no date of its own', (_label, english, translated) => {
+    expect(
+      findStaleTranslations([page('guide', 'en', english), page('guide', 'nl', translated)], ['nl'])
+    ).toEqual([]);
   });
 
   it('compares each translation with its own page, in any order', () => {
