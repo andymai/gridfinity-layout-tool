@@ -268,6 +268,25 @@ describe('an open page whose PostHog record disappears', () => {
     expect(next.posthog.get_property('$device_id')).toBe(deviceId);
   });
 
+  it('gives a cleared visitor a new ID on the next visit, after the open page kept the old one', async () => {
+    const { posthog } = await startApp();
+    const oldId = recordedId();
+    const { pruneAnalyticsData } = await import('@/shared/analytics/posthog/identity');
+    pruneAnalyticsData();
+
+    comeBackWithoutPosthogRecord();
+    localStorage.clear();
+    posthog.capture('after_return');
+    expect(posthogRecord().distinct_id).toBe(oldId);
+
+    loadPage();
+    await startApp();
+
+    expect(recordedId()).not.toBe('');
+    expect(ids()).toEqual([recordedId()]);
+    expect(JSON.stringify(sent)).not.toContain(oldId);
+  });
+
   it('does not replace an ID that an event already has', async () => {
     const { posthog } = await startApp();
     comeBackWithoutPosthogRecord();
