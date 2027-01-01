@@ -23,7 +23,7 @@ howTo:
     - name: Adapter au plateau d’impression
       text: Indiquez la taille de votre plateau. Une plaque trop grande est découpée, et des connecteurs relient les pièces si vous le souhaitez.
     - name: Télécharger et imprimer
-      text: Téléchargez la plaque en STL, 3MF ou STEP. En STL ou STEP, une plaque découpée arrive dans un ZIP avec un fichier par pièce et un guide d’impression. En 3MF, elle tient dans un seul fichier.
+      text: Téléchargez la plaque en STL, 3MF ou STEP. En STL ou STEP, une plaque découpée arrive dans un ZIP avec un fichier par pièce et un guide d’impression. En 3MF, elle tient par défaut dans un seul fichier.
 softwareApplication:
   name: Générateur de plaques de base Gridfinity
   alternateName:
@@ -55,13 +55,13 @@ faqs:
   - q: Puis-je adapter la plaque de base exactement à mon tiroir ?
     a: Oui. Entrez les dimensions intérieures du tiroir. Le générateur choisit la plus grande grille possible et complète le reste avec une marge.
   - q: Que se passe-t-il si la plaque de base est trop grande pour mon plateau d’impression ?
-    a: Le générateur la découpe en pièces qui tiennent sur votre plateau. En STL ou STEP, vous recevez un ZIP avec un fichier par pièce, un guide d’impression et un plan d’assemblage. En 3MF, toutes les pièces sont dans un seul fichier.
+    a: Le générateur la découpe en pièces qui tiennent sur votre plateau. En STL ou STEP, vous recevez un ZIP avec un fichier par pièce, un guide d’impression et un plan d’assemblage. En 3MF, toutes les pièces sont par défaut dans un seul fichier.
   - q: Faut-il des aimants dans la plaque de base ?
     a: Pas pour un tiroir ordinaire, car la grille maintient les bacs en place. Les aimants sont utiles pour des bacs lourds, dans une servante d’atelier ou dans un véhicule.
   - q: Quels aimants faut-il ?
     a: Des aimants ronds de 6 mm de diamètre et 2 mm d’épaisseur, quatre par unité de grille. Avec les nervures d’écrasement, ils tiennent sans colle. Vous pouvez aussi régler d’autres tailles.
   - q: Puis-je visser la plaque de base ?
-    a: Oui. Activez « Visser en place » pour fixer la plaque au fond du tiroir, à l’établi ou au mur. Par défaut, chaque pièce imprimée reçoit ses propres vis.
+    a: Oui. Activez « Visser en place » pour fixer la plaque au fond du tiroir, à l’établi ou au mur. Par défaut, chaque pièce imprimée reçoit ses propres trous de vis.
   - q: Quels formats de fichier sont disponibles ?
     a: STL, 3MF et STEP. Presque tous les slicers ouvrent le STL et le 3MF. Le STEP sert à modifier la plaque dans un logiciel de CAO.
   - q: La plaque accepte-t-elle des bacs Gridfinity achetés ou téléchargés ?

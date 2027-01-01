@@ -23,7 +23,7 @@ faqs:
   - q: Les bacs glissent-ils quand on ouvre le tiroir ?
     a: Pas en usage normal. Les pieds du bac se logent dans les creux de la plaque de base. Pour sortir un bac, soulevez-le simplement tout droit. Si les bacs doivent tenir plus fort, par exemple dans une servante d’atelier, ajoutez des aimants dans le bac et dans la plaque de base.
   - q: Peut-on empiler les bacs Gridfinity ?
-    a: Oui. Le rebord d’empilage, en haut du bac, a la même forme que la grille de la plaque de base. Il mesure 4,4 mm de haut. Tenez-en compte si la hauteur du tiroir est limitée.
+    a: Oui, si le bac a un rebord d’empilage. Ce rebord a la même forme que la grille de la plaque de base et mesure 4,4 mm de haut. Tenez-en compte si la hauteur du tiroir est limitée.
   - q: Quel filament choisir pour Gridfinity ?
     a: Le PLA suffit pour la plupart des tiroirs. Dans un endroit chaud, comme des combles ou une voiture, prenez plutôt du PETG, de l’ASA ou de l’ABS, car le PLA y ramollit.
   - q: Combien de filament faut-il pour un bac Gridfinity ?
@@ -85,7 +85,7 @@ Mesurez l’intérieur du tiroir : la largeur, la profondeur, et la hauteur qua
 
 ### 2. Convertir
 
-Divisez la largeur et la profondeur par 42, puis arrondissez vers le bas. Pour 396 mm de large, cela donne 9 unités (378 mm), et il reste 18 mm. C’est normal. Vous pouvez laisser cet espace vide ou le combler avec une marge sur la plaque de base.
+Divisez la largeur et la profondeur par 42, puis arrondissez vers le bas. Pour 396 mm de large, cela donne 9 unités (378 mm), et il reste 18 mm. C’est normal. À partir de 21 mm, le mode demi-grille permet d’ajouter une demi-unité. Vous pouvez laisser cet espace vide ou le combler avec une marge sur la plaque de base.
 
 ### 3. Planifier
 
@@ -133,6 +133,6 @@ Cherchez plutôt en anglais, avec l’objet et la taille, par exemple « gridfi
 
 ## Et ensuite ?
 
-Mesurez votre tiroir et planifiez-le étape par étape. Ou ouvrez directement le [générateur Gridfinity](/fr/gridfinity-generator) et créez votre premier bac.
+Mesurez votre tiroir et planifiez-le étape par étape. Ou passez par le [générateur Gridfinity](/fr/gridfinity-generator) pour créer votre premier bac.
 
 [CTA: Voir le guide](/fr/guide)

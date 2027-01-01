@@ -124,7 +124,7 @@ Le bac doit toujours être un peu plus long que l’objet. Mesurez celui-ci avan
 | 256 × 256 mm         | 6 × 6 unités                     |
 | 300 × 300 mm         | 7 × 7 unités                     |
 
-L’outil divise les bacs et les plaques de base plus grands en pièces adaptées.
+L’outil peut diviser en pièces adaptées les plaques de base plus grandes et la plupart des grands bacs.
 
 ## Pourquoi 42 mm ?
 

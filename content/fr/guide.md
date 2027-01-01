@@ -17,7 +17,7 @@ faqs:
   - q: Quelles tailles de bacs me faut-il ?
     a: Pour commencer, prenez 1 × 1 pour les petites pièces, 1 × 2 ou 2 × 2 pour les piles et les clés USB, 1 × 4 pour les stylos et les tournevis, 2 × 4 pour les pinces et 3 × 3 pour les pièces plus grandes. Mesurez d’abord les objets longs.
   - q: Quelle hauteur maximale pour un bac Gridfinity ?
-    a: Celle qui permet encore de fermer le tiroir. Retirez de la hauteur libre 4,4 mm pour le rebord d’empilage, ou 6,9 mm si la plaque de base a des trous d’aimant. Divisez le reste par 7 et arrondissez vers le bas. Pour 75 mm de hauteur libre, cela donne 10 unités de hauteur, ou 9 avec des trous d’aimant.
+    a: Celle qui permet encore de fermer le tiroir. Retirez de la hauteur libre 4,4 mm si le bac a un rebord d’empilage, puis 2,5 mm par défaut si la plaque de base a des trous d’aimant. Divisez le reste par 7 et arrondissez vers le bas. Pour 75 mm de hauteur libre et un bac avec rebord, cela donne 10 unités de hauteur, ou 9 avec des trous d’aimant.
   - q: Peut-on utiliser plusieurs niveaux dans un tiroir profond ?
     a: Oui. Les bacs Gridfinity s’empilent, et le planificateur gère plusieurs niveaux, appelés « couches ». Mettez ce qui est lourd en bas et ce qui sert souvent en haut.
   - q: Où se trouve la liste d’impression ?
@@ -25,7 +25,7 @@ faqs:
   - q: Combien de place faut-il laisser libre ?
     a: Laissez environ 10 à 20 % des cases libres. Vous aurez de la place pour de nouveaux objets.
   - q: Quelle imprimante 3D convient à Gridfinity ?
-    a: N’importe quelle imprimante FDM courante. Un plateau de 180 mm accepte des bacs jusqu’à 4 × 4 unités, un plateau de 256 mm jusqu’à 6 × 6. L’outil divise les bacs et les plaques de base plus grands.
+    a: N’importe quelle imprimante FDM courante. Un plateau de 180 mm accepte des bacs jusqu’à 4 × 4 unités, un plateau de 256 mm jusqu’à 6 × 6. L’outil peut diviser les plaques de base plus grandes et la plupart des grands bacs.
 navCta:
   label: Ouvrir le planificateur
   href: /?tool=layout
@@ -56,9 +56,9 @@ Largeur :    380 mm ÷ 42 = 9,05 → 9 unités
 Profondeur : 260 mm ÷ 42 = 6,19 → 6 unités
 ```
 
-La grille compte 9 × 6 cases et mesure 378 × 252 mm. Le petit espace au bord ne gêne pas. Pour le combler, ajoutez une marge à la plaque de base.
+La grille compte 9 × 6 cases et mesure 378 × 252 mm. S’il reste 21 mm ou plus, le mode demi-grille permet d’ajouter une demi-unité. Le petit espace au bord ne gêne pas. Pour le combler, ajoutez une marge à la plaque de base.
 
-Pour la hauteur, le calcul est différent : retirez 4,4 mm pour le rebord d’empilage, ou 6,9 mm si la plaque de base a des trous d’aimant avec les réglages par défaut. Divisez le reste par 7 et arrondissez vers le bas. Avec 75 mm de hauteur libre, les bacs peuvent avoir jusqu’à 10 unités de hauteur, ou 9 avec des trous d’aimant. Le tableau des [dimensions Gridfinity](/fr/gridfinity-sizes) donne d’autres exemples.
+Pour la hauteur, le calcul est différent : retirez 4,4 mm si vos bacs ont un rebord d’empilage, puis 2,5 mm si la plaque de base a des trous d’aimant avec les réglages par défaut. Divisez le reste par 7 et arrondissez vers le bas. Avec 75 mm de hauteur libre, les bacs à rebord peuvent avoir jusqu’à 10 unités de hauteur, ou 9 avec des trous d’aimant. Le tableau des [dimensions Gridfinity](/fr/gridfinity-sizes) donne d’autres exemples.
 
 ## Étape 3 : trier le contenu
 

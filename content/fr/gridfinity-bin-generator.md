@@ -51,7 +51,7 @@ softwareApplication:
     - Fonctionne dans le navigateur, sans installation
 faqs:
   - q: Un bac Gridfinity et un bin, est-ce la même chose ?
-    a: Oui. « Bin » est le mot anglais, que vous verrez aussi dans l’application et dans le nom de nombreux modèles sur Printables. On lit aussi « box ». Il s’agit toujours du bac qui se pose sur la plaque de base.
+    a: Oui. « Bin » est le mot anglais, que vous verrez aussi dans l’application et dans le nom de nombreux modèles sur Printables. On lit aussi « box ». Il s’agit du bac qui se pose sur la plaque de base.
   - q: Quels formats de fichier puis-je exporter ?
     a: STL, 3MF et STEP. Le STL convient aux impressions d’une seule couleur dans tous les slicers, le 3MF aux couleurs et à un bac avec couvercle dans un seul fichier. Prenez le STEP pour modifier le bac dans un logiciel de CAO.
   - q: Faut-il installer un logiciel ?
@@ -94,7 +94,7 @@ Vos créations sont enregistrées dans le navigateur. Un compte n’est utile qu
 
 ## Taille et forme
 
-Un bac mesure de 0,5 à 50 unités de grille en largeur et en profondeur, avec 1 024 cases au maximum en tout, et de 2 à 50 unités en hauteur. Avec un motif de paroi ou de fond, ou une forme personnalisée, la limite est de 16 unités par côté. Un bac de 2 × 3 unités et 6 unités de hauteur, par exemple, fait environ 84 × 126 mm, pour 42 mm de haut. Toutes les tailles figurent dans le tableau des [dimensions Gridfinity](/fr/gridfinity-sizes).
+Un bac mesure de 0,5 à 50 unités de grille en largeur et en profondeur, avec 1 024 cases au maximum en tout, et de 2 à 50 unités en hauteur. Avec un motif de paroi ou de fond, ou une forme personnalisée, la limite est de 16 unités par côté. Un bac de 2 × 3 unités et 6 unités de hauteur, par exemple, fait environ 84 × 126 mm, pour 42 mm de haut sans le rebord d’empilage. Toutes les tailles figurent dans le tableau des [dimensions Gridfinity](/fr/gridfinity-sizes).
 
 Le **mode demi-grille** permet aussi des tailles comme 1,5 × 2,5. Vous remplissez ainsi l’espace qui reste au bord du tiroir.
 
@@ -114,7 +114,7 @@ Avec « Découpes personnalisées », vous partez d’un bac plein dans lequel
 
 - **Dessiner :** avec un rectangle, un cercle, un polygone, une fente ou la plume pour les formes libres.
 - **Importer :** à partir d’un fichier SVG ou STL.
-- **Photographier :** posez l’outil sur une feuille A4 ou à côté d’une carte bancaire et prenez-le en photo avec votre téléphone. L’application trace son contour.
+- **Photographier :** posez l’outil sur une feuille A4 ou à côté d’une carte bancaire et prenez-le en photo avec votre téléphone. L’application trace son contour dans le navigateur.
 
 Pour modifier les découpes, il faut un écran large, comme celui d’un ordinateur. La page du [générateur de découpes](/gridfinity-cutout-generator) (en anglais) montre d’autres exemples.
 

@@ -98,7 +98,7 @@ faqs:
   - q: Le générateur indique-t-il la quantité de filament ?
     a: Oui. Le poids et le temps d’impression s’affichent en bas de l’aperçu 3D. À l’export d’un bac, vous voyez aussi la longueur de filament et le coût. Les valeurs exactes viennent de votre slicer.
   - q: Que deviennent mes données ?
-    a: Les bacs et les plaques de base sont calculés dans votre navigateur. Vos créations y restent, sauf si vous partagez un lien, publiez une création ou vous connectez pour synchroniser. Les photos de vos outils sont elles aussi analysées par le navigateur, sur votre appareil. Des données partent vers un service d’IA seulement si vous le demandez, par exemple pour le tracé avec l’IA ou une question à l’assistant IA. Les données d’utilisation, y compris vos questions à l’assistant, nous aident à améliorer l’outil. Vous pouvez désactiver ce partage dans les paramètres.
+    a: Les bacs et les plaques de base sont calculés dans votre navigateur. Vos créations y restent, sauf si vous partagez un lien, publiez une création ou vous connectez pour synchroniser. Les photos de vos outils sont elles aussi analysées par le navigateur, sur votre appareil. Des données partent vers un service d’IA (Anthropic) seulement si vous le demandez, par exemple pour le tracé avec l’IA ou une question à l’assistant IA. Les données d’utilisation, y compris vos questions à l’assistant, nous aident à améliorer l’outil. Vous pouvez désactiver ce partage dans les paramètres.
   - q: Puis-je imprimer en plusieurs couleurs ?
     a: Oui. Vous donnez une couleur à chaque partie du bac, par exemple au texte ou au rebord d’empilage, puis vous exportez un fichier 3MF. Bambu Studio, OrcaSlicer et PrusaSlicer reconnaissent les zones de couleur, et vous attribuez un filament à chacune.
 navCta:
@@ -189,11 +189,11 @@ Indiquez votre imprimante ou la taille de votre plateau. Le générateur divise 
 
 ## STL, 3MF ou STEP ?
 
-| Format   | Usage                                                                                                                                  |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **STL**  | Pour les impressions d’une seule couleur, dans tous les slicers. En cas de doute, c’est le bon choix.                                  |
-| **3MF**  | Pour les impressions multicolores. Votre slicer reconnaît chaque zone de couleur, et un bac avec couvercle tient dans un seul fichier. |
-| **STEP** | Pour retravailler le modèle dans un logiciel de CAO comme Fusion 360, FreeCAD ou Onshape.                                              |
+| Format   | Usage                                                                                                                                                                 |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **STL**  | Pour les impressions d’une seule couleur, dans tous les slicers. En cas de doute, c’est le bon choix.                                                                 |
+| **3MF**  | Pour les impressions multicolores. Bambu Studio, OrcaSlicer et PrusaSlicer reconnaissent chaque zone de couleur, et un bac avec couvercle tient dans un seul fichier. |
+| **STEP** | Pour retravailler le modèle dans un logiciel de CAO comme Fusion 360, FreeCAD ou Onshape.                                                                             |
 
 Les dimensions sont identiques dans les trois formats.
 
