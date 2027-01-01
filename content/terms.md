@@ -72,9 +72,9 @@ Trace with AI and Ask AI use an AI model that costs money for each use. Both hav
 
 **One payment.** It is one payment, and it doesn't renew. If you pay again, the new days start after the days that you still have.
 
-**Who sells it.** You pay on Stripe's checkout page. The seller is Link, a service of Stripe. It adds sales tax or VAT where that applies, and it sends you the receipt.
+**Who sells it.** You pay on Stripe's checkout page. Stripe is the seller of record, through its Managed Payments service. It adds sales tax or VAT where that applies, and it sends you the receipt. The receipt names the seller, and it can show as Link.
 
-**The allowance.** The allowance is an amount of AI use, not money. It is full after each payment, it refills each day while your days run, and it never holds more than it had at the start. Each trace and each answer takes what it cost, so the app can only estimate how many you get. Your free amounts are used first. You can't move the days or the allowance to another account, you can't sell them, and you can't exchange them for money. When your days end, the allowance that is left ends too.
+**The allowance.** The allowance is an amount of AI use, not money. It is full after each payment, it refills each day while your days run, and it never holds more than it had at the start. Each trace and each answer takes what it cost, so the app can only estimate how many you get. For a trace and for a question on Medium, your free amount is used first. A question on Deep has no free amount, so the allowance pays for it. You can't move the days or the allowance to another account, you can't sell them, and you can't exchange them for money. When your days end, what is left of the allowance that came with them ends too. Allowance from a gift on Ko-fi follows its own rule below.
 
 **Limits.** Supporter time doesn't remove every limit. When your allowance is used, the app works with the free amounts until the allowance has refilled. The paid AI use of all makers together also has a daily limit. When they reach it, your allowance and your credits wait until the next day.
 
@@ -82,13 +82,13 @@ Trace with AI and Ask AI use an AI model that costs money for each use. Both hav
 
 **Refunds.** You can ask for a refund within 14 days of the payment. Ask [Link support](https://support.link.com/topics/sold-through-link). A refund takes back the days of that payment, and the part of its allowance that you didn't use. After a refund of a part of the price, you keep the same part of the days.
 
-**Gifts on Ko-fi.** A gift or a membership on Ko-fi is a gift to the project, and it buys nothing. As a thank-you, a gift in US dollars can make your account a Supporter or add to its allowance, when you sign in with the email address that you used on Ko-fi. The [docs](/docs/sharing/supporter) say what each gift gives. The thank-you is not a purchase, so the refund rule above doesn't apply to it.
+**Gifts on Ko-fi.** A gift or a membership on Ko-fi is a gift to the project, and it buys nothing. As a thank-you, a gift in US dollars can make your account a Supporter or add to its allowance. For this, you sign in with the email address that you used on Ko-fi, and Google or GitHub must have verified that address for you. A gift in another currency, or with an address that doesn't match or isn't verified, gets no thank-you by itself. Reply to your Ko-fi receipt, and we add it by hand. The [docs](/docs/sharing/supporter) say what each gift gives. Allowance from a smaller one-time gift has no end date. Allowance from a membership works while your Supporter time runs. Neither refills. The thank-you is not a purchase, so the refund rule above doesn't apply to it.
 
 **Credits from before.** We no longer sell Ask AI credits. Credits that an account still has stay usable, and they don't expire. Ask AI shows what a question uses before you send it, and a question that our server fails to answer uses none. A thumbs down on an answer gives its credits back. It works for one day after the answer, and up to 3 times a month for each account. You can't move credits to another account, and you can't sell them.
 
 **Account deletion.** Deleting your account also deletes its Supporter time, its allowance and its credits. If you want a refund, ask for it first.
 
-**If we stop.** If we end Supporter time, Trace with AI or Ask AI, we refund the days that you bought and that are still ahead, and the credits that you bought and didn't use.
+**If we stop.** If we end Supporter time, Trace with AI or Ask AI, we refund the days that you bought and that are still ahead, with the unused allowance that came with those days, and the credits that you bought and didn't use. The allowance has no price of its own, so this refund is the part of the price for those days.
 
 ## Open Source License
 

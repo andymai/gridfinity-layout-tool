@@ -37,7 +37,7 @@ You don't need an account for the free amounts.
 - A day starts at midnight UTC. The app shows the time in your time zone when a free trace or a free question is back.
 - The daily trace starts on the day after you used the last of the 3 starting traces.
 - After the 5 questions on <Ui k="askAi.effort.standard" />, <Ui k="askAi.effort.quick" /> answers.
-- A trace that fails doesn't count. A trace that finds no tool doesn't count either, up to 3 times a day.
+- A trace that fails before the AI starts doesn't count. A trace where the AI ran and found no tool, or failed after it started, doesn't count either, up to 3 times a day for each network. After that, it counts.
 - While you are signed out, all makers on your network share one count. With an account you have your own, up to a limit for each network. An account gets no second set of starting traces on a network that used its 3.
 - All free questions together run on one monthly budget. [Limits](../getting-started/ask-ai#limits) explains what happens when a day's share is used up.
 
@@ -47,7 +47,7 @@ You don't need an account for the free amounts.
 - **<Ui k="askAi.effort.deep" /> in Ask AI**, for big changes and the hardest questions.
 - **A bin on the supporters wall** with your name, if you want one. See [Add your name to the supporters wall](#add-your-name-to-the-supporters-wall).
 
-Your free amounts are used first. The allowance pays only after them.
+For a trace and for a question on <Ui k="askAi.effort.standard" />, your free amount is used first, and the allowance pays after it. On <Ui k="askAi.effort.standard" />, the allowance pays before Ask AI goes on with <Ui k="askAi.effort.quick" />. <Ui k="askAi.effort.deep" /> has no free amount, so the allowance pays for each question on it.
 
 ## Become a Supporter in the app
 
@@ -71,19 +71,19 @@ If you cancel on the payment page, nothing is charged.
 
 A gift on [Ko-fi](https://ko-fi.com/andyaragon) also makes you a Supporter. The app reads the amount of a gift in US dollars.
 
-| On Ko-fi                         | In the app                                                                                      |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| A gift of one time, $7 or more   | 7 days as a Supporter                                                                           |
-| A gift of one time, $21 or more  | 30 days as a Supporter                                                                          |
-| A gift of one time, $42 or more  | 90 days as a Supporter                                                                          |
-| A smaller gift of one time       | About half of the gift as AI allowance, with no end date. You are a Supporter while any is left |
-| A monthly membership, any amount | You are a Supporter while it runs, and about half of each payment is added to your AI allowance |
+| On Ko-fi                         | In the app                                                                                                              |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| A gift of one time, $7 or more   | 7 days as a Supporter                                                                                                   |
+| A gift of one time, $21 or more  | 30 days as a Supporter                                                                                                  |
+| A gift of one time, $42 or more  | 90 days as a Supporter                                                                                                  |
+| A smaller gift of one time       | About half of the gift as AI allowance, with no end date. You are a Supporter while enough of it is left for one AI use |
+| A monthly membership, any amount | You are a Supporter while it runs, and about half of each payment is added to your AI allowance                         |
 
-Days from a gift work like days that you buy in the app, with the same allowance. The allowance from a smaller gift or a membership doesn't refill by itself, and an account can hold only a set amount of it. What a smaller gift adds has no end date. What a membership adds works while the membership runs.
+Days from a gift work like days that you buy in the app, with the same allowance. The allowance from a smaller gift or a membership doesn't refill by itself, and an account can hold only a set amount of it. What a smaller gift adds has no end date. What a membership adds works while your Supporter time runs.
 
-To get it in the app, sign in with the email address that you used on Ko-fi. The gift waits for that sign-in for up to 365 days. The app then thanks you, and the account menu shows that you are a Supporter.
+To get it in the app, sign in with the email address that you used on Ko-fi. It must be an address that Google or GitHub verified for you. The gift waits for that sign-in for up to 365 days. The app then thanks you, and the account menu shows that you are a Supporter.
 
-- **You used another email address, or another currency.** Reply to your Ko-fi receipt, and the time is added by hand.
+- **You used another email address, or another currency.** The app reads only gifts in US dollars, and it can't match another address. Reply to your Ko-fi receipt, and the time or the allowance is added by hand.
 - **The app says "<Ui k="supporter.kofi.signInAgain" />"** Do that. The new sign-in confirms your email address with Google or GitHub, and the gift arrives.
 
 Each Ko-fi supporter also gets a bin on the supporters wall, with the name from Ko-fi unless you gave in private.
@@ -99,24 +99,24 @@ The allowance isn't a number of traces or questions. Each trace and each answer 
 
 ## When the allowance runs out
 
-The app says "<Ui k="supporter.usedUp" />" and the time when more comes. Until then, the app works as it does for everyone:
+The app says "<Ui k="supporter.usedUp" />" While days that you bought, or got for a gift, still run, it also says the time when more comes. The allowance from a smaller gift or a membership doesn't refill, so the app shows no time for it. Until there is more, the app works as it does for everyone:
 
 - This device still traces each photo, and your free trace of the day works.
 - Ask AI answers your free questions on <Ui k="askAi.effort.standard" />, and then on <Ui k="askAi.effort.quick" />.
 - When too little is left for <Ui k="askAi.effort.deep" />, Ask AI answers on the best level that fits. A line under the answer says so, and when <Ui k="askAi.effort.deep" /> is back.
 - When the allowance ends in the middle of a long question, Ask AI stops there and keeps its work so far.
 
-A new payment for days fills the allowance again.
+A new payment for days fills the allowance again. A new gift on Ko-fi adds to it.
 
 ## Refunds
 
-Link, a service of Stripe, sells the Supporter time and handles its refunds. Ask [Link support](https://support.link.com/topics/sold-through-link) within 14 days of the payment. A refund takes back the days of that payment, and the part of the allowance that came with it and that you didn't use. After a refund of a part of the price, you keep the same part of the days.
+You pay on Stripe's checkout page. Stripe is the seller through its Managed Payments service, and it handles the refunds. The receipt names the seller, and it can show as Link. Ask [Link support](https://support.link.com/topics/sold-through-link) within 14 days of the payment. A refund takes back the days of that payment, and the part of the allowance that came with it and that you didn't use. After a refund of a part of the price, you keep the same part of the days.
 
 A gift on Ko-fi is a gift, not a purchase, so these refunds don't apply to it. The [terms](https://gridfinitylayouttool.com/terms) have the full rules.
 
 ## Credits from before
 
-Ask AI doesn't sell credits any more. If your account still has credits, they stay. The <Ui k="askAi.effort.label" /> menu shows how many you have, and the app shows the price before a question or a trace uses one.
+Ask AI doesn't sell credits any more. If your account still has credits, they stay, and they still pay for a trace and for a question on <Ui k="askAi.effort.standard" /> or <Ui k="askAi.effort.deep" />. The <Ui k="askAi.effort.label" /> menu shows how many you have, and the app shows the price before a question or a trace uses one.
 
 ## Add your name to the supporters wall
 

@@ -20,7 +20,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     featured: true,
     title: { en: 'Free AI every day, and more for Supporters' },
     body: {
-      en: 'The AI costs money for each use. The project pays for the free amounts, and support pays for more. Trace with AI now has its own free amount: 3 traces to start, then 1 a day. Ask AI answers 5 questions a day on Medium for free (it was 15), and then goes on with Quick. Deep is now for Supporters. A Supporter pays one time for 7, 30 or 90 days, with no renewal. That gives an AI allowance: enough for about 40 traces or 20 questions at the start, and about 7 traces or 4 questions more each day, with Deep included. A gift on Ko-fi counts too, when you sign in with the email that you used there. To start, pick Deep in Ask AI, or use up your free traces, and click Become a Supporter. Everything else in the app stays free.',
+      en: 'The AI costs money for each use. The project pays for the free amounts, and support pays for more. Trace with AI now has its own free amount: 3 traces to start, then 1 a day from the day after. Ask AI answers 5 questions a day on Medium for free (it was 15), and then goes on with Quick. Deep is now included for Supporters, and credits that you still have pay for it too. A Supporter pays one time for 7, 30 or 90 days, with no renewal. That gives an AI allowance: enough for about 40 traces or 20 questions at the start, and about 7 traces or 4 questions more each day. A gift in US dollars on Ko-fi counts too, when you sign in with the email that you used there. To start, pick Deep in Ask AI, or use up your free traces, and click Become a Supporter. Everything else in the app stays free.',
     },
     action: { kind: 'askAi' },
   },
@@ -31,7 +31,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     featured: true,
     title: { en: 'Trace with AI outlines the tools in your photo' },
     body: {
-      en: 'When you scan a tool, this device still traces the photo first. If the outline is wrong, click Trace with AI below the photo (on gridfinitylayouttool.com, not in a self-hosted copy): an AI model finds each tool, names it and draws its outline, without the surface, the ruler or reflections. It can also read the scale from a tape measure in the photo, and asks before it uses it. Your first 3 traces are free, and after them you have 1 free trace a day. In a scan, your photo is sent only when you click the button.',
+      en: 'When you scan a tool, this device still traces the photo first. If the outline is wrong, click Trace with AI below the photo (on gridfinitylayouttool.com, not in a self-hosted copy): an AI model finds each tool, names it and draws its outline, without the surface, the ruler or reflections. It can also read the scale from a tape measure in the photo, and asks before it uses it. Your first 3 traces are free, and from the day after them you have 1 free trace a day. In a scan, your photo is sent only when you click the button.',
     },
     action: { kind: 'scanTool' },
   },
