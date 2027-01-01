@@ -6,7 +6,7 @@ keywords: gridfinity maße, gridfinity größen, gridfinity abmessungen, gridfin
 schema: Article
 breadcrumbs:
   - name: Start
-    url: https://gridfinitylayouttool.com/
+    url: https://gridfinitylayouttool.com/de
   - name: Gridfinity-Maße
     url: https://gridfinitylayouttool.com/de/gridfinity-sizes
 faqs:

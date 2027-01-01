@@ -409,6 +409,19 @@
       ]
     },
     {
+      "source": "/de",
+      "headers": [
+        {
+          "key": "Content-Language",
+          "value": "de"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
       "source": "/de/:path((?!api/).*)",
       "headers": [
         {
@@ -702,6 +715,10 @@
     {
       "source": "/:locale(de|fr|es|pt-BR|nl|sv|nb|uk|pl|zh-CN|cs|ko)/:slug(what-is-gridfinity|guide|gridfinity-generator|gridfinity-bin-generator|gridfinity-baseplate-generator|gridfinity-sizes)",
       "destination": "/:locale/:slug/index.html"
+    },
+    {
+      "source": "/de",
+      "destination": "/de/index.html"
     },
     {
       "source": "/designer",

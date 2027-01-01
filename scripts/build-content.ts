@@ -14,6 +14,8 @@ import { renderContentImage } from './contentImage';
 import { findStaleTranslations, resolvePageLastmod } from './contentLastmod';
 import type { DatedPage, PageLastmod } from './contentLastmod';
 import { parseFrontmatter } from './contentFrontmatter';
+import { contentAlternates, contentPath, HOME_SLUG } from './contentPaths';
+import { CONTENT_HOME_LOCALES } from './contentRoutes';
 import { organizationPublisher, SITE_URL } from './brandProfiles';
 
 const CONTENT_DIR = path.join(process.cwd(), 'content');
@@ -426,17 +428,11 @@ function perPageSerpImage(slug: string): string | null {
 }
 
 function getUrl(slug: string, locale: Locale): string {
-  return locale === DEFAULT_LOCALE ? `${SITE_URL}/${slug}` : `${SITE_URL}/${locale}/${slug}`;
+  return `${SITE_URL}${contentPath(slug, locale)}`;
 }
 
 function getOutputDir(slug: string, locale: Locale): string {
-  return locale === DEFAULT_LOCALE
-    ? path.join(OUTPUT_DIR, slug)
-    : path.join(OUTPUT_DIR, locale, slug);
-}
-
-function localizedPath(slug: string, locale: Locale): string {
-  return locale === DEFAULT_LOCALE ? `/${slug}` : `/${locale}/${slug}`;
+  return path.join(OUTPUT_DIR, contentPath(slug, locale));
 }
 
 let cssFilename = 'content.css';
@@ -542,16 +538,17 @@ function generateHtml(
       `⚠ ${pageId}: description ${description.length} chars (>${MAX_DESCRIPTION_LEN}) — Google truncates ~${MAX_DESCRIPTION_LEN}`
     );
   }
-  // No localized SPA root (e.g. /de/) exists — the in-app i18n auto-detects
-  // browser language from the canonical English SPA at /. Linking logo/CTA
-  // to /{locale}/ would 404. Same pattern as the localized privacy/terms links.
-  const homeUrl = '/';
-  const hreflangLinks = SUPPORTED_LOCALES.filter((l) => availableLocales.has(l))
-    .map((l) => `  <link rel="alternate" hreflang="${l}" href="${getUrl(slug, l)}">`)
+  // Most locales have no page of their own at /<locale>, and a link there would
+  // 404. Their logo opens the app, which takes the browser's language.
+  const homeUrl = CONTENT_HOME_LOCALES.some((l) => l === locale)
+    ? contentPath(HOME_SLUG, locale)
+    : '/';
+  const hreflangLinks = contentAlternates(
+    slug,
+    SUPPORTED_LOCALES.filter((l) => availableLocales.has(l))
+  )
+    .map((a) => `  <link rel="alternate" hreflang="${a.hreflang}" href="${SITE_URL}${a.path}">`)
     .join('\n');
-  const xDefaultLink = availableLocales.has(DEFAULT_LOCALE)
-    ? `  <link rel="alternate" hreflang="x-default" href="${getUrl(slug, DEFAULT_LOCALE)}">`
-    : '';
 
   const primarySchema =
     schema === 'HowTo'
@@ -731,7 +728,6 @@ ${safeJsonLd(block)}
   <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large">
   <link rel="canonical" href="${canonicalUrl}">
 ${hreflangLinks}
-${xDefaultLink}
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="article">
@@ -782,7 +778,7 @@ ${structuredDataScripts}
       </svg>
       <span>${labels.siteName}</span>
     </a>
-${languageSwitcherHtml}    <a href="${escapeHtml(navCta?.href ?? homeUrl)}" class="content-nav__cta">
+${languageSwitcherHtml}    <a href="${escapeHtml(navCta?.href ?? '/')}" class="content-nav__cta">
       ${escapeHtml(navCta?.label ?? labels.openTool)}
     </a>
   </nav>
@@ -796,12 +792,12 @@ ${insertAfterFirstH1(`${breadcrumbsHtml}${content}`, renderUpdatedDate(dateModif
   <footer class="content-page">
     <div class="content-footer">
       <div class="content-footer__links">
-        <a href="${localizedPath('gridfinity-generator', locale)}">${escapeHtml(FOOTER_LINKS[locale].generator)}</a>
-        <a href="${localizedPath('what-is-gridfinity', locale)}">${escapeHtml(FOOTER_LINKS[locale].whatIs)}</a>
-        <a href="${localizedPath('gridfinity-bin-generator', locale)}">${escapeHtml(FOOTER_LINKS[locale].bin)}</a>
-        <a href="${localizedPath('gridfinity-baseplate-generator', locale)}">${escapeHtml(FOOTER_LINKS[locale].baseplate)}</a>
-        <a href="${localizedPath('gridfinity-sizes', locale)}">${escapeHtml(FOOTER_LINKS[locale].sizes)}</a>
-        <a href="${localizedPath('guide', locale)}">${escapeHtml(FOOTER_LINKS[locale].guide)}</a>
+        <a href="${contentPath('gridfinity-generator', locale)}">${escapeHtml(FOOTER_LINKS[locale].generator)}</a>
+        <a href="${contentPath('what-is-gridfinity', locale)}">${escapeHtml(FOOTER_LINKS[locale].whatIs)}</a>
+        <a href="${contentPath('gridfinity-bin-generator', locale)}">${escapeHtml(FOOTER_LINKS[locale].bin)}</a>
+        <a href="${contentPath('gridfinity-baseplate-generator', locale)}">${escapeHtml(FOOTER_LINKS[locale].baseplate)}</a>
+        <a href="${contentPath('gridfinity-sizes', locale)}">${escapeHtml(FOOTER_LINKS[locale].sizes)}</a>
+        <a href="${contentPath('guide', locale)}">${escapeHtml(FOOTER_LINKS[locale].guide)}</a>
         <a href="/gridfinity-tool-drawer">${escapeHtml(FOOTER_LINKS[locale].toolDrawer)}</a>
         <a href="/gridfinity-kitchen-drawer">${escapeHtml(FOOTER_LINKS[locale].kitchen)}</a>
         <a href="/gridfinity-drawers">${escapeHtml(FOOTER_LINKS[locale].drawers)}</a>
@@ -1098,6 +1094,7 @@ const APP_ROUTES: Record<string, SitemapPage> = {
 };
 
 const SITEMAP_PAGES: Record<string, SitemapPage> = {
+  [HOME_SLUG]: { basePriority: 0.9, changefreq: 'monthly' },
   'gridfinity-generator': { basePriority: 0.95, changefreq: 'weekly' },
   'what-is-gridfinity': { basePriority: 0.8, changefreq: 'monthly' },
   guide: { basePriority: 0.8, changefreq: 'monthly' },
@@ -1162,12 +1159,12 @@ ${sitemapImageXml(slug)}  </url>`);
     const locales = localesBySlug.get(slug);
     if (!locales) continue;
     const sortedLocales = SUPPORTED_LOCALES.filter((l) => locales.has(l));
-    const hreflang = [
-      ...sortedLocales.map(
-        (l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${getUrl(slug, l)}"/>`
-      ),
-      `    <xhtml:link rel="alternate" hreflang="x-default" href="${getUrl(slug, DEFAULT_LOCALE)}"/>`,
-    ].join('\n');
+    const hreflang = contentAlternates(slug, sortedLocales)
+      .map(
+        (a) =>
+          `    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${SITE_URL}${a.path}"/>`
+      )
+      .join('\n');
 
     for (const locale of sortedLocales) {
       const url = getUrl(slug, locale);

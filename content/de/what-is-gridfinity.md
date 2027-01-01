@@ -6,7 +6,7 @@ keywords: gridfinity, was ist gridfinity, gridfinity deutsch, gridfinity system,
 schema: Article
 breadcrumbs:
   - name: Start
-    url: https://gridfinitylayouttool.com/
+    url: https://gridfinitylayouttool.com/de
   - name: Was ist Gridfinity?
     url: https://gridfinitylayouttool.com/de/what-is-gridfinity
 faqs:
