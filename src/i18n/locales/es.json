@@ -4047,7 +4047,7 @@
   "drawerDims.suggestionDetail": "Deja {freeWidth} × {freeDepth} {unit} libres.",
   "drawerDims.suggestionDismiss": "Descartar sugerencia",
   "firstFileStep.title": "Esta app también crea los archivos para imprimir",
-  "firstFileStep.message": "Descarga los archivos 3D de tus bins y de la placa base, listos para tu laminador. Gratis y sin cuenta.",
+  "firstFileStep.message": "Descarga los archivos 3D de tus bins y de la placa base que va debajo, listos para tu laminador. Gratis y sin cuenta.",
   "firstFileStep.action": "Obtener los archivos",
   "firstFileStep.dismiss": "Ahora no",
   "drawerSizePrompt.title": "¿Qué tamaño tiene tu cajón?",

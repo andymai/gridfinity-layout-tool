@@ -29,23 +29,23 @@ interface ShellGridProps {
 export function ShellGrid({ shouldShowDrawTutorial }: ShellGridProps) {
   const hasBins = useLayoutStore((s) => s.layout.bins.length > 0);
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <Grid
-        shouldShowDrawTutorial={shouldShowDrawTutorial}
-        renderMobileToolbar={(fitToScreen) => <MobileGridToolbar onFitToScreen={fitToScreen} />}
-        collabOverlay={<CollabGridOverlay />}
-        renderSelectedBinAction={(bin) => (
-          <BackgroundMountBoundary mountName="BinDesignButton">
-            <BinDesignButton bin={bin} />
-          </BackgroundMountBoundary>
-        )}
-        renderToolbarAction={renderToolbarAction}
-      />
-      {hasBins && (
-        <BackgroundMountBoundary mountName="FirstFileStep">
-          <FirstFileStep />
+    <Grid
+      shouldShowDrawTutorial={shouldShowDrawTutorial}
+      renderMobileToolbar={(fitToScreen) => <MobileGridToolbar onFitToScreen={fitToScreen} />}
+      collabOverlay={<CollabGridOverlay />}
+      renderSelectedBinAction={(bin) => (
+        <BackgroundMountBoundary mountName="BinDesignButton">
+          <BinDesignButton bin={bin} />
         </BackgroundMountBoundary>
       )}
-    </div>
+      renderToolbarAction={renderToolbarAction}
+      cornerCard={
+        hasBins && (
+          <BackgroundMountBoundary mountName="FirstFileStep">
+            <FirstFileStep />
+          </BackgroundMountBoundary>
+        )
+      }
+    />
   );
 }

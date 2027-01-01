@@ -64,6 +64,8 @@ interface GridProps {
   /** Shell-owned button on the one selected bin; phones use the bin menu instead */
   renderSelectedBinAction?: (bin: Bin) => ReactNode;
   renderToolbarAction?: (narrow: boolean) => ReactNode;
+  /** Shell-owned card over the corner of the grid pane */
+  cornerCard?: ReactNode;
 }
 
 export function Grid({
@@ -72,6 +74,7 @@ export function Grid({
   collabOverlay,
   renderSelectedBinAction,
   renderToolbarAction,
+  cornerCard,
 }: GridProps) {
   const t = useTranslation();
   const { isMobile, viewportWidth } = useResponsive();
@@ -588,6 +591,8 @@ export function Grid({
               </div>
             </div>
           </div>
+
+          {cornerCard}
 
           {/* Resize confirmation dialog */}
           <ConfirmDialog

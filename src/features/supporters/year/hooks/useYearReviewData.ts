@@ -3,7 +3,7 @@ import { isRealLayoutId } from '@/core/constants';
 import { loadLayoutAsync } from '@/core/storage';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
-import { readExportCount } from '@/shared/components/ExportDialog/exportSupportGate';
+import { readExportCount } from '@/shared/components/ExportDialog/exportCount';
 import type { YearStats } from '../types';
 import { loadYearSources } from '../utils/loadYearSources';
 import { computeYearStats, hasYearActivity } from '../utils/yearStats';

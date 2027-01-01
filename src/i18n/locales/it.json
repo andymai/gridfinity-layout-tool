@@ -4047,7 +4047,7 @@
   "drawerDims.suggestionDetail": "Lascia {freeWidth} × {freeDepth} {unit} liberi.",
   "drawerDims.suggestionDismiss": "Ignora suggerimento",
   "firstFileStep.title": "Questa app crea anche i file di stampa",
-  "firstFileStep.message": "Scarica i file 3D dei tuoi bin e della baseplate, pronti per il tuo slicer. Gratis e senza account.",
+  "firstFileStep.message": "Scarica i file 3D dei tuoi bin e della baseplate sottostante, pronti per il tuo slicer. Gratis e senza account.",
   "firstFileStep.action": "Ottieni i file di stampa",
   "firstFileStep.dismiss": "Non ora",
   "drawerSizePrompt.title": "Quanto è grande il tuo cassetto?",

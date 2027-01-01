@@ -4,7 +4,8 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useViewStore } from '@/core/store/view';
 import { trackEvent } from '@/shared/analytics/posthog';
-import { readExportCount } from '@/shared/components/ExportDialog/exportSupportGate';
+import { hasToolConverted } from '@/shared/analytics/posthog/conversionEvents';
+import { readExportCount } from '@/shared/components/ExportDialog/exportCount';
 import { createLocalStorageFlagStore } from '@/shared/hooks/createLocalStorageFlagStore';
 import { getGridBins } from '@/shared/utils/bins';
 import { getFirstFileStepVariant } from './firstFileStepFlag';
@@ -16,6 +17,11 @@ const store = createLocalStorageFlagStore({ seen: 'gridfinity-first-file-step-se
 
 export const syncFirstFileStepFlags = store.sync;
 
+// The milestone sees every download, and the export count also knows the older ones.
+function hasDownloadedFile(): boolean {
+  return hasToolConverted() || readExportCount() > 0;
+}
+
 export interface UseFirstFileStepReturn {
   visible: boolean;
   openExport: () => void;
@@ -26,13 +32,14 @@ export function useFirstFileStep(): UseFirstFileStepReturn {
   const layout = useLayoutStore((s) => s.layout);
   const interacting = useInteractionStore((s) => s.interaction !== null || s.placement !== null);
   const previewing = useSharedPreviewStore((s) => s.sharedPreview !== null);
-  const dialogOpen = useViewStore((s) => s.layoutExportOpen || s.printModalOpen);
+  const exportOpen = useViewStore((s) => s.layoutExportOpen);
+  const paperPlanOpen = useViewStore((s) => s.printModalOpen);
   const { seen } = store.useFlags();
   const [phase, setPhase] = useState<'waiting' | 'shown' | 'done'>('waiting');
 
   const enoughBins = getGridBins(layout.bins).length >= FIRST_FILE_MIN_BINS;
-  const waiting =
-    phase === 'waiting' && !seen && enoughBins && !interacting && !previewing && !dialogOpen;
+  const clear = enoughBins && !interacting && !previewing && !exportOpen && !paperPlanOpen;
+  const waiting = phase === 'waiting' && !seen && clear;
 
   // `layout` restarts the wait at each edit, so the card comes at a pause in the work.
   useEffect(() => {
@@ -40,7 +47,9 @@ export function useFirstFileStep(): UseFirstFileStepReturn {
     let active = true;
     const timer = window.setTimeout(() => {
       // The lookup counts the person in the test, so it comes after the last condition.
-      if (readExportCount() > 0) {
+      // Another tab can set the flag after this one read it.
+      store.sync();
+      if (store.get().seen || hasDownloadedFile()) {
         setPhase('done');
         return;
       }
@@ -62,7 +71,7 @@ export function useFirstFileStep(): UseFirstFileStepReturn {
   }, [waiting, layout]);
 
   // The person found the export without the card.
-  if (phase === 'shown' && dialogOpen) setPhase('done');
+  if (phase === 'shown' && exportOpen) setPhase('done');
 
   const openExport = useCallback(() => {
     setPhase('done');
@@ -76,7 +85,7 @@ export function useFirstFileStep(): UseFirstFileStepReturn {
   }, []);
 
   return {
-    visible: phase === 'shown' && enoughBins && !interacting && !previewing && !dialogOpen,
+    visible: phase === 'shown' && clear,
     openExport,
     dismiss,
   };

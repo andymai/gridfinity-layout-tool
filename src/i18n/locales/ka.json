@@ -5840,7 +5840,7 @@
   "drawerDims.suggestionUse": "ბადის მორგება",
   "drawerDims.suggestionDismiss": "შეთავაზების დახურვა",
   "firstFileStep.title": "ეს აპი საბეჭდ ფაილებსაც ქმნის",
-  "firstFileStep.message": "ჩამოტვირთეთ თქვენი ყუთებისა და საბაზისო ფირფიტის 3D ფაილები, სლაისერისთვის გამზადებული. უფასოდ და ანგარიშის გარეშე.",
+  "firstFileStep.message": "ჩამოტვირთეთ თქვენი ყუთებისა და მათ ქვეშ მდებარე საბაზისო ფირფიტის 3D ფაილები, სლაისერისთვის გამზადებული. უფასოდ და ანგარიშის გარეშე.",
   "firstFileStep.action": "საბეჭდი ფაილების მიღება",
   "firstFileStep.dismiss": "ახლა არა",
   "drawerSizePrompt.title": "რა ზომისაა თქვენი უჯრა?",
