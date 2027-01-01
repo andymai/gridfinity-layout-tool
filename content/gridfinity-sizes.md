@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity Sizes & Dimensions: Full Tables in mm and Inches'
 description: Every Gridfinity bin and baseplate dimension in millimeters and inches, plus height units, common bin sizes, and how to convert a drawer to grid units.
-lastmod: 2026-12-22
+lastmod: 2027-01-01
 keywords: gridfinity sizes, gridfinity dimensions, gridfinity bin sizes, gridfinity height units, gridfinity 42mm, gridfinity grid size, standard gridfinity size, why is gridfinity 42mm, gridfinity magnet size
 schema: Article
 breadcrumbs:
@@ -74,7 +74,7 @@ The 42mm grid is the single standard that makes every Gridfinity bin and basepla
 | 8U     | 56mm            | 49mm              | Glue bottles, tall containers         |
 | 10U    | 70mm            | 63mm              | Deep storage, bulky items             |
 
-> **Clearance check:** Your tallest bin, plus the baseplate (~5mm) and the stacking lip (~4.4mm), must fit when the drawer is closed. Measure the inside height of your closed drawer before committing to tall bins.
+> **Clearance check:** Your tallest bin, plus 4.4mm for the stacking lip, must fit when the drawer is closed. A plain baseplate adds nothing, because the feet of the bin sink into it. A plate with magnet holes adds 2.5mm by default. Measure the inside height of your closed drawer before committing to tall bins.
 
 ## Gridfinity Magnet Size
 

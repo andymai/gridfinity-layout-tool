@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Generator — Free Online Bin & Baseplate Generator
 description: Free Gridfinity generator for bins and baseplates. Set the size, preview in 3D, and export STL, STEP, or 3MF. No install, no account, works offline.
-lastmod: 2026-12-30
+lastmod: 2027-01-01
 keywords: gridfinity generator, gridfinity bin generator, gridfinity baseplate generator, gridfinity STL generator, online gridfinity generator, free gridfinity generator, custom gridfinity, gridfinity 3MF, gridfinity STEP
 schema: HowTo
 breadcrumbs:
@@ -24,7 +24,7 @@ howTo:
     - name: Set the dimensions
       text: Bins and baseplates use the standard Gridfinity 42mm grid unit. Enter width and depth in grid units. For bins, enter height in 7mm units. Enable half-bin mode if you need 0.5 unit precision.
     - name: Configure features
-      text: For bins, choose a base attachment style and toggle compartments, scoop ramps, label tabs, wall cutouts, or floor inserts. For baseplates, toggle magnet holes and set per-side edge padding.
+      text: For bins, choose a base attachment style and toggle compartments, scoop ramps, label tabs, or wall cutouts, or carve tool shapes into a solid bin with the cutout editor. For baseplates, toggle magnet holes and set per-side edge padding.
     - name: Preview in 3D
       text: The 3D preview updates in real time as you change parameters. Rotate, zoom, and inspect from every angle before exporting.
     - name: Export the file
@@ -52,12 +52,12 @@ softwareApplication:
     - Parametric bin generator with real-time 3D preview
     - Parametric baseplate generator with magnet hole grid
     - STL, STEP, and 3MF export
-    - Six base attachment styles (standard, magnet, screw, magnet+screw, weighted, flat)
+    - Five base attachment styles (standard, magnet, screw, magnet+screw, flat)
     - Configurable compartments up to 12 by 12
     - Per-side wall cutouts (U-shape, scoop, funnel)
     - Label tabs with bracket or solid support
     - Honeycomb wall patterns
-    - Floor inserts (rectangle, circle, hexagon, slot)
+    - Cutout editor for solid bins (rectangle, circle, polygon, slot, freeform)
     - Custom-shape footprint via cell mask
     - Half-bin mode for 0.5 unit precision
     - Automatic baseplate splitting to fit any print bed
@@ -86,7 +86,7 @@ faqs:
   - q: Does the Gridfinity Generator support half-bin sizes?
     a: Yes. Enable half-bin mode for 0.5 unit precision, which lets you make bins like 1.5 by 2.5 to fit awkward drawer gaps. Half-bin support extends through the layout planner so half-size bins place cleanly next to full-size ones.
   - q: Can I customize the bin floor and walls?
-    a: Yes. You can add compartments with removable dividers, scoop ramps for easier access, label tabs on the back wall, U-shape or scoop cutouts on any wall, honeycomb wall patterns, and shaped floor inserts (rectangle, circle, hexagon, slot, rounded rectangle) for organizing parts.
+    a: Yes. You can add compartments with removable dividers, scoop ramps for easier access, label tabs on the back wall, U-shape or scoop cutouts on any wall, and honeycomb wall patterns. Or make the bin solid and use the cutout editor to carve pockets (rectangle, circle, polygon, slot, or a freeform path) in the shape of your parts.
   - q: How does the Gridfinity Generator compare to OpenSCAD scripts?
     a: OpenSCAD scripts are powerful but require installing software, editing parameters in code, and waiting for renders. The Gridfinity Generator runs in your browser, gives you a visual interface with sliders and toggles, and previews in 3D in real time. Both produce standard-compliant files.
   - q: How does the Gridfinity Generator compare to Fusion 360?
@@ -122,7 +122,7 @@ A free online Gridfinity generator for bins and baseplates, built into a [drawer
 
 [Gridfinity](/what-is-gridfinity) is a modular storage system designed by Zack Freedman. It defines a 42mm grid where bins click into baseplates. To actually use Gridfinity, you need both pieces: bins sized to your stuff, and baseplates sized to your drawer. This generator handles both.
 
-**Bins** are the open-top containers that hold your stuff. The bin generator lets you pick a size, choose a base attachment style (plain, magnet, screw, weighted, or flat), then layer on features — compartments to subdivide the interior, scoop ramps for easy access, label tabs for the back wall, wall cutouts for sliding things out sideways, floor inserts shaped to specific items (circles for batteries, hexagons for bits), and decorative wall patterns.
+**Bins** are the open-top containers that hold your stuff. The bin generator lets you pick a size, choose a base attachment style (standard, magnet, screw, magnet and screw, or flat), then layer on features — compartments to subdivide the interior, scoop ramps for easy access, label tabs for the back wall, wall cutouts for sliding things out sideways, and decorative wall patterns. For specific items, the cutout editor carves pockets into a solid bin (circles for batteries, hexagons for bits).
 
 **Baseplates** are the grid that bins clip into. The baseplate generator lets you set the grid size, add holes for 6mm by 2mm magnets (four per grid unit), add per-side edge padding so the baseplate fits your drawer exactly, and split large baseplates into pieces that fit your printer bed automatically.
 
@@ -149,13 +149,12 @@ Width, depth, and height. Width and depth go from 0.5 to 50 grid units (21mm to 
 
 ### Base Attachment Styles
 
-Six options for how the bin sits on a baseplate:
+Five options for how the bin sits on a baseplate:
 
 - **Standard** — the default Gridfinity socket. Works with all baseplates.
 - **Magnet** — cavities for 6mm by 2mm magnets. Glue magnets in to keep bins from sliding.
 - **Screw** — holes for M3 screws. Good for heavy bins or in vehicles.
 - **Magnet & Screw** — both. Maximum hold for things you don't want moving.
-- **Weighted** — thicker base for ballast without hardware.
 - **Flat** — no socket at all. For when you want a bin shape but no Gridfinity attachment.
 
 ### Compartments
@@ -174,17 +173,13 @@ Three wall features address different use cases:
 
 A small shelf on the back wall for label strips. Pick bracket support (lighter, prints faster) or solid support (more rigid). Configure the tab depth, width, and per-column alignment. Label tabs are nice for tool drawers where you want to mark what's in each bin without reading it.
 
-### Floor Inserts
-
-Cavities cut into the bin floor in five shapes — rectangle, circle, hexagon, rounded rectangle, slot — with configurable depth and rotation. This is what you use to make a battery holder, a bit holder, an O-ring tray, or a screw sorter. Place up to 20 inserts per bin and configure each one independently.
-
 ### Custom Shapes
 
 Most bins are rectangles, but the generator also supports custom footprints via a cell mask. Switch to mask mode and paint cells on a half-bin grid — the bin becomes that shape. Useful for fitting awkward drawer corners or building L-shaped or T-shaped bins. The mask is preserved in shareable links.
 
 ### Cutout Editor
 
-For shapes that don't fit any preset, the cutout editor lets you draw freeform paths with a pen tool. Bezier handles let you make smooth curves; corner mode locks angles for straight cuts. Carve out the silhouette of a wrench, a multitool, or anything else — the generator creates the cavity automatically. The [cutout generator](/gridfinity-cutout-generator) covers every shape it can make, including imprints from an imported STL.
+The cutout editor carves pockets into a solid bin. Place a rectangle, circle, polygon, or slot, or draw a freeform path with the pen tool. Bezier handles let you make smooth curves; corner mode locks angles for straight cuts. Carve out the silhouette of a wrench, a multitool, or anything else — the generator creates the cavity automatically. The [cutout generator](/gridfinity-cutout-generator) covers every shape it can make, including imprints from an imported STL.
 
 ## Baseplate Generator: What You Can Configure
 
@@ -247,13 +242,13 @@ This generator is single-purpose. It knows what a Gridfinity bin is and what fea
 
 MakerWorld and Printables host thousands of Gridfinity bins designed for specific items — socket holders for specific brands, multi-tool inserts, screwdriver organizers. If someone has already designed exactly the holder you need, downloading it is faster than re-designing it.
 
-The generator wins for generic bins (you need a 2x3 with a scoop), exact sizes (your drawer is 315mm wide, or 7.5 grid units, so you need a half-size bin to fill it), and combinations no one else has uploaded (you want a 1x4 with magnets, two compartments, a label tab, and a circular floor insert for a battery). The two approaches complement each other — a typical drawer mixes generated generic bins with one or two community-designed specialized holders.
+The generator wins for generic bins (you need a 2x3 with a scoop), exact sizes (your drawer is 315mm wide, or 7.5 grid units, so you need a half-size bin to fill it), and combinations no one else has uploaded (you want a 1x4 with magnets, two compartments, and a label tab). The two approaches complement each other — a typical drawer mixes generated generic bins with one or two community-designed specialized holders.
 
 ## Common Use Cases
 
 ### Workshop and tool drawers
 
-The most common use of the Gridfinity Generator is organizing tool drawers in a workshop or garage. Wrenches go in long thin bins with scoop ramps; sockets in compartmented bins with circular floor inserts sized to the socket diameter; small parts (screws, washers, O-rings) in 1x1 or 1x2 bins with magnet bases so a closing drawer doesn't fling them around. Label tabs along the back of each bin make tool inventory glanceable, which matters when the drawer is at knee height. The [tool drawer walkthrough](/gridfinity-tool-drawer) takes a drawer from measurement to print list.
+The most common use of the Gridfinity Generator is organizing tool drawers in a workshop or garage. Wrenches go in long thin bins with scoop ramps; sockets in solid bins with round pockets from the cutout editor, sized to the socket diameter; small parts (screws, washers, O-rings) in 1x1 or 1x2 bins with magnet bases so a closing drawer doesn't fling them around. Label tabs along the back of the open bins make tool inventory glanceable, which matters when the drawer is at knee height. The [tool drawer walkthrough](/gridfinity-tool-drawer) takes a drawer from measurement to print list.
 
 ### Electronics workbench
 
@@ -265,7 +260,7 @@ Kitchen-drawer Gridfinity has become a thing in the last year. The generator's p
 
 ### Hobby and craft supplies
 
-Crafters use the floor-insert feature for everything from miniature paint pots to bead trays to embroidery floss spools. The custom cutout editor is especially valuable here because hobby items rarely come in standard sizes — the pen tool lets you draw the exact silhouette of a dice tray, a sewing-machine bobbin, or a brush row.
+Crafters use the cutout editor for everything from miniature paint pots to bead trays to embroidery floss spools. It is especially valuable here because hobby items rarely come in standard sizes — the pen tool lets you draw the exact silhouette of a dice tray, a sewing-machine bobbin, or a brush row.
 
 ### 3D printing supplies (recursive)
 
@@ -279,7 +274,7 @@ Most Gridfinity bins from the generator print with default slicer settings, but 
 
 **Infill.** 15–20% gyroid or grid infill is plenty for the bin walls. The base socket and stacking lip benefit from 100% infill in the bottom 1.5mm, which most slicers handle automatically when you set 4 or more bottom layers.
 
-**Supports.** Most bins print without supports. Wall cutouts and label tabs may benefit from tree supports if the geometry overhangs by more than 60 degrees. Floor inserts (cavities cut downward into the floor) never need supports because they're carved out, not built up.
+**Supports.** Most bins print without supports. Wall cutouts and label tabs may benefit from tree supports if the geometry overhangs by more than 60 degrees. Upright pockets from the cutout editor don't need supports because they're open at the top.
 
 **Material.** PLA is the default and works for almost any indoor application. PETG is the right pick for kitchen drawers, garages, or anywhere temperatures or chemicals are a concern. ABS or ASA add durability for tool drawers in vehicles or unheated workshops. PLA-CF and PETG-CF print with similar settings to their non-carbon variants and produce stiffer bins.
 

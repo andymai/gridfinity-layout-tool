@@ -1,8 +1,8 @@
 ---
-title: 'Gridfinity-Grundplatten-Generator: kostenlos als STL'
-description: Gridfinity-Grundplatten-Generator mit Echtzeit-3D-Vorschau. Rastergröße, Magnetlöcher und Randabstand konfigurieren. Export als STL, STEP oder 3MF.
-lastmod: 2026-08-09
-keywords: gridfinity grundplatte generator, gridfinity baseplate, individuelle gridfinity grundplatte, gridfinity STL, schubladen grundplatte, magnet grundplatte
+title: 'Gridfinity-Baseplate-Generator: Grundplatten nach Maß'
+description: 'Erstelle eine Gridfinity-Grundplatte (Baseplate), die deine Schublade ausfüllt. Mit Rand, Magneten oder Schrauben, geteilt fürs Druckbett. STL, 3MF, STEP.'
+lastmod: 2027-01-01
+keywords: gridfinity baseplate generator, gridfinity grundplatte, gridfinity baseplate, gridfinity grundplatte generator, gridfinity grundplatte magnete, gridfinity grundplatte schublade, gridfinity baseplate STL
 schema: HowTo
 breadcrumbs:
   - name: Start
@@ -10,23 +10,25 @@ breadcrumbs:
   - name: Grundplatten-Generator
     url: https://gridfinitylayouttool.com/de/gridfinity-baseplate-generator
 howTo:
-  name: So erzeugst du eine individuelle Gridfinity-Grundplatte
-  description: Rastergröße festlegen, Funktionen konfigurieren, in 3D ansehen und deine individuelle Gridfinity-Grundplatte als STL, STEP oder 3MF herunterladen.
+  name: So erstellst du eine Gridfinity-Grundplatte für deine Schublade
+  description: Schubladenmaße eingeben, Magnet- oder Schraubenlöcher wählen, die Platte fürs Druckbett teilen und als STL, 3MF oder STEP herunterladen.
   totalTime: PT3M
   tools:
     - Webbrowser
   steps:
-    - name: Grundplatten-Maße festlegen
-      text: Wähle Breite und Tiefe in Gridfinity-Rastereinheiten oder synchronisiere mit deinem bestehenden Layout, um die Schubladengröße automatisch zu übernehmen.
-    - name: Funktionen konfigurieren
-      text: Magnetlöcher für magnetische Bin-Befestigung aktivieren, Verbindungsnoppen für Halbzellen-Ausrichtung ergänzen und Randabstand pro Seite einstellen, damit es in die Schublade passt.
-    - name: In 3D ansehen
-      text: Die Echtzeit-3D-Vorschau aktualisiert sich, sobald du Parameter änderst. Drehe und zoome, um die Grundplatte aus jedem Winkel zu prüfen.
-    - name: Exportieren und drucken
-      text: Lade deine Grundplatte als STL, STEP oder 3MF herunter. Große Grundplatten werden automatisch in druckbettgerechte Teile aufgeteilt.
+    - name: Größe festlegen
+      text: Schalte „Mit Layout synchronisieren“ ein, um das Raster aus deinem Layout zu übernehmen, oder gib die Innenmaße der Schublade in Millimetern ein. Der Generator wählt das größte passende Raster und füllt den Rest mit einem Rand auf.
+    - name: Magnete oder Schrauben wählen
+      text: Magnetlöcher halten die Boxen auf der Platte. Magnete an der Unterseite oder Schrauben halten die Platte in der Schublade.
+    - name: Ans Druckbett anpassen
+      text: Stell die Größe deines Druckbetts ein. Eine zu große Platte wird geteilt, und Verbinder halten die Teile auf Wunsch zusammen.
+    - name: Herunterladen und drucken
+      text: Lade die Platte als STL, 3MF oder STEP herunter. Eine geteilte Platte kommt als STL oder STEP in einer ZIP mit einer Datei für jedes Teil und einer Druckanleitung, als 3MF in einer einzigen Datei.
 softwareApplication:
   name: Gridfinity-Grundplatten-Generator
-  description: Parametrischer Gridfinity-Grundplatten-Generator mit Echtzeit-3D-Vorschau. Rastergröße einstellen, Magnetlöcher und Verbindungsnoppen ergänzen, Randabstand konfigurieren und als STL, STEP oder 3MF exportieren. Kostenloses Browser-Tool.
+  alternateName:
+    - Gridfinity-Baseplate-Generator
+  description: Erstelle eine Gridfinity-Grundplatte passend zu deiner Schublade, mit Rand, Magnet- und Schraubenlöchern und Teilen für dein Druckbett. Export als STL, 3MF oder STEP. Kostenlos im Browser.
   applicationCategory: DesignApplication
   applicationSubCategory: 3D Printing Tools
   operatingSystem: Any
@@ -35,70 +37,104 @@ softwareApplication:
     price: '0'
     priceCurrency: USD
   featureList:
-    - Parametrische Grundplatten-Maße synchronisiert mit dem Layout
-    - Export als STL, STEP und 3MF
-    - Magnetloch-Vertiefungen (6 mm × 2 mm)
-    - Halbzellen-Verbindungsnoppen
-    - Randabstand pro Seite einstellbar
-    - An-Schublade-anpassen-Modus mit automatischer Größenwahl
-    - Automatische Aufteilung bei Überschreitung des Druckbetts
-    - Echtzeit-3D-Vorschau
+    - Plattengröße aus deinem Layout oder aus den Schubladenmaßen in Millimetern
+    - Rand von 0 bis 100 mm für jede Seite
+    - Rand massiv oder mit angeschnittenen Rasterfeldern gefüllt
+    - Platten für Schubladen mit runden, schrägen oder ausgesparten Ecken
+    - Magnetlöcher für Magnete mit 6 × 2 mm, auf Wunsch mit Quetschrippen
+    - Magnete an der Unterseite für Schubladen und Werkstattwagen aus Stahl
+    - Schraubenlöcher zum Festschrauben
+    - Automatische Teilung fürs Druckbett oder eigene Trennlinien
+    - Verbinder als Schwalbenschwanz, Puzzle, Puzzle-Schlüssel oder Schnappclip
+    - Eco-Platte und Stapeldruck
+    - Export als STL, 3MF und STEP
     - Läuft im Browser, keine Installation nötig
 faqs:
-  - q: Welche Dateiformate kann ich für Grundplatten exportieren?
-    a: Der Generator exportiert STL (Standard für 3D-Druck), STEP (für CAD-Bearbeitung) und 3MF (modernes Format mit Farbe und Materialdaten). Die meisten Slicer unterstützen alle drei.
-  - q: Kann die Grundplatte Magnetlöcher enthalten?
-    a: Ja. Aktiviere Magnetlöcher, um 6 mm × 2 mm Vertiefungen an jeder Rasterkreuzung zu erzeugen. Sie halten Neodym-Standardmagnete, damit Bins sicher auf der Grundplatte einrasten.
-  - q: Was passiert, wenn meine Grundplatte zu groß für mein Druckbett ist?
-    a: Der Generator erkennt automatisch, wenn eine Grundplatte das Druckbett überschreitet, und teilt sie in druckbare Stücke. Du erhältst eine ZIP-Datei mit allen Teilen, bereit zum Drucken und Zusammensetzen.
-  - q: Kann ich die Grundplatte exakt auf meine Schubladenmaße anpassen?
-    a: Ja. Synchronisiere die Grundplatte mit deinem Layout, damit sie deine Schublade exakt abdeckt. Per-Seite-Randabstand erlaubt Feintuning, damit die Grundplatte bündig sitzt.
-  - q: Wie unterscheidet sich das vom Herunterladen von Printables oder Thangs?
-    a: Vorgefertigte Grundplatten kommen in festen Größen. Dieser Generator erstellt eine Grundplatte, die exakt zu deinen Schubladenmaßen passt — mit genau den Funktionen, die du brauchst. Läuft im Browser mit visueller Oberfläche und Echtzeit-3D-Vorschau.
-  - q: Funktionieren diese Grundplatten mit Standard-Gridfinity-Bins?
-    a: Ja. Sie nutzen das Standard-42-mm-Raster und Sockelprofil. Kompatibel mit jedem Gridfinity-Bin beliebiger Herkunft.
+  - q: Was ist eine Gridfinity-Baseplate?
+    a: Baseplate ist das englische Wort für Grundplatte. Sie liegt in der Schublade und bildet das Raster von 42 mm, auf dem die Gridfinity-Boxen stehen.
+  - q: Kann ich die Grundplatte genau an meine Schublade anpassen?
+    a: Ja. Gib die Innenmaße der Schublade ein. Der Generator wählt das größte Raster, das hineinpasst, und füllt den Rest mit einem Rand auf.
+  - q: Was passiert, wenn die Grundplatte zu groß für mein Druckbett ist?
+    a: Der Generator teilt sie in Stücke, die auf dein Druckbett passen. Als STL oder STEP bekommst du eine ZIP mit einer Datei für jedes Teil, einer Druckanleitung und einem Plan zum Zusammensetzen. Als 3MF liegen alle Teile in einer Datei.
+  - q: Brauche ich Magnete in der Grundplatte?
+    a: Für eine normale Schublade nicht, denn das Raster hält die Boxen an ihrem Platz. Magnete lohnen sich bei schweren Boxen, im Werkstattwagen oder im Fahrzeug.
+  - q: Welche Magnete passen?
+    a: Runde Magnete mit 6 mm Durchmesser und 2 mm Höhe, vier pro Rastereinheit. Mit Quetschrippen halten sie ohne Kleber. Auch andere Größen lassen sich einstellen.
+  - q: Kann ich die Grundplatte festschrauben?
+    a: Ja. Schalte „Festschrauben“ ein, um die Platte am Schubladenboden, an der Werkbank oder an der Wand zu befestigen. Jedes gedruckte Teil bekommt eigene Schrauben, sofern es nicht zu klein dafür ist.
+  - q: Welche Dateiformate gibt es?
+    a: STL, 3MF und STEP. STL und 3MF öffnet fast jeder Slicer. STEP nimmst du, um die Platte in einem CAD-Programm zu ändern.
+  - q: Passen gekaufte oder heruntergeladene Gridfinity-Boxen auf die Platte?
+    a: Ja. Die Platte hat das Standardraster mit 42 mm und das Standardprofil und nimmt jede normale Gridfinity-Box auf.
 navCta:
   label: Generator öffnen
   href: /baseplate?standalone=1
 ---
 
-# Gridfinity-Grundplatten-Generator
+# Gridfinity-Grundplatten-Generator (Baseplate)
 
-Ein parametrischer Grundplatten-Generator, der in deinem Browser läuft. Rastergröße festlegen, Magnetlöcher und Randabstand konfigurieren, 3D-Vorschau prüfen und als STL-, STEP- oder 3MF-Datei herunterladen. Nichts zu installieren. Teil der [Gridfinity-Generator-Suite](/de/gridfinity-generator), zu der auch der Bin-Generator und der Layout-Planer gehören.
+Erstelle eine Gridfinity-Grundplatte, die deine Schublade ganz ausfüllt. Ein Rand schließt die Lücken an den Seiten, und große Platten werden passend zu deinem Druckbett geteilt. Dazu kommen Löcher für Magnete oder Schrauben. Der Generator ist kostenlos und läuft im Browser.
 
-[CTA: Grundplatte generieren](/baseplate?standalone=1)
+[CTA: Grundplatte erstellen](/baseplate?standalone=1)
 
-## So funktioniert es
+![Gridfinity-Grundplatten-Generator auf Deutsch: Platte mit 14 × 11 Feldern und Magnetlöchern, links Maße und Rand](/images/landing/gridfinity-grundplatten-generator.png '1200x675')
 
-1. **Größe festlegen.** Wähle Breite und Tiefe in Rastereinheiten oder synchronisiere mit deinem bestehenden Layout, um die Schubladengröße automatisch zu übernehmen.
-2. **Funktionen konfigurieren.** Aktiviere Magnetlöcher für magnetische Befestigung, ergänze Verbindungsnoppen für Halbzellen-Ausrichtung und stelle den Randabstand pro Seite ein.
-3. **Vorschau prüfen.** Die 3D-Ansicht aktualisiert sich sofort, wenn du Einstellungen änderst. Drehe und zoome aus jedem Winkel.
-4. **Herunterladen und drucken.** Export als STL für deinen Slicer, STEP für CAD-Bearbeitung oder 3MF für Farb- und Materialunterstützung. Große Grundplatten teilen sich automatisch.
+## So erstellst du eine Grundplatte
 
-> Alle Berechnungen laufen lokal. Deine Designs bleiben auf deinem Gerät, außer du teilst sie.
+1. **Größe festlegen.** Schalte „Mit Layout synchronisieren“ ein, um das Raster aus deinem Layout zu übernehmen, oder gib die Innenmaße der Schublade in Millimetern ein.
+2. **Magnete oder Schrauben wählen.** Für die Boxen auf der Platte oder für die Platte in der Schublade.
+3. **Druckbett einstellen.** Was nicht draufpasst, wird geteilt.
+4. **Herunterladen und drucken.** Als STL, 3MF oder STEP.
 
-## Funktionen
+Die Platte wird in deinem Browser berechnet. Dein Entwurf bleibt auf deinem Gerät, außer du teilst oder synchronisierst ihn.
 
-**Rastergröße.** Stelle die Grundplatte auf beliebige Breite und Tiefe in Standard-Gridfinity-Rastereinheiten (je 42 mm) ein. Synchronisiere mit deinem Layout, um Schubladenmaße automatisch zu übernehmen.
+## Passend zur Schublade
 
-**Magnetlöcher.** Ergänze 6 mm × 2 mm Vertiefungen an jeder Rasterkreuzung für Standard-Neodym-Magnete. Bins rasten sicher auf der Grundplatte ein, ohne zu verrutschen.
+Kaum eine Schublade misst genau ein Vielfaches von 42 mm, deshalb bleibt an den Seiten eine Lücke. Der Generator füllt sie mit einem Rand von 0 bis 100 mm für jede Seite. In der App heißt er „Polsterung“.
 
-**Verbindungsnoppen.** Halbzellen-Stifte an Rasterkreuzungen helfen, Bins präzise auszurichten — besonders nützlich mit dem Halb-Bin-Modus für 0,5-Einheit-Präzision.
+Ein Beispiel: Deine Schublade ist innen 396 mm breit. Das sind 9 Rastereinheiten (378 mm), und 18 mm bleiben übrig. Mit 9 mm Rand links und rechts sitzt die Platte mittig. Du kannst das Raster auch in eine Ecke schieben, dann liegt der ganze Rand auf einer Seite. Ab 21 mm Rest nimmt der Generator eine halbe Einheit dazu.
 
-**Randabstand.** Konfiguriere den Randabstand pro Seite unabhängig — links, rechts, vorn und hinten. Feinjustierung, damit die Grundplatte bündig in deiner Schublade sitzt, ohne Lücken oder Klemmen.
+Der Rand muss nicht massiv sein. Ab 8 mm Breite kann er auch angeschnittene Rasterfelder aufnehmen, ab 21 mm halbe Felder.
 
-**Automatische Aufteilung.** Grundplatten, die dein Druckbett überschreiten, werden automatisch in druckbare Teile aufgeteilt. Lade eine ZIP-Datei mit allen Teilen herunter, bereit zum Drucken und Zusammensetzen.
+Hat deine Schublade runde Ecken, eine Schräge oder eine Aussparung, gibst du die Form im Layout an, und die Platte folgt ihr. Mehr dazu in der Dokumentation unter [Schubladen, die nicht rechteckig sind](/docs/baseplates/odd-shaped-drawers) (auf Englisch).
 
-## Exportformate
+## Magnete und Schrauben
 
-| Format   | Wann sinnvoll                                                                              |
-| -------- | ------------------------------------------------------------------------------------------ |
-| **STL**  | Direkt in deinen Slicer. Funktioniert mit PrusaSlicer, Cura, OrcaSlicer und allen anderen. |
-| **STEP** | In Fusion 360, FreeCAD oder SolidWorks öffnen, um vor dem Druck weiter zu bearbeiten.      |
-| **3MF**  | Enthält Farb- und Materialdaten. Gut für Multi-Material-Drucker.                           |
+| Option                        | Was sie hält                                             | Wo die Löcher sitzen                        |
+| ----------------------------- | -------------------------------------------------------- | ------------------------------------------- |
+| **Magnetlöcher**              | die Boxen auf der Platte                                 | in jedem Feld unter den Füßen der Box       |
+| **Magnete an der Unterseite** | die Platte in einer Schublade oder einem Wagen aus Stahl | unten, wo vier Felder zusammenstoßen        |
+| **Festschrauben**             | die Platte auf Holz, Werkbank oder Wand                  | im Rand, zwischen den Feldern oder im Boden |
 
-## Nächste Schritte
+Gridfinity-Magnete sind rund, mit 6 mm Durchmesser und 2 mm Höhe. Jedes Feld nimmt vier auf. Deine Boxen brauchen Magnetlöcher an denselben Stellen, und die schaltest du im [Box-Generator](/de/gridfinity-bin-generator) ein. Mit Quetschrippen drückst du die Magnete ohne Kleber ein.
 
-Brauchst du individuelle Bins zur Grundplatte? Nutze den [Bin-Generator](/de/gridfinity-bin-generator), um Bins mit Kompartimenten, Aussparungen und Beschriftungslaschen zu erstellen. Plane deine gesamte Schublade mit dem [Layout-Planer](/) oder schau in die [Größenübersicht](/de/gridfinity-sizes), um deine Maße zu finden.
+Magnetlöcher machen die Platte etwas höher: In der Grundeinstellung kommen 2,5 mm dazu. Das ist wichtig, wenn deine Schublade flach ist.
 
-[CTA: Grundplatte generieren](/baseplate?standalone=1)
+## Große Grundplatten teilen
+
+Stell deinen Drucker oder die Größe deines Druckbetts ein. Der Generator teilt die Platte so, dass möglichst wenige Druckvorgänge nötig sind. Du kannst die Trennlinien zwischen den Feldern auch selbst setzen.
+
+Ohne Verbinder legst du die Teile einfach nebeneinander. Wenn sie fest zusammenhalten sollen, wähle einen Verbinder:
+
+- **Schwalbenschwanz** oder **Puzzle:** Die Verbindung ist Teil der Platte.
+- **Puzzle-Schlüssel** oder **Schnappclip:** ein kleines Extrateil, das du von oben eindrückst.
+
+Drucke zuerst den Passtest und erst danach die ganze Schublade. Er enthält deinen Verbinder mit verschiedenen Spaltmaßen, und du nimmst den Wert, der bei deinem Drucker am besten sitzt.
+
+## Filament sparen
+
+Die Eco-Platte macht die geraden Stege zwischen den Feldern dünner und braucht bis zu einem Drittel weniger Filament. Beim Stapeldruck entstehen mehrere Platten übereinander in einem Druckvorgang, die du danach voneinander löst. In der App heißt das „Vertikaler Stapel“. Magnet- und Schraubenlöcher gibt es dabei nicht. Wie das geht, steht unter [Eco-Platte und Stapeldruck](/docs/baseplates/eco-and-stack-printing) (auf Englisch).
+
+## Welches Dateiformat?
+
+| Format   | Wofür                                                                 |
+| -------- | --------------------------------------------------------------------- |
+| **STL**  | Direkt in den Slicer, zum Beispiel PrusaSlicer, OrcaSlicer oder Cura. |
+| **3MF**  | Dasselbe Modell mit Namen für jedes Teil. Aktuelle Slicer öffnen es.  |
+| **STEP** | Zum Ändern in einem CAD-Programm wie Fusion 360 oder FreeCAD.         |
+
+## Wie geht es weiter?
+
+Jetzt fehlen noch die Boxen: Du erstellst sie im [Gridfinity-Box-Generator](/de/gridfinity-bin-generator). Wie viele wohin passen, planst du im [Schubladenplaner](/?tool=layout). Alle Maße stehen in der Übersicht der [Gridfinity-Maße](/de/gridfinity-sizes), und der [Gridfinity-Generator](/de/gridfinity-generator) zeigt beide Generatoren auf einen Blick.
+
+[CTA: Grundplatte erstellen](/baseplate?standalone=1)

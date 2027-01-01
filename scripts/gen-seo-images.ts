@@ -18,6 +18,7 @@ import { chromium } from '@playwright/test';
 import type { Browser, BrowserContextOptions, Page } from '@playwright/test';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import en from '../src/i18n/locales/en';
 import type * as ToastModule from '../src/core/store/toast';
 import type * as BaseplatePageStoreModule from '../src/features/baseplate/store/baseplatePageStore';
 
@@ -50,6 +51,7 @@ interface SeedBin {
 
 interface SeedLayout {
   name: string;
+  layerName: string;
   drawer: { width: number; depth: number; height: number };
   categories: Array<{ id: string; name: string; color: string }>;
   bins: SeedBin[];
@@ -57,6 +59,7 @@ interface SeedLayout {
 
 const TOOL_DRAWER: SeedLayout = {
   name: 'Tool Drawer',
+  layerName: 'Layer 1',
   drawer: { width: 14, depth: 11, height: 10 },
   categories: [
     { id: 'cat-drivers', name: 'Drivers & Bits', color: '#38bdf8' },
@@ -86,6 +89,7 @@ const TOOL_DRAWER: SeedLayout = {
 
 const KITCHEN_DRAWER: SeedLayout = {
   name: 'Kitchen Drawer',
+  layerName: 'Layer 1',
   drawer: { width: 12, depth: 10, height: 6 },
   categories: [
     { id: 'cat-serving', name: 'Serving', color: '#fbbf24' },
@@ -111,6 +115,7 @@ const KITCHEN_DRAWER: SeedLayout = {
 // Deeper than wide, so it fills a phone screen in portrait.
 const DESK_DRAWER: SeedLayout = {
   name: 'Desk Drawer',
+  layerName: 'Layer 1',
   drawer: { width: 8, depth: 9, height: 6 },
   categories: [
     { id: 'cat-writing', name: 'Writing', color: '#fbbf24' },
@@ -133,6 +138,92 @@ const DESK_DRAWER: SeedLayout = {
   ],
 };
 
+// ---------------------------------------------------------------------------
+// Languages
+// ---------------------------------------------------------------------------
+
+type ShotLocale = 'en' | 'de';
+type UiKey = keyof typeof en;
+
+/** The app's own text, so that a click finds its button in every language. */
+function uiText(locale: ShotLocale, key: UiKey): string {
+  if (locale === 'en') return en[key];
+  const file = resolve(process.cwd(), `src/i18n/locales/${locale}.json`);
+  const text = (JSON.parse(readFileSync(file, 'utf8')) as Record<string, string | undefined>)[key];
+  if (!text) throw new Error(`${locale}.json has no text for ${key}`);
+  return text;
+}
+
+/** A name with no translation stops the run, so no English word slips into a picture. */
+function translateSeed(
+  seed: SeedLayout,
+  names: Readonly<Record<string, string | undefined>>
+): SeedLayout {
+  const swap = (name: string): string => {
+    const translated = names[name];
+    if (!translated) throw new Error(`no translation for "${name}" in ${seed.name}`);
+    return translated;
+  };
+  return {
+    name: swap(seed.name),
+    layerName: swap(seed.layerName),
+    drawer: seed.drawer,
+    categories: seed.categories.map((c) => ({ ...c, name: swap(c.name) })),
+    bins: seed.bins.map((b) => ({ ...b, label: swap(b.label) })),
+  };
+}
+
+interface LocalizedShots {
+  locale: Exclude<ShotLocale, 'en'>;
+  toolDrawer: SeedLayout;
+  designName: string;
+  /** Under LANDING_OUT, named with the words that people search for. */
+  files: { planner: string; designer: string; baseplate: string };
+}
+
+const LOCALIZED_SHOTS: LocalizedShots[] = [
+  {
+    locale: 'de',
+    toolDrawer: translateSeed(TOOL_DRAWER, {
+      'Tool Drawer': 'Werkzeugschublade',
+      'Layer 1': 'Ebene 1',
+      'Drivers & Bits': 'Schrauben & Bohren',
+      Cutting: 'Schneiden',
+      Measuring: 'Messen',
+      'Grip & Torque': 'Greifen & Drehen',
+      Misc: 'Sonstiges',
+      Wrenches: 'Schraubenschlüssel',
+      Files: 'Feilen',
+      Calipers: 'Messschieber',
+      'Hex Keys': 'Inbusschlüssel',
+      'Hex Bits': 'Bits',
+      Screwdrivers: 'Schraubendreher',
+      'Drill Bits': 'Bohrer',
+      Cutters: 'Seitenschneider',
+      Pliers: 'Zangen',
+      Markers: 'Marker',
+      'Utility Knives': 'Cuttermesser',
+      Squares: 'Winkel',
+      Tape: 'Klebeband',
+      Sockets: 'Stecknüsse',
+    }),
+    designName: 'Sortierbox',
+    files: {
+      planner: 'gridfinity-schubladenplaner.png',
+      designer: 'gridfinity-box-generator.png',
+      baseplate: 'gridfinity-grundplatten-generator.png',
+    },
+  },
+];
+
+async function captureLocalizedShots(browser: Browser, shots: LocalizedShots): Promise<void> {
+  const { locale, toolDrawer, designName, files } = shots;
+  const out = (name: string): string => resolve(LANDING_OUT, name);
+  await capturePlanner(browser, toolDrawer, out(files.planner), SHOT_FRAME, locale);
+  await captureDesigner(browser, out(files.designer), SHOT_FRAME, designName, locale);
+  await captureBaseplate(browser, out(files.baseplate), SHOT_FRAME, toolDrawer, locale);
+}
+
 function buildLayoutPayload(seed: SeedLayout): object {
   return {
     version: '1.0',
@@ -142,7 +233,7 @@ function buildLayoutPayload(seed: SeedLayout): object {
     gridUnitMm: 42,
     heightUnitMm: 7,
     categories: seed.categories,
-    layers: [{ id: 'layer-1', name: 'Layer 1', height: 3 }],
+    layers: [{ id: 'layer-1', name: seed.layerName, height: 3 }],
     bins: seed.bins.map((b, i) => ({
       id: `bin-${i + 1}`,
       layerId: 'layer-1',
@@ -166,11 +257,12 @@ function buildLayoutPayload(seed: SeedLayout): object {
 async function seedPlannerPage(
   page: Page,
   seed: SeedLayout,
-  theme: 'dark' | 'light'
+  theme: 'dark' | 'light',
+  locale: ShotLocale = 'en'
 ): Promise<void> {
   const layoutId = 'seo-screenshot-layout';
   await page.addInitScript(
-    ({ id, layout, themeName }) => {
+    ({ id, layout, settings }) => {
       try {
         const now = Date.now();
         window.localStorage.setItem(
@@ -185,8 +277,9 @@ async function seedPlannerPage(
           })
         );
         window.localStorage.setItem(`gridfinity-layout-${id}`, JSON.stringify(layout));
-        window.localStorage.setItem('gridfinity-settings-v1', JSON.stringify({ theme: themeName }));
+        window.localStorage.setItem('gridfinity-settings-v1', JSON.stringify(settings));
         window.localStorage.setItem('gridfinity-onboarding-welcome-seen', 'true');
+        window.localStorage.setItem('gridfinity-preview-snow', 'off');
         window.localStorage.setItem('gridfinity-onboarding-draw-tutorial-seen', 'true');
         window.localStorage.setItem('gridfinity-onboarding-sidebar-pulse-dismissed', 'true');
         window.localStorage.setItem('gridfinity-onboarding-chose-blank', 'true');
@@ -194,7 +287,11 @@ async function seedPlannerPage(
         console.error('[gen-seo-images] localStorage seed failed', e);
       }
     },
-    { id: layoutId, layout: buildLayoutPayload(seed), themeName: theme }
+    {
+      id: layoutId,
+      layout: buildLayoutPayload(seed),
+      settings: { theme, locale, dismissedHints: ['model-parts'] },
+    }
   );
 }
 
@@ -202,11 +299,12 @@ async function capturePlanner(
   browser: Browser,
   seed: SeedLayout,
   outFile: string,
-  frame: BrowserContextOptions = SHOT_FRAME
+  frame: BrowserContextOptions = SHOT_FRAME,
+  locale: ShotLocale = 'en'
 ): Promise<void> {
   const page = await browser.newPage(frame);
   try {
-    await seedPlannerPage(page, seed, 'dark');
+    await seedPlannerPage(page, seed, 'dark', locale);
     await page.goto(BASE);
     await page.waitForFunction(
       (count) => document.querySelectorAll('[data-bin-id]').length >= count,
@@ -389,28 +487,39 @@ async function baseplateFailure(page: Page): Promise<string | null> {
 async function captureBaseplate(
   browser: Browser,
   outFile: string,
-  frame: BrowserContextOptions = SHOT_FRAME
+  frame: BrowserContextOptions = SHOT_FRAME,
+  seed: SeedLayout = TOOL_DRAWER,
+  locale: ShotLocale = 'en'
 ): Promise<void> {
   const page = await browser.newPage(frame);
+  const label = (key: UiKey): string => uiText(locale, key);
   try {
-    await seedPlannerPage(page, TOOL_DRAWER, 'dark');
+    await seedPlannerPage(page, seed, 'dark', locale);
     await page.goto(`${BASE}/baseplate`);
     await page.waitForSelector('canvas', { timeout: 60000 });
     // A 3D assembled iso view with magnet holes reads better than the
     // default top-down exploded view.
-    const magnetSwitch = page.getByRole('switch', { name: 'Magnet holes', exact: true });
+    const magnetSwitch = page.getByRole('switch', {
+      name: label('baseplate.magnetHoles'),
+      exact: true,
+    });
     if ((await magnetSwitch.count()) > 0) await magnetSwitch.click();
-    await page.getByRole('button', { name: 'Take apart', exact: true }).click();
-    await page.getByRole('radio', { name: 'Together', exact: true }).click();
-    await page.getByRole('button', { name: 'Views', exact: true }).click();
-    await page.getByRole('button', { name: /^Corner/ }).click();
+    await page.getByRole('button', { name: label('previewBar.takeApart'), exact: true }).click();
+    await page.getByRole('radio', { name: label('previewBar.together'), exact: true }).click();
+    await page.getByRole('button', { name: label('previewBar.views'), exact: true }).click();
+    await page
+      .getByRole('button', { name: new RegExp(`^${label('previewBar.corner')}( \\d)?$`) })
+      .click();
     await page.keyboard.press('Escape');
+    // Closing the menu puts the focus ring back on its button.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     // Baseplate preview generates via the worker; give it time to draw.
     await page.waitForTimeout(15000);
-    await page.waitForFunction(() => !document.body.innerText.includes('Refining'), undefined, {
-      timeout: 180000,
-      polling: 500,
-    });
+    await page.waitForFunction(
+      (refining) => !document.body.innerText.includes(refining),
+      label('baseplate.computingGeometry').replace('...', ''),
+      { timeout: 180000, polling: 500 }
+    );
     const failure = await baseplateFailure(page);
     if (failure !== null) throw new Error(`${outFile}: baseplate did not finish (${failure})`);
     // The magnet switch click scrolls the settings panel down to it.
@@ -527,24 +636,31 @@ interface DesignerStoreModule {
   };
 }
 
-async function captureManifestDesigner(
+async function captureDesigner(
   browser: Browser,
   outFile: string,
-  frame: BrowserContextOptions
+  frame: BrowserContextOptions,
+  designName = 'Multicolor Organizer',
+  locale: ShotLocale = 'en'
 ): Promise<void> {
   const page = await browser.newPage(frame);
   try {
-    await page.addInitScript(() => {
+    await page.addInitScript((shotLocale) => {
       window.localStorage.setItem(
         'gridfinity-settings-v1',
-        JSON.stringify({ theme: 'dark', dismissedHints: ['designer-touch', 'model-parts'] })
+        JSON.stringify({
+          theme: 'dark',
+          locale: shotLocale,
+          dismissedHints: ['designer-touch', 'model-parts'],
+        })
       );
       window.localStorage.setItem('gridfinity-designer-quickstart-seen', 'true');
       window.localStorage.setItem('gridfinity-onboarding-welcome-seen', 'true');
-    });
+      window.localStorage.setItem('gridfinity-preview-snow', 'off');
+    }, locale);
     await page.goto(`${BASE}/designer`);
     await page.waitForSelector('canvas', { timeout: 60000 });
-    await page.evaluate(async () => {
+    await page.evaluate(async (name) => {
       const { useDesignerStore } = (await import(
         '/src/features/bin-designer/store/designer.ts' satisfies string
       )) as DesignerStoreModule;
@@ -557,8 +673,8 @@ async function captureManifestDesigner(
       store.newDesign('bin');
       // The store freezes what it holds, and some setters write into their input.
       store.setParams(structuredClone(hero.params));
-      store.setDesignName('Multicolor Organizer');
-    });
+      store.setDesignName(name);
+    }, designName);
     for (let i = 0; ; i++) {
       const status = await page.evaluate(async () => {
         const { useDesignerStore } = (await import(
@@ -592,10 +708,10 @@ async function captureManifestDesigner(
 async function captureManifestScreenshots(browser: Browser): Promise<void> {
   const out = (name: string): string => resolve(MANIFEST_OUT, name);
   await capturePlanner(browser, KITCHEN_DRAWER, out('layout-wide.png'), MANIFEST_WIDE);
-  await captureManifestDesigner(browser, out('designer-wide.png'), MANIFEST_WIDE);
+  await captureDesigner(browser, out('designer-wide.png'), MANIFEST_WIDE);
   await captureBaseplate(browser, out('baseplate-wide.png'), MANIFEST_WIDE);
   await capturePlanner(browser, DESK_DRAWER, out('layout-narrow.png'), MANIFEST_NARROW);
-  await captureManifestDesigner(browser, out('designer-narrow.png'), MANIFEST_NARROW);
+  await captureDesigner(browser, out('designer-narrow.png'), MANIFEST_NARROW);
 }
 
 // ---------------------------------------------------------------------------
@@ -1033,6 +1149,9 @@ async function main(): Promise<void> {
     if (want('baseplate')) {
       await captureBaseplate(browser, resolve(LANDING_OUT, 'baseplate-preview.png'));
     }
+    if (want('localized')) {
+      for (const shots of LOCALIZED_SHOTS) await captureLocalizedShots(browser, shots);
+    }
     if (want('drawers')) {
       for (const render of DRAWER_RENDERS) await captureDrawerBaseplate(browser, render);
     }
@@ -1044,6 +1163,9 @@ async function main(): Promise<void> {
     }
     if (want('your2026')) {
       await renderYour2026Og(browser);
+    }
+    if (['planner', 'renders', 'baseplate', 'localized', 'drawers'].some(want)) {
+      console.log('Content pages serve WebP copies of these images: run `pnpm run gen:webp` next.');
     }
   } finally {
     await browser.close();
