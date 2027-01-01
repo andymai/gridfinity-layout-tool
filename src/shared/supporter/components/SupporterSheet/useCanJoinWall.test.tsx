@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FORCED_SIGN_OUT_EVENT } from '@/core/sync/apiFetch';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { resetAllStores } from '@/test/testUtils';
 import { useCanJoinWall } from './useCanJoinWall';
@@ -49,9 +50,12 @@ describe('useCanJoinWall', () => {
   });
 
   it('signs nobody out when the session ended', async () => {
+    const signOut = vi.fn();
+    window.addEventListener(FORCED_SIGN_OUT_EVENT, signOut);
     fetchMock.mockResolvedValue(new Response('{}', { status: 401 }));
     expect((await ask()).current).toBe(false);
-    expect(useSessionStore.getState().status).toBe('authenticated');
+    window.removeEventListener(FORCED_SIGN_OUT_EVENT, signOut);
+    expect(signOut).not.toHaveBeenCalled();
   });
 
   it('keeps nothing of the account before', async () => {
@@ -67,5 +71,18 @@ describe('useCanJoinWall', () => {
     await settle();
     expect(result.current).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again when the same account comes back, and shows nothing until the answer', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ supporter: false, canJoin: true }));
+    const result = await ask();
+    expect(result.current).toBe(true);
+    act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
+    // The account added its bin in the tab of the wall by then.
+    fetchMock.mockResolvedValueOnce(Response.json({ supporter: true }));
+    act(() => signIn('u1'));
+    expect(result.current).toBe(false);
+    await settle();
+    expect(result.current).toBe(false);
   });
 });
