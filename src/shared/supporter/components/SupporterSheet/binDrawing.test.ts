@@ -3,34 +3,43 @@ import { binFaces, LABEL_PLACE, plateFaces, rimLine, SEAT, socketFaces } from '.
 import type { Face } from './binDrawing';
 
 const MIDDLE = { column: 0, row: 0 } as const;
+/** Three steps, each with a right face, a corner and a left face. */
+const FOOT_FACES = 9;
 type Point = readonly [x: number, y: number];
 
 const pointsOf = (d: string): Point[] =>
   [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]);
-const isFoot = ({ tone }: Face): boolean => tone.startsWith('under-');
 const topOf = (faces: readonly Face[]): number =>
   Math.min(...faces.flatMap(({ d }) => pointsOf(d).map(([, y]) => y)));
 
 describe('the drawing of a bin', () => {
   it('has the steps of a foot only when it is asked for', () => {
     const bin = { ...MIDDLE, units: 5 };
-    expect(binFaces(bin).some(isFoot)).toBe(false);
-    expect(binFaces(bin, true).filter(isFoot)).toHaveLength(6);
+    const seated = binFaces(bin);
+    const lowest = Math.max(...pointsOf(SEAT).map(([, y]) => y));
+    for (const [, y] of seated.flatMap(({ d }) => pointsOf(d))) {
+      expect(y).toBeLessThanOrEqual(lowest);
+    }
+    const inTheAir = binFaces(bin, true);
+    expect(inTheAir).toHaveLength(seated.length + FOOT_FACES);
+    expect(inTheAir.slice(FOOT_FACES)).toEqual(seated);
   });
 
   it('hides the whole foot once the bin is in its socket', () => {
     const faces = binFaces({ ...MIDDLE, units: 5 }, true);
     const walls = faces.slice(-4, -1);
     expect(walls.map(({ tone }) => tone)).toEqual(['right', 'corner', 'left']);
-    const foot = faces.slice(0, faces.findLastIndex(isFoot) + 1);
-    expect(foot).toHaveLength(9);
+    const foot = faces.slice(0, FOOT_FACES).flatMap(({ d }) => pointsOf(d));
     // The cut goes along the bottom of the front walls: they cover what it leaves of the foot above it.
     const cut = pointsOf(SEAT).slice(0, -1);
     const wallPoints = walls.flatMap(({ d }) => pointsOf(d)).map(String);
     for (const point of cut) expect(wallPoints).toContain(String(point));
     const reach = Math.max(...cut.map(([x]) => x));
-    for (const [x] of foot.flatMap(({ d }) => pointsOf(d)))
+    const highest = Math.min(...cut.map(([, y]) => y));
+    for (const [x, y] of foot) {
       expect(Math.abs(x)).toBeLessThanOrEqual(reach);
+      expect(y).toBeGreaterThanOrEqual(highest);
+    }
   });
 
   it.each([2, 4, 6])('is as tall as its %i units', (units) => {
