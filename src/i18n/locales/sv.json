@@ -1413,6 +1413,7 @@
   "binDesigner.cutouts.fillBelowRim": "{mm} under kanten",
   "binDesigner.cutouts.fillAboveFloor": "{mm} över botten",
   "binDesigner.cutouts.fillSeatHint": "En staplad bin behöver det här mellanrummet för att stå på staplingskanten och inte på fyllnaden.",
+  "binDesigner.cutouts.fillMagnetHint": "Lockets magneter behöver det här mellanrummet så att fyllnaden inte täcker deras fickor.",
   "binDesigner.cutouts.fillHintRim": "Urtaget ovanför fyllnaden behåller sitt djup, så fyllnaden växer när lådan blir högre.",
   "binDesigner.cutouts.fillHintFloor": "Fyllnaden behåller sin höjd, så fickdjup överlever en ändring av lådhöjden.",
   "binDesigner.cutouts.keepApart": "Håll urtag isär",

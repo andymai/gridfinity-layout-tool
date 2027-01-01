@@ -10,6 +10,7 @@ sources:
   - src/features/bin-designer/types/lidBase.ts
   - src/features/bin-designer/components/panel/LidSection/
   - src/shared/utils/lidCompatibility.ts
+  - src/shared/utils/lidMagnetPads.ts
   - src/features/generation/worker/generators/lidBuilder.ts
   - src/features/bin-designer/types/text.ts
 ---

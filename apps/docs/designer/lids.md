@@ -19,6 +19,7 @@ sources:
   - src/features/bin-designer/components/panel/LidTextureControls/
   - src/shared/utils/lidTexturePlan.ts
   - src/shared/utils/lidCompatibility.ts
+  - src/shared/utils/lidMagnetPads.ts
   - src/shared/utils/lidInteriorRelief.ts
   - src/shared/utils/hingeLidPlan.ts
   - src/shared/utils/lipGapPlan.ts

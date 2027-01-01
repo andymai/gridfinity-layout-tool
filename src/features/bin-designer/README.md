@@ -445,7 +445,7 @@ Gridfinity bin saved as an `importedMesh` item kind (`ImportedMeshStructure`, no
    - **Two tabs**: `writeOpenDesign` versions a copy stored by another tab or by sync before it writes over it. Code that stores params and shows them without `loadDesign` must call `noteStoredBase`.
 5. **Half-cells get no magnet holes** - only full 1×1 unit cells
 6. **Solid style skips shell** - `buildBinBox`'s `solid` flag bypasses `.shell()`, so wallThickness matters only past 2.6mm: `lipSeatDropMm` then steps the wall down under the lip.
-   - **Built fill, stored fill**: under a stacking lip the fill ends at least 0.7mm below the rim, or a stacked bin would stand on it. `cutoutConfig.topOffset` stays as set: read the built plane from `solidFillOffsetMm`, and built pocket depths, which keep 0.6mm of floor, from `withSeatedPockets`
+   - **Built fill, stored fill**: under a stacking lip the fill ends at least 0.7mm below the rim, or a stacked bin would stand on it, and never above the pads that the lid settings ask for, also when a magnet hinge cannot be built and the bin gets none. `cutoutConfig.topOffset` stays as set: read the built plane from `solidFillOffsetMm`, and built pocket depths, which keep 0.6mm of floor, from `withSeatedPockets`
 7. **Label tabs skip solid bins** - both generation and ghost overlay guard against `style === 'solid'`. In `'both'` mode the front tab silently drops when `2·depth + 2·inset > compartmentDepth` and the panel surfaces an inline warning.
    - **Swappable-label socket mode**: `label.mode: 'socket'` replaces printed-in
      text with a click-in pocket for standard interchange label plates (dims in

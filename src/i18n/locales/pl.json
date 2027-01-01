@@ -1481,6 +1481,7 @@
   "binDesigner.cutouts.fillBelowRim": "{mm} poniżej krawędzi",
   "binDesigner.cutouts.fillAboveFloor": "{mm} powyżej dna",
   "binDesigner.cutouts.fillSeatHint": "Bin postawiony wyżej potrzebuje tego odstępu, aby opierać się na kołnierzu, a nie na wypełnieniu.",
+  "binDesigner.cutouts.fillMagnetHint": "Magnesy pokrywy potrzebują tego odstępu, aby wypełnienie nie zakrywało ich kieszeni.",
   "binDesigner.cutouts.fillHintRim": "Wgłębienie nad wypełnieniem zachowuje głębokość, więc wypełnienie rośnie wraz z wysokością bina.",
   "binDesigner.cutouts.fillHintFloor": "Wypełnienie zachowuje wysokość, więc głębokości gniazd przetrwają zmianę wysokości bina.",
   "binDesigner.cutouts.keepApart": "Trzymaj wycięcia z dala od siebie",

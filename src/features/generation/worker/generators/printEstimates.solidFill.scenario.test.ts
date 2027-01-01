@@ -68,6 +68,19 @@ describe('print estimate — solid bin fill', () => {
         overhang: { left: 20, right: 15, front: 10, back: 0, customShape: true },
       }),
     },
+    {
+      name: 'a fill that ends at the pads of deep lid magnets',
+      params: solidBin({
+        height: 4,
+        heightUnitMm: 5,
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          attachment: 'magnetic',
+          retentionMagnet: { ...DEFAULT_BIN_PARAMS.lid.retentionMagnet, depth: 5 },
+        },
+      }),
+    },
     { name: '2x2x3u with a pocket', params: solidBin({}, [cutout({ cutDepth: 8 })]) },
     {
       name: '2x2x3u with a deep channel',

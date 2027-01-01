@@ -4265,6 +4265,8 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.fillAboveFloor': '{mm} above the floor',
   'binDesigner.cutouts.fillSeatHint':
     'A stacked bin needs this gap, so that it sits on the lip and not on the fill.',
+  'binDesigner.cutouts.fillMagnetHint':
+    'The lid magnets need this gap, so that the fill does not cover their pockets.',
   'binDesigner.cutouts.fillHintRim':
     'The recess above the fill keeps its depth, so the fill grows when the bin gets taller.',
   'binDesigner.cutouts.fillHintFloor':

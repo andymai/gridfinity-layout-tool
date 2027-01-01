@@ -1379,6 +1379,7 @@
   "binDesigner.cutouts.fillBelowRim": "上端から{mm}下",
   "binDesigner.cutouts.fillAboveFloor": "底面から{mm}上",
   "binDesigner.cutouts.fillSeatHint": "積み重ねたビンが充填面ではなくスタッキングリップに載るために、このすき間が必要です。",
+  "binDesigner.cutouts.fillMagnetHint": "充填部がふたのマグネットポケットをふさがないように、このすき間が必要です。",
   "binDesigner.cutouts.fillHintRim": "充填面より上のくぼみの深さが保たれるため、ビンを高くすると充填も厚くなります。",
   "binDesigner.cutouts.fillHintFloor": "充填の高さが保たれるため、ビンの高さを変えてもポケットの深さは変わりません。",
   "binDesigner.cutouts.keepApart": "切り抜き同士を離す",

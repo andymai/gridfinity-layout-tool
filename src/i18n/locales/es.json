@@ -1413,6 +1413,7 @@
   "binDesigner.cutouts.fillBelowRim": "{mm} bajo el borde",
   "binDesigner.cutouts.fillAboveFloor": "{mm} sobre la base",
   "binDesigner.cutouts.fillSeatHint": "Un bin apilado necesita este espacio para apoyarse en el borde apilable y no en el relleno.",
+  "binDesigner.cutouts.fillMagnetHint": "Los imanes de la tapa necesitan este espacio para que el relleno no cubra sus huecos.",
   "binDesigner.cutouts.fillHintRim": "El hueco sobre el relleno conserva su profundidad, así que el relleno crece al subir la altura.",
   "binDesigner.cutouts.fillHintFloor": "El relleno conserva su altura, así que las profundidades de los huecos sobreviven a un cambio de altura.",
   "binDesigner.cutouts.keepApart": "Mantener los recortes separados",

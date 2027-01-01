@@ -123,6 +123,18 @@ describe('CutoutFillControls', () => {
     expect(screen.queryByText('binDesigner.cutouts.fillSeatHint')).not.toBeInTheDocument();
   });
 
+  it('gives the lid magnets as the reason where they hold the fill down', () => {
+    setBin(0, 'rim');
+    const { params, setParam } = useDesignerStore.getState();
+    const retentionMagnet = { ...params.lid.retentionMagnet, depth: 5 };
+    setParam('heightUnitMm', 5);
+    setParam('height', 6);
+    setParam('lid', { ...params.lid, enabled: true, attachment: 'magnetic', retentionMagnet });
+    render(<CutoutFillControls />);
+    expect(screen.getByText('binDesigner.cutouts.fillMagnetHint')).toBeInTheDocument();
+    expect(screen.queryByText('binDesigner.cutouts.fillSeatHint')).not.toBeInTheDocument();
+  });
+
   it('bounds the offset slider short of the wall, so a fill always survives', () => {
     setBin(4, 'rim');
     render(<CutoutFillControls />);

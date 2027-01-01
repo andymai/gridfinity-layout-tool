@@ -1413,6 +1413,7 @@
   "binDesigner.cutouts.fillBelowRim": "{mm} onder de rand",
   "binDesigner.cutouts.fillAboveFloor": "{mm} boven de bodem",
   "binDesigner.cutouts.fillSeatHint": "Een gestapelde bin heeft deze ruimte nodig om op de stapelrand te staan en niet op de vulling.",
+  "binDesigner.cutouts.fillMagnetHint": "De magneten van het deksel hebben deze ruimte nodig, zodat de vulling de magneetholtes niet bedekt.",
   "binDesigner.cutouts.fillHintRim": "De uitsparing boven de vulling houdt zijn diepte, dus de vulling groeit mee met een hogere bak.",
   "binDesigner.cutouts.fillHintFloor": "De vulling houdt zijn hoogte, dus vakdieptes overleven een wijziging van de bakhoogte.",
   "binDesigner.cutouts.keepApart": "Uitsparingen uit elkaar houden",

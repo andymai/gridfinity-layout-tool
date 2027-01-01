@@ -1447,6 +1447,7 @@
   "binDesigner.cutouts.fillBelowRim": "{mm} pod okrajem",
   "binDesigner.cutouts.fillAboveFloor": "{mm} nad dnem",
   "binDesigner.cutouts.fillSeatHint": "Bin postavený nahoře potřebuje tuto mezeru, aby seděl na stohovacím lemu, a ne na výplni.",
+  "binDesigner.cutouts.fillMagnetHint": "Magnety víka potřebují tuto mezeru, aby výplň nezakryla jejich kapsy.",
   "binDesigner.cutouts.fillHintRim": "Prohlubeň nad výplní si zachová hloubku, takže výplň roste s vyšším boxem.",
   "binDesigner.cutouts.fillHintFloor": "Výplň si zachová výšku, takže hloubky kapes přežijí změnu výšky boxu.",
   "binDesigner.cutouts.keepApart": "Držet výřezy od sebe",

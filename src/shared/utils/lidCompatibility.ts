@@ -31,8 +31,7 @@ import { isPartialMask, maskToPolygon } from '@/shared/utils/cellMask';
 import { solidFillOffsetMm } from '@/shared/utils/cutoutFill';
 import { hasAnyPatternedWall } from '@/shared/utils/wallPatternSides';
 import { railFoulingLabelFootprints } from '@/shared/utils/labelTabPlan';
-import { resolveSlant } from '@/shared/utils/slantPlan';
-import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
+import { lidMagnetIssue, lidRimBlocker } from './lidMagnetPads';
 import { dividerRailBlocks, dividerRailSides } from '@/shared/utils/dividerRailPlan';
 import { unlippedSides, lipGaps, lipGapSides, polygonLipGaps } from '@/shared/utils/lipGapPlan';
 // `planHingeLid` must not call `shouldGenerateLid` or anything else here: that
@@ -45,14 +44,6 @@ import {
   hasLidGrip,
   isHingeLid,
   LID_CLICK_RAIL_BAND_BELOW_WALL_TOP,
-  LID_FIT_CLEARANCE,
-  MAX_PLATE_THICKNESS_MM,
-  LID_MAGNET_POST_FLOOR,
-  LID_MAGNET_SEAT_GAP,
-  lidAnchorZ,
-  lidRetentionInterfaceZ,
-  retentionBossRadius,
-  retentionMagnetInset,
   isSlideLid,
   resolveLidCavityExtraMm,
   resolveLidSlide,
@@ -75,7 +66,7 @@ import {
 } from '@/shared/utils/scoopCalculations';
 import { SLIDE_CATCH_MIN_DEPTH_MM, SLIDE_SAG_SPAN_MM } from '@/shared/utils/slideLidPlan';
 import { slideLidFillOffsetMm, slideLidPlanForParams } from './slideLidPlanForParams';
-import { binDimensions, collarHeightMm, cutoutInterior } from './binDimensions';
+import { binDimensions, cutoutInterior } from './binDimensions';
 import { LID_ISSUE_FACTS, SIDES_ARE_ADVISORY } from './lidIssueFacts';
 
 /** Wall side affected by a per-side issue (e.g. wall cutouts). */
@@ -172,23 +163,6 @@ function computeInteriorHeight(params: BinParams): number {
   // `baseWallHeight` is 0 for a base-only bin, which would report every magnet
   // as too deep in a mode that builds no lid.
   return totalH - socketHeightMm(!isSocketlessBase(base.style) && base.lowProfile);
-}
-
-/**
- * Deepest pocket (mm) that `lidRetentionStage` can cut for this design's magnet.
- * A deep magnet lowers the top of the pad, so the room depends on its depth.
- */
-function magnetPocketRoomMm(params: BinParams): number {
-  const { heightUnitMm } = params;
-  const cavityExtraMm = resolveLidCavityExtraMm(params);
-  const padTopAboveWallTop =
-    GRIDFINITY.LIP_HEIGHT -
-    lidAnchorZ(heightUnitMm, LID_FIT_CLEARANCE, cavityExtraMm) +
-    lidRetentionInterfaceZ(heightUnitMm, cavityExtraMm, params.lid.retentionMagnet.depth) -
-    LID_MAGNET_SEAT_GAP;
-  const wallTopAboveFloor =
-    computeInteriorHeight(params) + collarHeightMm(params) - GRIDFINITY.LIP_SMALL_TAPER;
-  return padTopAboveWallTop + wallTopAboveFloor - LID_MAGNET_POST_FLOOR;
 }
 
 /**
@@ -386,11 +360,8 @@ function isPolygonMask(params: BinParams): boolean {
 export function checkLidCompatibility(params: BinParams): readonly LidCompatibilityIssue[] {
   // Every other answer is moot: a lid would sit on a rim that has moved off the
   // socket, and a bin stacked on top would lean further still.
-  if (resolveSlant(params)) return [{ id: 'slanted', severity: 'blocker' }];
-  if (resolveLowFront(params)) return [{ id: 'lowFront', severity: 'blocker' }];
-  if (params.wallThickness > MAX_PLATE_THICKNESS_MM) {
-    return [{ id: 'thickWalls', severity: 'blocker' }];
-  }
+  const rimBlocker = lidRimBlocker(params);
+  if (rimBlocker) return [rimBlocker];
   // A sliding lid answers a different set of questions entirely. Branching
   // here — rather than threading `isSlide` through fifteen checks — is what
   // keeps each list readable and stops a cap-lid rule quietly applying to a
@@ -669,31 +640,8 @@ export function checkLidCompatibility(params: BinParams): readonly LidCompatibil
     if (isPolygon) {
       issues.push({ id: 'magnetsPolygonUnsupported', severity: 'warning' });
     } else {
-      const { diameter, clearance } = params.lid.retentionMagnet;
-      // The four corner pads sit one inset from each edge and reach one boss
-      // radius further inward, so on a smaller bin opposite pads would merge at
-      // the centre. Block it: the design can't place four clean corners.
-      const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
-      const minHalfMm = retentionMagnetInset(diameter, clearance) + retentionBossRadius(diameter);
-      const tooSmall =
-        (params.width * params.gridUnitMm) / 2 < minHalfMm ||
-        (params.depth * gridUnitMmY) / 2 < minHalfMm;
-      if (tooSmall) {
-        issues.push({ id: 'magnetBinTooSmall', severity: 'blocker' });
-      } else {
-        const { depth } = params.lid.retentionMagnet;
-        const interiorHeight = computeInteriorHeight(params);
-        if (isSocketlessBase(params.base.style) && params.base.tile !== true) {
-          // A magnet that stands out of its pocket holds the lid up.
-          if (depth > magnetPocketRoomMm(params) + 1e-6) {
-            issues.push({ id: 'magnetTooDeepForBin', severity: 'blocker' });
-          }
-        } else if (depth >= interiorHeight) {
-          issues.push({ id: 'magnetTooDeepForBin', severity: 'blocker' });
-        } else if (interiorHeight - depth < LID_MAGNET_POST_FLOOR) {
-          issues.push({ id: 'magnetTooDeepForBin', severity: 'warning' });
-        }
-      }
+      const magnetIssue = lidMagnetIssue(params, computeInteriorHeight(params));
+      if (magnetIssue) issues.push(magnetIssue);
     }
   }
 

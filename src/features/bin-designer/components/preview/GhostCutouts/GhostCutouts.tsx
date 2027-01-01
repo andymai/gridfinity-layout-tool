@@ -39,9 +39,8 @@ export function GhostCutouts() {
     gridUnitMmY,
     heightUnitMm,
     wallThickness,
-    extraWallHeightMm,
+    fillOffset,
     cutouts,
-    cutoutConfig,
     base,
     lid,
     overhang,
@@ -56,9 +55,8 @@ export function GhostCutouts() {
       gridUnitMmY: s.params.gridUnitMmY,
       heightUnitMm: s.params.heightUnitMm,
       wallThickness: s.params.wallThickness,
-      extraWallHeightMm: s.params.extraWallHeightMm,
+      fillOffset: solidFillOffsetMm(s.params),
       cutouts: s.params.cutouts,
-      cutoutConfig: s.params.cutoutConfig,
       base: s.params.base,
       lid: s.params.lid,
       overhang: s.params.overhang,
@@ -75,16 +73,7 @@ export function GhostCutouts() {
   const floorZ = baseFloorZ(base, heightUnitMm, lid, cellMask);
   // The worker cuts from the solid FILL surface, and skips every cutout when
   // nothing of it remains.
-  const fillSurface =
-    wallHeight -
-    solidFillOffsetMm({
-      base,
-      height,
-      heightUnitMm,
-      wallThickness,
-      extraWallHeightMm,
-      cutoutConfig,
-    });
+  const fillSurface = wallHeight - fillOffset;
 
   const outerW = width * gridUnitMm - GRIDFINITY.TOLERANCE;
   const outerD = depth * (gridUnitMmY ?? gridUnitMm) - GRIDFINITY.TOLERANCE;
