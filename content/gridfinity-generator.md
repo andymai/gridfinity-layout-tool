@@ -58,7 +58,7 @@ softwareApplication:
     - Label tabs with bracket or solid support
     - Honeycomb wall patterns
     - Cutout editor for solid bins (rectangle, circle, polygon, slot, freeform)
-    - Custom-shape footprint via cell mask
+    - Custom shape for L, T and U footprints
     - Half-bin mode for 0.5 unit precision
     - Automatic baseplate splitting to fit any print bed
     - Configurable per-side baseplate edge padding
@@ -98,7 +98,7 @@ faqs:
   - q: Does the Gridfinity Generator estimate filament usage?
     a: Yes. The print modal shows an estimated filament length and weight per bin. Useful for budgeting filament when planning a full drawer of bins.
   - q: Is my data private when I use the Gridfinity Generator?
-    a: All bin and baseplate generation runs locally in your browser. Designs persist in your browser's local storage and aren't uploaded unless you create a share link, publish a design, or sign in to sync across devices. Sign-in is optional. Anonymous usage analytics help us improve the tool, with no personal data attached.
+    a: All bin and baseplate generation runs locally in your browser. Designs persist in your browser's local storage and aren't uploaded unless you create a share link, publish a design, or sign in to sync across devices. Sign-in is optional. Usage data, including your questions to Ask AI, helps us improve the tool. You can turn it off in Settings.
   - q: Does the Gridfinity Generator support multi-color or multi-material printing?
     a: Yes. The 3MF export carries per-feature color metadata, so slicers like Bambu Studio and OrcaSlicer can paint different parts of the bin in different filaments. Useful for color-coded label tabs or two-tone bins on multi-material printers.
   - q: Which slicers work with the Gridfinity Generator output?
@@ -175,7 +175,7 @@ A small shelf on the back wall for label strips. Pick bracket support (lighter, 
 
 ### Custom Shapes
 
-Most bins are rectangles, but the generator also supports custom footprints via a cell mask. Switch to mask mode and paint cells on a half-bin grid — the bin becomes that shape. Useful for fitting awkward drawer corners or building L-shaped or T-shaped bins. The mask is preserved in shareable links.
+Most bins are rectangles, but a bin can also have an L, T or U shape, for example to fit an awkward drawer corner or go around a post. Turn on "Custom shape" and click cells to remove them from the footprint. Each cell is one grid unit, or half a unit in half-grid mode. Compartments, label tabs and the finger scoop need a rectangular bin.
 
 ### Cutout Editor
 

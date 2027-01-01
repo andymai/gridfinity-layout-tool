@@ -104,7 +104,7 @@ Grab a tape measure and get your drawer's inside dimensions in millimeters. Then
 ### Example
 
 ```text
-Drawer width:  380mm ÷ 42 = 9.04 → 9 units
+Drawer width:  380mm ÷ 42 = 9.05 → 9 units
 Drawer depth:  520mm ÷ 42 = 12.38 → 12 units
 Layout size:   9 × 12 (378mm × 504mm)
 Gap at edges:  2mm width, 16mm depth

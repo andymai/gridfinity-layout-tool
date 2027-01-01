@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Bin STL Generator with Compartments and Labels
 description: Make a Gridfinity bin in your size, as an STL file. Add compartments, pockets shaped like your tools, and labels. Free, in your browser.
-lastmod: 2026-12-10
+lastmod: 2027-01-01
 keywords: gridfinity bin STL, gridfinity bin generator STL, custom gridfinity bins, gridfinity bins with compartments, gridfinity bin with label, gridfinity bin cutouts, parametric gridfinity bin
 schema: HowTo
 breadcrumbs:
@@ -90,7 +90,7 @@ Get a Gridfinity bin in the exact size you need, as an STL file for your slicer.
 
 A bin can be 0.5 to 50 grid units wide and deep, at most 1024 square units in all (such as 32 × 32 or 50 × 20), and 2 to 50 height units tall. Turn on half-grid mode for sizes such as 1.5 by 2.5, which fill the odd gaps in a drawer.
 
-A bin can also have an L, T or U shape, to fit around a drawer post or into a corner. Overhang grows the walls outward by up to 42 mm on each side, so a bin at the edge of the grid fills the drawer. The [size and shape docs](/docs/designer/size-and-shape) show each option.
+A bin can also have an L, T or U shape, to fit around a drawer post or into a corner. Compartments, label tabs and the finger scoop need a rectangular bin. Overhang grows the walls outward by up to 42 mm on each side, so a bin at the edge of the grid fills the drawer. The [size and shape docs](/docs/designer/size-and-shape) show each option.
 
 ## Compartments and Dividers
 
@@ -104,7 +104,7 @@ For tools, pick custom cutouts. The bin designer cuts a pocket in the shape of e
 
 ## Labels
 
-A label tab is a small ledge along the top of a compartment wall. The bin designer can print a caption on each tab, or you can stick on a paper label from the [label maker](/gridfinity-label-maker). Text can also go on the walls, the floor and the lid.
+A label tab is a small ledge along the top of a compartment wall. The bin designer can print a caption on each tab, or you can stick on a label from your label printer. The [label maker](/gridfinity-label-maker) prepares the images for it. Text can also go on the walls, the floor and the lid.
 
 For labels that you can change later, add sockets for swappable label plates. Each plate prints by itself and clicks into the bin.
 

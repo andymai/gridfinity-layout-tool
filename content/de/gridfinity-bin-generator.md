@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-Box-Generator: eigene Boxen als STL'
 description: 'Erstelle eine Gridfinity-Box in deiner Größe und lade die STL herunter. Mit Fächern, Aussparungen für Werkzeug und Deckel. Kostenlos im Browser.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity box generator, gridfinity box, gridfinity boxen, gridfinity boxes, gridfinity box STL, gridfinity bin generator, gridfinity box mit fächern, gridfinity box mit deckel, gridfinity werkzeug
 schema: HowTo
 breadcrumbs:

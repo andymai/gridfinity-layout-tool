@@ -92,7 +92,7 @@ Nine buttons move the grid inside the padding. Put the grid in the center, or pu
 
 The padding does not have to be solid plastic. It can hold clipped grid cells, or 21 mm half cells. Wide padding can also print as separate strips, so a bad strip does not cost you the whole plate.
 
-Does your drawer have round corners, a cut corner or a notch? Give the drawer a shape in your layout, and the plate follows it. See [drawers that are not rectangles](/docs/baseplates/odd-shaped-drawers).
+Does your drawer have round corners, a cut corner or a notch? Give the drawer a shape in your layout. The plate follows it only while "Sync with layout" is on. See [drawers that are not rectangles](/docs/baseplates/odd-shaped-drawers).
 
 ## Magnets and Screws
 
