@@ -1,8 +1,8 @@
 ---
 title: 'Contenedores Gridfinity en STL: diseña los tuyos gratis'
-description: Diseña contenedores Gridfinity a medida con vista previa 3D. Añade compartimentos y recortes, y exporta a STL, STEP o 3MF. Gratis y sin cuenta.
+description: 'Crea un contenedor Gridfinity a tu medida y descarga el STL. Con compartimentos, recortes para herramientas y tapa. Gratis, en el navegador y sin cuenta.'
 lastmod: 2026-12-31
-keywords: contenedores gridfinity, contenedores gridfinity STL, contenedores gridfinity personalizados, bins gridfinity personalizados, diseñador gridfinity
+keywords: contenedores gridfinity, contenedor gridfinity, contenedores gridfinity STL, cajas gridfinity, gridfinity box, gridfinity bins, contenedor gridfinity con tapa, gridfinity herramientas
 schema: HowTo
 breadcrumbs:
   - name: Inicio
@@ -11,22 +11,24 @@ breadcrumbs:
     url: https://gridfinitylayouttool.com/es/gridfinity-bin-generator
 howTo:
   name: Cómo crear un contenedor Gridfinity a medida
-  description: Ajusta las dimensiones, añade funciones, previsualiza en 3D y descarga tu bin Gridfinity como STL, STEP o 3MF.
+  description: Elige el tamaño, añade compartimentos, recortes y etiquetas, revisa el contenedor en 3D y descárgalo en STL, 3MF o STEP.
   totalTime: PT5M
   tools:
     - Navegador web
   steps:
-    - name: Ajustar las dimensiones del bin
-      text: Elige ancho, profundidad y altura en unidades de cuadrícula Gridfinity. Cada unidad mide 42 mm de ancho y 7 mm de alto.
-    - name: Elegir base y funciones
-      text: Selecciona un estilo de base (estándar, imán, tornillo o plana). Añade compartimentos, recortes en pared, etiquetas o rampas según necesites.
-    - name: Vista previa en 3D
-      text: La vista 3D en tiempo real se actualiza al cambiar parámetros. Rota y haz zoom para revisar tu diseño desde todos los ángulos.
-    - name: Exportar e imprimir
-      text: Descarga tu bin como STL, STEP o 3MF. Ábrelo en tu slicer e imprime.
+    - name: Elegir el tamaño
+      text: Indica el ancho y la profundidad en unidades de cuadrícula de 42 mm y la altura en unidades de 7 mm.
+    - name: Organizar el interior
+      text: Divide el contenedor en compartimentos o haz recortes con la forma de tus herramientas. Después añade pestañas de etiqueta o texto.
+    - name: Revisar en 3D
+      text: La vista previa cambia con cada ajuste. Gira el contenedor y míralo desde todos los ángulos.
+    - name: Descargar e imprimir
+      text: Descarga el contenedor en STL, 3MF o STEP y ábrelo en tu slicer.
 softwareApplication:
   name: Diseñador de contenedores Gridfinity
-  description: Diseñador paramétrico de contenedores Gridfinity con vista previa 3D en tiempo real. Ajusta dimensiones, añade compartimentos, recortes y etiquetas y exporta a STL, STEP o 3MF. Herramienta gratuita en el navegador.
+  alternateName:
+    - Generador de contenedores Gridfinity
+  description: Crea contenedores Gridfinity a tu medida, con compartimentos, recortes para herramientas, etiquetas y tapa. Vista previa en 3D y exportación a STL, 3MF o STEP. Gratis en el navegador.
   applicationCategory: DesignApplication
   applicationSubCategory: 3D Printing Tools
   operatingSystem: Any
@@ -35,95 +37,115 @@ softwareApplication:
     price: '0'
     priceCurrency: USD
   featureList:
-    - Dimensiones de bin paramétricas (ancho, profundidad, altura)
-    - Exportación a STL, STEP y 3MF
-    - 6 estilos de base, incluyendo imán y tornillo
-    - Patrones de pared tipo panal
-    - Compartimentos configurables con separadores extraíbles
-    - Rampas para alcanzar piezas pequeñas
-    - Recortes en pared por lado
-    - Etiquetas con soporte en escuadra o macizo
-    - Insertos de suelo (rectángulo, círculo, hexágono, ranura)
-    - Editor de recortes con herramienta pluma
-    - Vista previa 3D en tiempo real
-    - Modo medio-bin con precisión de 0,5 unidad
+    - Contenedores de 0,5 a 50 unidades de cuadrícula por lado y de 2 a 50 unidades de altura
+    - Exportación a STL, 3MF y STEP
+    - Hasta 12 × 12 compartimentos, compartimentos dibujados a mano y divisores removibles
+    - Recortes con la forma de tus herramientas, dibujados o a partir de un SVG, un STL o una foto
+    - Pestañas de etiqueta, texto impreso y etiquetas intercambiables
+    - Orificios para imanes y tornillos en la base
+    - Patrones de pared, recortes de pared y asas
+    - Rampas de acceso y lengüetas de agarre
+    - Tapas con ajuste por fricción, con rieles a presión, deslizantes, con bisagra o magnéticas
+    - Exportación a 3MF en varios colores
+    - Vista previa en 3D en tiempo real
     - Funciona en el navegador, sin instalar nada
 faqs:
-  - q: ¿Qué formatos puedo exportar?
-    a: El generador exporta STL (formato estándar para impresión 3D), STEP (para edición CAD) y 3MF (formato moderno con color y material). La mayoría de los slicers aceptan los tres.
-  - q: ¿Necesito instalar algún software?
-    a: No. Funciona en el navegador. Abre la página y empieza — no hay nada que descargar ni instalar.
-  - q: ¿En qué se diferencia de los generadores Gridfinity de OpenSCAD?
-    a: Los generadores OpenSCAD requieren instalar software y editar código para cambiar parámetros. Este generador corre en el navegador con interfaz visual y vista 3D en tiempo real. Ves los cambios al instante.
-  - q: ¿Puedo crear bins con recortes personalizados?
-    a: Sí. El editor de recortes permite añadir formas rectangulares, circulares o personalizadas. Con la herramienta pluma dibujas formas complejas con curvas Bézier para portaherramientas, gestión de cables o cualquier forma especial.
-  - q: ¿Estos bins encajan con mis placas base?
-    a: Sí. Usan la cuadrícula estándar de 42 mm y el perfil de socket. Compatibles con cualquier placa base Gridfinity de cualquier origen.
-  - q: ¿Puedo guardar y volver más tarde?
-    a: Sí. Los diseños se guardan automáticamente en tu navegador. Pon un nombre al diseño y persistirá entre sesiones.
-  - q: ¿Cuán grandes pueden ser los bins?
-    a: Hasta 50 unidades de cuadrícula (2100 mm) por lado, con un máximo de 1024 unidades cuadradas en total, como 32×32 o 50×20. Para espacios mayores, usa el planificador de layout para combinar varios bins.
-  - q: ¿Dónde consigo placas base?
-    a: Usa el generador de placas para crear una placa adaptada a tu cajón, con orificios de imán y márgenes opcionales. Exporta como STL, STEP o 3MF.
+  - q: ¿Un contenedor Gridfinity es lo mismo que una caja o un bin?
+    a: Sí. «Bin» es la palabra inglesa, y la verás en la app y en muchos modelos de Printables. También se les llama cajas. Siempre se trata de la pieza que se apoya en la placa base.
+  - q: ¿A qué formatos puedo exportar?
+    a: A STL, 3MF y STEP. STL sirve para imprimir en un solo color con cualquier slicer. 3MF es para varios colores y para llevar un contenedor con tapa en un solo archivo. Usa STEP si quieres modificar el contenedor en un programa de CAD.
+  - q: ¿Tengo que instalar algún programa?
+    a: No. El diseñador funciona en el navegador.
+  - q: ¿Puedo hacer un contenedor con recortes para mis herramientas?
+    a: Sí. Elige «Recortes personalizados». Después dibujas tú el contorno, importas un archivo SVG o STL, o trazas el contorno a partir de una foto de la herramienta.
+  - q: ¿Los contenedores encajan en mi placa base?
+    a: Sí. Siguen el estándar Gridfinity, con una cuadrícula de 42 mm, y encajan en cualquier placa base Gridfinity normal.
+  - q: ¿Puedo crear un contenedor Gridfinity con tapa?
+    a: Sí. Hay tapas con ajuste por fricción, con rieles a presión, magnéticas, deslizantes y con bisagra. Sobre una tapa apilable puede ir el siguiente contenedor.
+  - q: ¿Puedo guardar el diseño y seguir más tarde?
+    a: Sí. Cada diseño se guarda en tu navegador mientras trabajas. Con una cuenta lo tienes en todos tus dispositivos.
+  - q: ¿Qué tamaño máximo puede tener un contenedor?
+    a: Hasta 50 unidades de cuadrícula (2100 mm) por lado, con un máximo de 1024 celdas en total, y hasta 50 unidades de altura (350 mm). Si no cabe en tu cama de impresión, se puede dividir al exportar. No se pueden dividir los contenedores inclinados ni los importados como STL.
+  - q: ¿De dónde saco la placa base?
+    a: Del [generador de placas base](/es/gridfinity-baseplate-generator). Ajusta la placa a tu cajón y la divide para tu cama de impresión.
 navCta:
-  label: Abrir generador
+  label: Abrir el diseñador
   href: /designer
 ---
 
-# Contenedores Gridfinity en STL
+# Contenedores Gridfinity a medida en STL
 
-Diseña contenedores Gridfinity (también llamados bins) a medida en tu navegador. Ajusta las dimensiones, añade compartimentos o recortes, revisa la vista previa 3D y descarga un archivo STL, STEP o 3MF. Sin instalación. Parte de la [suite Gridfinity Generator](/es/gridfinity-generator), que también incluye el generador de placas y el planificador de layout.
+Crea un contenedor Gridfinity del tamaño exacto que necesitas y descárgalo en STL para tu slicer. Puedes añadir compartimentos, recortes para tus herramientas, etiquetas y una tapa. El diseñador es gratuito y funciona en el navegador.
 
-[CTA: Crear un bin](/designer)
+[CTA: Crear un contenedor](/designer)
 
-## Cómo funciona
+![Contenedor Gridfinity con paredes de panal en la vista previa 3D](/images/landing/honeycomb-caddy-bin.png '1200x675')
 
-1. **Define el tamaño.** Elige ancho, profundidad y altura en unidades de cuadrícula. ¿Necesitas algo entre tamaños estándar? El modo medio-bin da precisión de 0,5 unidad.
-2. **Añade lo necesario.** Compartimentos, recortes en pared, rampas, etiquetas — actívalos y ajusta con sliders.
-3. **Revisa la vista previa.** La vista 3D se actualiza al instante cuando cambias los ajustes. Rota y haz zoom para verlo desde todos los ángulos.
-4. **Descarga e imprime.** Exporta como STL para tu slicer, STEP para editar en CAD o 3MF para color y material.
+> En la app y en muchas páginas de modelos, los contenedores Gridfinity también se llaman «bins». Es lo mismo.
 
-> Todo el cálculo es local. Tus diseños se quedan en tu dispositivo salvo que los compartas.
+## Cómo crear un contenedor Gridfinity
 
-## Funciones
+1. **Elige el tamaño.** El ancho y la profundidad van en unidades de cuadrícula de 42 mm, y la altura, en unidades de 7 mm.
+2. **Organiza el interior.** Con compartimentos o con recortes que tienen la forma de tus herramientas.
+3. **Revisa en 3D.** La vista previa cambia con cada ajuste.
+4. **Descarga e imprime.** En STL para cualquier slicer, en 3MF con colores o en STEP para el CAD.
 
-**Compartimentos.** Divide un bin en una cuadrícula de secciones, hasta 12×12. Las paredes divisorias se generan automáticamente. Puedes exportar separadores extraíbles como archivos aparte para reconfigurar sin reimprimir.
+Tus diseños se guardan en el navegador. Solo necesitas una cuenta si quieres usarlos también en otros dispositivos.
 
-**Rampas y recortes en pared.** Las rampas facilitan llegar a las piezas pequeñas del fondo. Los recortes en pared — muescas en U en cualquier lado — permiten sacar cosas hacia el lateral.
+## Tamaño y forma
 
-**Etiquetas.** Una repisa en la pared trasera sostiene las tiras de etiquetas. Elige soporte en escuadra o macizo y define el ancho por columna.
+Un contenedor puede medir de 0,5 a 50 unidades de cuadrícula de ancho y de profundidad, con un máximo de 1024 celdas en total, y de 2 a 50 unidades de altura. Con un patrón de pared o de fondo, o con una forma personalizada, el máximo es de 16 unidades por lado. Por ejemplo, uno de 2 × 3 unidades y 6 de altura mide unos 84 × 126 mm y 42 mm de alto. Todos los tamaños están en la tabla de [medidas Gridfinity](/es/gridfinity-sizes).
 
-Para objetos que deben quedarse fijos, los **insertos de suelo** cortan cavidades con forma en el fondo — círculos para pilas, hexágonos para puntas, rectángulos para componentes. Ajusta profundidad y rotación según lo que guardes.
+Con el **modo media cuadrícula** también puedes usar tamaños como 1,5 × 2,5 para aprovechar los huecos que quedan en el borde del cajón.
 
-El **editor de recortes** maneja formas inusuales. Cambia a modo macizo, talla desde arriba y usa la herramienta pluma para dibujar trayectos libres para llaves, alicates o cualquier perfil atípico.
+Con el **voladizo**, las paredes sobresalen de la cuadrícula hasta 42 mm por cada lado. Así, un contenedor del borde aprovecha el espacio hasta la pared del cajón. Debajo del voladizo suelen hacer falta soportes al imprimir.
 
-## Opciones de base
+También puedes hacer formas en L, T y U, por ejemplo para una esquina o para rodear un poste. Los compartimentos, las pestañas de etiqueta y la rampa de acceso solo funcionan en contenedores rectangulares.
 
-Cómo conecta el bin a tu placa base:
+## Compartimentos y divisores
 
-- **Estándar** — el socket Gridfinity por defecto
-- **Imán** — cavidades para imanes de 6 mm × 2 mm
-- **Tornillo** — orificios para insertos roscados
-- **Imán y tornillo** — ambos métodos para máxima sujeción
-- **Lastrada** — base más pesada sin imanes
-- **Plana** — sin socket, para uso sin placa base
+Divide el contenedor en hasta 12 × 12 compartimentos. Si arrastras sobre varias celdas, se unen en un compartimento grande. Si los necesitas de distintos tamaños, dibújalos a mano en el espacio de trabajo Bento o escribe las medidas interiores en milímetros.
 
-## Formatos de exportación
+Los divisores pueden ser fijos o removibles. Los removibles se imprimen aparte y se insertan en ranuras de la pared. Los divisores diagonales van bien para cubiertos, que son más estrechos por un extremo.
 
-| Formato  | Cuándo usarlo                                                                          |
-| -------- | -------------------------------------------------------------------------------------- |
-| **STL**  | Envíalo directo al slicer. Funciona con PrusaSlicer, Cura, OrcaSlicer y todo lo demás. |
-| **STEP** | Abre en Fusion 360, FreeCAD o SolidWorks para editar antes de imprimir.                |
-| **3MF**  | Incluye color y material. Bueno para impresoras multimaterial.                         |
+## Recortes para herramientas
 
-## ¿Por qué esto en vez de OpenSCAD?
+Con «Recortes personalizados» obtienes un contenedor macizo en el que se recorta la forma de tu herramienta. El contorno lo consigues de tres maneras:
 
-Los generadores Gridfinity en OpenSCAD funcionan, pero hay que instalar software y editar código para cambiar un parámetro. Este corre en el navegador con interfaz visual. Ves el resultado al instante sin esperar a un renderizado.
+- **Dibujar:** con rectángulo, círculo, polígono, ranura o la pluma para formas libres.
+- **Importar:** desde un archivo SVG o STL.
+- **Fotografiar:** pon la herramienta sobre una hoja A4 o junto a una tarjeta bancaria y hazle una foto con el teléfono. La app traza el contorno.
 
-Además exporta STEP y 3MF — no solo STL — y funciona en tu móvil si necesitas revisar algo sobre la marcha.
+Para editar los recortes necesitas una pantalla ancha, como la de un ordenador. Hay más ejemplos en el [generador de recortes](/gridfinity-cutout-generator) (en inglés).
+
+## Etiquetas
+
+Una pestaña de etiqueta es una pequeña repisa en el borde superior de un compartimento. Puedes imprimir el texto directamente en ella o pegar una etiqueta de tu impresora de etiquetas. El [creador de etiquetas](/gridfinity-label-maker) (en inglés) prepara las imágenes. El texto también puede ir en las paredes, el fondo y la tapa.
+
+Si el contenido cambia a menudo, usa etiquetas intercambiables: pequeñas placas que imprimes aparte y encajas a presión en el contenedor.
+
+## Base, paredes y tapa
+
+- **Imanes:** por defecto, los orificios son para imanes de 6 × 2 mm. En los contenedores grandes suele bastar con orificios en las esquinas exteriores, y así también cuesta menos levantar el contenedor.
+- **Tornillos:** orificios de 2 a 6 mm, de 3 mm por defecto.
+- **Paredes:** el grosor por defecto es de 1,2 mm, suficiente para la mayoría de los contenedores. También hay patrones de panal y de otros tipos, recortes y asas.
+- **Rampa de acceso:** una pendiente del fondo a la pared por la que sacas tornillos y otras piezas pequeñas.
+- **Tapa:** con ajuste por fricción, con rieles a presión, magnética, deslizante o con bisagra.
+- **Apilado:** los pies de un contenedor se apoyan en el borde apilable del de abajo. Así aprovechas los cajones profundos en varias capas.
+- **Colores:** cada parte del contenedor puede tener su propio color. Para imprimir en varios colores, exporta un archivo 3MF.
+
+## ¿Qué formato de archivo elijo?
+
+| Formato  | Para qué                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------- |
+| **STL**  | Un solo color, con cualquier slicer. Con tapa o divisores removibles recibes un ZIP con un STL para cada pieza. |
+| **3MF**  | Varios colores, y el contenedor con su tapa y todas las piezas en un solo archivo.                              |
+| **STEP** | Para modificarlo en un programa de CAD como Fusion 360 o FreeCAD.                                               |
+
+Si un contenedor es demasiado grande para tu cama de impresión, se puede dividir en piezas que quepan. No se pueden dividir los contenedores inclinados ni los importados como STL.
 
 ## Siguientes pasos
 
-¿Nuevo en Gridfinity? Lee [¿Qué es Gridfinity?](/es/what-is-gridfinity) para los fundamentos. ¿Sabes ya lo que quieres? Mira la [referencia de tamaños](/es/gridfinity-sizes) para calcular tus dimensiones, o pasa a la [guía de planificación](/es/guide) para organizar un cajón entero.
+El contenedor se apoya en una placa base: el [generador de placas base](/es/gridfinity-baseplate-generator) la ajusta a tu cajón. Para organizar un cajón entero, sigue la [guía para planificar un cajón](/es/guide). El [generador Gridfinity](/es/gridfinity-generator) reúne las dos herramientas, y [¿Qué es Gridfinity?](/es/what-is-gridfinity) explica lo básico.
 
-[CTA: Crear un bin](/designer)
+[CTA: Crear un contenedor](/designer)
