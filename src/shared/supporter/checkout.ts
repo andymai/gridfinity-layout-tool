@@ -104,11 +104,13 @@ interface Opened {
   readonly url: string;
 }
 
-/** The sheet on screen. Null: it closed, and a payment can still arrive. */
-let sheet: {
-  readonly waits: Waiting | undefined;
-  readonly onSupporter: (here: boolean) => void;
-} | null = null;
+/** `full`: the account can use all that the offer names for the start. */
+type OnSupporter = (here: boolean, full: boolean) => void;
+
+/** The sheet on screen. Null: it closed or it thanks the maker, and a payment can still arrive. */
+let sheet: { readonly waits: Waiting | undefined; readonly onSupporter: OnSupporter } | null = null;
+/** Tells the maker of a payment that arrives after the sheet closed. */
+let tellLater: (() => void) | null = null;
 /** The maker pressed Pay or Sign in on this sheet. Without that, time that arrives sends nothing of theirs. */
 let pressed = false;
 /** The end of the account's time before the payment, or 0. Null: nothing told it yet. */
@@ -193,7 +195,7 @@ async function read(): Promise<Answer | null> {
   }
 }
 
-function arrive(answer: Answer): void {
+function arrive(answer: Answer, full: boolean): void {
   const paid = opened?.product;
   const end = sheet?.onSupporter;
   sheet = null;
@@ -201,7 +203,8 @@ function arrive(answer: Answer): void {
   noteSupporter(answer, 'traces');
   useCheckout.setState({ stage: START.stage });
   if (paid !== undefined) trackSupporterPaid({ product: paid });
-  end?.(pressed);
+  if (end) end(pressed, full);
+  else tellLater?.();
 }
 
 function showOffer(offer: Offer | null): void {
@@ -235,8 +238,11 @@ async function check(): Promise<void> {
   const usable = (time?.until ?? 0) > 0 && answer.supporter?.allowance?.left !== 0;
   // A payment moves the end of the bought days. The last day stays where a membership ends later.
   const bought = time?.boughtUntil ?? 0;
-  if (before === null ? usable : bought > before) arrive(answer);
-  else before ??= bought;
+  if (before === null ? usable : bought > before) {
+    // A payment fills the allowance again. Time that the account had before can be partly used.
+    const paid = before !== null && answer.supporter?.allowance === undefined;
+    arrive(answer, paid && time?.member === false && !time.noEnd);
+  } else before ??= bought;
 }
 
 /** Asks again and again, faster while the maker waits in front of the sheet. */
@@ -339,18 +345,22 @@ function listen(): () => void {
 /**
  * Starts the flow for a sheet on screen. `onSupporter` runs one time, when the account has time to use.
  * `here` says that the maker pressed Pay or Sign in on this sheet, and not in another tab.
+ * `onLater` runs in its place when the payment arrives after the sheet closed.
  */
 export function openCheckout({
   from,
   waits,
   onSupporter,
+  onLater,
 }: {
   readonly from: SupporterSheetFrom;
   readonly waits?: Waiting | undefined;
-  readonly onSupporter: (here: boolean) => void;
+  readonly onSupporter: OnSupporter;
+  readonly onLater: () => void;
 }): () => void {
   const own = { waits, onSupporter };
   sheet = own;
+  tellLater = onLater;
   press(false);
   expectLaterEnd();
   stopListening ??= listen();
@@ -473,6 +483,7 @@ export function backToChoices(): void {
 /** Test seam: the flow as a page load starts it. */
 export function forgetCheckout(): void {
   sheet = null;
+  tellLater = null;
   before = null;
   away = false;
   stopWatching();

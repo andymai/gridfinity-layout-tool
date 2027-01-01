@@ -29,36 +29,38 @@ export interface SupporterSheetNow {
 
 /**
  * The Supporter sheet of a tool, which loads when it opens for the first time. `home` has the
- * focus after the sheet closed by itself, because the control that opened it goes away then.
+ * focus after it when the control that opened it goes away, as it does when a payment arrives.
  */
 export function useSupporterSheet(
   tool: SupporterSheetProps['tool'],
   home: () => HTMLElement | null
 ): SupporterSheetNow {
   const label = useSheetTitle();
-  const [ask, setAsk] = useState<SupportAsk | null>(null);
-  const close = (): void => setAsk(null);
+  const [ask, setAsk] = useState<(SupportAsk & { readonly thanks?: true }) | null>(null);
 
-  const arrived = useRef(false);
-  /** What had the focus when the sheet closed, until `home` has it. */
+  /** What had the focus when the sheet closed, until `home` or another control has it. */
   const left = useRef<Element | null>(null);
   const isOpen = ask !== null;
   useEffect(() => {
     if (!isOpen) return undefined;
-    arrived.current = false;
     return () => {
       // The dialog gave the focus back before this, in an effect of its own.
-      const { activeElement } = document;
-      if (arrived.current || activeElement === document.body) left.current = activeElement;
+      left.current = document.activeElement;
     };
   }, [isOpen]);
   useEffect(() => {
-    const place = left.current === null ? null : home();
+    const control = left.current;
+    const { activeElement, body } = document;
+    if (control === null || (control === activeElement && control !== body)) return;
+    // The maker went on by themselves.
+    if (activeElement !== body || (control !== body && control.isConnected)) {
+      left.current = null;
+      return;
+    }
+    const place = home();
     // What waited can take the place away for a moment when it starts.
     if (place === null) return;
-    const free = [left.current, document.body].includes(document.activeElement);
     left.current = null;
-    if (!free) return;
     if (place.tabIndex < 0) place.tabIndex = -1;
     place.focus({ preventScroll: true });
   });
@@ -68,10 +70,9 @@ export function useSupporterSheet(
         tool={tool}
         from={ask.from}
         waits={ask.waits}
-        onClose={close}
+        onClose={() => setAsk(null)}
         onSupporter={(here: boolean) => {
-          arrived.current = true;
-          close();
+          setAsk({ ...ask, thanks: true });
           if (here) ask.onSupporter?.();
         }}
       >
@@ -79,5 +80,7 @@ export function useSupporterSheet(
       </SupporterSheet>
     </Suspense>
   );
-  return { sheet: sheet || null, open: setAsk, label };
+  // What started after the payment can be refused, and that must not end the thanks.
+  const open = (next: SupportAsk): void => setAsk((now) => (now?.thanks ? now : next));
+  return { sheet: sheet || null, open, label };
 }

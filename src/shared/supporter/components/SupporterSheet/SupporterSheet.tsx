@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useSessionStore } from '@/core/sync/session/useSession';
@@ -15,12 +15,13 @@ import {
   signInForChoice,
   useCheckout,
 } from '../../checkout';
-import type { CheckoutStage, ChoiceNote, Waiting } from '../../checkout';
+import type { CheckoutStage, ChoiceNote, Offer, Waiting } from '../../checkout';
 import { priceText } from '../../priceText';
 import { useSupporter } from '../../supporterStore';
 import { byEnd } from '../../supporterUntil';
 import { useSheetTitle } from '../../useSheetTitle';
 import { SupporterChoices } from './SupporterChoices';
+import { SupporterThanks } from './SupporterThanks';
 import { SupporterWait } from './SupporterWait';
 import { useWaitText } from './useWaitText';
 
@@ -33,10 +34,10 @@ export interface SupporterSheetProps {
   readonly children?: ReactNode;
   readonly onClose: () => void;
   /**
-   * The account has Supporter time now. Runs one time, and the host closes the sheet.
+   * The account has Supporter time now. Runs one time, and the sheet thanks the maker until they close it.
    * `here`: the maker paid or signed in from this sheet, so what waited can run.
    */
-  readonly onSupporter: (here: boolean) => void;
+  readonly onSupporter?: (here: boolean) => void;
 }
 
 /** Stands for the link in the sentence, because each language puts it in another place. */
@@ -47,7 +48,7 @@ const NOTES: Readonly<Record<Exclude<ChoiceNote, 'notPaid'>, string>> = {
   cancelled: 'supporter.sheet.cancelled',
 };
 
-type Shape = CheckoutStage['at'] | 'loading' | 'failed' | 'paid';
+type Shape = CheckoutStage['at'] | 'loading' | 'failed' | 'paid' | 'thanks';
 
 /** The shapes of the choices while the prices come. */
 const PRICES: ReadonlySet<Shape> = new Set(['loading', 'failed', 'choose']);
@@ -58,7 +59,15 @@ function shapeOf(stage: CheckoutStage, hasOffer: boolean, offerFailed: boolean):
   return offerFailed ? 'failed' : 'loading';
 }
 
-/** What a Supporter gets and what it costs, the payment in a tab of its own, and the wait for it. */
+/** Before the offer comes, its line keeps the place of one with numbers. */
+const amountsOf = (offer: Offer | null): Record<string, number | string> => ({
+  traces: offer?.start.traces ?? '00',
+  questions: offer?.start.questions ?? '00',
+  moreTraces: offer?.aDay.traces ?? '0',
+  moreQuestions: offer?.aDay.questions ?? '0',
+});
+
+/** What a Supporter gets and what it costs, the payment in a tab of its own, the wait for it, and the thanks. */
 export function SupporterSheet({
   tool,
   from,
@@ -83,23 +92,46 @@ export function SupporterSheet({
   const choices = useRef<HTMLDivElement>(null);
   const waiting = useRef<HTMLDivElement>(null);
 
-  const arrived = useRef((_here: boolean): void => {});
+  const thankYou = t('supporter.sheet.thanks');
+  /** What the sheet says under its thanks. Null: no AI Pass arrived in it. */
+  const [thanks, setThanks] = useState<readonly string[] | null>(null);
+  const arrival = useRef({ now: (_here: boolean, _full: boolean): void => {}, later: () => {} });
   useEffect(() => {
-    arrived.current = (here) => {
+    const passLine = (): string => {
       const { until } = useSupporter.getState();
-      if (until !== null) {
-        const message = byEnd(t, locale, until, {
-          date: 'supporter.sheet.arrived',
-          member: 'supporter.sheet.arrivedMember',
-          noEnd: 'supporter.sheet.arrivedNoEnd',
-        });
+      return byEnd(t, locale, until ?? 0, {
+        date: 'supporter.sheet.arrived',
+        member: 'supporter.sheet.arrivedMember',
+        noEnd: 'supporter.sheet.arrivedNoEnd',
+      });
+    };
+    arrival.current = {
+      now: (here, full) => {
+        const { offer: told } = useCheckout.getState();
+        setThanks([
+          passLine(),
+          full && told !== null
+            ? t('supporter.sheet.start', amountsOf(told))
+            : t('supporter.sheet.use'),
+          ...(here && waitsFor ? [t(`supporter.sheet.now.${waitsFor}`)] : []),
+        ]);
+        onSupporter?.(here);
+      },
+      later: () => {
+        // The full-width mark of Japanese and Chinese has its own space.
+        const message = [thankYou, passLine()].join(thankYou.endsWith('！') ? '' : ' ');
         useToastStore.getState().addToast({ message, type: 'success' });
-      }
-      onSupporter(here);
+      },
     };
   });
   useEffect(
-    () => openCheckout({ from, waits: waitsFor, onSupporter: (here) => arrived.current(here) }),
+    () =>
+      openCheckout({
+        from,
+        waits: waitsFor,
+        onSupporter: (here, full) => arrival.current.now(here, full),
+        onLater: () => arrival.current.later(),
+      }),
     [from, waitsFor]
   );
 
@@ -107,13 +139,13 @@ export function SupporterSheet({
   const chosen = product ? { days: product.days, price: priceText(locale, product.price) } : null;
   const wait = useWaitText(stage, chosen, goesOn);
   const waitStage = stage.at === 'waiting' || stage.at === 'signIn' ? stage : null;
-  const waits = waitStage !== null;
+  const covered = waitStage !== null || thanks !== null;
   const why = stage.at === 'choose' ? stage.note : null;
   const note =
     why && t(why === 'notPaid' ? `supporter.sheet.notPaid.${goesOn ?? 'none'}` : NOTES[why]);
 
   // The control in focus goes away with its stage. The first stage has the focus from the dialog.
-  const shape = shapeOf(stage, offer !== null, offerFailed);
+  const shape = thanks === null ? shapeOf(stage, offer !== null, offerFailed) : 'thanks';
   const lastShape = useRef(shape);
   useEffect(() => {
     const last = lastShape.current;
@@ -129,12 +161,6 @@ export function SupporterSheet({
     target?.focus({ preventScroll: true });
   }, [shape]);
 
-  const amounts = {
-    traces: offer?.start.traces ?? '00',
-    questions: offer?.start.questions ?? '00',
-    moreTraces: offer?.aDay.traces ?? '0',
-    moreQuestions: offer?.aDay.questions ?? '0',
-  };
   const title = useSheetTitle();
   const [beforeLink, afterLink] = t('supporter.sheet.agree', { terms: LINK }).split(LINK);
   const [beforeKofi, afterKofi] = t('supporter.sheet.kofi', { kofi: LINK }).split(LINK);
@@ -146,21 +172,30 @@ export function SupporterSheet({
       size="2xl"
       mobilePresentation="sheet"
       initialFocus="container"
+      aria-label={thankYou}
     >
-      <Dialog.Header title={title} closeAriaLabel={t('common.close')} />
+      <Dialog.Header
+        title={thanks === null ? title : undefined}
+        closeAriaLabel={t('common.close')}
+      />
       <Dialog.Body>
         <p role="status" className="sr-only">
-          {wait?.join(' ') ?? note}
+          {thanks === null ? (wait?.join(' ') ?? note) : [thankYou, ...thanks].join(' ')}
         </p>
-        {/* Both stages share one cell, so the sheet keeps its height from one to the other. In a low window
-            the choices scroll, and what is sticky stays in the part that shows. */}
+        {/* The choices and the wait share one cell, so the sheet keeps its height from one to the other. In a
+            low window the choices scroll, and what is sticky stays in the part that shows. Nothing leads back
+            from the thanks, so the sheet fits them. */}
         <div className="grid" aria-busy={offer === null && !offerFailed}>
           <div
             ref={choices}
             // Not `invisible`: the buttons put a transition on that too, and take no focus while it starts.
-            className={cn('col-start-1 row-start-1 space-y-4 outline-none', waits && 'opacity-0')}
-            aria-hidden={waits}
-            inert={waits}
+            className={cn(
+              'col-start-1 row-start-1 space-y-4 outline-none',
+              covered && 'opacity-0',
+              thanks !== null && 'hidden'
+            )}
+            aria-hidden={covered}
+            inert={covered}
             tabIndex={-1}
           >
             <p className="text-sm text-balance text-content-secondary">
@@ -178,7 +213,7 @@ export function SupporterSheet({
                 />
                 <div className="space-y-1.5 text-xs text-content-secondary">
                   <p className={cn(offer === null && 'invisible')}>
-                    {t('supporter.sheet.start', amounts)}
+                    {t('supporter.sheet.start', amountsOf(offer))}
                   </p>
                   <p>{t('supporter.sheet.once')}</p>
                   {children !== undefined && <p>{children}</p>}
@@ -275,9 +310,14 @@ export function SupporterSheet({
               )}
             </div>
           </div>
-          {waitStage !== null && wait !== null && (
+          {covered && (
             <div ref={waiting} className="sticky inset-y-0 col-start-1 row-start-1 self-center">
-              <SupporterWait stage={waitStage} text={wait} />
+              {thanks !== null && (
+                <SupporterThanks title={thankYou} lines={thanks} onDone={onClose} />
+              )}
+              {waitStage !== null && wait !== null && (
+                <SupporterWait stage={waitStage} text={wait} />
+              )}
             </div>
           )}
         </div>
