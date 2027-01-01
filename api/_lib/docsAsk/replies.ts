@@ -16,7 +16,7 @@ export const noCredits = (res: VercelResponse): VercelResponse =>
 /** A Deep question of an asker who is no Supporter, once credits are off sale. */
 export const supportersOnly = (res: VercelResponse): VercelResponse =>
   res.status(402).json({
-    error: 'Deep is for Supporters',
+    error: 'Deep comes with an AI Pass',
     code: 'SUPPORTERS_ONLY',
     supporter: null,
   });

@@ -78,22 +78,22 @@ The <Ui k="askAi.effort.label" /> button below the question field sets how much 
 | Effort                           | Good for                           | Cost                                         |
 | -------------------------------- | ---------------------------------- | -------------------------------------------- |
 | <Ui k="askAi.effort.quick" />    | Simple questions                   | Free up to a daily limit                     |
-| <Ui k="askAi.effort.standard" /> | Changes and harder questions       | 5 free questions a day, more for a Supporter |
-| <Ui k="askAi.effort.deep" />     | Big changes, the hardest questions | Included for Supporters                      |
+| <Ui k="askAi.effort.standard" /> | Changes and harder questions       | 5 free questions a day, more with an AI Pass |
+| <Ui k="askAi.effort.deep" />     | Big changes, the hardest questions | Included with an AI Pass                     |
 
 When you pick <Ui k="askAi.effort.quick" /> or <Ui k="askAi.effort.standard" />, new chats in this browser start on it too.
 
 If an answer on <Ui k="askAi.effort.quick" /> isn't good enough, click <Ui k="askAi.effort.more" /> under it. Ask AI then answers the question again on <Ui k="askAi.effort.standard" />. It also does this by itself when the app can't use a change from <Ui k="askAi.effort.quick" />. Both are free up to a daily limit. After a second answer, the chat stays on <Ui k="askAi.effort.standard" />.
 
-## Free questions and Supporters
+## Free questions and the AI Pass
 
 Each day, you have 5 free questions on <Ui k="askAi.effort.standard" />. After them, <Ui k="askAi.effort.quick" /> answers, up to its own daily limit. To pick it yourself, click <Ui k="askAi.free.useQuick" /> above the question field.
 
-<Ui k="askAi.effort.deep" /> is included for Supporters. A Supporter pays for some days, and gets an AI allowance that pays for more questions on <Ui k="askAi.effort.standard" /> and for <Ui k="askAi.effort.deep" />. On <Ui k="askAi.effort.standard" />, your free questions are used first. <Ui k="askAi.effort.deep" /> has no free questions and no free first try, so the allowance pays for each question on it. To become one, pick <Ui k="askAi.effort.deep" /> in the <Ui k="askAi.effort.label" /> menu and click <Ui k="supporter.sheet.title" />. [Free AI and Supporters](../sharing/supporter) has the steps, the Ko-fi way, and what happens when the allowance runs out.
+<Ui k="askAi.effort.deep" /> is included with an AI Pass. An AI Pass is one payment for some days, and it gives an AI allowance that pays for more questions on <Ui k="askAi.effort.standard" /> and for <Ui k="askAi.effort.deep" />. On <Ui k="askAi.effort.standard" />, your free questions are used first. <Ui k="askAi.effort.deep" /> has no free questions and no free first try, so the allowance pays for each question on it. To get one, pick <Ui k="askAi.effort.deep" /> in the <Ui k="askAi.effort.label" /> menu and click <Ui k="supporter.sheet.title" />. [Free AI and the AI Pass](../sharing/supporter) has the steps, the Ko-fi way, and what happens when the allowance runs out.
 
 A free question counts when an AI call for it finished. When the question fails before that, it uses none of your free questions. A question that you stopped yourself still counts. The allowance pays only for the AI work that ran.
 
-Ask AI doesn't sell credits any more. Credits that your account still has stay, and the <Ui k="askAi.effort.label" /> menu shows them. They still pay for a question on <Ui k="askAi.effort.standard" /> or <Ui k="askAi.effort.deep" />, also on an account that is no Supporter.
+Ask AI doesn't sell credits any more. Credits that your account still has stay, and the <Ui k="askAi.effort.label" /> menu shows them. They still pay for a question on <Ui k="askAi.effort.standard" /> or <Ui k="askAi.effort.deep" />, also on an account with no AI Pass.
 
 ## What Ask AI can change
 

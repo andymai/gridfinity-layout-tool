@@ -18,7 +18,7 @@ Gridfinity Layout Tool is a free, open-source web application. Andy Aragon maint
 - When analytics is on, the **docs** count page views in PostHog with the same ID as the app
 - Our server sends its **error logs** to PostHog, without your account ID
 - When you connect an **AI assistant**, our server counts its requests in PostHog, and the assistant can send us a written report about a problem or a missing feature
-- When you buy **Supporter time**, you pay on Stripe's page. We keep the end of your time, your AI allowance and a record of the payment, and we never get your card number
+- When you buy an **AI Pass**, you pay on Stripe's page. We keep the end of your AI Pass, your AI allowance and a record of the payment, and we never get your card number
 - Your **tool photos** are traced on your device. Where Trace with AI is available, a photo goes through our server to Anthropic only after you allow it, and we keep no copy. To count the free traces, we keep a count under a one-way code made from your network address
 - When you support the project on **Ko-fi**, our server keeps a one-way code made from your email address, not the address. Under it, we keep your bin on the supporters wall and what your gift gives in the app. Our server sends PostHog the amount, currency and whether it was a subscription payment, without your name, email or message
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
@@ -58,13 +58,13 @@ With analytics disabled, Ask AI sends no questions, answers, tool inputs, feedba
 
 To limit how many free questions one person can ask in a day, our server counts them. It keeps the counts for two days, under one-way codes: one made from your network address and, if you signed in, one made from your account ID.
 
-### Supporter Time (Optional)
+### AI Pass (Optional)
 
-Where Supporter time is on sale, you can buy days as a Supporter, to use Trace with AI and Ask AI more. You pay on the checkout page of [Stripe](https://stripe.com). Stripe is the seller of record, through its Managed Payments service, and the receipt can show it as Link. Stripe collects your payment details and your contact details under its own privacy policy. We never get your card number. In our Stripe account, we can see the payment and the contact details that you gave.
+Where the AI Pass is on sale, you can buy one for a number of days, to use Trace with AI and Ask AI more. You pay on the checkout page of [Stripe](https://stripe.com). Stripe is the seller of record, through its Managed Payments service, and the receipt can show it as Link. Stripe collects your payment details and your contact details under its own privacy policy. We never get your card number. In our Stripe account, we can see the payment and the contact details that you gave.
 
 When you start a payment, our server sends Stripe your account ID, the number of days that you chose and the address of the app page to return to. The account ID is a code without your name or email address. Stripe sends it back with the payment, so that the days reach your account.
 
-With your account, our server keeps the end of your Supporter time, your AI allowance, and the number of payments for Supporter time that the account made. It also keeps a record of each payment: Stripe's payment ID, your account ID, the time that the payment bought, the part that was refunded and what the payment still gives after that. The record holds no amount of money, no name and no email address. When you delete your account, we delete what we keep with it, and we take the account ID out of these records. Stripe keeps its own records of the payment.
+With your account, our server keeps the end of your AI Pass, your AI allowance, and the number of payments for an AI Pass that the account made. It also keeps a record of each payment: Stripe's payment ID, your account ID, the time that the payment bought, the part that was refunded and what the payment still gives after that. The record holds no amount of money, no name and no email address. When you delete your account, we delete what we keep with it, and we take the account ID out of these records. Stripe keeps its own records of the payment.
 
 Our server sends PostHog the number of days in each sale and each refund, without your account ID, name or email address. The analytics setting doesn't affect this, because the notice comes from Stripe, not from your browser.
 
@@ -114,19 +114,19 @@ When someone supports the project on [Ko-fi](https://ko-fi.com), Ko-fi sends our
 
 It also adds the amount to a total for each currency. The total isn't tied to a person.
 
-**What a gift gives in the app.** Where Supporter time is on sale, a gift in US dollars gives days as a Supporter or an amount of AI allowance, which is about half of a payment, up to a maximum. Our server keeps what the gift gives under the donor ID, with the time of the payment and a one-way code made from Ko-fi's ID of the payment. It keeps this for up to 365 days, until an account signs in with the same email address, verified by Google or GitHub. Then it goes to that account, and our server keeps a record of the payment like the record of a Stripe payment: the code of the payment, the account ID, and the days or the allowance that it gave. The days tell only a range for the amount. The allowance of a smaller gift or of a membership payment is worked out from the amount, so it tells about how much the payment was, up to that maximum. Above the maximum, it tells only that the payment was at least that large. What waits for a sign-in isn't tied to an account, so the deletion of an account doesn't remove it.
+**What a gift gives in the app.** Where the AI Pass is on sale, a gift in US dollars gives an AI Pass for a number of days or an amount of AI allowance, which is about half of a payment, up to a maximum. Our server keeps what the gift gives under the donor ID, with the time of the payment and a one-way code made from Ko-fi's ID of the payment. It keeps this for up to 365 days, until an account signs in with the same email address, verified by Google or GitHub. Then it goes to that account, and our server keeps a record of the payment like the record of a Stripe payment: the code of the payment, the account ID, and the days or the allowance that it gave. The days tell only a range for the amount. The allowance of a smaller gift or of a membership payment is worked out from the amount, so it tells about how much the payment was, up to that maximum. Above the maximum, it tells only that the payment was at least that large. What waits for a sign-in isn't tied to an account, so the deletion of an account doesn't remove it.
 
 **How we know your account.** When you sign in, our server makes the same one-way codes from the email addresses that Google or GitHub verified for you. It keeps the codes with your account profile, and it doesn't keep the other addresses. When a code matches a donor ID, your account gets the gift, you can change the name and the message on your bin, and your published designs can show a supporter badge, which you can turn off.
 
-**Analytics.** For each payment, our server sends PostHog the exact amount, the currency, whether it was a subscription payment and whether it was the first one of a subscription. It sends no name, email address, message or donor ID with it, so the event isn't tied to a person. Where Supporter time is on sale, a second event says what the gift gives: days or allowance, the number of days, whether it was a monthly payment, and whether it reached an account at once. That event has no amount and no ID. For a gift in another currency, which gives nothing by itself, an event has the currency, a range for the amount and whether it was a monthly payment. The analytics setting doesn't affect these events, because the payment notice comes from Ko-fi, not from your browser.
+**Analytics.** For each payment, our server sends PostHog the exact amount, the currency, whether it was a subscription payment and whether it was the first one of a subscription. It sends no name, email address, message or donor ID with it, so the event isn't tied to a person. Where the AI Pass is on sale, a second event says what the gift gives: days or allowance, the number of days, whether it was a monthly payment, and whether it reached an account at once. That event has no amount and no ID. For a gift in another currency, which gives nothing by itself, an event has the currency, a range for the amount and whether it was a monthly payment. The analytics setting doesn't affect these events, because the payment notice comes from Ko-fi, not from your browser.
 
 ### Supporters Wall (Optional)
 
-A Supporter who paid in the app has no bin on the [supporters wall](/supporters) until they add a name there. The name and an optional message are then public on the wall, with the date. Our server keeps them under a one-way code made from your account ID. You can change them, and an empty name takes the bin off the wall.
+A maker who bought an AI Pass in the app has no bin on the [supporters wall](/supporters) until they add a name there. The name and an optional message are then public on the wall, with the date. Our server keeps them under a one-way code made from your account ID. You can change them, and an empty name takes the bin off the wall.
 
 ### Support Email (Optional)
 
-When you write to support@gridfinitylayouttool.com, Cloudflare forwards your email to PostHog, where we read and answer it. PostHog stores your email address, your name, your message and its attachments. The analytics setting doesn't affect this, because you send the email yourself. When you ask Link about a payment for Supporter time or credits, Link can send your question to the same address.
+When you write to support@gridfinitylayouttool.com, Cloudflare forwards your email to PostHog, where we read and answer it. PostHog stores your email address, your name, your message and its attachments. The analytics setting doesn't affect this, because you send the email yourself. When you ask Link about a payment for an AI Pass or credits, Link can send your question to the same address.
 
 When you write to legal@gridfinitylayouttool.com, Cloudflare forwards your email to our Google inbox, where we read and answer it. It doesn't go to PostHog.
 
@@ -208,7 +208,7 @@ You can delete your account at any time from **Settings > Account > Delete accou
 3. Removes your published designs from the community showcase
 4. Removes your likes from published designs
 5. Deletes reports you've submitted
-6. Deletes your Supporter time, your AI allowance, your Ask AI credits and the count of your free traces, and takes your account ID out of the record of each payment
+6. Deletes your AI Pass, your AI allowance, your Ask AI credits and the count of your free traces, and takes your account ID out of the record of each payment
 7. Removes your supporter badge, the link between your account and a Ko-fi bin, and a bin that you added to the supporters wall yourself
 8. Deletes your account profile from our servers
 
@@ -239,7 +239,7 @@ Signed-in users can report a published design, whether or not they have publishe
 
 ## Data We Don't Collect
 
-- Card or bank details (Stripe takes them when you buy Supporter time)
+- Card or bank details (Stripe takes them when you buy an AI Pass)
 - Precise location
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
@@ -251,7 +251,7 @@ Signed-in users can report a published design, whether or not they have publishe
 | ---------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PostHog    | Analytics, server error logs, product emails & support email | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
 | Anthropic  | Ask AI answers, Write it for me drafts and Trace with AI     | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
-| Stripe     | Payments for Supporter time (only if you buy it)             | [stripe.com/privacy](https://stripe.com/privacy)                                                                                                                       |
+| Stripe     | Payments for an AI Pass (only if you buy one)                | [stripe.com/privacy](https://stripe.com/privacy)                                                                                                                       |
 | Ko-fi      | Gifts to the project (only if you give there)                | [more.ko-fi.com/privacy](https://more.ko-fi.com/privacy)                                                                                                               |
 | Vercel     | Hosting & storage                                            | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
 | Cloudflare | Forwarding of email to us                                    | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/)                                                                                              |
@@ -283,7 +283,7 @@ You can:
 - **Server error logs:** 14 days, then PostHog deletes them
 - **AI assistant usage events and reports:** Retained by PostHog per their data retention policy
 - **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions, answers and tool inputs per its policy if analytics is enabled
-- **Supporter time, AI allowance and Ask AI credits:** We keep them until you delete your account. We keep the record of each payment, so that it counts only once. After you delete your account, the record no longer names it
+- **AI Pass, AI allowance and Ask AI credits:** We keep them until you delete your account. We keep the record of each payment, so that it counts only once. After you delete your account, the record no longer names it
 - **Free trace counts:** 90 days after the last trace from a network address. With an account, until you delete the account
 - **Ko-fi:** We keep a bin on the supporters wall and the number of payments under a donor ID until we remove them. What a gift gives waits for a sign-in for up to 365 days after the payment
 - **Supporters wall name that you added:** Until you empty it or delete your account
