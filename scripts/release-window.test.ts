@@ -196,6 +196,20 @@ describe('release-window.sh release count', () => {
     ).toBe('go=true');
   });
 
+  it('counts a trailer that other trailers follow', () => {
+    expect(
+      gateFor('2026-11-17T06:23:00Z', [
+        release('2026-11-17T05:30:00Z', `${SCHEDULED}\nCo-authored-by: A <a@example.com>`),
+      ])
+    ).toBe('go=false');
+  });
+
+  it('does not count a line that only starts like the trailer', () => {
+    expect(
+      gateFor('2026-11-17T06:23:00Z', [release('2026-11-17T05:30:00Z', `${SCHEDULED}-later`)])
+    ).toBe('go=true');
+  });
+
   it('reads the trailer that release.yml writes', () => {
     const workflow = readFileSync(
       join(import.meta.dirname, '../.github/workflows/release.yml'),

@@ -70,7 +70,7 @@ if [ -z "${RELEASE_EPOCHS+set}" ]; then
   since=$((window_start < day_start ? window_start : day_start))
   since_iso=$(iso "$since")
   RELEASE_EPOCHS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits?sha=main&since=$since_iso&per_page=100" \
-    --jq '.[] | select(.commit.message | startswith("chore(main): release ") and contains("\nRelease-Trigger: schedule")) | .commit.committer.date | fromdateiso8601')
+    --jq '.[] | select(.commit.message | startswith("chore(main): release ") and test("\nRelease-Trigger: schedule(\n|$)")) | .commit.committer.date | fromdateiso8601')
 fi
 
 today=0
