@@ -31,7 +31,7 @@ import {
 } from '@/shared/pwa/reloadSafety';
 import { useSyncStatusStore } from '@/core/sync/status';
 import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
-import { getPosthogInstance } from '@/shared/analytics/posthog/init';
+import { getPosthogInstance, markUpdateReload } from '@/shared/analytics/posthog/init';
 import { previewEdited, reloadPastPreview } from '@/shared/utils/previewEdits';
 import { useLatestRef } from './useLatestRef';
 
@@ -498,6 +498,7 @@ export function usePWAUpdate(): void {
     reloadedForRef.current = worker;
     reloadingRef.current = saveEditsOrAsk(reloadLosesApp).then(() => {
       if (!reloadLosesApp()) {
+        markUpdateReload();
         window.location.reload();
         return true;
       }
