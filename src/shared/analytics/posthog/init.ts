@@ -55,7 +55,7 @@ function takeUpdateReloadMark(): boolean {
     const markedAt = Number(sessionStorage.getItem(UPDATE_RELOAD_KEY));
     sessionStorage.removeItem(UPDATE_RELOAD_KEY);
     const pageStartedAt = Date.now() - performance.now();
-    return pageStartedAt - markedAt < UPDATE_RELOAD_MAX_GAP_MS;
+    return Math.abs(pageStartedAt - markedAt) < UPDATE_RELOAD_MAX_GAP_MS;
   } catch {
     // Without the mark, this pageview only counts as a normal visit.
     return false;

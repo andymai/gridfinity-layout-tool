@@ -435,7 +435,8 @@ function restoreEphemeralState(): boolean {
  * of the waiting worker, that worker starts at once, with no toast and no reload.
  * The same waits apply when another tab applied the update. While a stale recovery has
  * dropped the offline files and there is no network, it does not reload, and a click on
- * Reload shows an error toast instead.
+ * Reload shows an error toast instead. Right before it reloads, it stores a mark in
+ * sessionStorage, so the next `$pageview` of the tab carries `after_update`.
  */
 export function usePWAUpdate(): void {
   const t = useTranslation();

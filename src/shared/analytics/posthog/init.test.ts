@@ -131,6 +131,17 @@ describe('the pageview after an update reload', () => {
     expect(pageviews()).toEqual([{}]);
   });
 
+  it('has no after_update when the person declines a reload, then turns analytics on', async () => {
+    settings.analyticsEnabled = false;
+    const init = await loadPage();
+    init.markUpdateReload();
+
+    settings.analyticsEnabled = true;
+    init.optInAnalytics();
+    await init.whenPosthogReady();
+    expect(pageviews()).toEqual([{}]);
+  });
+
   it('is still sent when sessionStorage throws', async () => {
     markUpdateReload();
     vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
