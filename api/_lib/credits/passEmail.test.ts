@@ -131,9 +131,14 @@ describe('the email to the buyer of an AI Pass', () => {
     );
   });
 
-  it('does not throw when the store fails', async () => {
-    const redis = { get: () => Promise.reject(new Error('down')) } as unknown as Redis;
+  it('does not throw when a read fails, and logs no text of the error', async () => {
+    const redis = {
+      get: () => Promise.reject(new SyntaxError(`"${EMAIL}" is not valid JSON`)),
+    } as unknown as Redis;
     await expect(emailPassBuyer(redis, SALE)).resolves.toBeUndefined();
-    expect(mocks.logError).toHaveBeenCalledOnce();
+    expect(mocks.logError).toHaveBeenCalledExactlyOnceWith(expect.not.stringContaining(EMAIL), {
+      error: 'SyntaxError',
+      payment: 'pi_1',
+    });
   });
 });

@@ -95,6 +95,10 @@ export async function emailPassBuyer(redis: Redis, sale: PassSale): Promise<void
       });
     }
   } catch (caught) {
-    logger.error('The AI Pass email failed', { error: String(caught), payment: sale.id });
+    // Not the message: that of a JSON error quotes the profile, and the address with it.
+    logger.error('The AI Pass email failed', {
+      error: caught instanceof Error ? caught.name : typeof caught,
+      payment: sale.id,
+    });
   }
 }
