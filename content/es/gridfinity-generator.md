@@ -1,7 +1,7 @@
 ---
 title: 'Generador Gridfinity en español: contenedores y placas'
 description: 'Crea contenedores y placas base Gridfinity online: elige el tamaño, revísalo en 3D y descarga el STL, 3MF o STEP. Gratis, en español y sin cuenta.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: generador gridfinity, generador gridfinity en español, gridfinity generator, contenedores gridfinity, placa base gridfinity, gridfinity baseplate, gridfinity STL
 schema: HowTo
 breadcrumbs:
@@ -135,6 +135,8 @@ En el [planificador de cajones](/?tool=layout) colocas los contenedores sobre la
 5. **Descarga.** En STL, 3MF o STEP.
 6. **Lamina e imprime.** Con capas de 0,2 mm y entre un 15 y un 20 % de relleno (infill), casi siempre sin soportes.
 
+![Generador Gridfinity en español: contenedor de 3 × 2 unidades con seis compartimentos y pestañas de etiqueta, medidas a la izquierda](/images/landing/gridfinity-generador-contenedor.png '1200x675')
+
 ## Crear contenedores Gridfinity
 
 Aquí tienes lo más importante. En la página de [contenedores Gridfinity](/es/gridfinity-bin-generator) hay más detalles sobre compartimentos, etiquetas y tapas.
@@ -173,6 +175,8 @@ Una rampa de acceso es una pendiente que va del fondo a la pared y por la que sa
 ## Crear placas base Gridfinity
 
 La página del [generador de placas base](/es/gridfinity-baseplate-generator) explica con más detalle los imanes, los tornillos y las placas divididas.
+
+![Generador de placas base en español: placa de 14 × 11 celdas con agujeros para imanes, medidas y margen a la izquierda](/images/landing/gridfinity-generador-placa-base.png '1200x675')
 
 ### A la medida del cajón
 

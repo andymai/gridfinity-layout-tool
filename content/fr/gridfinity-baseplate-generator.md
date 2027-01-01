@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity Baseplate : générateur de plaques de base'
 description: 'Créez une plaque de base Gridfinity (baseplate) qui remplit votre tiroir. Marge, aimants ou vis, division selon le plateau d’impression. STL, 3MF, STEP.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity baseplate generator, plaque de base gridfinity, gridfinity baseplate, générateur plaque de base gridfinity, plaque gridfinity aimants, plaque gridfinity tiroir, gridfinity baseplate STL
 schema: HowTo
 breadcrumbs:
@@ -77,7 +77,7 @@ Créez une plaque de base Gridfinity qui remplit tout votre tiroir. Une marge co
 
 [CTA: Créer une plaque de base](/baseplate?standalone=1)
 
-![Plaque de base Gridfinity de 14 × 11 cases avec trous d’aimant dans l’aperçu 3D du générateur](/images/landing/baseplate-preview.png '1200x675')
+![Générateur de plaques de base en français : plaque de 14 × 11 cases avec trous d’aimant, dimensions et marge à gauche](/images/landing/gridfinity-generateur-plaque-de-base.png '1200x675')
 
 ## Comment créer une plaque de base
 

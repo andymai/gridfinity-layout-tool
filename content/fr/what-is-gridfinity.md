@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity, c’est quoi ? Le système expliqué simplement'
 description: 'Gridfinity est un système de rangement gratuit à imprimer en 3D. Le principe des bacs et des plaques de base, et les étapes de votre premier tiroir.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity, gridfinity c’est quoi, qu’est-ce que gridfinity, gridfinity français, système gridfinity, bacs gridfinity, rangement impression 3d, organiseur tiroir impression 3d, Zack Freedman
 schema: Article
 breadcrumbs:

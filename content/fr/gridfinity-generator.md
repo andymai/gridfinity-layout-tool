@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity Generator en français : bacs et plaques'
 description: 'Créez vos bacs et plaques de base Gridfinity en ligne : entrez les dimensions, vérifiez en 3D, téléchargez en STL, 3MF ou STEP. Gratuit, sans compte.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity generator, générateur gridfinity, gridfinity generator français, gridfinity bin generator, gridfinity box, gridfinity baseplate generator, plaque de base gridfinity, gridfinity STL
 schema: HowTo
 breadcrumbs:
@@ -136,6 +136,8 @@ Dans le [planificateur de tiroirs](/?tool=layout), vous disposez les bacs sur la
 5. **Télécharger.** En STL, 3MF ou STEP.
 6. **Trancher et imprimer.** Avec une hauteur de couche de 0,2 mm et 15 à 20 % de remplissage, le plus souvent sans supports.
 
+![Générateur Gridfinity en français : bac de 3 × 2 unités avec six compartiments et onglets d’étiquette, dimensions à gauche](/images/landing/gridfinity-generateur-bac.png '1200x675')
+
 ## Créer des bacs Gridfinity
 
 Voici l’essentiel. Les compartiments, les étiquettes et les couvercles sont détaillés sur la page du [générateur de bacs Gridfinity](/fr/gridfinity-bin-generator).
@@ -174,6 +176,8 @@ Une rampe d’accès est une pente entre le fond et la paroi : les petites piè
 ## Créer des plaques de base Gridfinity
 
 Les aimants, les vis et les plaques en plusieurs pièces sont décrits plus en détail sur la page du [générateur de plaques de base](/fr/gridfinity-baseplate-generator).
+
+![Générateur de plaques de base en français : plaque de 14 × 11 cases avec trous d’aimant, dimensions et marge à gauche](/images/landing/gridfinity-generateur-plaque-de-base.png '1200x675')
 
 ### Aux dimensions du tiroir
 

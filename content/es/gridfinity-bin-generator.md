@@ -1,7 +1,7 @@
 ---
 title: 'Contenedores Gridfinity en STL: diseña los tuyos gratis'
 description: 'Crea un contenedor Gridfinity a tu medida y descarga el STL. Con compartimentos, recortes para herramientas y tapa. Gratis, en el navegador y sin cuenta.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: contenedores gridfinity, contenedor gridfinity, contenedores gridfinity STL, cajas gridfinity, gridfinity box, gridfinity bins, contenedor gridfinity con tapa, gridfinity herramientas
 schema: HowTo
 breadcrumbs:
@@ -91,6 +91,8 @@ Crea un contenedor Gridfinity del tamaño exacto que necesitas y descárgalo en 
 4. **Descarga e imprime.** En STL para cualquier slicer, en 3MF con colores o en STEP para el CAD.
 
 Tus diseños se guardan en el navegador. Solo necesitas una cuenta si quieres usarlos también en otros dispositivos.
+
+![Generador Gridfinity en español: contenedor de 3 × 2 unidades con seis compartimentos y pestañas de etiqueta, medidas a la izquierda](/images/landing/gridfinity-generador-contenedor.png '1200x675')
 
 ## Tamaño y forma
 
