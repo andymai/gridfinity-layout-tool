@@ -97,7 +97,7 @@ faqs:
   - q: ¿El generador muestra cuánto filamento se gasta?
     a: Sí. En la parte inferior de la vista previa en 3D aparecen el peso y el tiempo de impresión, y al exportar un contenedor también la longitud de filamento y el coste. Los valores exactos te los da el slicer.
   - q: ¿Qué pasa con mis datos?
-    a: Los contenedores y las placas base se calculan en tu navegador. Tus diseños se quedan ahí, salvo que compartas un enlace, publiques un diseño o inicies sesión para sincronizarlos. Las fotos de tus herramientas también se procesan en tu dispositivo. Solo se envían datos a un servicio de IA si lo pides tú, por ejemplo al trazar una foto con IA o al preguntar al asistente de IA. Los datos de uso, incluidas tus preguntas al asistente, nos ayudan a mejorar la herramienta. Puedes desactivarlo en la configuración.
+    a: Los contenedores y las placas base se calculan en tu navegador. Tus diseños se quedan ahí, salvo que compartas un enlace, publiques un diseño o inicies sesión para sincronizarlos. Las fotos de tus herramientas también se procesan en tu dispositivo. Solo se envían datos a un servicio de IA (Anthropic) si lo pides tú, por ejemplo al trazar una foto con IA o al preguntar al asistente de IA. Los datos de uso, incluidas tus preguntas al asistente, nos ayudan a mejorar la herramienta. Puedes desactivarlo en la configuración.
   - q: ¿Puedo imprimir en varios colores?
     a: Sí. Asignas un color a cada parte del contenedor, por ejemplo al texto o al borde apilable, y exportas un archivo 3MF. Bambu Studio, OrcaSlicer y PrusaSlicer reconocen cada zona de color, y tú le asignas un filamento.
 navCta:
@@ -188,11 +188,11 @@ Elige tu impresora o escribe el tamaño de la cama de impresión. El generador d
 
 ## ¿STL, 3MF o STEP?
 
-| Formato  | Para qué                                                                                                                |
-| -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **STL**  | Para imprimir en un solo color con cualquier slicer. Si dudas, elige este.                                              |
-| **3MF**  | Para imprimir en varios colores. El slicer reconoce cada zona de color, y un contenedor con tapa va en un solo archivo. |
-| **STEP** | Para seguir trabajando en programas de CAD como Fusion 360, FreeCAD u Onshape.                                          |
+| Formato  | Para qué                                                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **STL**  | Para imprimir en un solo color con cualquier slicer. Si dudas, elige este.                                                                            |
+| **3MF**  | Para imprimir en varios colores. Bambu Studio, OrcaSlicer y PrusaSlicer reconocen cada zona de color, y un contenedor con tapa va en un solo archivo. |
+| **STEP** | Para seguir trabajando en programas de CAD como Fusion 360, FreeCAD u Onshape.                                                                        |
 
 Las medidas son iguales en los tres formatos.
 

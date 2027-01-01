@@ -17,7 +17,7 @@ faqs:
   - q: ¿Qué tamaños de contenedor necesito?
     a: Para empezar, 1 × 1 para piezas pequeñas, 1 × 2 o 2 × 2 para pilas y memorias USB, 1 × 4 para bolígrafos y destornilladores, 2 × 4 para alicates y 3 × 3 para cosas más grandes. Mide antes los objetos largos.
   - q: ¿Qué altura puede tener un contenedor Gridfinity?
-    a: La que permita cerrar el cajón. Resta a la altura libre 4,4 mm por el borde apilable, o 6,9 mm si la placa base tiene agujeros de imán. Divide el resto entre 7 y redondea hacia abajo. Con 75 mm de altura libre son 10 unidades de altura, y con agujeros de imán, 9.
+    a: La que permita cerrar el cajón. Resta a la altura libre 4,4 mm si el contenedor lleva borde apilable, y por defecto otros 2,5 mm si la placa base tiene agujeros de imán. Divide el resto entre 7 y redondea hacia abajo. Con 75 mm de altura libre y un contenedor con borde apilable son 10 unidades de altura, y con agujeros de imán, 9.
   - q: ¿Puedo usar varias capas en un cajón profundo?
     a: Sí. Los contenedores Gridfinity se apilan, y en el planificador añades una capa para cada nivel. Lo pesado va abajo y lo que más usas, arriba.
   - q: ¿Cómo consigo la lista de impresión?
@@ -25,7 +25,7 @@ faqs:
   - q: ¿Cuánto espacio conviene dejar libre?
     a: Deja libre entre un 10 y un 20 % de las celdas. Así tendrás sitio cuando llegue algo nuevo.
   - q: ¿Qué impresora 3D sirve para Gridfinity?
-    a: Cualquier impresora FDM habitual. En una cama de 180 mm caben contenedores de hasta 4 × 4 unidades, y en una de 256 mm, de hasta 6 × 6. La herramienta divide los contenedores y las placas base más grandes.
+    a: Cualquier impresora FDM habitual. En una cama de 180 mm caben contenedores de hasta 4 × 4 unidades, y en una de 256 mm, de hasta 6 × 6. La herramienta puede dividir las placas base más grandes y la mayoría de los contenedores grandes.
 navCta:
   label: Abrir el planificador
   href: /?tool=layout
@@ -56,9 +56,9 @@ Ancho:       380 mm ÷ 42 = 9,05 → 9 unidades
 Profundidad: 260 mm ÷ 42 = 6,19 → 6 unidades
 ```
 
-La cuadrícula tiene 9 × 6 celdas y mide 378 × 252 mm. El pequeño hueco del borde no molesta. Si quieres cerrarlo, añade un margen a la placa base.
+La cuadrícula tiene 9 × 6 celdas y mide 378 × 252 mm. Si sobran 21 mm o más, con el modo media cuadrícula cabe otra media unidad. El pequeño hueco del borde no molesta. Si quieres cerrarlo, añade un margen a la placa base.
 
-La altura se calcula de otra forma: resta 4,4 mm por el borde apilable, o 6,9 mm si la placa base tiene agujeros de imán con los valores por defecto. Divide el resto entre 7 y redondea hacia abajo. Con 75 mm de altura libre caben contenedores de hasta 10 unidades de altura, o de hasta 9 con agujeros de imán. Hay más ejemplos en la tabla de [medidas Gridfinity](/es/gridfinity-sizes).
+La altura se calcula de otra forma: resta 4,4 mm si tus contenedores llevan borde apilable, y otros 2,5 mm si la placa base tiene agujeros de imán con los valores por defecto. Divide el resto entre 7 y redondea hacia abajo. Con 75 mm de altura libre caben contenedores con borde apilable de hasta 10 unidades de altura, o de hasta 9 con agujeros de imán. Hay más ejemplos en la tabla de [medidas Gridfinity](/es/gridfinity-sizes).
 
 ## Paso 3: ordena el contenido
 

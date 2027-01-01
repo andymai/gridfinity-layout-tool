@@ -51,7 +51,7 @@ softwareApplication:
     - Funciona en el navegador, sin instalar nada
 faqs:
   - q: ¿Un contenedor Gridfinity es lo mismo que una caja o un bin?
-    a: Sí. «Bin» es la palabra inglesa, y la verás en la app y en muchos modelos de Printables. También se les llama cajas. Siempre se trata de la pieza que se apoya en la placa base.
+    a: Sí. «Bin» es la palabra inglesa, y la verás en la app y en muchos modelos de Printables. También se les llama cajas. Se trata de la pieza que se apoya en la placa base.
   - q: ¿A qué formatos puedo exportar?
     a: A STL, 3MF y STEP. STL sirve para imprimir en un solo color con cualquier slicer. 3MF es para varios colores y para llevar un contenedor con tapa en un solo archivo. Usa STEP si quieres modificar el contenedor en un programa de CAD.
   - q: ¿Tengo que instalar algún programa?
@@ -94,7 +94,7 @@ Tus diseños se guardan en el navegador. Solo necesitas una cuenta si quieres us
 
 ## Tamaño y forma
 
-Un contenedor puede medir de 0,5 a 50 unidades de cuadrícula de ancho y de profundidad, con un máximo de 1024 celdas en total, y de 2 a 50 unidades de altura. Con un patrón de pared o de fondo, o con una forma personalizada, el máximo es de 16 unidades por lado. Por ejemplo, uno de 2 × 3 unidades y 6 de altura mide unos 84 × 126 mm y 42 mm de alto. Todos los tamaños están en la tabla de [medidas Gridfinity](/es/gridfinity-sizes).
+Un contenedor puede medir de 0,5 a 50 unidades de cuadrícula de ancho y de profundidad, con un máximo de 1024 celdas en total, y de 2 a 50 unidades de altura. Con un patrón de pared o de fondo, o con una forma personalizada, el máximo es de 16 unidades por lado. Por ejemplo, uno de 2 × 3 unidades y 6 de altura mide unos 84 × 126 mm y 42 mm de alto sin el borde apilable. Todos los tamaños están en la tabla de [medidas Gridfinity](/es/gridfinity-sizes).
 
 Con el **modo media cuadrícula** también puedes usar tamaños como 1,5 × 2,5 para aprovechar los huecos que quedan en el borde del cajón.
 
@@ -114,7 +114,7 @@ Con «Recortes personalizados» obtienes un contenedor macizo en el que se recor
 
 - **Dibujar:** con rectángulo, círculo, polígono, ranura o la pluma para formas libres.
 - **Importar:** desde un archivo SVG o STL.
-- **Fotografiar:** pon la herramienta sobre una hoja A4 o junto a una tarjeta bancaria y hazle una foto con el teléfono. La app traza el contorno.
+- **Fotografiar:** pon la herramienta sobre una hoja A4 o junto a una tarjeta bancaria y hazle una foto con el teléfono. La app traza el contorno en el navegador.
 
 Para editar los recortes necesitas una pantalla ancha, como la de un ordenador. Hay más ejemplos en el [generador de recortes](/gridfinity-cutout-generator) (en inglés).
 

@@ -23,7 +23,7 @@ faqs:
   - q: ¿Se mueven los contenedores al abrir el cajón?
     a: Con un uso normal, no. Los pies del contenedor encajan en los huecos de la placa base. Para sacar un contenedor, levántalo en vertical. Si quieres más sujeción, por ejemplo en un carro de herramientas, pon imanes en el contenedor y en la placa base.
   - q: ¿Se pueden apilar los contenedores Gridfinity?
-    a: Sí. El borde apilable de la parte superior tiene la misma forma que la cuadrícula de la placa base. Mide 4,4 mm de alto. Tenlo en cuenta si el cajón va justo de altura.
+    a: Sí, si el contenedor lleva borde apilable. Ese borde tiene la misma forma que la cuadrícula de la placa base y mide 4,4 mm de alto. Tenlo en cuenta si el cajón va justo de altura.
   - q: ¿Qué filamento sirve para Gridfinity?
     a: PLA basta para la mayoría de los cajones. En sitios calurosos, como un desván o un coche, el PLA se ablanda, así que es mejor usar PETG, ASA o ABS.
   - q: ¿Cuánto filamento gasta un contenedor Gridfinity?
@@ -85,7 +85,7 @@ Mide el cajón por dentro: ancho, profundidad y altura con el cajón cerrado. Mu
 
 ### 2. Calcula las unidades
 
-Divide el ancho y la profundidad entre 42 y redondea hacia abajo. Con 396 mm de ancho son 9 unidades (378 mm) y sobran 18 mm. Es normal. Puedes dejar ese hueco libre o rellenarlo con un margen en la placa base.
+Divide el ancho y la profundidad entre 42 y redondea hacia abajo. Con 396 mm de ancho son 9 unidades (378 mm) y sobran 18 mm. Es normal. A partir de 21 mm, con el modo media cuadrícula cabe otra media unidad. Puedes dejar ese hueco libre o rellenarlo con un margen en la placa base.
 
 ### 3. Planifica
 

@@ -23,7 +23,7 @@ howTo:
     - name: Ajustar a la cama de impresión
       text: Indica el tamaño de tu cama de impresión. Una placa demasiado grande se divide y, si quieres, unos conectores mantienen unidas las piezas.
     - name: Descargar e imprimir
-      text: Descarga la placa en STL, 3MF o STEP. Si está dividida, en STL o STEP recibes un ZIP con un archivo por pieza y una guía de impresión, y en 3MF, un único archivo.
+      text: Descarga la placa en STL, 3MF o STEP. Si está dividida, en STL o STEP recibes un ZIP con un archivo por pieza y una guía de impresión, y en 3MF, por defecto, un único archivo.
 softwareApplication:
   name: Generador de placas base Gridfinity
   alternateName:
@@ -55,13 +55,13 @@ faqs:
   - q: ¿Puedo ajustar la placa base exactamente a mi cajón?
     a: Sí. Introduce las medidas interiores del cajón. El generador elige la cuadrícula más grande que cabe y rellena el resto con un margen.
   - q: ¿Qué pasa si la placa base es demasiado grande para mi cama de impresión?
-    a: El generador la divide en piezas que caben en tu cama de impresión. En STL o STEP recibes un ZIP con un archivo por pieza, una guía de impresión y un esquema de montaje. En 3MF, todas las piezas van en un solo archivo.
+    a: El generador la divide en piezas que caben en tu cama de impresión. En STL o STEP recibes un ZIP con un archivo por pieza, una guía de impresión y un esquema de montaje. En 3MF, todas las piezas van por defecto en un solo archivo.
   - q: ¿Necesito imanes en la placa base?
     a: En un cajón normal, no, porque la cuadrícula mantiene los contenedores en su sitio. Los imanes valen la pena con contenedores pesados, en un carro de herramientas o en un vehículo.
   - q: ¿Qué imanes sirven?
     a: Imanes redondos de 6 mm de diámetro y 2 mm de alto, cuatro por unidad de cuadrícula. Con los nervios de aplastamiento se sujetan sin pegamento. También puedes ajustar otros tamaños.
   - q: ¿Puedo atornillar la placa base?
-    a: Sí. Activa «Atornillar» para fijar la placa al fondo del cajón, al banco de trabajo o a la pared. Por defecto, cada pieza impresa lleva sus propios tornillos.
+    a: Sí. Activa «Atornillar» para fijar la placa al fondo del cajón, al banco de trabajo o a la pared. Por defecto, cada pieza impresa lleva sus propios agujeros para tornillos.
   - q: ¿Qué formatos de archivo hay?
     a: STL, 3MF y STEP. Casi cualquier slicer abre STL y 3MF. Usa STEP para modificar la placa en un programa de CAD.
   - q: ¿Los contenedores Gridfinity comprados o descargados encajan en la placa?
