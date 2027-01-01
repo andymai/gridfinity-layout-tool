@@ -92,6 +92,8 @@ Crea un contenedor Gridfinity del tamaño exacto que necesitas y descárgalo en 
 
 Tus diseños se guardan en el navegador. Solo necesitas una cuenta si quieres usarlos también en otros dispositivos.
 
+![Generador Gridfinity en español: contenedor de 3 × 2 unidades con seis compartimentos y pestañas de etiqueta, medidas a la izquierda](/images/landing/gridfinity-generador-contenedor.png '1200x675')
+
 ## Tamaño y forma
 
 Un contenedor puede medir de 0,5 a 50 unidades de cuadrícula de ancho y de profundidad, con un máximo de 1024 celdas en total, y de 2 a 50 unidades de altura. Con un patrón de pared o de fondo, o con una forma personalizada, el máximo es de 16 unidades por lado. Por ejemplo, uno de 2 × 3 unidades y 6 de altura mide unos 84 × 126 mm y 42 mm de alto sin el borde apilable. Todos los tamaños están en la tabla de [medidas Gridfinity](/es/gridfinity-sizes).

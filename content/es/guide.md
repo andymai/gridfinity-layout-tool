@@ -37,6 +37,8 @@ Con un plan imprimes solo los contenedores que de verdad necesitas. Esta guía t
 
 [CTA: Abrir el planificador](/?tool=layout)
 
+![Planificador de cajones Gridfinity en español: cajón de herramientas con 15 contenedores etiquetados en una cuadrícula de 14 × 11 celdas](/images/landing/gridfinity-planificador-cajon.png '1200x675')
+
 ## Paso 1: mide el cajón
 
 Mide **por dentro** y en milímetros:

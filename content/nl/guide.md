@@ -37,6 +37,8 @@ Met een plan print je alleen de bakjes die je echt nodig hebt. Deze handleiding 
 
 [CTA: Planner openen](/?tool=layout)
 
+![Gridfinity-ladeplanner in het Nederlands: gereedschapslade met 15 bakjes met label op een raster van 14 × 11 cellen](/images/landing/gridfinity-lade-planner.png '1200x675')
+
 ## Stap 1: meet je lade op
 
 Meet de **binnenkant**, in millimeters:

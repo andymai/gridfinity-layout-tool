@@ -37,6 +37,8 @@ Avec un plan, vous n’imprimez que les bacs dont vous avez vraiment besoin. Ce 
 
 [CTA: Ouvrir le planificateur](/?tool=layout)
 
+![Planificateur de tiroirs Gridfinity en français : tiroir à outils avec 15 bacs étiquetés sur une grille de 14 × 11 cases](/images/landing/gridfinity-planificateur-tiroir.png '1200x675')
+
 ## Étape 1 : mesurer le tiroir
 
 Mesurez **l’intérieur**, en millimètres :

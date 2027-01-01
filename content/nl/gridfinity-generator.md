@@ -136,6 +136,8 @@ In de [ladeplanner](/?tool=layout) zet je de bakjes op de basisplaat. In de lijs
 5. **Download het bestand.** Als STL, 3MF of STEP.
 6. **Slice en print.** Met een laaghoogte van 0,2 mm en 15 tot 20% infill, meestal zonder supports.
 
+![Gridfinity-generator in het Nederlands: bakje van 3 × 2 eenheden met zes vakken en labeltabs, links de maten](/images/landing/gridfinity-bakje-generator.png '1200x675')
+
 ## Gridfinity-bakjes maken
 
 Dit zijn de belangrijkste opties. Meer over vakken, labels en deksels lees je op de pagina over de [Gridfinity-bin-generator](/nl/gridfinity-bin-generator).
@@ -174,6 +176,8 @@ Een vingerschep is een helling van de bodem naar de wand, waarlangs je kleine on
 ## Gridfinity-basisplaten maken
 
 Meer over magneten, schroeven en gesplitste platen lees je op de pagina over de [basisplaatgenerator](/nl/gridfinity-baseplate-generator).
+
+![Basisplaatgenerator in het Nederlands: plaat van 14 × 11 cellen met magneetgaten, links de maten en de rand](/images/landing/gridfinity-basisplaat-generator.png '1200x675')
 
 ### Op maat van je lade
 

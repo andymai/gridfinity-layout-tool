@@ -92,6 +92,8 @@ Maak een Gridfinity-bakje in precies de maat die je nodig hebt en download het a
 
 Je ontwerpen worden in je browser opgeslagen. Een account heb je alleen nodig als je ze ook op andere apparaten wilt gebruiken.
 
+![Gridfinity-generator in het Nederlands: bakje van 3 × 2 eenheden met zes vakken en labeltabs, links de maten](/images/landing/gridfinity-bakje-generator.png '1200x675')
+
 ## Maat en vorm
 
 Een bakje kan 0,5 tot 50 rastereenheden breed en diep zijn, in totaal hooguit 1024 cellen, en 2 tot 50 hoogte-eenheden hoog. Met een wand- of bodempatroon of een aangepaste vorm is het maximum 16 eenheden per zijde. Een bakje van 2 × 3 eenheden en 6 hoogte-eenheden is bijvoorbeeld ongeveer 84 × 126 mm groot en zonder stapelrand 42 mm hoog. Alle maten staan in de tabel met [Gridfinity-maten](/nl/gridfinity-sizes).

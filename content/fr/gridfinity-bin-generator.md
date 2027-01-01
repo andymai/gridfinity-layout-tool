@@ -92,6 +92,8 @@ Créez votre bac Gridfinity exactement à la taille qu’il vous faut et téléc
 
 Vos créations sont enregistrées dans le navigateur. Un compte n’est utile que pour les retrouver sur d’autres appareils.
 
+![Générateur Gridfinity en français : bac de 3 × 2 unités avec six compartiments et onglets d’étiquette, dimensions à gauche](/images/landing/gridfinity-generateur-bac.png '1200x675')
+
 ## Taille et forme
 
 Un bac mesure de 0,5 à 50 unités de grille en largeur et en profondeur, avec 1 024 cases au maximum en tout, et de 2 à 50 unités en hauteur. Avec un motif de paroi ou de fond, ou une forme personnalisée, la limite est de 16 unités par côté. Un bac de 2 × 3 unités et 6 unités de hauteur, par exemple, fait environ 84 × 126 mm, pour 42 mm de haut sans le rebord d’empilage. Toutes les tailles figurent dans le tableau des [dimensions Gridfinity](/fr/gridfinity-sizes).
