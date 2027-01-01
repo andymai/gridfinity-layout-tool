@@ -1,32 +1,34 @@
 ---
-title: Bins Gridfinity en STL avec compartiments et étiquettes
-description: Créez un bin Gridfinity à vos dimensions et téléchargez le STL. Avec compartiments, découpes à la forme de vos outils et étiquettes. Gratuit, en ligne.
-lastmod: 2026-12-10
-keywords: bin gridfinity stl, générateur de bins gridfinity stl, bins gridfinity personnalisés, bin gridfinity compartiments, découpes gridfinity outils, étiquettes gridfinity
+title: 'Générateur de bacs Gridfinity (bin, box) en STL'
+description: 'Créez un bac Gridfinity à vos dimensions et téléchargez le STL. Avec compartiments, découpes pour outils et couvercle. Gratuit, dans le navigateur.'
+lastmod: 2026-12-31
+keywords: gridfinity bin generator, bac gridfinity, bacs gridfinity, gridfinity box, gridfinity bins, générateur de bacs gridfinity, bac gridfinity STL, bac gridfinity avec compartiments, bac gridfinity avec couvercle, gridfinity outils
 schema: HowTo
 breadcrumbs:
   - name: Accueil
     url: https://gridfinitylayouttool.com/
-  - name: Générateur de bins
+  - name: Générateur de bacs
     url: https://gridfinitylayouttool.com/fr/gridfinity-bin-generator
 howTo:
-  name: Comment générer un bin Gridfinity personnalisé
-  description: Réglez les dimensions, ajoutez des fonctionnalités, prévisualisez en 3D et téléchargez votre bin Gridfinity en STL, STEP ou 3MF.
+  name: Comment créer un bac Gridfinity sur mesure
+  description: Régler la taille, ajouter des compartiments, des découpes et des étiquettes, vérifier en 3D et télécharger le bac en STL, 3MF ou STEP.
   totalTime: PT5M
   tools:
     - Navigateur web
   steps:
-    - name: Régler les dimensions du bin
-      text: Choisissez largeur, profondeur et hauteur en unités de grille Gridfinity. Chaque unité fait 42 mm de large et 7 mm de haut.
-    - name: Choisir base et fonctionnalités
-      text: Sélectionnez un style de base (standard, aimant, vis, ou plat). Ajoutez compartiments, découpes murales, étiquettes ou rampes au besoin.
-    - name: Aperçu en 3D
-      text: L’aperçu 3D en temps réel se met à jour quand vous changez les paramètres. Tournez et zoomez pour inspecter chaque angle.
-    - name: Exporter et imprimer
-      text: Téléchargez votre bin en STL, STEP ou 3MF. Ouvrez-le dans votre slicer et imprimez.
+    - name: Régler la taille
+      text: Entrez la largeur et la profondeur en unités de grille de 42 mm, et la hauteur en unités de 7 mm.
+    - name: Aménager l’intérieur
+      text: Divisez le bac en compartiments ou découpez-y la forme de vos outils. Ajoutez ensuite des onglets d’étiquette ou du texte.
+    - name: Vérifier en 3D
+      text: L’aperçu se met à jour à chaque réglage. Faites tourner le bac pour le voir sous tous les angles.
+    - name: Télécharger et imprimer
+      text: Téléchargez le bac en STL, 3MF ou STEP et ouvrez-le dans votre slicer.
 softwareApplication:
-  name: Générateur de bins Gridfinity
-  description: Générateur paramétrique de bins Gridfinity avec aperçu 3D en temps réel. Réglez les dimensions, ajoutez compartiments, découpes et étiquettes, puis exportez en STL, STEP ou 3MF. Outil de navigateur gratuit.
+  name: Générateur de bacs Gridfinity
+  alternateName:
+    - Gridfinity Bin Generator
+  description: Créez des bacs Gridfinity à vos dimensions, avec compartiments, découpes pour outils, étiquettes et couvercle. Aperçu 3D et export en STL, 3MF ou STEP. Gratuit, dans le navigateur.
   applicationCategory: DesignApplication
   applicationSubCategory: 3D Printing Tools
   operatingSystem: Any
@@ -35,95 +37,115 @@ softwareApplication:
     price: '0'
     priceCurrency: USD
   featureList:
-    - Dimensions de bin paramétriques (largeur, profondeur, hauteur)
-    - Export en STL, STEP et 3MF
-    - 6 styles de fixation de base dont aimant et vis
-    - Motifs muraux nid d’abeille
-    - Compartiments configurables avec séparateurs amovibles
-    - Rampes pour atteindre les petites pièces
-    - Découpes murales par côté
-    - Étiquettes avec support en équerre ou plein
-    - Inserts au sol (rectangle, cercle, hexagone, fente)
-    - Éditeur de découpes avec outil plume
+    - Bacs de 0,5 à 50 unités de grille par côté et de 2 à 50 unités de hauteur
+    - Export en STL, 3MF et STEP
+    - Jusqu’à 12 × 12 compartiments, compartiments dessinés librement et séparateurs amovibles
+    - Découpes à la forme des outils, dessinées ou issues d’un SVG, d’un STL ou d’une photo
+    - Onglets d’étiquette, texte imprimé et étiquettes interchangeables
+    - Trous pour aimants et pour vis dans le fond
+    - Motifs de paroi, découpes de paroi et poignées
+    - Rampes d’accès et languettes de préhension
+    - Couvercles à friction, à clipser, coulissants, à charnière ou magnétiques
+    - Export 3MF multicolore
     - Aperçu 3D en temps réel
-    - Mode demi-bin avec précision 0,5 unité
-    - Tourne dans le navigateur, aucune installation
+    - Fonctionne dans le navigateur, sans installation
 faqs:
-  - q: Quels formats puis-je exporter ?
-    a: Le générateur exporte en STL (format standard pour l’impression 3D), STEP (pour l’édition CAO) et 3MF (format moderne avec couleur et matière). La plupart des slicers acceptent les trois.
-  - q: Faut-il installer un logiciel ?
-    a: Non. Tout tourne dans votre navigateur. Ouvrez la page et c’est parti — rien à télécharger ou installer.
-  - q: En quoi est-ce différent des générateurs Gridfinity OpenSCAD ?
-    a: Les générateurs OpenSCAD demandent d’installer un logiciel et de modifier du code pour changer un paramètre. Celui-ci tourne dans votre navigateur avec une interface visuelle et un aperçu 3D en temps réel. Vous voyez les changements instantanément.
-  - q: Puis-je créer des bins avec des découpes personnalisées ?
-    a: Oui. L’éditeur de découpes permet d’ajouter des découpes rectangulaires, circulaires ou personnalisées. Avec l’outil plume, vous dessinez des formes complexes en courbes de Bézier pour porte-outils, gestion de câbles ou toute forme particulière.
-  - q: Ces bins iront-ils sur mes plaques de base ?
-    a: Oui. Ils utilisent la grille 42 mm et le profil de socket standard. Compatibles avec n’importe quelle plaque de base Gridfinity, peu importe la source.
-  - q: Puis-je sauvegarder et reprendre plus tard ?
-    a: Oui. Les designs sont sauvegardés automatiquement dans votre navigateur. Nommez un design et il persiste entre les sessions.
-  - q: Quelle taille maximale pour un bin ?
-    a: Jusqu’à 50 unités de grille (2100 mm) de côté, avec au plus 1024 unités carrées au total, par exemple 32×32 ou 50×20. Pour plus grand, utilisez le planificateur de layout pour disposer plusieurs bins ensemble.
-  - q: Où trouver les plaques de base ?
-    a: Utilisez le générateur de plaques pour créer une plaque dimensionnée à votre tiroir, avec trous d’aimants et marges optionnels. Export en STL, STEP ou 3MF.
+  - q: Un bac Gridfinity et un bin, est-ce la même chose ?
+    a: Oui. « Bin » est le mot anglais, que vous verrez aussi dans l’application et dans le nom de nombreux modèles sur Printables. On lit aussi « box ». Il s’agit toujours du bac qui se pose sur la plaque de base.
+  - q: Quels formats de fichier puis-je exporter ?
+    a: STL, 3MF et STEP. Le STL convient aux impressions d’une seule couleur dans tous les slicers, le 3MF aux couleurs et à un bac avec couvercle dans un seul fichier. Prenez le STEP pour modifier le bac dans un logiciel de CAO.
+  - q: Faut-il installer un logiciel ?
+    a: Non. Le générateur fonctionne dans le navigateur.
+  - q: Puis-je faire un bac avec des découpes pour mes outils ?
+    a: Oui. Choisissez « Découpes personnalisées ». Vous pouvez alors dessiner le contour, importer un fichier SVG ou STL, ou faire tracer le contour d’après une photo de l’outil.
+  - q: Les bacs sont-ils compatibles avec ma plaque de base ?
+    a: Oui. Ils suivent le standard Gridfinity, avec sa grille de 42 mm, et se posent sur toute plaque de base Gridfinity ordinaire.
+  - q: Puis-je créer un bac Gridfinity avec couvercle ?
+    a: Oui. Le couvercle peut tenir par friction, se clipser, se fermer avec des aimants, coulisser ou s’ouvrir sur une charnière. Sur un couvercle empilable, vous pouvez poser le bac suivant.
+  - q: Puis-je enregistrer mon travail et continuer plus tard ?
+    a: Oui. Chaque création s’enregistre dans votre navigateur pendant que vous travaillez. Avec un compte, vous la retrouvez sur tous vos appareils.
+  - q: Quelle est la taille maximale d’un bac ?
+    a: Jusqu’à 50 unités de grille (2 100 mm) par côté, avec 1 024 cases au maximum en tout, et jusqu’à 50 unités de hauteur (350 mm). Si le bac dépasse votre plateau d’impression, le générateur peut le diviser à l’export. Les bacs penchés et les bacs importés d’un fichier STL ne se divisent pas.
+  - q: Où trouver la plaque de base ?
+    a: Dans le [générateur de plaques de base](/fr/gridfinity-baseplate-generator). Il adapte la plaque à votre tiroir et la divise pour votre plateau d’impression.
 navCta:
   label: Ouvrir le générateur
   href: /designer
 ---
 
-# Générateur de bins Gridfinity
+# Générateur de bacs Gridfinity (bins)
 
-Un générateur paramétrique de bins qui tourne dans votre navigateur. Réglez les dimensions, ajoutez compartiments ou découpes, vérifiez l’aperçu 3D et téléchargez un fichier STL, STEP ou 3MF. Rien à installer. Fait partie de la [suite Gridfinity Generator](/fr/gridfinity-generator), qui inclut aussi le générateur de plaques et le planificateur de layout.
+Créez votre bac Gridfinity exactement à la taille qu’il vous faut et téléchargez-le en STL pour votre slicer. Ajoutez-y des compartiments, des découpes pour vos outils, des étiquettes ou un couvercle. Le générateur est gratuit et fonctionne dans le navigateur.
 
-[CTA: Créer un bin](/designer)
+[CTA: Créer un bac](/designer)
 
-## Comment ça marche
+![Bac Gridfinity aux parois en alvéoles dans l’aperçu 3D](/images/landing/honeycomb-caddy-bin.png '1200x675')
 
-1. **Réglez la taille.** Choisissez largeur, profondeur et hauteur en unités de grille. Besoin d’une taille intermédiaire ? Le mode demi-bin donne 0,5 unité de précision.
-2. **Ajoutez ce qu’il faut.** Compartiments, découpes murales, rampes, étiquettes — activez-les et ajustez avec des curseurs.
-3. **Vérifiez l’aperçu.** La vue 3D se met à jour instantanément quand vous changez les réglages. Tournez et zoomez pour voir chaque angle.
-4. **Téléchargez et imprimez.** Export en STL pour votre slicer, STEP pour éditer en CAO, ou 3MF pour la couleur et les matières.
+> Dans l’application et sur de nombreux sites de modèles, les bacs Gridfinity s’appellent aussi « bins ». C’est la même chose.
 
-> Tout le calcul se fait localement. Vos designs restent sur votre appareil sauf si vous les partagez.
+## Comment créer un bac Gridfinity
 
-## Fonctionnalités
+1. **Régler la taille.** La largeur et la profondeur en unités de grille de 42 mm, la hauteur en unités de 7 mm.
+2. **Aménager l’intérieur.** Avec des compartiments ou des découpes à la forme de vos outils.
+3. **Vérifier en 3D.** L’aperçu se met à jour à chaque réglage.
+4. **Télécharger et imprimer.** En STL pour tous les slicers, en 3MF avec les couleurs ou en STEP pour la CAO.
 
-**Compartiments.** Divisez un bin en grille de sections, jusqu’à 12×12. Les murs de séparation se génèrent automatiquement. Vous pouvez exporter des séparateurs amovibles en fichiers séparés pour reconfigurer sans réimprimer.
+Vos créations sont enregistrées dans le navigateur. Un compte n’est utile que pour les retrouver sur d’autres appareils.
 
-**Rampes et découpes murales.** Les rampes facilitent l’accès aux petites pièces au fond. Les découpes murales — encoches en U sur n’importe quel côté — permettent de sortir les objets sur le côté.
+## Taille et forme
 
-**Étiquettes.** Une étagère au mur arrière reçoit les bandes d’étiquettes. Choisissez équerre ou support plein et fixez la largeur par colonne.
+Un bac mesure de 0,5 à 50 unités de grille en largeur et en profondeur, avec 1 024 cases au maximum en tout, et de 2 à 50 unités en hauteur. Avec un motif de paroi ou de fond, ou une forme personnalisée, la limite est de 16 unités par côté. Un bac de 2 × 3 unités et 6 unités de hauteur, par exemple, fait environ 84 × 126 mm, pour 42 mm de haut. Toutes les tailles figurent dans le tableau des [dimensions Gridfinity](/fr/gridfinity-sizes).
 
-Pour les objets qui doivent rester en place, les **inserts au sol** creusent des cavités dans le fond — cercles pour piles, hexagones pour embouts, rectangles pour composants. Réglez profondeur et rotation selon ce que vous rangez.
+Le **mode demi-grille** permet aussi des tailles comme 1,5 × 2,5. Vous remplissez ainsi l’espace qui reste au bord du tiroir.
 
-L’**éditeur de découpes** gère les formes inhabituelles. Passez en mode solide, creusez par le haut et utilisez l’outil plume pour tracer des chemins libres pour clés, pinces ou tout profil atypique.
+Avec le **débord**, les parois dépassent de la grille, jusqu’à 42 mm de chaque côté. Un bac placé au bord profite alors de la place jusqu’à la paroi du tiroir. Il faut en général des supports sous le débord à l’impression.
 
-## Options de fixation de base
+Les formes en L, en T et en U sont également possibles, par exemple pour occuper un coin ou contourner un montant. Les compartiments, les onglets d’étiquette et la rampe d’accès ne fonctionnent que dans un bac rectangulaire.
 
-Comment le bin se connecte à votre plaque de base :
+## Compartiments et séparateurs
 
-- **Standard** — la socket Gridfinity par défaut
-- **Aimant** — cavités intégrées pour aimants 6 mm × 2 mm
-- **Vis** — trous pour inserts filetés
-- **Aimant et vis** — les deux pour un maintien maximal
-- **Lesté** — base plus lourde sans aimants
-- **Plat** — sans socket, pour utilisation sans plaque
+Divisez le bac en 12 × 12 compartiments au maximum. En faisant glisser le pointeur sur plusieurs cases, vous les réunissez en un grand compartiment. S’il vous faut des compartiments de tailles différentes, dessinez-les librement dans l’espace de travail Bento ou entrez leurs dimensions intérieures en millimètres.
 
-## Formats d’export
+Les séparateurs peuvent être fixes ou amovibles. Les séparateurs amovibles s’impriment à part et se glissent dans des fentes de la paroi. Les séparateurs diagonaux conviennent bien aux couverts, plus étroits à un bout.
 
-| Format   | Quand l’utiliser                                                                            |
-| -------- | ------------------------------------------------------------------------------------------- |
-| **STL**  | Direct dans votre slicer. Fonctionne avec PrusaSlicer, Cura, OrcaSlicer et tous les autres. |
-| **STEP** | Ouvrez dans Fusion 360, FreeCAD ou SolidWorks pour modifier avant impression.               |
-| **3MF**  | Inclut couleur et matière. Bien pour les imprimantes multi-matériaux.                       |
+## Découpes pour outils
 
-## Pourquoi pas OpenSCAD ?
+Avec « Découpes personnalisées », vous partez d’un bac plein dans lequel le générateur découpe la forme de votre outil. Il y a trois façons d’obtenir le contour :
 
-Les générateurs Gridfinity OpenSCAD fonctionnent, mais il faut installer un logiciel et modifier du code pour changer un paramètre. Celui-ci tourne dans votre navigateur avec une interface visuelle. Vous voyez le résultat immédiatement, sans attendre un rendu.
+- **Dessiner :** avec un rectangle, un cercle, un polygone, une fente ou la plume pour les formes libres.
+- **Importer :** à partir d’un fichier SVG ou STL.
+- **Photographier :** posez l’outil sur une feuille A4 ou à côté d’une carte bancaire et prenez-le en photo avec votre téléphone. L’application trace son contour.
 
-Il exporte aussi STEP et 3MF — pas seulement STL — et fonctionne sur votre téléphone si vous devez vérifier quelque chose en déplacement.
+Pour modifier les découpes, il faut un écran large, comme celui d’un ordinateur. La page du [générateur de découpes](/gridfinity-cutout-generator) (en anglais) montre d’autres exemples.
 
-## Étapes suivantes
+## Étiquettes
 
-Nouveau à Gridfinity ? Lisez [Qu’est-ce que Gridfinity ?](/fr/what-is-gridfinity) pour les bases. Vous savez déjà ce qu’il vous faut ? Consultez la [référence des tailles](/fr/gridfinity-sizes) pour trouver vos dimensions, ou passez directement au [guide de planification](/fr/guide) pour aménager un tiroir complet.
+Un onglet d’étiquette est une petite languette en haut d’un compartiment. Le texte s’imprime avec le bac, ou vous collez une étiquette de votre imprimante à étiquettes. Le [créateur d’étiquettes](/gridfinity-label-maker) (en anglais) en prépare les images. Le texte peut aussi aller sur les parois, le fond et le couvercle.
 
-[CTA: Créer un bin](/designer)
+Si le contenu change souvent, prenez des étiquettes interchangeables : de petites plaques à imprimer à part et à clipser dans le bac.
+
+## Fond, parois et couvercle
+
+- **Aimants :** par défaut, les trous conviennent à des aimants de 6 × 2 mm. Pour un grand bac, des trous aux coins extérieurs suffisent souvent. Le bac se soulève alors plus facilement.
+- **Vis :** des trous de 2 à 6 mm, 3 mm par défaut.
+- **Parois :** l’épaisseur par défaut, 1,2 mm, suffit pour la plupart des bacs. Il existe aussi des alvéoles et d’autres motifs, des découpes et des poignées.
+- **Rampe d’accès :** une pente entre le fond et la paroi, pour faire glisser vers vous les vis et autres petites pièces.
+- **Couvercle :** à friction, à clipser, magnétique, coulissant ou à charnière.
+- **Empilage :** les pieds d’un bac se logent dans le rebord d’empilage du bac du dessous. Un tiroir profond peut ainsi servir sur plusieurs niveaux.
+- **Couleurs :** chaque partie du bac peut avoir sa propre couleur. Pour imprimer en plusieurs couleurs, exportez un fichier 3MF.
+
+## Quel format de fichier choisir ?
+
+| Format   | Usage                                                                                                                                              |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **STL**  | Impressions d’une seule couleur, dans tous les slicers. Avec un couvercle ou des séparateurs amovibles, vous recevez un ZIP avec un STL par pièce. |
+| **3MF**  | Couleurs, et bac avec couvercle et toutes ses pièces dans un seul fichier.                                                                         |
+| **STEP** | Pour modifier le bac dans un logiciel de CAO comme Fusion 360 ou FreeCAD.                                                                          |
+
+Si un bac est trop grand pour votre plateau d’impression, le générateur peut le diviser en pièces plus petites. Les bacs penchés et les bacs importés d’un fichier STL font exception.
+
+## Et ensuite ?
+
+Il vous faut aussi une plaque de base : le [générateur de plaques de base](/fr/gridfinity-baseplate-generator) l’adapte à votre tiroir. Pour équiper un tiroir entier, suivez le [guide de planification](/fr/guide). La page du [générateur Gridfinity](/fr/gridfinity-generator) présente les deux outils, et [Gridfinity, c’est quoi ?](/fr/what-is-gridfinity) explique les bases.
+
+[CTA: Créer un bac](/designer)

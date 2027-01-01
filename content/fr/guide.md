@@ -1,145 +1,126 @@
 ---
-title: Comment planifier un tiroir Gridfinity
-description: Guide pratique pour planifier des layouts de tiroir Gridfinity. Mesurez votre tiroir, déterminez les bins nécessaires et exportez une liste d’impression.
-lastmod: 2026-05-18
-keywords: gridfinity planificateur, gridfinity layout, comment planifier gridfinity, organiser tiroir, guide gridfinity
+title: 'Planifier un tiroir Gridfinity : guide étape par étape'
+description: 'Planifiez votre tiroir Gridfinity : mesurez-le, convertissez en unités de grille, choisissez les bacs, placez-les dans le planificateur gratuit, imprimez.'
+lastmod: 2026-12-31
+keywords: planifier tiroir gridfinity, guide gridfinity, gridfinity layout, planificateur gridfinity, tiroir gridfinity, organiseur tiroir impression 3d, liste d’impression gridfinity
 schema: Article
 breadcrumbs:
   - name: Accueil
     url: https://gridfinitylayouttool.com/
-  - name: Guide de planification
+  - name: Planifier un tiroir
     url: https://gridfinitylayouttool.com/fr/guide
 faqs:
-  - q: Comment mesurer un tiroir pour Gridfinity ?
-    a: Mesurez les dimensions intérieures du tiroir en millimètres — largeur (gauche à droite), profondeur (avant à arrière) et hauteur libre (du fond au plafond du tiroir fermé). Prenez plusieurs mesures, les tiroirs étant rarement parfaitement rectangulaires, et retenez la plus petite valeur par dimension pour être sûr.
-  - q: Comment convertir les dimensions du tiroir en unités de grille Gridfinity ?
-    a: Divisez chaque dimension par 42 mm et arrondissez vers le bas. Par exemple, un tiroir de 380 mm × 260 mm accepte une grille 9×6 (378 mm × 252 mm), avec de petits écarts sur les bords. Les écarts ne sont pas un problème — les plaques de base n’ont pas besoin de remplir chaque millimètre.
-  - q: Quelles tailles de bins choisir pour Gridfinity ?
-    a: Comme point de départ — 1×1 avec séparateurs pour petites vis et composants ; 1×2 ou 2×2 pour stylos, clés USB et piles ; 1×3 ou 1×4 pour tournevis et pinces ; 2×2 ou 2×3 pour adhésif et tubes de colle ; 3×3 ou plus pour les gros outils. Vous pourrez toujours imprimer d’autres tailles plus tard si quelque chose ne va pas.
-  - q: Quelle hauteur maximale pour un bin Gridfinity ?
-    a: La hauteur n’est limitée que par la hauteur libre de votre tiroir et la course Z de votre imprimante. Les hauteurs se mesurent en unités de 7 mm (U). Un bin 6U fait 42 mm de haut intérieurement, un 9U fait 63 mm. Vérifiez votre bin le plus haut plus 5 mm pour la plaque face à la hauteur du tiroir fermé avant d’imprimer.
-  - q: Faut-il utiliser plusieurs couches dans les tiroirs profonds ?
-    a: Oui, si la hauteur le permet. Empilez les bins verticalement, la couche 1 en bas. Mettez le lourd en bas, le fréquent en haut. Très utile pour séparer objets plats (câbles) et bins hauts, ou pour isoler l’électrique du mécanique.
-  - q: Comment exporter une liste d’impression Gridfinity ?
-    a: Une fois votre layout terminé, la liste d’impression montre chaque taille de bin, la quantité nécessaire, les estimations de filament en grammes et des liens de recherche par taille sur Printables, Thangs et MakerWorld. Vous pouvez aussi générer des bins personnalisés directement avec le générateur intégré et exporter en STL, STEP ou 3MF.
-  - q: Combien d’espace vide laisser dans un tiroir Gridfinity ?
-    a: Laissez 10 à 20 % d’espace libre. Un tiroir planifié à 100 % aujourd’hui devient un problème demain, dès que votre collection grandit ou que les besoins changent. Les cases vides ne coûtent rien et laissent de la marge.
-  - q: Quelle est la meilleure imprimante pour Gridfinity ?
-    a: Toute imprimante FDM avec au moins 256 mm × 256 mm de plateau imprime les bins Gridfinity confortablement. Les Bambu Lab X1, A1 et P1S sont populaires pour leur vitesse. Prusa MK4 et Ender 3 V3 KE marchent bien aussi. Pour les tiroirs au-delà de 6×6 unités, soit vous carrelez les plaques de base, soit vous prenez un grand format type Bambu X1E ou Voron 2.4.
+  - q: Comment mesurer un tiroir pour Gridfinity ?
+    a: Mesurez l’intérieur, en millimètres. Il vous faut la largeur, la profondeur et la hauteur libre quand le tiroir est fermé. Mesurez à plusieurs endroits et gardez chaque fois la plus petite valeur.
+  - q: Comment convertir les mesures en unités Gridfinity ?
+    a: Divisez la largeur et la profondeur par 42, puis arrondissez vers le bas. Un tiroir de 380 × 260 mm contient 9 × 6 unités (378 × 252 mm).
+  - q: Quelles tailles de bacs me faut-il ?
+    a: Pour commencer, prenez 1 × 1 pour les petites pièces, 1 × 2 ou 2 × 2 pour les piles et les clés USB, 1 × 4 pour les stylos et les tournevis, 2 × 4 pour les pinces et 3 × 3 pour les pièces plus grandes. Mesurez d’abord les objets longs.
+  - q: Quelle hauteur maximale pour un bac Gridfinity ?
+    a: Celle qui permet encore de fermer le tiroir. Retirez de la hauteur libre 4,4 mm pour le rebord d’empilage, ou 6,9 mm si la plaque de base a des trous d’aimant. Divisez le reste par 7 et arrondissez vers le bas. Pour 75 mm de hauteur libre, cela donne 10 unités de hauteur, ou 9 avec des trous d’aimant.
+  - q: Peut-on utiliser plusieurs niveaux dans un tiroir profond ?
+    a: Oui. Les bacs Gridfinity s’empilent, et le planificateur gère plusieurs niveaux, appelés « couches ». Mettez ce qui est lourd en bas et ce qui sert souvent en haut.
+  - q: Où se trouve la liste d’impression ?
+    a: Dans le planificateur, à côté de la grille. Elle indique chaque taille avec le nombre de bacs et le filament, puis le temps d’impression et le coût. Avec « Exporter », vous téléchargez dans un ZIP la plaque de base et tous les bacs qui ont déjà un modèle.
+  - q: Combien de place faut-il laisser libre ?
+    a: Laissez environ 10 à 20 % des cases libres. Vous aurez de la place pour de nouveaux objets.
+  - q: Quelle imprimante 3D convient à Gridfinity ?
+    a: N’importe quelle imprimante FDM courante. Un plateau de 180 mm accepte des bacs jusqu’à 4 × 4 unités, un plateau de 256 mm jusqu’à 6 × 6. L’outil divise les bacs et les plaques de base plus grands.
+navCta:
+  label: Ouvrir le planificateur
+  href: /?tool=layout
 ---
 
-# Comment planifier un tiroir Gridfinity
+# Planifier un tiroir Gridfinity : le guide
 
-Imprimer sans plan, c’est gaspiller du filament. Vous finissez par réimprimer des bins parce que vous vous êtes trompé sur les tailles, vous laissez des trous non voulus, ou vous oubliez ce qu’il fallait. Ce guide couvre comment mesurer, planifier et obtenir une liste d’impression avant de démarrer.
+Avec un plan, vous n’imprimez que les bacs dont vous avez vraiment besoin. Ce guide va des mesures jusqu’à la liste d’impression. Si vous ne connaissez pas encore le système, lisez d’abord [Gridfinity, c’est quoi ?](/fr/what-is-gridfinity).
 
-## Mesurer votre tiroir
+[CTA: Ouvrir le planificateur](/?tool=layout)
 
-Récupérez les dimensions intérieures en millimètres. Il vous faut :
+## Étape 1 : mesurer le tiroir
 
-- **Largeur** — gauche à droite
-- **Profondeur** — avant à arrière
-- **Hauteur** — du fond au plafond (hauteur libre tiroir fermé)
+Mesurez **l’intérieur**, en millimètres :
 
-Mesurez à plusieurs endroits. Les tiroirs sont rarement de parfaits rectangles, surtout dans les meubles anciens. Prenez la plus petite valeur pour être sûr.
+- **Largeur :** de gauche à droite
+- **Profondeur :** d’avant en arrière
+- **Hauteur :** du fond jusqu’au premier obstacle au-dessus, tiroir fermé
 
-### Convertir en unités de grille
+Mesurez à plusieurs endroits, car beaucoup de tiroirs sont plus étroits au fond qu’à l’avant. C’est toujours la plus petite valeur qui compte.
 
-Gridfinity utilise des unités de 42 mm. Divisez et arrondissez vers le bas :
+## Étape 2 : convertir en unités Gridfinity
+
+Une unité de grille fait 42 mm. Divisez la largeur et la profondeur par 42, puis arrondissez vers le bas :
 
 ```text
-Largeur :    380 mm ÷ 42 = 9,04 → 9 unités
+Largeur :    380 mm ÷ 42 = 9,05 → 9 unités
 Profondeur : 260 mm ÷ 42 = 6,19 → 6 unités
 ```
 
-Une grille 9×6 fait 378 mm × 252 mm. Vous aurez de petits écarts sur les bords — c’est sans importance. Les plaques de base n’ont pas besoin de couvrir chaque millimètre.
+La grille compte 9 × 6 cases et mesure 378 × 252 mm. Le petit espace au bord ne gêne pas. Pour le combler, ajoutez une marge à la plaque de base.
 
-## Déterminer ce qui rentre dedans
+Pour la hauteur, le calcul est différent : retirez 4,4 mm pour le rebord d’empilage, ou 6,9 mm si la plaque de base a des trous d’aimant avec les réglages par défaut. Divisez le reste par 7 et arrondissez vers le bas. Avec 75 mm de hauteur libre, les bacs peuvent avoir jusqu’à 10 unités de hauteur, ou 9 avec des trous d’aimant. Le tableau des [dimensions Gridfinity](/fr/gridfinity-sizes) donne d’autres exemples.
 
-C’est l’étape que tout le monde saute, et que tout le monde regrette.
+## Étape 3 : trier le contenu
 
-Videz complètement le tiroir. Regroupez :
+Videz le tiroir et faites trois groupes :
 
-- Le quotidien
-- L’hebdomadaire
-- Les trucs que vous aviez oubliés
+- ce qui vous sert tous les jours
+- ce qui vous sert de temps en temps
+- ce que vous aviez oublié
 
-Le quotidien doit être accessible. L’hebdomadaire peut aller au fond. Les oubliés n’ont peut-être pas besoin d’un bin du tout.
+Le premier groupe va à l’avant, le deuxième au fond. Le troisième n’a peut-être pas besoin de bac du tout.
 
-### Faire correspondre objets et tailles de bin
+## Étape 4 : choisir les bacs
 
-Repères :
+| Contenu                    | Taille adaptée                              |
+| -------------------------- | ------------------------------------------- |
+| Vis, petits composants     | 1 × 1, ou plus grand avec des compartiments |
+| Piles, clés USB            | 1 × 2 ou 2 × 2                              |
+| Stylos, tournevis          | 1 × 4 ou plus long                          |
+| Pinces                     | 2 × 4                                       |
+| Ruban adhésif, mètre ruban | 2 × 2                                       |
+| Gros outils                | 3 × 3 ou plus grand                         |
 
-| Contenu                   | Taille de bin        |
-| ------------------------- | -------------------- |
-| Vis M3, petits composants | 1×1 avec séparateurs |
-| Stylos, clés USB, piles   | 1×2 ou 2×2           |
-| Tournevis, pinces         | 1×3 ou 1×4           |
-| Adhésif, colle            | 2×2 ou 2×3           |
-| Gros outils               | 3×3 ou plus          |
+Ce sont des repères. Mesurez les objets longs : un bac de 4 unités fait environ 165 mm de long à l’intérieur.
 
-Ne vous obsédez pas — vous pourrez toujours imprimer d’autres bins plus tard.
+Beaucoup de petits bacs, c’est joli mais peu pratique au quotidien. Un bac plus grand avec des compartiments est souvent préférable.
 
-## Planifier le layout
+## Étape 5 : disposer les bacs dans le planificateur
 
-Ouvrez l’outil et fixez la taille de la grille. Glissez pour créer des bins. L’outil empêche les chevauchements et les débordements.
+Ouvrez le [planificateur de tiroirs](/?tool=layout) et entrez les dimensions de votre tiroir. Tracez ensuite les bacs sur la grille et déplacez-les jusqu’à ce que tout soit en place. Un bac ne peut pas dépasser du bord de la grille. Si vous indiquez aussi la hauteur mesurée du tiroir, le planificateur vous avertit quand une pile est trop haute.
 
-**Le fréquent vers l’avant.** Quand vous ouvrez le tiroir, qu’est-ce que vous attrapez en premier ? Ça va devant.
+- **Ce qui sert souvent à l’avant.** Que prenez-vous en premier quand vous ouvrez le tiroir ?
+- **Ce qui se ressemble au même endroit.** Les tournevis d’un côté, les outils de mesure de l’autre.
+- **Un peu de place libre.** Avec 10 à 20 % de cases libres, pas besoin de tout replanifier pour un nouvel objet.
+- **Plusieurs niveaux dans un tiroir profond.** Le lourd en bas, ce qui sert souvent en haut.
 
-**Regroupez par usage.** Tournevis à un endroit, outils de mesure à un autre. Vous vous souviendrez plus facilement.
+Dans l’application, les bacs s’appellent aussi « bins ».
 
-**Laissez du vide.** Votre collection va grandir. Un tiroir planifié à 100 % aujourd’hui est un problème demain.
+## Étape 6 : utiliser la liste d’impression
 
-### Couches pour tiroirs profonds
+À côté de la grille se trouve la « Liste des bins » : taille, hauteur, nombre et filament, avec une estimation du temps d’impression et du coût. Elle se met à jour quand vous déplacez ou ajoutez un bac.
 
-Si vous avez de la hauteur, vous pouvez empiler les bins verticalement. La couche 1 est en bas.
+Il y a deux façons d’obtenir les fichiers :
 
-Bien adapté à :
+- **Tout à la fois :** avec « Exporter », vous téléchargez les bacs et la plaque de base dans un ZIP. Pour les bacs sans modèle, le planificateur peut créer un modèle simple.
+- **Un par un :** dans le [générateur de bacs](/fr/gridfinity-bin-generator), vous ajoutez à un bac des compartiments, des étiquettes ou des découpes, puis vous le téléchargez en STL, 3MF ou STEP.
 
-- Plat en bas (câbles, petites pièces), bins hauts au-dessus
-- Séparer électrique et mécanique
+Pour certains appareils, il existe souvent déjà des modèles tout faits, par exemple sur [Printables](https://www.printables.com/search/models?q=gridfinity) ou [MakerWorld](https://makerworld.com/en/search/models?keyword=gridfinity). Ils se posent sur la même plaque de base.
 
-Le lourd en bas, le fréquent en haut.
+## Avant la première impression
 
-## Exporter votre liste d’impression
+- **Tester avec du carton.** Découpez du carton à la taille de vos bacs, 42 mm par unité, et posez-le dans le tiroir. Vous verrez si la répartition convient, sans utiliser de filament.
+- **Imprimer d’abord un seul bac.** Vérifiez qu’il s’ajuste bien sur la plaque de base et qu’il est assez haut.
+- **Vérifier la hauteur.** Le bac le plus haut, avec la plaque de base et le rebord d’empilage, doit tenir dans le tiroir fermé.
 
-Quand le layout vous convient, exportez une liste d’impression :
+## Erreurs fréquentes
 
-- Chaque taille de bin et la quantité
-- Estimations de filament en grammes
-- Liens de recherche par taille
+- **Mesurer l’extérieur.** C’est la dimension intérieure qui compte, à l’endroit le plus étroit.
+- **Occuper toutes les cases.** Il ne reste plus de place pour de nouveaux objets.
+- **Ranger selon ses envies, pas selon l’usage.** Prévoyez de la place pour ce que vous utilisez vraiment.
 
-### Trouver des fichiers STL
+## Exemples
 
-Vous pouvez [générer des bins personnalisés](/fr/gridfinity-bin-generator) directement avec le générateur intégré — choisissez vos dimensions, le style de base, les compartiments, puis exportez en STL, STEP ou 3MF.
+Deux tiroirs déjà planifiés montrent toutes les étapes : un [tiroir à outils](/gridfinity-tool-drawer) et un [tiroir de cuisine](/gridfinity-kitchen-drawer) (tous deux en anglais).
 
-Pour les bins spécialisés (porte-outils spécifiques, formes complexes), parcourez les dépôts communautaires :
-
-- [Printables](https://www.printables.com/search/models?q=gridfinity) — plus large sélection
-- [Thangs](https://thangs.com/search/gridfinity) — utile pour trouver des designs similaires
-- [MakerWorld](https://makerworld.com/en/search/models?keyword=gridfinity) — communauté Bambu Lab
-
-Exemple de recherche : « gridfinity 2x2 3U » trouve des bins 2×2 de 3 unités de hauteur.
-
-## Avant d’imprimer
-
-### Testez d’abord en carton
-
-> Découpez du carton aux tailles de vos bins (42 mm par unité de grille) et disposez-les dans le tiroir. Si quelque chose cloche, vous n’avez pas perdu de filament.
-
-### Imprimez un bin d’abord
-
-Avant d’en imprimer 20, imprimez-en un. Vérifiez l’ajustement, la hauteur, et confirmez que le design vous plaît. Ajustez les réglages d’impression si besoin.
-
-### Vérifiez la garde
-
-Votre bin le plus haut plus la plaque (environ 5 mm) doit rentrer tiroir fermé. Mesurez-le avant de vous lancer sur des bins hauts.
-
-## Erreurs courantes
-
-**Trop de petits bins.** Une grille de bins 1×1 paraît organisée mais agace à l’usage. Des bins plus grands avec séparateurs sont en général meilleurs.
-
-**Remplir chaque case.** Plus de place pour les nouveautés. Prévoyez 10 à 20 % de vide.
-
-**Ignorer ce que vous utilisez vraiment.** N’organisez pas autour de ce que vous croyez devoir posséder. Organisez autour de ce que vous attrapez réellement.
-
-[CTA: Ouvrir l’outil de layout](/)
+[CTA: Planifier un tiroir](/?tool=layout)
