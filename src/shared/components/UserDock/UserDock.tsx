@@ -62,7 +62,10 @@ export function UserDock({
     setSheetShown(false);
     supporterRow.current?.focus();
   };
-  const { open, toggle, close, rootRef, triggerProps } = useDockMenu(sheetShown);
+  // Only a sheet on screen holds the menu: while its file loads, Escape and a press outside still close it.
+  const [sheetMark, setSheetMark] = useState<HTMLElement | null>(null);
+  const { open, toggle, close, rootRef, triggerProps } = useDockMenu(sheetMark !== null);
+  if (sheetShown && sheetMark === null && !open) setSheetShown(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { signOut, dialog: signOutDialog } = useSignOutFlow();
 
@@ -178,6 +181,8 @@ export function UserDock({
       {signOutDialog}
       {sheetShown && (
         <Suspense fallback={null}>
+          {/* It is there only once the sheet beside it is: the boundary shows both or neither. */}
+          <span hidden ref={setSheetMark} />
           <SupporterSheet
             tool={tool}
             from="account"
