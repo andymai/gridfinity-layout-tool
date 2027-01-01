@@ -124,7 +124,11 @@ export const onSale = (userId: string | null, product?: ProductId): boolean =>
   sellsTo(userId) && saleOf(product) !== null;
 
 const stripeError = z.object({
-  error: z.object({ type: z.string().optional(), code: z.string().optional() }),
+  error: z.object({
+    type: z.string().optional(),
+    code: z.string().optional(),
+    param: z.string().optional(),
+  }),
 });
 
 /** An amount in the smallest unit of its currency. */
@@ -221,39 +225,59 @@ export async function passesForSale(userId: string | null): Promise<PassForSale[
   return (await Promise.all(read)).filter((pass) => pass !== null);
 }
 
-export async function createCheckout(userId: string, order: Order): Promise<string> {
+/**
+ * Opens Stripe's payment page. With `email`, the page shows that address and the
+ * buyer cannot change it there, so the caller gives only one that the account
+ * owns. The purchase stays tied to `userId`.
+ */
+export async function createCheckout(
+  userId: string,
+  order: Order,
+  email?: string
+): Promise<string> {
   const sale = saleOf(order.product);
   if (sale === null) throw new Error('Stripe is not configured');
   const metadata = Object.fromEntries(
     Object.entries(sale.bought).map(([name, value]) => [`metadata[${name}]`, value] as const)
   );
-  const response = await fetch(CHECKOUT_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${sale.secret}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Stripe-Version': STRIPE_VERSION,
-    },
-    body: new URLSearchParams({
-      mode: 'payment',
-      'managed_payments[enabled]': 'true',
-      'line_items[0][price]': sale.price,
-      'line_items[0][quantity]': '1',
-      client_reference_id: userId,
-      'metadata[pack]': PACK,
-      ...metadata,
-      success_url: returnUrl(order, true),
-      cancel_url: returnUrl(order, false),
-    }),
-    signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
-  });
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    // Stripe's message is left out, because it can hold a part of the key.
-    const { type, code } = stripeError.safeParse(body).data?.error ?? {};
-    throw new Error(['Stripe answered', response.status, type, code].filter(Boolean).join(' '));
+  const ask = async (address?: string): Promise<{ ok: boolean; status: number; body: unknown }> => {
+    const response = await fetch(CHECKOUT_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${sale.secret}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Stripe-Version': STRIPE_VERSION,
+      },
+      body: new URLSearchParams({
+        mode: 'payment',
+        'managed_payments[enabled]': 'true',
+        'line_items[0][price]': sale.price,
+        'line_items[0][quantity]': '1',
+        client_reference_id: userId,
+        // Stripe takes no `customer` beside this one, and none is sent.
+        ...(address === undefined ? {} : { customer_email: address }),
+        'metadata[pack]': PACK,
+        ...metadata,
+        success_url: returnUrl(order, true),
+        cancel_url: returnUrl(order, false),
+      }),
+      signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    return { ok: response.ok, status: response.status, body };
+  };
+  const refusal = (body: unknown) => stripeError.safeParse(body).data?.error ?? {};
+  let answer = await ask(email);
+  // An address that Stripe refuses must not close the sale: the buyer types one, as before.
+  if (!answer.ok && email !== undefined && refusal(answer.body).param === 'customer_email') {
+    answer = await ask();
   }
-  return z.object({ url: z.url() }).parse(body).url;
+  if (!answer.ok) {
+    // Stripe's message is left out, because it can hold a part of the key.
+    const { type, code } = refusal(answer.body);
+    throw new Error(['Stripe answered', answer.status, type, code].filter(Boolean).join(' '));
+  }
+  return z.object({ url: z.url() }).parse(answer.body).url;
 }
 
 const SIGNATURE_AGE_SECONDS = 5 * 60;
