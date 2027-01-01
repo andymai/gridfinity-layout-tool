@@ -53,6 +53,18 @@ describe('sessionApi', () => {
       expect(await getMe()).not.toHaveProperty('supporterAskedAt');
     });
 
+    it('says when it asked for the sale too, when the answer names no Supporter time', async () => {
+      vi.useFakeTimers({ now: 1_000 });
+      onTestFinished(() => void vi.useRealTimers());
+      fetchMock.mockResolvedValueOnce(
+        Response.json({
+          authenticated: true,
+          user: { userId: 'u1', provider: 'google', email: 'a@example.com', supporterOnSale: true },
+        })
+      );
+      expect(await getMe()).toMatchObject({ supporterOnSale: true, supporterAskedAt: 1_000 });
+    });
+
     it('returns null on anonymous 200 response', async () => {
       fetchMock.mockResolvedValueOnce(
         new Response(JSON.stringify({ authenticated: false, user: null }), {

@@ -1,12 +1,15 @@
 import type { Redis } from 'ioredis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { kofiGiftWaits, sessionSupporter, supporterTime } from './supporterTime.js';
+import { kofiGiftWaits, sessionOnSale, sessionSupporter, supporterTime } from './supporterTime.js';
 
 const mocks = vi.hoisted(() => ({
   claimKofiRewards: vi.fn(),
   kofiRewardWaits: vi.fn(),
   supporterOf: vi.fn(),
   error: vi.fn(),
+  warn: vi.fn(),
+  passSaleNow: vi.fn(),
+  waitUntil: vi.fn(),
 }));
 
 vi.mock('./kofiRewards.js', () => ({
@@ -14,7 +17,9 @@ vi.mock('./kofiRewards.js', () => ({
   kofiRewardWaits: mocks.kofiRewardWaits,
 }));
 vi.mock('./ledger.js', () => ({ supporterOf: mocks.supporterOf }));
-vi.mock('../logger.js', () => ({ logger: { error: mocks.error } }));
+vi.mock('../logger.js', () => ({ logger: { error: mocks.error, warn: mocks.warn } }));
+vi.mock('./stripe.js', () => ({ passSaleNow: mocks.passSaleNow }));
+vi.mock('@vercel/functions', () => ({ waitUntil: mocks.waitUntil }));
 
 const NOW = Date.parse('2027-01-01T00:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -29,6 +34,7 @@ beforeEach(() => {
   mocks.claimKofiRewards.mockResolvedValue(0);
   mocks.kofiRewardWaits.mockResolvedValue(false);
   mocks.supporterOf.mockResolvedValue(pass);
+  mocks.passSaleNow.mockReturnValue({ onSale: true, reading: null });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -99,6 +105,46 @@ describe('the time of a Supporter for a session', () => {
     mocks.supporterOf.mockRejectedValue(new Error('down'));
     expect(await sessionSupporter(redis, 'u1')).toBeUndefined();
     expect(mocks.error).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('whether a session can buy a pass', () => {
+  it('says what the sale says for the account', async () => {
+    expect(await sessionOnSale('u1')).toBe(true);
+    expect(mocks.passSaleNow).toHaveBeenCalledWith('u1');
+    mocks.passSaleNow.mockReturnValue({ onSale: false, reading: null });
+    expect(await sessionOnSale('u1')).toBe(false);
+    expect(mocks.waitUntil).not.toHaveBeenCalled();
+  });
+
+  it('does not wait for Stripe: the host keeps the function for a price that is still read', async () => {
+    const reading = new Promise<unknown>(() => undefined);
+    mocks.passSaleNow.mockReturnValue({ onSale: true, reading });
+    expect(await sessionOnSale('u1')).toBe(true);
+    expect(mocks.waitUntil).toHaveBeenCalledExactlyOnceWith(reading);
+  });
+
+  it('answers all the same on a host that cannot keep the function', async () => {
+    mocks.passSaleNow.mockReturnValue({ onSale: true, reading: Promise.resolve() });
+    mocks.waitUntil.mockImplementation(() => {
+      throw new Error('no host');
+    });
+    expect(await sessionOnSale('u1')).toBe(true);
+    expect(mocks.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that nothing is on sale when the sale cannot be read', async () => {
+    mocks.passSaleNow.mockImplementation(() => {
+      throw new Error('down');
+    });
+    expect(await sessionOnSale('u1')).toBe(false);
+    expect(mocks.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing while the server still sells credits', async () => {
+    vi.stubEnv('AI_ECONOMY', '');
+    expect(await sessionOnSale('u1')).toBeUndefined();
+    expect(mocks.passSaleNow).not.toHaveBeenCalled();
   });
 });
 

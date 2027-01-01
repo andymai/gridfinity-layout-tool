@@ -88,7 +88,7 @@ describe('SupporterSheet, the choices', () => {
     expect(radio(/30 days.*\$21.*Usual choice/)).toBeChecked();
     expect(flow.open).toHaveBeenCalledExactlyOnceWith('trace');
     // The words that the product never uses.
-    expect(dialog.textContent).not.toMatch(/credit|unlimited|subscription|token/i);
+    expect(dialog.textContent).not.toMatch(/credit|unlimited|subscription|token|\bsupporter\b/i);
   });
 
   it('says that a gift on Ko-fi gives the same, with the link, what members get and what to do with another email', () => {

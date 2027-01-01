@@ -181,6 +181,43 @@ describe('noteSupporter', () => {
       expect(useSupporter.getState().until).toBe(Date.parse(MORE));
     });
 
+    describe('with whether a pass is on sale', () => {
+      const sale = (supporterOnSale: boolean | undefined, more: object = {}): void =>
+        useSessionStore.setState({
+          status: 'authenticated',
+          user: {
+            ...user('a'),
+            ...(supporterOnSale === undefined ? {} : { supporterOnSale }),
+            ...more,
+          },
+        });
+
+      it('takes it with no AI answer, also when the session names no time', () => {
+        sale(true);
+        expect(useSupporter.getState()).toMatchObject({ sold: true, counts: false, until: null });
+        sale(false, { supporter: null });
+        expect(useSupporter.getState().sold).toBe(false);
+        sale(true, { supporter: { until: UNTIL } });
+        expect(useSupporter.getState()).toMatchObject({ sold: true, until: Date.parse(UNTIL) });
+      });
+
+      it('keeps what is known when the session does not say', () => {
+        noteSupporter({ supporter: null, supporterOnSale: true }, 'questions');
+        sale(undefined, { supporter: null });
+        expect(useSupporter.getState().sold).toBe(true);
+      });
+
+      it('lets the newer of the two answers win, whichever it is', () => {
+        noteSupporter({ supporter: null, supporterOnSale: true }, 'questions');
+        sale(false, { supporterAskedAt: NOW - 1 });
+        expect(useSupporter.getState().sold).toBe(true);
+        sale(false, { supporterAskedAt: NOW });
+        expect(useSupporter.getState().sold).toBe(false);
+        noteSupporter({ supporter: null, supporterOnSale: true }, 'questions');
+        expect(useSupporter.getState().sold).toBe(true);
+      });
+    });
+
     it('takes an older read of the session for another account', () => {
       noteSupporter({ supporter: { until: UNTIL } }, 'questions');
       useSessionStore.setState({

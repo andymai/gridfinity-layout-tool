@@ -274,7 +274,7 @@ describe('AskAiEffortPicker', () => {
       expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
       fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
       expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
-      expect(screen.queryByRole('button', { name: /Supporter/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Supporter|AI Pass/ })).toBeNull();
       unmount();
       const low = { ...pays, deep: false, low: { left: 1, moreAt: null }, timeHelps: true };
       const more = { label: 'Add AI Pass days', open };
