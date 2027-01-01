@@ -1,6 +1,6 @@
 import type { Redis } from 'ioredis';
 import { PostHog } from 'posthog-node';
-import { emailHtml, emailText } from '../email/layout.js';
+import { APP_NAME, emailHtml, emailText } from '../email/layout.js';
 import type { EmailParts } from '../email/layout.js';
 import { logger } from '../logger.js';
 import { creditPaymentKey, userProfileKey } from '../redisKeys.js';
@@ -39,7 +39,7 @@ export function passEmailParts(days: number, until: number): EmailParts {
         'Ask about your layout or bin, and apply the changes that it proposes. Deep, for big changes and the hardest questions, is included.',
       ],
     ],
-    button: { label: 'Open the app', url: APP_URL },
+    button: { label: `Open ${APP_NAME}`, url: APP_URL },
     notes: [
       'Sign in with the account you used to buy it. It does not renew.',
       'Your Stripe receipt comes separately. Reply here if something is wrong.',
@@ -64,7 +64,7 @@ export function sendPassEmail(
     replyTo: SUPPORT,
     to: sale.to,
     distinctId: sale.userId,
-    subject: parts.title,
+    subject: `Your AI Pass for ${APP_NAME} is active`,
     html: emailHtml(parts),
     text: emailText(parts),
     idempotencyKey: `${TEMPLATE_KEY}:${sale.id}`,

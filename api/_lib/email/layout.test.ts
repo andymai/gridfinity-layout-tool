@@ -17,6 +17,7 @@ const PARTS: EmailParts = {
 };
 
 const READ = [
+  'Gridfinity Layout Tool',
   'The title',
   'The lead',
   'First row',
