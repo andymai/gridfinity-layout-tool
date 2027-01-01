@@ -1,7 +1,7 @@
 ---
 title: '¿Qué es Gridfinity? Explicación sencilla y guía'
 description: 'Gridfinity es un sistema de organización gratuito para imprimir en 3D. Así funcionan los contenedores y las placas base, y así planificas tu primer cajón.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity, qué es gridfinity, gridfinity español, sistema gridfinity, contenedores gridfinity, organizador impresión 3d, organizar cajones impresora 3d, Zack Freedman
 schema: Article
 breadcrumbs:

@@ -1,7 +1,7 @@
 ---
 title: 'Générateur de bacs Gridfinity (bin, box) en STL'
 description: 'Créez un bac Gridfinity à vos dimensions et téléchargez le STL. Avec compartiments, découpes pour outils et couvercle. Gratuit, dans le navigateur.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity bin generator, bac gridfinity, bacs gridfinity, gridfinity box, gridfinity bins, générateur de bacs gridfinity, bac gridfinity STL, bac gridfinity avec compartiments, bac gridfinity avec couvercle, gridfinity outils
 schema: HowTo
 breadcrumbs:
@@ -91,6 +91,8 @@ Créez votre bac Gridfinity exactement à la taille qu’il vous faut et téléc
 4. **Télécharger et imprimer.** En STL pour tous les slicers, en 3MF avec les couleurs ou en STEP pour la CAO.
 
 Vos créations sont enregistrées dans le navigateur. Un compte n’est utile que pour les retrouver sur d’autres appareils.
+
+![Générateur Gridfinity en français : bac de 3 × 2 unités avec six compartiments et onglets d’étiquette, dimensions à gauche](/images/landing/gridfinity-generateur-bac.png '1200x675')
 
 ## Taille et forme
 

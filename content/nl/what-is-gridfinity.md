@@ -1,7 +1,7 @@
 ---
 title: 'Wat is Gridfinity? Uitleg en je eerste lade'
 description: 'Gridfinity is een gratis opbergsysteem uit de 3D-printer. Zo werken de bakjes en basisplaten, en zo richt je je eerste lade in.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity, wat is gridfinity, gridfinity nederlands, gridfinity systeem, gridfinity bakjes, 3d print opbergsysteem, lade organizer 3d printen, Zack Freedman
 schema: Article
 breadcrumbs:

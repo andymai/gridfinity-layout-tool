@@ -1,7 +1,7 @@
 ---
 title: 'Medidas Gridfinity: todos los tamaños y alturas en mm'
 description: 'Una celda Gridfinity mide 42 × 42 mm y una unidad de altura, 7 mm. Medidas de contenedores, placas base e imanes, y cómo calcular las de tu cajón.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: medidas gridfinity, tamaños gridfinity, dimensiones gridfinity, gridfinity dimensions, cuadrícula gridfinity, gridfinity 42mm, altura gridfinity, imanes gridfinity medidas
 schema: Article
 breadcrumbs:

@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-afmetingen (dimensions): alle maten in mm'
 description: 'Een Gridfinity-eenheid is 42 × 42 mm, een hoogte-eenheid 7 mm. Alle maten van bakjes, basisplaten en magneten, en zo reken je je lade om.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity afmetingen, gridfinity maten, gridfinity dimensions, gridfinity raster, gridfinity 42mm, gridfinity box afmetingen, gridfinity hoogte, gridfinity magneten maat
 schema: Article
 breadcrumbs:
