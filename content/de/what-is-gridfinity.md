@@ -11,7 +11,7 @@ breadcrumbs:
     url: https://gridfinitylayouttool.com/de/what-is-gridfinity
 faqs:
   - q: Was ist eine Gridfinity-Box?
-    a: Eine Gridfinity-Box ist ein 3D-gedruckter Behälter, der auf einer Gridfinity-Grundplatte steht. Auf Englisch heißt sie „Bin“. Breite und Tiefe sind ein Vielfaches von 42 mm, die Höhe ein Vielfaches von 7 mm.
+    a: Eine Gridfinity-Box ist ein 3D-gedruckter Behälter, der auf einer Gridfinity-Grundplatte steht. Auf Englisch heißt sie „Bin“. Breite und Tiefe misst man in Einheiten von 42 mm, die Höhe in Einheiten von 7 mm.
   - q: Wie groß ist eine Gridfinity-Einheit?
     a: Eine Rastereinheit ist 42 × 42 mm groß, eine Höheneinheit 7 mm. Eine Box mit 2 × 2 Einheiten und 3U belegt 84 × 84 mm, ist 21 mm hoch und hat innen etwa 14 mm Platz.
   - q: Ist Gridfinity kostenlos?
@@ -126,7 +126,7 @@ Such am besten auf Englisch und nenne Gegenstand und Größe, zum Beispiel „gr
 ## Häufige Fehler
 
 - **Außen statt innen gemessen.** Dann passt die Grundplatte nicht.
-- **Den Stapelrand vergessen.** Er macht jede Box 4,4 mm höher.
+- **Den Stapelrand vergessen.** Er steht 4,4 mm über die Box hinaus. In einem Stapel zählt er nur einmal.
 - **Höheneinheiten mit Innenhöhe verwechselt.** Innen fehlt etwa eine Einheit.
 - **Alles auf einmal gedruckt.** Teste erst eine Box auf deiner Grundplatte.
 - **Magnete gekauft, die du nicht brauchst.** In einer normalen Schublade geht es ohne.

@@ -65,7 +65,7 @@ faqs:
   - q: Kann ich speichern und später weitermachen?
     a: Ja. Jeder Entwurf wird beim Arbeiten in deinem Browser gespeichert. Mit einem Konto hast du ihn auf allen Geräten.
   - q: Wie groß kann eine Box sein?
-    a: Bis zu 50 Rastereinheiten (2100 mm) je Seite, zusammen höchstens 1024 Felder, und bis zu 50 Höheneinheiten (350 mm). Ist die Box größer als dein Druckbett, kann der Generator sie beim Export teilen. Nur schräge Boxen lassen sich nicht teilen.
+    a: Bis zu 50 Rastereinheiten (2100 mm) je Seite, zusammen höchstens 1024 Felder, und bis zu 50 Höheneinheiten (350 mm). Ist die Box größer als dein Druckbett, kann der Generator sie beim Export teilen. Boxen mit Schräglage und importierte STL-Boxen lassen sich nicht teilen.
   - q: Woher bekomme ich die Grundplatte?
     a: Aus dem [Grundplatten-Generator](/de/gridfinity-baseplate-generator). Er passt die Platte an deine Schublade an und teilt sie für dein Druckbett.
 navCta:
@@ -96,13 +96,13 @@ Deine Entwürfe werden im Browser gespeichert. Ein Konto brauchst du nur, wenn d
 
 ## Größe und Form
 
-Eine Box kann 0,5 bis 50 Rastereinheiten breit und tief sein, zusammen höchstens 1024 Felder, und 2 bis 50 Höheneinheiten hoch. Eine Box mit 2 × 3 Einheiten und 6 Höheneinheiten ist zum Beispiel rund 84 × 126 mm groß und 42 mm hoch. Alle Größen findest du in der Tabelle mit den [Gridfinity-Maßen](/de/gridfinity-sizes).
+Eine Box kann 0,5 bis 50 Rastereinheiten breit und tief sein, zusammen höchstens 1024 Felder, und 2 bis 50 Höheneinheiten hoch. Mit Wand- oder Bodenmuster oder benutzerdefinierter Form sind es höchstens 16 Einheiten je Seite. Eine Box mit 2 × 3 Einheiten und 6 Höheneinheiten ist zum Beispiel rund 84 × 126 mm groß und 42 mm hoch. Alle Größen findest du in der Tabelle mit den [Gridfinity-Maßen](/de/gridfinity-sizes).
 
 Mit dem **Halb-Raster-Modus** sind auch Größen wie 1,5 × 2,5 möglich. Damit füllst du Reste am Rand der Schublade.
 
-Mit **Überstand** ragen die Wände auf jeder Seite bis zu 42 mm über das Raster hinaus. So nutzt eine Box am Rand den Platz bis zur Schubladenwand. Unter dem Überstand brauchst du beim Drucken Stützen.
+Mit **Überstand** ragen die Wände auf jeder Seite bis zu 42 mm über das Raster hinaus. So nutzt eine Box am Rand den Platz bis zur Schubladenwand. Unter dem Überstand brauchst du beim Drucken meist Stützen.
 
-Auch L-, T- und U-Formen sind möglich, zum Beispiel für eine Ecke oder um eine Strebe herum.
+Auch L-, T- und U-Formen sind möglich, zum Beispiel für eine Ecke oder um einen Pfosten herum. Fächer, Etikettenhalter und Fingermulde gibt es nur bei rechteckigen Boxen.
 
 ## Fächer und Trennwände
 
@@ -116,13 +116,13 @@ Mit „Individuelle Ausschnitte“ entsteht eine massive Box, in die der Generat
 
 - **Zeichnen:** mit Rechteck, Kreis, Polygon, Langloch oder dem Stift für freie Formen.
 - **Importieren:** aus einer SVG- oder STL-Datei.
-- **Fotografieren:** Du nimmst das Werkzeug mit dem Handy auf, und das Tool zeichnet den Umriss nach.
+- **Fotografieren:** Leg das Werkzeug auf ein A4-Blatt oder neben eine Bankkarte und fotografiere es mit dem Handy. Das Tool zeichnet den Umriss nach.
 
-Zum Bearbeiten der Aussparungen brauchst du einen Computer. Mehr Beispiele zeigt der [Cutout-Generator](/gridfinity-cutout-generator) (auf Englisch).
+Zum Bearbeiten der Aussparungen brauchst du einen breiten Bildschirm, etwa am Computer. Mehr Beispiele zeigt der [Cutout-Generator](/gridfinity-cutout-generator) (auf Englisch).
 
 ## Beschriftung
 
-Ein Etikettenhalter ist eine kleine Leiste am oberen Rand eines Fachs. Den Text druckst du direkt mit, oder du klebst ein Papieretikett aus dem [Label-Maker](/gridfinity-label-maker) (auf Englisch) auf. Text geht auch auf Wände, Boden und Deckel.
+Ein Etikettenhalter ist eine kleine Leiste am oberen Rand eines Fachs. Den Text druckst du direkt mit, oder du klebst ein Etikett aus deinem Etikettendrucker auf. Die Bilder dafür erstellt der [Label-Maker](/gridfinity-label-maker) (auf Englisch). Text geht auch auf Wände, Boden und Deckel.
 
 Ändert sich der Inhalt öfter, nimm Wechseletiketten: kleine Platten, die du einzeln druckst und in die Box einrastest.
 
@@ -144,10 +144,10 @@ Ein Etikettenhalter ist eine kleine Leiste am oberen Rand eines Fachs. Den Text 
 | **3MF**  | Farben, und die Box mit Deckel und allen Teilen in einer Datei.                                                         |
 | **STEP** | Zum Ändern in einem CAD-Programm wie Fusion 360 oder FreeCAD.                                                           |
 
-Ist eine Box zu groß für dein Druckbett, kann der Generator sie in passende Stücke teilen. Nur schräge Boxen gehen nicht.
+Ist eine Box zu groß für dein Druckbett, kann der Generator sie in passende Stücke teilen. Bei Boxen mit Schräglage und importierten STL-Boxen geht das nicht.
 
 ## Wie geht es weiter?
 
-Zur Box gehört eine Grundplatte: Der [Grundplatten-Generator](/de/gridfinity-baseplate-generator) passt sie an deine Schublade an. Eine ganze Schublade richtest du am besten mit der [Anleitung zum Planen](/de/guide) ein. Einen Überblick über alle Werkzeuge gibt die Seite zum [Gridfinity-Generator](/de/gridfinity-generator), und [Was ist Gridfinity?](/de/what-is-gridfinity) erklärt die Grundlagen.
+Zur Box gehört eine Grundplatte: Der [Grundplatten-Generator](/de/gridfinity-baseplate-generator) passt sie an deine Schublade an. Eine ganze Schublade richtest du am besten mit der [Anleitung zum Planen](/de/guide) ein. Einen Überblick über beide Generatoren gibt die Seite zum [Gridfinity-Generator](/de/gridfinity-generator), und [Was ist Gridfinity?](/de/what-is-gridfinity) erklärt die Grundlagen.
 
 [CTA: Box erstellen](/designer)

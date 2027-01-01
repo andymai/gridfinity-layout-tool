@@ -92,7 +92,7 @@ Die Lochmitten liegen 8 mm vom Rand des Feldes entfernt, von Mitte zu Mitte sind
 3. Runde auf ganze Einheiten ab. Wenn du halbe Größen nutzt, runde auf halbe Einheiten ab.
 
 ```text
-Breite: 380 mm ÷ 42 = 9,04  → 9 Einheiten
+Breite: 380 mm ÷ 42 = 9,05  → 9 Einheiten
 Tiefe:  520 mm ÷ 42 = 12,38 → 12 Einheiten
 Raster: 9 × 12 (378 × 504 mm)
 Rest:   2 mm in der Breite, 16 mm in der Tiefe
@@ -113,7 +113,7 @@ Den Rest kannst du frei lassen oder mit einem Rand an der [Grundplatte](/de/grid
 | 2 × 4 | 84 × 168 mm     | Zangen, Marker                      |
 | 3 × 3 | 126 × 126 mm    | Bohrer-Sets, größeres Zubehör       |
 
-Die Box sollte immer etwas länger sein als der Gegenstand. Miss ihn nach, bevor du druckst. Jede dieser Größen und alle dazwischen erstellst du im [Box-Generator](/de/gridfinity-bin-generator). In der App heißen die Boxen „Bins“.
+Die Box sollte immer etwas länger sein als der Gegenstand. Miss ihn nach, bevor du druckst. Alle diese Größen, auch halbe, erstellst du im [Box-Generator](/de/gridfinity-bin-generator). In der App heißen die Boxen „Bins“.
 
 ## Was passt auf mein Druckbett?
 

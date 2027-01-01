@@ -54,7 +54,7 @@ Miss an mehreren Stellen, denn viele Schubladen sind hinten schmaler als vorn. E
 Eine Rastereinheit ist 42 mm. Teile Breite und Tiefe durch 42 und runde ab:
 
 ```text
-Breite: 380 mm ÷ 42 = 9,04 → 9 Einheiten
+Breite: 380 mm ÷ 42 = 9,05 → 9 Einheiten
 Tiefe:  260 mm ÷ 42 = 6,19 → 6 Einheiten
 ```
 
@@ -89,7 +89,7 @@ Viele kleine Boxen sehen ordentlich aus, sind im Alltag aber unpraktisch. Oft is
 
 ## Schritt 5: Im Planer anordnen
 
-Öffne den [Schubladenplaner](/?tool=layout) und gib die Maße deiner Schublade ein. Dann ziehst du Boxen auf dem Raster auf und verschiebst sie, bis alles passt. Über den Rand des Rasters hinaus lässt sich keine Box setzen. Gibst du auch die Höhe der Schublade ein, warnt dich der Planer, wenn ein Stapel zu hoch ist.
+Öffne den [Schubladenplaner](/?tool=layout) und gib die Maße deiner Schublade ein. Dann ziehst du Boxen auf dem Raster auf und verschiebst sie, bis alles passt. Über den Rand des Rasters hinaus lässt sich keine Box setzen. Gibst du auch die gemessene Höhe der Schublade ein, warnt dich der Planer, wenn ein Stapel zu hoch ist.
 
 - **Oft Gebrauchtes nach vorn.** Was greifst du zuerst, wenn du die Schublade öffnest?
 - **Ähnliches zusammen.** Schraubendreher an eine Stelle, Messwerkzeug an eine andere.
