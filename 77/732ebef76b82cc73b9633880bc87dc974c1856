@@ -1,0 +1,31 @@
+apps/docs/designer/base.md
+  s_166f37b44e80d4::t_fc682d0388c1ed 137
+scripts/doc-budget.json
+  s_166f37b44e80d4::t_97643d60fd4c5e 42
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_166f37b44e80d4::t_26926c883e8002 1528,1530,1535-1541
+src/features/bin-designer/constants/paramMigration.ts
+  s_166f37b44e80d4::t_f6f80fb6dc6cbf 250-253
+src/features/bin-designer/utils/designRules.test.ts
+  s_166f37b44e80d4::t_bc3a798eb903be 801-810
+src/features/bin-designer/utils/designRules.ts
+  s_166f37b44e80d4::t_3afd7ad01e6683 434-438,440
+src/features/bin-designer/utils/settingsSync.test.ts
+  s_166f37b44e80d4::t_678736f28a6e74 167-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "77732ebef76b82cc73b9633880bc87dc974c1856",
+  "prompts": {},
+  "sessions": {
+    "s_166f37b44e80d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85950461-26ff-54f5-9e89-10b4c128db0c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
