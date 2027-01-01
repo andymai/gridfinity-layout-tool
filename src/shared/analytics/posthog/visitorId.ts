@@ -14,15 +14,21 @@ type ConfigWithOneBeforeSend = Partial<Omit<PostHogConfig, 'before_send'>> & {
   before_send?: BeforeSendFn;
 };
 
-let lastVisitorId = '';
+let lastIds: { distinct_id: string; $device_id: unknown } | null = null;
 
-function restoreLostVisitorId(posthog: PostHog, event: CaptureResult): CaptureResult {
-  const currentId = posthog.get_distinct_id();
-  if (currentId) lastVisitorId = currentId;
-  else if (lastVisitorId) posthog.register({ distinct_id: lastVisitorId });
+function rememberIds(posthog: PostHog): void {
+  lastIds = {
+    distinct_id: posthog.get_distinct_id(),
+    $device_id: posthog.persistence?.get_property('$device_id'),
+  };
+}
+
+function restoreLostIds(posthog: PostHog, event: CaptureResult): CaptureResult {
+  if (posthog.get_distinct_id()) rememberIds(posthog);
+  else if (lastIds) posthog.register(lastIds);
   const properties = { ...event.properties };
-  if (!lastVisitorId || properties.distinct_id) return event;
-  return { ...event, properties: { ...properties, distinct_id: lastVisitorId } };
+  if (!lastIds || properties.distinct_id) return event;
+  return { ...event, properties: { ...properties, ...lastIds } };
 }
 
 export function initWithVisitorId(
@@ -36,7 +42,7 @@ export function initWithVisitorId(
   posthog.init(key, {
     ...config,
     before_send: (event) => {
-      const restored = restoreLostVisitorId(posthog, event);
+      const restored = restoreLostIds(posthog, event);
       return beforeSend ? beforeSend(restored) : restored;
     },
     // PostHog calls this only when its own storage holds no ID.
@@ -51,8 +57,8 @@ export function initWithVisitorId(
   // writes its storage again when the page closes. Our copy wins: the reset
   // takes it from `get_device_id`, or a new ID when there is none.
   if (start.hasStoredId && posthog.get_distinct_id() !== readVisitorId()) posthog.reset(true);
-  lastVisitorId = posthog.get_distinct_id();
-  save(lastVisitorId);
+  rememberIds(posthog);
+  save(posthog.get_distinct_id());
 }
 
 /** Capturing again after an opt-out, which deleted the ID: nothing links the new one to it. */
@@ -61,7 +67,7 @@ export function optInWithNewVisitorId(
   options?: Parameters<PostHog['opt_in_capturing']>[0]
 ): void {
   posthog.reset(true);
-  lastVisitorId = posthog.get_distinct_id();
-  saveAppVisitorId(lastVisitorId);
+  rememberIds(posthog);
+  saveAppVisitorId(posthog.get_distinct_id());
   posthog.opt_in_capturing(options);
 }

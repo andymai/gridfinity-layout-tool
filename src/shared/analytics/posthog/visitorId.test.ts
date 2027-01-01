@@ -248,6 +248,26 @@ describe('an open page whose PostHog record disappears', () => {
     expect(JSON.stringify(sent)).not.toContain(oldId);
   });
 
+  it('keeps a device ID that differs from the visitor ID, also on the next visit', async () => {
+    const { posthog } = await startApp();
+    const deviceId = recordedId();
+    posthog.identify('old-visitor');
+    localStorage.setItem('gridfinity-analytics-v1', JSON.stringify({ userId: 'old-visitor' }));
+
+    comeBackWithoutPosthogRecord();
+    sent.length = 0;
+    posthog.capture('after_return');
+
+    expect(ids()).toEqual(['old-visitor']);
+    expect(sent.map((e) => e.properties.$device_id)).toEqual([deviceId]);
+
+    loadPage();
+    const next = await startApp();
+
+    expect(ids()).toEqual(['old-visitor']);
+    expect(next.posthog.get_property('$device_id')).toBe(deviceId);
+  });
+
   it('does not replace an ID that an event already has', async () => {
     const { posthog } = await startApp();
     comeBackWithoutPosthogRecord();
