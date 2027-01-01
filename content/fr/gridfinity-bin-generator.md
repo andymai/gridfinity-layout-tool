@@ -114,7 +114,7 @@ Avec « Découpes personnalisées », vous partez d’un bac plein dans lequel
 
 - **Dessiner :** avec un rectangle, un cercle, un polygone, une fente ou la plume pour les formes libres.
 - **Importer :** à partir d’un fichier SVG ou STL.
-- **Photographier :** posez l’outil sur une feuille A4 ou à côté d’une carte bancaire et prenez-le en photo avec votre téléphone. L’application trace son contour dans le navigateur.
+- **Photographier :** posez l’outil sur une feuille A4 ou à côté d’une carte bancaire et prenez-le en photo avec votre téléphone. L’application trace son contour dans le navigateur. La photo ne quitte votre appareil que si vous choisissez « Tracer avec l’IA ».
 
 Pour modifier les découpes, il faut un écran large, comme celui d’un ordinateur. La page du [générateur de découpes](/gridfinity-cutout-generator) (en anglais) montre d’autres exemples.
 

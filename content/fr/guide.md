@@ -25,7 +25,7 @@ faqs:
   - q: Combien de place faut-il laisser libre ?
     a: Laissez environ 10 à 20 % des cases libres. Vous aurez de la place pour de nouveaux objets.
   - q: Quelle imprimante 3D convient à Gridfinity ?
-    a: N’importe quelle imprimante FDM courante. Un plateau de 180 mm accepte des bacs jusqu’à 4 × 4 unités, un plateau de 256 mm jusqu’à 6 × 6. L’outil peut diviser les plaques de base plus grandes et la plupart des grands bacs.
+    a: N’importe quelle imprimante FDM courante. Un plateau de 180 mm accepte des bacs jusqu’à 4 × 4 unités, un plateau de 256 mm jusqu’à 6 × 6. L’outil peut diviser les plaques de base et les bacs plus grands, sauf les bacs penchés et ceux importés d’un fichier STL.
 navCta:
   label: Ouvrir le planificateur
   href: /?tool=layout

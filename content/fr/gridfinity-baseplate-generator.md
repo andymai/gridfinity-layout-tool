@@ -61,7 +61,7 @@ faqs:
   - q: Quels aimants faut-il ?
     a: Des aimants ronds de 6 mm de diamètre et 2 mm d’épaisseur, quatre par unité de grille. Avec les nervures d’écrasement, ils tiennent sans colle. Vous pouvez aussi régler d’autres tailles.
   - q: Puis-je visser la plaque de base ?
-    a: Oui. Activez « Visser en place » pour fixer la plaque au fond du tiroir, à l’établi ou au mur. Par défaut, chaque pièce imprimée reçoit ses propres trous de vis.
+    a: Oui. Activez « Visser en place » pour fixer la plaque au fond du tiroir, à l’établi ou au mur. Par défaut, chaque pièce imprimée reçoit ses propres trous de vis, s’il y a assez de place.
   - q: Quels formats de fichier sont disponibles ?
     a: STL, 3MF et STEP. Presque tous les slicers ouvrent le STL et le 3MF. Le STEP sert à modifier la plaque dans un logiciel de CAO.
   - q: La plaque accepte-t-elle des bacs Gridfinity achetés ou téléchargés ?
