@@ -20,12 +20,12 @@ exports[`custom-shape > 3×3 L with lip 1`] = `4628`;
 
 exports[`custom-shape > 3×3 O-shape (ring) with lip 1`] = `4912`;
 
-exports[`custom-shape > 3×3 T with lip 1`] = `3972`;
+exports[`custom-shape > 3×3 T with lip 1`] = `3976`;
 
-exports[`custom-shape > 3×3 U with front + left handles (multi-side polygon) 1`] = `5240`;
+exports[`custom-shape > 3×3 U with front + left handles (multi-side polygon) 1`] = `5244`;
 
-exports[`custom-shape > 3×3 U with front cutout (single candidate edge) 1`] = `4884`;
+exports[`custom-shape > 3×3 U with front cutout (single candidate edge) 1`] = `4888`;
 
-exports[`custom-shape > 3×3 U with honeycomb pattern (multi-side polygon pattern) 1`] = `8412`;
+exports[`custom-shape > 3×3 U with honeycomb pattern (multi-side polygon pattern) 1`] = `8416`;
 
-exports[`custom-shape > 3×3 U with lip 1`] = `4772`;
+exports[`custom-shape > 3×3 U with lip 1`] = `4776`;

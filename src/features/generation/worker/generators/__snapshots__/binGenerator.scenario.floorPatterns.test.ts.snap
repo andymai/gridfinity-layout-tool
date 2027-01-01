@@ -4,11 +4,11 @@ exports[`floor patterns > back and side scoop footings stay solid 1`] = `6876`;
 
 exports[`floor patterns > compartment divider footings stay solid 1`] = `4652`;
 
-exports[`floor patterns > custom-shape bin patterns only its filled feet 1`] = `7450`;
+exports[`floor patterns > custom-shape bin patterns only its filled feet 1`] = `7448`;
 
 exports[`floor patterns > flat base takes one interior-wide window 1`] = `5208`;
 
-exports[`floor patterns > flat custom shape keeps the walls of its notch whole 1`] = `9894`;
+exports[`floor patterns > flat custom shape keeps the walls of its notch whole 1`] = `9892`;
 
 exports[`floor patterns > floor and wall patterns compose 1`] = `7804`;
 
