@@ -1,5 +1,29 @@
 # Changelog
 
+## [4.625.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.624.0...gridfinity-layout-tool-v4.625.0) (2027-01-01)
+
+
+### Features
+
+* **layout:** show that the app makes the print files ([#7600](https://github.com/andymai/gridfinity-layout-tool/issues/7600)) ([20aecde](https://github.com/andymai/gridfinity-layout-tool/commit/20aecdebc782fdf833099670ca03a23a76450915))
+* **seo:** rewrite the Dutch content pages for Dutch readers ([#7592](https://github.com/andymai/gridfinity-layout-tool/issues/7592)) ([4f4beb8](https://github.com/andymai/gridfinity-layout-tool/commit/4f4beb8a54abafcee8be7cb6a24714d95dd6a82a))
+* **seo:** rewrite the French content pages for French readers ([#7593](https://github.com/andymai/gridfinity-layout-tool/issues/7593)) ([5d22da9](https://github.com/andymai/gridfinity-layout-tool/commit/5d22da9814b18eae7332858a67754c44eb795dbd))
+* **seo:** rewrite the German content pages for German readers ([#7584](https://github.com/andymai/gridfinity-layout-tool/issues/7584)) ([7189f09](https://github.com/andymai/gridfinity-layout-tool/commit/7189f092cf6de6027a5bc2015ecd70151f8b2932))
+* **seo:** rewrite the Spanish content pages for Spanish readers ([#7594](https://github.com/andymai/gridfinity-layout-tool/issues/7594)) ([2e2b3a7](https://github.com/andymai/gridfinity-layout-tool/commit/2e2b3a74da4949d7a3beaaa41e403bf7d962997d))
+* **seo:** show the Dutch, French and Spanish app on the content pages ([#7601](https://github.com/andymai/gridfinity-layout-tool/issues/7601)) ([aafb09a](https://github.com/andymai/gridfinity-layout-tool/commit/aafb09ac9ab23837a589798765def20b849b2191))
+* **seo:** show the German app in the screenshots on the German pages ([#7587](https://github.com/andymai/gridfinity-layout-tool/issues/7587)) ([76cb72d](https://github.com/andymai/gridfinity-layout-tool/commit/76cb72df7a51b7bcef9f6d520574e46ac7ccb3e0))
+* **supporter:** email the buyer when an AI Pass arrives ([#7590](https://github.com/andymai/gridfinity-layout-tool/issues/7590)) ([58bfd02](https://github.com/andymai/gridfinity-layout-tool/commit/58bfd02669e9d2b88c8dfaad0f03f398f339772a))
+
+
+### Bug Fixes
+
+* **analytics:** keep the visitor ID when PostHog loses its stored record ([#7588](https://github.com/andymai/gridfinity-layout-tool/issues/7588)) ([c2e0398](https://github.com/andymai/gridfinity-layout-tool/commit/c2e03982e15a82fef670f02c5c25e506c3ebabc8))
+* **analytics:** mark the pageview that follows an update reload ([#7581](https://github.com/andymai/gridfinity-layout-tool/issues/7581)) ([889554d](https://github.com/andymai/gridfinity-layout-tool/commit/889554dc3fcea2a0d727a9c4bad9011006feccff))
+* **ci:** count only scheduled releases toward the release limit ([#7599](https://github.com/andymai/gridfinity-layout-tool/issues/7599)) ([53e2c16](https://github.com/andymai/gridfinity-layout-tool/commit/53e2c162cc1dd77409f083a09c41578b9b96fcc6))
+* **seo:** correct facts on the German content pages ([#7595](https://github.com/andymai/gridfinity-layout-tool/issues/7595)) ([1726407](https://github.com/andymai/gridfinity-layout-tool/commit/1726407e7a38dece49c91f21e07e69ee2a19a301))
+* **seo:** correct outdated facts on the English content pages ([#7591](https://github.com/andymai/gridfinity-layout-tool/issues/7591)) ([8221440](https://github.com/andymai/gridfinity-layout-tool/commit/82214409c6d4089529715ae6aafa6930c377ba3d))
+* **shell:** recover when Safari cannot find an imported binding ([#7597](https://github.com/andymai/gridfinity-layout-tool/issues/7597)) ([94d083a](https://github.com/andymai/gridfinity-layout-tool/commit/94d083aee03a7cd2a58cb5019442ba4af00c9a6a))
+
 ## [4.624.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.623.0...gridfinity-layout-tool-v4.624.0) (2027-01-01)
 
 
