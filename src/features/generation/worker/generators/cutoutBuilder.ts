@@ -35,6 +35,7 @@ import {
   fuseAll,
   isValid,
   getEdges,
+  getFaces,
   getSolids,
 } from 'brepjs';
 import type { TransformOp } from 'brepjs';
@@ -1280,7 +1281,11 @@ function buildLocalTool(
         : scoop.w > 0 || scoop.d > 0;
       if (wantsScoop) {
         const factors = exact ? [exact.factor] : FALLBACK_FACTORS;
-        const filleted = applyAxisAwareScoop(shape, c, scoop, factors);
+        const wallsApart =
+          !exact && c.shape === 'rectangle' && c.cornerRadius > 0 && !sameScoopOnEveryWall(scoop);
+        const filleted = wallsApart
+          ? scoopWallsApart(shape, { ...c, cutDepth }, scoop)
+          : applyAxisAwareScoop(shape, c, scoop, factors);
         if (exact && filleted === shape) {
           shape.delete();
           return null;
@@ -1311,6 +1316,44 @@ function wallRadii({ edges, w, d }: ResolvedScoop): readonly number[] {
 function sameScoopOnEveryWall(scoop: ResolvedScoop): boolean {
   const walls = wallRadii(scoop);
   return walls.every((r) => r === walls[0]);
+}
+
+function scoopWallsApart(rounded: Shape3D, cutout: Cutout, scoop: ResolvedScoop): Shape3D {
+  const largestRadius = Math.max(...wallRadii(scoop));
+  const wallHeight = straightWallHeight(rounded);
+  for (const factor of FALLBACK_FACTORS) {
+    const radius = largestRadius * factor;
+    if (radius < MIN_FILLET_RADIUS) break;
+    if (radius > wallHeight) continue;
+    const scooped = withScope((scope): Shape3D | null => {
+      try {
+        const square = buildUnrotatedCutoutShape({ ...cutout, cornerRadius: 0, chamferWidth: 0 });
+        if (!square) return null;
+        scope.register(square);
+        const filleted = applyAxisAwareScoop(square, cutout, scoop, [factor]);
+        if (filleted === square) return null;
+        scope.register(filleted);
+        const leftByScoop = scope.register(unwrap(cut(square, filleted)));
+        const result = unwrap(cut(rounded, leftByScoop));
+        if (isValid(result)) return result;
+        result.delete();
+        return null;
+      } catch {
+        // The kernel refused this radius, and the next one is tried
+        return null;
+      }
+    });
+    if (scooped) return scooped;
+  }
+  return rounded;
+}
+
+function straightWallHeight(tool: Shape3D): number {
+  const wallTops = getFaces(tool)
+    .map((face) => getBounds(face))
+    .filter(({ zMin, zMax }) => Math.abs(zMin) < 0.01 && zMax > 0.01)
+    .map(({ zMax }) => zMax);
+  return Math.min(...wallTops);
 }
 
 /**
