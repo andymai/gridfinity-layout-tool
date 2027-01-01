@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   takeBackCredits: vi.fn(),
   takeBackDays: vi.fn(),
   captureServerEvent: vi.fn(),
+  emailPassBuyer: vi.fn(),
+  waitUntil: vi.fn(),
   logError: vi.fn(),
 }));
 
@@ -23,6 +25,8 @@ vi.mock('./_lib/credits/ledger.js', () => ({
   takeBackCredits: mocks.takeBackCredits,
   takeBackDays: mocks.takeBackDays,
 }));
+vi.mock('./_lib/credits/passEmail.js', () => ({ emailPassBuyer: mocks.emailPassBuyer }));
+vi.mock('@vercel/functions', () => ({ waitUntil: mocks.waitUntil }));
 vi.mock('./_lib/logger.js', () => ({ logger: { error: mocks.logError } }));
 vi.mock('./_lib/serverEvents.js', () => ({ captureServerEvent: mocks.captureServerEvent }));
 
@@ -110,7 +114,16 @@ describe('the Stripe webhook', () => {
     );
     expect(mocks.grantCredits).not.toHaveBeenCalled();
     expect(mocks.captureServerEvent.mock.calls).toEqual(events);
+    expect(mocks.emailPassBuyer).toHaveBeenCalledTimes(grant === 'added' ? 1 : 0);
     expect(mocks.logError).toHaveBeenCalledTimes(errors);
+  });
+
+  it('answers Stripe before the email to the buyer is sent', async () => {
+    const unsent = new Promise<void>(() => {});
+    mocks.emailPassBuyer.mockReturnValue(unsent);
+    const metadata = { pack: 'ask-ai-credits', product: 'pass30', passDays: '30' };
+    expect(await send('checkout.session.completed', { ...sale, metadata })).toBe(200);
+    expect(mocks.waitUntil).toHaveBeenCalledExactlyOnceWith(unsent);
   });
 
   it('takes the days of a refunded pass back', async () => {

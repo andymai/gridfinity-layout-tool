@@ -68,6 +68,8 @@ With your account, our server keeps the end of your AI Pass, your AI allowance, 
 
 Our server sends PostHog the number of days in each sale and each refund, without your account ID, name or email address. The analytics setting doesn't affect this, because the notice comes from Stripe, not from your browser.
 
+**Email about your pass.** When your payment for an AI Pass arrives, we send one email to the address of your sign-in, if Google or GitHub verified it. It says how many days the payment added and about when the pass ends. PostHog sends it for us, so our server gives PostHog your email address, your account ID and the text of the email. PostHog records whether the email was sent, delivered, returned or opened, but not what you click. This email is about your purchase, so the product emails setting and the analytics setting don't affect it.
+
 **Credits from before.** We no longer sell Ask AI credits. If your account still has some, our server keeps the balance, and a note when the account used its free question on Deep. The record of a credits payment holds Stripe's payment ID, your account ID, the number of credits and the part that was refunded. A thumbs down on an answer that used credits can give them back. For this, our server keeps the random ID of the answer and its number of credits with your balance for one day. It deletes them the next time you use Ask AI after that. It also counts how many times a month you got credits back, under a one-way code made from your account ID. It deletes that count 32 days after the last time. This works with analytics disabled too, and then the thumbs down goes only to our server. Our server sends PostHog the number of credits in each refund, without your account ID, name or email address. If analytics is enabled, the number of credits that a question used goes to PostHog with that question.
 
 ### Tool Photos
@@ -249,7 +251,7 @@ Signed-in users can report a published design, whether or not they have publishe
 
 | Service    | Purpose                                                      | Privacy Policy                                                                                                                                                         |
 | ---------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PostHog    | Analytics, server error logs, product emails & support email | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
+| PostHog    | Analytics, server error logs, emails to you & support emails | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
 | Anthropic  | Ask AI answers, Write it for me drafts and Trace with AI     | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
 | Stripe     | Payments for an AI Pass (only if you buy one)                | [stripe.com/privacy](https://stripe.com/privacy)                                                                                                                       |
 | Ko-fi      | Gifts to the project (only if you give there)                | [more.ko-fi.com/privacy](https://more.ko-fi.com/privacy)                                                                                                               |
@@ -289,6 +291,7 @@ You can:
 - **Supporters wall name that you added:** Until you empty it or delete your account
 - **Tool photos:** We keep no copy. Anthropic retains a photo that Trace with AI sent per its policy. Outlines sent between devices are deleted 10 minutes after the scan opens, or 30 minutes for an AI assistant's scan
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
+- **AI Pass email:** PostHog keeps your email address, your account ID and the delivery record until we delete them. To have yours deleted, write to support@gridfinitylayouttool.com
 - **Support emails:** Kept in PostHog until we delete them. To have yours deleted, write to support@gridfinitylayouttool.com
 - **Emails to our legal address:** Kept in our Google inbox until we delete them. To have yours deleted, write to legal@gridfinitylayouttool.com
 - **Account sign-in:** Ends 30 days after your last visit, and at the latest 1 year after you signed in

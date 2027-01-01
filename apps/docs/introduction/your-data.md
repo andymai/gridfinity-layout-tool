@@ -21,6 +21,7 @@ sources:
   - api/auth/_providers/github.ts
   - api/_lib/posthogLogSink.ts
   - api/_lib/serverEvents.ts
+  - api/_lib/credits/passEmail.ts
   - api/docs-ask.ts
   - api/_lib/docsAsk/traces.ts
   - apps/docs/.vitepress/theme/askAi/
@@ -75,7 +76,7 @@ From your Google or GitHub account, the Layout Tool keeps these things:
 - your display name
 - with GitHub, your GitHub username
 
-With GitHub, the Layout Tool also reads the list of email addresses that GitHub verified for you. It uses them only to recognize Ko-fi supporters, and it keeps one-way codes made from them, not the addresses.
+With GitHub, the Layout Tool also reads the list of email addresses that GitHub verified for you. It uses them to recognize Ko-fi supporters, and to make sure that your sign-in address is verified before it uses it for a payment. It keeps one-way codes made from them, not the addresses.
 
 When you sign in, the Layout Tool copies your work to your account on the server. That covers your layouts, saved bin designs, saved baseplates, layout folders, your cutout library, the version history of your designs, and your print settings. Only your signed-in session can read them. Each account holds up to 100 layouts, 100 bin designs and 100 baseplates.
 
@@ -133,6 +134,10 @@ When you sign in, you can get emails with print tips, new features and gallery p
 The switch needs <Ui k="settings.helpImprove" />, because the analytics service (PostHog) sends the emails. When you turn it on, the Layout Tool adds your email address and display name to the usage events of this browser. Then an email can come at a useful time, for example print tips after your first export.
 
 Each email has a link to a page where you can stop one kind of email or all of them. To stop the emails everywhere at once, use the link in an email. The switch, <Ui k="settings.helpImprove" /> and signing out act on this browser only: the Layout Tool removes your email address and name from the analytics service for this browser. If you turned on emails in another browser, turn them off there too. When you delete your account, every browser is signed out, and each one removes your email address and name the next time you open the Layout Tool there.
+
+### AI Pass email
+
+When you buy an AI Pass in the app, the server sends one email about it to your sign-in address, if Google or GitHub verified it. PostHog sends it for us, so the server gives PostHog your email address, your account ID and the text of the email. PostHog records whether the email was sent, delivered, returned or opened, but not what you click. It keeps these details until we delete them. To have yours deleted, write to support@gridfinitylayouttool.com. This email is about your purchase, so <Ui k="account.emails.label" /> and <Ui k="settings.helpImprove" /> don't stop it.
 
 ### Page view counts
 
