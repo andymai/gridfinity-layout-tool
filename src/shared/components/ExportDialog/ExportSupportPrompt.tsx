@@ -12,7 +12,7 @@ import { trackEvent } from '@/shared/analytics/posthog';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { KOFI_URL } from '@/shared/constants/links';
 import { InstallAppOffer } from '@/shared/components/ExportDialog/InstallAppOffer';
-import { readExportCount } from '@/shared/components/ExportDialog/exportCount';
+import { readExportCount } from '@/shared/components/ExportDialog/exportSupportGate';
 import { signedInSupporter } from '@/shared/support/kofiAsk';
 import { finishKofiHelp } from '@/shared/support/kofiHelp';
 

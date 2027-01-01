@@ -729,7 +729,7 @@ export default defineConfig({
             {
               name: 'small-shared',
               priority: 78,
-              test: /[\\/]src[\\/](?:shared[\\/](?:utils[\\/]shortcutKeys|printSettings[\\/]priceChange|components[\\/]ExportDialog[\\/]exportCount|analytics[\\/]posthog[\\/]variantLookup)|shell[\\/]FirstFileStep[\\/]\w+|features[\\/](?:bin-designer[\\/]helpEntries|baseplate[\\/](?:helpEntries|utils[\\/]showBaseplateSettings)|design-linking[\\/]domain[\\/]resizeSupport))\.tsx?$/,
+              test: /[\\/]src[\\/](?:shared[\\/](?:utils[\\/]shortcutKeys|printSettings[\\/]priceChange)|features[\\/](?:bin-designer[\\/]helpEntries|baseplate[\\/](?:helpEntries|utils[\\/]showBaseplateSettings)|design-linking[\\/]domain[\\/]resizeSupport))\.ts$/,
             },
             // Telemetry loads at every start and needs the label vocabulary. The
             // label suggester shares that file, so a label field makes no request.

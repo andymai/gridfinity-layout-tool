@@ -35,15 +35,8 @@ export interface ToolConvertedProperties {
   piece_count?: number;
 }
 
-const CONVERTED_MILESTONE = 'tool_converted';
-
 export function trackToolConverted(surface: ToolSurface, props: ToolConvertedProperties): void {
   try {
-    const data = loadAnalyticsData();
-    if (!data.milestones[CONVERTED_MILESTONE]) {
-      data.milestones[CONVERTED_MILESTONE] = new Date().toISOString();
-      saveAnalyticsData(data);
-    }
     trackEvent('tool_converted', {
       surface,
       format: props.format,
@@ -53,10 +46,6 @@ export function trackToolConverted(surface: ToolSurface, props: ToolConvertedPro
   } catch {
     // Analytics should never break the app
   }
-}
-
-export function hasToolConverted(): boolean {
-  return CONVERTED_MILESTONE in loadAnalyticsData().milestones;
 }
 
 export function trackExportOpened(surface: ToolSurface): void {
