@@ -640,6 +640,24 @@ describe('isChunkLoadError', () => {
     expect(isChunkLoadError(new Error(message))).toBe(true);
   });
 
+  it.each(['t', '$a', 'useLayoutStore'])(
+    'matches the Safari error for a file that does not export %s',
+    (name) => {
+      expect(
+        isChunkLoadError(new SyntaxError(`Importing binding name '${name}' is not found.`))
+      ).toBe(true);
+    }
+  );
+
+  it.each([
+    new SyntaxError('Unexpected end of JSON input'),
+    new SyntaxError("Unexpected token '<'"),
+    new SyntaxError("Importing binding name 't' cannot be resolved by star export entries."),
+    new Error("Importing binding name 't' is not found."),
+  ])('rejects $name: $message', (error) => {
+    expect(isChunkLoadError(error)).toBe(false);
+  });
+
   it('rejects an unrelated error and a non-error value', () => {
     expect(isChunkLoadError(new Error('Failed to fetch'))).toBe(false);
     expect(isChunkLoadError('error loading dynamically imported module')).toBe(false);

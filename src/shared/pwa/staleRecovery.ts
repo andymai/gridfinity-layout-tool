@@ -63,8 +63,11 @@ type Outcome = 'started' | 'declined' | 'noServer' | 'unwanted';
 const CHUNK_LOAD_ERROR =
   /(?:Failed to fetch|error loading) dynamically imported module|Importing a module script failed/;
 
+const MISSING_BINDING_ERROR = /Importing binding name '[^']+' is not found/;
+
 /** A lazy chunk that failed to import — the returning-user stale-bundle miss. */
 export function isChunkLoadError(error: unknown): boolean {
+  if (error instanceof SyntaxError && MISSING_BINDING_ERROR.test(error.message)) return true;
   return error instanceof Error && CHUNK_LOAD_ERROR.test(error.message);
 }
 
