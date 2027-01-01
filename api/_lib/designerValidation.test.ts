@@ -824,6 +824,22 @@ describe('validateDesignerShare', () => {
       expect(result.valid).toBe(false);
     });
 
+    it('accepts a foot wall from 1.2 to 3 mm, and absent', () => {
+      for (const wall of [1.2, 2, 3, undefined]) {
+        const payload = validPayload();
+        (payload.params.base as Record<string, unknown>).footWallThickness = wall;
+        const result = validateDesignerShare(payload, JSON.stringify(payload).length);
+        expect(result.valid).toBe(true);
+      }
+    });
+
+    it.each([0, 1.1, 3.1, '2', null])('rejects a foot wall of %s', (wall) => {
+      const payload = validPayload();
+      (payload.params.base as Record<string, unknown>).footWallThickness = wall;
+      const result = validateDesignerShare(payload, JSON.stringify(payload).length);
+      expect(result.valid).toBe(false);
+    });
+
     it('accepts both feet modes, and absent', () => {
       for (const feet of ['integral', 'detachable', undefined]) {
         const payload = validPayload();

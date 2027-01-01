@@ -20,6 +20,9 @@ export const VALID_FOOT_LATTICES = ['grid', 'half'] as const;
 // Mirrors `LIGHTWEIGHT_MODES` in the same file.
 export const VALID_LIGHTWEIGHT_MODES = ['interior', 'underside'] as const;
 
+// Mirrors `FOOT_WALL_MIN_MM` and `FOOT_WALL_MAX_MM` in the same file.
+export const FOOT_WALL_RANGE_MM = [1.2, 3] as const;
+
 // Mirrors `LIP_TIP_STYLES` in the same file.
 export const VALID_LIP_TIPS = ['sharp', 'round', 'chamfer', 'flat'] as const;
 
@@ -118,6 +121,15 @@ export function validateBase(base: unknown): string | null {
     )
   ) {
     return `base.lightweightMode must be one of: ${VALID_LIGHTWEIGHT_MODES.join(', ')}`;
+  }
+  // The feet carry the floor, so a wall under the range is a bin that the
+  // publisher could not have previewed.
+  const [thinnest, thickest] = FOOT_WALL_RANGE_MM;
+  if (
+    base.footWallThickness !== undefined &&
+    (!isNumber(base.footWallThickness) || !inRange(base.footWallThickness, thinnest, thickest))
+  ) {
+    return `base.footWallThickness must be ${thinnest}-${thickest}`;
   }
   // Lip tip: a closed set. Cosmetically small, but an unknown value silently
   // falling back to 'sharp' would publish a bin whose printed peak is not the

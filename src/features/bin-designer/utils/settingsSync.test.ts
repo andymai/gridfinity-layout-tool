@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
-import { DEFAULT_TRAY_BOTTOM } from '@/features/bin-designer/types/base';
+import { DEFAULT_TRAY_BOTTOM, footWallMm } from '@/features/bin-designer/types/base';
 import type { TFunction } from '@/i18n';
 import { BIN_PARAMS_KEYS } from '@/shared/schema/binDesignKeys';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
@@ -148,6 +148,26 @@ describe('settingsSync', () => {
     expect(result.changed).toEqual(['wallThickness']);
     expect(result.params.base.lightweight).toBe(false);
     expect(result.params.scoop.enabled).toBe(true);
+  });
+
+  it('copies the foot wall with the underside relief, 3 mm included', () => {
+    const relief = (footWallThickness?: number): BinParams =>
+      bin({
+        base: base({
+          lightweight: true,
+          lightweightMode: 'underside',
+          ...(footWallThickness === undefined ? {} : { footWallThickness }),
+        }),
+      });
+    const copied = (source: BinParams, target: BinParams): number =>
+      footWallMm(sync(source, target, ['lightweight']).params.base);
+    expect(copied(relief(1.2), bin())).toBe(1.2);
+    expect(copied(relief(1.2), relief())).toBe(1.2);
+    expect(copied(relief(), relief(1.2))).toBe(3);
+    const cleared = sync(relief(), relief(1.2), ['lightweight']).params.base;
+    expect(JSON.stringify(cleared)).not.toContain('footWallThickness');
+    expect(copied(relief(), bin())).toBe(3);
+    expect(sync(relief(3), relief(), ['lightweight']).changed).toEqual([]);
   });
 
   it('takes both when the ticked settings clear the conflict together', () => {

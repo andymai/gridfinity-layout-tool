@@ -1604,6 +1604,7 @@
   "binDesigner.footLattice.hint": "Onde os pés caem.",
   "binDesigner.footLattice.hintDetail": "Use meio deslocamento no eixo em que a caixa fica meia unidade deslocada: um pé precisa entrar em um único alvéolo, e um pé inteiro centrado na borda de um alvéolo não desce.",
   "binDesigner.footLatticeMismatch": "Esta caixa fica meia unidade deslocada, mas os pés seguem a grade: ela não vai encaixar em uma placa base.",
+  "binDesigner.footWallThickness": "Espessura da parede dos pés",
   "binDesigner.fractionalEdgeMatchDrawer": "Ajustar ao layout",
   "binDesigner.fractionalEdgeMismatch": "O pé de meia unidade deste design está em uma borda diferente de onde a caixa vinculada fica na gaveta.",
   "binDesigner.gridSize": "Tamanho da grade",

@@ -44,6 +44,9 @@ import {
 import {
   DEFAULT_FOOT_LATTICE,
   FOOT_LATTICES,
+  FOOT_WALL_MAX_MM,
+  FOOT_WALL_MIN_MM,
+  FOOT_WALL_STEP_MM,
   LID_EXTRA_HEIGHT_MAX_MM,
   LID_EXTRA_HEIGHT_MIN_MM,
   LID_RAIL_SIDES,
@@ -465,6 +468,17 @@ export function BaseSection() {
                   label: t(`binDesigner.lightweightMode.${mode}`),
                 }))}
               />
+              {state.lightweightMode === 'underside' && (
+                <SliderInput
+                  label={t('binDesigner.footWallThickness')}
+                  value={state.footWall}
+                  onChange={handlers.setFootWall}
+                  min={FOOT_WALL_MIN_MM}
+                  max={FOOT_WALL_MAX_MM}
+                  step={FOOT_WALL_STEP_MM}
+                  unit="mm"
+                />
+              )}
             </FeatureToggle>
 
             {/* The interior relief is blocked but the underside one is not, so

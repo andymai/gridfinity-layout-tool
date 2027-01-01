@@ -237,6 +237,27 @@ describe('BaseSection', () => {
       expect(useDesignerStore.getState().params.scoop.enabled).toBe(true);
     });
 
+    it('shows the foot wall slider in the underside mode only', async () => {
+      const show = (base: Partial<typeof DEFAULT_BIN_PARAMS.base>): void => {
+        useDesignerStore.setState({
+          params: {
+            ...DEFAULT_BIN_PARAMS,
+            base: { ...DEFAULT_BIN_PARAMS.base, lightweight: true, ...base },
+          },
+        });
+      };
+      show({});
+      render(<BaseSection />);
+      await userEvent.click(screen.getByRole('button', { name: 'Customize' }));
+      expect(screen.queryByRole('slider', { name: 'Foot wall thickness' })).not.toBeInTheDocument();
+
+      act(() => show({ lightweightMode: 'underside' }));
+      const slider = screen.getByRole('slider', { name: 'Foot wall thickness' });
+      expect(slider).toHaveAttribute('min', '1.2');
+      expect(slider).toHaveAttribute('max', '3');
+      expect(slider).toHaveValue('3');
+    });
+
     it('offers no such action when nothing is blocking the feature', () => {
       render(<BaseSection />);
 

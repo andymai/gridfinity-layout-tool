@@ -763,6 +763,59 @@ describe('a new interior style', () => {
   });
 });
 
+describe('the foot wall of an underside relief', () => {
+  const settings = (base: Partial<typeof DEFAULT_BIN_PARAMS.base>): Record<string, unknown> => ({
+    ...DEFAULT_BIN_PARAMS,
+    base: { ...DEFAULT_BIN_PARAMS.base, ...base },
+  });
+  const write = (from: Record<string, unknown>, set: { path: string; value: unknown }[]) =>
+    prepareDesignChanges(from, { summary: 'Feet', target: 'open', set }, rules);
+  const baseAfter = (result: ReturnType<typeof write>): unknown => {
+    if (result.kind !== 'preview') throw new Error(JSON.stringify(result));
+    return result.params.base;
+  };
+  const relief = { lightweight: true, lightweightMode: 'underside' } as const;
+  const pick = [
+    { path: 'base.lightweight', value: true },
+    { path: 'base.lightweightMode', value: 'underside' },
+  ];
+
+  it('starts at 2 mm when a change picks the relief, as the mode picker does', () => {
+    const whole = [{ path: 'base', value: { ...DEFAULT_BIN_PARAMS.base, ...relief } }];
+    for (const set of [pick, whole]) {
+      expect(baseAfter(write(settings({}), set))).toMatchObject({ footWallThickness: 2 });
+    }
+  });
+
+  it('takes the wall that the change names', () => {
+    const set = [...pick, { path: 'base.footWallThickness', value: 1.2 }];
+    expect(baseAfter(write(settings({}), set))).toMatchObject({ footWallThickness: 1.2 });
+  });
+
+  it('leaves the feet of a saved bin alone in another change', () => {
+    const after = baseAfter(write(settings(relief), [{ path: 'base.style', value: 'magnet' }]));
+    expect(after).toMatchObject(relief);
+    expect(after).not.toHaveProperty('footWallThickness');
+  });
+
+  it('drops the wall with the relief, and refuses one that the change names there', () => {
+    const inside = { path: 'base.lightweightMode', value: 'interior' };
+    const from = settings({ ...relief, footWallThickness: 1.2 });
+    expect(baseAfter(write(from, [inside]))).not.toHaveProperty('footWallThickness');
+    const wall = { path: 'base.footWallThickness', value: 1.4 };
+    for (const result of [write(from, [inside, wall]), write(settings({}), [wall])]) {
+      expect(result).toMatchObject({ kind: 'refused', data: { path: 'base.footWallThickness' } });
+    }
+  });
+
+  it('refuses a wall outside the range', () => {
+    for (const value of [1, 3.5]) {
+      const result = write(settings(relief), [{ path: 'base.footWallThickness', value }]);
+      expect(result).toMatchObject({ kind: 'refused', data: { path: 'base.footWallThickness' } });
+    }
+  });
+});
+
 describe('a wall pattern by the name that the design read gives', () => {
   const open = { ...DEFAULT_BIN_PARAMS } as unknown as Record<string, unknown>;
   const pattern = (name: string) =>

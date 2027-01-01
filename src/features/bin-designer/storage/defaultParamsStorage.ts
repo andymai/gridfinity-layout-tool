@@ -31,6 +31,7 @@ import {
   extractStyleDefaults,
   migrateParams,
 } from '@/features/bin-designer/constants';
+import { withNewFootWall, withStoredFootWall } from '@/features/bin-designer/utils/footWall';
 import { isValidThickness } from '@/features/bin-designer/utils/validation';
 
 /**
@@ -40,7 +41,8 @@ import { isValidThickness } from '@/features/bin-designer/utils/validation';
  */
 export function saveDefaultParams(params: BinParams): Result<void, StorageError> {
   if (isAppDataCleared()) return ok(undefined);
-  return saveToLocalStorage(DEFAULT_PARAMS_STORAGE_KEY, extractStyleDefaults(params));
+  const style = extractStyleDefaults({ ...params, base: withStoredFootWall(params.base) });
+  return saveToLocalStorage(DEFAULT_PARAMS_STORAGE_KEY, style);
 }
 
 /**
@@ -54,7 +56,8 @@ export function loadDefaultParams(): BinParams | null {
   if (isErr(result) || result.value === null) return null;
 
   // A stored default can hold what an older version still saved in it.
-  const params = migrateParams(extractStyleDefaults(result.value));
+  const stored = migrateParams(extractStyleDefaults(result.value));
+  const params = { ...stored, base: withNewFootWall(stored.base) };
   return isValidThickness(params.wallThickness, WALL_THICKNESS_OPTIONS)
     ? params
     : { ...params, wallThickness: DEFAULT_BIN_PARAMS.wallThickness };

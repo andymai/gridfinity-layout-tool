@@ -1604,6 +1604,7 @@
   "binDesigner.footLattice.hint": "Hvor føttene havner.",
   "binDesigner.footLattice.hintDetail": "Bruk halvt forskjøvet på en akse der boksen står en halv enhet forskjøvet: en fot må havne i én lomme, og en hel fot sentrert over en lommekant kommer ikke ned.",
   "binDesigner.footLatticeMismatch": "Denne boksen står en halv enhet forskjøvet, men føttene følger rutenettet — den går ikke ned i en bunnplate.",
+  "binDesigner.footWallThickness": "Veggtykkelse på føttene",
   "binDesigner.fractionalEdgeMatchDrawer": "Tilpass til oppsettet",
   "binDesigner.fractionalEdgeMismatch": "Halvenhetsfoten i denne designen er på en annen kant enn der den koblede beholderen ligger i skuffen.",
   "binDesigner.gridSize": "Rutenettstørrelse",

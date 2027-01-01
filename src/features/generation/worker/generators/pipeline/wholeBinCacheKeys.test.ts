@@ -153,6 +153,7 @@ const PLAIN: SweptBin = {
     footLatticeX: 'grid',
     footLatticeY: 'grid',
     lightweightMode: 'interior',
+    footWallThickness: 3,
     feet: 'integral',
     feetPinDiameter: 3,
     tile: false,
@@ -311,6 +312,20 @@ const SCOOPED: SweptBin = {
 const SCOOPED_ON_FEET: SweptBin = {
   ...SCOOPED,
   base: { ...SCOOPED.base, feet: 'detachable' },
+};
+
+/** The scoop sends the body through the boolean stage, and the pads end at the feet that the wall changes. */
+const UNDERSIDE: SweptBin = {
+  ...SCOOPED,
+  width: 1,
+  depth: 1,
+  base: {
+    ...PLAIN.base,
+    style: 'magnet_and_screw',
+    lightweight: true,
+    lightweightMode: 'underside',
+    footWallThickness: 2,
+  },
 };
 
 const SOLID: SweptBin = {
@@ -536,6 +551,17 @@ const FIXTURES: readonly Fixture[] = [
       { path: 'base.style', next: 'screw' },
     ],
     mustMove: ['base.feet', 'base.feetPinDiameter', 'base.style'],
+  },
+  {
+    name: 'scoop over an underside relief',
+    params: UNDERSIDE,
+    only: ['base.footWallThickness'],
+    extra: [
+      { path: 'base.footWallThickness', next: 1.2 },
+      { path: 'base.footWallThickness', next: 3 },
+      { path: 'base.lightweightMode', next: 'interior' },
+    ],
+    mustMove: ['base.footWallThickness', 'base.lightweightMode'],
   },
   {
     name: 'solid with a lowered fill',

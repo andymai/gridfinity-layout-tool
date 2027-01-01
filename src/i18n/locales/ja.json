@@ -1567,6 +1567,7 @@
   "binDesigner.footLattice.hint": "脚が落ちる位置です。",
   "binDesigner.footLattice.hintDetail": "ビンがハーフ位置に置かれる軸ではハーフオフセットを使います。脚は1つのポケットに収まる必要があり、ポケットの境界にまたがる全幅の脚は入りません。",
   "binDesigner.footLatticeMismatch": "このビンはハーフ位置に置かれていますが、脚はグリッド用の配置です。ベースプレートに収まりません。",
+  "binDesigner.footWallThickness": "脚の壁の厚さ",
   "binDesigner.fractionalEdgeMatchDrawer": "レイアウトに合わせる",
   "binDesigner.fractionalEdgeMismatch": "このデザインのハーフユニットの脚が、リンクされたビンの引き出し内での位置とは異なる辺にあります。",
   "binDesigner.gridSize": "グリッドサイズ",

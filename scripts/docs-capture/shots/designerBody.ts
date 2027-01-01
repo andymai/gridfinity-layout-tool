@@ -217,6 +217,9 @@ const baseLightweight: Shot = {
     const underside = s.page
       .getByRole('radio', { name: label('binDesigner.lightweightMode.underside'), exact: true })
       .first();
+    const footWall = s.page
+      .getByRole('slider', { name: label('binDesigner.footWallThickness'), exact: true })
+      .first();
     const steps: Step[] = [
       () => lightweight,
       () => below(s, customize(s), lightweight),
@@ -226,7 +229,7 @@ const baseLightweight: Shot = {
       s,
       { anchor: heading, y: 300 },
       steps,
-      async () => union(await s.box(heading), await s.box(underside)),
+      async () => union(await s.box(heading), await s.box(footWall)),
       () => setDesign(s, name, LIGHTWEIGHT_BIN)
     );
     await closeUp(s, area, async () => {

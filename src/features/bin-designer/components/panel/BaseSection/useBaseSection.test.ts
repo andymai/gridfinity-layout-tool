@@ -369,6 +369,52 @@ describe('useBaseSection', () => {
     expect(result.current.state.lightweightMode).toBe('interior');
   });
 
+  describe('foot wall', () => {
+    const base = () => useDesignerStore.getState().params.base;
+    const saved = { lightweight: true, lightweightMode: 'underside' } as const;
+
+    it('starts at 2 mm when the underside mode is picked, and goes with it', () => {
+      const { result } = renderHook(() => useBaseSection());
+      act(() => result.current.handlers.setLightweightMode('underside'));
+      expect(base().footWallThickness).toBe(2);
+      expect(result.current.state.footWall).toBe(2);
+
+      act(() => result.current.handlers.setLightweightMode('interior'));
+      expect(base()).not.toHaveProperty('footWallThickness');
+    });
+
+    it('starts at 2 mm from the underside relief action', () => {
+      const { result } = renderHook(() => useBaseSection());
+      act(() => result.current.handlers.enableUndersideRelief());
+      expect(base()).toMatchObject({ ...saved, footWallThickness: 2 });
+    });
+
+    it('keeps the 3 mm feet of a saved bin through every control but the slider', () => {
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, base: { ...DEFAULT_BIN_PARAMS.base, ...saved } },
+      });
+      const { result } = renderHook(() => useBaseSection());
+      expect(result.current.state.footWall).toBe(3);
+
+      act(() => result.current.handlers.setLightweightMode('underside'));
+      act(() => result.current.handlers.toggleLightweight());
+      act(() => result.current.handlers.toggleLightweight());
+      expect(base()).toMatchObject(saved);
+      expect(base()).not.toHaveProperty('footWallThickness');
+
+      act(() => result.current.handlers.setFootWall(1.2));
+      expect(base().footWallThickness).toBe(1.2);
+    });
+
+    it('leaves no residue at 3 mm, which is what an absent wall means', () => {
+      const { result } = renderHook(() => useBaseSection());
+      act(() => result.current.handlers.setLightweightMode('underside'));
+      act(() => result.current.handlers.setFootWall(3));
+      expect(base()).not.toHaveProperty('footWallThickness');
+      expect(result.current.state.footWall).toBe(3);
+    });
+  });
+
   it('lightweight stays selectable with leftover cutouts after leaving solid mode', () => {
     // Cutouts persist as inert data once the bin returns to a cavity style; they
     // must not block re-selecting lightweight (regression: deadlock — couldn't

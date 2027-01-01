@@ -4258,6 +4258,7 @@
   "binDesigner.footLattice.customShapeHintDetail": "ნახევარი წანაცვლება თქვენს დახატულ ფორმას არ დაემთხვევა.",
   "binDesigner.footLattice.fractionalHint": "წილადური ღერძი ბადეზე განლაგებულ ბადეს ინარჩუნებს.",
   "binDesigner.footLattice.fractionalHintDetail": "მისი ნახევარი უჯრა ორივე განთავსებას უკვე ემსახურება, ხოლო ნახევარი ერთეულის კიდის პარამეტრი წყვეტს, რომელ ბოლოზე დაჯდება.",
+  "binDesigner.footWallThickness": "ფეხის კედლის სისქე",
   "binDesigner.lightweight": "მსუბუქი ძირი",
   "binDesigner.lightweightMode": "მსუბუქი რეჟიმი",
   "binDesigner.lightweightMode.interior": "შიგნით",

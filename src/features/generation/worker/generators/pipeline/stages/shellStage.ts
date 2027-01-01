@@ -63,6 +63,7 @@ import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import {
   DETACHABLE_PIN_HOLE_DIAMETER_MM,
   MAX_PLATE_THICKNESS_MM,
+  footWallMm,
   resolveLipTip,
 } from '@/shared/types/bin';
 import { magnetHoleStyleFrom } from '@/shared/generation/magnetHoleStyle';
@@ -135,7 +136,8 @@ export const shellStage: PipelineStage = {
         dim.floorThickness,
         magnetHoleStyleFrom(params.base),
         dim.socketHeight,
-        dim.cornerHolesOnly
+        dim.cornerHolesOnly,
+        footWallMm(params.base)
       );
       floorOpenings = liteBase.floorOpenings;
     }

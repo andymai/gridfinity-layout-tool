@@ -255,6 +255,8 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
       'infill',
       'hollow',
       'gyroid',
+      'foot wall',
+      'foot thickness',
     ],
   },
   {

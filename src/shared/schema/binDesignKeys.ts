@@ -146,6 +146,7 @@ export const BASE_CONFIG_KEYS = [
   'footLatticeY',
   'lightweight',
   'lightweightMode',
+  'footWallThickness',
   'feet',
   'feetPinDiameter',
   'spacer',

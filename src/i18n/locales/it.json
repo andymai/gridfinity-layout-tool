@@ -1604,6 +1604,7 @@
   "binDesigner.footLattice.hint": "Dove cadono i piedini.",
   "binDesigner.footLattice.hintDetail": "Usa lo sfalsamento di mezza unità sull'asse in cui il contenitore è spostato di mezza unità: un piedino deve entrare in una sola cella, e un piedino intero centrato sul bordo di una cella non ci entra.",
   "binDesigner.footLatticeMismatch": "Questo contenitore è spostato di mezza unità, ma i suoi piedini seguono la griglia: non entrerà in una piastra.",
+  "binDesigner.footWallThickness": "Spessore pareti dei piedini",
   "binDesigner.fractionalEdgeMatchDrawer": "Adatta alla disposizione",
   "binDesigner.fractionalEdgeMismatch": "Il piede a mezza unità di questo design è su un bordo diverso da dove si trova il contenitore collegato nel cassetto.",
   "binDesigner.gridSize": "Dimensione griglia",
