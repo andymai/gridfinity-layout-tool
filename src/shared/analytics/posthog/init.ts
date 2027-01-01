@@ -41,6 +41,7 @@ export function whenPosthogReady(): Promise<PostHog | null> {
 
 const UPDATE_RELOAD_KEY = 'gridfinity-update-reload';
 const UPDATE_RELOAD_MAX_GAP_MS = 5000;
+let hasLookedForMark = false;
 
 export function markUpdateReload(): void {
   try {
@@ -51,11 +52,13 @@ export function markUpdateReload(): void {
 }
 
 function takeUpdateReloadMark(): boolean {
+  const isPageStart = !hasLookedForMark;
+  hasLookedForMark = true;
   try {
-    const markedAt = Number(sessionStorage.getItem(UPDATE_RELOAD_KEY));
+    const markedAt = Number(sessionStorage.getItem(UPDATE_RELOAD_KEY) ?? NaN);
     sessionStorage.removeItem(UPDATE_RELOAD_KEY);
     const pageStartedAt = Date.now() - performance.now();
-    return Math.abs(pageStartedAt - markedAt) < UPDATE_RELOAD_MAX_GAP_MS;
+    return isPageStart && Math.abs(pageStartedAt - markedAt) < UPDATE_RELOAD_MAX_GAP_MS;
   } catch {
     // Without the mark, this pageview only counts as a normal visit.
     return false;

@@ -142,6 +142,25 @@ describe('the pageview after an update reload', () => {
     expect(pageviews()).toEqual([{}]);
   });
 
+  it('has no after_update when the declined reload came right after the page started', async () => {
+    settings.analyticsEnabled = false;
+    const init = await loadPage();
+    vi.spyOn(performance, 'now').mockReturnValue(3000);
+    init.markUpdateReload();
+
+    settings.analyticsEnabled = true;
+    init.optInAnalytics();
+    await init.whenPosthogReady();
+    expect(pageviews()).toEqual([{}]);
+    expect(sessionStorage.getItem('gridfinity-update-reload')).toBeNull();
+  });
+
+  it('has no after_update on a normal load when the device clock is at the Unix epoch', async () => {
+    vi.setSystemTime(0);
+    await loadPage();
+    expect(pageviews()).toEqual([{}]);
+  });
+
   it('is still sent when sessionStorage throws', async () => {
     markUpdateReload();
     vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
