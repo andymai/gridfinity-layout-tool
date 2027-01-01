@@ -17,12 +17,19 @@ vi.mock('@/core/sync/signOut', () => ({
 vi.mock('@/core/sync/adapters/layoutAdapter', () => ({ layoutAdapter: {} }));
 vi.mock('@/features/bin-designer/sync/designAdapter', () => ({ designAdapter: {} }));
 
+/** Set: the sheet's file is still on its way, as on a slow connection. */
+const sheetFile = vi.hoisted(() => ({ loading: null as Promise<never> | null }));
+
 vi.mock('@/shared/supporter/components/SupporterSheet', () => ({
-  SupporterSheet: ({ tool, from, waits, onClose }: SupporterSheetProps) => (
-    <div role="dialog" aria-label={`${tool} ${from}`} data-waits={waits}>
-      <button onClick={onClose}>close</button>
-    </div>
-  ),
+  SupporterSheet: ({ tool, from, waits, onClose }: SupporterSheetProps) => {
+    // oxlint-disable-next-line typescript/only-throw-error -- a thrown promise is how a file on its way suspends
+    if (sheetFile.loading !== null) throw sheetFile.loading;
+    return (
+      <div role="dialog" aria-label={`${tool} ${from}`} data-waits={waits}>
+        <button onClick={onClose}>close</button>
+      </div>
+    );
+  },
 }));
 
 import { runSignOut } from '@/core/sync/signOut';
@@ -78,6 +85,7 @@ describe('UserDock', () => {
   beforeEach(() => {
     resetAllStores();
     forgetSupporter();
+    sheetFile.loading = null;
     setSession('unknown');
     setLayoutCount(0);
     useSyncStatusStore.setState({ state: 'idle', pendingCount: 0 });
@@ -177,6 +185,35 @@ describe('UserDock', () => {
       fireEvent.pointerDown(document.body);
       expect(menu()).toHaveAttribute('aria-expanded', 'false');
     });
+
+    it.each([
+      ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+      ['a press outside', () => fireEvent.pointerDown(document.body)],
+    ])(
+      'closes the menu on %s while the sheet loads, and the sheet then stays away',
+      async (_, leave) => {
+        sheetFile.loading = new Promise<never>(() => undefined);
+        setSession('authenticated', user);
+        const { rerender } = render(<UserDock />);
+        act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
+        fireEvent.click(menu());
+        fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
+        // The lazy file of the sheet resolves, and the sheet itself still waits.
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(menu()).toHaveAttribute('aria-expanded', 'true');
+        leave();
+        expect(menu()).toHaveAttribute('aria-expanded', 'false');
+        sheetFile.loading = null;
+        rerender(<UserDock />);
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(screen.queryByRole('dialog')).toBeNull();
+      }
+    );
 
     it('opens the sheet for the tool that holds the dock', async () => {
       setSession('authenticated', user);
