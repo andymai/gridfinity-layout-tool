@@ -79,7 +79,7 @@ With GitHub, the Layout Tool also reads the list of email addresses that GitHub 
 
 When you sign in, the Layout Tool copies your work to your account on the server. That covers your layouts, saved bin designs, saved baseplates, layout folders, your cutout library, the version history of your designs, and your print settings. Only your signed-in session can read them. Each account holds up to 100 layouts, 100 bin designs and 100 baseplates.
 
-When you delete your account, the server deletes all of your synced data and the designs that you published to the community gallery. It also removes your likes and your reports. The local copies on this device stay. See [Delete your account](../sharing/accounts-and-sync#delete-your-account).
+When you delete your account, the server deletes all of your synced data and the designs that you published to the community gallery. It also removes your likes and your reports, your Supporter time and your AI allowance. A bin that a Ko-fi gift put on the supporters wall stays, because the server keeps it under a code made from your Ko-fi email address and not under your account. The local copies on this device stay. See [Delete your account](../sharing/accounts-and-sync#delete-your-account).
 
 ## What a share link publishes
 
@@ -160,7 +160,7 @@ Where it is on, **<Ui k="settings.aiTrace" />** sends a tool photo to an AI mode
 
 Before this browser sends a photo, it makes a smaller copy, at most 1568 pixels on its long edge. That copy has none of the photo's hidden data, such as where and when you took it. Everything in the picture goes, so keep other things out of the frame. The copy goes through our server to Anthropic, a company based in the United States that makes the Claude models. Our server sends back the outlines and keeps no copy of the photo, and its logs hold no part of it. Anthropic keeps the photo as its own policy says.
 
-A trace counts as an Ask AI question, with the limits that [Ask AI](#ask-ai) explains. If you allow analytics, our server sends PostHog a record of the trace: the AI model, the size of the request and of the answer, the time, the cost, the credits used, whether it worked, the number of tools found and whether a ruler was read. The record holds no photo and no outlines.
+To count the free traces, the server keeps a count under a one-way code made from your network address. It deletes the count 90 days after the last trace from that address. When you are signed in, it also keeps the count with your account, until you delete the account. [Free AI and Supporters](../sharing/supporter) has the free amounts. If you allow analytics, our server sends PostHog a record of the trace: the AI model, the size of the request and of the answer, the time, the cost, the credits used, whether it worked, the number of tools found and whether a ruler was read. The record holds no photo and no outlines.
 
 To stop, pick <Ui k="settings.serverTraceNever" /> under <Ui k="settings.aiTrace" /> in Settings, <Ui k="settings.tabs.privacy" />. New scans then show no button.
 
@@ -224,13 +224,17 @@ Before the line shows, this browser asks the Layout Tool's server whether you ar
 
 To limit cost, the server counts the questions that each maker asks in the app in one day. For the count, it keeps a code made from your network address for up to two days. When you are signed in, it also keeps a code made from your account. The server keeps these one-way codes, not the address or the account ID, and it keeps no question with a code.
 
-When you buy credits for Ask AI, you pay on Stripe's page, and the Layout Tool never gets your card number. The server sends Stripe your account ID, which is a code without your name or email address. It keeps your balance and a record of each payment. For one day, it also keeps the random ID of each answer that used credits, so that a thumbs down can give them back. The [privacy policy](https://gridfinitylayouttool.com/privacy) has the details.
+When you buy Supporter time, you pay on Stripe's page, and the Layout Tool never gets your card number. The server sends Stripe your account ID, which is a code without your name or email address. With your account, it keeps the end of your Supporter time, your AI allowance and the number of your payments. It also keeps a record of each payment: Stripe's payment ID, your account ID, the time that the payment bought and the part that was refunded. The record holds no amount of money, no name and no email address.
+
+A gift on Ko-fi comes to the server with your email address. The server keeps a one-way code made from the address, not the address. Under that code, it keeps your bin on the supporters wall, the number of your payments, and what a gift gives until an account takes it, for up to 365 days. When you sign in with the same address, the gift goes to your account.
+
+If your account still has Ask AI credits from before, the server keeps that balance. For one day, it also keeps the random ID of each answer that used credits, so that a thumbs down can give them back. The [privacy policy](https://gridfinitylayouttool.com/privacy) has the details of all of these.
 
 If <Ui k="settings.helpImprove" /> is on, the server also sends each question and its answer to PostHog, to check the quality of the answers. With them go the docs page or the tool, your language and a random chat ID. A second random ID marks the page load, and a new one comes with each reload. It says whether a question had a photo, whether you asked it again with Retry, and which tools Ask AI used. When Ask AI stops without a full answer, it says why. It also says when the chat reached its size limit. It also says how the question started: typed, or from a suggestion, a quick reply, or a link or button in the app. For a suggestion, it says which one. It also counts the earlier answers on screen, and how many of them the chat kept. One mark says whether the question came from an account of the team.
 
 For a question in the app, the server also sends PostHog the effort and the number of credits that it used.
 
-The server can also refuse a question because the budget, your questions for the day or your credits are used up, or because the chat is too long. Only with the switch on, such a refusal can send PostHog an event with the reason, whether you asked in the app or in these docs, the effort if the question had one, and marks for an account of the team and for an answer that had already started. That event has no text and no ID.
+The server can also refuse a question because the budget, your questions for the day, your allowance or your credits are used up, because the question asked for Deep without Supporter time, or because the chat is too long. Only with the switch on, such a refusal can send PostHog an event with the reason, whether you asked in the app or in these docs, the effort if the question had one, and marks for an account of the team and for an answer that had already started. That event has no text and no ID.
 
 The server also sends what Ask AI gave each tool, such as a page to read or the changes that it proposes. For a calculator, a plan or a search of these docs, it also sends the result, such as the grid that fits a drawer size or the bins of a plan. The server takes the ID of a layout or a design out of each tool input. It doesn't send the photo or a copy of what Ask AI read, but an answer or a tool input can quote it.
 

@@ -122,6 +122,7 @@ The deletion removes these items from the server:
 - your account and the sign-in on every device
 - every synced layout, design, baseplate, version and folder
 - your published designs in the community gallery, your likes and your print reports
+- your Supporter time, your AI allowance and a name that you added to the supporters wall yourself
 
 If a message says that your account isn't completely deleted, some of your files can still be on the server. Sign in again and repeat the steps.
 

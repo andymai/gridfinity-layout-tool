@@ -38,7 +38,7 @@ Quick answers to the questions that makers ask most about the Gridfinity Layout 
 
 ### Is the Layout Tool free? Do I need an account?
 
-Yes, it's free, and no, you don't need an account. You can plan layouts, design bins and baseplates, and export files without one. Sign in only if you want to sync your work across devices. See [What the Layout Tool does](../).
+Yes, it's free, and no, you don't need an account. You can plan layouts, design bins and baseplates, and export files without one. Sign in only if you want to sync your work across devices. See [What the Layout Tool does](../). The two AI features, Trace with AI and Ask AI, have a free amount each day, and a Supporter gets more. See [Free AI and Supporters](../sharing/supporter).
 
 ### What are Labs and Experimental features?
 
