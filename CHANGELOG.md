@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.626.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.625.0...gridfinity-layout-tool-v4.626.0) (2027-01-01)
+
+
+### Features
+
+* **seo:** add a German home page at /de ([#7603](https://github.com/andymai/gridfinity-layout-tool/issues/7603)) ([f763ff4](https://github.com/andymai/gridfinity-layout-tool/commit/f763ff40b909d079058db7df567e138ad422fcc2))
+
+
+### Bug Fixes
+
+* **seo:** correct six more facts on the English content pages ([#7602](https://github.com/andymai/gridfinity-layout-tool/issues/7602)) ([616fbfc](https://github.com/andymai/gridfinity-layout-tool/commit/616fbfc24a51f0691f194b94b2ecbe3b9678ed62))
+
 ## [4.625.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.624.0...gridfinity-layout-tool-v4.625.0) (2027-01-01)
 
 
