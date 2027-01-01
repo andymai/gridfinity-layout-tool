@@ -343,6 +343,21 @@ describe('a checkout', () => {
     expect(fetched).toHaveBeenCalledTimes(1);
   });
 
+  it.each([[null], [undefined]])(
+    'names the type and the code of a refusal that Stripe gives the param %s',
+    async (param) => {
+      const error = { type: 'invalid_request_error', code: 'resource_missing', param };
+      const fetched = vi.fn(async (_url: string, _init: RequestInit) =>
+        Response.json({ error }, { status: 400 })
+      );
+      vi.stubGlobal('fetch', fetched);
+      await expect(createCheckout('u1', { tool: 'layout' }, 'buyer@example.test')).rejects.toThrow(
+        /^Stripe answered 400 invalid_request_error resource_missing$/
+      );
+      expect(fetched).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it('fails with the code of Stripe, and without its message, which can hold a part of the key', async () => {
     const error = { type: 'invalid_request_error', code: 'resource_missing', message: 'sk_live_x' };
     vi.stubGlobal('fetch', async () => Response.json({ error }, { status: 400 }));
