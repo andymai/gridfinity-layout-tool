@@ -1,145 +1,126 @@
 ---
-title: Een Gridfinity-lade plannen — Handleiding
-description: Praktische gids voor het plannen van Gridfinity-lade-layouts. Meet je lade op, bepaal welke bins je nodig hebt en exporteer een printlijst.
-lastmod: 2026-05-18
-keywords: gridfinity planner, gridfinity layout, gridfinity plannen, lade-organizer plannen, gridfinity gids
+title: 'Gridfinity-lade plannen: handleiding stap voor stap'
+description: 'Zo plan je een Gridfinity-lade: opmeten, omrekenen naar rastereenheden, bakjes kiezen, indelen in de gratis planner en printen.'
+lastmod: 2026-12-31
+keywords: gridfinity lade plannen, gridfinity handleiding, gridfinity layout, gridfinity planner, gridfinity lade, lade indelen 3d printen, gridfinity printlijst
 schema: Article
 breadcrumbs:
   - name: Start
     url: https://gridfinitylayouttool.com/
-  - name: Planningsgids
+  - name: Lade plannen
     url: https://gridfinitylayouttool.com/nl/guide
 faqs:
   - q: Hoe meet ik een lade op voor Gridfinity?
-    a: Meet de binnenwerkse afmetingen van de lade in millimeters — breedte (links naar rechts), diepte (voor naar achter) en vrije hoogte (van bodem tot bovenkant bij gesloten lade). Meet op meerdere plekken, want lades zijn zelden perfecte rechthoeken, en gebruik per dimensie de kleinste waarde om zeker te zijn.
-  - q: Hoe reken ik lade-afmetingen om naar Gridfinity-rastereenheden?
-    a: Deel elke afmeting door 42 mm en rond af naar beneden. Een lade van 380 mm × 260 mm past bijvoorbeeld in een 9×6-raster (378 mm × 252 mm), met kleine spelingen aan de randen. Die speling is prima — bodemplaten hoeven niet elke millimeter te vullen.
-  - q: Welke bin-formaten gebruik ik voor Gridfinity?
-    a: Als uitgangspunt — 1×1 met scheiders voor kleine schroeven en componenten; 1×2 of 2×2 voor pennen, USB-sticks en batterijen; 1×3 of 1×4 voor schroevendraaiers en tangen; 2×2 of 2×3 voor tape en lijm; 3×3 of groter voor groot gereedschap. Je kunt later altijd andere maten printen als iets niet past.
-  - q: Hoe hoog mag een Gridfinity-bin zijn?
-    a: De hoogte wordt alleen beperkt door de vrije hoogte van je lade en de Z-as van je printer. Hoogtes worden gemeten in eenheden van 7 mm (U). Een 6U-bin is 42 mm hoog binnenwerks, een 9U-bin 63 mm. Controleer je hoogste bin plus 5 mm voor de bodemplaat tegen de vrije hoogte van de gesloten lade voor je print.
-  - q: Moet ik meerdere lagen gebruiken in diepe lades?
-    a: Ja, als de hoogte het toelaat. Stapel bins verticaal met laag 1 onderaan. Zwaar onderop, vaak gebruikt bovenop. Werkt goed voor platte spullen (kabels) onderin en hoge bins erboven, of voor het scheiden van elektrisch en mechanisch.
-  - q: Hoe exporteer ik een Gridfinity-printlijst?
-    a: Zodra je layout klaar is, toont de printlijst elk bin-formaat, het aantal, een filamentschatting in grammen en zoeklinks per formaat op Printables, Thangs en MakerWorld. Je kunt ook eigen bins genereren met de ingebouwde bin-generator en STL, STEP of 3MF exporteren.
-  - q: Hoeveel lege ruimte moet ik laten in een Gridfinity-lade?
-    a: Laat 10-20 % vrij. Een lade die vandaag 100 % is volgepland wordt morgen een probleem als je collectie groeit of je behoeften veranderen. Lege rastervakken kosten niks en geven ruimte om later bins toe te voegen.
-  - q: Welke printer is het best voor Gridfinity?
-    a: Elke FDM-printer met een printbed van minstens 256 mm × 256 mm print Gridfinity-bins moeiteloos. De Bambu Lab X1, A1 en P1S zijn populair om hun snelheid. Prusa MK4 en Ender 3 V3 KE werken ook goed. Voor lades groter dan 6×6 eenheden splits je de bodemplaten of gebruik je een grootformaat als Bambu X1E of Voron 2.4.
+    a: Meet de binnenkant, in millimeters. Je hebt de breedte, de diepte en de vrije hoogte bij een gesloten lade nodig. Meet op meerdere plekken en neem steeds de kleinste waarde.
+  - q: Hoe reken ik de maten om naar Gridfinity-eenheden?
+    a: Deel de breedte en de diepte door 42 en rond af naar beneden. In een lade van 380 × 260 mm passen 9 × 6 eenheden (378 × 252 mm).
+  - q: Welke maten bakjes heb ik nodig?
+    a: Begin met 1 × 1 voor kleine onderdelen, 1 × 2 of 2 × 2 voor batterijen en USB-sticks, 1 × 4 voor pennen en schroevendraaiers, 2 × 4 voor tangen en 3 × 3 voor grotere spullen. Meet lange voorwerpen eerst na.
+  - q: Hoe hoog mag een Gridfinity-bakje zijn?
+    a: Zo hoog dat de lade nog dichtgaat. Trek van de vrije hoogte 4,4 mm af als het bakje een stapelrand heeft, en standaard nog 2,5 mm bij een basisplaat met magneetgaten. Deel de rest door 7 en rond af naar beneden. Bij 75 mm vrije hoogte en een bakje met stapelrand zijn dat 10 hoogte-eenheden, met magneetgaten 9.
+  - q: Kan ik in een diepe lade meerdere lagen gebruiken?
+    a: Ja. Gridfinity-bakjes zijn stapelbaar, en in de planner maak je daarvoor meerdere lagen aan. Zware spullen komen onderin, wat je vaak gebruikt komt bovenop.
+  - q: Hoe kom ik aan de printlijst?
+    a: De lijst staat in de planner naast het raster. Je ziet elke maat met het aantal en het filament, en daaronder de printtijd en de kosten. Via ‘Exporteren’ download je alle bakjes die al een ontwerp hebben samen met de basisplaat als ZIP.
+  - q: Hoeveel ruimte laat ik vrij?
+    a: Laat ongeveer 10 tot 20% van de cellen vrij. Dan heb je plek als er iets bijkomt.
+  - q: Welke 3D-printer is geschikt voor Gridfinity?
+    a: Elke gangbare FDM-printer. Op een printbed van 180 mm passen bakjes tot 4 × 4 eenheden, op 256 mm tot 6 × 6. Grotere basisplaten en bakken kan de tool splitsen, behalve bakjes met een schuinstand en bakjes uit een geïmporteerde STL.
+navCta:
+  label: Planner openen
+  href: /?tool=layout
 ---
 
-# Een Gridfinity-lade plannen — Handleiding
+# Een Gridfinity-lade plannen: de handleiding
 
-Printen zonder plan verspilt filament. Je herprint bins omdat je formaten verkeerd inschatte, laat gaten die je niet wilde of vergeet wat je nodig had. Deze gids loopt door hoe je meet, plant en vóór het printen een printlijst krijgt.
+Met een plan print je alleen de bakjes die je echt nodig hebt. Deze handleiding laat alle stappen zien, van opmeten tot printlijst. Ken je het systeem nog niet, lees dan eerst [Wat is Gridfinity?](/nl/what-is-gridfinity).
 
-## Lade opmeten
+[CTA: Planner openen](/?tool=layout)
 
-Pak de binnenwerkse afmetingen in millimeters. Je hebt nodig:
+## Stap 1: meet je lade op
 
-- **Breedte** — van links naar rechts
-- **Diepte** — van voor naar achter
-- **Hoogte** — van bodem tot bovenkant (vrije hoogte bij gesloten lade)
+Meet de **binnenkant**, in millimeters:
 
-Meet op meerdere plekken. Lades zijn zelden perfecte rechthoeken, zeker bij oudere meubels. Neem voor de zekerheid de kleinste waarde.
+- **Breedte:** van links naar rechts
+- **Diepte:** van voor naar achter
+- **Hoogte:** van de bodem tot het laagste punt erboven, met de lade dicht
 
-### Omrekenen naar rastereenheden
+Meet op meerdere plekken, want veel lades zijn achterin smaller dan voorin. De kleinste waarde telt.
 
-Gridfinity gebruikt eenheden van 42 mm. Delen en afronden naar beneden:
+## Stap 2: reken om naar Gridfinity-eenheden
+
+Een rastereenheid is 42 mm. Deel de breedte en de diepte door 42 en rond af naar beneden:
 
 ```text
-Breedte: 380 mm ÷ 42 = 9,04 → 9 eenheden
+Breedte: 380 mm ÷ 42 = 9,05 → 9 eenheden
 Diepte:  260 mm ÷ 42 = 6,19 → 6 eenheden
 ```
 
-Een 9×6-raster is 378 mm × 252 mm. Je krijgt kleine spelingen aan de randen — dat is prima. Bodemplaten hoeven niet elke millimeter te vullen.
+Het raster heeft 9 × 6 cellen en is 378 × 252 mm groot. Blijft er 21 mm of meer over, dan past er in de half-rastermodus nog een halve eenheid bij. De kleine kier aan de rand is geen probleem. Wil je hem opvullen, geef de basisplaat dan een rand.
 
-## Bepaal wat erin gaat
+De hoogte bereken je anders. Trek 4,4 mm af als je bakjes een stapelrand hebben, en nog 2,5 mm als de basisplaat magneetgaten in de standaardinstelling heeft. Deel de rest door 7 en rond af naar beneden. Bij 75 mm vrije hoogte kunnen bakjes met stapelrand tot 10 hoogte-eenheden hoog zijn, met magneetgaten tot 9. Meer voorbeelden staan in het overzicht met [Gridfinity-maten](/nl/gridfinity-sizes).
 
-Iedereen slaat deze stap over — en krijgt er spijt van.
+## Stap 3: sorteer de inhoud
 
-Haal alles uit de lade. Groepeer:
+Haal de lade leeg en maak drie stapels:
 
-- Dagelijkse spullen
-- Wekelijkse spullen
-- Spullen die je vergeten was
+- wat je elke dag nodig hebt
+- wat je af en toe nodig hebt
+- wat je al vergeten was
 
-Het dagelijkse moet bereikbaar zijn. Het wekelijkse kan naar achteren. Het vergetene heeft misschien geen bin nodig.
+De eerste stapel komt voorin, de tweede achterin. Voor de derde heb je misschien helemaal geen bakje nodig.
 
-### Items aan bin-formaten koppelen
+## Stap 4: kies de bakjes
 
-Richtlijnen:
+| Inhoud                       | Passende maat               |
+| ---------------------------- | --------------------------- |
+| Schroeven, kleine onderdelen | 1 × 1, of groter met vakken |
+| Batterijen, USB-sticks       | 1 × 2 of 2 × 2              |
+| Pennen, schroevendraaiers    | 1 × 4 of langer             |
+| Tangen                       | 2 × 4                       |
+| Tape, rolmaat                | 2 × 2                       |
+| Groot gereedschap            | 3 × 3 of groter             |
 
-| Inhoud                           | Bin-formaat       |
-| -------------------------------- | ----------------- |
-| M3-schroeven, kleine componenten | 1×1 met scheiders |
-| Pennen, USB-sticks, batterijen   | 1×2 of 2×2        |
-| Schroevendraaiers, tangen        | 1×3 of 1×4        |
-| Tape, lijm                       | 2×2 of 2×3        |
-| Groot gereedschap                | 3×3 of groter     |
+Dit zijn richtlijnen. Meet lange voorwerpen na: een bakje van 4 eenheden is vanbinnen ongeveer 165 mm lang.
 
-Niet te diep nadenken — je kunt later altijd andere bins printen.
+Veel kleine bakjes zien er netjes uit, maar zijn in het dagelijks gebruik onhandig. Eén groter bakje met vakken werkt vaak beter.
 
-## Layout plannen
+## Stap 5: deel de lade in met de planner
 
-Open de tool en stel je rastergrootte in. Sleep om bins te maken. De tool laat geen overlap of overschrijding toe.
+Open de [ladeplanner](/?tool=layout) en vul de maten van je lade in. Sleep over het raster om een bakje te tekenen en verschuif de bakjes tot alles past. Buiten het raster kun je geen bakje plaatsen. Vul je ook de gemeten hoogte van je lade in, dan waarschuwt de planner als een stapel te hoog is.
 
-**Vaak gebruikt naar voren.** Wat pak je als eerste bij het openen? Dat hoort vooraan.
+- **Zet voorin wat je vaak gebruikt.** Wat pak je als eerste als je de lade opent?
+- **Houd bij elkaar wat bij elkaar hoort.** Schroevendraaiers op één plek, meetgereedschap op een andere.
+- **Laat wat ruimte over.** Met 10 tot 20% vrije cellen hoef je niet opnieuw te beginnen als er iets bijkomt.
+- **Plan diepe lades in lagen.** Zware spullen onderin, wat je vaak gebruikt bovenop.
 
-**Gerelateerde dingen groeperen.** Schroevendraaiers op één plek, meetgereedschap op een andere. Je onthoudt makkelijker waar dingen liggen.
+In de app heten de bakjes ook ‘bins’. Op andere sites lees je soms ‘box’.
 
-**Laat wat ruimte over.** Je collectie groeit. Een lade die vandaag voor 100 % is volgepland is morgen een probleem.
+## Stap 6: gebruik de printlijst
 
-### Lagen voor diepe lades
+Naast het raster staat de lijst met alle bakjes: maat, hoogte, aantal en filament, met de geschatte printtijd en de kosten. De lijst verandert mee als je iets verschuift of toevoegt.
 
-Heb je hoogte, stapel bins dan verticaal. Laag 1 zit onderop.
+De bestanden download je op twee manieren:
 
-Werkt goed voor:
+- **Alles samen:** via ‘Exporteren’ download je de bakjes en de basisplaat als ZIP. Voor bakjes zonder ontwerp kan de planner eerst een eenvoudig ontwerp maken.
+- **Per bakje:** in de [bin-generator](/nl/gridfinity-bin-generator) geef je een bakje vakken, labels of uitsparingen en download je het als STL, 3MF of STEP.
 
-- Plat onderop (kabels, kleine onderdelen), hoge bins erboven
-- Elektrisch scheiden van mechanisch
+Voor bepaalde apparaten bestaan vaak al houders, bijvoorbeeld op [Printables](https://www.printables.com/search/models?q=gridfinity) of [MakerWorld](https://makerworld.com/en/search/models?keyword=gridfinity). Die passen op dezelfde basisplaat.
 
-Zwaar onderop, vaak gebruikt bovenop.
+## Voor je eerste print
 
-## Printlijst exporteren
-
-Als je layout klaar is, exporteer je een printlijst:
-
-- Elk bin-formaat met aantal
-- Filamentschatting in grammen
-- Zoeklinks per formaat
-
-### STL-bestanden vinden
-
-Je kunt [eigen bins genereren](/nl/gridfinity-bin-generator) met de ingebouwde bin-generator — kies afmetingen, basisstijl, vakken en exporteer als STL, STEP of 3MF.
-
-Voor specialistische bins (gereedschap-specifieke houders, complexe vormen) zoek je in de community-bronnen:
-
-- [Printables](https://www.printables.com/search/models?q=gridfinity) — grootste selectie
-- [Thangs](https://thangs.com/search/gridfinity) — handig voor gelijkende designs
-- [MakerWorld](https://makerworld.com/en/search/models?keyword=gridfinity) — Bambu Lab community
-
-Voorbeeldzoekopdracht: "gridfinity 2x2 3U" vindt 2×2-bins van 3 hoogte-eenheden.
-
-## Voor het printen
-
-### Test eerst met karton
-
-> Knip karton op bin-formaat (42 mm per rastereenheid) en leg het in de lade. Voelt iets verkeerd, dan heb je nog geen filament verspild.
-
-### Print eerst één bin
-
-Voor je er 20 print, print er één. Controleer pasvorm, hoogte en design-gevoel. Pas printerinstellingen aan als nodig.
-
-### Controleer de vrije hoogte
-
-Je hoogste bin plus bodemplaat (~5 mm) moet passen bij gesloten lade. Meet dit voor je hoge bins gaat printen.
+- **Test met karton.** Knip stukken karton in de maat van je bakjes, 42 mm per eenheid, en leg ze in de lade. Zo zie je zonder filament te gebruiken of de indeling klopt.
+- **Print eerst één bakje.** Kijk of het goed op de basisplaat past en hoog genoeg is.
+- **Controleer de hoogte.** Het hoogste bakje moet met basisplaat en stapelrand in de gesloten lade passen.
 
 ## Veelgemaakte fouten
 
-**Te veel mini-bins.** Een raster van 1×1-bins ziet er georganiseerd uit maar is irritant in gebruik. Grotere bins met scheiders werken meestal beter.
+- **De buitenkant gemeten.** Het gaat om de binnenmaat op het smalste punt.
+- **Elke cel gevuld.** Dan is er geen plek voor iets nieuws.
+- **Ingedeeld zoals het mooi lijkt, niet zoals je de lade gebruikt.** Plan voor wat je echt in handen hebt.
 
-**Elk vak vullen.** Geen ruimte voor nieuwe spullen. Plan 10-20 % lege ruimte in.
+## Voorbeelden
 
-**Negeren wat je echt gebruikt.** Organiseer niet rond wat je dénkt te bezitten. Organiseer rond wat je echt pakt.
+Twee uitgewerkte lades laten het hele proces zien: een [gereedschapslade](/gridfinity-tool-drawer) en een [keukenlade](/gridfinity-kitchen-drawer) (allebei in het Engels).
 
-[CTA: Layout-tool openen](/)
+[CTA: Lade plannen](/?tool=layout)
