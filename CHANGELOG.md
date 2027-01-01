@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.622.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.622.0...gridfinity-layout-tool-v4.622.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **supporter:** open the Supporter sheet from the account menu, and for accounts with credits ([#7568](https://github.com/andymai/gridfinity-layout-tool/issues/7568)) ([cfe1699](https://github.com/andymai/gridfinity-layout-tool/commit/cfe1699d10a0871c5ccc1114911b12b79ee86e66))
+
 ## [4.622.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.621.0...gridfinity-layout-tool-v4.622.0) (2027-01-01)
 
 
