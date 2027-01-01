@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '@/core/sync/apiFetch';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 
 const LIMIT_MS = 10_000;
@@ -20,15 +21,17 @@ async function read(): Promise<boolean> {
 
 /** Whether the account may add a name to the supporters wall, and has none there. */
 export function useCanJoinWall(): boolean {
-  const [canJoin, setCanJoin] = useState(false);
+  const userId = useSessionStore((s) => s.user?.userId);
+  const [joiner, setJoiner] = useState<string | undefined>();
   useEffect(() => {
-    let shown = true;
-    void read().then((can) => {
-      if (shown) setCanJoin(can);
+    if (userId === undefined) return undefined;
+    let current = true;
+    void read().then((canJoin) => {
+      if (current && canJoin) setJoiner(userId);
     });
     return () => {
-      shown = false;
+      current = false;
     };
-  }, []);
-  return canJoin;
+  }, [userId]);
+  return userId !== undefined && joiner === userId;
 }

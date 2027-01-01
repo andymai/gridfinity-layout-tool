@@ -240,7 +240,7 @@ async function check(): Promise<void> {
   const bought = time?.boughtUntil ?? 0;
   if (before === null ? usable : bought > before) {
     // A payment fills the allowance again. Time that the account had before can be partly used.
-    const paid = before !== null && answer.supporter?.allowance === undefined;
+    const paid = (before !== null || opened !== null) && answer.supporter?.allowance === undefined;
     arrive(answer, paid && time?.member === false && !time.noEnd);
   } else before ??= bought;
 }
