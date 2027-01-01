@@ -76,7 +76,7 @@ A gift on [Ko-fi](https://ko-fi.com/andyaragon) also makes you a Supporter. The 
 | A gift of one time, $7 or more   | 7 days as a Supporter                                                                           |
 | A gift of one time, $21 or more  | 30 days as a Supporter                                                                          |
 | A gift of one time, $42 or more  | 90 days as a Supporter                                                                          |
-| A smaller gift of one time       | About half of the gift as AI allowance, with no end date. You are a Supporter while it lasts    |
+| A smaller gift of one time       | About half of the gift as AI allowance, with no end date. You are a Supporter while any is left |
 | A monthly membership, any amount | You are a Supporter while it runs, and about half of each payment is added to your AI allowance |
 
 Days from a gift work like days that you buy in the app, with the same allowance. The allowance from a smaller gift or a membership doesn't refill by itself, and an account can hold only a set amount of it. What a smaller gift adds has no end date. What a membership adds works while the membership runs.
