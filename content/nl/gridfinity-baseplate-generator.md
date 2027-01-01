@@ -23,7 +23,7 @@ howTo:
     - name: Pas de plaat aan je printbed aan
       text: Stel de maat van je printbed in. Een te grote plaat wordt gesplitst, en als je wilt, houden connectoren de delen bij elkaar.
     - name: Download en print
-      text: Download de plaat als STL, 3MF of STEP. Een gesplitste plaat krijg je als STL of STEP in een ZIP met een bestand per onderdeel en een printgids, en als 3MF in één bestand.
+      text: Download de plaat als STL, 3MF of STEP. Een gesplitste plaat krijg je als STL of STEP in een ZIP met een bestand per onderdeel en een printgids, en als 3MF standaard in één bestand.
 softwareApplication:
   name: Gridfinity-baseplate-generator
   alternateName:
@@ -55,13 +55,13 @@ faqs:
   - q: Kan ik de basisplaat precies op maat van mijn lade maken?
     a: Ja. Vul de binnenmaten van je lade in. De generator kiest het grootste raster dat past en vult de rest op met een rand.
   - q: Wat als de basisplaat te groot is voor mijn printbed?
-    a: De generator splitst hem in delen die op je printbed passen. Als STL of STEP krijg je een ZIP met een bestand per onderdeel, een printgids en een legplan. Als 3MF zitten alle delen in één bestand.
+    a: De generator splitst hem in delen die op je printbed passen. Als STL of STEP krijg je een ZIP met een bestand per onderdeel, een printgids en een legplan. Als 3MF zitten alle delen standaard in één bestand.
   - q: Heb ik magneten nodig in de basisplaat?
     a: Voor een gewone lade niet, want het raster houdt de bakjes op hun plek. Magneten zijn handig bij zware bakjes, in een gereedschapswagen of in een auto.
   - q: Welke magneten passen erin?
     a: Ronde magneten van 6 mm doorsnede en 2 mm dik, vier per rastereenheid. Met klemribbels blijven ze zonder lijm zitten. Je kunt ook andere maten instellen.
   - q: Kan ik de basisplaat vastschroeven?
-    a: Ja. Zet ‘Vastschroeven’ aan om de plaat op de bodem van de lade, op een werkbank of aan de muur te bevestigen. Elk geprint deel krijgt standaard eigen schroeven.
+    a: Ja. Zet ‘Vastschroeven’ aan om de plaat op de bodem van de lade, op een werkbank of aan de muur te bevestigen. Elk geprint deel krijgt standaard eigen schroefgaten.
   - q: Welke bestandsformaten zijn er?
     a: STL, 3MF en STEP. STL en 3MF kun je in bijna elke slicer openen. STEP kies je om de plaat in een CAD-programma aan te passen.
   - q: Passen gekochte of gedownloade Gridfinity-bakjes op de plaat?

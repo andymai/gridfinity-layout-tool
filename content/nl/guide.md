@@ -17,7 +17,7 @@ faqs:
   - q: Welke maten bakjes heb ik nodig?
     a: Begin met 1 × 1 voor kleine onderdelen, 1 × 2 of 2 × 2 voor batterijen en USB-sticks, 1 × 4 voor pennen en schroevendraaiers, 2 × 4 voor tangen en 3 × 3 voor grotere spullen. Meet lange voorwerpen eerst na.
   - q: Hoe hoog mag een Gridfinity-bakje zijn?
-    a: Zo hoog dat de lade nog dichtgaat. Trek van de vrije hoogte 4,4 mm af voor de stapelrand, of 6,9 mm bij een basisplaat met magneetgaten. Deel de rest door 7 en rond af naar beneden. Bij 75 mm vrije hoogte zijn dat 10 hoogte-eenheden, met magneetgaten 9.
+    a: Zo hoog dat de lade nog dichtgaat. Trek van de vrije hoogte 4,4 mm af als het bakje een stapelrand heeft, en standaard nog 2,5 mm bij een basisplaat met magneetgaten. Deel de rest door 7 en rond af naar beneden. Bij 75 mm vrije hoogte en een bakje met stapelrand zijn dat 10 hoogte-eenheden, met magneetgaten 9.
   - q: Kan ik in een diepe lade meerdere lagen gebruiken?
     a: Ja. Gridfinity-bakjes zijn stapelbaar, en in de planner maak je daarvoor meerdere lagen aan. Zware spullen komen onderin, wat je vaak gebruikt komt bovenop.
   - q: Hoe kom ik aan de printlijst?
@@ -25,7 +25,7 @@ faqs:
   - q: Hoeveel ruimte laat ik vrij?
     a: Laat ongeveer 10 tot 20% van de cellen vrij. Dan heb je plek als er iets bijkomt.
   - q: Welke 3D-printer is geschikt voor Gridfinity?
-    a: Elke gangbare FDM-printer. Op een printbed van 180 mm passen bakjes tot 4 × 4 eenheden, op 256 mm tot 6 × 6. Grotere bakken en basisplaten splitst de tool.
+    a: Elke gangbare FDM-printer. Op een printbed van 180 mm passen bakjes tot 4 × 4 eenheden, op 256 mm tot 6 × 6. Grotere basisplaten en de meeste grotere bakken kan de tool splitsen.
 navCta:
   label: Planner openen
   href: /?tool=layout
@@ -56,9 +56,9 @@ Breedte: 380 mm ÷ 42 = 9,05 → 9 eenheden
 Diepte:  260 mm ÷ 42 = 6,19 → 6 eenheden
 ```
 
-Het raster heeft 9 × 6 cellen en is 378 × 252 mm groot. De kleine kier aan de rand is geen probleem. Wil je hem opvullen, geef de basisplaat dan een rand.
+Het raster heeft 9 × 6 cellen en is 378 × 252 mm groot. Blijft er 21 mm of meer over, dan past er in de half-rastermodus nog een halve eenheid bij. De kleine kier aan de rand is geen probleem. Wil je hem opvullen, geef de basisplaat dan een rand.
 
-De hoogte bereken je anders. Trek 4,4 mm af voor de stapelrand, of 6,9 mm bij een basisplaat met magneetgaten in de standaardinstelling. Deel de rest door 7 en rond af naar beneden. Bij 75 mm vrije hoogte kunnen je bakjes tot 10 hoogte-eenheden hoog zijn, met magneetgaten tot 9. Meer voorbeelden staan in het overzicht met [Gridfinity-maten](/nl/gridfinity-sizes).
+De hoogte bereken je anders. Trek 4,4 mm af als je bakjes een stapelrand hebben, en nog 2,5 mm als de basisplaat magneetgaten in de standaardinstelling heeft. Deel de rest door 7 en rond af naar beneden. Bij 75 mm vrije hoogte kunnen bakjes met stapelrand tot 10 hoogte-eenheden hoog zijn, met magneetgaten tot 9. Meer voorbeelden staan in het overzicht met [Gridfinity-maten](/nl/gridfinity-sizes).
 
 ## Stap 3: sorteer de inhoud
 

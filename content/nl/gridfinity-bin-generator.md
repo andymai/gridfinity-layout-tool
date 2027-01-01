@@ -51,7 +51,7 @@ softwareApplication:
     - Werkt in je browser, geen installatie nodig
 faqs:
   - q: Is een Gridfinity-bakje hetzelfde als een bin?
-    a: Ja. ‘Bin’ is het Engelse woord, dat je ook in de app en bij veel modellen op Printables ziet. Het gaat altijd om het bakje dat op de basisplaat staat.
+    a: Ja. ‘Bin’ is het Engelse woord, dat je ook in de app en bij veel modellen op Printables ziet. Bedoeld is het bakje dat op de basisplaat staat.
   - q: Welke bestandsformaten kan ik exporteren?
     a: STL, 3MF en STEP. STL is goed voor prints in één kleur in elke slicer, 3MF voor kleuren en voor een bakje met deksel in één bestand. STEP kies je als je het bakje in een CAD-programma wilt aanpassen.
   - q: Moet ik software installeren?
@@ -114,7 +114,7 @@ Met ‘Aangepaste uitsparingen’ krijg je een massief bakje waaruit de generato
 
 - **Tekenen:** met een rechthoek, cirkel, veelhoek of sleuf, of met de pen voor vrije vormen.
 - **Importeren:** uit een SVG- of STL-bestand.
-- **Fotograferen:** leg het gereedschap op een vel A4 of naast een bankpas en maak een foto met je telefoon. De tool trekt de omtrek over.
+- **Fotograferen:** leg het gereedschap op een vel A4 of naast een bankpas en maak een foto met je telefoon. De tool trekt de omtrek in je browser over.
 
 Om de uitsparingen te bewerken heb je een breed scherm nodig, zoals dat van een computer. Meer voorbeelden staan op de pagina over de [uitsparingsgenerator](/gridfinity-cutout-generator) (in het Engels).
 

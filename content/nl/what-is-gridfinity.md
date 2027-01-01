@@ -23,7 +23,7 @@ faqs:
   - q: Verschuiven de bakjes als ik de lade open?
     a: Bij normaal gebruik niet. De voetjes van het bakje zitten in de uitsparingen van de basisplaat. Je pakt een bakje eruit door het recht omhoog te tillen. Voor extra houvast, bijvoorbeeld in een gereedschapswagen, zet je magneten in het bakje én in de basisplaat.
   - q: Kun je Gridfinity-bakjes stapelen?
-    a: Ja. De stapelrand boven op het bakje heeft dezelfde vorm als het raster van de basisplaat. Hij is 4,4 mm hoog. Houd daar rekening mee als je lade maar net hoog genoeg is.
+    a: Ja, als het bakje een stapelrand heeft. Die heeft dezelfde vorm als het raster van de basisplaat en is 4,4 mm hoog. Houd daar rekening mee als je lade maar net hoog genoeg is.
   - q: Welk filament is geschikt voor Gridfinity?
     a: PLA is genoeg voor de meeste lades. Voor warme plekken zoals de zolder of de auto neem je beter PETG, ASA of ABS, want daar wordt PLA zacht.
   - q: Hoeveel filament kost een Gridfinity-bakje?
@@ -85,7 +85,7 @@ Meet de binnenkant van de lade: de breedte, de diepte en de hoogte als de lade d
 
 ### 2. Omrekenen
 
-Deel de breedte en de diepte door 42 en rond af naar beneden. Bij een breedte van 396 mm zijn dat 9 eenheden (378 mm), en er blijft 18 mm over. Zo'n rest is normaal. Je kunt hem leeglaten of opvullen met een rand aan de basisplaat.
+Deel de breedte en de diepte door 42 en rond af naar beneden. Bij een breedte van 396 mm zijn dat 9 eenheden (378 mm), en er blijft 18 mm over. Zo'n rest is normaal. Vanaf 21 mm past er in de half-rastermodus nog een halve eenheid bij. Je kunt hem leeglaten of opvullen met een rand aan de basisplaat.
 
 ### 3. Plannen
 

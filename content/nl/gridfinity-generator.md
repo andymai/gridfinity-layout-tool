@@ -98,7 +98,7 @@ faqs:
   - q: Laat de generator zien hoeveel filament ik nodig heb?
     a: Ja. Onder in het 3D-voorbeeld staan het gewicht en de printtijd. Bij het exporteren van een bakje zie je ook de filamentlengte en de kosten. De precieze waarden krijg je van je slicer.
   - q: Wat gebeurt er met mijn gegevens?
-    a: Bakjes en basisplaten worden in je browser berekend. Je ontwerpen blijven daar, tenzij je een link deelt, een ontwerp publiceert of inlogt om te synchroniseren. Ook foto's van je gereedschap verwerkt de browser op je eigen apparaat. Er gaan alleen gegevens naar een AI-dienst als je daar zelf om vraagt, bijvoorbeeld als je een foto laat overtrekken met AI of een vraag stelt aan de AI-assistent. Gebruiksgegevens, ook je vragen aan de assistent, helpen ons om de tool te verbeteren. In de instellingen kun je dat uitzetten.
+    a: Bakjes en basisplaten worden in je browser berekend. Je ontwerpen blijven daar, tenzij je een link deelt, een ontwerp publiceert of inlogt om te synchroniseren. Ook foto's van je gereedschap verwerkt de browser op je eigen apparaat. Er gaan alleen gegevens naar een AI-dienst (Anthropic) als je daar zelf om vraagt, bijvoorbeeld als je een foto laat overtrekken met AI of een vraag stelt aan de AI-assistent. Gebruiksgegevens, ook je vragen aan de assistent, helpen ons om de tool te verbeteren. In de instellingen kun je dat uitzetten.
   - q: Kan ik in meerdere kleuren printen?
     a: Ja. Je geeft onderdelen van het bakje een eigen kleur, bijvoorbeeld de tekst of de stapelrand, en exporteert een 3MF-bestand. Bambu Studio, OrcaSlicer en PrusaSlicer herkennen elke kleurzone, en jij kiest daar het filament voor.
 navCta:
@@ -189,11 +189,11 @@ Kies je printer of vul de maat van je printbed in. Grotere platen splitst de gen
 
 ## STL, 3MF of STEP?
 
-| Formaat  | Waarvoor                                                                                                  |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| **STL**  | Prints in één kleur, in elke slicer. Bij twijfel de juiste keuze.                                         |
-| **3MF**  | Prints in meerdere kleuren. Je slicer herkent elke kleurzone, en een bakje met deksel zit in één bestand. |
-| **STEP** | Verder werken in een CAD-programma zoals Fusion 360, FreeCAD of Onshape.                                  |
+| Formaat  | Waarvoor                                                                                                                                  |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **STL**  | Prints in één kleur, in elke slicer. Bij twijfel de juiste keuze.                                                                         |
+| **3MF**  | Prints in meerdere kleuren. Bambu Studio, OrcaSlicer en PrusaSlicer herkennen elke kleurzone, en een bakje met deksel zit in één bestand. |
+| **STEP** | Verder werken in een CAD-programma zoals Fusion 360, FreeCAD of Onshape.                                                                  |
 
 De maten zijn in alle drie de formaten gelijk.
 
