@@ -5718,7 +5718,7 @@
   "supporters.panel.nameHint": "Laissez vide pour un bac anonyme.",
   "supporters.panel.nameHintRemovable": "Laissez ce champ vide pour retirer votre bac du mur.",
   "supporters.panel.joinTitle": "Ajoutez votre nom au mur",
-  "supporters.panel.joinBody": "Vous avez un Pass IA : un bac sur ce mur est à vous si vous le souhaitez. Rien n'apparaît tant que vous n'ajoutez pas de nom. Vous pourrez le modifier ou le retirer plus tard.",
+  "supporters.panel.joinBody": "Vous soutenez le projet : un bac sur ce mur est à vous si vous le souhaitez. Rien n'apparaît tant que vous n'ajoutez pas de nom. Vous pourrez le modifier ou le retirer plus tard.",
   "supporters.panel.joinButton": "Ajouter mon nom",
   "supporters.panel.nameLabel": "Nom sur votre bac",
   "supporters.panel.namePlaceholder": "Votre nom",

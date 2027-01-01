@@ -165,12 +165,17 @@ onOtherAccount(() => {
 });
 
 // The session names the time with no word of the allowance, so what an AI answer told of it stays.
+// It names the sale too: with Ask AI turned off, nothing else tells the account menu of it.
 // After the line above: another account forgets first, and then takes its own time.
 useSessionStore.subscribe(({ user }, before) => {
-  if (user === before.user || user?.supporter === undefined) return;
+  if (user === before.user || !user) return;
   // The server read this one before the answer that the store holds, so it can lack a payment.
+  // An AI answer and the session ask the same sale of the server, so the one asked for last is right.
   if (user.supporterAskedAt !== undefined && user.supporterAskedAt < notedAt) return;
-  const time = supporterTimeOf(user.supporter);
+  if (typeof user.supporterOnSale === 'boolean') {
+    useSupporter.setState({ sold: user.supporterOnSale });
+  }
+  const time = user.supporter === undefined ? null : supporterTimeOf(user.supporter);
   if (time === null) return;
   useSupporter.setState(time.until === null ? { ...time, traces: null, questions: null } : time);
 });

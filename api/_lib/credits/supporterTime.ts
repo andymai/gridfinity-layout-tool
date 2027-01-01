@@ -1,4 +1,5 @@
 import type { Redis } from 'ioredis';
+import { waitUntil } from '@vercel/functions';
 import type { SupporterStatus } from '../agent/index.js';
 import { logger } from '../logger.js';
 import { DAY_MS, economy } from './economy.js';
@@ -48,6 +49,31 @@ export async function kofiGiftWaits(redis: Redis, profile: string): Promise<bool
     return await kofiRewardWaits(redis, profile);
   } catch (caught) {
     logger.error('Ko-fi reward was not looked for', { error: String(caught) });
+    return false;
+  }
+}
+
+/**
+ * Whether the account of a session can buy a pass now, for the app outside
+ * the AI. It does not wait for Stripe, and it never throws: false when the
+ * sale cannot be read. Undefined: the server still sells credits.
+ */
+export async function sessionOnSale(userId: string): Promise<boolean | undefined> {
+  if (economy() === 'v1') return undefined;
+  try {
+    const { passSaleNow } = await import('./stripe.js');
+    const sale = passSaleNow(userId);
+    if (sale.reading) {
+      try {
+        waitUntil(sale.reading);
+      } catch (caught) {
+        // The read goes on by itself, so a host that cannot keep the function must not fail the answer.
+        logger.warn('The price read was not kept', { error: String(caught) });
+      }
+    }
+    return sale.onSale;
+  } catch (caught) {
+    logger.error('The sale of passes cannot be read', { error: String(caught) });
     return false;
   }
 }

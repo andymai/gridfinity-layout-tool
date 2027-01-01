@@ -5559,7 +5559,7 @@
   "supporters.panel.nameHint": "空欄にすると匿名のビンになります。",
   "supporters.panel.nameHintRemovable": "空欄にすると、あなたのビンがウォールから外れます。",
   "supporters.panel.joinTitle": "ウォールに名前を載せる",
-  "supporters.panel.joinBody": "AI パスをお持ちなので、希望すればこのウォールにビンを置けます。名前を追加するまで何も表示されません。あとで変更も削除もできます。",
+  "supporters.panel.joinBody": "プロジェクトを支援いただいているので、希望すればこのウォールにビンを置けます。名前を追加するまで何も表示されません。あとで変更も削除もできます。",
   "supporters.panel.joinButton": "名前を追加",
   "supporters.panel.nameLabel": "ビンに表示する名前",
   "supporters.panel.namePlaceholder": "お名前",
