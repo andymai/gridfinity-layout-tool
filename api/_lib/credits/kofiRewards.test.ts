@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deriveDonorCandidates } from '../supporterLink.js';
 import { KOFI } from './economy.js';
-import { kofiPaymentId, kofiReward } from './kofiRewards.js';
+import { kofiPaymentId, kofiReward, verifiedEmailOf } from './kofiRewards.js';
 
 const gift = (over: Record<string, unknown> = {}) => {
   const payment = { type: 'Donation', amount: '21.00', currency: 'USD', ...over };
@@ -103,5 +104,57 @@ describe('the id of a Ko-fi payment', () => {
     expect(id({})).toBe(id({ kofi_transaction_id: '' }));
     expect(id({ kofi_transaction_id: 7 })).toBe(id({}));
     expect(id({ kofi_transaction_id: 'x\n'.repeat(5000) })).toMatch(/^kofi-[0-9a-f]{32}$/);
+  });
+});
+
+describe('the address of an account that a provider verified', () => {
+  beforeEach(() => vi.stubEnv('TOKEN_SALT', 'salt'));
+  afterEach(() => vi.unstubAllEnvs());
+
+  const EMAIL = 'Buyer@Example.test';
+  const profile = (over: Record<string, unknown> = {}): string =>
+    JSON.stringify({
+      provider: 'github',
+      email: EMAIL,
+      donorCandidates: deriveDonorCandidates([EMAIL, 'second@example.test']),
+      donorCandidatesVerified: true,
+      ...over,
+    });
+
+  it('is the address of the profile, as the provider wrote it', () => {
+    expect(verifiedEmailOf(profile())).toBe(EMAIL);
+  });
+
+  it('is the address that an earlier sign-in verified, after one that could not ask', () => {
+    expect(verifiedEmailOf(profile({ emailsUnknown: true }))).toBe(EMAIL);
+  });
+
+  it.each([
+    ['is not in the verified list', { email: 'other@example.test' }],
+    ['is in a list with no mark, first, from GitHub', { donorCandidatesVerified: undefined }],
+    ['has no list', { donorCandidates: undefined }],
+    ['has an empty list', { donorCandidates: [] }],
+    ['is no text', { email: 7 }],
+    ['is missing', { email: undefined }],
+    ['is empty', { email: ' ' }],
+  ])('is none when the address %s', (_name, over) => {
+    expect(verifiedEmailOf(profile(over))).toBeNull();
+  });
+
+  it('is the one address of a Google list with no mark', () => {
+    const old = { provider: 'google', donorCandidatesVerified: undefined };
+    expect(
+      verifiedEmailOf(profile({ ...old, donorCandidates: deriveDonorCandidates([EMAIL]) }))
+    ).toBe(EMAIL);
+  });
+
+  it('is none without the salt, which is what compares the address with the list', () => {
+    const stored = profile();
+    vi.stubEnv('TOKEN_SALT', undefined);
+    expect(verifiedEmailOf(stored)).toBeNull();
+  });
+
+  it.each([null, '', 'no json', 'null', '[]', '"text"'])('is none for the profile %j', (stored) => {
+    expect(verifiedEmailOf(stored)).toBeNull();
   });
 });
