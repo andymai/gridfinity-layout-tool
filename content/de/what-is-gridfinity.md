@@ -11,7 +11,7 @@ breadcrumbs:
     url: https://gridfinitylayouttool.com/de/what-is-gridfinity
 faqs:
   - q: Was ist eine Gridfinity-Box?
-    a: Eine Gridfinity-Box ist ein 3D-gedruckter Behälter, der auf einer Gridfinity-Grundplatte steht. Auf Englisch heißt sie „Bin“. Breite und Tiefe sind ein Vielfaches von 42 mm, die Höhe ein Vielfaches von 7 mm.
+    a: Eine Gridfinity-Box ist ein 3D-gedruckter Behälter, der auf einer Gridfinity-Grundplatte steht. Auf Englisch heißt sie „Bin“. Breite und Tiefe misst man in Einheiten von 42 mm, die Höhe in Einheiten von 7 mm.
   - q: Wie groß ist eine Gridfinity-Einheit?
     a: Eine Rastereinheit ist 42 × 42 mm groß, eine Höheneinheit 7 mm. Eine Box mit 2 × 2 Einheiten und 3U belegt 84 × 84 mm, ist 21 mm hoch und hat innen etwa 14 mm Platz.
   - q: Ist Gridfinity kostenlos?
@@ -23,7 +23,7 @@ faqs:
   - q: Verrutschen die Boxen beim Öffnen der Schublade?
     a: Bei normalem Gebrauch nicht. Die Füße der Box sitzen in den Vertiefungen der Grundplatte. Zum Herausnehmen hebst du die Box einfach gerade nach oben. Mehr Halt, etwa in einem Werkstattwagen, geben Magnete in Box und Grundplatte.
   - q: Kann man Gridfinity-Boxen stapeln?
-    a: Ja. Der Stapelrand oben auf der Box hat dieselbe Form wie das Raster der Grundplatte. Er ist 4,4 mm hoch. Plane das ein, wenn die Schublade knapp ist.
+    a: Ja, wenn die Box einen Stapelrand hat. Er hat dieselbe Form wie das Raster der Grundplatte und ist 4,4 mm hoch. Plane das ein, wenn die Schublade knapp ist.
   - q: Welches Filament eignet sich für Gridfinity?
     a: PLA reicht für die meisten Schubladen. Für warme Orte wie Dachboden oder Auto nimmst du besser PETG, ASA oder ABS, denn dort wird PLA weich.
   - q: Wie viel Filament braucht eine Gridfinity-Box?
@@ -85,7 +85,7 @@ Miss die Schublade innen: Breite, Tiefe und Höhe bei geschlossener Schublade. V
 
 ### 2. Umrechnen
 
-Teile Breite und Tiefe durch 42 und runde ab. Bei 396 mm Breite sind das 9 Einheiten (378 mm), und 18 mm bleiben übrig. Dieser Rest ist normal. Du kannst ihn frei lassen oder mit einem Rand an der Grundplatte auffüllen.
+Teile Breite und Tiefe durch 42 und runde ab. Bei 396 mm Breite sind das 9 Einheiten (378 mm), und 18 mm bleiben übrig. Dieser Rest ist normal. Ab 21 mm passt im Halb-Raster-Modus noch eine halbe Einheit hinein. Du kannst ihn frei lassen oder mit einem Rand an der Grundplatte auffüllen.
 
 ### 3. Planen
 
@@ -126,7 +126,7 @@ Such am besten auf Englisch und nenne Gegenstand und Größe, zum Beispiel „gr
 ## Häufige Fehler
 
 - **Außen statt innen gemessen.** Dann passt die Grundplatte nicht.
-- **Den Stapelrand vergessen.** Er macht jede Box 4,4 mm höher.
+- **Den Stapelrand vergessen.** Er steht 4,4 mm über die Box hinaus. In einem Stapel zählt er nur einmal.
 - **Höheneinheiten mit Innenhöhe verwechselt.** Innen fehlt etwa eine Einheit.
 - **Alles auf einmal gedruckt.** Teste erst eine Box auf deiner Grundplatte.
 - **Magnete gekauft, die du nicht brauchst.** In einer normalen Schublade geht es ohne.

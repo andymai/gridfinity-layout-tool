@@ -22,7 +22,7 @@ howTo:
     - name: Generator öffnen
       text: Nimm den Box-Generator für Boxen oder den Grundplatten-Generator für das Raster, auf dem sie stehen. Beide laufen im Browser.
     - name: Maße eingeben
-      text: Breite und Tiefe gibst du in Rastereinheiten von 42 mm an, die Höhe einer Box in Einheiten von 7 mm. Im Halb-Raster-Modus geht es in Schritten von 0,5 Einheiten.
+      text: Breite und Tiefe gibst du in Rastereinheiten von 42 mm an, die Höhe einer Box in Einheiten von 7 mm. Im Halb-Raster-Modus gehen Breite und Tiefe in Schritten von 0,5 Einheiten.
     - name: Ausstattung wählen
       text: Gib der Box Fächer, eine Fingermulde, Etikettenhalter, Wandausschnitte oder einen Deckel. Bei der Grundplatte stellst du Magnetlöcher und den Rand für jede Seite ein.
     - name: In 3D prüfen
@@ -67,7 +67,7 @@ softwareApplication:
     - Kein Konto, keine Installation, keine Werbung
 faqs:
   - q: Gibt es den Gridfinity-Generator auf Deutsch?
-    a: Ja. Die ganze Oberfläche ist auf Deutsch. Die App übernimmt die Sprache deines Browsers, und in den Einstellungen kannst du sie jederzeit ändern.
+    a: Ja. Die Oberfläche ist auf Deutsch, die Dokumentation auf Englisch. Die App übernimmt die Sprache deines Browsers, und in den Einstellungen kannst du sie jederzeit ändern.
   - q: Ist der Gridfinity-Generator kostenlos?
     a: Ja. Du kannst beliebig viele Boxen und Grundplatten erstellen und herunterladen. Es gibt keine Werbung, und du brauchst kein Konto.
   - q: Was ist der Unterschied zwischen einer Box und einem Bin?
@@ -83,7 +83,7 @@ faqs:
   - q: Kann ich Grundplatten mit Magnetlöchern erstellen?
     a: Ja, für runde Magnete mit 6 × 2 mm, vier pro Rastereinheit. Die Löcher sind standardmäßig ausgeschaltet. Mit Quetschrippen halten die Magnete ohne Kleber. Deine Boxen brauchen Magnete an denselben Stellen.
   - q: Wie groß können die Boxen sein?
-    a: Bis zu 50 Rastereinheiten (2100 mm) je Seite, zusammen höchstens 1024 Felder, zum Beispiel 32 × 32 oder 50 × 20. In der Höhe sind bis zu 50 Einheiten (350 mm) möglich. Mit Wandmuster oder eigener Form sind es höchstens 16 Einheiten je Seite.
+    a: Bis zu 50 Rastereinheiten (2100 mm) je Seite, zusammen höchstens 1024 Felder, zum Beispiel 32 × 32 oder 50 × 20. In der Höhe sind bis zu 50 Einheiten (350 mm) möglich. Mit Wand- oder Bodenmuster oder benutzerdefinierter Form sind es höchstens 16 Einheiten je Seite.
   - q: Gibt es halbe Größen?
     a: Ja. Im Halb-Raster-Modus stellst du Breite und Tiefe in Schritten von 0,5 ein, also 21 mm. Eine Box mit 1,5 × 2,5 Einheiten füllt so auch schmale Reste in der Schublade.
   - q: Ist der Generator oder ein CAD-Programm wie Fusion 360 besser?
@@ -93,13 +93,13 @@ faqs:
   - q: Was ist der beste Gridfinity-Generator?
     a: Das hängt davon ab, was du drucken willst. Für eine einzelne Box zählen die passenden Größen, eine 3D-Vorschau und ein Format, das dein Slicer öffnet. Für eine ganze Schublade brauchst du außerdem Grundplatten, halbe Größen und eine Planung. Dieser Generator gehört zu einem Schubladenplaner, deshalb nutzen Boxen, Grundplatte und Plan dieselben Maße.
   - q: Werden meine Entwürfe gespeichert?
-    a: Ja, automatisch in deinem Browser. Mit einem Konto kannst du sie auf allen Geräten nutzen, nötig ist es nicht. Über einen Link kannst du einen Entwurf mit anderen teilen.
+    a: Ja, automatisch in deinem Browser. Mit einem Konto kannst du sie auf allen Geräten nutzen, nötig ist es nicht. Ein ganzes Layout teilst du über einen Link, einen einzelnen Entwurf als Datei.
   - q: Zeigt der Generator den Filamentverbrauch?
     a: Ja. Unten in der 3D-Vorschau stehen Gewicht und Druckzeit, beim Export einer Box auch Filamentlänge und Kosten. Die genauen Werte liefert dein Slicer.
   - q: Was passiert mit meinen Daten?
-    a: Boxen und Grundplatten werden in deinem Browser berechnet. Deine Entwürfe bleiben dort, außer du teilst einen Link, veröffentlichst einen Entwurf oder meldest dich zum Synchronisieren an. Auch Fotos von deinem Werkzeug wertet der Browser auf deinem Gerät aus. Nur wenn du sie mit KI nachzeichnen lässt oder den KI-Assistenten fragst, gehen Daten an einen KI-Dienst. Anonyme Nutzungsdaten helfen uns, das Tool zu verbessern.
+    a: Boxen und Grundplatten werden in deinem Browser berechnet. Deine Entwürfe bleiben dort, außer du teilst einen Link, veröffentlichst einen Entwurf oder meldest dich zum Synchronisieren an. Auch Fotos von deinem Werkzeug wertet der Browser auf deinem Gerät aus. Daten gehen nur dann an einen KI-Dienst (Anthropic), wenn du es selbst auslöst, zum Beispiel beim Nachzeichnen mit KI oder mit einer Frage an den KI-Assistenten. Nutzungsdaten, auch deine Fragen an den Assistenten, helfen uns, das Tool zu verbessern. In den Einstellungen kannst du das abschalten.
   - q: Kann ich mehrfarbig drucken?
-    a: Ja. Du gibst den Teilen der Box eigene Farben, zum Beispiel der Beschriftung oder dem Stapelrand, und exportierst eine 3MF-Datei. Bambu Studio und OrcaSlicer übernehmen die Farben.
+    a: Ja. Du gibst den Teilen der Box eigene Farben, zum Beispiel der Beschriftung oder dem Stapelrand, und exportierst eine 3MF-Datei. Bambu Studio, OrcaSlicer und PrusaSlicer erkennen jede Farbzone, und du weist ihr ein Filament zu.
 navCta:
   label: Generator öffnen
   href: /designer?utm_source=gridfinity-generator&utm_medium=nav&utm_campaign=bin
@@ -129,7 +129,7 @@ Im [Schubladenplaner](/?tool=layout) ordnest du die Boxen auf der Grundplatte an
 ## So funktioniert der Gridfinity-Generator
 
 1. **Box oder Grundplatte wählen.** Du kannst jederzeit zwischen beiden wechseln.
-2. **Maße eingeben.** Eine Rastereinheit ist 42 mm breit und tief, eine Höheneinheit 7 mm hoch. Im Halb-Raster-Modus geht es in Schritten von 0,5 Einheiten.
+2. **Maße eingeben.** Eine Rastereinheit ist 42 mm breit und tief, eine Höheneinheit 7 mm hoch. Im Halb-Raster-Modus gehen Breite und Tiefe in Schritten von 0,5 Einheiten.
 3. **Ausstattung festlegen.** Schalte nur ein, was du brauchst. Eine einfache Box kannst du sofort herunterladen.
 4. **In 3D prüfen.** Die Vorschau ändert sich mit jeder Einstellung.
 5. **Herunterladen.** Als STL, 3MF oder STEP.
@@ -145,7 +145,7 @@ Diese Übersicht zeigt das Wichtigste. Mehr zu Fächern, Beschriftung und Deckel
 
 Breite und Tiefe gehen von 0,5 bis 50 Rastereinheiten (21 bis 2100 mm), die Höhe von 2 bis 50 Höheneinheiten (14 bis 350 mm). Insgesamt sind höchstens 1024 Felder möglich, zum Beispiel 32 × 32. Welche Größe wofür passt, siehst du in der Tabelle mit allen [Gridfinity-Maßen](/de/gridfinity-sizes).
 
-Eine Box muss kein Rechteck sein. Unter „Benutzerdefinierte Form“ entfernst du einzelne Felder und bekommst eine L-, T- oder U-Form, etwa für eine Ecke oder um eine Strebe in der Schublade herum.
+Eine Box muss kein Rechteck sein. Unter „Benutzerdefinierte Form“ entfernst du einzelne Felder und bekommst eine L-, T- oder U-Form, etwa für eine Ecke oder um einen Pfosten in der Schublade herum. Fächer, Etikettenhalter und Fingermulde gibt es nur bei rechteckigen Boxen.
 
 ### Fächer und Trennwände
 
@@ -192,11 +192,11 @@ Stell deinen Drucker oder die Größe deines Druckbetts ein. Größere Platten t
 
 ## STL, 3MF oder STEP?
 
-| Format   | Wofür                                                                                                                     |
-| -------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **STL**  | Für einfarbige Drucke in jedem Slicer. Im Zweifel die richtige Wahl.                                                      |
-| **3MF**  | Für mehrfarbige Drucke. Bambu Studio und OrcaSlicer übernehmen die Farben, und eine Box mit Deckel steckt in einer Datei. |
-| **STEP** | Zum Weiterbearbeiten in CAD-Programmen wie Fusion 360, FreeCAD oder Onshape.                                              |
+| Format   | Wofür                                                                                                                                   |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **STL**  | Für einfarbige Drucke in jedem Slicer. Im Zweifel die richtige Wahl.                                                                    |
+| **3MF**  | Für mehrfarbige Drucke. Bambu Studio, OrcaSlicer und PrusaSlicer erkennen jede Farbzone, und eine Box mit Deckel steckt in einer Datei. |
+| **STEP** | Zum Weiterbearbeiten in CAD-Programmen wie Fusion 360, FreeCAD oder Onshape.                                                            |
 
 Die Maße sind in allen drei Formaten gleich.
 

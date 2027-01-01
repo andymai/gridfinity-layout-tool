@@ -17,7 +17,7 @@ faqs:
   - q: Welche Boxgrößen brauche ich?
     a: Als Anfang passen 1 × 1 für Kleinteile, 1 × 2 oder 2 × 2 für Batterien und USB-Sticks, 1 × 4 für Stifte und Schraubendreher, 2 × 4 für Zangen und 3 × 3 für größere Teile. Miss lange Gegenstände vorher nach.
   - q: Wie hoch darf eine Gridfinity-Box sein?
-    a: So hoch, dass die Schublade noch zugeht. Zieh von der freien Höhe 4,4 mm für den Stapelrand ab, bei einer Grundplatte mit Magnetlöchern 6,9 mm. Teile den Rest durch 7 und runde ab. Bei 75 mm freier Höhe sind das 10 Höheneinheiten, mit Magnetlöchern 9.
+    a: So hoch, dass die Schublade noch zugeht. Zieh von der freien Höhe 4,4 mm ab, wenn die Box einen Stapelrand hat, und bei einer Grundplatte mit Magnetlöchern in der Grundeinstellung weitere 2,5 mm. Teile den Rest durch 7 und runde ab. Bei 75 mm freier Höhe und einer Box mit Stapelrand sind das 10 Höheneinheiten, mit Magnetlöchern 9.
   - q: Kann ich in tiefen Schubladen mehrere Ebenen nutzen?
     a: Ja. Gridfinity-Boxen lassen sich stapeln, und im Planer legst du dafür mehrere Ebenen an. Schweres gehört nach unten, oft Gebrauchtes nach oben.
   - q: Wie bekomme ich die Druckliste?
@@ -25,7 +25,7 @@ faqs:
   - q: Wie viel Platz sollte frei bleiben?
     a: Lass etwa 10 bis 20 % der Felder frei. Dann hast du Platz, wenn etwas dazukommt.
   - q: Welcher 3D-Drucker eignet sich für Gridfinity?
-    a: Jeder übliche FDM-Drucker. Auf ein Druckbett mit 180 mm passen Boxen bis 4 × 4 Einheiten, auf 256 mm bis 6 × 6. Größere Boxen und Grundplatten teilt das Tool.
+    a: Jeder übliche FDM-Drucker. Auf ein Druckbett mit 180 mm passen Boxen bis 4 × 4 Einheiten, auf 256 mm bis 6 × 6. Größere Grundplatten und Boxen kann das Tool teilen, nur Boxen mit Schräglage und importierte STL-Boxen nicht.
 navCta:
   label: Planer öffnen
   href: /?tool=layout
@@ -54,13 +54,13 @@ Miss an mehreren Stellen, denn viele Schubladen sind hinten schmaler als vorn. E
 Eine Rastereinheit ist 42 mm. Teile Breite und Tiefe durch 42 und runde ab:
 
 ```text
-Breite: 380 mm ÷ 42 = 9,04 → 9 Einheiten
+Breite: 380 mm ÷ 42 = 9,05 → 9 Einheiten
 Tiefe:  260 mm ÷ 42 = 6,19 → 6 Einheiten
 ```
 
-Das Raster hat 9 × 6 Felder und ist 378 × 252 mm groß. Die kleine Lücke am Rand stört nicht. Wenn du sie schließen willst, gibst du der Grundplatte einen Rand.
+Das Raster hat 9 × 6 Felder und ist 378 × 252 mm groß. Bleiben 21 mm oder mehr übrig, passt im Halb-Raster-Modus noch eine halbe Einheit hinein. Die kleine Lücke am Rand stört nicht. Wenn du sie schließen willst, gibst du der Grundplatte einen Rand.
 
-Bei der Höhe rechnest du anders: Zieh 4,4 mm für den Stapelrand ab, bei einer Grundplatte mit Magnetlöchern in der Grundeinstellung 6,9 mm. Teile den Rest durch 7 und runde ab. Bei 75 mm freier Höhe sind Boxen mit bis zu 10 Höheneinheiten möglich, mit Magnetlöchern bis zu 9. Mehr Beispiele stehen in der Übersicht der [Gridfinity-Maße](/de/gridfinity-sizes).
+Bei der Höhe rechnest du anders: Zieh 4,4 mm ab, wenn deine Boxen einen Stapelrand haben, und bei einer Grundplatte mit Magnetlöchern in der Grundeinstellung weitere 2,5 mm. Teile den Rest durch 7 und runde ab. Bei 75 mm freier Höhe sind Boxen mit Stapelrand und bis zu 10 Höheneinheiten möglich, mit Magnetlöchern bis zu 9. Mehr Beispiele stehen in der Übersicht der [Gridfinity-Maße](/de/gridfinity-sizes).
 
 ## Schritt 3: Inhalt sortieren
 
@@ -89,7 +89,7 @@ Viele kleine Boxen sehen ordentlich aus, sind im Alltag aber unpraktisch. Oft is
 
 ## Schritt 5: Im Planer anordnen
 
-Öffne den [Schubladenplaner](/?tool=layout) und gib die Maße deiner Schublade ein. Dann ziehst du Boxen auf dem Raster auf und verschiebst sie, bis alles passt. Über den Rand des Rasters hinaus lässt sich keine Box setzen. Gibst du auch die Höhe der Schublade ein, warnt dich der Planer, wenn ein Stapel zu hoch ist.
+Öffne den [Schubladenplaner](/?tool=layout) und gib die Maße deiner Schublade ein. Dann ziehst du Boxen auf dem Raster auf und verschiebst sie, bis alles passt. Über den Rand des Rasters hinaus lässt sich keine Box setzen. Gibst du auch die gemessene Höhe der Schublade ein, warnt dich der Planer, wenn ein Stapel zu hoch ist.
 
 - **Oft Gebrauchtes nach vorn.** Was greifst du zuerst, wenn du die Schublade öffnest?
 - **Ähnliches zusammen.** Schraubendreher an eine Stelle, Messwerkzeug an eine andere.
