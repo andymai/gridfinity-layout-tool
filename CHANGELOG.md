@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.623.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.622.1...gridfinity-layout-tool-v4.623.0) (2027-01-01)
+
+
+### Features
+
+* **supporter:** call the paid time an AI Pass ([#7571](https://github.com/andymai/gridfinity-layout-tool/issues/7571)) ([7d3c182](https://github.com/andymai/gridfinity-layout-tool/commit/7d3c1825b6e7b3b95fe043f05bf3f28904056405))
+
+
+### Bug Fixes
+
+* **supporter:** prefill the buyer's email on the payment page ([#7570](https://github.com/andymai/gridfinity-layout-tool/issues/7570)) ([387881e](https://github.com/andymai/gridfinity-layout-tool/commit/387881e7dac929e05a5dbe470eefd405e7f8d7e7))
+* **supporter:** show the way to an AI Pass in the account menu with Ask AI off ([#7574](https://github.com/andymai/gridfinity-layout-tool/issues/7574)) ([ce47f14](https://github.com/andymai/gridfinity-layout-tool/commit/ce47f140f6483c3a0cd828a51433d15690e106ef))
+
 ## [4.622.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.622.0...gridfinity-layout-tool-v4.622.1) (2027-01-01)
 
 
