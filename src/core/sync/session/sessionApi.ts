@@ -17,9 +17,11 @@ export interface SessionUser {
    * without the allowance. Null: it is none. Absent: the server does not tell.
    */
   supporter?: unknown;
+  /** This account can buy a pass now. Absent: the server does not tell. */
+  supporterOnSale?: boolean;
   /** A Ko-fi gift waits for this account, and only a new sign-in gives it. */
   signInAgain?: boolean;
-  /** When this browser asked for `supporter`, in epoch ms: another answer can be newer. */
+  /** When this browser asked for `supporter` and `supporterOnSale`, in epoch ms: another answer can be newer. */
   supporterAskedAt?: number;
 }
 
@@ -35,7 +37,8 @@ export async function getMe(): Promise<SessionUser | null> {
   if (!res.ok) throw new Error(`/api/auth/me failed (${res.status})`);
   const { authenticated, user } = (await res.json()) as MeResponse;
   if (!authenticated || user === null) return null;
-  return user.supporter === undefined ? user : { ...user, supporterAskedAt: askedAt };
+  const tells = user.supporter !== undefined || user.supporterOnSale !== undefined;
+  return tells ? { ...user, supporterAskedAt: askedAt } : user;
 }
 
 /** The cookie can belong to a later sign-in by the time that a request gets to the server. */

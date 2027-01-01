@@ -15,7 +15,7 @@ OAuth-gated sign-in for the multi-device sync feature. Self-hosted via [Arctic](
 
 `provider` is `google` or `github`. Apple, magic-link email, etc. are deliberately out of scope for v1.
 
-With `AI_ECONOMY=v2`, the `user` of `/api/auth/me` also has `supporter`: the time of a Supporter with no allowance, or null (`_lib/credits/supporterTime.ts`). A Ko-fi reward that waits lands first. `signInAgain: true` means that a Ko-fi reward waits for an address that only a new sign-in verifies.
+With `AI_ECONOMY=v2`, the `user` of `/api/auth/me` also has `supporter`: the time of a Supporter with no allowance, or null (`_lib/credits/supporterTime.ts`). A Ko-fi reward that waits lands first. `signInAgain: true` means that a Ko-fi reward waits for an address that only a new sign-in verifies. `supporterOnSale`: the account can buy a pass now (`sessionOnSale`).
 
 ## Provider setup
 

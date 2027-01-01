@@ -94,7 +94,7 @@ Each Ko-fi supporter also gets a bin on the supporters wall, with the name from 
 The allowance isn't a number of traces or questions. Each trace and each answer takes what it cost. A photo with many tools takes more than a photo with one tool. A question that needs many steps takes more than a short one, and <Ui k="askAi.effort.deep" /> takes more than <Ui k="askAi.effort.standard" />. So the numbers above are estimates. A trace or an answer that fails takes only what its AI work cost.
 
 - The allowance of bought days refills a little all the time, and it never holds more than it had at the start.
-- It works while your AI Pass runs. When the AI Pass ends, what is left of the allowance ends too.
+- It works while those days run. When they end, what is left of it ends too. What a smaller gift or a membership added has its own rule, as [the Ko-fi section](#get-an-ai-pass-with-a-gift-on-ko-fi) says.
 - The app shows no meter. When you have used most of the allowance, one line says about how many traces or questions are left for now.
 - The paid AI of all makers together has a daily limit. At that limit, your allowance waits until the next day, and the free amounts still work.
 

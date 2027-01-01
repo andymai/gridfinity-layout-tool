@@ -36,7 +36,12 @@ const claimKofiRewards = vi.hoisted(() => vi.fn());
 vi.mock('../_lib/credits/kofiRewards', () => ({ claimKofiRewards }));
 const sessionSupporter = vi.hoisted(() => vi.fn());
 const kofiGiftWaits = vi.hoisted(() => vi.fn());
-vi.mock('../_lib/credits/supporterTime', () => ({ sessionSupporter, kofiGiftWaits }));
+const sessionOnSale = vi.hoisted(() => vi.fn());
+vi.mock('../_lib/credits/supporterTime', () => ({
+  sessionSupporter,
+  kofiGiftWaits,
+  sessionOnSale,
+}));
 
 let redisStore: Map<string, string>;
 let redisSets: Map<string, Set<string>>;
@@ -817,6 +822,7 @@ describe('me', () => {
     const reset = (): void => {
       sessionSupporter.mockReset();
       kofiGiftWaits.mockReset();
+      sessionOnSale.mockReset();
     };
     beforeEach(reset);
     afterEach(reset);
@@ -865,6 +871,39 @@ describe('me', () => {
       expect(kofiGiftWaits).toHaveBeenLastCalledWith(mockRedis, redisStore.get('users:u1:profile'));
     });
 
+    it('says whether this account can buy a pass, so the account menu knows it with no AI answer', async () => {
+      sessionSupporter.mockResolvedValue(null);
+      sessionOnSale.mockResolvedValue(true);
+      expect(await visit()).toMatchObject({ supporter: null, supporterOnSale: true });
+      expect(sessionOnSale).toHaveBeenCalledWith('u1');
+      sessionOnSale.mockResolvedValue(false);
+      expect(await visit()).toMatchObject({ supporterOnSale: false });
+    });
+
+    it('says it also when the time cannot be read', async () => {
+      sessionSupporter.mockResolvedValue(undefined);
+      sessionOnSale.mockResolvedValue(true);
+      const user = await visit();
+      expect(user).toMatchObject({ userId: 'u1', supporterOnSale: true });
+      expect(user).not.toHaveProperty('supporter');
+    });
+
+    it('leaves the sale out while the server still sells credits', async () => {
+      sessionSupporter.mockResolvedValue(undefined);
+      sessionOnSale.mockResolvedValue(undefined);
+      expect(await visit()).not.toHaveProperty('supporterOnSale');
+    });
+
+    it('says that nothing is on sale when the check fails, and still names the account', async () => {
+      sessionSupporter.mockResolvedValue(null);
+      sessionOnSale.mockRejectedValue(new Error('down'));
+      expect(await visit()).toMatchObject({
+        userId: 'u1',
+        supporter: null,
+        supporterOnSale: false,
+      });
+    });
+
     it('asks for no time without a session', async () => {
       const { default: handler } = await import('./me');
       await handler(
@@ -872,6 +911,7 @@ describe('me', () => {
         makeRes() as unknown as VercelResponse
       );
       expect(sessionSupporter).not.toHaveBeenCalled();
+      expect(sessionOnSale).not.toHaveBeenCalled();
     });
   });
 

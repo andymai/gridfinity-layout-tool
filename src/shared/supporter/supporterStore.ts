@@ -84,8 +84,12 @@ function inOtherUnit(low: AllowanceLeft, unit: AllowanceUnit): AllowanceLeft {
   return { left, moreAt: of(low.left + 1) > left ? low.moreAt : null };
 }
 
-/** When an answer of an AI endpoint last told of the time, in epoch ms. */
-let notedAt = 0;
+/**
+ * When the browser asked for the answer that the store holds of the time and of
+ * the sale, in epoch ms. The time of asking orders two answers, because the one
+ * that arrives last can be the older one.
+ */
+const askedAt = { time: 0, sale: 0 };
 
 type Time = Pick<SupporterState, 'until' | 'member' | 'noEnd' | 'boughtUntil' | 'kofiAt'>;
 
@@ -109,8 +113,12 @@ export function supporterTimeOf(supporter: unknown): Time | null {
  * Keeps what a response says of the asker, in the fields of
  * `@/agent/contract/supporter`. `unit`: what its endpoint counts. Read by hand,
  * because the app's startup must not load the schemas.
+ *
+ * `asked`: when the request went out. Name it only for an answer that the server
+ * reads when the request comes. One that ends a stream or a trace is read after
+ * the charge, so it is as new as its arrival.
  */
-export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
+export function noteSupporter(body: unknown, unit: AllowanceUnit, asked = Date.now()): void {
   const { supporter, supporterOnSale, freeTraces } = record(body);
   const free = record(freeTraces);
   if (typeof free.left === 'number') {
@@ -118,12 +126,15 @@ export function noteSupporter(body: unknown, unit: AllowanceUnit): void {
   }
   const time = supporterTimeOf(supporter);
   if (time === null) return;
-  notedAt = Date.now();
+  const newest = asked >= askedAt.time;
+  if (newest) askedAt.time = asked;
+  const sells = typeof supporterOnSale === 'boolean' && asked >= askedAt.sale;
+  if (sells) askedAt.sale = asked;
   const low = allowanceOf(record(supporter).allowance);
   useSupporter.setState({
     counts: true,
-    ...(typeof supporterOnSale === 'boolean' && { sold: supporterOnSale }),
-    ...time,
+    ...(sells && { sold: supporterOnSale }),
+    ...(newest && time),
     // One allowance pays for both units, so an answer tells of both, and with no notice clears both.
     ...(low === null
       ? { traces: null, questions: null }
@@ -143,10 +154,10 @@ export function sameAccount(): () => boolean {
  * goes out. An answer that comes after a change to another account is dropped,
  * because it tells of the account that asked.
  */
-export function supporterNoteFor(unit: AllowanceUnit): (body: unknown) => void {
+export function supporterNoteFor(unit: AllowanceUnit, asked?: number): (body: unknown) => void {
   const isSame = sameAccount();
   return (body) => {
-    if (isSame()) noteSupporter(body, unit);
+    if (isSame()) noteSupporter(body, unit, asked);
   };
 }
 
@@ -159,19 +170,30 @@ export function onOtherAccount(forget: (signedIn: boolean) => void): () => void 
   });
 }
 
+// The sale is forgotten too: a sale for a few accounts is not one for the next asker.
+// The status reads that follow a change of account, and the session of the next one, tell it again.
 onOtherAccount(() => {
-  notedAt = 0;
-  useSupporter.setState(NOTHING_KNOWN);
+  askedAt.time = 0;
+  askedAt.sale = 0;
+  useSupporter.setState({ ...NOTHING_KNOWN, sold: false });
 });
 
 // The session names the time with no word of the allowance, so what an AI answer told of it stays.
+// It names the sale too: with Ask AI turned off, nothing else tells the account menu of it.
 // After the line above: another account forgets first, and then takes its own time.
 useSessionStore.subscribe(({ user }, before) => {
-  if (user === before.user || user?.supporter === undefined) return;
-  // The server read this one before the answer that the store holds, so it can lack a payment.
-  if (user.supporterAskedAt !== undefined && user.supporterAskedAt < notedAt) return;
-  const time = supporterTimeOf(user.supporter);
-  if (time === null) return;
+  if (user === before.user || !user) return;
+  // A session from a test or an older tab names no time of asking, and counts as asked now.
+  const asked = user.supporterAskedAt ?? Date.now();
+  // An AI answer and the session ask the same sale of the server, so the one asked for last is right.
+  if (typeof user.supporterOnSale === 'boolean' && asked >= askedAt.sale) {
+    askedAt.sale = asked;
+    useSupporter.setState({ sold: user.supporterOnSale });
+  }
+  const time = user.supporter === undefined ? null : supporterTimeOf(user.supporter);
+  // The server read an older one before the answer that the store holds, so it can lack a payment.
+  if (time === null || asked < askedAt.time) return;
+  askedAt.time = asked;
   useSupporter.setState(time.until === null ? { ...time, traces: null, questions: null } : time);
 });
 
@@ -218,6 +240,7 @@ export function useSupporterNow(unit: AllowanceUnit): SupporterNow {
 
 /** Test seam: the store as a page load starts it. */
 export function forgetSupporter(): void {
-  notedAt = 0;
+  askedAt.time = 0;
+  askedAt.sale = 0;
   useSupporter.setState(NO_SERVER);
 }

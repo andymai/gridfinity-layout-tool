@@ -120,6 +120,31 @@ describe('modelTraceStatus', () => {
     expect(useSupporter.getState()).toMatchObject({ until: null, counts: false });
   });
 
+  it('names when it asked, so a session that was asked for later keeps its word', async () => {
+    vi.useFakeTimers({ now: 1000, toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
+    signIn('u1');
+    fetchMock.mockImplementation(() => {
+      vi.setSystemTime(2000);
+      useSessionStore.setState({
+        status: 'authenticated',
+        user: {
+          userId: 'u1',
+          provider: 'github',
+          email: 'a@example.com',
+          supporterOnSale: false,
+          supporterAskedAt: 1500,
+        },
+      });
+      vi.setSystemTime(3000);
+      return Promise.resolve(
+        answer(200, { enabled: true, supporter: null, supporterOnSale: true })
+      );
+    });
+    await modelTraceStatus();
+    expect(useSupporter.getState()).toMatchObject({ counts: true, sold: false });
+  });
+
   it('is off for a site that says so, or that has no such endpoint', async () => {
     fetchMock.mockResolvedValueOnce(answer(200, { enabled: false }));
     expect(await modelTraceEnabled()).toBe(false);

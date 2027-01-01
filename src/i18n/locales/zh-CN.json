@@ -5559,7 +5559,7 @@
   "supporters.panel.nameHint": "留空即为匿名收纳盒。",
   "supporters.panel.nameHintRemovable": "留空即可把你的收纳盒从墙上撤下。",
   "supporters.panel.joinTitle": "把你的名字加到墙上",
-  "supporters.panel.joinBody": "你有 AI 通行证，如果愿意，这面墙上可以有你的收纳盒。添加名字之前不会显示任何内容。之后可以修改或撤下。",
+  "supporters.panel.joinBody": "你支持了这个项目，如果愿意，这面墙上可以有你的收纳盒。添加名字之前不会显示任何内容。之后可以修改或撤下。",
   "supporters.panel.joinButton": "添加我的名字",
   "supporters.panel.nameLabel": "收纳盒上的名字",
   "supporters.panel.namePlaceholder": "你的名字",

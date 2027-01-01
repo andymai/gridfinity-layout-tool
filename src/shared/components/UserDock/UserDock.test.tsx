@@ -42,6 +42,7 @@ const setSession = (
     email: string;
     displayName?: string;
     signInAgain?: boolean;
+    supporterOnSale?: boolean;
   } | null = null
 ) => {
   useSessionStore.setState({ status, user });
@@ -99,12 +100,12 @@ describe('UserDock', () => {
     setSession('authenticated', user);
     const { rerender } = render(<UserDock />);
     act(() => noteSupporter({ supporter: null }, 'questions'));
-    expect(screen.queryByText(/Supporter/)).toBeNull();
+    expect(screen.queryByText(/Supporter|AI Pass/)).toBeNull();
     act(() => noteSupporter({ supporter: { until } }, 'questions'));
     expect(screen.getByText('AI Pass until Jan 30, 2999')).toBeInTheDocument();
     act(() => setSession('anonymous'));
     rerender(<UserDock />);
-    expect(screen.queryByText(/Supporter/)).toBeNull();
+    expect(screen.queryByText(/Supporter|AI Pass/)).toBeNull();
   });
 
   it('says to sign in again for a Ko-fi gift that waits, in the menu of that account only', () => {
@@ -146,6 +147,15 @@ describe('UserDock', () => {
       expect(row('Add AI Pass days')).toBeNull();
       act(() => noteSupporter({ supporter: { until }, supporterOnSale: true }, 'questions'));
       expect(row('Add AI Pass days')).toBeInTheDocument();
+      expect(row('Get an AI Pass')).toBeNull();
+    });
+
+    it('has the row when only the session says that a pass is on sale, as with Ask AI turned off', () => {
+      setSession('authenticated', { ...user, supporterOnSale: true });
+      render(<UserDock />);
+      fireEvent.click(menu());
+      expect(row('Get an AI Pass')).toBeInTheDocument();
+      act(() => setSession('authenticated', { ...user, supporterOnSale: false }));
       expect(row('Get an AI Pass')).toBeNull();
     });
 
