@@ -1,145 +1,126 @@
 ---
-title: Eine Gridfinity-Schublade planen — Anleitung
-description: Praktischer Leitfaden zum Planen von Gridfinity-Schubladenlayouts. Schublade ausmessen, passende Bins bestimmen und eine Druckliste exportieren.
-lastmod: 2026-05-18
-keywords: gridfinity planer, gridfinity layout, gridfinity planen, schubladeneinsatz planen, gridfinity anleitung
+title: 'Gridfinity-Schublade planen: Anleitung Schritt für Schritt'
+description: 'So planst du deine Gridfinity-Schublade: ausmessen, in Rastereinheiten umrechnen, Boxen auswählen, im kostenlosen Planer anordnen und drucken.'
+lastmod: 2026-12-31
+keywords: gridfinity schublade planen, gridfinity anleitung, gridfinity layout, gridfinity planen, gridfinity schublade, schubladeneinsatz 3d druck, gridfinity druckliste
 schema: Article
 breadcrumbs:
   - name: Start
     url: https://gridfinitylayouttool.com/
-  - name: Planungsleitfaden
+  - name: Schublade planen
     url: https://gridfinitylayouttool.com/de/guide
 faqs:
   - q: Wie messe ich eine Schublade für Gridfinity aus?
-    a: Miss die Innenmaße der Schublade in Millimetern — Breite (links nach rechts), Tiefe (vorn nach hinten) und Höhe (vom Boden bis zur geschlossenen Decke). Miss an mehreren Stellen, weil Schubladen selten exakte Rechtecke sind, und nimm pro Dimension den kleinsten Wert, um sicherzugehen.
-  - q: Wie rechne ich Schubladenmaße in Gridfinity-Rastereinheiten um?
-    a: Teile jede Dimension durch 42 mm und runde ab. Eine 380 mm × 260 mm große Schublade fasst zum Beispiel ein 9×6-Raster (378 mm × 252 mm) — kleine Lücken am Rand bleiben. Das ist in Ordnung, Grundplatten müssen nicht jeden Millimeter füllen.
-  - q: Welche Bin-Größen sollte ich für Gridfinity nehmen?
-    a: Als Ausgangspunkt — 1×1 mit Trennstegen für kleine Schrauben und Bauteile; 1×2 oder 2×2 für Stifte, USB-Sticks und Batterien; 1×3 oder 1×4 für Schraubendreher und Zangen; 2×2 oder 2×3 für Klebeband und Kleber; 3×3 oder größer für großes Werkzeug. Du kannst später jederzeit andere Größen drucken, falls etwas nicht passt.
-  - q: Wie hoch kann ein Gridfinity-Bin sein?
-    a: Die Höhe ist nur durch die Schubladenhöhe und den Z-Aufbauraum deines Druckers begrenzt. Höhen werden in 7-mm-Einheiten (U) gemessen. Ein 6U-Bin ist innen 42 mm hoch, ein 9U-Bin 63 mm. Prüfe vor dem Druck deinen höchsten Bin plus 5 mm für die Grundplatte gegen die Schubladenhöhe im geschlossenen Zustand.
-  - q: Sollte ich mehrere Ebenen in tiefen Schubladen nutzen?
-    a: Ja, falls Höhe zur Verfügung steht. Stapele Bins vertikal mit Ebene 1 unten. Schweres unten, häufig Genutztes oben. Funktioniert gut, um Flaches (Kabel) von hohen Bins zu trennen oder Elektrik und Mechanik auseinanderzuhalten.
-  - q: Wie exportiere ich eine Gridfinity-Druckliste?
-    a: Sobald dein Layout fertig ist, zeigt die Druckliste jede Bin-Größe, die benötigte Anzahl, Filamentschätzungen in Gramm und Such-Links für jede Größe auf Printables, Thangs und MakerWorld. Du kannst auch Custom-Bins direkt im integrierten Bin-Generator erzeugen und als STL-, STEP- oder 3MF-Datei exportieren.
-  - q: Wie viel Leerraum sollte ich in einer Gridfinity-Schublade lassen?
-    a: Lass 10–20 % frei. Eine heute zu 100 % verplante Schublade wird zum Problem, sobald deine Sammlung wächst oder sich der Bedarf ändert. Leere Rasterfelder kosten nichts und geben Spielraum für später.
-  - q: Welcher Drucker ist der beste für Gridfinity?
-    a: Jeder FDM-Drucker mit mindestens 256 mm × 256 mm Druckbett druckt Gridfinity-Bins problemlos. Bambu Lab X1, A1 und P1S sind wegen ihrer Geschwindigkeit beliebt. Prusa MK4 und Ender 3 V3 KE funktionieren ebenfalls gut. Für Schubladen größer als 6×6 Einheiten kachelst du entweder die Grundplatten oder nimmst einen Drucker mit größerem Format wie Bambu X1E oder Voron 2.4.
+    a: Miss innen und in Millimetern. Du brauchst die Breite, die Tiefe und die freie Höhe bei geschlossener Schublade. Miss an mehreren Stellen und nimm jeweils den kleinsten Wert.
+  - q: Wie rechne ich die Maße in Gridfinity-Einheiten um?
+    a: Teile Breite und Tiefe durch 42 und runde ab. Eine Schublade mit 380 × 260 mm fasst 9 × 6 Einheiten (378 × 252 mm).
+  - q: Welche Boxgrößen brauche ich?
+    a: Als Anfang passen 1 × 1 für Kleinteile, 1 × 2 oder 2 × 2 für Batterien und USB-Sticks, 1 × 4 für Stifte und Schraubendreher, 2 × 4 für Zangen und 3 × 3 für größere Teile. Miss lange Gegenstände vorher nach.
+  - q: Wie hoch darf eine Gridfinity-Box sein?
+    a: So hoch, dass die Schublade noch zugeht. Zieh von der freien Höhe 5 mm für den Stapelrand ab, bei einer Grundplatte mit Magnetlöchern 7 mm. Teile den Rest durch 7 und runde ab. Bei 75 mm freier Höhe sind das 10 Höheneinheiten, mit Magnetlöchern 9.
+  - q: Kann ich in tiefen Schubladen mehrere Ebenen nutzen?
+    a: Ja. Gridfinity-Boxen lassen sich stapeln, und im Planer legst du dafür mehrere Ebenen an. Schweres gehört nach unten, oft Gebrauchtes nach oben.
+  - q: Wie bekomme ich die Druckliste?
+    a: Die Liste steht im Planer neben dem Raster. Sie zeigt jede Größe mit Anzahl und Filament und darunter Druckzeit und Kosten. Über „Exportieren“ lädst du alle Boxen, die schon einen Entwurf haben, und die Grundplatte zusammen als ZIP herunter.
+  - q: Wie viel Platz sollte frei bleiben?
+    a: Lass etwa 10 bis 20 % der Felder frei. Dann hast du Platz, wenn etwas dazukommt.
+  - q: Welcher 3D-Drucker eignet sich für Gridfinity?
+    a: Jeder übliche FDM-Drucker. Auf ein Druckbett mit 180 mm passen Boxen bis 4 × 4 Einheiten, auf 256 mm bis 6 × 6. Größere Boxen und Grundplatten teilt das Tool.
+navCta:
+  label: Planer öffnen
+  href: /?tool=layout
 ---
 
-# Eine Gridfinity-Schublade planen — Anleitung
+# Gridfinity-Schublade planen: die Anleitung
 
-Drucken ohne Plan verschwendet Filament. Du druckst Bins nach, weil du Größen falsch geschätzt hast, lässt ungewollte Lücken oder vergisst, was du eigentlich brauchst. Diese Anleitung zeigt, wie du vor dem Druck misst, planst und eine Druckliste bekommst.
+Mit einem Plan druckst du nur die Boxen, die du wirklich brauchst. Diese Anleitung zeigt dir den Weg vom Ausmessen bis zur fertigen Druckliste. Wenn du das System noch nicht kennst, lies zuerst [Was ist Gridfinity?](/de/what-is-gridfinity).
 
-## Schublade ausmessen
+[CTA: Planer öffnen](/?tool=layout)
 
-Hol dir die Innenmaße in Millimetern. Du brauchst:
+## Schritt 1: Schublade ausmessen
 
-- **Breite** — links nach rechts
-- **Tiefe** — vorn nach hinten
-- **Höhe** — Boden bis Decke (Freiraum bei geschlossener Schublade)
+Miss **innen** und in Millimetern:
 
-Miss an mehreren Stellen. Schubladen sind selten exakte Rechtecke, besonders bei älteren Möbeln. Nimm zur Sicherheit den kleinsten Wert.
+- **Breite:** von links nach rechts
+- **Tiefe:** von vorn nach hinten
+- **Höhe:** vom Boden bis zur nächsten Kante darüber, bei geschlossener Schublade
 
-### In Rastereinheiten umrechnen
+Miss an mehreren Stellen, denn viele Schubladen sind hinten schmaler als vorn. Es zählt immer der kleinste Wert.
 
-Gridfinity nutzt 42-mm-Einheiten. Teilen und abrunden:
+## Schritt 2: In Gridfinity-Einheiten umrechnen
+
+Eine Rastereinheit ist 42 mm. Teile Breite und Tiefe durch 42 und runde ab:
 
 ```text
 Breite: 380 mm ÷ 42 = 9,04 → 9 Einheiten
 Tiefe:  260 mm ÷ 42 = 6,19 → 6 Einheiten
 ```
 
-Ein 9×6-Raster sind 378 mm × 252 mm. Du hast kleine Lücken am Rand — das ist okay. Grundplatten müssen nicht jeden Millimeter füllen.
+Das Raster hat 9 × 6 Felder und ist 378 × 252 mm groß. Die kleine Lücke am Rand stört nicht. Wenn du sie schließen willst, gibst du der Grundplatte einen Rand.
 
-## Klären, was reinkommt
+Bei der Höhe rechnest du anders: Zieh 5 mm für den Stapelrand ab, bei einer Grundplatte mit Magnetlöchern 7 mm. Teile den Rest durch 7 und runde ab. Bei 75 mm freier Höhe sind Boxen mit bis zu 10 Höheneinheiten möglich, mit Magnetlöchern bis zu 9. Mehr Beispiele stehen in der Übersicht der [Gridfinity-Maße](/de/gridfinity-sizes).
 
-Den Schritt überspringen die meisten — und bereuen es.
+## Schritt 3: Inhalt sortieren
 
-Nimm alles aus der Schublade. Gruppieren:
+Räum die Schublade aus und bilde drei Gruppen:
 
-- Tägliche Sachen
-- Wöchentliche Sachen
-- Zeug, das du vergessen hattest
+- was du jeden Tag brauchst
+- was du ab und zu brauchst
+- was du schon vergessen hattest
 
-Das Tägliche muss greifbar sein. Das Wöchentliche kann nach hinten. Das Vergessene braucht vielleicht gar keinen Bin.
+Die erste Gruppe kommt nach vorn, die zweite nach hinten. Für die dritte brauchst du vielleicht gar keine Box.
 
-### Gegenstände den Bin-Größen zuordnen
+## Schritt 4: Boxen auswählen
 
-Grobe Richtwerte:
+| Inhalt                     | Passende Größe                 |
+| -------------------------- | ------------------------------ |
+| Schrauben, kleine Bauteile | 1 × 1, oder größer mit Fächern |
+| Batterien, USB-Sticks      | 1 × 2 oder 2 × 2               |
+| Stifte, Schraubendreher    | 1 × 4 oder länger              |
+| Zangen                     | 2 × 4                          |
+| Klebeband, Maßband         | 2 × 2                          |
+| Großes Werkzeug            | 3 × 3 oder größer              |
 
-| Inhalt                        | Bin-Größe         |
-| ----------------------------- | ----------------- |
-| M3-Schrauben, Kleinteile      | 1×1 mit Trennsteg |
-| Stifte, USB-Sticks, Batterien | 1×2 oder 2×2      |
-| Schraubendreher, Zangen       | 1×3 oder 1×4      |
-| Klebeband, Klebeflaschen      | 2×2 oder 2×3      |
-| Großes Werkzeug               | 3×3 oder größer   |
+Das sind Richtwerte. Miss lange Gegenstände nach: Eine Box mit 4 Einheiten ist innen etwa 165 mm lang.
 
-Verbeiß dich nicht — du kannst später immer andere Bins drucken.
+Viele kleine Boxen sehen ordentlich aus, sind im Alltag aber unpraktisch. Oft ist eine größere Box mit Fächern besser.
 
-## Das Layout planen
+## Schritt 5: Im Planer anordnen
 
-Öffne das Tool und stelle die Rastergröße ein. Ziehe Bins auf. Das Tool verhindert Überlappung und Überlauf.
+Öffne den [Schubladenplaner](/?tool=layout) und gib die Maße deiner Schublade ein. Dann ziehst du Boxen auf dem Raster auf und verschiebst sie, bis alles passt. Über den Rand des Rasters hinaus lässt sich keine Box setzen. Gibst du auch die Höhe der Schublade ein, warnt dich der Planer, wenn ein Stapel zu hoch ist.
 
-**Häufig Benutztes nach vorn.** Was greifst du beim Öffnen zuerst? Das gehört nach vorn.
+- **Oft Gebrauchtes nach vorn.** Was greifst du zuerst, wenn du die Schublade öffnest?
+- **Ähnliches zusammen.** Schraubendreher an eine Stelle, Messwerkzeug an eine andere.
+- **Etwas Platz lassen.** Mit 10 bis 20 % freien Feldern musst du nicht neu planen, wenn etwas dazukommt.
+- **Tiefe Schubladen in Ebenen planen.** Schweres nach unten, oft Gebrauchtes nach oben.
 
-**Zusammengehöriges gruppieren.** Schraubendreher an einer Stelle, Messwerkzeug an einer anderen. Du erinnerst dich später leichter.
+In der App heißen die Boxen „Bins“.
 
-**Etwas Leerraum lassen.** Deine Sammlung wächst. Eine heute zu 100 % verplante Schublade ist morgen ein Problem.
+## Schritt 6: Druckliste nutzen
 
-### Ebenen für tiefe Schubladen
+Neben dem Raster steht die Liste mit allen Boxen: Größe, Höhe, Anzahl und Filament, dazu die geschätzte Druckzeit und die Kosten. Sie ändert sich mit, wenn du etwas verschiebst oder ergänzt.
 
-Bei genug Höhe kannst du Bins vertikal stapeln. Ebene 1 ist unten.
+Die Dateien bekommst du auf zwei Wegen:
 
-Funktioniert gut für:
+- **Alles zusammen:** Über „Exportieren“ lädst du Boxen und Grundplatte als ZIP herunter. Für Boxen ohne Entwurf legt der Planer auf Wunsch einen einfachen an.
+- **Einzeln:** Im [Box-Generator](/de/gridfinity-bin-generator) gibst du einer Box Fächer, Beschriftung oder Aussparungen und lädst sie als STL, 3MF oder STEP herunter.
 
-- Flaches unten (Kabel, Kleinteile), höhere Bins darüber
-- Elektrik und Mechanik trennen
+Für ganz bestimmte Geräte gibt es oft schon fertige Halter, zum Beispiel auf [Printables](https://www.printables.com/search/models?q=gridfinity) oder [MakerWorld](https://makerworld.com/en/search/models?keyword=gridfinity). Sie passen auf dieselbe Grundplatte.
 
-Schweres unten, häufig Genutztes oben.
+## Vor dem ersten Druck
 
-## Druckliste exportieren
-
-Wenn das Layout sitzt, exportierst du eine Druckliste:
-
-- Jede Bin-Größe mit Stückzahl
-- Filamentschätzung in Gramm
-- Such-Links pro Größe
-
-### STL-Dateien finden
-
-Du kannst [Custom-Bins generieren](/de/gridfinity-bin-generator) — direkt im integrierten Bin-Generator: Maße wählen, Boden, Kompartimente, dann als STL, STEP oder 3MF exportieren.
-
-Für Spezialbins (werkzeugspezifische Halter, komplexe Formen) durchsuche die Community-Quellen:
-
-- [Printables](https://www.printables.com/search/models?q=gridfinity) — größte Auswahl
-- [Thangs](https://thangs.com/search/gridfinity) — gut für ähnliche Designs
-- [MakerWorld](https://makerworld.com/en/search/models?keyword=gridfinity) — Bambu-Lab-Community
-
-Beispielsuche: „gridfinity 2x2 3U“ findet 2×2-Bins mit 3 Höheneinheiten.
-
-## Vor dem Druck
-
-### Erst mit Pappe testen
-
-> Schneide Pappe auf deine Bin-Größen (42 mm pro Rastereinheit) und ordne sie in der Schublade an. Fühlt sich etwas falsch an, hast du noch kein Filament verbraucht.
-
-### Erst einen Bin drucken
-
-Druck einen Bin, bevor du 20 druckst. Prüfe Passung, Höhe und Designgefühl. Passe Druckereinstellungen bei Bedarf an.
-
-### Höhe prüfen
-
-Dein höchster Bin plus Grundplatte (etwa 5 mm) muss in die geschlossene Schublade passen. Vor dem Druck hoher Bins prüfen.
+- **Mit Pappe testen.** Schneide Pappe in der Größe deiner Boxen zu, 42 mm pro Einheit, und leg sie in die Schublade. So merkst du ohne Filament, ob die Aufteilung stimmt.
+- **Erst eine Box drucken.** Prüfe, ob sie gut auf der Grundplatte sitzt und hoch genug ist.
+- **Höhe prüfen.** Die höchste Box muss mit Grundplatte und Stapelrand in die geschlossene Schublade passen.
 
 ## Häufige Fehler
 
-**Zu viele winzige Bins.** Ein Raster aus 1×1-Bins sieht ordentlich aus, ist aber im Alltag nervig. Größere Bins mit Trennstegen sind meist besser.
+- **Außen gemessen.** Es zählt das Innenmaß an der engsten Stelle.
+- **Jedes Feld belegt.** Dann fehlt Platz für Neues.
+- **Nach Wunsch statt nach Gebrauch sortiert.** Plane für das, was du wirklich in die Hand nimmst.
 
-**Jedes Feld füllen.** Lässt keinen Platz für Neues. Plane 10–20 % Leerraum ein.
+## Beispiele
 
-**Ignorieren, was du tatsächlich nutzt.** Organisiere nicht nach Wunschvorstellung, sondern nach dem, was du wirklich greifst.
+Zwei fertig geplante Schubladen zeigen den ganzen Ablauf: eine [Werkzeugschublade](/gridfinity-tool-drawer) und eine [Küchenschublade](/gridfinity-kitchen-drawer) (beide auf Englisch).
 
-[CTA: Layout-Tool öffnen](/)
+[CTA: Schublade planen](/?tool=layout)

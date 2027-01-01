@@ -1,8 +1,8 @@
 ---
-title: 'Gridfinity-Generator: Bins und Grundplatten kostenlos erstellen'
-description: Kostenloser Gridfinity-Generator. Erstelle Bins und Grundplatten im Browser, sieh sie in 3D vorab und exportiere als STL, STEP oder 3MF. Ohne Konto.
-lastmod: 2026-12-30
-keywords: gridfinity generator, gridfinity bin generator, gridfinity grundplatte generator, gridfinity STL generator, online gridfinity generator, kostenloser gridfinity generator
+title: 'Gridfinity-Generator auf Deutsch: Boxen & Grundplatten'
+description: 'Gridfinity-Boxen und Grundplatten online erstellen: Größe eingeben, in 3D prüfen, als STL, 3MF oder STEP laden. Kostenlos, auf Deutsch und ohne Konto.'
+lastmod: 2026-12-31
+keywords: gridfinity generator, gridfinity generator deutsch, gridfinity box generator, gridfinity boxen erstellen, gridfinity grundplatte generator, gridfinity baseplate generator, gridfinity STL
 schema: HowTo
 breadcrumbs:
   - name: Start
@@ -10,8 +10,8 @@ breadcrumbs:
   - name: Gridfinity-Generator
     url: https://gridfinitylayouttool.com/de/gridfinity-generator
 howTo:
-  name: So nutzt du den Gridfinity-Generator
-  description: Wähle den Generator (Bin oder Grundplatte), lege Maße fest, konfiguriere Funktionen, sieh das Ergebnis in 3D und lade eine STL-, STEP- oder 3MF-Datei zum Slicen herunter.
+  name: So erstellst du Gridfinity-Boxen und Grundplatten
+  description: Box oder Grundplatte wählen, Maße eingeben, Ausstattung festlegen, in 3D prüfen und als STL, 3MF oder STEP herunterladen.
   totalTime: PT3M
   tools:
     - Webbrowser
@@ -20,24 +20,25 @@ howTo:
     - PLA-, PETG- oder ABS-Filament
   steps:
     - name: Generator öffnen
-      text: Wähle den Bin-Generator für Aufbewahrungsbins oder den Grundplatten-Generator für das Raster, in das die Bins einrasten. Beides läuft im Browser.
-    - name: Maße festlegen
-      text: Bins und Grundplatten nutzen die Standard-Gridfinity-Rastereinheit von 42 mm. Trage Breite und Tiefe in Rastereinheiten ein. Für Bins gib die Höhe in 7-mm-Einheiten an. Aktiviere den Halb-Bin-Modus für 0,5-Einheit-Präzision.
-    - name: Funktionen konfigurieren
-      text: Bei Bins wählst du einen Bodenstil und schaltest Kompartimente, Schaufelrampen, Beschriftungslaschen, Wandaussparungen oder Boden-Einsätze hinzu. Bei Grundplatten aktivierst du Magnetlöcher und setzt den Randabstand pro Seite.
-    - name: In 3D ansehen
-      text: Die 3D-Vorschau aktualisiert sich in Echtzeit, sobald du Parameter änderst. Drehe, zoome und prüfe aus jedem Winkel vor dem Export.
-    - name: Datei exportieren
-      text: Lade als STL zum Slicen, STEP für weitere CAD-Bearbeitung oder 3MF mit Farb- und Materialdaten herunter. Große Grundplatten werden automatisch auf deine Druckbettgröße aufgeteilt.
+      text: Nimm den Box-Generator für Boxen oder den Grundplatten-Generator für das Raster, auf dem sie stehen. Beide laufen im Browser.
+    - name: Maße eingeben
+      text: Breite und Tiefe gibst du in Rastereinheiten von 42 mm an, die Höhe einer Box in Einheiten von 7 mm. Im Halb-Raster-Modus geht es in Schritten von 0,5 Einheiten.
+    - name: Ausstattung wählen
+      text: Gib der Box Fächer, eine Fingermulde, Etikettenhalter, Wandausschnitte oder einen Deckel. Bei der Grundplatte stellst du Magnetlöcher und den Rand für jede Seite ein.
+    - name: In 3D prüfen
+      text: Die Vorschau ändert sich mit jeder Einstellung. Dreh das Modell und sieh es dir von allen Seiten an.
+    - name: Datei herunterladen
+      text: Lade eine STL für den Slicer, eine 3MF mit Farben oder eine STEP-Datei für dein CAD-Programm herunter. Zu große Grundplatten werden passend zum Druckbett geteilt.
     - name: Slicen und drucken
-      text: Öffne die Datei in PrusaSlicer, OrcaSlicer, Bambu Studio, Cura oder jedem anderen Slicer. Die meisten Gridfinity-Bins drucken gut mit 0,2-mm-Schichten und 15-20 % Infill.
+      text: Öffne die Datei in PrusaSlicer, OrcaSlicer, Bambu Studio oder Cura. 0,2 mm Schichthöhe und 15 bis 20 % Infill reichen für die meisten Boxen.
 softwareApplication:
   name: Gridfinity-Generator
   alternateName:
-    - Gridfinity-Bin-Generator
+    - Gridfinity-Box-Generator
     - Gridfinity-Grundplatten-Generator
+    - Gridfinity-Baseplate-Generator
     - Gridfinity-STL-Generator
-  description: Kostenloser Online-Gridfinity-Generator für Bins und Grundplatten. Maße einstellen, Funktionen konfigurieren, in 3D ansehen und als STL, STEP oder 3MF exportieren. Läuft im Browser, funktioniert als PWA offline.
+  description: Kostenloser Online-Generator für Gridfinity-Boxen und Grundplatten. Maße eingeben, in 3D prüfen und als STL, 3MF oder STEP herunterladen. Läuft im Browser, auch offline.
   applicationCategory: DesignApplication
   applicationSubCategory: 3D Printing Tools
   operatingSystem: Any
@@ -49,242 +50,187 @@ softwareApplication:
     priceCurrency: USD
     availability: https://schema.org/InStock
   featureList:
-    - Parametrischer Bin-Generator mit Echtzeit-3D-Vorschau
-    - Parametrischer Grundplatten-Generator mit Magnetlochraster
-    - Export als STL, STEP und 3MF
-    - Sechs Bodenstile (Standard, Magnet, Schraube, Magnet+Schraube, beschwert, flach)
-    - Konfigurierbare Kompartimente bis 12 × 12
-    - Wandaussparungen pro Seite (U-Form, Schaufel, Trichter)
-    - Beschriftungslaschen mit Halterung oder geschlossen
-    - Wabenmuster für Wände
-    - Boden-Einsätze (Rechteck, Kreis, Sechseck, Schlitz)
-    - Eigene Grundform per Zellmaske
-    - Halb-Bin-Modus mit 0,5-Einheit-Präzision
-    - Automatische Aufteilung der Grundplatte passend zum Druckbett
-    - Konfigurierbarer Randabstand pro Seite an der Grundplatte
-    - Magnetlöcher (6 mm × 2 mm), vier pro Rastereinheit
-    - Filamentverbrauchsschätzung
-    - Funktioniert offline als Progressive Web App
+    - Gridfinity-Boxen von 0,5 bis 50 Rastereinheiten je Seite
+    - Grundplatten passend zur Schublade, mit Rand für jede Seite
+    - Export als STL, 3MF und STEP
+    - Bis zu 12 × 12 Fächer, frei gezeichnete Fächer und herausnehmbare Trennwände
+    - Aussparungen in Werkzeugform, gezeichnet, importiert oder vom Foto
+    - Magnet- und Schraubenlöcher für Boxen und Grundplatten
+    - Etikettenhalter, gedruckte Beschriftung und Wechseletiketten
+    - Fingermulden, Wandausschnitte, Griffe und Wandmuster
+    - Deckel zum Aufstecken, Einrasten, Schieben oder Klappen, auch mit Magneten
+    - Boxen in L-, T- und U-Form
+    - Halb-Raster-Modus für Größen wie 1,5 × 2,5
+    - Automatische Teilung passend zum Druckbett
+    - Schätzung für Filament, Druckzeit und Kosten
+    - Oberfläche auf Deutsch, offline nutzbar
     - Kein Konto, keine Installation, keine Werbung
 faqs:
+  - q: Gibt es den Gridfinity-Generator auf Deutsch?
+    a: Ja. Die ganze Oberfläche ist auf Deutsch. Die App übernimmt die Sprache deines Browsers, und in den Einstellungen kannst du sie jederzeit ändern.
   - q: Ist der Gridfinity-Generator kostenlos?
-    a: Ja. Der Gridfinity-Generator ist vollständig kostenlos, hat keine Werbung, erfordert kein Konto und funktioniert nach dem ersten Laden offline. Du kannst beliebig viele Bins erstellen und exportieren.
-  - q: Was erzeugt der Gridfinity-Generator?
-    a: Zwei Dinge — Aufbewahrungsbins und die Grundplatten, in die sie einrasten. Beides als druckfertige Dateien im STL-, STEP- oder 3MF-Format. Du kannst auch ein komplettes Schubladenlayout planen, Bins darauf platzieren und eine Druckliste exportieren.
-  - q: Muss ich Software installieren, um den Gridfinity-Generator zu nutzen?
-    a: Nein. Er läuft komplett im Browser. Nichts zum Herunterladen oder Installieren. Du kannst ihn auch als Progressive Web App für die Offline-Nutzung installieren.
-  - q: Funktioniert der Gridfinity-Generator auf dem Smartphone?
-    a: Ja. Der Generator läuft auf iPhone, iPad und Android-Geräten. Du kannst einen Bin am Handy konfigurieren, auf dem Gerät speichern und die STL per Mail oder AirDrop an einen Desktop-Slicer schicken.
-  - q: Welche Dateiformate exportiert der Gridfinity-Generator?
-    a: STL für direktes Slicen, STEP zur Bearbeitung in CAD-Programmen wie Fusion 360 oder FreeCAD und 3MF für Slicer, die zusätzliche Metadaten wie Farbe oder Materialzuweisungen nutzen. Die meisten modernen Slicer akzeptieren alle drei.
-  - q: Passen Bins vom Generator auf meine vorhandenen Gridfinity-Grundplatten?
-    a: Ja. Der Generator folgt dem Standard-42-mm-Raster und dem Standard-Sockelprofil, also passen die Bins auf jede offizielle oder community-erstellte Gridfinity-Grundplatte. Umgekehrt gilt dasselbe — Grundplatten aus dem Generator nehmen jeden Standard-Gridfinity-Bin auf.
-  - q: Kann der Gridfinity-Generator Grundplatten mit Magnetlöchern erstellen?
-    a: Ja. Der Grundplatten-Generator kann 6 mm × 2 mm Magnetlöcher (vier pro Rastereinheit) hinzufügen. Sie sind standardmäßig deaktiviert — schalte sie ein, wenn du Magnete willst, oder lass sie eingeschaltet und lass die Magnete beim Druck einfach weg.
-  - q: Gibt es Größenbeschränkungen im Gridfinity-Generator?
-    a: Bins können bis zu 50 Rastereinheiten (2100 mm) pro Seite und insgesamt höchstens 1024 Quadrat-Rastereinheiten groß sein, etwa 32 × 32 oder 50 × 20, und bis zu 50 Höheneinheiten (350 mm) hoch. Grundplatten dürfen größer sein und werden bei Bedarf automatisch in druckbettgerechte Teile aufgeteilt.
-  - q: Unterstützt der Gridfinity-Generator halbe Bin-Größen?
-    a: Ja. Aktiviere den Halb-Bin-Modus für 0,5-Einheit-Präzision — du kannst Bins wie 1,5 × 2,5 erstellen, um schwierige Lückenmaße abzudecken. Halb-Bin-Unterstützung läuft bis in den Layout-Planer, damit halbgroße Bins sauber neben vollen liegen.
-  - q: Kann ich Bin-Boden und -Wände anpassen?
-    a: Ja. Du kannst Kompartimente mit entnehmbaren Trennstegen, Schaufelrampen für leichteren Zugriff, Beschriftungslaschen an der Rückwand, U- oder Schaufel-Aussparungen an jeder Wand, Wabenmuster und geformte Boden-Einsätze (Rechteck, Kreis, Sechseck, Schlitz, abgerundetes Rechteck) ergänzen.
-  - q: Wie unterscheidet sich der Gridfinity-Generator von OpenSCAD-Skripten?
-    a: OpenSCAD-Skripte sind mächtig, erfordern aber Software-Installation, Code-Bearbeitung und Render-Zeiten. Der Gridfinity-Generator läuft im Browser, bietet ein visuelles Interface mit Schiebereglern und zeigt 3D in Echtzeit. Beide produzieren standardkonforme Dateien.
-  - q: Wie unterscheidet sich der Gridfinity-Generator von Fusion 360?
-    a: Fusion 360 ist eine vollständige parametrische CAD-Suite mit steiler Lernkurve. Der Gridfinity-Generator ist Spezialwerkzeug für Gridfinity — typische Aufgaben (Maße eingeben, Magnetboden ergänzen, STL exportieren) dauern Sekunden statt Minuten. Wenn du einen Gridfinity-Bin mit eigener Geometrie kombinieren willst, exportiere STEP und arbeite in Fusion weiter.
-  - q: Soll ich den Gridfinity-Generator nutzen oder Bins von MakerWorld und Printables herunterladen?
-    a: Den Generator, wenn du eine exakte Größe, eine bestimmte Funktion (Beschriftungslasche, Magnetlöcher, Schaufel) oder eine spezielle Grundform brauchst. MakerWorld oder Printables, wenn jemand bereits einen Spezialhalter für genau dein Teil designt hat — etwa für ein Multitool oder ein bestimmtes Steckschlüsselset.
-  - q: Kann ich meine Gridfinity-Generator-Designs speichern?
-    a: Ja. Designs werden automatisch im Browser gespeichert. Du kannst sie benennen, später zurückkehren und teilbare Links exportieren, damit andere dieselbe Konfiguration öffnen. Kein Konto nötig.
-  - q: Schätzt der Gridfinity-Generator den Filamentverbrauch?
-    a: Ja. Das Druckmodal zeigt eine Filamentschätzung in Länge und Gewicht pro Bin. Praktisch beim Filamentbudget für ganze Schubladen voller Bins.
-  - q: Sind meine Daten beim Gridfinity-Generator privat?
-    a: Die gesamte Bin- und Grundplatten-Generierung läuft lokal im Browser. Designs bleiben im Local Storage des Browsers und werden nie hochgeladen, außer du erstellst aktiv einen teilbaren Link, veröffentlichst ein Design oder meldest dich zum Synchronisieren an. Anonyme Nutzungsanalyse hilft uns beim Verbessern — ohne personenbezogene Daten.
-  - q: Unterstützt der Gridfinity-Generator Mehrfarb- oder Mehrmaterial-Druck?
-    a: Ja. Der 3MF-Export enthält pro Feature Farbmetadaten — Slicer wie Bambu Studio und OrcaSlicer können verschiedene Bin-Teile in unterschiedlichen Filamenten drucken. Nützlich für farbcodierte Beschriftungslaschen oder zweifarbige Bins auf Multi-Material-Druckern.
-  - q: Welche Slicer funktionieren mit den Gridfinity-Generator-Ausgaben?
-    a: Alle gängigen Slicer — PrusaSlicer, OrcaSlicer, Bambu Studio, Cura, SuperSlicer, IdeaMaker und Simplify3D. Die STL-Ausgabe ist standardisiert und slicerneutral. Die 3MF-Ausgabe ist am besten mit Slicern, die Multi-Material-Metadaten lesen.
+    a: Ja. Du kannst beliebig viele Boxen und Grundplatten erstellen und herunterladen. Es gibt keine Werbung, und du brauchst kein Konto.
+  - q: Was ist der Unterschied zwischen einer Box und einem Bin?
+    a: Keiner. „Bin“ ist das englische Wort für die Gridfinity-Boxen, und so heißen sie auch in der App. Auf dieser Seite schreiben wir „Box“.
+  - q: Muss ich etwas installieren?
+    a: Nein. Der Generator läuft im Browser. Wenn du möchtest, kannst du ihn zusätzlich als App installieren und offline nutzen.
+  - q: Funktioniert der Generator auf dem Handy?
+    a: Ja, auf iPhone, iPad und Android-Geräten. Nur der Editor für Aussparungen in Werkzeugform und der Bento-Arbeitsbereich brauchen einen größeren Bildschirm. Ein Werkzeug fotografieren kannst du aber auch mit dem Handy.
+  - q: Welche Dateiformate gibt es?
+    a: STL für jeden Slicer, 3MF für mehrfarbige Drucke und STEP zum Weiterbearbeiten in CAD-Programmen wie Fusion 360 oder FreeCAD.
+  - q: Passen die Boxen auf meine vorhandenen Grundplatten?
+    a: Ja. Die Boxen folgen dem Gridfinity-Standard mit 42-mm-Raster und passen auf jede normale Gridfinity-Grundplatte. Umgekehrt nehmen die Grundplatten aus dem Generator jede Standard-Box auf.
+  - q: Kann ich Grundplatten mit Magnetlöchern erstellen?
+    a: Ja, für runde Magnete mit 6 × 2 mm, vier pro Rastereinheit. Die Löcher sind standardmäßig ausgeschaltet. Mit Quetschrippen halten die Magnete ohne Kleber. Deine Boxen brauchen Magnete an denselben Stellen.
+  - q: Wie groß können die Boxen sein?
+    a: Bis zu 50 Rastereinheiten (2100 mm) je Seite, zusammen höchstens 1024 Felder, zum Beispiel 32 × 32 oder 50 × 20. In der Höhe sind bis zu 50 Einheiten (350 mm) möglich. Mit Wandmuster oder eigener Form sind es höchstens 16 Einheiten je Seite.
+  - q: Gibt es halbe Größen?
+    a: Ja. Im Halb-Raster-Modus stellst du Breite und Tiefe in Schritten von 0,5 ein, also 21 mm. Eine Box mit 1,5 × 2,5 Einheiten füllt so auch schmale Reste in der Schublade.
+  - q: Ist der Generator oder ein CAD-Programm wie Fusion 360 besser?
+    a: Für normale Boxen und Grundplatten geht es im Generator schneller, weil die Gridfinity-Maße schon stimmen. Für eigene Konstruktionen exportierst du eine STEP-Datei und arbeitest in Fusion 360 oder FreeCAD weiter.
+  - q: Generator nutzen oder fertige Modelle von Printables und MakerWorld laden?
+    a: Nimm den Generator, wenn du eine bestimmte Größe oder Ausstattung brauchst. Fertige Modelle lohnen sich, wenn jemand schon einen Halter für genau dein Gerät konstruiert hat. Beides passt auf dieselbe Grundplatte.
   - q: Was ist der beste Gridfinity-Generator?
-    a: Kommt darauf an, was du bauen willst. Für einen einzelnen Bin reicht jeder parametrische Generator mit Echtzeit-3D-Vorschau, und OpenSCAD-basierte Skripte bieten die tiefste Konfigurierbarkeit, wenn du dich mit Code wohlfühlst. Für die Organisation einer ganzen Schublade ist dieser Generator die stärkste Wahl — er ist in einen Layout-Planer eingebaut, sodass Bins, Grundplatten und der Schubladenplan dieselben Maße teilen und zusammen als Druckliste exportiert werden. Diese Kombination bieten eigenständige Bin-Generatoren nicht.
+    a: Das hängt davon ab, was du drucken willst. Für eine einzelne Box zählen die passenden Größen, eine 3D-Vorschau und ein Format, das dein Slicer öffnet. Für eine ganze Schublade brauchst du außerdem Grundplatten, halbe Größen und eine Planung. Dieser Generator gehört zu einem Schubladenplaner, deshalb nutzen Boxen, Grundplatte und Plan dieselben Maße.
+  - q: Werden meine Entwürfe gespeichert?
+    a: Ja, automatisch in deinem Browser. Mit einem Konto kannst du sie auf allen Geräten nutzen, nötig ist es nicht. Über einen Link kannst du einen Entwurf mit anderen teilen.
+  - q: Zeigt der Generator den Filamentverbrauch?
+    a: Ja. Unten in der 3D-Vorschau stehen Gewicht und Druckzeit, beim Export einer Box auch Filamentlänge und Kosten. Die genauen Werte liefert dein Slicer.
+  - q: Was passiert mit meinen Daten?
+    a: Boxen und Grundplatten werden in deinem Browser berechnet. Deine Entwürfe bleiben dort, außer du teilst einen Link, veröffentlichst einen Entwurf oder meldest dich zum Synchronisieren an. Auch Fotos von deinem Werkzeug wertet der Browser auf deinem Gerät aus. Nur wenn du sie mit KI nachzeichnen lässt oder den KI-Assistenten fragst, gehen Daten an einen KI-Dienst. Anonyme Nutzungsdaten helfen uns, das Tool zu verbessern.
+  - q: Kann ich mehrfarbig drucken?
+    a: Ja. Du gibst den Teilen der Box eigene Farben, zum Beispiel der Beschriftung oder dem Stapelrand, und exportierst eine 3MF-Datei. Bambu Studio und OrcaSlicer übernehmen die Farben.
 navCta:
   label: Generator öffnen
   href: /designer?utm_source=gridfinity-generator&utm_medium=nav&utm_campaign=bin
 ---
 
-# Gridfinity-Generator
+# Gridfinity-Generator für Boxen und Grundplatten
 
-Ein kostenloser Online-Gridfinity-Generator für Aufbewahrungsbins und Grundplatten. Lege Maße fest, wähle die nötigen Funktionen und lade eine STL-, STEP- oder 3MF-Datei herunter. Läuft im Browser — nichts zum Installieren — und funktioniert nach dem ersten Laden offline. Zwei Generatoren, ein Tool, kein Konto. Und anders als eigenständige Bin-Generatoren sind beide in einen [Layout-Planer](/) eingebaut — Schublade einmal messen, das ganze Layout planen und jeden Bin passend generieren.
+Mit diesem kostenlosen Gridfinity-Generator erstellst du Boxen und Grundplatten in genau der Größe, die du brauchst. Gib die Maße ein, prüfe das Modell in 3D und lade es als STL, 3MF oder STEP herunter. Alles läuft auf Deutsch in deinem Browser, ohne Konto und ohne Installation.
 
-[CTA: Bin-Generator öffnen](/designer?utm_source=gridfinity-generator&utm_medium=hero&utm_campaign=bin) &nbsp; [CTA: Grundplatten-Generator öffnen](/baseplate?utm_source=gridfinity-generator&utm_medium=hero&utm_campaign=baseplate)
+Der Generator gehört zu einem [Schubladenplaner](/?tool=layout): Du misst deine Schublade einmal aus, planst das ganze Layout und erstellst danach jede Box passend dazu.
 
-## Was dieser Generator erstellt
+[CTA: Box erstellen](/designer?utm_source=gridfinity-generator&utm_medium=hero&utm_campaign=bin) &nbsp; [CTA: Grundplatte erstellen](/baseplate?utm_source=gridfinity-generator&utm_medium=hero&utm_campaign=baseplate)
 
-Gridfinity ist ein modulares Aufbewahrungssystem von Zack Freedman. Es definiert ein 42-mm-Raster, in das Bins auf Grundplatten einrasten. Um Gridfinity zu nutzen, brauchst du beides — Bins für deine Sachen und Grundplatten für deine Schublade. Dieser Generator liefert beides.
+![Gridfinity-Box mit mehreren Fächern und Etikettenhaltern in der 3D-Vorschau des Generators](/images/landing/multicolor-organizer-bin.png '1200x675')
 
-**Bins** sind die oben offenen Behälter für deine Sachen. Im Bin-Generator wählst du Größe und Bodenstil (Standard, Magnet, Schraube, beschwert, flach) und schaltest Funktionen dazu — Kompartimente, Schaufelrampen, Beschriftungslaschen, Wandaussparungen zum seitlichen Herausziehen, Boden-Einsätze für bestimmte Gegenstände (Kreise für Batterien, Sechsecke für Bits) und dekorative Wandmuster.
+> Gut zu wissen: In der App heißen die Boxen „Bins“. Das ist das englische Wort dafür, gemeint ist dasselbe.
 
-**Grundplatten** sind das Raster, in das Bins einrasten. Im Grundplatten-Generator legst du die Rastergröße fest, konfigurierst 6 mm × 2 mm Magnetlöcher (vier pro Rastereinheit), ergänzt Randabstand pro Seite für exakte Schubladenpassung und teilst große Grundplatten automatisch in druckbettgerechte Stücke.
+## Was du mit dem Generator erstellen kannst
 
-Du kannst auch den [Layout-Planer](/) nutzen, um Bins auf einer Grundplatte zu arrangieren, herumzuziehen und eine Druckliste aller benötigten Bins zu exportieren. Das ist das dritte Tool der Suite — die parametrischen Arbeitspferde sind der Bin- und der Grundplatten-Generator.
+[Gridfinity](/de/what-is-gridfinity) ist ein offenes Ordnungssystem für den 3D-Drucker. Boxen stehen auf Grundplatten mit einem Raster von 42 mm und lassen sich beliebig umstellen. Du brauchst also zwei Dinge, und der Generator macht beide:
 
-## So funktioniert es
+- **Boxen** nehmen deine Sachen auf. Du bestimmst Größe und Höhe und wählst dazu, was du brauchst: Fächer, Beschriftung, Fingermulden, Magnetlöcher, Aussparungen für Werkzeug oder einen Deckel.
+- **Grundplatten** liegen in der Schublade und halten die Boxen an ihrem Platz. Der Generator passt sie an deine Schublade an und teilt sie, wenn sie nicht auf dein Druckbett passen.
 
-1. **Generator wählen.** Bin-Generator für Aufbewahrungsbins, Grundplatten-Generator für das Raster, in das sie einrasten.
-2. **Maße festlegen.** Breite und Tiefe in Rastereinheiten (1 Einheit = 42 mm). Höhe in 7-mm-Einheiten bei Bins. Halb-Bin-Modus für 0,5-Einheit-Schritte.
-3. **Funktionen konfigurieren.** Schalte und justiere, was du brauchst. Sinnvolle Voreinstellungen — ein einfacher Bin ist mit zwei Klicks fertig.
-4. **In 3D ansehen.** Die Vorschau rendert live bei jeder Parameteränderung. Ziehen zum Drehen, Scrollen zum Zoomen, erneuter Klick deselektiert.
-5. **Exportieren.** Als STL, STEP oder 3MF herunterladen. Große Grundplatten werden automatisch in mehrere Dateien aufgeteilt.
-6. **Slicen und drucken.** Datei in deinen Slicer laden. Standard-Gridfinity druckt gut mit 0,2-mm-Schichten und 15-20 % Infill.
+Im [Schubladenplaner](/?tool=layout) ordnest du die Boxen auf der Grundplatte an. Die Liste daneben zeigt, welche Größen du wie oft drucken musst.
 
-> Alles läuft lokal. Nichts wird hochgeladen, außer du erstellst aktiv einen teilbaren Link, veröffentlichst ein Design oder meldest dich zum Synchronisieren an.
+## So funktioniert der Gridfinity-Generator
 
-## Bin-Generator — was du konfigurieren kannst
+1. **Box oder Grundplatte wählen.** Du kannst jederzeit zwischen beiden wechseln.
+2. **Maße eingeben.** Eine Rastereinheit ist 42 mm breit und tief, eine Höheneinheit 7 mm hoch. Im Halb-Raster-Modus geht es in Schritten von 0,5 Einheiten.
+3. **Ausstattung festlegen.** Schalte nur ein, was du brauchst. Eine einfache Box kannst du sofort herunterladen.
+4. **In 3D prüfen.** Die Vorschau ändert sich mit jeder Einstellung.
+5. **Herunterladen.** Als STL, 3MF oder STEP.
+6. **Slicen und drucken.** Mit 0,2 mm Schichthöhe und 15 bis 20 % Infill, meist ohne Stützen.
 
-### Maße
+## Gridfinity-Boxen erstellen
 
-Breite, Tiefe und Höhe. Breite und Tiefe gehen von 0,5 bis 50 Rastereinheiten (21 mm bis 2100 mm), und Breite × Tiefe beträgt höchstens 1024 Quadrat-Rastereinheiten, etwa 32 × 32 oder 50 × 20. Höhe von 2 bis 50 Höheneinheiten (14 mm bis 350 mm). Eine Höheneinheit entspricht 7 mm — der Standard-Gridfinity-Einheit aus Zack Freedmans Ursprungsspezifikation.
+Diese Übersicht zeigt das Wichtigste. Mehr zu Fächern, Beschriftung und Deckeln steht auf der Seite zum [Gridfinity-Box-Generator](/de/gridfinity-bin-generator).
 
-### Bodenstile
+### Größe und Form
 
-Sechs Optionen, wie der Bin auf einer Grundplatte sitzt:
+Breite und Tiefe gehen von 0,5 bis 50 Rastereinheiten (21 bis 2100 mm), die Höhe von 2 bis 50 Höheneinheiten (14 bis 350 mm). Insgesamt sind höchstens 1024 Felder möglich, zum Beispiel 32 × 32. Welche Größe wofür passt, siehst du in der Tabelle mit allen [Gridfinity-Maßen](/de/gridfinity-sizes).
 
-- **Standard** — der voreingestellte Gridfinity-Sockel. Passt auf alle Grundplatten.
-- **Magnet** — Vertiefungen für 6 mm × 2 mm Magnete. Magnete einkleben, damit Bins nicht verrutschen.
-- **Schraube** — Gewindelöcher für M3-Einsätze. Gut für schwere Bins oder im Fahrzeug.
-- **Magnet & Schraube** — beides. Maximaler Halt für Dinge, die nichts bewegen darf.
-- **Beschwert** — dickerer Boden als Ballast ohne Hardware.
-- **Flach** — gar kein Sockel. Für Bin-Form ohne Gridfinity-Befestigung.
+Eine Box muss kein Rechteck sein. Unter „Benutzerdefinierte Form“ entfernst du einzelne Felder und bekommst eine L-, T- oder U-Form, etwa für eine Ecke oder um eine Strebe in der Schublade herum.
 
-### Kompartimente
+### Fächer und Trennwände
 
-Teile das Innere in ein Raster aus bis zu 12 × 12 Kompartimenten. Der Generator baut die Trennwände automatisch und passt die Wandstärke an die Größe an. Trennstege lassen sich auch als entnehmbare Einzelteile exportieren — praktisch, wenn du einen Bin später umkonfigurieren willst, ohne neu zu drucken.
+Teile die Box in bis zu 12 × 12 Fächer und ziehe über mehrere Felder, um sie zu einem größeren Fach zu verbinden. Für Fächer in gemischten Größen gibt es den Bento-Arbeitsbereich, in dem du sie frei zeichnest. Herausnehmbare Trennwände druckst du als einzelne Teile und steckst sie später um.
 
-### Wand-Funktionen
+### Aussparungen für Werkzeug
 
-Drei Wand-Funktionen für unterschiedliche Use Cases:
+Jedes Werkzeug bekommt seinen eigenen Platz: Der Generator schneidet die Form aus einer massiven Box. Zeichne den Umriss selbst, importiere eine SVG- oder STL-Datei oder fotografiere das Werkzeug und lass den Umriss nachzeichnen. Alle Möglichkeiten zeigt der [Cutout-Generator](/gridfinity-cutout-generator) (auf Englisch).
 
-- **Wandaussparungen** — U-, Schaufel- oder Trichter-Kerben an allen vier Seiten plus den Innentrennern. Erlaubt seitliches Herausziehen oder Durchführen von Kabeln.
-- **Schaufelrampen** — angeschrägter Boden vorn, sodass sich Kleinteile vorne sammeln und leichter zu greifen sind.
-- **Wandmuster** — Wabenmuster oder andere Dekoration für belüftete Bins oder schlicht für die Optik.
+### Beschriftung
 
-### Beschriftungslaschen
+Etikettenhalter sind kleine Leisten am oberen Rand eines Fachs. Den Text druckst du direkt mit oder klebst ein Etikett auf. Für Inhalte, die sich oft ändern, gibt es Wechseletiketten, die in eine Aufnahme einrasten.
 
-Eine kleine Leiste an der Rückwand für Etikettstreifen. Wähle Halterung (leichter, schneller) oder geschlossen (steifer). Konfiguriere Tiefe, Breite und Ausrichtung pro Spalte. Beschriftungslaschen sind nützlich für Werkzeugschubladen, in denen du sehen willst, was drin ist, ohne den Bin herauszunehmen.
+### Boden und Magnete
 
-### Boden-Einsätze
+Die Füße einer Standard-Box passen in jede Gridfinity-Grundplatte. Zusätzlich kannst du einschalten:
 
-Vertiefungen im Bin-Boden in fünf Formen — Rechteck, Kreis, Sechseck, abgerundetes Rechteck, Schlitz — mit konfigurierbarer Tiefe und Rotation. Damit baust du einen Batteriehalter, einen Bit-Halter, eine O-Ring-Schale oder einen Schraubensortierer. Bis zu 20 Einsätze pro Bin, jeder unabhängig konfigurierbar.
+- **Magnetlöcher** für Magnete mit 6 × 2 mm. Sie halten schwere Boxen fest und helfen, wenn die Schublade in einem Fahrzeug oder Werkstattwagen sitzt.
+- **Schraubenlöcher**, in der Grundeinstellung mit 3 mm Durchmesser für M3.
+- **Flache Basis** ohne Füße, wenn die Box im Regal oder auf dem Schreibtisch stehen soll.
+- **Leichtbau-Boden**, der Filament spart.
 
-### Eigene Formen
+### Wände, Griffe und Deckel
 
-Die meisten Bins sind Rechtecke, aber der Generator unterstützt auch eigene Grundformen per Zellmaske. Wechsle in den Maskenmodus und male Zellen auf einem Halb-Bin-Raster — der Bin nimmt diese Form an. Praktisch für ungewöhnliche Schubladenecken oder L-/T-förmige Bins. Die Maske bleibt in teilbaren Links erhalten.
+Eine Fingermulde ist eine Schräge vom Boden zur Wand, über die du Kleinteile leicht herausschiebst. Wandausschnitte geben langen Gegenständen Platz oder führen ein Kabel nach außen. Dazu kommen Griffe, Wabenmuster und Deckel, die du aufsteckst, einrastest, schiebst, aufklappst oder mit Magneten schließt.
 
-### Aussparungseditor
+## Gridfinity-Grundplatten erstellen
 
-Für Formen, die in keinen Preset passen, gibt es den Aussparungseditor mit Stift-Werkzeug für freie Pfade. Bézier-Griffe für weiche Kurven; Eckenmodus für gerade Schnitte. Schneide die Silhouette eines Schraubenschlüssels, Multitools oder beliebigen Teils — der Generator legt die Vertiefung automatisch an.
+Magnete, Schrauben und geteilte Platten beschreibt die Seite zum [Grundplatten-Generator](/de/gridfinity-baseplate-generator) genauer.
 
-## Grundplatten-Generator — was du konfigurieren kannst
+### Passend zur Schublade
 
-### Rastergröße
-
-Breite und Tiefe in Rastereinheiten. Der Generator skaliert nahtlos von 1 × 1 bis zu schubladengroßen Grundplatten mit Dutzenden Einheiten pro Seite.
+Kaum eine Schublade ist ein Vielfaches von 42 mm breit. Gib einfach die Innenmaße ein: Der Generator wählt das größte Raster, das hineinpasst, und füllt den Rest mit einem Rand auf. Du legst für jede Seite fest, wie breit er ist. In der App heißt dieser Rand „Polsterung“.
 
 ### Magnetlöcher
 
-Standard-Gridfinity nutzt 6 mm × 2 mm runde Magnete, vier pro Rastereinheit. Der Grundplatten-Generator lässt sie standardmäßig deaktiviert — aktiviere sie, wenn du Magnete willst. Magnete verhindern, dass Bins beim Öffnen oder Schließen der Schublade verrutschen, was wichtig ist, wenn du die Schublade trägst oder einen Werkzeugwagen schiebst.
+Gridfinity nutzt runde Magnete mit 6 mm Durchmesser und 2 mm Höhe, vier pro Rastereinheit. Für eine normale Schublade brauchst du keine. Schalte sie ein, wenn die Boxen auch bei Stößen an ihrem Platz bleiben sollen.
 
-### Randabstand
+### Teilen für dein Druckbett
 
-Schubladen messen selten ein sauberes Vielfaches von 42 mm. Randabstand fügt Material an jede Seite der Grundplatte hinzu, sodass sie die Schublade randlos füllt. Der Abstand kann pro Seite anders sein — so kannst du das Raster zentrieren oder zu einer Kante schieben.
+Stell deinen Drucker oder die Größe deines Druckbetts ein. Größere Platten teilt der Generator automatisch. Auf Wunsch halten Verbinder die Teile zusammen: Schwalbenschwanz, Puzzle, Puzzle-Schlüssel oder Schnappclip.
 
-### Druckbett-Aufteilung
+## STL, 3MF oder STEP?
 
-Stell deine Druckbettgröße ein und der Generator teilt große Grundplatten in passende Stücke. Jedes Stück wird ausgerichtet, damit sie sich später perfekt aneinanderlegen. Optionale Schwalbenschwanz- oder Nut-und-Feder-Verbinder halten die Teile in Position.
+| Format   | Wofür                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **STL**  | Für einfarbige Drucke in jedem Slicer. Im Zweifel die richtige Wahl.                                                      |
+| **3MF**  | Für mehrfarbige Drucke. Bambu Studio und OrcaSlicer übernehmen die Farben, und eine Box mit Deckel steckt in einer Datei. |
+| **STEP** | Zum Weiterbearbeiten in CAD-Programmen wie Fusion 360, FreeCAD oder Onshape.                                              |
 
-## Exportformate
+Die Maße sind in allen drei Formaten gleich.
 
-Drei Exportformate für unterschiedliche Downstream-Tools.
+## Generator, CAD oder fertige Modelle?
 
-| Format   | Wann sinnvoll                                                                                                                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **STL**  | Standard-3D-Druckformat. Funktioniert in jedem Slicer. Voreinstellung, wenn nichts anderes spricht.                                                                                                                 |
-| **STEP** | Parametrisches CAD-Format. Öffne in Fusion 360, FreeCAD, SolidWorks, Onshape oder jeder anderen CAD-Suite. Nützlich, um einen Gridfinity-Bin mit eigener Geometrie zu kombinieren oder saubere Flächen zu erhalten. |
-| **3MF**  | Modernes Format mit Farb- und Materialdaten. Am besten mit Multi-Material-Druckern (Bambu A1/X1, Prusa XL mit Toolchanger, MMU3). 3MF-fähige Slicer übernehmen die Farbhinweise pro Feature aus dem Generator.      |
+### Selbst zeichnen in Fusion 360 oder FreeCAD
 
-Alle drei Formate stammen aus derselben Quellgeometrie — Maße und Toleranzen sind identisch, egal welches du wählst. Wähle nach dem, was dein Slicer oder Downstream-Tool bevorzugt.
+Mit einem CAD-Programm kannst du jede Gridfinity-Box konstruieren. Du musst das Programm aber beherrschen und die Gridfinity-Maße selbst anlegen. Im Generator stimmen sie schon, und du gibst nur noch Größe und Ausstattung ein. Brauchst du danach etwas Eigenes, exportierst du eine STEP-Datei und zeichnest im CAD weiter.
 
-## Vergleiche
+### Fertige Modelle von Printables und MakerWorld
 
-### vs. andere Online-Generatoren
+Auf Printables und MakerWorld findest du Tausende fertige Gridfinity-Modelle, oft für ein ganz bestimmtes Gerät. Gibt es deinen Halter dort schon, lade ihn herunter.
 
-Es gibt mehrere browserbasierte Gridfinity-Generatoren, und die guten teilen denselben Kern: parametrische Bins, eine Live-Vorschau, ein STL-Download, nichts zu installieren. Beim Vergleichen machen diese Details den Unterschied:
+Der Generator hilft, wenn es auf die Größe ankommt. Eine Schublade mit 315 mm Breite fasst zum Beispiel 7,5 Rastereinheiten, und für die letzte halbe Einheit brauchst du eine Box in halber Größe. Weil alles demselben Standard folgt, kannst du beides in einer Schublade mischen.
 
-- **Exportformate.** Jeder Generator exportiert STL. Weniger exportieren STEP (zum Weiterbearbeiten in CAD) und 3MF mit Farb-Metadaten (für Multi-Material-Drucker). Dieser exportiert alle drei aus derselben Geometrie.
-- **Grundplatten, nicht nur Bins.** Schubladen messen selten ein glattes Vielfaches von 42mm. Achte auf Randausgleich pro Seite und automatische Aufteilung aufs Druckbett mit Ausrichtungsverbindern — die Funktionen, die aus einer Grundplatte mehr machen als eine Demo, nämlich etwas, das deine Schublade wirklich ausfüllt.
-- **Halbe Größen.** 0,5-Einheiten-Schritte sind wichtiger, als sie klingen; damit füllst du die sperrigen letzten 21mm einer Schublade.
-- **Offline- und Konto-Anforderungen.** Manche Generatoren rendern auf dem Server, brauchen also eine Verbindung und können Warteschlangen haben. Dieser generiert lokal im Browser und funktioniert offline als PWA, ohne Konto und ohne Upload.
+## Ideen für deine Schubladen
 
-Der strukturelle Unterschied ist das, was den Generator umgibt. Eigenständige Generatoren machen einen Bin nach dem anderen, und der Schubladenplan lebt im Kopf oder in einer Tabelle. Hier sind Bin- und Grundplatten-Generator in einen Layout-Planer eingebaut: Du misst die Schublade einmal, legst jeden Bin visuell aus, und jeder generierte Bin hat schon den richtigen Footprint. Ist das Layout fertig, exportierst du eine Druckliste mit jeder Datei der Schublade — kein Übertragen von Maßen zwischen Tools.
+**Werkstatt und Werkzeug.** Lange, schmale Boxen für Schraubendreher und Schlüssel, Aussparungen für Zangen, kleine Boxen mit Fächern für Schrauben, Muttern und Scheiben. Mit Etikettenhaltern siehst du von oben, was wo liegt. Eine fertig geplante [Werkzeugschublade](/gridfinity-tool-drawer) (auf Englisch) zeigt den Weg vom Ausmessen bis zur Druckliste.
 
-### vs. OpenSCAD-Skripte (kennethjiang, vector76 und andere)
+**Elektronik.** Fächer für Widerstände, Stecker und Sensoren, höhere Boxen für Kabel. Durch ein Wabenmuster siehst du, was in der Box ist.
 
-OpenSCAD-Skripte sind seit Beginn das Arbeitspferd der Gridfinity-Community. Mächtig und kostenlos. Aber Code — um die Höhe eines Bins zu ändern, editierst du einen Parameter in einer Textdatei und startest den Renderer neu. Das Rendering dauert Sekunden bei einfachen, Minuten bei komplexen Bins.
+**Küche.** Lange Boxen für Kochlöffel und Besteck, mit diagonalen Trennwänden, wenn das Fach vorn schmaler sein soll. Halbe Größen gleichen krumme Schubladenmaße aus. Auch dafür gibt es ein Beispiel: die [Küchenschublade](/gridfinity-kitchen-drawer) (auf Englisch).
 
-Dieser Generator läuft im Browser mit Schiebereglern und Schaltern. Die 3D-Vorschau ist Echtzeit, keine Render-Warteschlange. Du justierst eine Magnettiefe und siehst die Wirkung sofort. STEP- und 3MF-Ausgaben sind erstklassig, kein Nebenprodukt. Wenn du mit OpenSCAD-Code und dem Customizer-GUI klarkommst, sind diese Skripte super. Wenn du ein visuelles Interface oder das Handy bevorzugst, ist das hier schneller.
+**Hobby und Büro.** Farben, Pinsel, Perlen, Stifte, Klebeband und Ladekabel.
 
-### vs. Fusion 360 (und andere parametrische CAD)
+## Tipps für den Druck
 
-Fusion 360 ist vollwertiges CAD — Parameter, Skizzen, Historie, Baugruppen, Simulationen, alles. Du kannst Gridfinity-Bins in Fusion definitiv bauen. Der Preis ist die Lernkurve und die Zeit pro Aufgabe — Skizzen und Bedingungen für einen einmaligen Bin einzurichten ist Overkill.
+- **Schichthöhe:** 0,2 mm passt fast immer. Für feine Beschriftung nimm 0,12 oder 0,16 mm.
+- **Infill:** 15 bis 20 % reichen, denn eine Box besteht vor allem aus Wänden.
+- **Stützen:** Normale Boxen und Grundplatten kommen ohne aus. Stützen brauchst du nur bei Sonderformen, zum Beispiel wenn die Wände über das Raster hinausragen.
+- **Ausrichtung:** Lass das Modell so liegen, wie der Slicer es öffnet, mit dem Boden nach unten.
+- **Material:** Für drinnen reicht PLA. PETG, ASA oder ABS sind besser, wenn es warm wird, etwa im Auto oder auf dem Dachboden.
+- **Passung:** Zwischen Box und Raster sind 0,5 mm Spiel eingeplant. Klemmt eine Box, prüfe zuerst die unterste Schicht und die Flussrate im Slicer, statt das Modell zu skalieren.
 
-Dieser Generator ist Spezialwerkzeug. Er kennt Gridfinity und die typischen Features. Standardaufgaben dauern Sekunden. Trade-off — wenn dein Design eigene Geometrie über das Generator-Repertoire hinaus braucht, ist Schluss. Die Lösung — STEP exportieren und in Fusion oder FreeCAD weiterbearbeiten. Du bekommst das parametrische Grundgerüst geschenkt und übernimmst für das, was der Generator nicht kann.
+Drucke am besten erst eine Box und prüfe, ob sie passt. Dann kommt der Rest.
 
-### vs. Downloads von MakerWorld und Printables
+## Jetzt loslegen
 
-MakerWorld und Printables haben Tausende von Gridfinity-Bins für bestimmte Gegenstände — Steckschlüsselhalter für bestimmte Marken, Multitool-Einsätze, Schraubendreher-Organisatoren. Hat schon jemand genau den Halter designt, den du brauchst, ist Herunterladen schneller als Neuentwerfen.
+[CTA: Box erstellen](/designer?utm_source=gridfinity-generator&utm_medium=footer&utm_campaign=bin) &nbsp; [CTA: Grundplatte erstellen](/baseplate?utm_source=gridfinity-generator&utm_medium=footer&utm_campaign=baseplate)
 
-Der Generator gewinnt bei generischen Bins (du brauchst einen 2×3 mit Schaufel), exakten Größen (deine Schublade ist 315 mm breit, also 7,5 Rastereinheiten, und du brauchst einen Bin in halber Größe, um sie zu füllen) und Kombinationen, die noch niemand hochgeladen hat (du willst einen 1×4 mit Magneten, zwei Kompartimenten, Beschriftungslasche und kreisförmiger Boden-Einsatz für eine Batterie). Beide Ansätze ergänzen sich — eine typische Schublade mischt generierte Allzweck-Bins mit ein, zwei Community-Spezialhaltern.
-
-## Typische Anwendungsfälle
-
-### Werkstatt- und Werkzeugschubladen
-
-Der häufigste Einsatz des Gridfinity-Generators ist das Organisieren von Werkzeugschubladen in Werkstatt oder Garage. Schraubenschlüssel in lange, schmale Bins mit Schaufelrampen; Steckschlüssel in kompartimentierte Bins mit kreisförmigen Boden-Einsätzen passend zum Steckschlüsseldurchmesser; Kleinteile (Schrauben, Unterlegscheiben, O-Ringe) in 1×1- oder 1×2-Bins mit Magnetboden, damit eine schließende Schublade sie nicht durcheinanderwirft. Beschriftungslaschen an der Rückseite machen den Inhalt auf einen Blick erkennbar — wichtig bei kniehoch montierten Schubladen.
-
-### Elektronik-Werkbank
-
-Auf einer Elektronik-Werkbank kümmert sich der Generator um den Rest — SMD-Bauteilrollen, Steckbretter, Jumper-Wire-Bündel und das chaotische Knäuel USB-Kabel. Wabenmuster sind hier beliebt, weil du den Bin-Inhalt sehen kannst, ohne ihn herauszunehmen. Der Aussparungseditor schneidet perfekte Wiegen für Lötkolben oder Heißluftpistolen.
-
-### Küchenschubladen
-
-Küchenschubladen mit Gridfinity sind im letzten Jahr ein Trend geworden. Die Wandaussparungen pro Seite sind praktisch für Besteckschubladen (eine U-Aussparung lässt einen langen Holzlöffel an einem Ende herausragen), und der Halb-Bin-Modus passt zu krummen Schubladenbreiten. PETG ist hier wegen der höheren Temperaturbeständigkeit empfohlen.
-
-### Hobby- und Bastelmaterial
-
-Bastler nutzen Boden-Einsätze für alles — von Miniaturfarbtöpfen über Perlentabletts bis zu Stickgarnspulen. Der Aussparungseditor ist hier besonders wertvoll, weil Hobbymaterial selten Standardgrößen hat — das Stift-Werkzeug zeichnet die exakte Silhouette von Würfelablagen, Nähmaschinen-Spulen oder Pinselreihen.
-
-### 3D-Druck-Zubehör (rekursiv)
-
-Viele drucken Gridfinity-Bins, um das Zubehör zu organisieren, mit dem sie Gridfinity-Bins drucken — Düsenbins, Sechskanthalter, Filament-Farbproben, M3-Hardware. Der Magnet-und-Schraube-Bodenstil ist Overkill für eine Schreibtischschublade, aber genau richtig für einen rollbaren Werkzeugkasten.
-
-## Drucktipps
-
-Die meisten Gridfinity-Bins aus dem Generator drucken mit Standard-Slicereinstellungen, aber einige Details bringen bessere Ergebnisse.
-
-**Schichthöhe.** 0,2 mm ist Standard. Für markante Beschriftungslaschen oder sichtbare Oberseite-Details auf 0,16 mm oder 0,12 mm runter. Grobere 0,28-mm-Schichten drucken schneller und reichen für Utility-Bins, in denen Optik nicht zählt.
-
-**Infill.** 15-20 % Gyroid oder Grid-Infill reichen für die Bin-Wände vollkommen. Sockel und Stapellippe profitieren von 100 % Infill in den unteren 1,5 mm, was die meisten Slicer automatisch übernehmen, wenn du 4 oder mehr Bodenlagen einstellst.
-
-**Stützen.** Die meisten Bins drucken ohne Stützen. Wandaussparungen und Beschriftungslaschen können von Baum-Stützen profitieren, wenn die Geometrie über 60 ° überhängt. Boden-Einsätze (nach unten in den Boden geschnitten) brauchen nie Stützen, weil sie ausgeschnitten und nicht aufgebaut werden.
-
-**Material.** PLA ist Standard und reicht für fast jede Indoor-Anwendung. PETG ist die richtige Wahl für Küchenschubladen, Garagen oder Orte mit Temperatur- oder Chemikalienkontakt. ABS oder ASA bringen Robustheit für Werkzeugschubladen im Fahrzeug oder unbeheizten Werkstätten. PLA-CF und PETG-CF drucken mit ähnlichen Einstellungen wie ihre Nicht-Karbon-Varianten und ergeben steifere Bins.
-
-**Druckausrichtung.** Bins drucken Boden-nach-unten — die Standard-Ausrichtung, wenn der Slicer die Datei lädt. Grundplatten ebenso. Nicht vor dem Slicen drehen — die Datei ist bereits für ideale Schichthaftung ausgerichtet.
-
-**Toleranzen.** Der Generator baut Standard-Gridfinity-Toleranz ein (~0,25 mm Spiel am Sockel). Wenn dein Drucker maßhaltig ist, klicken die Bins satt in die Grundplatten ein. Sitzen sie locker, unterextrudiert dein Drucker; passen sie nicht, überextrudiert er. Flow kalibrieren ist die Lösung — nicht am Generator drehen.
-
-## Generator öffnen
-
-Zwei Startpunkte. Wähle, was du zuerst brauchst — du kannst jederzeit zwischen ihnen wechseln.
-
-[CTA: Bin-Generator öffnen](/designer?utm_source=gridfinity-generator&utm_medium=footer&utm_campaign=bin) &nbsp; [CTA: Grundplatten-Generator öffnen](/baseplate?utm_source=gridfinity-generator&utm_medium=footer&utm_campaign=baseplate)
-
-Neu bei Gridfinity? Starte mit [Was ist Gridfinity?](/de/what-is-gridfinity) für die Grundlagen oder direkt zum [Planungsleitfaden für Schubladen](/de/guide), falls du schon weißt, was du brauchst, und nur das Layout planen musst. Die [Größenübersicht](/de/gridfinity-sizes) zeigt Rastereinheiten und Standardmaße.
+Neu bei Gridfinity? [Was ist Gridfinity?](/de/what-is-gridfinity) erklärt das System von Anfang an. Wenn du gleich eine ganze Schublade einrichten willst, hilft dir die [Anleitung zum Planen](/de/guide).

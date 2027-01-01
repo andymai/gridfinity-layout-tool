@@ -1,119 +1,137 @@
 ---
-title: Gridfinity-Größen — Bin-Maße und Einheiten-Übersicht
-description: 'Alle Maße für Gridfinity-Bins und Grundplatten: Tabellen für Rastereinheiten und Höhen, gängige Größen und die Umrechnung deiner Schublade.'
-lastmod: 2026-08-09
-keywords: gridfinity größen, gridfinity maße, gridfinity bin größen, gridfinity höheneinheiten, gridfinity 42mm, gridfinity rastergröße
+title: 'Gridfinity-Maße: alle Größen und Höhen in mm'
+description: 'Ein Gridfinity-Feld ist 42 × 42 mm groß, eine Höheneinheit 7 mm. Alle Maße für Boxen, Grundplatten und Magnete, mit Umrechnung für deine Schublade.'
+lastmod: 2026-12-31
+keywords: gridfinity maße, gridfinity größen, gridfinity abmessungen, gridfinity raster, gridfinity 42mm, gridfinity box maße, gridfinity höhe, gridfinity magnete größe
 schema: Article
 breadcrumbs:
   - name: Start
     url: https://gridfinitylayouttool.com/
-  - name: Größenübersicht
+  - name: Gridfinity-Maße
     url: https://gridfinitylayouttool.com/de/gridfinity-sizes
 faqs:
-  - q: Wie groß ist eine Gridfinity-Rastereinheit?
-    a: Eine Gridfinity-Rastereinheit ist 42 mm × 42 mm. Ein 2×3-Bin ist 84 mm breit und 126 mm tief. Alle Gridfinity-Bins und -Grundplatten nutzen diesen Standard.
+  - q: Wie groß ist ein Gridfinity-Feld?
+    a: Ein Feld, auch Rastereinheit genannt, ist 42 × 42 mm groß. Eine Box mit 2 × 3 Einheiten belegt also 84 × 126 mm.
   - q: Wie hoch ist eine Gridfinity-Höheneinheit?
-    a: Eine Höheneinheit (1U) ist 7 mm. Ein 3U-Bin hat etwa 21 mm Innenhöhe. Gängige Höhen reichen von 2U (14 mm) bis 10U (70 mm).
-  - q: Wie berechne ich, wie viele Gridfinity-Einheiten in meine Schublade passen?
-    a: Miss die Innenbreite und -tiefe deiner Schublade in Millimetern. Teile jeweils durch 42 und runde ab. Eine 380 mm × 260 mm große Schublade fasst zum Beispiel 9 × 6 Gridfinity-Einheiten.
-  - q: Was ist der Halb-Bin-Modus?
-    a: Der Halb-Bin-Modus erlaubt 0,5-Einheit-Schritte (21 mm) für Bins, die in Bereiche kleiner als eine volle Rastereinheit passen müssen. Ein 1,5×2-Bin wäre 63 mm × 84 mm.
+    a: Eine Höheneinheit (1U) ist 7 mm. Der Boden zählt mit. Eine Box mit 3U ist 21 mm hoch und hat innen etwa 14 mm nutzbare Höhe.
+  - q: Wie viele Gridfinity-Einheiten passen in meine Schublade?
+    a: Miss die Schublade innen in Millimetern, teile Breite und Tiefe durch 42 und runde ab. In eine Schublade mit 380 × 260 mm passen 9 × 6 Einheiten.
+  - q: Warum ist Gridfinity 42 mm groß?
+    a: Zack Freedman hat das Maß 2022 festgelegt, als er Gridfinity veröffentlichte. Eine Box mit 1 × 1 ist klein genug für Schrauben oder SD-Karten und groß genug, um stabil zu sein und schnell zu drucken. Weil das Maß fest ist, passen alle Boxen und Grundplatten zusammen.
+  - q: Welche Magnete braucht Gridfinity?
+    a: Runde Magnete mit 6 mm Durchmesser und 2 mm Höhe, vier pro Rastereinheit in der Box und vier in der Grundplatte. Sie sind nicht zwingend nötig.
+  - q: Gibt es halbe Gridfinity-Größen?
+    a: Ja. Eine halbe Einheit ist 21 mm. Eine Box mit 1,5 × 2 Einheiten belegt 63 × 84 mm.
+  - q: Wie groß ist eine Gridfinity-Box genau?
+    a: Jede Box ist außen 0,5 mm kleiner als ihr Platz im Raster, damit sie nicht klemmt. Eine Box mit 1 × 1 misst 41,5 × 41,5 mm, eine mit 2 × 3 misst 83,5 × 125,5 mm.
 ---
 
-# Gridfinity-Größen und Maße
+# Gridfinity-Maße und Größen
 
-Alle Maße für Gridfinity-Bins und Grundplatten: Rastereinheiten, Höheneinheiten, gängige Bin-Größen und was auf dein Druckbett passt. Suche unten eine Größe, oder miss deine Schublade und rechne sie in drei Schritten in Rastereinheiten um.
+**Ein Gridfinity-Feld ist 42 × 42 mm groß, eine Höheneinheit (1U) ist 7 mm hoch.** Alle Boxgrößen sind ein Vielfaches davon: Eine Box mit 2 × 3 Einheiten und 6U belegt 84 × 126 mm und ist 42 mm hoch. Halbe Einheiten mit 21 mm sind auch möglich.
 
-**Die Standard-Gridfinity-Maße: eine Rastereinheit ist 42 mm × 42 mm (Breite und Tiefe), eine Höheneinheit (1U) ist 7 mm.** Jeder Bin und jede Grundplatte ist ein Vielfaches dieser zwei Zahlen — ein 2×3-Bin mit 6U misst 84 mm × 126 mm × 42 mm. Der Halb-Bin-Modus ergänzt 0,5er-Schritte (21 mm). Sobald du diese zwei Zahlen kennst, weißt du, was in deine Schublade passt und welche Bins du drucken solltest.
+Hier findest du alle Gridfinity-Maße für Boxen, Grundplatten und Magnete und rechnest deine Schublade in drei Schritten um.
 
-## Rastereinheiten (Breite und Tiefe)
+## Alle Maße auf einen Blick
 
-**1 Rastereinheit = 42 mm.** Jeder Gridfinity-Bin und jede Grundplatte nutzt das. Ein „2×3"-Bin ist 2 Einheiten breit (84 mm) und 3 Einheiten tief (126 mm).
+| Maß                                   | Wert       |
+| ------------------------------------- | ---------- |
+| Rastereinheit (Breite und Tiefe)      | 42 × 42 mm |
+| Halbe Rastereinheit                   | 21 mm      |
+| Höheneinheit (1U)                     | 7 mm       |
+| Spiel zwischen Box und Raster         | 0,5 mm     |
+| Außenmaß einer Box mit 1 × 1          | 41,5 mm    |
+| Höhe der Füße einer Box               | 4,75 mm    |
+| Stapelrand oben auf der Box           | 4,4 mm     |
+| Magnete                               | 6 × 2 mm   |
+| Magnetloch (Grundeinstellung im Tool) | 6,5 × 2 mm |
 
-| Rastergröße | Millimeter | Zoll (ca.) |
-| ----------- | ---------- | ---------- |
-| 1 Einheit   | 42 mm      | 1,65″      |
-| 2 Einheiten | 84 mm      | 3,31″      |
-| 3 Einheiten | 126 mm     | 4,96″      |
-| 4 Einheiten | 168 mm     | 6,61″      |
-| 5 Einheiten | 210 mm     | 8,27″      |
-| 6 Einheiten | 252 mm     | 9,92″      |
-| 7 Einheiten | 294 mm     | 11,57″     |
-| 8 Einheiten | 336 mm     | 13,23″     |
+## Breite und Tiefe
 
-### Halb-Bin-Modus
+Die erste Zahl ist die Breite, die zweite die Tiefe. Eine „2×3“-Box ist also 2 Einheiten breit und 3 Einheiten tief.
 
-Für engere Passungen nutzt der Halb-Bin-Modus **0,5-Einheit-Schritte (21 mm)**. Ein 1,5×2,5-Bin wäre 63 mm × 105 mm. Im Layout-Tool mit `H` aktivieren.
+| Einheiten | Platz im Raster | Außenmaß der Box |
+| --------- | --------------- | ---------------- |
+| 0,5       | 21 mm           | 20,5 mm          |
+| 1         | 42 mm           | 41,5 mm          |
+| 2         | 84 mm           | 83,5 mm          |
+| 3         | 126 mm          | 125,5 mm         |
+| 4         | 168 mm          | 167,5 mm         |
+| 5         | 210 mm          | 209,5 mm         |
+| 6         | 252 mm          | 251,5 mm         |
+| 7         | 294 mm          | 293,5 mm         |
+| 8         | 336 mm          | 335,5 mm         |
 
-## Höheneinheiten
+## Höhe
 
-**1 Höheneinheit (1U) = 7 mm.** So viel vertikalen Platz hast du im Bin. Ein 3U-Bin hält Teile bis ca. 21 mm Höhe.
+Der Boden zählt bei der Höhe mit. Innen ist eine Box deshalb etwa eine Einheit flacher: `(Einheiten − 1) × 7 mm`. Eine Box mit 3U ist 21 mm hoch, hat innen aber nur rund 14 mm Platz. Das übersieht man beim Planen leicht.
 
-| Höhe | Innen (mm) | Typische Nutzung                          |
-| ---- | ---------- | ----------------------------------------- |
-| 2U   | 14 mm      | SD-Karten, kleine Schrauben, Büroklammern |
-| 3U   | 21 mm      | USB-Sticks, AA-Batterien, Bolzen          |
-| 4U   | 28 mm      | Stifte, Marker, Bohrer                    |
-| 5U   | 35 mm      | Scheren, Klebebandrollen, Kleinwerkzeug   |
-| 6U   | 42 mm      | Schraubendreher, Zangen (Standardtiefe)   |
-| 7U   | 49 mm      | Spraydosen, größeres Handwerkzeug         |
-| 8U   | 56 mm      | Klebeflaschen, hohe Behälter              |
-| 10U  | 70 mm      | Tiefe Lagerung, sperrige Teile            |
+| Höhe | Box außen | Platz innen | Zum Beispiel für                          |
+| ---- | --------- | ----------- | ----------------------------------------- |
+| 2U   | 14 mm     | 7 mm        | SD-Karten, Büroklammern, kleine Schrauben |
+| 3U   | 21 mm     | 14 mm       | USB-Sticks, AAA-Batterien, Muttern        |
+| 4U   | 28 mm     | 21 mm       | Stifte, Bohrer, AA-Batterien              |
+| 5U   | 35 mm     | 28 mm       | Scheren, kleines Werkzeug                 |
+| 6U   | 42 mm     | 35 mm       | Schraubendreher, Zangen                   |
+| 7U   | 49 mm     | 42 mm       | größeres Handwerkzeug                     |
+| 8U   | 56 mm     | 49 mm       | Klebeband, liegende Flaschen              |
+| 10U  | 70 mm     | 63 mm       | hohe und sperrige Teile                   |
 
-> **Höhenprüfung:** Dein höchster Bin plus Grundplatte (~5 mm) muss in die geschlossene Schublade passen. Miss die Innenhöhe der geschlossenen Schublade, bevor du hohe Bins planst.
+> **Geht die Schublade noch zu?** Rechne zur Höhe der Box 4,4 mm für den Stapelrand dazu. Eine einfache Grundplatte zählt nicht mit, weil die Füße der Box darin versinken. Hat die Platte Magnetlöcher, kommen noch 2,5 mm dazu. Dieses Maß muss in die geschlossene Schublade passen.
 
-## Schubladenmaße umrechnen
+## Größe der Magnete
 
-Mit dem Maßband die Innenmaße der Schublade in Millimetern erfassen. Dann:
+Gridfinity-Magnete sind runde Scheiben mit **6 mm Durchmesser und 2 mm Höhe**. Jede Rastereinheit einer Box nimmt vier auf, und das passende Feld der Grundplatte ebenfalls. Eine Box mit 2 × 3 braucht 24 Magnete, oder 4, wenn du nur die äußeren Ecken bestückst.
 
-1. Innenbreite und -tiefe in Millimetern messen
-2. Jeweils durch 42 teilen
-3. Auf die nächste ganze Zahl abrunden (oder halbe Zahl im Halb-Bin-Modus)
+Die Lochmitten liegen 8 mm vom Rand des Feldes entfernt, von Mitte zu Mitte sind es 26 mm. In der Grundeinstellung machen sie die Grundplatte 2,5 mm höher.
 
-### Beispiel
+## Schublade in Gridfinity umrechnen
+
+1. Miss Breite und Tiefe der Schublade **innen**, in Millimetern.
+2. Teile beide Werte durch 42.
+3. Runde auf ganze Einheiten ab. Wenn du halbe Größen nutzt, runde auf halbe Einheiten ab.
 
 ```text
-Schubladenbreite: 380 mm ÷ 42 = 9,04 → 9 Einheiten
-Schubladentiefe:  520 mm ÷ 42 = 12,38 → 12 Einheiten
-Layout-Größe:     9 × 12 (378 mm × 504 mm)
-Lücke am Rand:    2 mm Breite, 16 mm Tiefe
+Breite: 380 mm ÷ 42 = 9,04  → 9 Einheiten
+Tiefe:  520 mm ÷ 42 = 12,38 → 12 Einheiten
+Raster: 9 × 12 (378 × 504 mm)
+Rest:   2 mm in der Breite, 16 mm in der Tiefe
 ```
 
-Kleine Lücken am Rand sind normal. Grundplatten müssen nicht jeden Millimeter abdecken. Meistens wird die Grundplatte mittig platziert und die Lücke ignoriert.
+Den Rest kannst du frei lassen oder mit einem Rand an der [Grundplatte](/de/gridfinity-baseplate-generator) auffüllen.
 
-## Gängige Bin-Größen
+## Beliebte Gridfinity-Größen
 
-Diese werden am häufigsten gedruckt. Alle (oder eine beliebige andere Größe) lassen sich im [Bin-Generator](/de/gridfinity-bin-generator) erstellen.
+| Größe | Platz im Raster | Zum Beispiel für                    |
+| ----- | --------------- | ----------------------------------- |
+| 1 × 1 | 42 × 42 mm      | Schrauben, Muttern, kleine Bauteile |
+| 1 × 2 | 42 × 84 mm      | Batterien, USB-Kabel                |
+| 1 × 3 | 42 × 126 mm     | kurze Schraubendreher, Bohrer       |
+| 1 × 4 | 42 × 168 mm     | Stifte, mittlere Schraubendreher    |
+| 2 × 2 | 84 × 84 mm      | Klebeband, Maßband                  |
+| 2 × 3 | 84 × 126 mm     | Ladegeräte, kleine Zangen           |
+| 2 × 4 | 84 × 168 mm     | Zangen, Marker                      |
+| 3 × 3 | 126 × 126 mm    | Bohrer-Sets, größeres Zubehör       |
 
-| Bin-Größe | Maße (mm) | Typische Nutzung                            |
-| --------- | --------- | ------------------------------------------- |
-| 1×1       | 42 × 42   | Einzelne Schrauben, Muttern, Kleinteile     |
-| 1×2       | 42 × 84   | Stifte, USB-Kabel, Batterien in einer Reihe |
-| 1×3       | 42 × 126  | Schraubendreher, Lineale, lange Werkzeuge   |
-| 2×2       | 84 × 84   | Klebeband, Klebestifte, Maßbänder           |
-| 2×3       | 84 × 126  | Zangen, Drahtschneider, mittleres Werkzeug  |
-| 3×3       | 126 × 126 | Bohrer-Sets, große Zubehörteile             |
-| 4×2       | 168 × 84  | Steckschlüssel, Messschieber                |
+Die Box sollte immer etwas länger sein als der Gegenstand. Miss ihn nach, bevor du druckst. Jede dieser Größen und alle dazwischen erstellst du im [Box-Generator](/de/gridfinity-bin-generator). In der App heißen die Boxen „Bins“.
 
-## Passt es auf dein Druckbett?
+## Was passt auf mein Druckbett?
 
-Die meisten FDM-Drucker haben ein 220–256 mm Bett, das Bins bis ca. 5×5 oder 6×6 Einheiten handhabt. Größere werden geteilt oder in Abschnitten gedruckt. Das Layout-Tool nutzt standardmäßig 256 mm und markiert Bins, die nicht passen.
+| Druckbett    | Größte Box am Stück |
+| ------------ | ------------------- |
+| 180 × 180 mm | 4 × 4 Einheiten     |
+| 220 × 220 mm | 5 × 5 Einheiten     |
+| 256 × 256 mm | 6 × 6 Einheiten     |
+| 300 × 300 mm | 7 × 7 Einheiten     |
 
-## Schnellreferenz
+Größere Boxen und Grundplatten teilt das Tool in passende Stücke.
 
-| Maß                 | Wert              |
-| ------------------- | ----------------- |
-| Rastereinheit       | 42 mm × 42 mm     |
-| Halbe Rastereinheit | 21 mm             |
-| Höheneinheit (1U)   | 7 mm              |
-| Grundplattendicke   | ~5 mm             |
-| Standard-Druckbett  | 256 mm            |
-| Maximales Raster    | 50 × 50 Einheiten |
+## Warum 42 mm?
 
-## Nächste Schritte
+Zack Freedman hat das Raster 2022 festgelegt, als er Gridfinity veröffentlichte. Mit 42 mm ist eine 1×1-Box klein genug für einzelne Schrauben und groß genug, um stabil zu sein und schnell zu drucken. Wichtig ist vor allem, dass das Maß fest ist: Eine Box, die du heute druckst, passt auf jede Grundplatte nach diesem Standard.
 
-Jetzt, wo du die Größen kennst, kannst du einen [individuellen Bin generieren](/de/gridfinity-bin-generator) oder den [Layout-Planer](/) öffnen, um zu sehen, wie Bins in deine Schublade passen.
+## Wie geht es weiter?
 
-Neu bei Gridfinity? [Hier ist die Kurzfassung](/de/what-is-gridfinity) zum System.
+Du kennst jetzt die Maße. Im [Schubladenplaner](/?tool=layout) gibst du deine Schublade ein und probierst aus, welche Boxen hineinpassen. Wenn Gridfinity für dich neu ist, lies zuerst [Was ist Gridfinity?](/de/what-is-gridfinity).
 
-[CTA: Layout planen](/)
+[CTA: Schublade planen](/?tool=layout)
