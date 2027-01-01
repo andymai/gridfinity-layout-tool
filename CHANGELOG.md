@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.627.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.626.0...gridfinity-layout-tool-v4.627.0) (2027-01-01)
+
+
+### Features
+
+* **bin-designer:** add a foot wall slider for the underside lightweight floor ([#7616](https://github.com/andymai/gridfinity-layout-tool/issues/7616)) ([748b543](https://github.com/andymai/gridfinity-layout-tool/commit/748b543d27d0b4b4955fbaef9b021437454a244c))
+
+
+### Bug Fixes
+
+* **generation:** close the wall of bins with a tall fillet taper ([#7606](https://github.com/andymai/gridfinity-layout-tool/issues/7606)) ([d931d8e](https://github.com/andymai/gridfinity-layout-tool/commit/d931d8e6f2034dd4ea4c685afd0a447a89fbfed0))
+* **generation:** give each wall of a rounded pocket its own scoop ([#7611](https://github.com/andymai/gridfinity-layout-tool/issues/7611)) ([a89a9d8](https://github.com/andymai/gridfinity-layout-tool/commit/a89a9d80fa05af36437a0ca1db40e450c85315ad))
+* **seo:** correct the inside height of a bin on the pages in eight languages ([#7615](https://github.com/andymai/gridfinity-layout-tool/issues/7615)) ([a633fd7](https://github.com/andymai/gridfinity-layout-tool/commit/a633fd7680b28818b5b7a770783b7f699c6080f8))
+
 ## [4.626.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.625.0...gridfinity-layout-tool-v4.626.0) (2027-01-01)
 
 
