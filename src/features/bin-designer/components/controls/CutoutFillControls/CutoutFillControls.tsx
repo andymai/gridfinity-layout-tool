@@ -9,6 +9,11 @@
  * `topOffset` is the only stored value, so a second input would be a second
  * source of truth for one plane. The unselected reading is shown underneath so
  * the conversion is never a mystery.
+ *
+ * Both readings are of the fill as built. The slider keeps its whole range where
+ * the lip or the lid magnets hold the fill lower, so that its steps stay on round
+ * numbers. A value in that part means "as high as the bin lets it", and is stored
+ * as the rim.
  */
 
 import { useShallow } from 'zustand/react/shallow';

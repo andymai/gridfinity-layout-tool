@@ -75,6 +75,13 @@ export function lidMagnetIssue(
     : null;
 }
 
+/**
+ * How far the tops of the lid magnet pads are below the wall top, 0 without pads.
+ * The worker builds them at `binFaceZ` of `retentionSeatPlanes`: keep the two equal.
+ *
+ * For a hinged lid, it reads the settings and not `planHingeLid`, which imports
+ * the fill height through the label plans.
+ */
 export function lidMagnetPadDropMm(params: BinParams): number {
   const { base, lid } = params;
   if (!lid.enabled || !base.stackingLip || base.tile === true) return 0;

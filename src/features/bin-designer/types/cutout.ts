@@ -575,7 +575,8 @@ export interface CutoutConfig {
   /**
    * Lowers the solid fill surface below the rim in mm. With a stacking lip, the
    * fill ends at least 0.7 mm below the rim, less any `extraWallHeightMm`, so
-   * that a stacked bin sits on the lip.
+   * that a stacked bin sits on the lip. A lid with deep magnets can hold the
+   * fill lower, so that it does not cover the magnet pockets.
    */
   readonly topOffset: number;
   /**

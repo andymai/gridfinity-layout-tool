@@ -178,7 +178,8 @@ wall flare, a bottom band on the floor); a new path that stores params needs it 
 overwrites the number the user typed.
 
 With a stacking lip, the fill ends 0.7 mm below the wall top or lower, so that a
-stacked bin seats on the lip. The stored `cutoutConfig.topOffset` does not show
+stacked bin seats on the lip. It also never ends above the pads of the lid
+magnets (`lidMagnetPadDropMm`). The stored `cutoutConfig.topOffset` does not show
 that: read the built plane from `solidFillOffsetMm`, and built pocket depths from
 `withSeatedPockets`.
 
