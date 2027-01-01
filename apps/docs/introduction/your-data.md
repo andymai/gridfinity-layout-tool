@@ -21,6 +21,7 @@ sources:
   - api/auth/_providers/github.ts
   - api/_lib/posthogLogSink.ts
   - api/_lib/serverEvents.ts
+  - api/_lib/credits/passEmail.ts
   - api/docs-ask.ts
   - api/_lib/docsAsk/traces.ts
   - apps/docs/.vitepress/theme/askAi/
@@ -133,6 +134,10 @@ When you sign in, you can get emails with print tips, new features and gallery p
 The switch needs <Ui k="settings.helpImprove" />, because the analytics service (PostHog) sends the emails. When you turn it on, the Layout Tool adds your email address and display name to the usage events of this browser. Then an email can come at a useful time, for example print tips after your first export.
 
 Each email has a link to a page where you can stop one kind of email or all of them. To stop the emails everywhere at once, use the link in an email. The switch, <Ui k="settings.helpImprove" /> and signing out act on this browser only: the Layout Tool removes your email address and name from the analytics service for this browser. If you turned on emails in another browser, turn them off there too. When you delete your account, every browser is signed out, and each one removes your email address and name the next time you open the Layout Tool there.
+
+### AI Pass email
+
+When you buy an AI Pass in the app, you get one email about it. PostHog sends it, so the server gives PostHog your email address, your account ID and the text of the email. PostHog records when the email is delivered or opened. This email is about your purchase, so <Ui k="account.emails.label" /> and <Ui k="settings.helpImprove" /> don't stop it.
 
 ### Page view counts
 

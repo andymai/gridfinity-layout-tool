@@ -64,6 +64,8 @@ You buy an AI Pass for 7, 30 or 90 days. It is one payment, and it doesn't renew
 
 The account menu at the bottom of the side panel then shows **AI Pass until** and the date. Your AI Pass works on each device where you sign in.
 
+You also get an email that says how many days the payment added and about when your AI Pass ends. It goes to the email address of your account, when Google or GitHub verified it. The receipt is a separate email from Stripe.
+
 To add days later, open the sheet again. Its title is then <Ui k="supporter.sheet.titleMore" />. The new days start after the days that you still have, and the allowance is full again.
 
 If you cancel on the payment page, nothing is charged.

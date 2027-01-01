@@ -1,4 +1,6 @@
+import { waitUntil } from '@vercel/functions';
 import { grantCredits, grantDays, takeBackCredits, takeBackDays } from './_lib/credits/ledger.js';
+import { emailPassBuyer } from './_lib/credits/passEmail.js';
 import { saleEvent, isSignedByStripe, passProduct } from './_lib/credits/stripe.js';
 import type { SaleEvent } from './_lib/credits/stripe.js';
 import { logger } from './_lib/logger.js';
@@ -73,7 +75,10 @@ async function receive(request: Request): Promise<Response> {
     }
     const grant =
       event.kind === 'pass' ? await grantDays(redis, event) : await grantCredits(redis, event);
-    if (grant === 'added') sendBought(event);
+    if (grant === 'added') {
+      sendBought(event);
+      if (event.kind === 'pass') waitUntil(emailPassBuyer(redis, event));
+    }
     if (grant === 'no-account') {
       logger.error('Refund this payment: its account was deleted', { payment: event.id });
     }
