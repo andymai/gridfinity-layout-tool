@@ -7,18 +7,38 @@
  * is set, which only the product emails do (see emailContact.ts).
  */
 
-import type { PostHog, PostHogConfig } from 'posthog-js';
+import type { BeforeSendFn, CaptureResult, PostHog, PostHogConfig } from 'posthog-js';
 import { readVisitorId, saveAppVisitorId } from './identity';
+
+type ConfigWithOneBeforeSend = Partial<Omit<PostHogConfig, 'before_send'>> & {
+  before_send?: BeforeSendFn;
+};
+
+let lastVisitorId = '';
+
+function restoreLostVisitorId(posthog: PostHog, event: CaptureResult): CaptureResult {
+  const currentId = posthog.get_distinct_id();
+  if (currentId) lastVisitorId = currentId;
+  else if (lastVisitorId) posthog.register({ distinct_id: lastVisitorId });
+  const properties = { ...event.properties };
+  if (!lastVisitorId || properties.distinct_id) return event;
+  return { ...event, properties: { ...properties, distinct_id: lastVisitorId } };
+}
 
 export function initWithVisitorId(
   posthog: PostHog,
   key: string,
-  config: Partial<PostHogConfig>,
+  config: ConfigWithOneBeforeSend,
   save: (visitorId: string) => void = saveAppVisitorId
 ): void {
   const start = { hasStoredId: true };
+  const { before_send: beforeSend } = config;
   posthog.init(key, {
     ...config,
+    before_send: (event) => {
+      const restored = restoreLostVisitorId(posthog, event);
+      return beforeSend ? beforeSend(restored) : restored;
+    },
     // PostHog calls this only when its own storage holds no ID.
     get_device_id: (generated) => {
       start.hasStoredId = false;
@@ -31,7 +51,8 @@ export function initWithVisitorId(
   // writes its storage again when the page closes. Our copy wins: the reset
   // takes it from `get_device_id`, or a new ID when there is none.
   if (start.hasStoredId && posthog.get_distinct_id() !== readVisitorId()) posthog.reset(true);
-  save(posthog.get_distinct_id());
+  lastVisitorId = posthog.get_distinct_id();
+  save(lastVisitorId);
 }
 
 /** Capturing again after an opt-out, which deleted the ID: nothing links the new one to it. */
@@ -40,6 +61,7 @@ export function optInWithNewVisitorId(
   options?: Parameters<PostHog['opt_in_capturing']>[0]
 ): void {
   posthog.reset(true);
-  saveAppVisitorId(posthog.get_distinct_id());
+  lastVisitorId = posthog.get_distinct_id();
+  saveAppVisitorId(lastVisitorId);
   posthog.opt_in_capturing(options);
 }

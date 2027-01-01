@@ -40,6 +40,18 @@ const recordedId = (): string =>
     .userId ?? '';
 
 const ids = (): unknown[] => [...new Set(sent.map((e) => e.properties.distinct_id))];
+
+const posthogRecordKey = (): string =>
+  `ph_${import.meta.env.VITE_PUBLIC_POSTHOG_KEY as string}_posthog`;
+const posthogRecord = (): Record<string, unknown> =>
+  JSON.parse(localStorage.getItem(posthogRecordKey()) ?? '{}') as Record<string, unknown>;
+
+const comeBackWithoutPosthogRecord = (): void => {
+  expect(localStorage.getItem(posthogRecordKey())).not.toBeNull();
+  localStorage.removeItem(posthogRecordKey());
+  window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+};
+
 const profiles = (): unknown[] => [
   ...new Set(sent.map((e) => e.properties.$process_person_profile)),
 ];
@@ -177,5 +189,73 @@ describe('visitor ID', () => {
 
     expect(ids()).toEqual([docsId]);
     expect(profiles()).toEqual([false]);
+  });
+});
+
+describe('an open page whose PostHog record disappears', () => {
+  it('keeps the ID in the app', async () => {
+    const { posthog } = await startApp();
+    const id = recordedId();
+    expect(ids()).toEqual([id]);
+
+    comeBackWithoutPosthogRecord();
+    sent.length = 0;
+    posthog.capture('after_return');
+
+    expect(sent.map((e) => e.event)).toContain('after_return');
+    expect(ids()).toEqual([id]);
+    expect(posthog.get_distinct_id()).toBe(id);
+    expect(posthogRecord().distinct_id).toBe(id);
+  });
+
+  it('keeps the ID in the docs', async () => {
+    const { startDocsPageViews } = await import('./docsPageViews');
+    const { default: posthog } = await import('posthog-js');
+    const key = import.meta.env.VITE_PUBLIC_POSTHOG_KEY as string;
+    const docs = 'https://gridfinitylayouttool.com/docs/';
+    const pageChanged = await startDocsPageViews(key, () => true, docs);
+    const { readVisitorId } = await import('./identity');
+    const id = readVisitorId();
+    expect(id).not.toBe('');
+    posthog.on('eventCaptured', (event: Sent) => sent.push(event));
+
+    comeBackWithoutPosthogRecord();
+    pageChanged?.(`${docs}basics`);
+
+    expect(sent.map((e) => e.event)).toEqual(['$pageview']);
+    expect(ids()).toEqual([id]);
+    expect(posthog.get_distinct_id()).toBe(id);
+    expect(posthogRecord().distinct_id).toBe(id);
+  });
+
+  it('keeps the new ID, not the old one, after analytics was off and on', async () => {
+    const { posthog, optInAnalytics, optOutAnalytics } = await startApp();
+    await import('./emailContact');
+    const oldId = recordedId();
+    const { pruneAnalyticsData } = await import('./identity');
+    optOutAnalytics();
+    pruneAnalyticsData();
+    sent.length = 0;
+    optInAnalytics();
+    const newId = recordedId();
+    expect(newId).not.toBe(oldId);
+
+    comeBackWithoutPosthogRecord();
+    posthog.capture('after_return');
+
+    expect(sent.map((e) => e.event)).toContain('after_return');
+    expect(ids()).toEqual([newId]);
+    expect(JSON.stringify(sent)).not.toContain(oldId);
+  });
+
+  it('does not replace an ID that an event already has', async () => {
+    const { posthog } = await startApp();
+    comeBackWithoutPosthogRecord();
+    sent.length = 0;
+
+    posthog.capture('with_own_id', { distinct_id: 'own-id' });
+
+    expect(ids()).toEqual(['own-id']);
+    expect(posthog.get_distinct_id()).toBe(recordedId());
   });
 });
