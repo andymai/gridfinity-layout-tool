@@ -1,0 +1,29 @@
+.claude/skills/bin-designer/SKILL.md
+  s_166f37b44e80d4::t_03695346436b6a 181-182
+docs/schemas/bin-design.md
+  s_166f37b44e80d4::t_105eef9b6ed32e 549-553
+public/schema/bin-design.schema.json
+  s_166f37b44e80d4::t_faa1d27df010d5 1276
+src/features/bin-designer/components/controls/CutoutFillControls/CutoutFillControls.tsx
+  s_166f37b44e80d4::t_2ecac2799c346e 12-16
+src/features/bin-designer/types/cutout.ts
+  s_166f37b44e80d4::t_ac6aaf28fb6aee 578-579
+src/shared/utils/lidMagnetPads.ts
+  s_166f37b44e80d4::t_494337bee29a4e 78-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0d93b79565515accb733fa46288f291fb20bf726",
+  "prompts": {},
+  "sessions": {
+    "s_166f37b44e80d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85950461-26ff-54f5-9e89-10b4c128db0c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
