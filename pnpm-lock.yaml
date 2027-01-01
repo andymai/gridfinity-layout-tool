@@ -121,8 +121,8 @@ importers:
         specifier: ^3.7.0
         version: 3.7.0
       brepjs:
-        specifier: 20.33.34
-        version: 20.33.34(brepkit-wasm@4.11.19)(occt-wasm@5.32.0)
+        specifier: 20.34.13
+        version: 20.34.13(brepkit-wasm@4.11.19)(occt-wasm@5.32.0)
       brepkit-wasm:
         specifier: 4.11.19
         version: 4.11.19
@@ -3987,8 +3987,8 @@ packages:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
 
-  brepjs@20.33.34:
-    resolution: {integrity: sha512-YLEEpno5IIreNw3yQZNF3fGkkc3CNqKGK2dggWxj6DyT8phMRa8k4IKdnl+v6/SxqWt32MZKE2ZMP8NbmyJICA==}
+  brepjs@20.34.13:
+    resolution: {integrity: sha512-CZcglGTpYsRQ9l7HesnS8Cz+iKTWrpmZHZG0+wicNujH+RreSmnmIcVoVCidLbGmgLCN1LlEJwykc9y4EMtMUA==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -10257,7 +10257,7 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
-  brepjs@20.33.34(brepkit-wasm@4.11.19)(occt-wasm@5.32.0):
+  brepjs@20.34.13(brepkit-wasm@4.11.19)(occt-wasm@5.32.0):
     dependencies:
       flatbush: 4.10.0
       opentype.js: 1.3.4

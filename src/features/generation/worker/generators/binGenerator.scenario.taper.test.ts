@@ -115,6 +115,24 @@ describe('bin wall taper geometry (#2933)', () => {
     expect(topology.eulerCharacteristic).toBe(meshTopologyStats(flat).eulerCharacteristic);
   });
 
+  it('fillet: a taper that fills a low wall leaves no gap under the rim', () => {
+    const overhang = { left: 5, right: 0, front: 0, back: 0 };
+    const mesh = getGenerateBin()(
+      buildParams({
+        width: 1,
+        depth: 1,
+        height: 3,
+        overhang: { ...overhang, taper: { profile: 'fillet', bandHeight: 35, ...overhang } },
+      }),
+      undefined,
+      true
+    );
+    assertStructurallyValid(mesh, 'low wall, tall fillet');
+    const topology = meshTopologyStats(mesh);
+    expect(topology.boundaryEdges).toBe(0);
+    expect(topology.nonManifoldEdges).toBe(0);
+  });
+
   it('asymmetric taper (drawer-facing sides only) stays valid and removes material', () => {
     const generateBin = getGenerateBin();
     const flat = generateBin(
