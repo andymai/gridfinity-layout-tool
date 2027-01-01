@@ -669,6 +669,16 @@ describe('the payment', () => {
     expect(onLater).not.toHaveBeenCalled();
   });
 
+  it('calls the allowance full when the first word of the account comes after the payment', async () => {
+    server.offer = { supporter: undefined };
+    await open();
+    void payForChoice('designer', '');
+    await pass(0);
+    server.offer = { supporter: { until: UNTIL } };
+    await pass(3_000);
+    expect(isFull).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
   it('calls the allowance not full for time that the account had before', async () => {
     server.offer = { supporter: { until: UNTIL } };
     await open();

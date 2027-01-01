@@ -37,7 +37,11 @@ function Host() {
         open
       </button>
       <button onClick={() => open({ from: 'deep' })}>look</button>
-      {sells && <button onClick={() => open({ from: 'deep' })}>sold out</button>}
+      {sells && (
+        <button onClick={() => open({ from: 'deep', onSupporter: () => setSells(false) })}>
+          sold out
+        </button>
+      )}
       <button onClick={() => setSells(false)}>sell nothing</button>
       {sheet}
     </>
@@ -88,12 +92,23 @@ describe('useSupporterSheet', () => {
     }
   );
 
-  it('gives the focus to its place when the payment takes that control away later', async () => {
+  it('gives the focus to its place when the payment takes that control away', async () => {
     render(<Host />);
     screen.getByRole('button', { name: 'sold out' }).focus();
     press('sold out');
     await screen.findByRole('dialog');
     press('arrive');
+    expect(screen.queryByRole('button', { name: 'sold out' })).not.toBeInTheDocument();
+    press('close');
+    expect(screen.getByTestId('home')).toHaveFocus();
+  });
+
+  it('gives the focus to its place when that control goes away after the sheet', async () => {
+    render(<Host />);
+    screen.getByRole('button', { name: 'sold out' }).focus();
+    press('sold out');
+    await screen.findByRole('dialog');
+    press('arrive elsewhere');
     press('close');
     expect(screen.getByRole('button', { name: 'sold out' })).toHaveFocus();
     press('sell nothing');

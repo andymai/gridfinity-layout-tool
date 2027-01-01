@@ -20,10 +20,13 @@ const show = () =>
     render(<SupporterThanks title="Thank you!" lines={['It runs.', 'Use it.']} onDone={onDone} />);
     await Promise.resolve();
   });
-const link = () => screen.queryByRole('link', { name: WALL });
 
 beforeEach(() => {
   resetAllStores();
+  useSessionStore.setState({
+    status: 'authenticated',
+    user: { userId: 'u1', provider: 'github', email: 'maker@example.com' },
+  });
   vi.clearAllMocks();
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -36,6 +39,7 @@ describe('SupporterThanks', () => {
     expect(screen.getByRole('heading', { name: 'Thank you!' })).toBeInTheDocument();
     expect(screen.getByText('It runs.')).toBeInTheDocument();
     expect(screen.getByText('Use it.')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -48,29 +52,5 @@ describe('SupporterThanks', () => {
     expect(trackEvent).toHaveBeenCalledExactlyOnceWith('supporters_page_opened', {
       source: 'supporter_sheet',
     });
-  });
-
-  it.each([
-    ['a request that fails', () => Promise.reject(new TypeError('offline'))],
-    ['an answer that is no JSON', () => Promise.resolve(new Response('<html>'))],
-    ['a bin that is there already', () => Promise.resolve(Response.json({ supporter: true }))],
-  ])('shows no link after %s', async (_what, answer) => {
-    fetchMock.mockImplementation(answer);
-    await show();
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    await act(() => new Promise((done) => setTimeout(done, 0)));
-    expect(link()).toBeNull();
-  });
-
-  it('signs nobody out when the session ended', async () => {
-    useSessionStore.setState({
-      status: 'authenticated',
-      user: { userId: 'u1', provider: 'github', email: 'maker@example.com' },
-    });
-    fetchMock.mockResolvedValue(new Response('{}', { status: 401 }));
-    await show();
-    await act(() => new Promise((done) => setTimeout(done, 0)));
-    expect(link()).toBeNull();
-    expect(useSessionStore.getState().status).toBe('authenticated');
   });
 });
