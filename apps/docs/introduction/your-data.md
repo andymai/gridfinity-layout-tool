@@ -226,7 +226,7 @@ To limit cost, the server counts the questions that each maker asks in the app i
 
 When you buy Supporter time, you pay on Stripe's page, and the Layout Tool never gets your card number. The server sends Stripe your account ID, which is a code without your name or email address. With your account, it keeps the end of your Supporter time, your AI allowance and the number of your payments. It also keeps a record of each payment: Stripe's payment ID, your account ID, the time that the payment bought and the part that was refunded. The record holds no amount of money, no name and no email address.
 
-A gift on Ko-fi comes to the server with your email address. The server keeps a one-way code made from the address, not the address. Under that code, it keeps your bin on the supporters wall, the number of your payments, and what a gift gives until an account takes it, for up to 365 days. When you sign in with the same address, the gift goes to your account.
+A gift on Ko-fi comes to the server with your email address. The server keeps a one-way code made from the address, not the address. Under that code, it keeps your bin on the supporters wall and the number of your payments. For a gift in US dollars, it also keeps what the gift gives until an account takes it, for up to 365 days. When you sign in with the same address, and Google or GitHub verified that address for you, the gift goes to your account. A gift in another currency gives nothing in the app by itself. Reply to your Ko-fi receipt, and it is added by hand.
 
 If your account still has Ask AI credits from before, the server keeps that balance. For one day, it also keeps the random ID of each answer that used credits, so that a thumbs down can give them back. The [privacy policy](https://gridfinitylayouttool.com/privacy) has the details of all of these.
 
@@ -234,7 +234,7 @@ If <Ui k="settings.helpImprove" /> is on, the server also sends each question an
 
 For a question in the app, the server also sends PostHog the effort and the number of credits that it used.
 
-The server can also refuse a question because the budget, your questions for the day, your allowance or your credits are used up, because the question asked for Deep without Supporter time, or because the chat is too long. Only with the switch on, such a refusal can send PostHog an event with the reason, whether you asked in the app or in these docs, the effort if the question had one, and marks for an account of the team and for an answer that had already started. That event has no text and no ID.
+The server can also refuse a question because the budget, your questions for the day, your allowance or your credits are used up, because the question asked for Deep on an account that is no Supporter and has no credits for it, or because the chat is too long. Only with the switch on, such a refusal can send PostHog an event with the reason, whether you asked in the app or in these docs, the effort if the question had one, and marks for an account of the team and for an answer that had already started. That event has no text and no ID.
 
 The server also sends what Ask AI gave each tool, such as a page to read or the changes that it proposes. For a calculator, a plan or a search of these docs, it also sends the result, such as the grid that fits a drawer size or the bins of a plan. The server takes the ID of a layout or a design out of each tool input. It doesn't send the photo or a copy of what Ask AI read, but an answer or a tool input can quote it.
 
