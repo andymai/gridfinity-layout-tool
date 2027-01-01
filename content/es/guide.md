@@ -1,145 +1,126 @@
 ---
-title: Cómo planificar un cajón Gridfinity
-description: Guía práctica para planificar layouts de cajón Gridfinity. Mide tu cajón, decide qué bins necesitas y exporta una lista de impresión.
-lastmod: 2026-05-18
-keywords: planificador gridfinity, layout gridfinity, cómo planificar gridfinity, organizar cajón, guía gridfinity
+title: 'Planificar un cajón Gridfinity: guía paso a paso'
+description: 'Cómo planificar un cajón Gridfinity: mídelo, calcula las unidades, elige los contenedores, colócalos en el planificador gratuito e imprímelos.'
+lastmod: 2026-12-31
+keywords: planificar cajón gridfinity, guía gridfinity, gridfinity layout, gridfinity cajón, organizar cajones impresión 3d, organizador de cajones 3d, lista de impresión gridfinity
 schema: Article
 breadcrumbs:
   - name: Inicio
     url: https://gridfinitylayouttool.com/
-  - name: Guía de planificación
+  - name: Planificar un cajón
     url: https://gridfinitylayouttool.com/es/guide
 faqs:
   - q: ¿Cómo mido un cajón para Gridfinity?
-    a: Mide las dimensiones interiores del cajón en milímetros — ancho (izquierda a derecha), profundidad (delante a detrás) y altura libre (del fondo al techo con el cajón cerrado). Toma varias mediciones, ya que los cajones rara vez son rectángulos perfectos, y usa el valor más pequeño de cada dimensión para ir seguro.
-  - q: ¿Cómo convierto las dimensiones del cajón a unidades de cuadrícula Gridfinity?
-    a: Divide cada dimensión entre 42 mm y redondea hacia abajo. Por ejemplo, un cajón de 380 mm × 260 mm admite una cuadrícula 9×6 (378 mm × 252 mm), dejando pequeños huecos en los bordes. Los huecos están bien — las placas base no necesitan cubrir cada milímetro.
-  - q: ¿Qué tamaños de bin usar para Gridfinity?
-    a: Como punto de partida — 1×1 con separadores para tornillos pequeños y componentes; 1×2 o 2×2 para bolígrafos, USBs y pilas; 1×3 o 1×4 para destornilladores y alicates; 2×2 o 2×3 para cinta y pegamento; 3×3 o más para herramientas grandes. Siempre puedes imprimir otros tamaños más adelante si algo no encaja.
-  - q: ¿Hasta qué altura puede tener un bin Gridfinity?
-    a: La altura solo está limitada por la altura libre de tu cajón y el eje Z de tu impresora. Las alturas se miden en unidades de 7 mm (U). Un bin 6U mide 42 mm de alto por dentro; un 9U, 63 mm. Comprueba el bin más alto más 5 mm para la placa base contra la altura libre con el cajón cerrado antes de imprimir.
-  - q: ¿Conviene usar varias capas en cajones profundos?
-    a: Sí, si tienes altura suficiente. Apila bins verticalmente con la capa 1 abajo. Lo pesado abajo, lo de uso frecuente arriba. Funciona bien para separar objetos planos (cables) de bins altos, o para mantener lo eléctrico apartado de lo mecánico.
-  - q: ¿Cómo exporto una lista de impresión Gridfinity?
-    a: Cuando termines el layout, la lista de impresión muestra cada tamaño de bin, la cantidad necesaria, las estimaciones de filamento en gramos y enlaces de búsqueda por tamaño en Printables, Thangs y MakerWorld. También puedes generar bins personalizados directamente con el generador integrado y exportar STL, STEP o 3MF.
-  - q: ¿Cuánto espacio vacío debo dejar en un cajón Gridfinity?
-    a: Deja entre un 10 y un 20 % de espacio libre. Un cajón planificado al 100 % hoy se convierte en problema mañana cuando tu colección crezca o cambien tus necesidades. Las casillas vacías no cuestan nada y dan margen para añadir bins más tarde.
-  - q: ¿Cuál es la mejor impresora para Gridfinity?
-    a: Cualquier impresora FDM con cama de al menos 256 mm × 256 mm imprime bins Gridfinity sin problema. Las Bambu Lab X1, A1 y P1S son populares por su velocidad. Prusa MK4 y Ender 3 V3 KE también funcionan bien. Para cajones por encima de 6×6 unidades, o teselas las placas base o pasas a un formato grande como Bambu X1E o Voron 2.4.
+    a: Mide por dentro y en milímetros. Necesitas el ancho, la profundidad y la altura libre con el cajón cerrado. Mide en varios puntos y quédate siempre con el valor más pequeño.
+  - q: ¿Cómo paso las medidas a unidades Gridfinity?
+    a: Divide el ancho y la profundidad entre 42 y redondea hacia abajo. En un cajón de 380 × 260 mm caben 9 × 6 unidades (378 × 252 mm).
+  - q: ¿Qué tamaños de contenedor necesito?
+    a: Para empezar, 1 × 1 para piezas pequeñas, 1 × 2 o 2 × 2 para pilas y memorias USB, 1 × 4 para bolígrafos y destornilladores, 2 × 4 para alicates y 3 × 3 para cosas más grandes. Mide antes los objetos largos.
+  - q: ¿Qué altura puede tener un contenedor Gridfinity?
+    a: La que permita cerrar el cajón. Resta a la altura libre 4,4 mm si el contenedor lleva borde apilable, y por defecto otros 2,5 mm si la placa base tiene agujeros de imán. Divide el resto entre 7 y redondea hacia abajo. Con 75 mm de altura libre y un contenedor con borde apilable son 10 unidades de altura, y con agujeros de imán, 9.
+  - q: ¿Puedo usar varias capas en un cajón profundo?
+    a: Sí. Los contenedores Gridfinity se apilan, y en el planificador añades una capa para cada nivel. Lo pesado va abajo y lo que más usas, arriba.
+  - q: ¿Cómo consigo la lista de impresión?
+    a: La lista está en el planificador, junto a la cuadrícula. Muestra cada tamaño con la cantidad y el filamento, y debajo, el tiempo de impresión y el coste. Con «Exportar» descargas en un ZIP la placa base y todos los contenedores que ya tienen diseño.
+  - q: ¿Cuánto espacio conviene dejar libre?
+    a: Deja libre entre un 10 y un 20 % de las celdas. Así tendrás sitio cuando llegue algo nuevo.
+  - q: ¿Qué impresora 3D sirve para Gridfinity?
+    a: Cualquier impresora FDM habitual. En una cama de 180 mm caben contenedores de hasta 4 × 4 unidades, y en una de 256 mm, de hasta 6 × 6. La herramienta puede dividir las placas base y los contenedores más grandes, salvo los contenedores inclinados y los importados como STL.
+navCta:
+  label: Abrir el planificador
+  href: /?tool=layout
 ---
 
 # Cómo planificar un cajón Gridfinity
 
-Imprimir sin un plan es desperdiciar filamento. Acabas reimprimiendo bins porque acertaste mal con los tamaños, dejando huecos no buscados u olvidando lo que querías. Esta guía cubre cómo medir, planificar y obtener una lista de impresión antes de empezar.
+Con un plan imprimes solo los contenedores que de verdad necesitas. Esta guía te lleva desde las medidas del cajón hasta la lista de impresión. Si todavía no conoces el sistema, lee primero [¿Qué es Gridfinity?](/es/what-is-gridfinity).
 
-## Mide tu cajón
+[CTA: Abrir el planificador](/?tool=layout)
 
-Saca las dimensiones interiores en milímetros. Necesitas:
+## Paso 1: mide el cajón
 
-- **Ancho** — de izquierda a derecha
-- **Profundidad** — de delante a atrás
-- **Altura** — del fondo al techo (espacio libre con el cajón cerrado)
+Mide **por dentro** y en milímetros:
 
-Mide en varios puntos. Los cajones rara vez son rectángulos perfectos, sobre todo en muebles antiguos. Usa el valor más pequeño para ir sobre seguro.
+- **Ancho:** de izquierda a derecha
+- **Profundidad:** de delante hacia atrás
+- **Altura:** desde el fondo hasta lo primero que haya encima, con el cajón cerrado
 
-### Convierte a unidades de cuadrícula
+Mide en varios puntos, porque muchos cajones son más estrechos por detrás que por delante. Cuenta siempre el valor más pequeño.
 
-Gridfinity usa unidades de 42 mm. Divide y redondea hacia abajo:
+## Paso 2: pasa las medidas a unidades Gridfinity
+
+Una unidad de cuadrícula son 42 mm. Divide el ancho y la profundidad entre 42 y redondea hacia abajo:
 
 ```text
-Ancho:        380 mm ÷ 42 = 9,04 → 9 unidades
-Profundidad:  260 mm ÷ 42 = 6,19 → 6 unidades
+Ancho:       380 mm ÷ 42 = 9,05 → 9 unidades
+Profundidad: 260 mm ÷ 42 = 6,19 → 6 unidades
 ```
 
-Una cuadrícula 9×6 es 378 mm × 252 mm. Tendrás pequeños huecos en los bordes — está bien. Las placas base no necesitan cubrir cada milímetro.
+La cuadrícula tiene 9 × 6 celdas y mide 378 × 252 mm. Si sobran 21 mm o más, con el modo media cuadrícula cabe otra media unidad. El pequeño hueco del borde no molesta. Si quieres cerrarlo, añade un margen a la placa base.
 
-## Decide qué guardar dentro
+La altura se calcula de otra forma: resta 4,4 mm si tus contenedores llevan borde apilable, y otros 2,5 mm si la placa base tiene agujeros de imán con los valores por defecto. Divide el resto entre 7 y redondea hacia abajo. Con 75 mm de altura libre caben contenedores con borde apilable de hasta 10 unidades de altura, o de hasta 9 con agujeros de imán. Hay más ejemplos en la tabla de [medidas Gridfinity](/es/gridfinity-sizes).
 
-Es el paso que casi todo el mundo se salta — y lamenta.
+## Paso 3: ordena el contenido
 
-Saca todo del cajón. Agrupa:
+Vacía el cajón y haz tres grupos:
 
-- Cosas de uso diario
-- Cosas de uso semanal
-- Cosas que habías olvidado
+- lo que usas todos los días
+- lo que usas de vez en cuando
+- lo que ya ni recordabas que tenías
 
-Lo diario tiene que estar accesible. Lo semanal puede ir al fondo. Lo olvidado quizá ni necesite bin.
+El primer grupo va delante y el segundo, detrás. Para el tercero quizá no necesites ningún contenedor.
 
-### Asocia objetos a tamaños de bin
+## Paso 4: elige los contenedores
 
-Pautas:
+| Contenido                       | Tamaño adecuado                        |
+| ------------------------------- | -------------------------------------- |
+| Tornillos, componentes pequeños | 1 × 1, o más grande con compartimentos |
+| Pilas, memorias USB             | 1 × 2 o 2 × 2                          |
+| Bolígrafos, destornilladores    | 1 × 4 o más largo                      |
+| Alicates                        | 2 × 4                                  |
+| Cinta adhesiva, cinta métrica   | 2 × 2                                  |
+| Herramientas grandes            | 3 × 3 o más grande                     |
 
-| Contenido                      | Tamaño de bin       |
-| ------------------------------ | ------------------- |
-| Tornillos M3, componentes mini | 1×1 con separadores |
-| Bolígrafos, USB, pilas         | 1×2 o 2×2           |
-| Destornilladores, alicates     | 1×3 o 1×4           |
-| Cinta, pegamento               | 2×2 o 2×3           |
-| Herramientas grandes           | 3×3 o más           |
+Son valores orientativos. Mide los objetos largos: un contenedor de 4 unidades tiene unos 165 mm de largo por dentro.
 
-No obsesionarse — siempre puedes imprimir otros bins después.
+Muchos contenedores pequeños se ven ordenados, pero en el día a día son poco prácticos. A menudo es mejor un contenedor más grande con compartimentos.
 
-## Planifica el layout
+## Paso 5: colócalos en el planificador
 
-Abre la herramienta y fija el tamaño de la cuadrícula. Arrastra para crear bins. La herramienta no te deja solapar ni salirte.
+Abre el [planificador de cajones](/?tool=layout) e introduce las medidas de tu cajón. Después dibujas los contenedores sobre la cuadrícula y los mueves hasta que todo encaje. No se puede colocar ninguno fuera de la cuadrícula. Si además indicas la altura medida del cajón, el planificador te avisa cuando una pila es demasiado alta.
 
-**Lo de uso frecuente, delante.** Cuando abres el cajón, ¿qué coges primero? Eso va delante.
+- **Lo que más usas, delante.** ¿Qué sacas primero cuando abres el cajón?
+- **Lo parecido, junto.** Los destornilladores en un sitio y las herramientas de medir en otro.
+- **Un poco de espacio libre.** Con entre un 10 y un 20 % de celdas vacías no tendrás que volver a planificar cuando llegue algo nuevo.
+- **Los cajones profundos, en capas.** Lo pesado abajo y lo que más usas arriba.
 
-**Agrupa lo relacionado.** Destornilladores en un sitio, herramientas de medida en otro. Recordarás dónde está cada cosa.
+En la app, los contenedores también se llaman «bins».
 
-**Deja algo de espacio vacío.** Tu colección crecerá. Un cajón planificado al 100 % hoy es un problema mañana.
+## Paso 6: usa la lista de impresión
 
-### Capas para cajones profundos
+Junto a la cuadrícula está la lista con todos los contenedores: tamaño, altura, cantidad y filamento, además del tiempo de impresión y el coste estimados. Se actualiza cuando mueves o añades algo.
 
-Si tienes altura, puedes apilar bins en vertical. La capa 1 es la de abajo.
+Los archivos los consigues de dos maneras:
 
-Funciona bien para:
+- **Todo junto:** con «Exportar» descargas los contenedores y la placa base en un ZIP. Si un contenedor no tiene diseño, el planificador puede crear uno sencillo.
+- **Uno a uno:** en el [diseñador de contenedores Gridfinity](/es/gridfinity-bin-generator) añades compartimentos, etiquetas o recortes y descargas el contenedor en STL, 3MF o STEP.
 
-- Plano abajo (cables, piezas pequeñas), bins altos encima
-- Separar lo eléctrico de lo mecánico
+Para aparatos concretos suele haber soportes ya hechos, por ejemplo en [Printables](https://www.printables.com/search/models?q=gridfinity) o [MakerWorld](https://makerworld.com/en/search/models?keyword=gridfinity). Encajan en la misma placa base.
 
-Lo pesado abajo, lo de uso frecuente arriba.
+## Antes de la primera impresión
 
-## Exporta tu lista de impresión
+- **Prueba con cartón.** Recorta cartón del tamaño de tus contenedores, 42 mm por unidad, y ponlo en el cajón. Así compruebas la distribución sin gastar filamento.
+- **Imprime primero un solo contenedor.** Comprueba que se asienta bien en la placa base y que tiene la altura que necesitas.
+- **Revisa la altura.** El contenedor más alto tiene que caber en el cajón cerrado con la placa base y el borde apilable.
 
-Cuando tengas el layout listo, exporta una lista de impresión:
+## Errores frecuentes
 
-- Cada tamaño de bin y cantidad
-- Estimaciones de filamento en gramos
-- Enlaces de búsqueda por tamaño
+- **Medir por fuera.** Cuenta la medida interior en el punto más estrecho.
+- **Ocupar todas las celdas.** Después falta sitio para lo nuevo.
+- **Ordenar según lo que te gustaría usar.** Planifica para lo que de verdad usas.
 
-### Encontrar archivos STL
+## Ejemplos
 
-Puedes [generar bins personalizados](/es/gridfinity-bin-generator) directamente con el generador integrado — eliges dimensiones, estilo de base, compartimentos y exportas a STL, STEP o 3MF.
+Dos cajones ya planificados muestran todo el proceso: un [cajón de herramientas](/gridfinity-tool-drawer) y un [cajón de cocina](/gridfinity-kitchen-drawer) (los dos en inglés).
 
-Para bins especializados (soportes específicos, formas complejas), busca en los repositorios comunitarios:
-
-- [Printables](https://www.printables.com/search/models?q=gridfinity) — la mayor selección
-- [Thangs](https://thangs.com/search/gridfinity) — bueno para encontrar diseños similares
-- [MakerWorld](https://makerworld.com/en/search/models?keyword=gridfinity) — comunidad Bambu Lab
-
-Búsqueda de ejemplo: «gridfinity 2x2 3U» encuentra bins 2×2 de 3 unidades de altura.
-
-## Antes de imprimir
-
-### Prueba primero con cartón
-
-> Recorta cartón al tamaño de tus bins (42 mm por unidad de cuadrícula) y disponlos en el cajón. Si algo no encaja, no has gastado filamento.
-
-### Imprime un bin primero
-
-Antes de imprimir 20, imprime uno. Comprueba el ajuste, la altura y que te gusta el diseño. Ajusta la configuración de impresión si hace falta.
-
-### Verifica la altura libre
-
-El bin más alto más la placa base (unos 5 mm) tiene que entrar con el cajón cerrado. Mídelo antes de comprometerte con bins altos.
-
-## Errores comunes
-
-**Demasiados bins diminutos.** Una cuadrícula de bins 1×1 parece ordenada pero es incómoda en el uso diario. Bins más grandes con separadores suelen funcionar mejor.
-
-**Llenar cada casilla.** No deja sitio para cosas nuevas. Planifica un 10–20 % de espacio vacío.
-
-**Ignorar lo que usas de verdad.** No organices alrededor de lo que crees que «deberías» tener. Organiza alrededor de lo que realmente coges.
-
-[CTA: Abrir la herramienta de layout](/)
+[CTA: Planificar un cajón](/?tool=layout)

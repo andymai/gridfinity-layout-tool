@@ -1,8 +1,8 @@
 ---
-title: Generador Gridfinity — Generador online gratis de bins y placas
-description: Generador Gridfinity gratis. Crea bins y placas en tu navegador, previsualiza en 3D y exporta a STL, STEP o 3MF. Sin instalación y sin cuenta.
-lastmod: 2026-12-30
-keywords: generador gridfinity, gridfinity bin generator, generador placa gridfinity, gridfinity STL, gridfinity online, gridfinity gratis
+title: 'Generador Gridfinity en español: contenedores y placas'
+description: 'Crea contenedores y placas base Gridfinity online: elige el tamaño, revísalo en 3D y descarga el STL, 3MF o STEP. Gratis, en español y sin cuenta.'
+lastmod: 2026-12-31
+keywords: generador gridfinity, generador gridfinity en español, gridfinity generator, contenedores gridfinity, placa base gridfinity, gridfinity baseplate, gridfinity STL
 schema: HowTo
 breadcrumbs:
   - name: Inicio
@@ -10,34 +10,35 @@ breadcrumbs:
   - name: Generador Gridfinity
     url: https://gridfinitylayouttool.com/es/gridfinity-generator
 howTo:
-  name: Cómo usar el Generador Gridfinity
-  description: Elige el generador (bins o placa), ajusta las dimensiones, configura las funciones, previsualiza el resultado en 3D y descarga un archivo STL, STEP o 3MF listo para slicer.
+  name: Cómo crear contenedores y placas base Gridfinity
+  description: Elige contenedor o placa base, introduce las medidas, añade lo que necesites, revisa el modelo en 3D y descárgalo en STL, 3MF o STEP.
   totalTime: PT3M
   tools:
     - Navegador web
-    - Impresora 3D (para imprimir el resultado)
+    - Impresora 3D (para imprimir)
   supplies:
     - Filamento PLA, PETG o ABS
   steps:
     - name: Abrir el generador
-      text: Elige el generador de bins para contenedores o el generador de placas para la cuadrícula donde encajan. Ambos funcionan en tu navegador.
-    - name: Definir dimensiones
-      text: Bins y placas usan la unidad estándar Gridfinity de 42 mm. Introduce ancho y profundidad en unidades de cuadrícula. Para bins, la altura va en unidades de 7 mm. Activa el modo medio-bin para precisión de 0,5 unidad.
-    - name: Configurar funciones
-      text: Para bins, elige un estilo de base y activa compartimentos, rampas, etiquetas, recortes en pared o insertos de suelo. Para placas, activa orificios para imanes y ajusta el margen por lado.
-    - name: Vista previa 3D
-      text: La vista 3D se actualiza en tiempo real al cambiar parámetros. Rota, haz zoom e inspecciona desde cada ángulo antes de exportar.
-    - name: Exportar archivo
-      text: Descarga como STL para slicer, STEP para editar en CAD o 3MF para metadatos de color y material. Las placas grandes se dividen automáticamente para caber en tu cama.
-    - name: Slicear e imprimir
-      text: Abre el archivo en PrusaSlicer, OrcaSlicer, Bambu Studio, Cura o cualquier otro slicer. La mayoría de los bins Gridfinity imprimen bien con capas de 0,2 mm y 15-20 % de relleno.
+      text: Usa el diseñador de contenedores para los contenedores o el generador de placas base para la cuadrícula en la que se apoyan. Los dos funcionan en el navegador.
+    - name: Introducir las medidas
+      text: El ancho y la profundidad van en unidades de cuadrícula de 42 mm, y la altura de un contenedor en unidades de 7 mm. Con el modo media cuadrícula, el ancho y la profundidad van en pasos de 0,5 unidades.
+    - name: Elegir las opciones
+      text: Añade al contenedor compartimentos, una rampa de acceso, pestañas de etiqueta, recortes de pared o una tapa. En la placa base ajustas los agujeros de imán y el margen de cada lado.
+    - name: Revisar en 3D
+      text: La vista previa cambia con cada ajuste. Gira el modelo y míralo desde todos los ángulos.
+    - name: Descargar el archivo
+      text: Descarga un STL para el slicer, un 3MF con colores o un STEP para tu programa de CAD. Las placas base demasiado grandes se dividen para que quepan en la cama de impresión.
+    - name: Laminar e imprimir
+      text: Abre el archivo en PrusaSlicer, OrcaSlicer, Bambu Studio o Cura. Con capas de 0,2 mm y entre un 15 y un 20 % de relleno basta para la mayoría de los contenedores.
 softwareApplication:
   name: Generador Gridfinity
   alternateName:
-    - Generador de bins Gridfinity
-    - Generador de placas Gridfinity
-    - Generador STL Gridfinity
-  description: Generador Gridfinity online gratis para bins y placas. Define dimensiones, configura funciones, previsualiza en 3D y exporta como STL, STEP o 3MF. Funciona en el navegador, sin conexión como PWA.
+    - Generador de contenedores Gridfinity
+    - Generador de placas base Gridfinity
+    - Generador de baseplates Gridfinity
+    - Generador de STL Gridfinity
+  description: Generador online gratuito de contenedores y placas base Gridfinity. Introduce las medidas, revisa el modelo en 3D y descárgalo en STL, 3MF o STEP. Funciona en el navegador, también sin conexión.
   applicationCategory: DesignApplication
   applicationSubCategory: 3D Printing Tools
   operatingSystem: Any
@@ -49,242 +50,187 @@ softwareApplication:
     priceCurrency: USD
     availability: https://schema.org/InStock
   featureList:
-    - Generador paramétrico de bins con vista 3D en tiempo real
-    - Generador paramétrico de placas con cuadrícula de orificios para imanes
-    - Exportación a STL, STEP y 3MF
-    - Seis estilos de base (estándar, imán, tornillo, imán+tornillo, lastrada, plana)
-    - Compartimentos configurables hasta 12 × 12
-    - Recortes en pared por lado (forma de U, rampa, embudo)
-    - Etiquetas con soporte en escuadra o macizo
-    - Patrones de pared tipo panal
-    - Insertos de suelo (rectángulo, círculo, hexágono, ranura)
-    - Forma personalizada mediante máscara de celdas
-    - Modo medio-bin con precisión de 0,5 unidad
-    - División automática de placas para cualquier cama de impresión
-    - Margen por lado configurable en placas
-    - Orificios para imanes (6 mm × 2 mm), cuatro por unidad de cuadrícula
-    - Estimación de consumo de filamento
-    - Funciona sin conexión como Progressive Web App
-    - Sin cuenta, sin instalación, sin anuncios
+    - Contenedores Gridfinity de 0,5 a 50 unidades de cuadrícula por lado
+    - Placas base a la medida del cajón, con un margen para cada lado
+    - Exportación a STL, 3MF y STEP
+    - Hasta 12 × 12 compartimentos, compartimentos dibujados a mano y divisores removibles
+    - Recortes con la forma de tus herramientas, dibujados, importados o a partir de una foto
+    - Orificios para imanes y tornillos en contenedores y placas base
+    - Pestañas de etiqueta, texto impreso y etiquetas intercambiables
+    - Rampas de acceso, recortes de pared, asas y patrones de pared
+    - Tapas con ajuste por fricción, con rieles a presión, deslizantes, con bisagra o magnéticas
+    - Contenedores en forma de L, T y U
+    - Modo media cuadrícula para tamaños como 1,5 × 2,5
+    - División automática según la cama de impresión
+    - Estimación de filamento, tiempo de impresión y coste
+    - Interfaz en español, también sin conexión
+    - Sin cuenta, sin instalación y sin anuncios
 faqs:
-  - q: ¿El Generador Gridfinity es gratis?
-    a: Sí. El Generador Gridfinity es totalmente gratis, sin anuncios, sin cuenta y funciona sin conexión tras la primera carga. Puedes crear y exportar todos los bins que quieras.
-  - q: ¿Qué fabrica el Generador Gridfinity?
-    a: Dos cosas — bins de almacenamiento y las placas en las que encajan. Ambos se producen como archivos listos para imprimir en STL, STEP o 3MF. También puedes planificar un cajón entero, colocar bins y exportar una lista de impresión.
-  - q: ¿Necesito instalar software para usar el Generador Gridfinity?
-    a: No. Funciona enteramente en tu navegador. Nada que descargar ni instalar. También puedes instalarlo como Progressive Web App para uso sin conexión.
-  - q: ¿El Generador Gridfinity funciona en móvil?
-    a: Sí. El generador funciona en iPhone, iPad y teléfonos/tablets Android. Puedes configurar un bin en el móvil, guardarlo en el dispositivo y enviar el STL por mail o AirDrop a un slicer de escritorio.
-  - q: ¿Qué formatos exporta el Generador Gridfinity?
-    a: STL para slicer directamente, STEP para editar en CAD como Fusion 360 o FreeCAD, y 3MF para slicers que aprovechan metadatos ricos (color, material). La mayoría de los slicers modernos aceptan los tres.
-  - q: ¿Los bins del generador encajarán con mis placas Gridfinity existentes?
-    a: Sí. El generador sigue la cuadrícula estándar de 42 mm y el perfil de socket estándar, por lo que los bins encajan en cualquier placa Gridfinity oficial o de la comunidad. Lo mismo al revés — las placas del generador admiten cualquier bin Gridfinity estándar.
-  - q: ¿El Generador Gridfinity puede crear placas con orificios para imanes?
-    a: Sí. El generador de placas puede añadir orificios de 6 mm × 2 mm, cuatro por unidad de cuadrícula. Están desactivados por defecto — actívalos si quieres imanes, o déjalos y no pongas imanes al imprimir.
-  - q: ¿Hay límites de tamaño en el Generador Gridfinity?
-    a: Los bins llegan hasta 50 unidades de cuadrícula (2100 mm) por lado, con un máximo de 1024 unidades cuadradas en total, como 32 × 32 o 50 × 20, y 50 unidades de altura (350 mm). Las placas pueden ser mayores y se dividen automáticamente en piezas que entran en tu cama si hace falta.
-  - q: ¿El Generador Gridfinity admite tamaños de medio bin?
-    a: Sí. Activa el modo medio-bin para precisión de 0,5 unidad — permite bins como 1,5 × 2,5 para huecos atípicos en cajones. El soporte de medio bin llega hasta el planificador de layout para que los medio-bins se alineen con los enteros.
-  - q: ¿Puedo personalizar el suelo y las paredes del bin?
-    a: Sí. Puedes añadir compartimentos con separadores extraíbles, rampas para mejor acceso, etiquetas en la pared trasera, recortes en U o rampa en cualquier pared, patrones tipo panal y insertos de suelo con forma (rectángulo, círculo, hexágono, ranura, rectángulo redondeado) para organizar piezas.
-  - q: ¿Cómo se compara el Generador Gridfinity con los scripts OpenSCAD?
-    a: Los scripts OpenSCAD son potentes pero requieren instalar software, editar parámetros en código y esperar renderizados. El Generador Gridfinity funciona en tu navegador, ofrece interfaz visual con sliders y toggles y vista 3D en tiempo real. Ambos producen archivos conformes al estándar.
-  - q: ¿Cómo se compara el Generador Gridfinity con Fusion 360?
-    a: Fusion 360 es un paquete CAD paramétrico completo con curva de aprendizaje empinada. El Generador Gridfinity está hecho para Gridfinity — tareas comunes (definir dimensiones, añadir base con imán, exportar STL) tardan segundos en vez de minutos. Si quieres combinar un bin con geometría propia, exporta STEP y sigue editando en Fusion.
-  - q: ¿Mejor usar el Generador Gridfinity o descargar bins de MakerWorld y Printables?
-    a: El generador cuando necesitas un tamaño exacto, una función concreta (etiqueta, imanes, rampa) o una forma personalizada. MakerWorld o Printables cuando alguien ya ha diseñado un porta-herramientas para exactamente lo que quieres guardar, como una multiherramienta o un juego de vasos concreto.
-  - q: ¿Puedo guardar mis diseños del Generador Gridfinity?
-    a: Sí. Los diseños se guardan automáticamente en tu navegador. Puedes ponerles nombre, volver después y exportar enlaces compartibles para que otros abran la misma configuración. No requiere cuenta.
-  - q: ¿El Generador Gridfinity estima el consumo de filamento?
-    a: Sí. La ventana de impresión muestra una estimación de longitud y peso de filamento por bin. Útil para presupuestar filamento al planificar un cajón completo.
-  - q: ¿Son privados mis datos con el Generador Gridfinity?
-    a: Toda la generación de bins y placas se hace localmente en tu navegador. Los diseños quedan en el local storage del navegador y nunca se suben salvo que crees un enlace compartible explícitamente, publiques un diseño o inicies sesión para sincronizar. Hay analítica anónima de uso para mejorar la herramienta, sin datos personales.
-  - q: ¿El Generador Gridfinity admite impresión multicolor o multimaterial?
-    a: Sí. La exportación 3MF lleva metadatos de color por función — slicers como Bambu Studio y OrcaSlicer pueden pintar distintas partes del bin con distintos filamentos. Útil para etiquetas con código de color o bins bicolor en impresoras multimaterial.
-  - q: ¿Qué slicers funcionan con la salida del Generador Gridfinity?
-    a: Todos los slicers principales — PrusaSlicer, OrcaSlicer, Bambu Studio, Cura, SuperSlicer, IdeaMaker y Simplify3D. La salida STL es estándar e independiente del slicer. La salida 3MF rinde mejor con slicers que leen metadatos multimaterial.
+  - q: ¿Hay un generador Gridfinity en español?
+    a: Sí, este. La interfaz está en español y la documentación, en inglés. La app usa el idioma de tu navegador y puedes cambiarlo cuando quieras en la configuración.
+  - q: ¿El generador Gridfinity es gratis?
+    a: Sí. Puedes crear y descargar todos los contenedores y placas base que quieras. No hay anuncios y no necesitas una cuenta.
+  - q: ¿Qué diferencia hay entre un contenedor, una caja y un bin?
+    a: Ninguna. «Bin» es la palabra inglesa para los contenedores Gridfinity y también aparece en la app. Hay quien los llama cajas. En esta página decimos «contenedor».
+  - q: ¿Tengo que instalar algo?
+    a: No. El generador funciona en el navegador. Si quieres, también puedes instalarlo como app y usarlo sin conexión.
+  - q: ¿Funciona en el teléfono?
+    a: Sí, en iPhone, iPad y dispositivos Android. Solo el editor de recortes para herramientas y el espacio de trabajo Bento necesitan una pantalla más grande. Para fotografiar una herramienta sí te sirve el teléfono.
+  - q: ¿Qué formatos de archivo hay?
+    a: STL para cualquier slicer, 3MF para imprimir en varios colores y STEP para seguir trabajando en programas de CAD como Fusion 360 o FreeCAD.
+  - q: ¿Los contenedores encajan en las placas base que ya tengo?
+    a: Sí. Siguen el estándar Gridfinity, con una cuadrícula de 42 mm, y encajan en cualquier placa base Gridfinity normal. Al revés también funciona, porque las placas base del generador admiten cualquier contenedor estándar.
+  - q: ¿Puedo crear placas base con agujeros para imanes?
+    a: Sí, para imanes redondos de 6 × 2 mm, cuatro por unidad de cuadrícula. Los agujeros vienen desactivados. Con los nervios de aplastamiento, los imanes se sujetan sin pegamento. Tus contenedores necesitan imanes en los mismos puntos.
+  - q: ¿Qué tamaño máximo puede tener un contenedor?
+    a: Hasta 50 unidades de cuadrícula (2100 mm) por lado, con un máximo de 1024 celdas en total, por ejemplo 32 × 32 o 50 × 20. La altura llega a 50 unidades (350 mm). Con un patrón de pared o de fondo, o con una forma personalizada, el máximo es de 16 unidades por lado.
+  - q: ¿Hay medios tamaños?
+    a: Sí. Con el modo media cuadrícula ajustas el ancho y la profundidad en pasos de 0,5 unidades, es decir, de 21 mm. Así, un contenedor de 1,5 × 2,5 unidades aprovecha también los huecos estrechos del cajón.
+  - q: ¿Es mejor el generador o un programa de CAD como Fusion 360?
+    a: Para contenedores y placas base normales, el generador es más rápido, porque las medidas Gridfinity ya están puestas. Para diseños propios, exporta un archivo STEP y sigue en Fusion 360 o FreeCAD.
+  - q: ¿Uso el generador o descargo modelos de Printables y MakerWorld?
+    a: Usa el generador cuando necesites un tamaño o unas opciones concretas. Un modelo ya hecho compensa si alguien ha diseñado un soporte justo para tu aparato. Las dos cosas encajan en la misma placa base.
   - q: ¿Cuál es el mejor generador Gridfinity?
-    a: Depende de lo que vayas a hacer. Para un bin suelto, cualquier generador paramétrico con vista previa 3D en tiempo real cumple, y los scripts basados en OpenSCAD ofrecen la configuración más profunda si te manejas con código. Para organizar un cajón completo, este generador es la opción más fuerte — está integrado en un planificador de layout, así que bins, placas de base y el plan del cajón comparten las mismas medidas y se exportan juntos como lista de impresión, una combinación que los generadores independientes no ofrecen.
+    a: Depende de lo que quieras imprimir. Para un contenedor suelto importan los tamaños disponibles, la vista previa en 3D y un formato que abra tu slicer. Para un cajón entero necesitas además placas base, medios tamaños y un plan. Este generador forma parte de un planificador de cajones, así que los contenedores, la placa base y el plan usan las mismas medidas.
+  - q: ¿Se guardan mis diseños?
+    a: Sí, automáticamente en tu navegador. Con una cuenta los tienes en todos tus dispositivos, pero no es obligatoria. Una distribución entera se comparte con un enlace, y un diseño suelto, como archivo.
+  - q: ¿El generador muestra cuánto filamento se gasta?
+    a: Sí. En la parte inferior de la vista previa en 3D aparecen el peso y el tiempo de impresión, y al exportar un contenedor también la longitud de filamento y el coste. Los valores exactos te los da el slicer.
+  - q: ¿Qué pasa con mis datos?
+    a: Los contenedores y las placas base se calculan en tu navegador. Tus diseños se quedan ahí, salvo que compartas un enlace, publiques un diseño o inicies sesión para sincronizarlos. Las fotos de tus herramientas también se procesan en tu dispositivo. Solo se envían datos a un servicio de IA (Anthropic) si lo pides tú, por ejemplo al trazar una foto con IA o al preguntar al asistente de IA. Los datos de uso, incluidas tus preguntas al asistente, nos ayudan a mejorar la herramienta. Puedes desactivarlo en la configuración.
+  - q: ¿Puedo imprimir en varios colores?
+    a: Sí. Asignas un color a cada parte del contenedor, por ejemplo al texto o al borde apilable, y exportas un archivo 3MF. Bambu Studio, OrcaSlicer y PrusaSlicer reconocen cada zona de color, y tú le asignas un filamento.
 navCta:
-  label: Abrir generador
+  label: Abrir el generador
   href: /designer?utm_source=gridfinity-generator&utm_medium=nav&utm_campaign=bin
 ---
 
-# Generador Gridfinity
+# Generador Gridfinity de contenedores y placas base (baseplates)
 
-Un generador Gridfinity online gratis para bins de almacenamiento y placas de base. Define las dimensiones, elige las funciones que necesitas y descarga un archivo STL, STEP o 3MF. Funciona en tu navegador — nada que instalar — y opera sin conexión tras la primera carga. Dos generadores, una herramienta, sin cuenta. Y a diferencia de los generadores de bins independientes, ambos están integrados en un [planificador de layout](/) — mide el cajón una vez, planifica todo el layout y genera cada bin a medida.
+Con este generador Gridfinity gratuito creas contenedores y placas base del tamaño exacto que necesitas. Introduce las medidas, revisa el modelo en 3D y descárgalo en STL, 3MF o STEP. Funciona en español y en tu navegador, sin cuenta y sin instalar nada.
 
-[CTA: Abrir generador de bins](/designer?utm_source=gridfinity-generator&utm_medium=hero&utm_campaign=bin) &nbsp; [CTA: Abrir generador de placas](/baseplate?utm_source=gridfinity-generator&utm_medium=hero&utm_campaign=baseplate)
+El generador forma parte de un [planificador de cajones](/?tool=layout): mides el cajón una vez, planificas la distribución completa y después creas cada contenedor a la medida del plan.
 
-## Qué fabrica este generador
+[CTA: Crear un contenedor](/designer?utm_source=gridfinity-generator&utm_medium=hero&utm_campaign=bin) &nbsp; [CTA: Crear una placa base](/baseplate?utm_source=gridfinity-generator&utm_medium=hero&utm_campaign=baseplate)
 
-Gridfinity es un sistema de almacenamiento modular diseñado por Zack Freedman. Define una cuadrícula de 42 mm donde los bins encajan en placas. Para usar Gridfinity de verdad necesitas las dos partes — bins del tamaño de tus cosas y placas del tamaño de tu cajón. Este generador hace ambas.
+![Contenedor Gridfinity con varios compartimentos y pestañas de etiqueta en la vista previa 3D del generador](/images/landing/multicolor-organizer-bin.png '1200x675')
 
-**Los bins** son los contenedores abiertos por arriba que guardan tus cosas. El generador de bins permite elegir un tamaño, un estilo de base (estándar, imán, tornillo, lastrada o plana) y añadir funciones — compartimentos para subdividir el interior, rampas para mejor acceso, etiquetas en la pared trasera, recortes para sacar cosas por el lado, insertos de suelo con forma para objetos concretos (círculos para pilas, hexágonos para puntas) y patrones decorativos en paredes.
+> En la app, los contenedores también se llaman «bins». Es la palabra inglesa y significa lo mismo.
 
-**Las placas** son la cuadrícula donde encajan los bins. El generador de placas permite definir el tamaño de cuadrícula, configurar orificios para imanes de 6 mm × 2 mm, cuatro por unidad de cuadrícula, añadir margen por lado para ajustar la placa al cajón exactamente y dividir placas grandes en piezas que entran en tu cama de impresión automáticamente.
+## Qué puedes crear con el generador
 
-También puedes usar el [planificador de layout](/) para colocar bins en una placa, arrastrarlos y exportar una lista de impresión de cada bin que necesitas. Es la tercera herramienta de la suite — los caballos de tiro paramétricos son los generadores de bins y placas.
+[Gridfinity](/es/what-is-gridfinity) es un sistema de organización abierto que se imprime en 3D. Los contenedores se apoyan en placas base con una cuadrícula de 42 mm y puedes cambiarlos de sitio cuando quieras. Necesitas dos cosas, y el generador hace las dos:
 
-## Cómo funciona
+- **Contenedores** para guardar tus cosas. Eliges el tamaño y la altura y añades lo que te haga falta: compartimentos, etiquetas, rampas de acceso, orificios para imanes, recortes para herramientas o una tapa.
+- **Placas base** que van dentro del cajón y mantienen los contenedores en su sitio. El generador las ajusta a tu cajón y las divide si no caben en la cama de impresión.
 
-1. **Elige el generador.** Abre el generador de bins para contenedores o el de placas para la cuadrícula.
-2. **Define dimensiones.** Ancho y profundidad en unidades de cuadrícula (1 unidad = 42 mm). Altura en unidades de 7 mm para bins. El modo medio-bin va en pasos de 0,5 unidad.
-3. **Configura funciones.** Activa y ajusta lo que necesitas. Los valores por defecto son razonables — un bin básico sale en dos clics.
-4. **Vista previa 3D.** El render se actualiza en vivo cuando cambias parámetros. Arrastra para rotar, scroll para zoom, otro clic para deseleccionar.
-5. **Exporta.** Descarga como STL, STEP o 3MF. Las placas grandes se dividen automáticamente en varios archivos.
-6. **Slicea e imprime.** Abre el archivo en tu slicer favorito. Gridfinity estándar imprime bien con capas de 0,2 mm y 15-20 % de relleno.
+En el [planificador de cajones](/?tool=layout) colocas los contenedores sobre la placa base. La lista de al lado te dice qué tamaños tienes que imprimir y cuántos de cada uno.
 
-> Todo se procesa localmente. Nada se sube salvo que crees un enlace compartible explícitamente, publiques un diseño o inicies sesión para sincronizar.
+## Cómo funciona el generador Gridfinity
 
-## Generador de bins — qué puedes configurar
+1. **Elige contenedor o placa base.** Puedes cambiar de uno a otro en cualquier momento.
+2. **Introduce las medidas.** Una unidad de cuadrícula mide 42 mm de ancho y de profundidad, y una unidad de altura, 7 mm. Con el modo media cuadrícula, el ancho y la profundidad van en pasos de 0,5 unidades.
+3. **Añade opciones.** Activa solo lo que necesites. Un contenedor sencillo lo puedes descargar al momento.
+4. **Revisa en 3D.** La vista previa cambia con cada ajuste.
+5. **Descarga.** En STL, 3MF o STEP.
+6. **Lamina e imprime.** Con capas de 0,2 mm y entre un 15 y un 20 % de relleno (infill), casi siempre sin soportes.
 
-### Dimensiones
+## Crear contenedores Gridfinity
 
-Ancho, profundidad y altura. Ancho y profundidad de 0,5 a 50 unidades de cuadrícula (21 mm a 2100 mm), y ancho × profundidad como máximo 1024 unidades cuadradas, como 32 × 32 o 50 × 20. Altura de 2 a 50 unidades (14 mm a 350 mm). Una unidad de altura equivale a 7 mm — la unidad Gridfinity estándar del spec original de Zack Freedman.
+Aquí tienes lo más importante. En la página de [contenedores Gridfinity](/es/gridfinity-bin-generator) hay más detalles sobre compartimentos, etiquetas y tapas.
 
-### Estilos de base
+### Tamaño y forma
 
-Seis opciones de cómo se asienta el bin en la placa:
+El ancho y la profundidad van de 0,5 a 50 unidades de cuadrícula (de 21 a 2100 mm), y la altura, de 2 a 50 unidades (de 14 a 350 mm). El total no puede pasar de 1024 celdas, por ejemplo 32 × 32. Para saber qué tamaño sirve para cada cosa, mira la tabla de [medidas Gridfinity](/es/gridfinity-sizes).
 
-- **Estándar** — el socket Gridfinity por defecto. Funciona con todas las placas.
-- **Imán** — cavidades para imanes de 6 mm × 2 mm. Pega los imanes para que los bins no se deslicen.
-- **Tornillo** — orificios roscados para insertos M3. Bueno para bins pesados o en vehículos.
-- **Imán y tornillo** — ambos. Máxima sujeción para lo que no debe moverse.
-- **Lastrada** — base más gruesa como peso, sin hardware.
-- **Plana** — sin socket. Cuando quieres la forma del bin sin la fijación Gridfinity.
+Un contenedor no tiene por qué ser rectangular. En «Forma personalizada» quitas celdas sueltas y obtienes una L, una T o una U, por ejemplo para una esquina o para rodear un poste del cajón. Los compartimentos, las pestañas de etiqueta y la rampa de acceso solo funcionan en contenedores rectangulares.
 
-### Compartimentos
+### Compartimentos y divisores
 
-Divide el interior en una cuadrícula de hasta 12 × 12 compartimentos. El generador crea los separadores automáticamente y ajusta el grosor de pared al tamaño elegido. Los separadores también pueden exportarse como piezas extraíbles — útil para reconfigurar sin reimprimir.
+Divide el contenedor en hasta 12 × 12 compartimentos y arrastra sobre varias celdas para unirlas en uno más grande. Si quieres compartimentos de distintos tamaños, dibújalos a mano en el espacio de trabajo Bento. Los divisores removibles se imprimen como piezas sueltas y después puedes cambiarlos de sitio.
 
-### Funciones de pared
+### Recortes para herramientas
 
-Tres funciones de pared para distintos usos:
-
-- **Recortes en pared** — entalladuras en U, rampa o embudo en cualquiera de los cuatro lados y en los separadores internos. Permite sacar cosas por el lateral o pasar cables.
-- **Rampas** — suelo inclinado en el frontal para que las piezas pequeñas se acumulen delante y sean fáciles de coger.
-- **Patrones de pared** — panal u otros patrones decorativos para bins ventilados o por estética.
+Cada herramienta tiene su hueco: el generador recorta su forma en un contenedor macizo. Dibuja tú el contorno, importa un archivo SVG o STL, o haz una foto de la herramienta y deja que la app trace el contorno. Todas las posibilidades están en el [generador de recortes](/gridfinity-cutout-generator) (en inglés).
 
 ### Etiquetas
 
-Un pequeño estante en la pared trasera para tiras de etiquetas. Elige soporte en escuadra (más ligero, imprime más rápido) o macizo (más rígido). Configura profundidad, anchura y alineación por columna. Las etiquetas son útiles en cajones de herramientas donde quieres ver el contenido sin sacar el bin.
+Las pestañas de etiqueta son pequeñas repisas en el borde superior de un compartimento. Puedes imprimir el texto directamente en ellas o pegar una etiqueta. Para contenidos que cambian a menudo hay etiquetas intercambiables que encajan a presión en un alojamiento.
 
-### Insertos de suelo
+### Base e imanes
 
-Cavidades en el suelo del bin en cinco formas — rectángulo, círculo, hexágono, rectángulo redondeado, ranura — con profundidad y rotación configurables. Es lo que usas para hacer un porta-pilas, un porta-puntas, una bandeja de juntas tóricas o un clasificador de tornillos. Hasta 20 insertos por bin, cada uno configurable.
+Los pies de un contenedor estándar encajan en cualquier placa base Gridfinity. Además, puedes activar:
 
-### Formas personalizadas
+- **Orificios para imanes** de 6 × 2 mm. Sujetan los contenedores pesados y ayudan si el cajón va en un vehículo o en un carro de herramientas.
+- **Orificios para tornillos**, de 3 mm de diámetro por defecto, para M3.
+- **Base plana**, sin pies, para poner el contenedor en una estantería o en el escritorio.
+- **Base ligera**, que ahorra filamento.
 
-La mayoría de los bins son rectángulos, pero el generador también admite formas personalizadas mediante máscara de celdas. Cambia a modo máscara y pinta celdas en una cuadrícula de medio bin — el bin toma esa forma. Útil para esquinas de cajón complicadas o bins en L o T. La máscara se preserva en los enlaces compartibles.
+### Paredes, asas y tapas
 
-### Editor de recortes
+Una rampa de acceso es una pendiente que va del fondo a la pared y por la que sacas fácilmente las piezas pequeñas. Los recortes de pared dejan sitio a los objetos largos o dan salida a un cable. También hay asas, patrones de panal y tapas: con ajuste por fricción, con rieles a presión, deslizantes, con bisagra o magnéticas.
 
-Para formas que no encajan en ningún preset, el editor de recortes permite dibujar rutas libres con una herramienta de pluma. Asas Bézier para curvas suaves; modo esquina para cortes rectos. Recorta la silueta de una llave, una multiherramienta o cualquier otro objeto — el generador crea la cavidad automáticamente.
+## Crear placas base Gridfinity
 
-## Generador de placas — qué puedes configurar
+La página del [generador de placas base](/es/gridfinity-baseplate-generator) explica con más detalle los imanes, los tornillos y las placas divididas.
 
-### Tamaño de cuadrícula
+### A la medida del cajón
 
-Ancho y profundidad en unidades de cuadrícula. El generador escala desde 1 × 1 hasta placas del tamaño de un cajón con docenas de unidades por lado.
+Casi ningún cajón mide un múltiplo exacto de 42 mm. Introduce las medidas interiores: el generador elige la cuadrícula más grande que cabe y rellena el resto con un margen. Tú decides cuánto margen lleva cada lado. En la app, este margen se llama «Relleno».
 
-### Orificios para imanes
+### Agujeros para imanes
 
-Gridfinity estándar usa imanes redondos de 6 mm × 2 mm, cuatro por unidad de cuadrícula. El generador de placas los deja desactivados por defecto; actívalos si quieres imanes. Los imanes evitan que los bins se deslicen al abrir o cerrar el cajón — importante si lo llevas o usas un carro de herramientas.
+Gridfinity usa imanes redondos de 6 mm de diámetro y 2 mm de alto, cuatro por unidad de cuadrícula. En un cajón normal no hacen falta. Actívalos si quieres que los contenedores sigan en su sitio aunque haya golpes.
 
-### Margen
+### División para tu cama de impresión
 
-Los cajones rara vez miden un múltiplo exacto de 42 mm. El margen añade material a cada lado de la placa para que llene el cajón sin huecos. El margen puede ser diferente por lado, lo que permite centrar la cuadrícula o desplazarla hacia un borde.
+Elige tu impresora o escribe el tamaño de la cama de impresión. El generador divide automáticamente las placas más grandes. Si quieres, las piezas se unen con conectores: cola de milano, puzle, llave de puzle o clip a presión.
 
-### División por cama
+## ¿STL, 3MF o STEP?
 
-Define el tamaño de tu cama de impresión y el generador divide las placas grandes en piezas que entran. Cada pieza queda alineada para encajar perfectamente. Conectores en cola de milano o ranura-lengüeta opcionales mantienen las piezas alineadas en uso.
+| Formato  | Para qué                                                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **STL**  | Para imprimir en un solo color con cualquier slicer. Si dudas, elige este.                                                                            |
+| **3MF**  | Para imprimir en varios colores. Bambu Studio, OrcaSlicer y PrusaSlicer reconocen cada zona de color, y un contenedor con tapa va en un solo archivo. |
+| **STEP** | Para seguir trabajando en programas de CAD como Fusion 360, FreeCAD u Onshape.                                                                        |
 
-## Formatos de exportación
+Las medidas son iguales en los tres formatos.
 
-Tres formatos de exportación según la herramienta aguas abajo.
+## ¿Generador, CAD o modelos ya hechos?
 
-| Formato  | Cuándo usarlo                                                                                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **STL**  | Formato estándar de impresión 3D. Abre en cualquier slicer. Por defecto salvo razón concreta.                                                                                                                |
-| **STEP** | Formato CAD paramétrico. Abre en Fusion 360, FreeCAD, SolidWorks, Onshape o cualquier paquete CAD. Útil para combinar un bin Gridfinity con geometría propia o para obtener superficies limpias y editables. |
-| **3MF**  | Formato moderno con metadatos de color y material. Ideal con impresoras multimaterial (Bambu A1/X1, Prusa XL con toolchanger, MMU3). Los slicers compatibles preservan las pistas de color por función.      |
+### Dibujarlo en Fusion 360 o FreeCAD
 
-Los tres formatos parten de la misma geometría fuente — dimensiones y tolerancias idénticas elijas el que elijas. Escoge según lo que prefiera tu slicer o herramienta aguas abajo.
+Con un programa de CAD puedes construir cualquier contenedor Gridfinity, pero tienes que dominar el programa e introducir tú las medidas del sistema. En el generador ya están puestas, y solo eliges el tamaño y las opciones. Si después necesitas algo propio, exporta un archivo STEP y sigue dibujando en el CAD.
 
-## Comparativas
+### Modelos ya hechos de Printables y MakerWorld
 
-### vs. otros generadores online
+En Printables y MakerWorld hay miles de modelos Gridfinity, muchos pensados para un aparato concreto. Si el soporte que buscas ya existe, descárgalo.
 
-Existen varios generadores Gridfinity en el navegador, y los buenos comparten el mismo núcleo: bins paramétricos, vista previa en vivo, descarga STL, nada que instalar. Si los estás comparando, los detalles que de verdad los separan son:
+El generador ayuda cuando importa el tamaño. Por ejemplo, en un cajón de 315 mm de ancho caben 7,5 unidades de cuadrícula, y para la última media unidad necesitas un contenedor de medio tamaño. Como todo sigue el mismo estándar, puedes mezclar las dos cosas en un cajón.
 
-- **Formatos de exportación.** Todos exportan STL. Menos exportan STEP (para seguir en CAD) y 3MF con metadatos de color (para impresoras multimaterial). Este exporta los tres desde la misma geometría.
-- **Placas de base, no solo bins.** Los cajones rara vez miden un múltiplo exacto de 42mm. Busca relleno de borde por lado y división automática según la cama de impresión con conectores de alineación — las funciones que convierten una placa de una demo en algo que llena tu cajón de verdad.
-- **Medios tamaños.** Los incrementos de 0,5 unidades importan más de lo que parece; son la forma de llenar los incómodos últimos 21mm de un cajón.
-- **Requisitos de conexión y cuenta.** Algunos generadores renderizan en servidor, así que necesitan conexión y pueden tener cola. Este genera localmente en tu navegador y funciona offline como PWA, sin cuenta y sin subir nada.
+## Ideas para tus cajones
 
-La diferencia estructural es lo que rodea al generador. Los generadores independientes hacen un bin cada vez, y el plan del cajón vive en tu cabeza o en una hoja de cálculo. Aquí los generadores de bins y placas están integrados en un planificador de layout: mides el cajón una vez, colocas cada bin visualmente y cada bin que generas ya tiene el footprint correcto. Cuando el layout está listo, exportas una lista de impresión con cada archivo del cajón — sin copiar medidas entre herramientas.
+**Taller y herramientas.** Contenedores largos y estrechos para destornilladores y llaves, recortes para alicates y contenedores pequeños con compartimentos para tornillos, tuercas y arandelas. Con las pestañas de etiqueta ves desde arriba qué hay en cada sitio. Este [cajón de herramientas](/gridfinity-tool-drawer) ya planificado (en inglés) muestra el proceso desde las medidas hasta la lista de impresión.
 
-### vs. scripts OpenSCAD (kennethjiang, vector76, otros)
+**Electrónica.** Compartimentos para resistencias, conectores y sensores, y contenedores más altos para cables. Un patrón de panal deja ver lo que hay dentro.
 
-Los scripts OpenSCAD han sido el caballo de tiro de la comunidad Gridfinity desde el inicio. Potentes y gratis. Pero son código — para cambiar la altura de un bin, editas un parámetro en un archivo de texto y vuelves a renderizar. El render tarda segundos en bins simples, minutos en complejos.
+**Cocina.** Contenedores largos para cucharas de madera y cubiertos, con divisores diagonales si quieres que el compartimento sea más estrecho por delante. Los medios tamaños ayudan cuando las medidas del cajón no son redondas. También hay un ejemplo: el [cajón de cocina](/gridfinity-kitchen-drawer) (en inglés).
 
-Este generador funciona en tu navegador con sliders y toggles. La vista 3D es en tiempo real, no una cola de renderizados. Ajustas la profundidad de un imán y ves el efecto al instante. Las salidas STEP y 3MF son ciudadanos de primera, no añadidos. Si te apañas con el código OpenSCAD y el customizer te basta, esos scripts son geniales. Si prefieres interfaz visual o estás en el móvil, esto es más rápido.
-
-### vs. Fusion 360 (y otros CAD paramétricos)
-
-Fusion 360 es CAD completo — parámetros, bocetos, historial, ensamblajes, simulaciones, todo. Puedes construir bins Gridfinity en Fusion sin problema. El coste es la curva de aprendizaje y el tiempo por tarea — montar bocetos y restricciones para un bin de un solo uso es excesivo.
-
-Este generador tiene un único propósito. Sabe qué es un bin Gridfinity y qué funciones se añaden. Las tareas comunes tardan segundos. El compromiso — si tu diseño necesita geometría más allá de lo que el generador expone, te chocas con un muro. La solución — exporta STEP y sigue editando en Fusion o FreeCAD — obtienes el andamio paramétrico gratis y tomas el relevo donde el generador no llega.
-
-### vs. Descargar de MakerWorld y Printables
-
-MakerWorld y Printables alojan miles de bins Gridfinity diseñados para objetos concretos — porta-vasos de marcas concretas, insertos para multiherramientas, organizadores de destornilladores. Si alguien ya ha diseñado exactamente el porta-objetos que necesitas, descargarlo es más rápido que rediseñarlo.
-
-El generador gana en bins genéricos (quieres un 2×3 con rampa), tamaños exactos (tu cajón mide 315 mm de ancho, es decir, 7,5 unidades de cuadrícula, así que necesitas un bin de medio tamaño para llenarlo) y combinaciones que nadie ha subido (quieres un 1×4 con imanes, dos compartimentos, etiqueta y un inserto circular para una pila). Los dos enfoques se complementan — un cajón típico mezcla bins genéricos generados con uno o dos porta-objetos especializados de la comunidad.
-
-## Casos de uso comunes
-
-### Cajones de taller y herramientas
-
-El uso más común del Generador Gridfinity es organizar cajones de herramientas en un taller o garaje. Llaves en bins largos y estrechos con rampa; vasos en bins compartimentados con insertos circulares al diámetro del vaso; piezas pequeñas (tornillos, arandelas, juntas) en 1×1 o 1×2 con base imantada para que cerrar el cajón no las disperse. Etiquetas en la parte trasera de cada bin hacen el inventario legible de un vistazo, algo que importa cuando el cajón está a la altura de las rodillas.
-
-### Banco de electrónica
-
-En un banco de electrónica, el generador se encarga de lo que no encaja en ningún sitio — bobinas de componentes SMD, breadboards, manojos de cables jumper y la masa desordenada de cables USB. Los patrones panal son populares aquí porque dejan ver el contenido sin sacar el bin. El editor de recortes dibuja cunas perfectas para soldadores o pistolas de aire caliente.
-
-### Cajones de cocina
-
-Gridfinity en cajones de cocina se ha puesto de moda el último año. Los recortes en pared por lado son útiles en cajones de utensilios (un recorte en U deja sobresalir una cuchara de palo larga por un extremo), y el modo medio-bin cubre anchos de cajón atípicos. PETG es el material recomendado en cocina por su mayor tolerancia a la temperatura.
-
-### Manualidades y hobby
-
-Los artesanos usan los insertos de suelo para todo — desde botes de pintura miniatura a bandejas para cuentas y bobinas de hilo de bordar. El editor de recortes es especialmente valioso aquí porque los materiales de hobby rara vez vienen en tamaños estándar — la pluma dibuja la silueta exacta de una bandeja para dados, una bobina de máquina de coser o una fila de pinceles.
-
-### Material de impresión 3D (recursivo)
-
-Mucha gente imprime bins Gridfinity para organizar el material que usa para imprimir bins Gridfinity — bins para boquillas, soportes de llaves Allen, muestras de filamento, hardware M3. El estilo de base imán-y-tornillo es excesivo para un cajón de escritorio interior pero perfecto para una caja de herramientas que ruedas.
+**Manualidades y oficina.** Pinturas, pinceles, abalorios, bolígrafos, cinta adhesiva y cables de carga.
 
 ## Consejos de impresión
 
-La mayoría de los bins Gridfinity del generador imprimen bien con los ajustes por defecto del slicer, pero unos pocos detalles mejoran el resultado.
+- **Altura de capa:** 0,2 mm va bien casi siempre. Para texto fino, usa 0,12 o 0,16 mm.
+- **Relleno (infill):** entre un 15 y un 20 % es suficiente, porque un contenedor es sobre todo paredes.
+- **Soportes:** los contenedores y las placas base normales no los necesitan. Solo hacen falta en formas especiales, por ejemplo cuando las paredes sobresalen de la cuadrícula.
+- **Orientación:** deja el modelo como lo abre el slicer, con la base hacia abajo.
+- **Material:** para interiores basta con PLA. PETG, ASA o ABS van mejor donde hace calor, como en el coche o en un desván.
+- **Ajuste:** entre el contenedor y la cuadrícula hay 0,5 mm de holgura. Si un contenedor entra demasiado justo, revisa primero la primera capa y el flujo en el slicer en lugar de escalar el modelo.
 
-**Altura de capa.** 0,2 mm es el estándar. Baja a 0,16 mm o 0,12 mm para etiquetas prominentes o bins donde se ve el detalle de la capa superior. Capas más gruesas (0,28 mm) imprimen más rápido y van bien en bins utilitarios donde el acabado no importa.
+Imprime primero un solo contenedor y comprueba que encaja. Después, el resto.
 
-**Relleno.** 15-20 % gyroide o rejilla basta para las paredes. El socket de base y el labio de apilado se benefician de relleno 100 % en los 1,5 mm inferiores, lo que la mayoría de slicers maneja al fijar 4 capas de fondo o más.
+## Empieza ahora
 
-**Soportes.** La mayoría de los bins imprimen sin soportes. Los recortes en pared y las etiquetas pueden beneficiarse de soportes en árbol si la geometría tiene voladizo de más de 60°. Los insertos de suelo (cavidades hacia abajo en el suelo) nunca necesitan soportes porque están cortados, no construidos.
+[CTA: Crear un contenedor](/designer?utm_source=gridfinity-generator&utm_medium=footer&utm_campaign=bin) &nbsp; [CTA: Crear una placa base](/baseplate?utm_source=gridfinity-generator&utm_medium=footer&utm_campaign=baseplate)
 
-**Material.** PLA por defecto y vale para casi cualquier uso interior. PETG es la opción adecuada para cajones de cocina, garajes o donde temperatura o productos químicos sean un factor. ABS o ASA añaden durabilidad para cajones de herramientas en vehículos o talleres no calefactados. PLA-CF y PETG-CF imprimen con ajustes similares a las variantes sin carbono y dan bins más rígidos.
-
-**Orientación de impresión.** Los bins imprimen con la base abajo — la orientación por defecto cuando el slicer carga el archivo. Las placas también. No rotes antes de slicear — el archivo ya está orientado para adherencia ideal entre capas.
-
-**Tolerancias.** El generador incorpora la tolerancia Gridfinity estándar (~0,25 mm de holgura en los sockets). Si tu impresora es precisa, los bins encajan con un clic satisfactorio. Si quedan sueltos, tu impresora infra-extruye; si no entran, sobre-extruye. Calibrar el flow es la solución — no ajustar el generador.
-
-## Abrir el generador
-
-Dos puntos de partida. Elige el que necesites primero — puedes alternar entre ellos en cualquier momento.
-
-[CTA: Abrir generador de bins](/designer?utm_source=gridfinity-generator&utm_medium=footer&utm_campaign=bin) &nbsp; [CTA: Abrir generador de placas](/baseplate?utm_source=gridfinity-generator&utm_medium=footer&utm_campaign=baseplate)
-
-¿Nuevo en Gridfinity? Empieza por [¿Qué es Gridfinity?](/es/what-is-gridfinity) para los fundamentos, o salta a la [guía de planificación de cajones](/es/guide) si ya sabes lo que quieres y necesitas organizarlo. La [referencia de tamaños](/es/gridfinity-sizes) cubre unidades de cuadrícula y dimensiones estándar.
+¿Es tu primera vez con Gridfinity? [¿Qué es Gridfinity?](/es/what-is-gridfinity) explica el sistema desde el principio. Si quieres organizar un cajón entero, sigue la [guía para planificar un cajón](/es/guide).

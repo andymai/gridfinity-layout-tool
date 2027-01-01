@@ -1,32 +1,34 @@
 ---
-title: 'Generador de placas base Gridfinity: STL gratis en línea'
-description: Generador de placas base Gridfinity con vista previa 3D. Configura la cuadrícula, orificios para imanes y márgenes. Exporta a STL, STEP o 3MF. Gratis.
+title: 'Generador de placas base Gridfinity (baseplate) en STL'
+description: 'Crea una placa base Gridfinity que llene tu cajón: con margen, imanes o tornillos, y dividida para tu cama de impresión. Gratis, en STL, 3MF y STEP.'
 lastmod: 2026-12-31
-keywords: generador placa gridfinity, gridfinity baseplate, placa gridfinity personalizada, gridfinity STL, placa para cajón, placa con imanes
+keywords: gridfinity baseplate, placa base gridfinity, generador placa base gridfinity, gridfinity baseplate generator, placa base gridfinity imanes, placa gridfinity cajón, gridfinity baseplate STL
 schema: HowTo
 breadcrumbs:
   - name: Inicio
     url: https://gridfinitylayouttool.com/
-  - name: Generador de placas
+  - name: Generador de placas base
     url: https://gridfinitylayouttool.com/es/gridfinity-baseplate-generator
 howTo:
-  name: Cómo generar una placa base Gridfinity personalizada
-  description: Configura el tamaño de cuadrícula, ajusta las funciones, previsualiza en 3D y descarga tu placa base Gridfinity como STL, STEP o 3MF.
+  name: Cómo crear una placa base Gridfinity para tu cajón
+  description: Introduce las medidas del cajón, elige agujeros para imanes o tornillos, divide la placa para tu cama de impresión y descárgala en STL, 3MF o STEP.
   totalTime: PT3M
   tools:
     - Navegador web
   steps:
-    - name: Definir dimensiones de la placa
-      text: Elige ancho y profundidad en unidades de cuadrícula Gridfinity, o sincroniza con tu layout existente para adoptar el tamaño del cajón automáticamente.
-    - name: Configurar funciones
-      text: Activa los orificios para imanes para fijación magnética, añade conectores para alinear a media celda y ajusta los márgenes por lado para que encaje en el cajón.
-    - name: Vista previa en 3D
-      text: La vista 3D se actualiza al instante cuando cambias parámetros. Rota y haz zoom para inspeccionar la placa desde todos los ángulos.
-    - name: Exportar e imprimir
-      text: Descarga tu placa como STL, STEP o 3MF. Las placas grandes se dividen automáticamente en piezas que entran en tu cama de impresión.
+    - name: Elegir el tamaño
+      text: Activa «Sincronizar con el diseño» para usar la cuadrícula de tu cajón planificado, o escribe las medidas interiores del cajón en milímetros. El generador elige la cuadrícula más grande que cabe y rellena el resto con un margen.
+    - name: Elegir imanes o tornillos
+      text: Los imanes de las celdas sujetan los contenedores a la placa. Los tornillos, o los imanes en la cara inferior si el cajón es de acero, sujetan la placa.
+    - name: Ajustar a la cama de impresión
+      text: Indica el tamaño de tu cama de impresión. Una placa demasiado grande se divide y, si quieres, unos conectores mantienen unidas las piezas.
+    - name: Descargar e imprimir
+      text: Descarga la placa en STL, 3MF o STEP. Si está dividida, en STL o STEP recibes un ZIP con un archivo por pieza y una guía de impresión, y en 3MF, por defecto, un único archivo.
 softwareApplication:
   name: Generador de placas base Gridfinity
-  description: Generador paramétrico de placas Gridfinity con vista previa 3D en tiempo real. Ajusta el tamaño de cuadrícula, añade orificios para imanes y conectores, configura los márgenes y exporta a STL, STEP o 3MF. Herramienta gratuita en el navegador.
+  alternateName:
+    - Generador de baseplates Gridfinity
+  description: Crea una placa base Gridfinity a la medida de tu cajón, con margen, agujeros para imanes y tornillos, y dividida en piezas para tu cama de impresión. Exportación a STL, 3MF o STEP. Gratis en el navegador.
   applicationCategory: DesignApplication
   applicationSubCategory: 3D Printing Tools
   operatingSystem: Any
@@ -35,70 +37,104 @@ softwareApplication:
     price: '0'
     priceCurrency: USD
   featureList:
-    - Dimensiones paramétricas sincronizadas con el layout
-    - Exportación a STL, STEP y 3MF
-    - Cavidades para imanes (6 mm × 2 mm)
-    - Conectores de media celda
-    - Margen configurable por lado
-    - Modo ajuste-al-cajón con dimensionado automático
-    - División automática para placas que exceden la cama
-    - Vista previa 3D en tiempo real
+    - Tamaño de la placa según tu cajón planificado o según las medidas del cajón en milímetros
+    - Margen de 0 a 100 mm para cada lado
+    - Margen macizo o relleno con celdas de cuadrícula recortadas
+    - Placas para cajones con esquinas redondeadas, en diagonal o con entrantes
+    - Agujeros para imanes de 6 × 2 mm, con nervios de aplastamiento si quieres
+    - Imanes en la cara inferior para cajones y carros de herramientas de acero
+    - Agujeros para atornillar la placa
+    - División automática para la cama de impresión o líneas de corte propias
+    - Conectores de cola de milano, puzle, llave de puzle o clip a presión
+    - Placa eco e impresión apilada
+    - Exportación a STL, 3MF y STEP
     - Funciona en el navegador, sin instalar nada
 faqs:
-  - q: ¿Qué formatos puedo exportar para las placas?
-    a: El generador exporta STL (formato estándar para impresión 3D), STEP (para edición CAD) y 3MF (formato moderno con color y material). La mayoría de los slicers aceptan los tres.
-  - q: ¿La placa puede incluir orificios para imanes?
-    a: Sí. Activa los orificios para añadir cavidades de 6 mm × 2 mm en cada intersección de la cuadrícula. Sostienen imanes de neodimio estándar para que los bins queden bien fijados.
-  - q: ¿Qué pasa si mi placa es demasiado grande para la cama de impresión?
-    a: El generador detecta automáticamente cuando una placa excede tu cama y la divide en piezas imprimibles. Obtienes un ZIP con todas las piezas listas para imprimir y ensamblar.
-  - q: ¿Puedo ajustar la placa a las medidas exactas de mi cajón?
-    a: Sí. Sincroniza la placa con tu layout para que adopte el tamaño del cajón automáticamente. Los márgenes por lado permiten afinar el ajuste y que la placa quede plana en el cajón.
-  - q: ¿En qué se diferencia de descargar placas de Printables o Thangs?
-    a: Las placas prefabricadas vienen en tamaños fijos. Este generador crea una placa que se ajusta exactamente a las medidas de tu cajón, con las funciones que necesites. Funciona en el navegador con interfaz visual y vista 3D en tiempo real.
-  - q: ¿Estas placas funcionan con bins Gridfinity estándar?
-    a: Sí. Usan la cuadrícula estándar de 42 mm y el perfil de socket. Compatibles con cualquier bin Gridfinity de cualquier origen.
+  - q: ¿Qué es una baseplate de Gridfinity?
+    a: Baseplate es la palabra inglesa para placa base. Va dentro del cajón y forma la cuadrícula de 42 mm en la que se apoyan los contenedores Gridfinity.
+  - q: ¿Puedo ajustar la placa base exactamente a mi cajón?
+    a: Sí. Introduce las medidas interiores del cajón. El generador elige la cuadrícula más grande que cabe y rellena el resto con un margen.
+  - q: ¿Qué pasa si la placa base es demasiado grande para mi cama de impresión?
+    a: El generador la divide en piezas que caben en tu cama de impresión. En STL o STEP recibes un ZIP con un archivo por pieza, una guía de impresión y un esquema de montaje. En 3MF, todas las piezas van por defecto en un solo archivo.
+  - q: ¿Necesito imanes en la placa base?
+    a: En un cajón normal, no, porque la cuadrícula mantiene los contenedores en su sitio. Los imanes valen la pena con contenedores pesados, en un carro de herramientas o en un vehículo.
+  - q: ¿Qué imanes sirven?
+    a: Imanes redondos de 6 mm de diámetro y 2 mm de alto, cuatro por unidad de cuadrícula. Con los nervios de aplastamiento se sujetan sin pegamento. También puedes ajustar otros tamaños.
+  - q: ¿Puedo atornillar la placa base?
+    a: Sí. Activa «Atornillar» para fijar la placa al fondo del cajón, al banco de trabajo o a la pared. Por defecto, cada pieza impresa lleva sus propios agujeros para tornillos, si hay espacio suficiente.
+  - q: ¿Qué formatos de archivo hay?
+    a: STL, 3MF y STEP. Casi cualquier slicer abre STL y 3MF. Usa STEP para modificar la placa en un programa de CAD.
+  - q: ¿Los contenedores Gridfinity comprados o descargados encajan en la placa?
+    a: Sí. La placa tiene la cuadrícula estándar de 42 mm y el perfil estándar, y admite cualquier contenedor Gridfinity normal.
 navCta:
-  label: Abrir generador
+  label: Abrir el generador
   href: /baseplate?standalone=1
 ---
 
-# Generador de placas base Gridfinity
+# Generador de placas base Gridfinity (baseplate)
 
-Un generador paramétrico de placas que funciona en tu navegador. Define el tamaño de la cuadrícula, configura orificios para imanes y márgenes, revisa la vista previa 3D y descarga un archivo STL, STEP o 3MF. Sin instalación. Parte de la [suite Gridfinity Generator](/es/gridfinity-generator), que también incluye el generador de bins y el planificador de layout.
+Crea una placa base Gridfinity que llene todo tu cajón. Un margen cierra los huecos de los lados, y las placas grandes se dividen para que quepan en tu cama de impresión. También puedes añadir agujeros para imanes o tornillos. El generador es gratuito y funciona en el navegador.
 
-[CTA: Generar placa](/baseplate?standalone=1)
+[CTA: Crear una placa base](/baseplate?standalone=1)
 
-## Cómo funciona
+![Placa base Gridfinity de 14 × 11 celdas con agujeros para imanes en la vista previa 3D del generador](/images/landing/baseplate-preview.png '1200x675')
 
-1. **Define el tamaño.** Elige ancho y profundidad en unidades de cuadrícula, o sincroniza con tu layout existente para adoptar el tamaño del cajón automáticamente.
-2. **Configura las funciones.** Activa orificios para imanes para fijación magnética, añade conectores para alinear a media celda y ajusta los márgenes por lado.
-3. **Revisa la vista previa.** La vista 3D se actualiza al instante cuando cambias los ajustes. Rota y haz zoom para verlo desde todos los ángulos.
-4. **Descarga e imprime.** Exporta como STL para tu slicer, STEP para editar en CAD o 3MF para color y material. Las placas grandes se dividen automáticamente.
+## Cómo crear una placa base
 
-> Todo el cálculo es local. Tus diseños se quedan en tu dispositivo salvo que los compartas.
+1. **Elige el tamaño.** Activa «Sincronizar con el diseño» para usar la cuadrícula de tu cajón planificado, o escribe las medidas interiores del cajón en milímetros.
+2. **Elige imanes o tornillos.** Para sujetar los contenedores a la placa o la placa al cajón.
+3. **Indica tu cama de impresión.** Lo que no cabe se divide.
+4. **Descarga e imprime.** En STL, 3MF o STEP.
 
-## Funciones
+La placa se calcula en tu navegador. Tu diseño se queda en tu dispositivo, salvo que lo compartas o lo sincronices.
 
-**Tamaño de cuadrícula.** Define la placa con cualquier ancho y profundidad en unidades de cuadrícula Gridfinity estándar (42 mm cada una). Sincroniza con tu layout para adoptar las medidas del cajón automáticamente.
+## A la medida del cajón
 
-**Orificios para imanes.** Añade cavidades de 6 mm × 2 mm en cada intersección de la cuadrícula para imanes de neodimio estándar. Los bins quedan bien fijados sin deslizarse.
+Casi ningún cajón mide un múltiplo exacto de 42 mm, así que queda un hueco a los lados. El generador lo rellena con un margen de 0 a 100 mm para cada lado. En la app, este margen se llama «Relleno».
 
-**Conectores.** Pivotes de media celda en las intersecciones ayudan a alinear los bins con precisión — muy útil con el modo medio-bin para precisión de 0,5 unidad.
+Un ejemplo: tu cajón mide 396 mm de ancho por dentro. Son 9 unidades de cuadrícula (378 mm) y sobran 18 mm. Con 9 mm de margen a la izquierda y otros 9 a la derecha, la cuadrícula queda centrada. También puedes pegarla a un lado, y entonces los 18 mm quedan en el otro. Si sobran 21 mm o más, el generador añade media unidad.
 
-**Márgenes.** Configura el margen por lado de forma independiente — izquierda, derecha, frente y atrás. Afina el ajuste para que la placa quede plana en tu cajón, sin huecos ni interferencias.
+El margen no tiene por qué ser macizo. A partir de 8 mm de ancho puede llevar celdas de cuadrícula recortadas, y a partir de 21 mm, medias celdas.
 
-**División automática.** Las placas que exceden tu cama de impresión se dividen automáticamente en piezas imprimibles. Descarga un ZIP con todas las piezas listas para imprimir y ensamblar.
+Si tu cajón tiene esquinas redondeadas, un lado en diagonal o un entrante, defines la forma en el planificador y la placa la sigue mientras «Sincronizar con el diseño» esté activado. Lo explica la documentación, en [cajones que no son rectangulares](/docs/baseplates/odd-shaped-drawers) (en inglés).
 
-## Formatos de exportación
+## Imanes y tornillos
 
-| Formato  | Cuándo usarlo                                                                          |
-| -------- | -------------------------------------------------------------------------------------- |
-| **STL**  | Envíalo directo al slicer. Funciona con PrusaSlicer, Cura, OrcaSlicer y todo lo demás. |
-| **STEP** | Abre en Fusion 360, FreeCAD o SolidWorks para editar antes de imprimir.                |
-| **3MF**  | Incluye color y material. Bueno para impresoras multimaterial.                         |
+| Opción                         | Qué sujeta                                                      | Dónde van los agujeros                           |
+| ------------------------------ | --------------------------------------------------------------- | ------------------------------------------------ |
+| **Agujeros de imán**           | los contenedores a la placa                                     | en cada celda, debajo de los pies del contenedor |
+| **Imanes en la cara inferior** | la placa a un cajón o a un carro de acero                       | por debajo, donde se juntan cuatro celdas        |
+| **Atornillar**                 | la placa al fondo del cajón, a un banco de trabajo o a la pared | en el margen, entre las celdas o en el fondo     |
+
+Los imanes Gridfinity son redondos, de 6 mm de diámetro y 2 mm de alto. En cada celda caben cuatro. Tus contenedores necesitan orificios para imanes en los mismos puntos, y los activas en el [diseñador de contenedores Gridfinity](/es/gridfinity-bin-generator). Con los nervios de aplastamiento, los imanes entran a presión y se sujetan sin pegamento.
+
+Los agujeros de imán hacen la placa un poco más alta: por defecto, 2,5 mm más. Es importante si tu cajón es bajo.
+
+## Dividir placas base grandes
+
+Elige tu impresora o escribe el tamaño de tu cama de impresión. El generador divide la placa de modo que necesites el menor número posible de impresiones. También puedes poner tú las líneas de corte entre las celdas.
+
+Sin conectores, colocas las piezas una al lado de la otra. Si quieres que queden unidas, elige un conector:
+
+- **Cola de milano** o **puzle:** la unión forma parte de la placa.
+- **Llave de puzle** o **clip a presión:** una pequeña pieza aparte que metes desde arriba.
+
+Imprime primero la prueba de ajuste y después la placa completa. La prueba incluye tu conector con distintas holguras, y tú eliges el valor que mejor encaja con tu impresora.
+
+## Ahorrar filamento e impresiones
+
+La placa eco hace más finos los tramos rectos entre las celdas y gasta hasta un tercio menos de filamento. Con la impresión apilada salen varias placas, una encima de otra, en una sola impresión, y después las separas. En la app se llama «Pila vertical». En ese modo no hay agujeros para imanes ni para tornillos. Los pasos están en [placa eco e impresión apilada](/docs/baseplates/eco-and-stack-printing) (en inglés).
+
+## ¿Qué formato de archivo elijo?
+
+| Formato  | Para qué                                                                      |
+| -------- | ----------------------------------------------------------------------------- |
+| **STL**  | Directo al slicer, por ejemplo PrusaSlicer, OrcaSlicer o Cura.                |
+| **3MF**  | El mismo modelo con un nombre para cada pieza. Los slicers actuales lo abren. |
+| **STEP** | Para modificarla en un programa de CAD como Fusion 360 o FreeCAD.             |
 
 ## Siguientes pasos
 
-¿Necesitas bins a medida para tu placa? Usa el [diseñador de contenedores Gridfinity](/es/gridfinity-bin-generator) para crear bins con compartimentos, recortes y etiquetas. Planifica el cajón entero con el [planificador de layout](/), o consulta la [referencia de tamaños](/es/gridfinity-sizes) para calcular tus medidas.
+Ahora faltan los contenedores, que en la app también se llaman «bins». Los creas en el [diseñador de contenedores Gridfinity](/es/gridfinity-bin-generator). Cuántos contenedores caben y dónde van lo planificas en el [planificador de cajones](/?tool=layout). Todas las medidas están en la tabla de [medidas Gridfinity](/es/gridfinity-sizes), y el [generador Gridfinity](/es/gridfinity-generator) presenta las dos herramientas juntas.
 
-[CTA: Generar placa](/baseplate?standalone=1)
+[CTA: Crear una placa base](/baseplate?standalone=1)
