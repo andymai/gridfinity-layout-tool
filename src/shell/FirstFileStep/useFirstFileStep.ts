@@ -4,7 +4,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useViewStore } from '@/core/store/view';
 import { trackEvent } from '@/shared/analytics/posthog';
-import { hasToolConverted } from '@/shared/analytics/posthog/conversionEvents';
+import { hasOpenedExport, hasToolConverted } from '@/shared/analytics/posthog/conversionEvents';
 import { readExportCount } from '@/shared/components/ExportDialog/exportCount';
 import { createLocalStorageFlagStore } from '@/shared/hooks/createLocalStorageFlagStore';
 import { getGridBins } from '@/shared/utils/bins';
@@ -17,9 +17,9 @@ const store = createLocalStorageFlagStore({ seen: 'gridfinity-first-file-step-se
 
 export const syncFirstFileStepFlags = store.sync;
 
-// The milestone sees every download, and the export count also knows the older ones.
-function hasDownloadedFile(): boolean {
-  return hasToolConverted() || readExportCount() > 0;
+// A quick download opens no window, and the export count also knows downloads from before the milestones.
+function knowsAboutFiles(): boolean {
+  return hasOpenedExport() || hasToolConverted() || readExportCount() > 0;
 }
 
 export interface UseFirstFileStepReturn {
@@ -49,7 +49,7 @@ export function useFirstFileStep(): UseFirstFileStepReturn {
       // The lookup counts the person in the test, so it comes after the last condition.
       // Another tab can set the flag after this one read it.
       store.sync();
-      if (store.get().seen || hasDownloadedFile()) {
+      if (store.get().seen || knowsAboutFiles()) {
         setPhase('done');
         return;
       }

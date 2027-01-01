@@ -36,14 +36,18 @@ export interface ToolConvertedProperties {
 }
 
 const CONVERTED_MILESTONE = 'tool_converted';
+const EXPORT_OPENED_MILESTONE = 'export_opened';
+
+function recordMilestone(key: string): void {
+  const data = loadAnalyticsData();
+  if (data.milestones[key]) return;
+  data.milestones[key] = new Date().toISOString();
+  saveAnalyticsData(data);
+}
 
 export function trackToolConverted(surface: ToolSurface, props: ToolConvertedProperties): void {
   try {
-    const data = loadAnalyticsData();
-    if (!data.milestones[CONVERTED_MILESTONE]) {
-      data.milestones[CONVERTED_MILESTONE] = new Date().toISOString();
-      saveAnalyticsData(data);
-    }
+    recordMilestone(CONVERTED_MILESTONE);
     trackEvent('tool_converted', {
       surface,
       format: props.format,
@@ -61,10 +65,16 @@ export function hasToolConverted(): boolean {
 
 export function trackExportOpened(surface: ToolSurface): void {
   try {
+    recordMilestone(EXPORT_OPENED_MILESTONE);
     trackEvent('export_opened', { surface });
   } catch {
     return;
   }
+}
+
+/** Whether this browser opened the export window of any tool. */
+export function hasOpenedExport(): boolean {
+  return EXPORT_OPENED_MILESTONE in loadAnalyticsData().milestones;
 }
 
 /**

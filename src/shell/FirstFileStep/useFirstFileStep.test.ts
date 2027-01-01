@@ -7,7 +7,7 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useViewStore } from '@/core/store/view';
 import { gridUnits } from '@/core/types';
 import { trackEvent } from '@/shared/analytics/posthog';
-import { trackToolConverted } from '@/shared/analytics/posthog/conversionEvents';
+import { trackExportOpened, trackToolConverted } from '@/shared/analytics/posthog/conversionEvents';
 import { pruneAnalyticsData } from '@/shared/analytics/posthog/identity';
 import { recordExport } from '@/shared/components/ExportDialog/exportSupportGate';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
@@ -109,6 +109,15 @@ describe('useFirstFileStep', () => {
     expect(getFirstFileStepVariant).not.toHaveBeenCalled();
   });
 
+  it('stays hidden when the person opens an export window during the wait', async () => {
+    const { result } = renderHook(() => useFirstFileStep());
+    await wait(FIRST_FILE_PAUSE_MS - 1);
+    trackExportOpened('designer');
+    await wait(1);
+    expect(result.current.visible).toBe(false);
+    expect(getFirstFileStepVariant).not.toHaveBeenCalled();
+  });
+
   it('shows nothing in the control group', async () => {
     vi.mocked(getFirstFileStepVariant).mockResolvedValue('control');
     const { result } = renderHook(() => useFirstFileStep());
@@ -121,6 +130,8 @@ describe('useFirstFileStep', () => {
     ['has too few bins', () => setBins(FIRST_FILE_MIN_BINS - 1)],
     ['exported before', () => recordExport()],
     ['quick-downloaded a bin', () => trackToolConverted('designer', { format: 'stl' })],
+    ['opened the layout export before', () => trackExportOpened('layout')],
+    ['opened the baseplate export before', () => trackExportOpened('baseplate')],
     ['has the export window open', () => useViewStore.setState({ layoutExportOpen: true })],
     ['has the paper plan open', () => useViewStore.setState({ printModalOpen: true })],
     ['drags a bin', () => useInteractionStore.setState({ interaction: {} as never })],
