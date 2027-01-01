@@ -25,7 +25,7 @@ faqs:
   - q: Wie viel Platz sollte frei bleiben?
     a: Lass etwa 10 bis 20 % der Felder frei. Dann hast du Platz, wenn etwas dazukommt.
   - q: Welcher 3D-Drucker eignet sich für Gridfinity?
-    a: Jeder übliche FDM-Drucker. Auf ein Druckbett mit 180 mm passen Boxen bis 4 × 4 Einheiten, auf 256 mm bis 6 × 6. Größere Grundplatten und die meisten größeren Boxen kann das Tool teilen.
+    a: Jeder übliche FDM-Drucker. Auf ein Druckbett mit 180 mm passen Boxen bis 4 × 4 Einheiten, auf 256 mm bis 6 × 6. Größere Grundplatten und Boxen kann das Tool teilen, nur Boxen mit Schräglage und importierte STL-Boxen nicht.
 navCta:
   label: Planer öffnen
   href: /?tool=layout

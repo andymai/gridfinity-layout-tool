@@ -116,7 +116,7 @@ Mit „Individuelle Ausschnitte“ entsteht eine massive Box, in die der Generat
 
 - **Zeichnen:** mit Rechteck, Kreis, Polygon, Langloch oder dem Stift für freie Formen.
 - **Importieren:** aus einer SVG- oder STL-Datei.
-- **Fotografieren:** Leg das Werkzeug auf ein A4-Blatt oder neben eine Bankkarte und fotografiere es mit dem Handy. Das Tool zeichnet den Umriss im Browser nach.
+- **Fotografieren:** Leg das Werkzeug auf ein A4-Blatt oder neben eine Bankkarte und fotografiere es mit dem Handy. Das Tool zeichnet den Umriss im Browser nach. Das Foto verlässt dein Gerät nur, wenn du „Mit KI nachzeichnen“ wählst.
 
 Zum Bearbeiten der Aussparungen brauchst du einen breiten Bildschirm, etwa am Computer. Mehr Beispiele zeigt der [Cutout-Generator](/gridfinity-cutout-generator) (auf Englisch).
 

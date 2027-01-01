@@ -61,7 +61,7 @@ faqs:
   - q: Welche Magnete passen?
     a: Runde Magnete mit 6 mm Durchmesser und 2 mm Höhe, vier pro Rastereinheit. Mit Quetschrippen halten sie ohne Kleber. Auch andere Größen lassen sich einstellen.
   - q: Kann ich die Grundplatte festschrauben?
-    a: Ja. Schalte „Festschrauben“ ein, um die Platte am Schubladenboden, an der Werkbank oder an der Wand zu befestigen. Jedes gedruckte Teil bekommt in der Grundeinstellung eigene Schraubenlöcher.
+    a: Ja. Schalte „Festschrauben“ ein, um die Platte am Schubladenboden, an der Werkbank oder an der Wand zu befestigen. Jedes gedruckte Teil bekommt in der Grundeinstellung eigene Schraubenlöcher, sofern genug Platz ist.
   - q: Welche Dateiformate gibt es?
     a: STL, 3MF und STEP. STL und 3MF öffnet fast jeder Slicer. STEP nimmst du, um die Platte in einem CAD-Programm zu ändern.
   - q: Passen gekaufte oder heruntergeladene Gridfinity-Boxen auf die Platte?

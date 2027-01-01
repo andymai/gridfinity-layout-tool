@@ -124,7 +124,7 @@ Die Box sollte immer etwas länger sein als der Gegenstand. Miss ihn nach, bevor
 | 256 × 256 mm | 6 × 6 Einheiten     |
 | 300 × 300 mm | 7 × 7 Einheiten     |
 
-Größere Grundplatten und die meisten größeren Boxen kann das Tool in passende Stücke teilen.
+Größere Grundplatten und Boxen kann das Tool in passende Stücke teilen, nur Boxen mit Schräglage und importierte STL-Boxen nicht.
 
 ## Warum 42 mm?
 
