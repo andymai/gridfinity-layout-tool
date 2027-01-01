@@ -101,7 +101,7 @@ describe('UserDock', () => {
     act(() => noteSupporter({ supporter: null }, 'questions'));
     expect(screen.queryByText(/Supporter/)).toBeNull();
     act(() => noteSupporter({ supporter: { until } }, 'questions'));
-    expect(screen.getByText('Supporter until Jan 30, 2999')).toBeInTheDocument();
+    expect(screen.getByText('AI Pass until Jan 30, 2999')).toBeInTheDocument();
     act(() => setSession('anonymous'));
     rerender(<UserDock />);
     expect(screen.queryByText(/Supporter/)).toBeNull();
@@ -127,7 +127,7 @@ describe('UserDock', () => {
     setSession('authenticated', user);
     render(<UserDock />);
     act(() => noteSupporter({ supporter: { until, member: true } }, 'questions'));
-    expect(screen.getByText('Supporter with a Ko-fi membership')).toBeInTheDocument();
+    expect(screen.getByText('AI Pass with your Ko-fi membership')).toBeInTheDocument();
     expect(screen.queryByText(/2999/)).toBeNull();
   });
 
@@ -142,11 +142,11 @@ describe('UserDock', () => {
       render(<UserDock />);
       fireEvent.click(menu());
       act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
-      expect(row('Become a Supporter')).toBeInTheDocument();
-      expect(row('Add Supporter time')).toBeNull();
+      expect(row('Get an AI Pass')).toBeInTheDocument();
+      expect(row('Add AI Pass days')).toBeNull();
       act(() => noteSupporter({ supporter: { until }, supporterOnSale: true }, 'questions'));
-      expect(row('Add Supporter time')).toBeInTheDocument();
-      expect(row('Become a Supporter')).toBeNull();
+      expect(row('Add AI Pass days')).toBeInTheDocument();
+      expect(row('Get an AI Pass')).toBeNull();
     });
 
     it('has no row while the time is not on sale, and none for a signed-out visitor', () => {
@@ -154,16 +154,16 @@ describe('UserDock', () => {
       const { rerender } = render(<UserDock />);
       fireEvent.click(menu());
       act(() => noteSupporter({ supporter: null, supporterOnSale: false }, 'questions'));
-      expect(row('Become a Supporter')).toBeNull();
+      expect(row('Get an AI Pass')).toBeNull();
       act(() => noteSupporter({ supporter: { until }, supporterOnSale: false }, 'questions'));
-      expect(row('Add Supporter time')).toBeNull();
+      expect(row('Add AI Pass days')).toBeNull();
       act(() => {
         setSession('anonymous');
         noteSupporter({ supporter: null, supporterOnSale: true }, 'questions');
       });
       rerender(<UserDock />);
       expect(useSessionStore.getState().status).toBe('anonymous');
-      expect(row('Become a Supporter')).toBeNull();
+      expect(row('Get an AI Pass')).toBeNull();
     });
 
     it('opens the sheet with nothing that waits, keeps the menu open, and gives the focus back to its row', async () => {
@@ -171,7 +171,7 @@ describe('UserDock', () => {
       render(<UserDock />);
       act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
       fireEvent.click(menu());
-      fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Get an AI Pass' }));
       const sheet = await screen.findByRole('dialog', { name: 'layout account' });
       expect(sheet).not.toHaveAttribute('data-waits');
       // The sheet is outside the dock, and a press in it must not take its row away.
@@ -181,7 +181,7 @@ describe('UserDock', () => {
       close.focus();
       fireEvent.click(close);
       expect(screen.queryByRole('dialog')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Become a Supporter' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Get an AI Pass' })).toHaveFocus();
       fireEvent.pointerDown(document.body);
       expect(menu()).toHaveAttribute('aria-expanded', 'false');
     });
@@ -220,7 +220,7 @@ describe('UserDock', () => {
       render(<UserDock tool="designer" />);
       act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
       fireEvent.click(menu());
-      fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Get an AI Pass' }));
       expect(await screen.findByRole('dialog', { name: 'designer account' })).toBeInTheDocument();
     });
 
@@ -228,7 +228,7 @@ describe('UserDock', () => {
       setSession('authenticated', user);
       render(<UserDock variant="compact" />);
       act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
-      expect(row('Become a Supporter')).toBeNull();
+      expect(row('Get an AI Pass')).toBeNull();
     });
   });
 

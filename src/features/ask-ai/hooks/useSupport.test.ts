@@ -14,7 +14,7 @@ const seen = vi.hoisted(() => ({
   exchanges: [] as unknown[],
 }));
 vi.mock('@/shared/supporter/useSupporterSheet', () => ({
-  useSupporterSheet: () => ({ sheet: null, open: seen.open, label: 'Become a Supporter' }),
+  useSupporterSheet: () => ({ sheet: null, open: seen.open, label: 'Get an AI Pass' }),
 }));
 vi.mock('../store/askAiStore', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -45,7 +45,7 @@ beforeEach(() => {
 describe('useSupport', () => {
   it('gives a way to Supporter time only while it would help', () => {
     const { result } = show();
-    expect(result.current.support?.label).toBe('Become a Supporter');
+    expect(result.current.support?.label).toBe('Get an AI Pass');
     act(() => noteSupporter({ supporter: { until: '2999-01-01T00:00:00.000Z' } }, 'questions'));
     expect(result.current.support).toBeNull();
   });

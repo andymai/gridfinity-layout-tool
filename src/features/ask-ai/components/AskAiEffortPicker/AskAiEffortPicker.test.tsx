@@ -112,7 +112,7 @@ describe('AskAiEffortPicker', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
     expect(onPick).toHaveBeenLastCalledWith('deep');
     expect(screen.getByText('For big changes and the hardest questions.')).toBeInTheDocument();
-    expect(screen.getByText('Supporter until Jan 30, 2027')).toBeInTheDocument();
+    expect(screen.getByText('AI Pass until Jan 30, 2027')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
   });
 
@@ -224,21 +224,21 @@ describe('AskAiEffortPicker', () => {
 
   describe('Supporter time beside credits that still pay', () => {
     const open = vi.fn();
-    const support = { label: 'Become a Supporter', open };
+    const support = { label: 'Get an AI Pass', open };
     const held = credits(15, { onSale: false });
     beforeEach(() => open.mockClear());
 
     it('offers the time on Deep under the credits that pay for it', () => {
       render(<Picker credits={held} usedUp={{ ...NONE, deep: false }} support={support} />);
       fireEvent.click(button());
-      expect(screen.queryByRole('button', { name: 'Become a Supporter' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Get an AI Pass' })).toBeNull();
       fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
       expect(onPick).toHaveBeenCalledExactlyOnceWith('deep');
       expect(
         screen.getByText('Uses 2 credits. For big changes and the hardest questions.')
       ).toBeInTheDocument();
       const left = screen.getByText('You have 15 credits.');
-      const link = screen.getByRole('button', { name: 'Become a Supporter' });
+      const link = screen.getByRole('button', { name: 'Get an AI Pass' });
       expect(left.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       fireEvent.click(link);
       expect(open).toHaveBeenCalledExactlyOnceWith('deep');
@@ -252,13 +252,13 @@ describe('AskAiEffortPicker', () => {
       expect(
         screen.getByText('Uses 1 credit. The free questions of today are used up.')
       ).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Get an AI Pass' }));
       expect(open).toHaveBeenCalledExactlyOnceWith('question');
       unmount();
       render(<Picker credits={held} support={support} on="standard" wanted="standard" />);
       fireEvent.click(button('Effort: Medium'));
       expect(screen.getByText('You have 15 credits.')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Become a Supporter' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Get an AI Pass' })).toBeNull();
     });
 
     it('names no credits to a Supporter whose allowance pays, and names them with more time for one that is low', () => {
@@ -270,14 +270,14 @@ describe('AskAiEffortPicker', () => {
       fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
       // The server takes Deep from the allowance before the credits, so they are no news here.
       expect(screen.getByText('For big changes and the hardest questions.')).toBeInTheDocument();
-      expect(screen.getByText('Supporter until Jan 30, 2027')).toBeInTheDocument();
+      expect(screen.getByText('AI Pass until Jan 30, 2027')).toBeInTheDocument();
       expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
       fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
       expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
       expect(screen.queryByRole('button', { name: /Supporter/ })).toBeNull();
       unmount();
       const low = { ...pays, deep: false, low: { left: 1, moreAt: null }, timeHelps: true };
-      const more = { label: 'Add Supporter time', open };
+      const more = { label: 'Add AI Pass days', open };
       render(<Picker {...given} allowance={low} support={more} />);
       fireEvent.click(button());
       fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
@@ -285,8 +285,8 @@ describe('AskAiEffortPicker', () => {
         screen.getByText('Uses 2 credits. For big changes and the hardest questions.')
       ).toBeInTheDocument();
       expect(screen.getByText('You have 15 credits.')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Add Supporter time' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Become a Supporter' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Add AI Pass days' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Get an AI Pass' })).toBeNull();
     });
 
     it('keeps the one button of a Deep that only the time opens', () => {
@@ -295,7 +295,7 @@ describe('AskAiEffortPicker', () => {
       render(<Picker credits={none} allowance={allowance} support={support} />);
       fireEvent.click(button());
       fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
-      expect(screen.getAllByRole('button', { name: 'Become a Supporter' })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: 'Get an AI Pass' })).toHaveLength(1);
     });
   });
 

@@ -34,7 +34,7 @@ describe('useKofiThanks', () => {
     expect(said()).toEqual([]);
     note({ until: UNTIL, kofiAt: landed(1) });
     expect(said()).toEqual([
-      'Thank you for your gift on Ko-fi! You are a Supporter until Feb\u00A09,\u00A02027.',
+      'Thank you for your gift on Ko-fi! Your AI Pass runs until Feb\u00A09,\u00A02027.',
     ]);
     note({ until: UNTIL, kofiAt: landed(1) });
     rerender();
@@ -45,7 +45,7 @@ describe('useKofiThanks', () => {
     renderHook(() => useKofiThanks());
     note({ until: UNTIL, member: true, kofiAt: landed(0) });
     expect(said()).toEqual([
-      'Thank you for your Ko-fi membership! You are a Supporter while it runs.',
+      'Thank you for your Ko-fi membership! You have an AI Pass while it runs.',
     ]);
   });
 
@@ -64,7 +64,7 @@ describe('useKofiThanks', () => {
       })
     );
     expect(said()).toEqual([
-      'Thank you for your gift on Ko-fi! You are a Supporter until Feb\u00A09,\u00A02027.',
+      'Thank you for your gift on Ko-fi! Your AI Pass runs until Feb\u00A09,\u00A02027.',
     ]);
   });
 

@@ -30,7 +30,7 @@ describe('ReturnTab', () => {
       at(`/designer?supporter=paid&waits=${encodeURIComponent(waits)}`);
       render(<ReturnTab kind="paid" />);
       const main = screen.getByRole('main');
-      expect(main).toHaveTextContent('Your Supporter time shows there.');
+      expect(main).toHaveTextContent('Your AI Pass shows there.');
       expect(main).not.toHaveTextContent(/is traced|is answered/);
       at('/');
     }
