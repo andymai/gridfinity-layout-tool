@@ -197,7 +197,7 @@ describe('UserDock', () => {
         const { rerender } = render(<UserDock />);
         act(() => noteSupporter({ supporter: null, supporterOnSale: true }, 'questions'));
         fireEvent.click(menu());
-        fireEvent.click(screen.getByRole('button', { name: 'Become a Supporter' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Get an AI Pass' }));
         // The lazy file of the sheet resolves, and the sheet itself still waits.
         await act(async () => {
           await new Promise((resolve) => setTimeout(resolve, 0));
