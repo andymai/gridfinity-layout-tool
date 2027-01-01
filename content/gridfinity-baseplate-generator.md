@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Baseplate STL with Padding, Magnets and Screws
 description: Fit a Gridfinity baseplate to your drawer with edge padding. It can hold magnets or screws, and it splits to fit your print bed. STL, 3MF or STEP.
-lastmod: 2026-11-30
+lastmod: 2027-01-01
 keywords: gridfinity baseplate with padding, gridfinity baseplate generator with padding, gridfinity baseplate magnets, gridfinity baseplate screws, gridfinity baseplate for drawer, gridfinity baseplate split, gridfinity baseplate connector, gridfinity baseplate STL
 schema: HowTo
 breadcrumbs:
@@ -73,7 +73,7 @@ Make a Gridfinity baseplate that fills your drawer. Edge padding fills the gap a
 
 [CTA: Start Generating](/baseplate?standalone=1)
 
-![Gridfinity baseplate generator showing an 11 by 9 magnet-hole baseplate in an isometric 3D preview](/images/landing/baseplate-preview.png '1200x675')
+![Gridfinity baseplate generator showing a 14 by 11 magnet-hole baseplate in an isometric 3D preview](/images/landing/baseplate-preview.png '1200x675')
 
 ## How It Works
 

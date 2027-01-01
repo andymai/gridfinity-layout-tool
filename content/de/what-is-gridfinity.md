@@ -1,7 +1,7 @@
 ---
 title: 'Was ist Gridfinity? Einfach erklärt, mit Anleitung'
 description: 'Gridfinity ist ein kostenloses Ordnungssystem aus dem 3D-Drucker. So funktionieren Boxen und Grundplatten, und so planst du deine erste Schublade.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity, was ist gridfinity, gridfinity deutsch, gridfinity system, gridfinity boxen, 3d druck ordnungssystem, schubladen organizer 3d druck, Zack Freedman
 schema: Article
 breadcrumbs:

@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-Baseplate-Generator: Grundplatten nach Maß'
 description: 'Erstelle eine Gridfinity-Grundplatte (Baseplate), die deine Schublade ausfüllt. Mit Rand, Magneten oder Schrauben, geteilt fürs Druckbett. STL, 3MF, STEP.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity baseplate generator, gridfinity grundplatte, gridfinity baseplate, gridfinity grundplatte generator, gridfinity grundplatte magnete, gridfinity grundplatte schublade, gridfinity baseplate STL
 schema: HowTo
 breadcrumbs:

@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-Maße: alle Größen und Höhen in mm'
 description: 'Ein Gridfinity-Feld ist 42 × 42 mm groß, eine Höheneinheit 7 mm. Alle Maße für Boxen, Grundplatten und Magnete, mit Umrechnung für deine Schublade.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity maße, gridfinity größen, gridfinity abmessungen, gridfinity raster, gridfinity 42mm, gridfinity box maße, gridfinity höhe, gridfinity magnete größe
 schema: Article
 breadcrumbs:

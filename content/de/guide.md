@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-Schublade planen: Anleitung Schritt für Schritt'
 description: 'So planst du deine Gridfinity-Schublade: ausmessen, in Rastereinheiten umrechnen, Boxen auswählen, im kostenlosen Planer anordnen und drucken.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity schublade planen, gridfinity anleitung, gridfinity layout, gridfinity planen, gridfinity schublade, schubladeneinsatz 3d druck, gridfinity druckliste
 schema: Article
 breadcrumbs:
