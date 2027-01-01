@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useToastStore } from '@/core/store/toast';
 import { resetAllStores } from '@/test/testUtils';
@@ -271,6 +271,50 @@ describe('SupporterSheet, the wait', () => {
     const link = screen.getByRole('link', { name: 'Open the sign-in page again' });
     // The tab must start with this tab's storage, which marks it as one for a sign-in.
     expect(link).toHaveAttribute('rel', 'opener');
+  });
+});
+
+describe('SupporterSheet, a press that the maker aimed at Cancel', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const press = (name: string): void => void fireEvent.click(screen.getByRole('button', { name }));
+
+  it.each(['notPaid', null] as const)(
+    'opens no payment page when the choices just took its place (%s)',
+    (note) => {
+      show();
+      stage(waiting);
+      act(() => vi.advanceTimersByTime(6_000));
+      stage({ at: 'choose', note });
+      press('Get 30 days for $21');
+      act(() => vi.advanceTimersByTime(400));
+      press('Get 30 days for $21');
+      expect(flow.pay).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(300));
+      press('Get 30 days for $21');
+      expect(flow.pay).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('opens no sign-in page either', () => {
+    useSessionStore.setState({ status: 'anonymous', user: null });
+    show();
+    stage({ at: 'signIn', url: '/api/auth/login', blocked: false });
+    stage({ at: 'choose', note: null });
+    press('Sign in with Google');
+    press('Sign in with GitHub');
+    expect(flow.signIn).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(700));
+    press('Sign in with GitHub');
+    expect(flow.signIn).toHaveBeenCalledExactlyOnceWith('github');
+  });
+
+  it('tries again at once when the payment page did not open', () => {
+    show();
+    stage({ at: 'opening' });
+    stage({ at: 'choose', note: 'failed' });
+    press('Get 30 days for $21');
+    expect(flow.pay).toHaveBeenCalledTimes(1);
   });
 });
 
