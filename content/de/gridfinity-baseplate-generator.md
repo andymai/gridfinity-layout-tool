@@ -23,7 +23,7 @@ howTo:
     - name: Ans Druckbett anpassen
       text: Stell die Größe deines Druckbetts ein. Eine zu große Platte wird geteilt, und Verbinder halten die Teile auf Wunsch zusammen.
     - name: Herunterladen und drucken
-      text: Lade die Platte als STL, 3MF oder STEP herunter. Eine geteilte Platte kommt als STL oder STEP in einer ZIP mit einer Datei für jedes Teil und einer Druckanleitung, als 3MF in einer einzigen Datei.
+      text: Lade die Platte als STL, 3MF oder STEP herunter. Eine geteilte Platte kommt als STL oder STEP in einer ZIP mit einer Datei für jedes Teil und einer Druckanleitung, als 3MF in der Grundeinstellung in einer einzigen Datei.
 softwareApplication:
   name: Gridfinity-Grundplatten-Generator
   alternateName:
@@ -55,13 +55,13 @@ faqs:
   - q: Kann ich die Grundplatte genau an meine Schublade anpassen?
     a: Ja. Gib die Innenmaße der Schublade ein. Der Generator wählt das größte Raster, das hineinpasst, und füllt den Rest mit einem Rand auf.
   - q: Was passiert, wenn die Grundplatte zu groß für mein Druckbett ist?
-    a: Der Generator teilt sie in Stücke, die auf dein Druckbett passen. Als STL oder STEP bekommst du eine ZIP mit einer Datei für jedes Teil, einer Druckanleitung und einem Plan zum Zusammensetzen. Als 3MF liegen alle Teile in einer Datei.
+    a: Der Generator teilt sie in Stücke, die auf dein Druckbett passen. Als STL oder STEP bekommst du eine ZIP mit einer Datei für jedes Teil, einer Druckanleitung und einem Plan zum Zusammensetzen. Als 3MF liegen alle Teile in der Grundeinstellung in einer Datei.
   - q: Brauche ich Magnete in der Grundplatte?
     a: Für eine normale Schublade nicht, denn das Raster hält die Boxen an ihrem Platz. Magnete lohnen sich bei schweren Boxen, im Werkstattwagen oder im Fahrzeug.
   - q: Welche Magnete passen?
     a: Runde Magnete mit 6 mm Durchmesser und 2 mm Höhe, vier pro Rastereinheit. Mit Quetschrippen halten sie ohne Kleber. Auch andere Größen lassen sich einstellen.
   - q: Kann ich die Grundplatte festschrauben?
-    a: Ja. Schalte „Festschrauben“ ein, um die Platte am Schubladenboden, an der Werkbank oder an der Wand zu befestigen. Jedes gedruckte Teil bekommt in der Grundeinstellung eigene Schrauben.
+    a: Ja. Schalte „Festschrauben“ ein, um die Platte am Schubladenboden, an der Werkbank oder an der Wand zu befestigen. Jedes gedruckte Teil bekommt in der Grundeinstellung eigene Schraubenlöcher.
   - q: Welche Dateiformate gibt es?
     a: STL, 3MF und STEP. STL und 3MF öffnet fast jeder Slicer. STEP nimmst du, um die Platte in einem CAD-Programm zu ändern.
   - q: Passen gekaufte oder heruntergeladene Gridfinity-Boxen auf die Platte?
@@ -100,11 +100,11 @@ Hat deine Schublade runde Ecken, eine Schräge oder eine Aussparung, gibst du di
 
 ## Magnete und Schrauben
 
-| Option                        | Was sie hält                                             | Wo die Löcher sitzen                        |
-| ----------------------------- | -------------------------------------------------------- | ------------------------------------------- |
-| **Magnetlöcher**              | die Boxen auf der Platte                                 | in jedem Feld unter den Füßen der Box       |
-| **Magnete an der Unterseite** | die Platte in einer Schublade oder einem Wagen aus Stahl | unten, wo vier Felder zusammenstoßen        |
-| **Festschrauben**             | die Platte an Schubladenboden, Werkbank oder Wand        | im Rand, zwischen den Feldern oder im Boden |
+| Option                        | Was sie hält                                                    | Wo die Löcher sitzen                        |
+| ----------------------------- | --------------------------------------------------------------- | ------------------------------------------- |
+| **Magnetlöcher**              | die Boxen auf der Platte                                        | in jedem Feld unter den Füßen der Box       |
+| **Magnete an der Unterseite** | die Platte in einer Schublade oder einem Wagen aus Stahl        | unten, wo vier Felder zusammenstoßen        |
+| **Festschrauben**             | die Platte am Schubladenboden, an der Werkbank oder an der Wand | im Rand, zwischen den Feldern oder im Boden |
 
 Gridfinity-Magnete sind rund, mit 6 mm Durchmesser und 2 mm Höhe. Jedes Feld nimmt vier auf. Deine Boxen brauchen Magnetlöcher an denselben Stellen, und die schaltest du im [Box-Generator](/de/gridfinity-bin-generator) ein. Mit Quetschrippen drückst du die Magnete ohne Kleber ein.
 

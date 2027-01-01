@@ -51,7 +51,7 @@ softwareApplication:
     - Läuft im Browser, keine Installation nötig
 faqs:
   - q: Ist eine Gridfinity-Box dasselbe wie ein Bin?
-    a: Ja. „Bin“ ist das englische Wort, das du auch in der App und bei vielen Modellen auf Printables siehst. Gemeint ist immer die Box, die auf der Grundplatte steht.
+    a: Ja. „Bin“ ist das englische Wort, das du auch in der App und bei vielen Modellen auf Printables siehst. Gemeint ist die Box, die auf der Grundplatte steht.
   - q: Welche Dateiformate kann ich exportieren?
     a: STL, 3MF und STEP. STL passt für einfarbige Drucke in jedem Slicer, 3MF für Farben und für eine Box mit Deckel in einer Datei. STEP nimmst du, wenn du die Box im CAD-Programm ändern willst.
   - q: Muss ich Software installieren?
@@ -96,7 +96,7 @@ Deine Entwürfe werden im Browser gespeichert. Ein Konto brauchst du nur, wenn d
 
 ## Größe und Form
 
-Eine Box kann 0,5 bis 50 Rastereinheiten breit und tief sein, zusammen höchstens 1024 Felder, und 2 bis 50 Höheneinheiten hoch. Mit Wand- oder Bodenmuster oder benutzerdefinierter Form sind es höchstens 16 Einheiten je Seite. Eine Box mit 2 × 3 Einheiten und 6 Höheneinheiten ist zum Beispiel rund 84 × 126 mm groß und 42 mm hoch. Alle Größen findest du in der Tabelle mit den [Gridfinity-Maßen](/de/gridfinity-sizes).
+Eine Box kann 0,5 bis 50 Rastereinheiten breit und tief sein, zusammen höchstens 1024 Felder, und 2 bis 50 Höheneinheiten hoch. Mit Wand- oder Bodenmuster oder benutzerdefinierter Form sind es höchstens 16 Einheiten je Seite. Eine Box mit 2 × 3 Einheiten und 6 Höheneinheiten ist zum Beispiel rund 84 × 126 mm groß und ohne Stapelrand 42 mm hoch. Alle Größen findest du in der Tabelle mit den [Gridfinity-Maßen](/de/gridfinity-sizes).
 
 Mit dem **Halb-Raster-Modus** sind auch Größen wie 1,5 × 2,5 möglich. Damit füllst du Reste am Rand der Schublade.
 
@@ -116,7 +116,7 @@ Mit „Individuelle Ausschnitte“ entsteht eine massive Box, in die der Generat
 
 - **Zeichnen:** mit Rechteck, Kreis, Polygon, Langloch oder dem Stift für freie Formen.
 - **Importieren:** aus einer SVG- oder STL-Datei.
-- **Fotografieren:** Leg das Werkzeug auf ein A4-Blatt oder neben eine Bankkarte und fotografiere es mit dem Handy. Das Tool zeichnet den Umriss nach.
+- **Fotografieren:** Leg das Werkzeug auf ein A4-Blatt oder neben eine Bankkarte und fotografiere es mit dem Handy. Das Tool zeichnet den Umriss im Browser nach.
 
 Zum Bearbeiten der Aussparungen brauchst du einen breiten Bildschirm, etwa am Computer. Mehr Beispiele zeigt der [Cutout-Generator](/gridfinity-cutout-generator) (auf Englisch).
 

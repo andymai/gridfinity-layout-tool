@@ -97,7 +97,7 @@ faqs:
   - q: Zeigt der Generator den Filamentverbrauch?
     a: Ja. Unten in der 3D-Vorschau stehen Gewicht und Druckzeit, beim Export einer Box auch Filamentlänge und Kosten. Die genauen Werte liefert dein Slicer.
   - q: Was passiert mit meinen Daten?
-    a: Boxen und Grundplatten werden in deinem Browser berechnet. Deine Entwürfe bleiben dort, außer du teilst einen Link, veröffentlichst einen Entwurf oder meldest dich zum Synchronisieren an. Auch Fotos von deinem Werkzeug wertet der Browser auf deinem Gerät aus. Daten gehen nur dann an einen KI-Dienst, wenn du es selbst auslöst, zum Beispiel beim Nachzeichnen mit KI oder mit einer Frage an den KI-Assistenten. Nutzungsdaten, auch deine Fragen an den Assistenten, helfen uns, das Tool zu verbessern. In den Einstellungen kannst du das abschalten.
+    a: Boxen und Grundplatten werden in deinem Browser berechnet. Deine Entwürfe bleiben dort, außer du teilst einen Link, veröffentlichst einen Entwurf oder meldest dich zum Synchronisieren an. Auch Fotos von deinem Werkzeug wertet der Browser auf deinem Gerät aus. Daten gehen nur dann an einen KI-Dienst (Anthropic), wenn du es selbst auslöst, zum Beispiel beim Nachzeichnen mit KI oder mit einer Frage an den KI-Assistenten. Nutzungsdaten, auch deine Fragen an den Assistenten, helfen uns, das Tool zu verbessern. In den Einstellungen kannst du das abschalten.
   - q: Kann ich mehrfarbig drucken?
     a: Ja. Du gibst den Teilen der Box eigene Farben, zum Beispiel der Beschriftung oder dem Stapelrand, und exportierst eine 3MF-Datei. Bambu Studio, OrcaSlicer und PrusaSlicer erkennen jede Farbzone, und du weist ihr ein Filament zu.
 navCta:
@@ -192,11 +192,11 @@ Stell deinen Drucker oder die Größe deines Druckbetts ein. Größere Platten t
 
 ## STL, 3MF oder STEP?
 
-| Format   | Wofür                                                                                                     |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| **STL**  | Für einfarbige Drucke in jedem Slicer. Im Zweifel die richtige Wahl.                                      |
-| **3MF**  | Für mehrfarbige Drucke. Dein Slicer erkennt jede Farbzone, und eine Box mit Deckel steckt in einer Datei. |
-| **STEP** | Zum Weiterbearbeiten in CAD-Programmen wie Fusion 360, FreeCAD oder Onshape.                              |
+| Format   | Wofür                                                                                                                                   |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **STL**  | Für einfarbige Drucke in jedem Slicer. Im Zweifel die richtige Wahl.                                                                    |
+| **3MF**  | Für mehrfarbige Drucke. Bambu Studio, OrcaSlicer und PrusaSlicer erkennen jede Farbzone, und eine Box mit Deckel steckt in einer Datei. |
+| **STEP** | Zum Weiterbearbeiten in CAD-Programmen wie Fusion 360, FreeCAD oder Onshape.                                                            |
 
 Die Maße sind in allen drei Formaten gleich.
 

@@ -23,7 +23,7 @@ faqs:
   - q: Verrutschen die Boxen beim Öffnen der Schublade?
     a: Bei normalem Gebrauch nicht. Die Füße der Box sitzen in den Vertiefungen der Grundplatte. Zum Herausnehmen hebst du die Box einfach gerade nach oben. Mehr Halt, etwa in einem Werkstattwagen, geben Magnete in Box und Grundplatte.
   - q: Kann man Gridfinity-Boxen stapeln?
-    a: Ja. Der Stapelrand oben auf der Box hat dieselbe Form wie das Raster der Grundplatte. Er ist 4,4 mm hoch. Plane das ein, wenn die Schublade knapp ist.
+    a: Ja, wenn die Box einen Stapelrand hat. Er hat dieselbe Form wie das Raster der Grundplatte und ist 4,4 mm hoch. Plane das ein, wenn die Schublade knapp ist.
   - q: Welches Filament eignet sich für Gridfinity?
     a: PLA reicht für die meisten Schubladen. Für warme Orte wie Dachboden oder Auto nimmst du besser PETG, ASA oder ABS, denn dort wird PLA weich.
   - q: Wie viel Filament braucht eine Gridfinity-Box?
@@ -85,7 +85,7 @@ Miss die Schublade innen: Breite, Tiefe und Höhe bei geschlossener Schublade. V
 
 ### 2. Umrechnen
 
-Teile Breite und Tiefe durch 42 und runde ab. Bei 396 mm Breite sind das 9 Einheiten (378 mm), und 18 mm bleiben übrig. Dieser Rest ist normal. Du kannst ihn frei lassen oder mit einem Rand an der Grundplatte auffüllen.
+Teile Breite und Tiefe durch 42 und runde ab. Bei 396 mm Breite sind das 9 Einheiten (378 mm), und 18 mm bleiben übrig. Dieser Rest ist normal. Ab 21 mm passt im Halb-Raster-Modus noch eine halbe Einheit hinein. Du kannst ihn frei lassen oder mit einem Rand an der Grundplatte auffüllen.
 
 ### 3. Planen
 
