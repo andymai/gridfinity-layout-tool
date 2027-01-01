@@ -1,0 +1,21 @@
+api/_lib/credits/passEmail.test.ts
+  s_e2d1b5476780dc::t_fd60fd1ac65b55 134-137,139-142
+api/_lib/credits/passEmail.ts
+  s_e2d1b5476780dc::t_876774f7c99ec0 98-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7b9f0e05b8e3c36a51e69057fe056cf442e5db48",
+  "prompts": {},
+  "sessions": {
+    "s_e2d1b5476780dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "960db016-b181-48ed-a53c-a1ac23486b19",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
