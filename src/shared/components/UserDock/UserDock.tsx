@@ -183,12 +183,7 @@ export function UserDock({
         <Suspense fallback={null}>
           {/* It is there only once the sheet beside it is: the boundary shows both or neither. */}
           <span hidden ref={setSheetMark} />
-          <SupporterSheet
-            tool={tool}
-            from="account"
-            onClose={closeSheet}
-            onSupporter={closeSheet}
-          />
+          <SupporterSheet tool={tool} from="account" onClose={closeSheet} />
         </Suspense>
       )}
     </>

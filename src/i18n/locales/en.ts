@@ -442,7 +442,7 @@ const en: Record<string, string> = {
   'supporter.sheet.notPaid.question':
     'No payment arrived yet. If you paid, wait here, and your question is answered.',
   'supporter.sheet.notPaid.none':
-    'No payment arrived yet. If you paid, wait here. This closes by itself.',
+    'No payment arrived yet. If you paid, wait here, and your days are added.',
   'supporter.sheet.payOpen': 'The payment page is open in a new tab.',
   'supporter.sheet.payThere': 'Pay there for {days} days ({price}).',
   'supporter.sheet.payAgain': 'Open the payment page again',
@@ -450,7 +450,7 @@ const en: Record<string, string> = {
   'supporter.sheet.payHere': 'Open it here and pay for {days} days ({price}).',
   'supporter.sheet.arrives.trace': 'Your photo is traced when the payment arrives.',
   'supporter.sheet.arrives.question': 'Your question is answered when the payment arrives.',
-  'supporter.sheet.arrives.none': 'This closes by itself when the payment arrives.',
+  'supporter.sheet.arrives.none': 'Your days are added when the payment arrives.',
   'supporter.sheet.payPage': 'Open the payment page',
   'supporter.sheet.signInOpen': 'The sign-in page is open in a new tab.',
   'supporter.sheet.signInThere': 'Sign in there, and come back. Your choice stays as it is.',
@@ -469,9 +469,14 @@ const en: Record<string, string> = {
     'This takes longer than usual. Wait here, and your question is answered when the AI Pass arrives. If you close this, it still arrives, but you ask again yourself.',
   'supporter.sheet.late.none':
     'This takes longer than usual. You can close this. Your AI Pass arrives by itself.',
-  'supporter.sheet.arrived': 'Thank you! Your AI Pass runs until {date}.',
-  'supporter.sheet.arrivedMember': 'Thank you! You have an AI Pass with your Ko-fi membership.',
-  'supporter.sheet.arrivedNoEnd': 'Thank you! You have an AI Pass.',
+  'supporter.sheet.thanks': 'Thank you!',
+  'supporter.sheet.arrived': 'Your AI Pass runs until {date}.',
+  'supporter.sheet.arrivedMember': 'You have an AI Pass with your Ko-fi membership.',
+  'supporter.sheet.arrivedNoEnd': 'You have an AI Pass.',
+  'supporter.sheet.use': 'You can use it for AI traces and questions. Deep in Ask AI is included.',
+  'supporter.sheet.back.trace': 'Back to your photo',
+  'supporter.sheet.back.question': 'Back to your question',
+  'supporter.sheet.wall': 'Add your name to the supporters wall',
   'supporter.return.paid': 'Thank you for your support',
   'supporter.return.paidLine':
     'Your payment is done. Close this tab and go back to the one where you were. Your AI Pass shows there.',

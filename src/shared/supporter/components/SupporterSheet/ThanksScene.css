@@ -1,0 +1,180 @@
+/* The app icon as a real baseplate: your bin waits above the middle cell, drops, and light runs over the grid. */
+.thanks-scene {
+  --arrive: 420ms;
+  --hold: 260ms;
+  --drop: 190ms;
+  --hit: calc(var(--arrive) + var(--hold) + var(--drop));
+  --mine: var(--color-accent);
+  --rim: #8b8b9a;
+  --left: #656573;
+  --corner: #595966;
+  --right: #4b4b57;
+  --ledge: #5d5d6a;
+  --in-left: #42424d;
+  --in-corner: #3b3b45;
+  --in-right: #35353e;
+  --floor: #2e2e36;
+  --plate: #5b5b69;
+  --plate-left: #41414c;
+  --plate-corner: #3a3a44;
+  --plate-right: #32323b;
+  --socket: #1c1c21;
+  --slope-left: #41414c;
+  --slope-corner: #3c3c46;
+  --slope-right: #373740;
+  --wall-left: #2b2b32;
+  --wall-corner: #28282f;
+  --wall-right: #25252b;
+}
+
+html[data-theme='light'] .thanks-scene {
+  --mine: var(--color-accent-hover);
+  --rim: #ffffff;
+  --left: #f0ede7;
+  --corner: #e6e3dc;
+  --right: #dad6cd;
+  --ledge: #ebe8e2;
+  --in-left: #d6d2c9;
+  --in-corner: #cfcbc1;
+  --in-right: #c8c4b9;
+  --floor: #bfbbb0;
+  --plate: #e3e0d8;
+  --plate-left: #cbc7bd;
+  --plate-corner: #c1bdb2;
+  --plate-right: #b6b2a6;
+  --socket: #a9a599;
+  --slope-left: #cfcbc1;
+  --slope-corner: #cac6bb;
+  --slope-right: #c4c0b5;
+  --wall-left: #b9b5a9;
+  --wall-corner: #b5b1a5;
+  --wall-right: #b0aca0;
+}
+
+.thanks-scene path {
+  fill: var(--tone);
+  stroke: var(--tone);
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.thanks-scene__plate {
+  animation: thanks-thud 260ms var(--hit) ease-out backwards;
+}
+
+.thanks-scene__mine {
+  --rim: color-mix(in srgb, var(--mine) 62%, #fff);
+  --left: color-mix(in srgb, var(--mine) 93%, #fff);
+  --corner: color-mix(in srgb, var(--mine) 94%, #000);
+  --right: color-mix(in srgb, var(--mine) 82%, #000);
+  --ledge: color-mix(in srgb, var(--mine) 84%, #fff);
+  --in-left: color-mix(in srgb, var(--mine) 66%, #000);
+  --in-corner: color-mix(in srgb, var(--mine) 60%, #000);
+  --in-right: color-mix(in srgb, var(--mine) 54%, #000);
+  --floor: color-mix(in srgb, var(--mine) 44%, #000);
+  --under-left: color-mix(in srgb, var(--mine) 74%, #000);
+  --under-corner: color-mix(in srgb, var(--mine) 66%, #000);
+  --under-right: color-mix(in srgb, var(--mine) 58%, #000);
+  animation:
+    thanks-arrive calc(var(--arrive) + var(--hold)) backwards,
+    thanks-drop calc(var(--drop) + 240ms) calc(var(--arrive) + var(--hold));
+}
+
+.thanks-scene__socket {
+  --socket: color-mix(in srgb, var(--mine) 88%, #000);
+  --slope-left: color-mix(in srgb, var(--mine) 84%, #fff);
+  --slope-corner: color-mix(in srgb, var(--mine) 92%, #fff);
+  --slope-right: var(--mine);
+  --wall-left: color-mix(in srgb, var(--mine) 82%, #000);
+  --wall-corner: color-mix(in srgb, var(--mine) 78%, #000);
+  --wall-right: color-mix(in srgb, var(--mine) 74%, #000);
+  animation: thanks-glow var(--hit) ease-in-out backwards;
+}
+
+.thanks-scene__neighbor {
+  animation: thanks-hop 320ms calc(var(--hit) + var(--far) * 60ms) ease-out backwards;
+}
+
+.thanks-scene .thanks-scene__light {
+  fill: none;
+  stroke: var(--mine);
+  stroke-width: 1.5;
+  opacity: 0;
+  animation: thanks-light 640ms calc(var(--hit) + var(--far) * 110ms) ease-out backwards;
+}
+
+.thanks-scene__label {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: thanks-label 320ms calc(var(--hit) + 300ms) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+.thanks-scene__label path {
+  --tone: var(--mine);
+}
+
+@keyframes thanks-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(-64px);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  /* It waits where the drop starts. */
+  62%,
+  100% {
+    opacity: 1;
+    transform: translateY(-36px);
+  }
+}
+
+@keyframes thanks-drop {
+  0% {
+    transform: translateY(-36px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+
+  44% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
+  }
+
+  70% {
+    transform: translateY(-3px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+}
+
+@keyframes thanks-glow {
+  0% {
+    opacity: 0;
+  }
+
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes thanks-thud {
+  30% {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes thanks-hop {
+  35% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes thanks-light {
+  25% {
+    opacity: 1;
+  }
+}
+
+@keyframes thanks-label {
+  from {
+    transform: scale(0);
+  }
+}

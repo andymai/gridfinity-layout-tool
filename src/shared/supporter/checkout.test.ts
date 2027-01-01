@@ -89,9 +89,15 @@ function look(visible: boolean): void {
 }
 
 let close = (): void => {};
+const onLater = vi.fn();
 async function open(from: 'trace' | 'deep' = 'trace', waits?: 'trace' | 'question') {
   const onSupporter = vi.fn();
-  close = openCheckout({ from, waits, onSupporter });
+  close = openCheckout({
+    from,
+    waits,
+    onSupporter,
+    onLater,
+  });
   await pass(0);
   return onSupporter;
 }
@@ -641,6 +647,7 @@ describe('the payment', () => {
     await pass(15_000);
     expect(onSupporter).not.toHaveBeenCalled();
     expect(useSupporter.getState().until).toBe(Date.parse(UNTIL));
+    expect(onLater).toHaveBeenCalledTimes(1);
   });
 
   it('ends in a tab where nobody pressed anything, but starts nothing there', async () => {

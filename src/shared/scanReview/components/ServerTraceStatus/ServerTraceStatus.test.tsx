@@ -11,7 +11,7 @@ vi.mock('@/shared/supporter/components/SupporterSheet', () => ({
     <div role="dialog" aria-label={from} data-waits={waits}>
       {children}
       <button onClick={onClose}>close</button>
-      <button onClick={() => onSupporter(true)}>arrive</button>
+      <button onClick={() => onSupporter?.(true)}>arrive</button>
     </div>
   ),
 }));
@@ -259,9 +259,12 @@ describe('ServerTraceStatus, on the way to become a Supporter', () => {
     expect(sheet).toHaveAttribute('data-waits', 'trace');
     fireEvent.click(screen.getByRole('button', { name: 'arrive' }));
     expect(onSend).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    // The button that opened the sheet goes away with the rest.
+    // The trace runs behind the sheet, which thanks the maker.
     next({ stage: 'starting', waitingSince: Date.now() });
+    expect(screen.getByRole('dialog')).toBe(sheet);
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+    expect(onSend).toHaveBeenCalledTimes(1);
+    // The button that opened the sheet went away with the rest.
     expect(container.querySelector('[data-stage=starting]')).toHaveFocus();
   });
 
@@ -288,6 +291,7 @@ describe('ServerTraceStatus, on the way to become a Supporter', () => {
     const { next, onAsk } = show({ stage: 'resting', rest: own });
     fireEvent.click(join() as HTMLElement);
     fireEvent.click(await screen.findByRole('button', { name: 'arrive' }));
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
     next({ stage: 'starting', waitingSince: Date.now() });
     next({ stage: 'resting', rest: own });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

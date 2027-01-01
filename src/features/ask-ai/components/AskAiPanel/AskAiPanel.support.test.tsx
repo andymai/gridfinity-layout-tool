@@ -16,7 +16,7 @@ vi.mock('@/shared/supporter/components/SupporterSheet', () => ({
       <button
         onClick={() => {
           noteSupporter(PAID, 'traces');
-          onSupporter(true);
+          onSupporter?.(true);
         }}
       >
         arrive
@@ -96,19 +96,9 @@ describe('Supporter time in the panel', () => {
     press('Get an AI Pass');
     status = { ...status, ...PAID };
     fireEvent.click(await screen.findByRole('button', { name: 'arrive' }));
-    expect(await screen.findByRole('button', { name: 'Effort: Deep' })).toBeInTheDocument();
+    press('close');
+    expect(await screen.findByRole('button', { name: 'Effort: Deep' })).toHaveFocus();
     expect(posts).toHaveLength(0);
-    expect(screen.getByRole('textbox')).toHaveFocus();
-  });
-
-  it('raises no keyboard on a phone when the time arrives', async () => {
-    useAskAiStore.setState({ quick: { ...QUICK, open: true } });
-    show('sheet');
-    press('Effort: Medium');
-    fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
-    press('Get an AI Pass');
-    fireEvent.click(await screen.findByRole('button', { name: 'arrive' }));
-    expect(panel()).toHaveFocus();
   });
 
   it('asks a question on Deep again on Deep', async () => {
@@ -158,11 +148,26 @@ describe('Supporter time in the panel', () => {
     expect(posts).toHaveLength(1);
     status = { ...status, ...PAID };
     press('arrive');
+    // The answer comes behind the sheet, which thanks the maker until they close it.
+    expect(await screen.findByText('It is 6 wide.')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    press('close');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('textbox')).toHaveFocus();
-    expect(await screen.findByText('It is 6 wide.')).toBeInTheDocument();
     expect(posts).toHaveLength(2);
     expect(posts[1]).toMatchObject({ question: 'How wide is it?' });
+  });
+
+  it('raises no keyboard on a phone when the time arrives', async () => {
+    show('sheet');
+    answers = [refusal('DAILY_LIMIT', { supporter: null }), answer('It is 6 wide.')];
+    await ask();
+    await screen.findByRole('dialog', { name: 'layout question' });
+    status = { ...status, ...PAID };
+    press('arrive');
+    expect(await screen.findByText('It is 6 wide.')).toBeInTheDocument();
+    press('close');
+    expect(panel()).toHaveFocus();
   });
 
   it('keeps the way to it where the question field was, in place of Ko-fi', async () => {
@@ -176,6 +181,7 @@ describe('Supporter time in the panel', () => {
     expect(await screen.findByRole('dialog', { name: 'layout question' })).toBeInTheDocument();
     // The button that opened the sheet goes away with the rest.
     press('arrive');
+    press('close');
     expect(screen.getByRole('textbox')).toHaveFocus();
   });
 

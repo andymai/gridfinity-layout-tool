@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useToastStore } from '@/core/store/toast';
 import { resetAllStores } from '@/test/testUtils';
@@ -11,6 +11,7 @@ import { SupporterSheet } from '.';
 
 const flow = vi.hoisted(() => ({
   arrive: (_here: boolean): void => {},
+  later: (): void => {},
   close: vi.fn(),
   open: vi.fn(),
   pay: vi.fn(),
@@ -20,9 +21,10 @@ const flow = vi.hoisted(() => ({
 }));
 vi.mock('../../checkout', async (importOriginal) => ({
   ...(await importOriginal<typeof Checkout>()),
-  openCheckout: (asked: { from: string; onSupporter: (here: boolean) => void }) => {
+  openCheckout: (asked: Parameters<typeof Checkout.openCheckout>[0]) => {
     flow.open(asked.from);
     flow.arrive = asked.onSupporter;
+    flow.later = asked.onLater;
     return flow.close;
   },
   payForChoice: flow.pay,
@@ -167,7 +169,7 @@ describe('SupporterSheet, the choices', () => {
   it.each([
     ['failed', 'The payment page did not open. Try again.'],
     ['cancelled', 'The payment was cancelled, and nothing was charged.'],
-    ['notPaid', 'No payment arrived yet. If you paid, wait here. This closes by itself.'],
+    ['notPaid', 'No payment arrived yet. If you paid, wait here, and your days are added.'],
   ] as const)('says why it came back after %s', (note, text) => {
     show();
     stage({ at: 'choose', note });
@@ -205,7 +207,7 @@ describe('SupporterSheet, the wait', () => {
     show();
     stage(waiting);
     expect(screen.getByRole('status')).toHaveTextContent(
-      'The payment page is open in a new tab. Pay there for 30 days ($21). This closes by itself when the payment arrives.'
+      'The payment page is open in a new tab. Pay there for 30 days ($21). Your days are added when the payment arrives.'
     );
     const link = screen.getByRole('link', { name: 'Open the payment page again' });
     expect(link).toHaveAttribute('href', PAY_URL);
@@ -272,29 +274,96 @@ describe('SupporterSheet, the wait', () => {
   });
 });
 
+describe('SupporterSheet, a press that the maker aimed at Cancel', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const press = (name: string): void => void fireEvent.click(screen.getByRole('button', { name }));
+
+  it.each(['notPaid', null] as const)(
+    'opens no payment page when the choices just took its place (%s)',
+    (note) => {
+      show();
+      stage(waiting);
+      act(() => vi.advanceTimersByTime(6_000));
+      stage({ at: 'choose', note });
+      press('Get 30 days for $21');
+      act(() => vi.advanceTimersByTime(400));
+      press('Get 30 days for $21');
+      expect(flow.pay).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(300));
+      press('Get 30 days for $21');
+      expect(flow.pay).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('opens no sign-in page either', () => {
+    useSessionStore.setState({ status: 'anonymous', user: null });
+    show();
+    stage({ at: 'signIn', url: '/api/auth/login', blocked: false });
+    stage({ at: 'choose', note: null });
+    press('Sign in with Google');
+    press('Sign in with GitHub');
+    expect(flow.signIn).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(700));
+    press('Sign in with GitHub');
+    expect(flow.signIn).toHaveBeenCalledExactlyOnceWith('github');
+  });
+
+  it('tries again at once when the payment page did not open', () => {
+    show();
+    stage({ at: 'opening' });
+    stage({ at: 'choose', note: 'failed' });
+    press('Get 30 days for $21');
+    expect(flow.pay).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('SupporterSheet, the end', () => {
-  it('thanks, closes and runs what waited', () => {
+  it('thanks in place of the choices, and runs what waited', () => {
     show();
     useSupporter.setState({ until: Date.parse('2027-02-01T12:00:00Z') });
     act(() => flow.arrive(true));
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
-    expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([
-      expect.stringMatching(/^Thank you! Your AI Pass runs until Feb.1,.2027\.$/),
-    ]);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Thank you!' })).toBeInTheDocument();
+    expect(useToastStore.getState().toasts).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps what it said when the account signs out in another tab', () => {
+    show();
+    useSupporter.setState({ until: Date.parse('2027-12-31T12:00:00Z'), noEnd: true });
+    act(() => flow.arrive(false));
+    act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('You have an AI Pass.');
   });
 
   it.each([
     [
-      'a Supporter by a gift, whose time has no end',
-      { noEnd: true },
-      'Thank you! You have an AI Pass.',
+      'a Supporter with days',
+      { until: Date.parse('2027-02-01T12:00:00Z') },
+      /^Thank you! Your AI Pass runs until Feb.1,.2027\.$/,
     ],
-    ['a member', { member: true }, 'Thank you! You have an AI Pass with your Ko-fi membership.'],
-  ])('names no date to %s', (_name, kind, message) => {
-    show();
-    useSupporter.setState({ until: Date.parse('2027-12-31T12:00:00Z'), ...kind });
-    act(() => flow.arrive(true));
-    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([message]);
+    [
+      'a Supporter by a gift, whose time has no end',
+      { until: Date.parse('2027-12-31T12:00:00Z'), noEnd: true },
+      /^Thank you! You have an AI Pass\.$/,
+    ],
+    [
+      'a member',
+      { until: Date.parse('2027-12-31T12:00:00Z'), member: true },
+      /^Thank you! You have an AI Pass with your Ko-fi membership\.$/,
+    ],
+  ])('thanks %s with a toast after the sheet closed', (_name, time, message) => {
+    const { unmount } = show();
+    unmount();
+    useSupporter.setState(time);
+    act(() => flow.later());
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+      expect.stringMatching(message),
+    ]);
+    expect(onSupporter).not.toHaveBeenCalled();
   });
 
   it('closes with Escape and with its button, and ends the flow', () => {
