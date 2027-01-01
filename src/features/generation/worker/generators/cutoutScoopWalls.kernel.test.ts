@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll } from 'vitest';
-import { getBounds, getFaces, isValid, measureVolume, unwrap } from 'brepjs';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { fillet, getBounds, getFaces, isValid, measureVolume, unwrap } from 'brepjs';
+import type * as Brepjs from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { MeshData } from '@/features/generation/bridge/types';
 import type { Cutout, CutoutScoopEdges } from '@/shared/types/bin';
@@ -16,6 +17,11 @@ import {
 } from '@/features/generation/worker/generators/__kernel-tests__/scenarioTypes';
 import { generateBin } from '@/features/generation/worker/generators/binGenerator';
 import { buildUngroupedCutout } from '@/features/generation/worker/generators/cutoutBuilder';
+
+vi.mock('brepjs', async (importOriginal) => {
+  const actual = await importOriginal<typeof Brepjs>();
+  return { ...actual, fillet: vi.fn(actual.fillet) };
+});
 
 beforeAll(async () => {
   await initTestKernel();
@@ -95,6 +101,18 @@ describe('the scoop of a rounded pocket', () => {
     expect(starts.right).toBeCloseTo(6, 2);
     expect(starts.front).toBeCloseTo(3, 2);
     expect(starts.back).toBeCloseTo(3, 2);
+  });
+
+  it('tries the next smaller radius when the kernel refuses the full one', () => {
+    vi.mocked(fillet).mockImplementationOnce(() => {
+      throw new Error('the kernel refused the radius');
+    });
+    const scoop = { cornerRadius: 2, scoopRadiusW: 4, scoopRadiusD: 2 };
+    const starts = withPocket(scoop, flatWallStarts);
+    expect(starts.left).toBeCloseTo(3, 2);
+    expect(starts.right).toBeCloseTo(3, 2);
+    expect(starts.front).toBeCloseTo(1.5, 2);
+    expect(starts.back).toBeCloseTo(1.5, 2);
   });
 
   it.each([
