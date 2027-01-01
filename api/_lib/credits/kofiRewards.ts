@@ -175,6 +175,19 @@ function donorsOf(profile: string | null): Donors {
   return { trusted: [], unsure: listed };
 }
 
+/**
+ * The address of a profile when a provider verified it, and null when nothing
+ * proves that. The profile keeps its verified addresses as donor ids only, so
+ * the proof is that the id of the address is one that pays a reward.
+ */
+export function verifiedEmailOf(profile: string | null): string | null {
+  const { trusted } = donorsOf(profile);
+  if (profile === null || trusted.length === 0) return null;
+  const { email } = JSON.parse(profile) as { readonly email?: unknown };
+  const id = kofiDonorId({ email });
+  return typeof email === 'string' && id !== null && trusted.includes(id) ? email : null;
+}
+
 /** The last sign-in of the profile could not ask its provider which addresses are verified. */
 function couldNotAsk(profile: string | null): boolean {
   try {
