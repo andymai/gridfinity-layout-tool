@@ -39,10 +39,38 @@ export function whenPosthogReady(): Promise<PostHog | null> {
   return readyPromise;
 }
 
+const UPDATE_RELOAD_KEY = 'gridfinity-update-reload';
+const UPDATE_RELOAD_MAX_GAP_MS = 5000;
+let hasLookedForMark = false;
+
+export function markUpdateReload(): void {
+  try {
+    sessionStorage.setItem(UPDATE_RELOAD_KEY, String(Date.now()));
+  } catch {
+    // Without the mark, the next pageview only counts as a normal visit.
+  }
+}
+
+function takeUpdateReloadMark(): boolean {
+  const isPageStart = !hasLookedForMark;
+  hasLookedForMark = true;
+  try {
+    const markedAt = Number(sessionStorage.getItem(UPDATE_RELOAD_KEY) ?? NaN);
+    sessionStorage.removeItem(UPDATE_RELOAD_KEY);
+    const pageStartedAt = Date.now() - performance.now();
+    return isPageStart && Math.abs(pageStartedAt - markedAt) < UPDATE_RELOAD_MAX_GAP_MS;
+  } catch {
+    // Without the mark, this pageview only counts as a normal visit.
+    return false;
+  }
+}
+
 export function initAnalytics(): void {
   if (initPromise) return;
   if (typeof window === 'undefined') return;
   if (import.meta.env.DEV) return; // Skip in development
+
+  const isAfterUpdate = takeUpdateReloadMark();
 
   syncAnalyticsDataAcrossWindows();
 
@@ -141,7 +169,7 @@ export function initAnalytics(): void {
       events.updatePersonProperties();
 
       // Fire a single pageview on app load
-      posthog.capture('$pageview');
+      posthog.capture('$pageview', isAfterUpdate ? { after_update: true } : undefined);
       restoreAddress();
       markReady(posthog);
 

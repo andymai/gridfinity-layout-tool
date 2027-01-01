@@ -1164,6 +1164,80 @@ describe('usePWAUpdate', () => {
         await applyWhenIdle();
         expect(reload).not.toHaveBeenCalled();
       });
+
+      describe('the mark for the next pageview', () => {
+        const mark = () => sessionStorage.getItem('gridfinity-update-reload');
+
+        it.each([
+          [
+            'the silent reload',
+            async () => {
+              const setState = setWaiting('installed');
+              await applyWhenIdle();
+              expect(mark()).toBeNull();
+              act(() => setState('activated'));
+            },
+          ],
+          [
+            'the reload after another tab applied the update',
+            async () => {
+              renderHook(() => usePWAUpdate());
+              await settle();
+              expect(mark()).toBeNull();
+              act(() => mockOnNeedReload?.());
+            },
+          ],
+          [
+            'a click on Reload',
+            async () => {
+              setActiveInteraction();
+              renderHook(() => usePWAUpdate());
+              act(() => mockOnNeedReload?.());
+              await advancePastSilentWindow();
+              expect(mark()).toBeNull();
+              act(() => usePWAUpdateStore.getState().applyUpdate?.());
+            },
+          ],
+        ])('is stored when the page reloads: %s', async (_name, start: () => Promise<void>) => {
+          const marks: Array<string | null> = [];
+          reload.mockImplementationOnce(() => marks.push(mark()));
+          await start();
+          await settle();
+          expect(marks).toEqual([String(Date.now())]);
+        });
+
+        it('is not stored while an edit is still being saved', async () => {
+          let finishSave: (isSaved: boolean) => void = () => {};
+          const save = new Promise<boolean>((resolve) => {
+            finishSave = resolve;
+          });
+          let isPending = true;
+          onTestFinished(saveBeforeReload(() => (isPending ? save : null)));
+          renderHook(() => usePWAUpdate());
+          act(() => mockOnNeedReload?.());
+          await settle();
+          expect(reload).not.toHaveBeenCalled();
+          expect(mark()).toBeNull();
+
+          isPending = false;
+          finishSave(true);
+          await act(() => vi.advanceTimersByTimeAsync(10));
+          expect(reload).toHaveBeenCalledTimes(1);
+          expect(mark()).not.toBeNull();
+        });
+
+        it('does not stop the reload when sessionStorage throws', async () => {
+          const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new Error('blocked');
+          });
+          vi.spyOn(console, 'warn').mockImplementation(() => {});
+          renderHook(() => usePWAUpdate());
+          act(() => mockOnNeedReload?.());
+          await settle();
+          expect(blocked).toHaveBeenCalledWith('gridfinity-update-reload', expect.any(String));
+          expect(reload).toHaveBeenCalledTimes(1);
+        });
+      });
     });
 
     it('does not reload while the user is active; marks the update pending', async () => {
