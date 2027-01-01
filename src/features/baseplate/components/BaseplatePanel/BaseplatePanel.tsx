@@ -149,7 +149,7 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
 
         <AttributionFooter />
       </div>
-      <UserDock />
+      <UserDock tool="baseplate" />
       <ConfirmDialog
         isOpen={resetConfirmOpen}
         title={t('baseplate.resetConfirmTitle')}

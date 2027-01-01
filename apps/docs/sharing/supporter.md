@@ -56,6 +56,9 @@ You buy Supporter time for 7, 30 or 90 days. It is one payment, and it doesn't r
 1. Open the sheet <Ui k="supporter.sheet.title" />. Its button shows in two places:
    - in the Trace with AI band below a scanned photo, when your free traces are used
    - in Ask AI, in the <Ui k="askAi.effort.label" /> menu when you pick <Ui k="askAi.effort.deep" />, and where Ask AI tells you that your free questions are used
+
+   When you are signed in, you can also open it from the account menu at the bottom of the side panel.
+
 2. Under <Ui k="supporter.sheet.choices" />, pick the number of days. The 30 days have the mark <Ui k="supporter.sheet.usual" />. The button at the bottom shows the days and the price, for example **Get 30 days for $21**.
 3. If you aren't signed in, click <Ui k="auth.signInWithGoogle" /> or <Ui k="auth.signInWithGithub" />. The sign-in opens in a new tab, and your choice stays as it is. You need an account because the time belongs to it.
 4. Click the button with the price. The payment page of Stripe opens in a new tab. Stripe adds sales tax or VAT where it applies.

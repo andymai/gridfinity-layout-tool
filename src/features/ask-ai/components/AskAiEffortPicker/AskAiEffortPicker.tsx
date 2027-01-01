@@ -24,7 +24,7 @@ export interface AskAiEffortPickerProps extends EffortNow {
   readonly openAt: EffortMenuAt | null;
   readonly onOpenAt: (at: EffortMenuAt | null) => void;
   readonly onPick: (effort: Effort) => void;
-  /** Null: Supporter time is not on sale, or would not help now. */
+  /** Null: Supporter time is not on sale, or would not help now. Credits that pay for a level leave its link there. */
   readonly support?: Support | null;
 }
 
@@ -61,6 +61,15 @@ function EffortChoice({
   const buyable = (level: Effort): boolean =>
     (onSale && level !== 'quick' && usedUp[level]) || needsTime(level);
   const closed = (level: Effort): boolean => usedUp[level] && !buyable(level);
+  // Credits from before the passes still pay, and they must not hide the only thing on sale.
+  const byCredits = (level: Effort): boolean =>
+    !usedUp[level] &&
+    (level === 'deep'
+      ? !allowance.deep && credits?.trial === undefined && left >= CREDIT_PRICES.deep
+      : level === 'standard' &&
+        !allowance.standard &&
+        !standardFree &&
+        left >= CREDIT_PRICES.standard);
   // A level that the credits cannot pay only shows what it costs: the chat keeps its own.
   const [looked, setLooked] = useState<Effort>(() => {
     const first = at === 'deep' && usedUp.deep ? 'deep' : wanted;
@@ -175,6 +184,20 @@ function EffortChoice({
                 </Button>
               )}
             </div>
+          )}
+          {support !== null && byCredits(looked) && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={`h-auto self-start p-0 text-xs font-medium text-accent hover:bg-transparent hover:underline ${COARSE_TARGET}`}
+              onClick={() => {
+                onClose();
+                support.open(looked === 'deep' ? 'deep' : 'question');
+              }}
+            >
+              {support.label}
+            </Button>
           )}
           {offers && <AskAiCreditsOffer tool={tool} from="menu" deep={looked === 'deep'} />}
         </div>
