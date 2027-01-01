@@ -18,3 +18,33 @@ export function resolvePageLastmod(value: unknown, fallback: string): PageLastmo
   if (isLastmodDate(value)) return { own: value, sitemap: value, invalid: false };
   return { own: undefined, sitemap: fallback, invalid: value !== undefined };
 }
+
+export interface DatedPage {
+  slug: string;
+  locale: string;
+  lastmod: string;
+}
+
+export interface StaleTranslation extends DatedPage {
+  sourceLastmod: string;
+}
+
+export function findStaleTranslations(
+  pages: readonly DatedPage[],
+  watchedLocales: readonly string[]
+): StaleTranslation[] {
+  const sourceLastmodBySlug = new Map<string, string>();
+  for (const page of pages) {
+    if (page.locale === 'en') sourceLastmodBySlug.set(page.slug, page.lastmod);
+  }
+
+  const stale: StaleTranslation[] = [];
+  for (const page of pages) {
+    if (!watchedLocales.includes(page.locale)) continue;
+    const sourceLastmod = sourceLastmodBySlug.get(page.slug);
+    if (sourceLastmod !== undefined && page.lastmod < sourceLastmod) {
+      stale.push({ ...page, sourceLastmod });
+    }
+  }
+  return stale;
+}
