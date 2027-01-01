@@ -106,8 +106,9 @@ function EffortChoice({
           ? t('askAi.effort.standardHint', { limit: standardADay })
           : t('askAi.effort.standardLeft', { left: free.standard, limit: standardADay })
         : t('askAi.credits.standardHint', { count: CREDIT_PRICES.standard }),
+    // The server takes Deep from the allowance before the credits.
     deep:
-      allowance.givesDeep && left < CREDIT_PRICES.deep
+      allowance.deep || (allowance.givesDeep && left < CREDIT_PRICES.deep)
         ? sentences(locale, [
             t('askAi.supporter.deepHint'),
             needsTime('deep') &&
@@ -167,7 +168,7 @@ function EffortChoice({
           {supporterUntil(t, locale, allowance.until)}
         </p>
       )}
-      {(onSale || left > 0) && (
+      {(onSale || left > 0) && !allowance.deep && (
         <div className="flex flex-col gap-2.5 border-t border-stroke-subtle pt-2.5">
           {(left > 0 || !offers) && (
             <div className="flex items-center justify-between gap-3 text-xs text-content-secondary">
