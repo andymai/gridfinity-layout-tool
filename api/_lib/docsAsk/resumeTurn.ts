@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isPrepareFailure } from '../agent/index.js';
 import { getRedis } from '../rateLimit.js';
 import { ErrorCode, sendError, serviceUnavailable } from '../shared.js';
-import { allowanceUsed, resumedAllowance } from './allowance.js';
+import { allowanceUsedBody, resumedAllowance } from './allowance.js';
 import { clientToolsFor } from './clientTools.js';
 import type { ClientResult, ClientTools } from './clientTools.js';
 import { rests } from './dayLimits.js';
@@ -15,7 +15,7 @@ import {
   resumeRequestSchema,
 } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
-import { quickShare } from './levels.js';
+import { keepLowered, quickShare } from './levels.js';
 import type { TurnLevel } from './levels.js';
 import { resumedPayment } from './paid.js';
 import type { MoneyPool } from './spend.js';
@@ -63,7 +63,9 @@ async function resumedLevel(
   takeStepUp: Asker['takeStepUp']
 ): Promise<TurnLevel | undefined> {
   if (level?.on !== 'quick' || pool !== 'app' || !results.some(refusedChange)) return level;
-  return (await takeStepUp()) === null ? level : { on: 'standard', stepUp: 'refused' };
+  return (await takeStepUp()) === null
+    ? level
+    : keepLowered({ on: 'standard', stepUp: 'refused' }, level);
 }
 
 const expired = (res: VercelResponse): VercelResponse =>
@@ -110,7 +112,8 @@ export async function handleResume(
   const pictures = picturesById(body.data.pictures);
   if (photo === null || pictures === null)
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
-  const leveled = pending.level?.on === 'deep' || quickShare() !== null;
+  const leveled =
+    pending.level?.on === 'deep' || pending.level?.lowered !== undefined || quickShare() !== null;
   const waited = leveled ? pending.level : undefined;
   const pool = pending.paid === undefined ? await answerPool(door, who.paced) : 'paid';
   if (pool === null || (pool === 'quick' && waited === undefined)) {
@@ -153,7 +156,7 @@ export async function handleResume(
     // No model call was made, so the turn can go on when the allowance is back.
     await releaseNonce(getRedis(), pending.nonce).catch(() => undefined);
     if (analytics) sendAskRefusal({ code: 'allowanceUsed', door, staff: who.staff, resumed: true });
-    return res.status(429).json(await allowanceUsed(req, use, 'standard'));
+    return res.status(429).json(await allowanceUsedBody(req, use, 'standard'));
   }
   // After the claim, so an envelope that comes twice counts one time.
   const level = await resumedLevel(waited, results, pool, who.takeStepUp);

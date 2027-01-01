@@ -147,7 +147,9 @@ The AI draws each outline by eye before the app moves it onto the edge, so look 
 
 ### What a trace costs
 
-A trace uses one of your free [Ask AI](../getting-started/ask-ai) questions for the day. When those are used, the band says when more come. If you are signed in and have Ask AI credits, the band offers a trace for a credit instead, and its button names the price before you click. A trace that fails gives the question or the credit back. So does a trace that finds no tool, up to 3 times a day.
+Your first 3 traces are free. From the day after you used the last of them, you have 1 free trace a day, and the band shows how many are left. When they are used, the band says when the next one comes, and it has the button <Ui k="supporter.sheet.title" />. An AI Pass gives an AI allowance that pays for more traces. [Free AI and the AI Pass](../sharing/supporter) explains it.
+
+A free trace that fails before the AI starts doesn't count. A free trace where the AI ran and found no tool, or failed after it started, doesn't count either, up to 3 times a day for each network. After that, it counts. This device's trace is always free.
 
 ### Scale from a tape or ruler
 

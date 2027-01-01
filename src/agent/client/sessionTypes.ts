@@ -117,6 +117,8 @@ export type NoticeCode =
   | 'supportersOnly'
   /** The allowance of a Supporter ran out while the turn went on. Retry goes on from there. */
   | 'allowanceUsed'
+  /** The same for an allowance that gets no more. Retry asks the question again, so a free one can answer. */
+  | 'allowanceOver'
   | 'rateLimited'
   | 'tooLong'
   | 'busy'
@@ -150,10 +152,15 @@ export interface AskLevel {
   readonly told?: true;
 }
 
-/** The level that answered. `stepUp`: why Standard took the question over from Quick. */
+/**
+ * The level that answered. `stepUp`: why Standard took the question over from
+ * Quick. `lowered`: the question asked for Deep, and the allowance of the
+ * Supporter held too little for it. `until`: when it covers Deep again.
+ */
 export interface AnswerLevel {
   readonly on: 'quick' | 'standard' | 'deep';
   readonly stepUp?: string;
+  readonly lowered?: { readonly from: 'deep'; readonly until?: string };
 }
 
 export interface Exchange {
@@ -291,6 +298,11 @@ export interface SessionHost {
   readonly counted?: (left: FreeLeft) => void;
   /** Called with the body of a refusal and of the end of an answer, which name the reader's Supporter time. */
   readonly said?: (body: unknown) => void;
+  /**
+   * The account of the reader, or null for none. Undefined: not known yet. What the server says
+   * to `said` is dropped when the account is another one than at the start of the request.
+   */
+  readonly account?: () => string | null | undefined;
   /**
    * Runs each call in the browser. It must resolve, with a call marked
    * unavailable when it cannot run. The signal aborts on Stop and on another chat.

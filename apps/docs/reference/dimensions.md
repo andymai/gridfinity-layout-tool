@@ -37,6 +37,7 @@ Change the grid unit or the height unit only if your other parts use a size that
 | Measurement                         | Value                                                                                                                                                   |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Outer width and depth               | Grid units × 42 mm, minus 0.5 mm. A 1 × 1 bin is 41.5 mm wide.                                                                                          |
+| Outer corner radius                 | 3.75 mm. This value has no setting.                                                                                                                     |
 | Height                              | Height units × 7 mm, from the bottom of the feet to the top of the wall                                                                                 |
 | Stacking lip                        | Rises above the wall top. It is not in the height.                                                                                                      |
 | Wall thickness                      | 1.2 mm (default), 0.4 to 8 mm on the designer slider                                                                                                    |

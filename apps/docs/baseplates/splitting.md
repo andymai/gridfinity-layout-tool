@@ -65,15 +65,15 @@ If a piece of your plan is bigger than the bed, the map shows a warning and you 
 
 By default, <Ui k="baseplate.connectors.label" /> shows <Ui k="baseplate.connectors.none" />, and the pieces sit loose next to each other. To join them, pick a style under <Ui k="baseplate.connectors.label" /> in the <Ui k="baseplate.sectionBase" /> section. On a plate that prints in one piece, there are no pieces to join, so only <Ui k="baseplate.connectorStyle.dovetailKey" /> and <Ui k="baseplate.connectorStyle.snapClip" /> are available. Turn on <Ui k="baseplate.connectorSlotsAllEdges" /> to join that plate to another one. With a custom shape or a large corner radius, <Ui k="baseplate.connectors.label" /> is off until the plate splits.
 
-| Style                                           | How it joins                                   |
-| ----------------------------------------------- | ---------------------------------------------- |
-| <Ui k="baseplate.connectors.none" />            | <Ui k="baseplate.connectorDesc.none" />        |
-| <Ui k="baseplate.connectorStyle.dovetail" />    | <Ui k="baseplate.connectorDesc.dovetail" />    |
-| <Ui k="baseplate.connectorStyle.puzzle" />      | <Ui k="baseplate.connectorDesc.puzzle" />      |
-| <Ui k="baseplate.connectorStyle.dovetailKey" /> | <Ui k="baseplate.connectorDesc.dovetailKey" /> |
-| <Ui k="baseplate.connectorStyle.snapClip" />    | <Ui k="baseplate.connectorDesc.snapClip" />    |
+| Style                                           | How it joins                                   | How to put the pieces together                                                                   |
+| ----------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| <Ui k="baseplate.connectors.none" />            | <Ui k="baseplate.connectorDesc.none" />        | Put the pieces next to each other.                                                               |
+| <Ui k="baseplate.connectorStyle.dovetail" />    | <Ui k="baseplate.connectorDesc.dovetail" />    | Lay one piece down, then lower the next piece onto it from above.                                |
+| <Ui k="baseplate.connectorStyle.puzzle" />      | <Ui k="baseplate.connectorDesc.puzzle" />      | Lay one piece down, then lower the next piece onto it from above.                                |
+| <Ui k="baseplate.connectorStyle.dovetailKey" /> | <Ui k="baseplate.connectorDesc.dovetailKey" /> | Push the pieces together, then hammer one key into each slot from the top.                       |
+| <Ui k="baseplate.connectorStyle.snapClip" />    | <Ui k="baseplate.connectorDesc.snapClip" />    | Push the pieces together, then press one snap clip into each slot from the top, until it clicks. |
 
-A <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" /> is a separate small part. The export includes it: one 3MF file holds as many copies as you need, and with separate files the print guide tells you how many to print. You put one into each seam junction from the top, as the print guide shows. A plate in one piece with <Ui k="baseplate.connectorSlotsAllEdges" /> on downloads as a ZIP with the plate, its key or clip, and a print guide. The guide gives this plate's share, which is half of its slots, because one key or clip goes into two slots that face each other, one on each plate. An edge with a detached margin strip doesn't count, because the strip covers its slots. A plate that exports in pieces gets no keys or clips for its outer edges.
+A <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" /> is a separate small part. The export includes it: one 3MF file holds as many copies as you need, and with separate files the print guide tells you how many to print. A plate in one piece with <Ui k="baseplate.connectorSlotsAllEdges" /> on downloads as a ZIP with the plate, its key or clip, and a print guide. The guide gives this plate's share, which is half of its slots, because one key or clip goes into two slots that face each other, one on each plate. An edge with a detached margin strip doesn't count, because the strip covers its slots. A plate that exports in pieces gets no keys or clips for its outer edges.
 
 Pick a style, and more settings appear:
 
@@ -170,6 +170,10 @@ Read the line under <Ui k="baseplate.connectorStyle.snapClip" />. It gives the r
 - Turn off <Ui k="baseplate.stackPrint.enable" />. Stacked plates can't hold clips.
 - On a low-profile plate, turn on <Ui k="baseplate.magnetHoles" /> or <Ui k="baseplate.solidFloor" />. The clip needs a taller plate.
 - Pick a different connector style.
+
+### The pieces don't slide together
+
+<Ui k="baseplate.connectorStyle.dovetail" /> and <Ui k="baseplate.connectorStyle.puzzle" /> pieces go together from above, not sideways, because each tongue is wider at its tip. Lay one piece down flat. Hold the next piece above it, with the tongues over the grooves, and push it straight down.
 
 ### The pieces or the keys are too tight
 

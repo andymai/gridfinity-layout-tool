@@ -243,7 +243,7 @@ const FOOTER_LINKS: Record<
   es: {
     generator: 'Generador Gridfinity',
     whatIs: '¿Qué es Gridfinity?',
-    bin: 'Generador de bins',
+    bin: 'Contenedores Gridfinity',
     baseplate: 'Generador de placas',
     sizes: 'Referencia de tamaños',
     guide: 'Guía de planificación',

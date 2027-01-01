@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/design-system';
 import { cn } from '@/design-system/cn';
@@ -6,7 +6,9 @@ import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { signInUrl } from '@/core/sync/session/sessionApi';
 import { useSyncStatusStore, type SyncState } from '@/core/sync/status';
-import { supporterUntil, useSupporterNow } from '@/shared/supporter';
+import { supporterUntil, useSupporter, useSupporterNow } from '@/shared/supporter';
+import { useSheetTitle } from '@/shared/supporter/useSheetTitle';
+import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
 import { useLibraryStore } from '@/core/store/library';
 import { getDeviceId } from '@/shared/utils/deviceId';
@@ -16,6 +18,10 @@ import { StatusBadge } from './StatusBadge';
 import { useDockMenu } from './useDockMenu';
 import { YearReviewRow } from './YearReviewRow';
 import { PROVIDER_INFO } from './providers';
+
+const SupporterSheet = lazyWithRetry(() =>
+  import('@/shared/supporter/components/SupporterSheet').then(namedExport('SupporterSheet'))
+);
 
 const LOGOUT_ICON: readonly string[] = [
   'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1',
@@ -30,18 +36,36 @@ const SYNC_STATUS_KEYS: Record<SyncState, string> = {
 
 interface UserDockProps {
   variant?: 'default' | 'compact';
+  /** The tool that holds the dock, where a payment from its menu comes back to. */
+  tool?: 'layout' | 'designer' | 'baseplate';
   onOpenSettings?: () => void;
   /** Runs before the dock opens Your 2026, so a sheet holding the dock can close. */
   onOpenYearReview?: () => void;
 }
 
-export function UserDock({ variant = 'default', onOpenSettings, onOpenYearReview }: UserDockProps) {
+export function UserDock({
+  variant = 'default',
+  tool = 'layout',
+  onOpenSettings,
+  onOpenYearReview,
+}: UserDockProps) {
   const t = useTranslation();
   const { status, user } = useSessionStore(useShallow((s) => ({ status: s.status, user: s.user })));
   const syncState = useSyncStatusStore((s) => s.state);
   const layoutCount = useLibraryStore((s) => s.library.entries.length);
 
-  const { open, toggle, close, rootRef, triggerProps } = useDockMenu();
+  const supporterRow = useRef<HTMLButtonElement>(null);
+  const supporterLabel = useSheetTitle();
+  const sold = useSupporter((s) => s.sold);
+  const [sheetShown, setSheetShown] = useState(false);
+  const closeSheet = (): void => {
+    setSheetShown(false);
+    supporterRow.current?.focus();
+  };
+  // Only a sheet on screen holds the menu: while its file loads, Escape and a press outside still close it.
+  const [sheetMark, setSheetMark] = useState<HTMLElement | null>(null);
+  const { open, toggle, close, rootRef, triggerProps } = useDockMenu(sheetMark !== null);
+  if (sheetShown && sheetMark === null && !open) setSheetShown(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { signOut, dialog: signOutDialog } = useSignOutFlow();
 
@@ -94,6 +118,17 @@ export function UserDock({ variant = 'default', onOpenSettings, onOpenYearReview
                     syncState={syncState}
                     onSignOut={handleSignOut}
                     onOpenSettings={handleOpenSettings}
+                    support={
+                      sold && (
+                        <MenuButton
+                          buttonRef={supporterRow}
+                          onClick={() => setSheetShown(true)}
+                          icon={ICON_PATHS.heart}
+                        >
+                          {supporterLabel}
+                        </MenuButton>
+                      )
+                    }
                     t={t}
                   />
                 ) : (
@@ -144,6 +179,18 @@ export function UserDock({ variant = 'default', onOpenSettings, onOpenYearReview
       </div>
 
       {signOutDialog}
+      {sheetShown && (
+        <Suspense fallback={null}>
+          {/* It is there only once the sheet beside it is: the boundary shows both or neither. */}
+          <span hidden ref={setSheetMark} />
+          <SupporterSheet
+            tool={tool}
+            from="account"
+            onClose={closeSheet}
+            onSupporter={closeSheet}
+          />
+        </Suspense>
+      )}
     </>
   );
 }
@@ -153,6 +200,8 @@ interface AuthedMenuContentProps {
   syncState: SyncState;
   onSignOut: () => void;
   onOpenSettings?: () => void;
+  /** The row that opens the Supporter sheet, while the time is on sale. */
+  support: React.ReactNode;
   t: ReturnType<typeof useTranslation>;
 }
 
@@ -161,6 +210,7 @@ function AuthedMenuContent({
   syncState,
   onSignOut,
   onOpenSettings,
+  support,
   t,
 }: AuthedMenuContentProps) {
   const providerLabel = t(PROVIDER_INFO[user.provider].labelKey);
@@ -179,6 +229,16 @@ function AuthedMenuContent({
       <div className="h-px bg-stroke-subtle mx-1 my-1" />
       <SyncStatusRow state={syncState} t={t} />
       <SupporterRow t={t} />
+      {support}
+      {user.signInAgain === true && (
+        <div className="flex items-center gap-2 px-3 py-2 text-xs text-content-secondary">
+          <span
+            className="inline-block w-1.5 h-1.5 shrink-0 rounded-full bg-accent"
+            aria-hidden="true"
+          />
+          <span>{t('supporter.kofi.signInAgain')}</span>
+        </div>
+      )}
       {onOpenSettings && (
         <MenuButton onClick={onOpenSettings} icon={ICON_PATHS.settings}>
           {t('dock.settings')}
@@ -282,11 +342,13 @@ interface MenuButtonProps {
   onClick: () => void;
   icon: readonly string[];
   children: React.ReactNode;
+  buttonRef?: React.Ref<HTMLButtonElement>;
 }
 
-function MenuButton({ onClick, icon, children }: MenuButtonProps) {
+function MenuButton({ onClick, icon, children, buttonRef }: MenuButtonProps) {
   return (
     <Button
+      ref={buttonRef}
       type="button"
       variant="ghost"
       fullWidth

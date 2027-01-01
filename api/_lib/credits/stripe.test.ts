@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buyerPlace,
   createCheckout,
-  creditsEvent,
+  saleEvent,
   isSignedByStripe,
   onSale,
   passesForSale,
@@ -257,6 +257,107 @@ describe('a checkout', () => {
     });
   });
 
+  const sentTo = (fetched: ReturnType<typeof stripe>, call = 0): URLSearchParams =>
+    fetched.mock.calls[call]?.[1].body as URLSearchParams;
+
+  it('fills in the address of the buyer of a pass, and changes nothing else', async () => {
+    sellPasses();
+    const fetched = stripe();
+    await createCheckout('u1', { tool: 'layout', product: 'pass30' }, 'buyer@example.test');
+    expect(Object.fromEntries(sentTo(fetched))).toEqual({
+      mode: 'payment',
+      'managed_payments[enabled]': 'true',
+      'line_items[0][price]': 'price_30',
+      'line_items[0][quantity]': '1',
+      client_reference_id: 'u1',
+      customer_email: 'buyer@example.test',
+      'metadata[pack]': 'ask-ai-credits',
+      'metadata[product]': 'pass30',
+      'metadata[passDays]': '30',
+      success_url: 'https://example.test/?supporter=paid',
+      cancel_url: 'https://example.test/?supporter=cancelled',
+    });
+  });
+
+  it('fills in the address of the buyer of a pack', async () => {
+    const fetched = stripe();
+    await createCheckout('u1', { tool: 'layout' }, 'buyer@example.test');
+    expect(Object.fromEntries(sentTo(fetched))).toMatchObject({
+      'metadata[credits]': '25',
+      customer_email: 'buyer@example.test',
+    });
+  });
+
+  it('asks Stripe for no address and no customer when the account has none to give', async () => {
+    sellPasses();
+    const fetched = stripe();
+    await createCheckout('u1', { tool: 'layout', product: 'pass30' });
+    const names = [...sentTo(fetched).keys()];
+    expect(names).not.toContain('customer_email');
+    expect(names).not.toContain('customer');
+  });
+
+  it('sends an address as one field, whatever its characters are', async () => {
+    const fetched = stripe();
+    const email = 'a+b&metadata[credits]=999 c%@example.test';
+    await createCheckout('u1', { tool: 'layout' }, email);
+    const body = String(sentTo(fetched));
+    expect(body).toContain(
+      'customer_email=a%2Bb%26metadata%5Bcredits%5D%3D999+c%25%40example.test'
+    );
+    const read = new URLSearchParams(body);
+    expect(read.get('customer_email')).toBe(email);
+    expect(read.getAll('metadata[credits]')).toEqual(['25']);
+    expect(fetched.mock.calls[0]?.[0]).toBe('https://api.stripe.com/v1/checkout/sessions');
+  });
+
+  it('opens the page without the address when Stripe refuses the address', async () => {
+    const refused = {
+      type: 'invalid_request_error',
+      code: 'email_invalid',
+      param: 'customer_email',
+    };
+    const fetched = vi
+      .fn<(url: string, init: RequestInit) => Promise<Response>>()
+      .mockResolvedValueOnce(Response.json({ error: refused }, { status: 400 }))
+      .mockResolvedValueOnce(Response.json({ url: 'https://checkout.stripe.com/c/pay/2' }));
+    vi.stubGlobal('fetch', fetched);
+    const url = await createCheckout('u1', { tool: 'layout' }, 'not an address');
+    expect(url).toBe('https://checkout.stripe.com/c/pay/2');
+    expect(fetched).toHaveBeenCalledTimes(2);
+    const [first, second] = [0, 1].map((call) => Object.fromEntries(sentTo(fetched, call)));
+    expect(first).toEqual({ ...second, customer_email: 'not an address' });
+    expect(second).not.toHaveProperty('customer_email');
+  });
+
+  it('asks one time when Stripe refuses something else, and names no address', async () => {
+    const error = { type: 'invalid_request_error', code: 'resource_missing', param: 'line_items' };
+    const fetched = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ error }, { status: 400 })
+    );
+    vi.stubGlobal('fetch', fetched);
+    const failed = await createCheckout('u1', { tool: 'layout' }, 'buyer@example.test').catch(
+      (caught: unknown) => String(caught)
+    );
+    expect(failed).toBe('Error: Stripe answered 400 invalid_request_error resource_missing');
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([[null], [undefined]])(
+    'names the type and the code of a refusal that Stripe gives the param %s',
+    async (param) => {
+      const error = { type: 'invalid_request_error', code: 'resource_missing', param };
+      const fetched = vi.fn(async (_url: string, _init: RequestInit) =>
+        Response.json({ error }, { status: 400 })
+      );
+      vi.stubGlobal('fetch', fetched);
+      await expect(createCheckout('u1', { tool: 'layout' }, 'buyer@example.test')).rejects.toThrow(
+        /^Stripe answered 400 invalid_request_error resource_missing$/
+      );
+      expect(fetched).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it('fails with the code of Stripe, and without its message, which can hold a part of the key', async () => {
     const error = { type: 'invalid_request_error', code: 'resource_missing', message: 'sk_live_x' };
     vi.stubGlobal('fetch', async () => Response.json({ error }, { status: 400 }));
@@ -314,7 +415,7 @@ describe('an event', () => {
     metadata: { pack: 'ask-ai-credits', credits: '25' },
   };
   const event = (type: string, object: unknown) =>
-    creditsEvent(JSON.stringify({ id: 'evt_1', type, data: { object } }));
+    saleEvent(JSON.stringify({ id: 'evt_1', type, data: { object } }));
 
   it.each(['checkout.session.completed', 'checkout.session.async_payment_succeeded'])(
     'adds the credits of a paid pack for %s',

@@ -16,6 +16,7 @@ import {
   type ServerTraceAnswer,
   useServerTrace,
 } from '@/shared/scanReview/serverTraceConsent';
+import { useTraceCounts } from '@/shared/supporter';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
 
 type TraceChoice = 'ask' | 'always' | 'never';
@@ -54,6 +55,7 @@ export function PrivacyTab() {
   // kept, so it can always be changed. A self-hosted copy has no AI trace.
   const showServerTrace = !selfHosted() && (traceDoor === true || traceAnswer !== null);
   const traceChoice = TRACE_CHOICE_OF[traceAnswer ?? 'ask'];
+  const traceCounts = useTraceCounts();
 
   const setAnalytics = (enabled: boolean) => {
     updateSetting('analyticsEnabled', enabled);
@@ -93,7 +95,9 @@ export function PrivacyTab() {
               <div>
                 <span className="text-sm text-content">{t('settings.aiTrace')}</span>
                 <p className="mt-0.5 text-xs text-content-disabled">{t('settings.aiTraceHint')}</p>
-                <p className="mt-1 text-xs text-content-disabled">{t('settings.aiTraceData')}</p>
+                <p className="mt-1 text-xs text-content-disabled">
+                  {t(traceCounts ? 'settings.aiTraceWhere' : 'settings.aiTraceData')}
+                </p>
               </div>
               <SegmentedControl
                 size="sm"

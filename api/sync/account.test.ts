@@ -151,6 +151,10 @@ const mockRedis = {
     }
   ),
   hget: vi.fn(async (k: string, f: string) => redisHashes.get(k)?.get(f) ?? null),
+  hdel: vi.fn(async (k: string, ...fields: string[]) => {
+    const h = redisHashes.get(k);
+    return h ? fields.filter((f) => h.delete(f)).length : 0;
+  }),
   hset: vi.fn(async (k: string, f: string | Record<string, string>, v?: string) => {
     const h = redisHashes.get(k) ?? new Map<string, string>();
     if (typeof f === 'object') {
@@ -266,8 +270,8 @@ async function listStored({ prefix, cursor }: { prefix: string; cursor?: string 
 }
 const listMock = vi.fn(listStored);
 
-const forgetCredits = vi.hoisted(() => vi.fn());
-vi.mock('../_lib/credits/ledger', () => ({ forgetCredits }));
+const forgetLedger = vi.hoisted(() => vi.fn());
+vi.mock('../_lib/credits/ledger', () => ({ forgetLedger }));
 
 vi.mock('@vercel/blob', async (importOriginal) => ({
   ...(await importOriginal<typeof VercelBlob>()),
@@ -560,7 +564,7 @@ describe('DELETE /api/sync/account', () => {
   it('removes the Ask AI credits after the profile, so that no payment can add new ones', async () => {
     redisStore.set('users:user-1:profile', '{}');
     let profileLeft: boolean | null = null;
-    forgetCredits.mockImplementationOnce(() => {
+    forgetLedger.mockImplementationOnce(() => {
       profileLeft = redisStore.has('users:user-1:profile');
     });
 
@@ -569,8 +573,86 @@ describe('DELETE /api/sync/account', () => {
     await handler(makeReq(), res as unknown as VercelResponse);
 
     expect(res._status).toBe(204);
-    expect(forgetCredits).toHaveBeenCalledExactlyOnceWith(mockRedis, 'user-1');
+    expect(forgetLedger).toHaveBeenCalledExactlyOnceWith(mockRedis, 'user-1');
     expect(profileLeft).toBe(false);
+  });
+
+  it('releases the Ko-fi link also when the step after the profile fails, and the repeat goes through', async () => {
+    vi.stubEnv('TOKEN_SALT', 'test-salt');
+    onTestFinished(() => void vi.unstubAllEnvs());
+    const { deriveAuthorPublicId } = await import('../_lib/communityIds');
+    const donor = 'a'.repeat(32);
+    const author = deriveAuthorPublicId('user-1') ?? '';
+    const signIn = (): unknown => redisStore.set('users:user-1:profile', '{}');
+    signIn();
+    redisStore.set('supporters:user:user-1', JSON.stringify({ d: donor }));
+    redisStore.set(`supporters:link:${donor}`, 'user-1');
+    setSet('supporters:authors', [author, 'another-author']);
+    setHash('supporters:donors', { [donor]: '{"n":"Jo"}' });
+    forgetLedger.mockRejectedValueOnce(new Error('redis down'));
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(500);
+    expect(redisStore.has('users:user-1:profile')).toBe(false);
+    expect(redisStore.has('supporters:user:user-1')).toBe(false);
+    expect(redisStore.has(`supporters:link:${donor}`)).toBe(false);
+    expect([...(redisSets.get('supporters:authors') ?? [])]).toEqual(['another-author']);
+    expect(redisHashes.get('supporters:donors')?.get(donor)).toBe('{"n":"Jo"}');
+
+    signIn();
+    const repeat = makeRes();
+    await handler(makeReq(), repeat as unknown as VercelResponse);
+    expect(repeat._status).toBe(204);
+    expect(forgetLedger).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes a name that the account put on the wall off after the profile, bound or not', async () => {
+    vi.stubEnv('TOKEN_SALT', 'test-salt');
+    const { accountDonorId } = await import('../_lib/supporterLink');
+    const own = accountDonorId('user-1') ?? '';
+    redisStore.set('users:user-1:profile', '{}');
+    setHash('supporters:donors', { [own]: '{"n":"Robin"}', other: '{"n":"Jo"}' });
+    const profileLeft: boolean[] = [];
+    const hdel = mockRedis.hdel.getMockImplementation();
+    mockRedis.hdel.mockImplementation(async (k: string, ...fields: string[]) => {
+      if (k === 'supporters:donors') profileLeft.push(redisStore.has('users:user-1:profile'));
+      return hdel ? hdel(k, ...fields) : 0;
+    });
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+    mockRedis.hdel.mockImplementation(hdel ?? (async () => 0));
+    vi.unstubAllEnvs();
+
+    expect(res._status).toBe(204);
+    expect([...(redisHashes.get('supporters:donors')?.keys() ?? [])]).toEqual(['other']);
+    expect(profileLeft.at(-1)).toBe(false);
+  });
+
+  it('releases a Ko-fi link that a request made after the first release, when the profile is gone', async () => {
+    redisStore.set('users:user-1:profile', '{}');
+    const del = mockRedis.del.getMockImplementation();
+    mockRedis.del.mockImplementation(async (...keys: string[]) => {
+      // A request that still saw the profile links the account now.
+      if (keys.includes('users:user-1:profile')) {
+        redisStore.set('supporters:user:user-1', '{"d":"0123456789abcdef0123456789abcdef"}');
+        redisStore.set('supporters:link:0123456789abcdef0123456789abcdef', 'user-1');
+      }
+      return del ? del(...keys) : 0;
+    });
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+    mockRedis.del.mockImplementation(del ?? (async () => 0));
+
+    expect(res._status).toBe(204);
+    expect(redisStore.has('supporters:user:user-1')).toBe(false);
+    expect(redisStore.has('supporters:link:0123456789abcdef0123456789abcdef')).toBe(false);
   });
 
   it('removes the Ask AI credits also when a later step fails', async () => {
@@ -581,7 +663,7 @@ describe('DELETE /api/sync/account', () => {
     await handler(makeReq(), res as unknown as VercelResponse);
 
     expect(res._status).toBe(500);
-    expect(forgetCredits).toHaveBeenCalledExactlyOnceWith(mockRedis, 'user-1');
+    expect(forgetLedger).toHaveBeenCalledExactlyOnceWith(mockRedis, 'user-1');
   });
 
   it('removes the proposals that assistants sent', async () => {

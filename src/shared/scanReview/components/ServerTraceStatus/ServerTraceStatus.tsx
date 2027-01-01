@@ -3,9 +3,9 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
-import { supporterUntil, useSupporterNow } from '@/shared/supporter';
+import { supporterUntil, useSupporterNow, useTraceCounts } from '@/shared/supporter';
 import { useSupporterSheet } from '@/shared/supporter/useSupporterSheet';
-import { restTime } from '@/shared/utils/restTime';
+import { restTime, sentences } from '@/shared/utils/restTime';
 import { useTraceHint } from '../../useTraceHint';
 import { useServerTrace } from '../../serverTraceConsent';
 import type { TraceRest } from '../../serverTraceConsent';
@@ -154,12 +154,15 @@ function TraceBand({
 }: TraceBandProps) {
   const t = useTranslation();
   const locale = useCurrentLocale();
-  const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
   const working = state.stage === 'starting';
-  const { counts, until } = useSupporterNow('traces');
+  const failed = state.stage === 'busy';
+  const resting = state.stage === 'resting';
+  const seconds = useSecondsSince(working ? state.waitingSince : null);
+  const { until } = useSupporterNow('traces');
+  const counts = useTraceCounts();
   const left = useTraceHint();
 
-  const modelText = ((): string | null => {
+  const text = ((): string | null => {
     switch (state.stage) {
       case 'offer':
         return t(state.noTool ? 'scan.aiTrace.offer.titleNoTool' : 'scan.aiTrace.offer.title');
@@ -168,6 +171,7 @@ function TraceBand({
       case 'device':
         return t(state.noTool ? 'scan.aiTrace.status.noneNoTool' : 'scan.aiTrace.status.none');
       case 'busy':
+        if (!navigator.onLine) return t('scan.aiTrace.status.offline');
         return t(state.noTool ? 'scan.aiTrace.status.busyNoTool' : 'scan.aiTrace.status.busy');
       case 'resting':
         return restText(state.rest, until !== null, locale, t);
@@ -177,8 +181,6 @@ function TraceBand({
         return t('scan.aiTrace.status.working', { seconds });
     }
   })();
-
-  const text = modelText;
 
   const hint = working && seconds >= USUAL_START_S ? t('scan.serverTrace.status.slow') : null;
   const ends = working && until !== null ? supporterUntil(t, locale, until) : null;
@@ -190,14 +192,10 @@ function TraceBand({
         })
       : null;
 
-  const pay = state.stage === 'resting' ? (state.rest?.pay ?? null) : null;
-  const payText = !pay
-    ? null
-    : pay.left >= AI_TRACE_CREDITS
-      ? t('scan.aiTrace.pay.left', { count: pay.left })
-      : pay.onSale
-        ? t('scan.aiTrace.pay.buy')
-        : null;
+  const pay = resting ? (state.rest?.pay ?? null) : null;
+  const canPay = pay !== null && pay.left >= AI_TRACE_CREDITS;
+  const buyText = pay?.onSale ? t('scan.aiTrace.pay.buy') : null;
+  const payText = canPay ? t('scan.aiTrace.pay.left', { count: pay.left }) : buyText;
   const payId = useId();
 
   // A screen reader hears each step once, the wait turning slow and the tool count, not every tick of the counters.
@@ -253,7 +251,7 @@ function TraceBand({
           {priced
             ? t('scan.aiTrace.offer.bodyPaid', { count: state.price })
             : counts
-              ? [t('scan.aiTrace.offer.privacy'), left.inOffer].filter(Boolean).join(' ')
+              ? sentences(locale, [t('scan.aiTrace.offer.privacy'), left.inOffer])
               : t('scan.aiTrace.offer.body')}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -278,8 +276,8 @@ function TraceBand({
     );
   }
 
-  const failed = state.stage === 'busy';
-  const resting = state.stage === 'resting';
+  const detail = hint ?? ends ?? (change && `· ${change}`);
+  const side = onServer ? 'server' : 'device';
 
   return (
     <div
@@ -311,12 +309,12 @@ function TraceBand({
           >
             {text}
           </span>
-          {(hint ?? ends ?? change) && (
+          {detail && (
             <span
               aria-hidden
               className={cn('text-content-secondary', working && 'w-full pl-6 text-xs')}
             >
-              {working ? (hint ?? ends) : `· ${change ?? ''}`}
+              {detail}
             </span>
           )}
           <span className="sr-only" aria-live="polite">
@@ -328,7 +326,7 @@ function TraceBand({
             {t('scan.serverTrace.keep')}
           </Button>
         )}
-        {pay && pay.left >= AI_TRACE_CREDITS && onAsk && (
+        {canPay && onAsk && (
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <Button
               type="button"
@@ -345,7 +343,7 @@ function TraceBand({
             </span>
           </span>
         )}
-        {pay && pay.left < AI_TRACE_CREDITS && payText && (
+        {!canPay && payText && (
           <span className="w-full text-xs text-content-secondary">{payText}</span>
         )}
         {onSupport && (
@@ -371,16 +369,13 @@ function TraceBand({
             </span>
             <SegmentedControl
               size="sm"
-              value={onServer ? 'server' : 'device'}
-              onChange={(side) => {
-                if (side !== (onServer ? 'server' : 'device')) onSwitch();
+              value={side}
+              onChange={(chosen) => {
+                if (chosen !== side) onSwitch();
               }}
               options={[
                 { value: 'device', label: t('scan.serverTrace.side.device') },
-                {
-                  value: 'server',
-                  label: t('scan.aiTrace.side.ai'),
-                },
+                { value: 'server', label: t('scan.aiTrace.side.ai') },
               ]}
               aria-label={t('scan.serverTrace.side.label')}
             />

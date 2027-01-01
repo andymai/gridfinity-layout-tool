@@ -335,7 +335,7 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
         header={communityAndVariant}
         lockNote={lock.locked && <VariantLockNote {...lock} />}
         footer={<AttributionFooter />}
-        dock={<UserDock />}
+        dock={<UserDock tool="designer" />}
       />
     );
   }
@@ -372,7 +372,7 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
       }}
       modified={modified}
       warnings={{ shape: needsSplit || keptWhole }}
-      dock={<UserDock />}
+      dock={<UserDock tool="designer" />}
     />
   );
 }

@@ -13,9 +13,9 @@ import {
 } from './_lib/shared.js';
 import { supportersMessageKey } from './_lib/redisKeys.js';
 import { economy } from './_lib/credits/economy.js';
-import { rewardKofiPayment } from './_lib/credits/kofiRewards.js';
+import { rewardKofiPayment, skippedForCurrency } from './_lib/credits/kofiRewards.js';
+import { kofiDonorId } from './_lib/supporterLink.js';
 import {
-  deriveDonorId,
   filterMessage,
   messageDedupeId,
   normalizeCurrency,
@@ -28,7 +28,6 @@ import {
   type KofiPayment,
 } from './_lib/supporters.js';
 
-/** Cheap liveness probe used to tell a rate-limit rejection from a Redis outage. */
 async function isRedisReachable(redis: Redis): Promise<boolean> {
   try {
     await redis.ping();
@@ -46,7 +45,7 @@ function donorOf(payload: KofiPayload, messageId: string): KofiPayment['donor'] 
   // No email (or no salt to hash it with) means we cannot recognise this
   // person again. An id of the payment's own still gives them a bin instead of
   // a collision with someone else.
-  const donorId = payload.email ? deriveDonorId(payload.email) : null;
+  const donorId = kofiDonorId(payload);
   return {
     field: donorId ?? `anon-${messageId}`,
     record: {
@@ -69,8 +68,8 @@ function tokensMatch(received: string, expected: string): boolean {
  * Ko-fi webhook receiver — the only way a new supporter reaches /supporters.
  *
  * Ko-fi POSTs form-encoded with a single `data` JSON field on every payment.
- * There is no read API to poll and no replay endpoint, so this is a one-shot
- * feed: whatever we fail to record here is gone.
+ * There is no read API to poll and no replay endpoint. Ko-fi sends a delivery
+ * again only when it got no 200, and nothing can ask for an old one.
  *
  * Order matters, and it is deliberately the reverse of every other endpoint
  * here. Elsewhere `checkRateLimit` runs first because there is no cheaper gate
@@ -88,12 +87,15 @@ function tokensMatch(received: string, expected: string): boolean {
  *
  * Stored per supporter: a pseudonymous donor id (see `deriveDonorId`), a display
  * name, a join timestamp, and — only for a public name — the message they left.
- * The amount is folded into a collect-only per-currency total and never tied to
- * a person. Never stored: the raw email.
+ * The amount is folded into a collect-only per-currency total, and each
+ * payment with an address adds one to a count under its donor id
+ * (`supporters:payments`). Never stored: the raw email.
  *
- * With `AI_ECONOMY=v2` a payment also gives a reward (`credits/kofiRewards.ts`):
- * days, or a share of the amount as allowance. That is kept under the same
- * pseudonymous donor id until an account takes it, and then in the account.
+ * Without `AI_ECONOMY=v2` the amount is never tied to a person. With it, a
+ * payment also gives a reward (`credits/kofiRewards.ts`): days, or a share of
+ * the amount as allowance, so what is kept tells about how much was paid. It
+ * is kept under the same pseudonymous donor id until an account takes it, for
+ * up to `KOFI.waitDays`, and then in the account.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -163,6 +165,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const recorded = await recordPayment(redis, supportersMessageKey(messageId), {
       donor: renewal ? null : donorOf(payload, messageId),
       paid: amountMinor !== null && currency ? { currency, amountMinor } : null,
+      counted: kofiDonorId(payload),
     });
     if (recorded) {
       captureServerEvent('kofi_payment_received', 'kofi-webhook', {
@@ -175,11 +178,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             : null,
       });
     }
-    // Also for a delivery that the wall knows: Ko-fi sends a payment again when
-    // the reward failed, and the reward counts each transaction once.
-    if (economy() === 'v2') await rewardKofiPayment(redis, payload);
+    if (economy() === 'v2') {
+      const skipped = recorded ? skippedForCurrency(payload) : null;
+      if (skipped) captureServerEvent('kofi_reward_skipped', 'kofi-webhook', { ...skipped });
+      // Also for a delivery that the wall knows: Ko-fi sends a payment again when
+      // the reward failed, and the reward counts each transaction once.
+      await rewardKofiPayment(redis, payload);
+    }
     if (!recorded) return res.status(200).json({ ok: true, deduped: true });
-
     if (renewal) return res.status(200).json({ ok: true, renewal: true });
     return res.status(200).json({ ok: true });
   } catch (error) {

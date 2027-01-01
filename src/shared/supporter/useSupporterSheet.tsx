@@ -1,10 +1,9 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useTranslation } from '@/i18n';
 import type { SupporterSheetFrom } from '@/shared/analytics/posthog/events';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import type { SupporterSheetProps } from './components/SupporterSheet';
-import { useSupporterNow } from './supporterStore';
+import { useSheetTitle } from './useSheetTitle';
 
 const SupporterSheet = lazyWithRetry(() =>
   import('./components/SupporterSheet').then(namedExport('SupporterSheet'))
@@ -36,9 +35,8 @@ export function useSupporterSheet(
   tool: SupporterSheetProps['tool'],
   home: () => HTMLElement | null
 ): SupporterSheetNow {
-  const t = useTranslation();
+  const label = useSheetTitle();
   const [ask, setAsk] = useState<SupportAsk | null>(null);
-  const has = useSupporterNow('traces').until !== null;
   const close = (): void => setAsk(null);
 
   const arrived = useRef(false);
@@ -81,6 +79,5 @@ export function useSupporterSheet(
       </SupporterSheet>
     </Suspense>
   );
-  const label = t(has ? 'supporter.sheet.titleMore' : 'supporter.sheet.title');
   return { sheet: sheet || null, open: setAsk, label };
 }

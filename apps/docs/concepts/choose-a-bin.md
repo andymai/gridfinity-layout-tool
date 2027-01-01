@@ -24,7 +24,7 @@ These rules hold for any item. Each section below applies them to one kind of th
 
 1. Keep the stacking lip only when a bin or a lid goes on top. Turn it off for a plain rim. The switch is <Ui k="assembledHeight.stackingLip" />, in the <Ui k="binDesigner.base.section.stacking" /> section of the <Ui k="binDesigner.group.top" /> group.
 2. Give the bins that stand side by side in a drawer the same height.
-3. Take the height from the item. Small parts go in low bins, and long or tall things go in tall bins, up to what the drawer allows.
+3. Take the height from the item. Small parts go in low bins, and long or tall things go in tall bins, up to what the drawer allows. An open bin has room for 7 mm less than its height, so an item 30 mm tall needs 6u. [The height table](./units#how-tall-a-bin-do-you-need-for-your-item) shows the room for each height.
 4. Leave room to lift the item out, or add a <Ui k="binDesigner.fingerScoop" /> for small parts.
 5. Use an open bin for many of the same thing or for mixed things. Use a solid bin with pockets when each item has its own place. For pockets, pick <Ui k="binDesigner.interior.solid.title" /> in the <Ui k="binDesigner.group.interior" /> group. [Cutout basics](../cutouts/basics) shows how to draw them.
 6. Use compartments when the things always stay together. Use separate bins when you want to move or replace one. [Compartments and dividers](../designer/compartments) shows how to divide a bin.

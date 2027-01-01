@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   Button,
   CopyButton,
@@ -61,56 +61,9 @@ function SupportBenefits() {
   );
 }
 
-/**
- * The reciprocity half of /supporters: what supporting gets you, and — once
- * you're recognized — the controls for your own bin.
- *
- * A panel over the canvas rather than a section below it, because the page is a
- * fixed full-screen WebGL scene with absolutely-positioned overlays; there is
- * no scroll region to put this in without restructuring the wall. Renders as a
- * bottom sheet on mobile.
- *
- * Three states, chosen by what the server actually knows rather than by what
- * the visitor did: a stranger sees the ask, a signed-in non-supporter also sees
- * why they might not have been matched, and a linked supporter sees their own
- * controls.
- */
-export function SupporterPanel({
-  open,
-  onClose,
-  status,
-  settled,
-  save,
-  onFindMyBin,
-  department,
-  creditLink,
-}: SupporterPanelProps) {
+function SupportInvitation() {
   const t = useTranslation();
   const sessionStatus = useSessionStore((state) => state.status);
-  const [name, setName] = useState(status.name ?? '');
-  const [message, setMessage] = useState(status.message ?? '');
-  const [badgePublic, setBadgePublic] = useState(status.badgePublic);
-  const [saveState, setSaveState] = useState<SaveState>('idle');
-  const [saveError, setSaveError] = useState('');
-
-  // Adopt the server's record whenever it changes — the first settle, and every
-  // successful save (which returns the FILTERED values, not what was typed, so
-  // the fields must show what was actually stored).
-  //
-  // Adjusted during render against the previous object rather than in an
-  // effect: an effect would render the stale values once and then re-render,
-  // which is the cascading-render pattern the lint rule is there to stop.
-  // `status` is a new object only when the hook actually re-reads it, so the
-  // reference comparison is exact.
-  const [syncedFrom, setSyncedFrom] = useState(status);
-  if (syncedFrom !== status) {
-    setSyncedFrom(status);
-    setName(status.name ?? '');
-    setMessage(status.message ?? '');
-    setBadgePublic(status.badgePublic);
-  }
-
-  if (!open) return null;
 
   const handleSignIn = (provider: AuthProvider) => {
     // The OAuth callback lands on `/`; without this a supporter signing in to
@@ -124,41 +77,156 @@ export function SupporterPanel({
     window.open(KOFI_URL, '_blank', 'noopener,noreferrer');
   };
 
+  return (
+    <div className="flex flex-col gap-4">
+      <SupportBenefits />
+      <p className="text-xs text-content-tertiary">{t('supporters.panel.noTiers')}</p>
+
+      <Button
+        variant="primary"
+        fullWidth
+        onClick={handleKofi}
+        leftIcon={
+          <img
+            src="/kofi-cup.png"
+            alt=""
+            aria-hidden="true"
+            className="kofi-cup-wiggle h-4 w-auto"
+          />
+        }
+        style={{ color: '#fff', textShadow: '0 1px 1px rgba(34,34,34,0.15)' }}
+      >
+        {t('supporters.cta.button')}
+      </Button>
+
+      <div className="border-t border-stroke-subtle pt-4">
+        <p className="text-xs font-medium text-content-secondary">
+          {t('supporters.panel.alreadySupported')}
+        </p>
+        {sessionStatus === 'authenticated' ? (
+          <p className="mt-1 text-xs text-content-tertiary">{t('supporters.panel.unmatched')}</p>
+        ) : (
+          <>
+            <p className="mt-1 text-xs text-content-tertiary">
+              {t('supporters.panel.signInPrompt')}
+            </p>
+            <div className="mt-2 flex flex-col gap-2">
+              <Button
+                variant="secondary"
+                className="min-h-11 md:min-h-0"
+                onClick={() => handleSignIn('google')}
+              >
+                {t('auth.signInWithGoogle')}
+              </Button>
+              <Button
+                variant="secondary"
+                className="min-h-11 md:min-h-0"
+                onClick={() => handleSignIn('github')}
+              >
+                {t('auth.signInWithGithub')}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The reciprocity half of /supporters: what supporting gets you, and — once
+ * you're recognized — the controls for your own bin.
+ *
+ * A panel over the canvas rather than a section below it, because the page is a
+ * fixed full-screen WebGL scene with absolutely-positioned overlays; there is
+ * no scroll region to put this in without restructuring the wall. Renders as a
+ * bottom sheet on mobile.
+ *
+ * Four states, chosen by what the server actually knows rather than by what
+ * the visitor did: a stranger sees the ask, a signed-in non-supporter also sees
+ * why they might not have been matched, a Supporter with no bin
+ * (`status.canJoin`) sees the join form, and a linked supporter sees their own
+ * controls.
+ */
+export function SupporterPanel({
+  open,
+  onClose,
+  status,
+  settled,
+  save,
+  onFindMyBin,
+  department,
+  creditLink,
+}: SupporterPanelProps) {
+  const t = useTranslation();
+  const [name, setName] = useState(status.name ?? '');
+  const [message, setMessage] = useState(status.message ?? '');
+  const [badgePublic, setBadgePublic] = useState(status.badgePublic);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [saveError, setSaveError] = useState('');
+  const nameId = useId();
+  const messageId = useId();
+
+  // Adopt the server's record whenever it changes — the first settle, and every
+  // successful save (which returns the FILTERED values, not what was typed, so
+  // the fields must show what was actually stored).
+  const [syncedFrom, setSyncedFrom] = useState(status);
+  if (syncedFrom !== status) {
+    setSyncedFrom(status);
+    setName(status.name ?? '');
+    setMessage(status.message ?? '');
+    setBadgePublic(status.badgePublic);
+  }
+
+  if (!open) return null;
+
   const handleSave = async () => {
     setSaveState('saving');
     setSaveError('');
-    const error = await save({
-      name: name.trim() || null,
-      message: message.trim() || null,
-      badgePublic,
-    });
+    const error = await save(
+      status.canJoin
+        ? { name: name.trim() }
+        : {
+            name: name.trim() || null,
+            message: message.trim() || null,
+            ...(status.removable ? {} : { badgePublic }),
+          }
+    );
     if (error) {
       setSaveState('error');
-      setSaveError(error.message || t('supporters.panel.saveError'));
+      // Other wording helps only against the filter, and not against a lost record, a limit or the network.
+      const refused = error.kind === 'blocked';
+      setSaveError(
+        refused ? error.message || t('supporters.panel.saveError') : t('header.saveFailed')
+      );
       return;
     }
     trackEvent('supporter_profile_updated', { anonymous: name.trim() === '' });
-    setSaveState('saved');
+    // A bin that came or went shows another form, which has nothing saved to report.
+    setSaveState(status.canJoin || (status.removable && !name.trim()) ? 'idle' : 'saved');
   };
 
-  const isSupporter = status.supporter;
+  const titleWithoutBin = status.canJoin ? 'supporters.panel.joinTitle' : 'supporters.panel.title';
+  const title = t(status.supporter ? 'supporters.panel.yoursTitle' : titleWithoutBin);
+  const saveErrorLine = saveState === 'error' && (
+    <p className="text-xs text-error" role="alert">
+      {saveError}
+    </p>
+  );
 
   return (
     <Dialog.Root open onClose={onClose} size="sm" mobilePresentation="sheet">
-      <Dialog.Header
-        title={isSupporter ? t('supporters.panel.yoursTitle') : t('supporters.panel.title')}
-        closeAriaLabel={t('common.closeDialog')}
-      />
+      <Dialog.Header title={title} closeAriaLabel={t('common.closeDialog')} />
       <Dialog.Body>
         {/* Neither branch until the status read lands. Picking one early means a
             supporter who opens this on a slow connection reads "here is what
-            supporters get" — an ask aimed at someone who already paid — and
+            supporters get" — an ask shown to someone who already paid — and
             watches it swap under them a moment later. */}
         {!settled ? (
           <div className="flex justify-center py-8">
             <Spinner label={t('common.loading')} />
           </div>
-        ) : isSupporter ? (
+        ) : status.supporter ? (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-content-secondary">{t('supporters.panel.yoursBody')}</p>
             {department && <DepartmentStamp department={department} />}
@@ -180,8 +248,17 @@ export function SupporterPanel({
               </div>
             )}
 
-            <Field label={t('supporters.panel.nameLabel')} hint={t('supporters.panel.nameHint')}>
+            <Field
+              label={t('supporters.panel.nameLabel')}
+              htmlFor={nameId}
+              hint={
+                status.removable
+                  ? t('supporters.panel.nameHintRemovable')
+                  : t('supporters.panel.nameHint')
+              }
+            >
               <Input
+                id={nameId}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t('supporters.panel.namePlaceholder')}
@@ -192,9 +269,11 @@ export function SupporterPanel({
 
             <Field
               label={t('supporters.panel.messageLabel')}
+              htmlFor={messageId}
               hint={name.trim() ? undefined : t('supporters.panel.messageNeedsName')}
             >
               <Textarea
+                id={messageId}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={t('supporters.panel.messagePlaceholder')}
@@ -207,16 +286,18 @@ export function SupporterPanel({
               />
             </Field>
 
-            <Field
-              label={t('supporters.panel.badgeToggle')}
-              hint={t('supporters.panel.badgeToggleHint')}
-            >
-              <Switch
-                checked={badgePublic}
-                onChange={setBadgePublic}
-                aria-label={t('supporters.panel.badgeToggle')}
-              />
-            </Field>
+            {!status.removable && (
+              <Field
+                label={t('supporters.panel.badgeToggle')}
+                hint={t('supporters.panel.badgeToggleHint')}
+              >
+                <Switch
+                  checked={badgePublic}
+                  onChange={setBadgePublic}
+                  aria-label={t('supporters.panel.badgeToggle')}
+                />
+              </Field>
+            )}
 
             <div className="flex items-center gap-3">
               <Button
@@ -232,67 +313,33 @@ export function SupporterPanel({
                 </span>
               )}
             </div>
-            {saveState === 'error' && (
-              <p className="text-xs text-error" role="alert">
-                {saveError}
-              </p>
-            )}
+            {saveErrorLine}
           </div>
-        ) : (
+        ) : status.canJoin ? (
           <div className="flex flex-col gap-4">
-            <SupportBenefits />
-            <p className="text-xs text-content-tertiary">{t('supporters.panel.noTiers')}</p>
-
+            <p className="text-sm text-content-secondary">{t('supporters.panel.joinBody')}</p>
+            <Field label={t('supporters.panel.nameLabel')} htmlFor={nameId}>
+              <Input
+                id={nameId}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t('supporters.panel.namePlaceholder')}
+                maxLength={MAX_DISPLAY_NAME_LENGTH}
+                fullWidth
+              />
+            </Field>
             <Button
               variant="primary"
-              fullWidth
-              onClick={handleKofi}
-              leftIcon={
-                <img
-                  src="/kofi-cup.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="kofi-cup-wiggle h-4 w-auto"
-                />
-              }
-              style={{ color: '#fff', textShadow: '0 1px 1px rgba(34,34,34,0.15)' }}
+              className="self-start"
+              onClick={() => void handleSave()}
+              disabled={saveState === 'saving' || name.trim() === ''}
             >
-              {t('supporters.cta.button')}
+              {saveState === 'saving' ? t('header.saving') : t('supporters.panel.joinButton')}
             </Button>
-
-            <div className="border-t border-stroke-subtle pt-4">
-              <p className="text-xs font-medium text-content-secondary">
-                {t('supporters.panel.alreadySupported')}
-              </p>
-              {sessionStatus === 'authenticated' ? (
-                <p className="mt-1 text-xs text-content-tertiary">
-                  {t('supporters.panel.unmatched')}
-                </p>
-              ) : (
-                <>
-                  <p className="mt-1 text-xs text-content-tertiary">
-                    {t('supporters.panel.signInPrompt')}
-                  </p>
-                  <div className="mt-2 flex flex-col gap-2">
-                    <Button
-                      variant="secondary"
-                      className="min-h-11 md:min-h-0"
-                      onClick={() => handleSignIn('google')}
-                    >
-                      {t('auth.signInWithGoogle')}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="min-h-11 md:min-h-0"
-                      onClick={() => handleSignIn('github')}
-                    >
-                      {t('auth.signInWithGithub')}
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
+            {saveErrorLine}
           </div>
+        ) : (
+          <SupportInvitation />
         )}
       </Dialog.Body>
     </Dialog.Root>

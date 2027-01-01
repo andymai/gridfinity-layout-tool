@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { err, ok } from '@/core/result';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import type * as ScanTrace from '@/shared/scanTrace';
 import { forgetSupporter, useSupporter } from '@/shared/supporter';
 import {
@@ -47,7 +48,14 @@ const sentBody = (): Record<string, unknown> => {
   return JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as Record<string, unknown>;
 };
 
+const signIn = (userId: string): void =>
+  useSessionStore.setState({
+    status: 'authenticated',
+    user: { userId, provider: 'github', email: 'a@example.com' },
+  });
+
 beforeEach(() => {
+  useSessionStore.setState({ status: 'anonymous', user: null });
   vi.stubGlobal('fetch', fetchMock);
   forgetModelTraceStatus();
   forgetSupporter();
@@ -99,6 +107,42 @@ describe('modelTraceStatus', () => {
     vi.setSystemTime(61_000);
     await modelTraceStatus(60_000);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops what the site says of the maker when another account is here by then', async () => {
+    signIn('u1');
+    fetchMock.mockImplementation(() => {
+      signIn('u2');
+      const supporter = { until: '2999-01-01T00:00:00.000Z' };
+      return Promise.resolve(answer(200, { enabled: true, supporter }));
+    });
+    expect((await modelTraceStatus()).enabled).toBe(true);
+    expect(useSupporter.getState()).toMatchObject({ until: null, counts: false });
+  });
+
+  it('names when it asked, so a session that was asked for later keeps its word', async () => {
+    vi.useFakeTimers({ now: 1000, toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
+    signIn('u1');
+    fetchMock.mockImplementation(() => {
+      vi.setSystemTime(2000);
+      useSessionStore.setState({
+        status: 'authenticated',
+        user: {
+          userId: 'u1',
+          provider: 'github',
+          email: 'a@example.com',
+          supporterOnSale: false,
+          supporterAskedAt: 1500,
+        },
+      });
+      vi.setSystemTime(3000);
+      return Promise.resolve(
+        answer(200, { enabled: true, supporter: null, supporterOnSale: true })
+      );
+    });
+    await modelTraceStatus();
+    expect(useSupporter.getState()).toMatchObject({ counts: true, sold: false });
   });
 
   it('is off for a site that says so, or that has no such endpoint', async () => {
@@ -229,6 +273,28 @@ describe('traceWithModel', () => {
     fetchMock.mockResolvedValue(answer(429, { code: 'DAILY_LIMIT', supporter: null, freeTraces }));
     await traceWithModel(CANVAS, { analytics: false });
     expect(useSupporter.getState()).toMatchObject({ until: null, freeTraces: { left: 0 } });
+  });
+
+  it('drops what an answer says of the maker when another account is here by then', async () => {
+    const until = '2999-01-01T00:00:00.000Z';
+    signIn('u1');
+    fetchMock.mockImplementation(() => {
+      signIn('u2');
+      return Promise.resolve(answer(200, { ...REPLY, supporter: { until } }));
+    });
+    await traceWithModel(CANVAS, { analytics: false });
+    expect(useSupporter.getState()).toMatchObject({ until: null, counts: false });
+  });
+
+  it('keeps what the first answer says before the session is known', async () => {
+    const until = '2999-01-01T00:00:00.000Z';
+    useSessionStore.setState({ status: 'unknown', user: null });
+    fetchMock.mockImplementation(() => {
+      signIn('u1');
+      return Promise.resolve(answer(200, { ...REPLY, supporter: { until } }));
+    });
+    await traceWithModel(CANVAS, { analytics: false });
+    expect(useSupporter.getState().until).toBe(Date.parse(until));
   });
 
   it('fails on an answer that holds no trace', async () => {

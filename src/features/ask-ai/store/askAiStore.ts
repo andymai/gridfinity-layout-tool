@@ -249,6 +249,7 @@ const allowanceRest = (rest: Rest | null): number | null =>
 /** Reads what the server takes now, and gives whether the door is open. Null: no answer. */
 async function readStatus(): Promise<boolean | null> {
   const read = ++reads;
+  const asked = Date.now();
   onTheirWay++;
   try {
     const response = await fetch(`${ASK_AI_ENDPOINT}?door=app`, {
@@ -262,7 +263,7 @@ async function readStatus(): Promise<boolean | null> {
     newestRead = read;
     const rest = restOf(status);
     const quick = quickOf(status);
-    noteSupporter(status, 'questions');
+    noteSupporter(status, 'questions', asked);
     useAskAiStore.setState({
       resting: rest !== null,
       rest,
@@ -300,6 +301,12 @@ export function noteLeft(left: FreeLeft): void {
     const open = quick.open || (left.quick > 0 && opens);
     return { quick: { ...quick, open, left }, ...(ended ? { resting: false, rest: null } : {}) };
   });
+}
+
+/** The account that asks, for the chat. Undefined: the session is not read yet. */
+export function readerAccount(): string | null | undefined {
+  const { status, user } = useSessionStore.getState();
+  return status === 'unknown' ? undefined : (user?.userId ?? null);
 }
 
 /** Keeps what a refusal or the end of an answer says of the reader as a Supporter. */

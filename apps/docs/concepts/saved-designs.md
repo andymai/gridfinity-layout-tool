@@ -13,6 +13,7 @@ sources:
   - src/features/bin-designer/components/panel/VariantSection/
   - src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts
   - src/shell/layoutExport/planLayoutBinExport.ts
+  - src/shared/utils/placedCaption.ts
 ---
 
 # Saved designs and linked bins
@@ -74,10 +75,12 @@ In the layout editor, the 3D preview shows each linked bin with the model of its
 
 ## Labels for each bin
 
-One design can carry a different label on every bin. Each bin in a layout has its own <Ui k="inspector.binLabel" />, and a linked bin can print that label on its label tab:
+One design can carry a different label on every bin. Each bin in a layout has its own <Ui k="inspector.binLabel" />, and a linked bin can print that label on its label tab or on its floor. For the label tab:
 
 1. In the bin designer, turn on <Ui k="binDesigner.labelTabs" /> with a single label.
 2. Leave the label text empty. The empty box shows <Ui k="binDesigner.labelTextLayoutLabelPlaceholder" />.
+
+For the floor, open the <Ui k="binDesigner.group.text" /> group and turn on <Ui k="binDesigner.floor.text.heading" />. Then turn on <Ui k="binDesigner.floor.text.fromBin" />. A bin with no label prints the text in the box.
 
 Each linked bin then prints its own Bin label. You see the labels in the 3D preview of the layout. <Ui k="layoutExport.button" /> writes one file for each label. Swappable label plates use the labels too.
 

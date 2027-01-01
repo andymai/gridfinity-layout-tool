@@ -59,11 +59,15 @@ The left sidebar has the title <Ui k="sidebar.tools" />. From top to bottom, it 
 - **Layers and categories.** The active layer, the list of <Ui k="common.layers" />, and the list of <Ui k="common.categories" />.
 - **<Ui k="common.physicalUnits" />.** The grid unit, the height unit and the print bed size.
 - **<Ui k="baseplate.title" />.** The baseplate for this layout.
-- **<Ui k="sidebar.inspirationGallery" />.** Ideas for your drawer.
+- **<Ui k="sidebar.inspirationGallery" />.** [Example drawer layouts](#start-from-an-example-drawer-layout) that you can use as they are or change.
 - **<Ui k="sidebar.learn" />.** Links to the guides on the website.
 - **Account.** At the bottom, <Ui k="dock.workingLocally" /> tells you that you work without an account. Click it to sign in.
 
 Need more room for the grid? Click <Ui k="sidebar.collapseLeftPanel" /> (the double arrow at the top of the sidebar) to hide it.
+
+### Start from an example drawer layout
+
+Open the <Ui k="sidebar.inspirationGallery" /> in the left sidebar. It has example layouts for the kitchen, the workshop, the office and hobbies. Pick one to see its bins, then use it as a starting point with the button below it. It opens as a new layout, and your own layout stays in your library.
 
 ## The grid and the stash
 
@@ -84,7 +88,7 @@ The right panel has two tabs.
 - **<Ui k="rightPanel.inspector" />** shows the properties of the selected bin. Select more than one bin, and it shows <Ui k="rightPanel.multiSelection" />. Below the properties is the <Ui k="rightPanel.binList" />, which is your print list.
 - **<Ui k="rightPanel.historyTab" />** lists snapshots of the layout. The Layout Tool saves a snapshot every 2 minutes. You can restore a snapshot, or open it as a new layout. It's a safety net if you change your mind about a big edit.
 
-To hide the right panel, click <Ui k="rightPanel.collapseRightPanel" />.
+To hide the right panel, click <Ui k="rightPanel.collapseRightPanel" />, the double arrow at its top. A narrow strip stays at the right edge of the window. To open the panel again, click the double arrow on that strip.
 
 ## The command palette
 

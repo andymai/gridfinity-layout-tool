@@ -1,7 +1,7 @@
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { usePassed } from '@/shared/hooks/usePassed';
-import { supporterUntil, useSupporter, useSupporterNow } from '@/shared/supporter';
-import { restTime } from '@/shared/utils/restTime';
+import { supporterUntil, useSupporter, useSupporterNow, useTraceCounts } from '@/shared/supporter';
+import { moreText, restTime, sentences } from '@/shared/utils/restTime';
 
 export interface TraceHint {
   /** What the maker has for the next trace, or null when nothing counts it. */
@@ -14,24 +14,28 @@ export interface TraceHint {
 export function useTraceHint(): TraceHint {
   const t = useTranslation();
   const locale = useCurrentLocale();
-  const { counts, until, low, covered } = useSupporterNow('traces');
+  const { until, low, covered } = useSupporterNow('traces');
+  const counts = useTraceCounts();
   const free = useSupporter((s) => s.freeTraces);
   const back = usePassed(free?.backAt ?? null);
   if (!counts) return { text: t('scan.aiTrace.askHint'), inOffer: null };
   if (covered && until !== null && low === null) {
     return { text: supporterUntil(t, locale, until), inOffer: null };
   }
-  const more = low !== null && low.moreAt !== null;
+  const freeBack = free?.left === 0 && !back ? free.backAt : null;
+  // A free trace is used before the allowance, so a used allowance is no news while one is left.
+  const freeLeft = !covered && free !== null && free.left > 0;
+  const said = freeLeft ? null : low;
   const parts = [
-    low !== null && (covered ? t('scan.aiTrace.low', { count: low.left }) : t('supporter.usedUp')),
-    more && t('supporter.more', { time: restTime(locale, low.moreAt) }),
-    !covered && free !== null && free.left > 0 && t('scan.aiTrace.free', { count: free.left }),
+    said !== null &&
+      (covered ? t('scan.aiTrace.low', { count: said.left }) : t('supporter.usedUp')),
+    // A used allowance waits for the free trace too, which is all that comes for a member or a gift.
+    said !== null && moreText(t, locale, said.moreAt, covered ? null : freeBack),
+    freeLeft && t('scan.aiTrace.free', { count: free.left }),
     low === null &&
-      free?.left === 0 &&
-      free.backAt !== null &&
-      !back &&
-      t('scan.aiTrace.rest.own', { time: restTime(locale, free.backAt) }),
+      freeBack !== null &&
+      t('scan.aiTrace.rest.own', { time: restTime(locale, freeBack) }),
   ];
-  const text = parts.filter(Boolean).join(' ') || null;
+  const text = sentences(locale, parts) || null;
   return { text, inOffer: text };
 }

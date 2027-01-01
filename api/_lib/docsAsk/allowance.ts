@@ -1,22 +1,28 @@
 import { randomUUID } from 'crypto';
+import { waitUntil } from '@vercel/functions';
 import type { VercelRequest } from '@vercel/node';
 import type { Redis } from 'ioredis';
 import { ALLOWANCE_NOTICE_PERCENT } from '../agent/index.js';
 import type { SupporterStatus } from '../agent/index.js';
-import { ALLOWANCE, USE_MICRO_USD, economy } from '../credits/economy.js';
-import { claimKofiRewards } from '../credits/kofiRewards.js';
+import {
+  ALLOWANCE,
+  DAY_MS,
+  MICRO_USD_PER_USD,
+  USE_MICRO_USD,
+  economy,
+} from '../credits/economy.js';
+import { landKofiRewards, supporterTime } from '../credits/supporterTime.js';
 import type { AllowanceUse } from '../credits/economy.js';
-import { addAllowance, holdAllowance, spendAllowance, supporterOf } from '../credits/ledger.js';
+import { addAllowance, takeAllowance, spendAllowance, supporterOf } from '../credits/ledger.js';
 import type { Supporter } from '../credits/ledger.js';
-import { passesForSale } from '../credits/stripe.js';
+import { passSaleNow } from '../credits/stripe.js';
 import { logger } from '../logger.js';
 import { getRedis } from '../rateLimit.js';
 import { readOptionalSession } from '../session.js';
+import type { SessionRecord } from '../session.js';
 import { paidRests } from './budget.js';
 import { payerTag } from './keys.js';
 import type { Paid, PaidTurn } from './paid.js';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Account {
   readonly redis: Redis;
@@ -33,17 +39,17 @@ const landed = new WeakMap<VercelRequest, Promise<void>>();
 function landWaiting(req: VercelRequest, redis: Redis, userId: string): Promise<void> {
   const known = landed.get(req);
   if (known) return known;
-  const landing = claimKofiRewards(redis, userId).then(
-    () => undefined,
-    (caught: unknown) => logger.error('Ko-fi reward did not land', { error: String(caught) })
-  );
+  const landing = landKofiRewards(redis, userId);
   landed.set(req, landing);
   return landing;
 }
 
-async function supporterAccount(req: VercelRequest): Promise<Account | null> {
+async function supporterAccount(
+  req: VercelRequest,
+  asker?: SessionRecord | null
+): Promise<Account | null> {
   const redis = economy() === 'v2' ? getRedis() : null;
-  const session = redis && (await readOptionalSession(req));
+  const session = redis && (asker === undefined ? await readOptionalSession(req) : asker);
   if (redis === null || session === null) return null;
   await landWaiting(req, redis, session.userId);
   const supporter = await supporterOf(redis, session.userId);
@@ -63,7 +69,7 @@ function meterOf(
     ...budget,
     async charge(usd) {
       await budget.charge(usd);
-      const cost = Math.ceil(usd * 1_000_000);
+      const cost = Math.ceil(usd * MICRO_USD_PER_USD);
       const taken = Math.min(held.microUsd, cost);
       held.microUsd -= taken;
       if (cost === taken) return;
@@ -82,14 +88,19 @@ async function heldPayment(
   use: AllowanceUse
 ): Promise<Paid | null> {
   const held: { microUsd: number } = { microUsd: USE_MICRO_USD[use] };
-  if (!(await holdAllowance(redis, userId, held.microUsd))) return null;
+  const hold = await takeAllowance(redis, userId, held.microUsd);
+  if (hold === null) return null;
+  let open = true;
   return {
     ...turn,
     meter: meterOf(redis, userId, held),
     async settle() {
       const unused = held.microUsd;
       held.microUsd = 0;
-      if (unused > 0) await addAllowance(redis, userId, unused);
+      const ends = open;
+      open = false;
+      // Also with nothing to give back: the account counts the money of each open hold.
+      if (ends) await addAllowance(redis, userId, unused, hold);
       return 0;
     },
   };
@@ -98,6 +109,13 @@ async function heldPayment(
 export interface AllowancePayer {
   /** Null: the allowance does not cover it now, or the paid budget rests. */
   readonly take: (use: AllowanceUse) => Promise<Paid | null>;
+  /**
+   * When the refill covers one, as the account was when the request came, less
+   * what this request takes for `paying`. Undefined: no refill brings it.
+   */
+  readonly coversAt: (use: AllowanceUse, paying?: AllowanceUse) => string | undefined;
+  /** Whether the allowance held too little for one, when the request came or when it took one. */
+  readonly short: (use: AllowanceUse) => boolean;
 }
 
 /** Pays for the calls of a Supporter. Null: the asker is none. */
@@ -106,11 +124,26 @@ export async function allowancePayer(req: VercelRequest): Promise<AllowancePayer
   const by = account && payerTag(account.userId);
   if (account === null || by === null) return null;
   const { redis, userId } = account;
+  const asked = Date.now();
+  let { supporter } = account;
   return {
     async take(use) {
       if (await paidRests(redis)) return null;
-      return heldPayment(redis, userId, { id: randomUUID(), credits: 0, by, allowance: true }, use);
+      const turn: PaidTurn = { id: randomUUID(), credits: 0, by, allowance: true };
+      const paid = await heldPayment(redis, userId, turn, use);
+      // Another request of the account took it after the read above, so that read says too much.
+      if (paid === null && supporter.allowanceMicroUsd >= USE_MICRO_USD[use]) {
+        const now = await supporterOf(redis, userId, asked).catch((caught: unknown) => {
+          logger.error('Supporter read failed', { error: String(caught) });
+          return null;
+        });
+        supporter = now ?? { ...supporter, allowanceMicroUsd: USE_MICRO_USD[use] - 1 };
+      }
+      return paid;
     },
+    coversAt: (use, paying) =>
+      refillAt(supporter, USE_MICRO_USD[use] + (paying ? USE_MICRO_USD[paying] : 0), asked),
+    short: (use) => supporter.allowanceMicroUsd < USE_MICRO_USD[use],
   };
 }
 
@@ -126,28 +159,45 @@ export async function resumedAllowance(
   const session = await readOptionalSession(req);
   const redis = getRedis();
   if (session === null || redis === null || payerTag(session.userId) !== turn.by) return null;
-  return { take: (use) => heldPayment(redis, session.userId, turn, use) };
+  return {
+    take: (use) => heldPayment(redis, session.userId, turn, use),
+    coversAt: () => undefined,
+    short: () => false,
+  };
 }
 
+/** The account of the asker, for an answer that tells of it in more than one place. Rejects when its read fails. */
+export type AccountRead = Promise<Account | null>;
+
+export const readAccount = (req: VercelRequest): AccountRead => supporterAccount(req);
+
 /** Whether the allowance covers a question on Standard now. */
-export async function allowanceCovers(req: VercelRequest): Promise<boolean> {
-  const account = await supporterAccount(req);
+export async function allowanceCovers(
+  req: VercelRequest,
+  read: AccountRead = supporterAccount(req),
+  rests = paidRests
+): Promise<boolean> {
+  const account = await read;
   return (
     account !== null &&
     account.supporter.allowanceMicroUsd >= USE_MICRO_USD.standard &&
-    !(await paidRests(account.redis))
+    !(await rests(account.redis))
   );
 }
 
-/** When the refill brings the allowance to an amount. Undefined: not before the bought days end. */
+/**
+ * When the refill brings the allowance to an amount. Undefined: not before the
+ * bought days end, or the bought money is full before that.
+ */
 function refillAt(
-  { until, refillUntil = until, allowanceMicroUsd: left }: Supporter,
+  { boughtUntil = 0, refillRoomMicroUsd: room = 0, allowanceMicroUsd: left }: Supporter,
   microUsd: number,
   now: number
 ): string | undefined {
-  const at =
-    now + Math.ceil((Math.max(0, microUsd - left) * DAY_MS) / ALLOWANCE.refillADayMicroUsd);
-  return at < refillUntil ? new Date(at).toISOString() : undefined;
+  const missing = Math.max(0, microUsd - left);
+  if (missing > room) return undefined;
+  const at = now + Math.ceil((missing * DAY_MS) / ALLOWANCE.refillADayMicroUsd);
+  return at < boughtUntil ? new Date(at).toISOString() : undefined;
 }
 
 export function supporterStatus(
@@ -155,7 +205,7 @@ export function supporterStatus(
   use: AllowanceUse,
   now = Date.now()
 ): SupporterStatus {
-  const { until, allowanceMicroUsd: left, capMicroUsd: cap } = supporter;
+  const { allowanceMicroUsd: left, capMicroUsd: cap } = supporter;
   const each = USE_MICRO_USD[use];
   const usedPercent = Math.floor((100 * (cap - left)) / cap);
   const moreAt = refillAt(supporter, (Math.floor(left / each) + 1) * each, now);
@@ -165,11 +215,22 @@ export function supporterStatus(
     ...(moreAt === undefined ? {} : { moreAt }),
   };
   return {
-    until: new Date(until).toISOString(),
-    ...(supporter.member ? { member: true } : {}),
-    ...(supporter.kofiAt ? { kofiAt: new Date(supporter.kofiAt).toISOString() } : {}),
+    ...supporterTime(supporter, now),
     ...(usedPercent < ALLOWANCE_NOTICE_PERCENT ? {} : { allowance }),
   };
+}
+
+function saleNow(userId: string | null): boolean {
+  const sale = passSaleNow(userId);
+  if (sale.reading) {
+    try {
+      waitUntil(sale.reading);
+    } catch (caught) {
+      // The read goes on by itself, so a host that cannot keep the function must not fail the answer.
+      logger.warn('The price read was not kept', { error: String(caught) });
+    }
+  }
+  return sale.onSale;
 }
 
 export interface SupporterField {
@@ -177,19 +238,24 @@ export interface SupporterField {
   readonly supporterOnSale?: boolean;
 }
 
-/** What a response tells of the pass, and whether this asker can buy one. */
+/**
+ * What a response tells of the pass, and whether this asker can buy one. It
+ * ends an answer that is ready, so it does not wait for Stripe: the host keeps
+ * the function until the prices are read, for the requests that follow.
+ */
 export async function supporterField(
   req: VercelRequest,
-  use: AllowanceUse
+  use: AllowanceUse,
+  /** What the caller reads itself: the account, or the sale of a request that waits for the prices. */
+  known: { readonly account?: AccountRead; readonly onSale?: Promise<boolean> } = {}
 ): Promise<SupporterField> {
   if (economy() === 'v1') return {};
   try {
     const session = await readOptionalSession(req);
-    const account = await supporterAccount(req);
-    const passes = await passesForSale(session?.userId ?? null);
+    const account = await (known.account ?? supporterAccount(req, session));
     return {
       supporter: account && supporterStatus(account.supporter, use),
-      supporterOnSale: passes.length > 0,
+      supporterOnSale: await (known.onSale ?? saleNow(session?.userId ?? null)),
     };
   } catch (caught) {
     logger.error('Supporter status failed', { error: String(caught) });
@@ -198,7 +264,7 @@ export async function supporterField(
 }
 
 /** The refusal of a request that goes on with a question, when the allowance does not cover `use`. `left` counts in `unit`. */
-export async function allowanceUsed(
+export async function allowanceUsedBody(
   req: VercelRequest,
   use: AllowanceUse,
   unit: AllowanceUse

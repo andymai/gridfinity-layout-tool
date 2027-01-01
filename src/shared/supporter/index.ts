@@ -4,8 +4,10 @@ export {
   isSupporter,
   noteSupporter,
   onOtherAccount,
+  supporterNoteFor,
   useSupporter,
   useSupporterNow,
+  useTraceCounts,
 } from './supporterStore';
 export type { SupporterNow } from './supporterStore';
 export { supporterUntil } from './supporterUntil';

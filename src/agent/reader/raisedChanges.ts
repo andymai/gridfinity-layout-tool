@@ -18,7 +18,7 @@ import type { CellMask } from '@/shared/utils/cellMask';
 import { sameJson } from '@/shared/utils/stableJson';
 import { refused, type PocketRow, type PreparedCutouts } from './cutoutPrepared';
 import { parseReason } from './cutoutNew';
-import { sidesUpdate } from './cutoutSides';
+import { roundCall, roundUpdate, sidesUpdate, type RoundCall } from '@/agent/reader/cutoutSides';
 
 type Settings = Record<string, unknown>;
 
@@ -184,7 +184,8 @@ function changeShape(
   value: unknown,
   rules: RaisedRules,
   moved: Set<string>,
-  bounded: Bounded
+  bounded: Bounded,
+  call: RoundCall
 ): Step {
   const parts = path.split('.');
   const id = parts[0];
@@ -238,6 +239,9 @@ function changeShape(
       ? { params: rules.update(params, id, made.value) }
       : { path, reason: made.error };
   }
+  if (named === 'width' || named === 'depth') {
+    return { params: rules.update(params, id, roundUpdate(shape, named, value as number, call)) };
+  }
   const patch: Partial<Cutout> =
     named === 'height' ? { cutDepth: value as number } : { [named]: value };
   return { params: rules.update(params, id, patch) };
@@ -249,7 +253,7 @@ function pastFloor(params: Settings, rules: RaisedRules): string {
   const shaped = isPartialMask((params as { cellMask?: CellMask }).cellMask)
     ? ', less the cells that its custom footprint cuts away'
     : '';
-  return `The raised shape would stand past the floor, which is ${mm(width)} x ${mm(depth)} mm${shaped}. Each copy of a repeat must stand on it too.`;
+  return `The raised shape would stand past the floor, which is ${mm(width)} x ${mm(depth)} mm${shaped}. Each copy of a repeat must stand on it too. Give x and y values that keep the whole shape on it, with a smaller size when it does not fit.`;
 }
 
 /** What the call leaves wrong once every change has run: a limit, the copies or the floor. */
@@ -308,6 +312,7 @@ export function prepareRaisedChanges(
   const added = new Map<string, string>();
   const moved = new Set<string>();
   const bounded: Bounded = new Map();
+  const call = roundCall(listOf(open), set);
   let params = open;
   try {
     for (const change of set) {
@@ -327,7 +332,7 @@ export function prepareRaisedChanges(
           reason: `${head.split('.')[0]} is for pockets only. Leave board out for it.`,
         };
       } else {
-        step = changeShape(params, change.path, change.value, raised, moved, bounded);
+        step = changeShape(params, change.path, change.value, raised, moved, bounded, call);
       }
       if ('reason' in step) return refused(step.path, step.reason);
       params = step.params;

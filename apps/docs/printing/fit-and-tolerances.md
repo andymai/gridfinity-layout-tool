@@ -97,10 +97,10 @@ Print each test with the same printer, filament, nozzle and settings as the real
 
 ### When a connector key is too tight
 
-The print guide of a baseplate gives these tips for a <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" />:
+These tips are for a <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" />:
 
 - Use a 0.4 mm nozzle. A larger nozzle loses the detail of the key.
-- In your slicer, set the initial layer horizontal expansion to about −0.1 to −0.2 mm. First-layer squish is the most frequent cause of a tight key.
+- In your slicer, set the elephant foot compensation to about 0.1 to 0.2 mm. In Cura, the setting is Initial Layer Horizontal Expansion, and the value is about −0.1 to −0.2 mm. First-layer squish is the most frequent cause of a tight key. See [where your slicer has this setting](./troubleshooting#still-tight-with-the-same-grid).
 - Print the key flat, with 2 or more walls.
 - Does the key not go in? Raise <Ui k="baseplate.connectorFit.label" />. Is it loose? Lower it.
 

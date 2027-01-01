@@ -210,7 +210,6 @@
     "supporters.panel.copyCreditLink",
     "supporters.panel.findMine",
     "supporters.panel.messageLabel",
-    "supporters.panel.nameLabel",
     "tablet.openInspectorPanel",
     "tablet.openLayersPanel",
     "toast.dismissNotification",
@@ -239,8 +238,9 @@
     "your2026.empty.sample"
   ],
   "exempt": {
+    "askAi.credits.get": "Shows only where credits are on sale, and AI_ECONOMY=v2 ends that sale",
+    "askAi.credits.more": "Shows only where credits are on sale, and AI_ECONOMY=v2 ends that sale",
     "askAi.credits.opening": "Replaces the text of the buy button for the moment before Stripe's page opens",
-    "kofiHelp.continue": "Shows only in the other languages, and the docs are in English",
-    "supporter.sheet.usual": "Off until AI_ECONOMY=v2 is released, and its docs come with the release"
+    "kofiHelp.continue": "Shows only in the other languages, and the docs are in English"
   }
 }

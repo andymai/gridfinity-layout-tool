@@ -61,7 +61,7 @@ describe('AskAiEffortPicker', () => {
     expect(button()).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('dialog', { name: 'Effort' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Quick' })).toHaveFocus();
-    expect(screen.getByText('Free. Fast, and good for simple questions.')).toBeInTheDocument();
+    expect(screen.getByText('Free. Good for simple questions.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
     expect(onPick).toHaveBeenCalledWith('standard');
     expect(
@@ -112,7 +112,7 @@ describe('AskAiEffortPicker', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
     expect(onPick).toHaveBeenLastCalledWith('deep');
     expect(screen.getByText('For big changes and the hardest questions.')).toBeInTheDocument();
-    expect(screen.getByText('Supporter until Jan 30, 2027')).toBeInTheDocument();
+    expect(screen.getByText('AI Pass until Jan 30, 2027')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
   });
 
@@ -220,6 +220,83 @@ describe('AskAiEffortPicker', () => {
     onPick.mockClear();
     fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
     expect(onPick).toHaveBeenLastCalledWith(null);
+  });
+
+  describe('Supporter time beside credits that still pay', () => {
+    const open = vi.fn();
+    const support = { label: 'Get an AI Pass', open };
+    const held = credits(15, { onSale: false });
+    beforeEach(() => open.mockClear());
+
+    it('offers the time on Deep under the credits that pay for it', () => {
+      render(<Picker credits={held} usedUp={{ ...NONE, deep: false }} support={support} />);
+      fireEvent.click(button());
+      expect(screen.queryByRole('button', { name: 'Get an AI Pass' })).toBeNull();
+      fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+      expect(onPick).toHaveBeenCalledExactlyOnceWith('deep');
+      expect(
+        screen.getByText('Uses 2 credits. For big changes and the hardest questions.')
+      ).toBeInTheDocument();
+      const left = screen.getByText('You have 15 credits.');
+      const link = screen.getByRole('button', { name: 'Get an AI Pass' });
+      expect(left.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      fireEvent.click(link);
+      expect(open).toHaveBeenCalledExactlyOnceWith('deep');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('offers it on Medium after the free questions, and not while one is free', () => {
+      const paid = { standardFree: false, on: 'standard', wanted: 'standard' } as const;
+      const { unmount } = render(<Picker credits={held} support={support} {...paid} />);
+      fireEvent.click(button('Effort: Medium'));
+      expect(
+        screen.getByText('Uses 1 credit. The free questions of today are used up.')
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Get an AI Pass' }));
+      expect(open).toHaveBeenCalledExactlyOnceWith('question');
+      unmount();
+      render(<Picker credits={held} support={support} on="standard" wanted="standard" />);
+      fireEvent.click(button('Effort: Medium'));
+      expect(screen.getByText('You have 15 credits.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Get an AI Pass' })).toBeNull();
+    });
+
+    it('names no credits to a Supporter whose allowance pays, and names them with more time for one that is low', () => {
+      const until = new Date(2027, 0, 30, 12).getTime();
+      const pays = { ...NO_ALLOWANCE, givesDeep: true, until, standard: true, deep: true };
+      const given = { credits: held, usedUp: { ...NONE, deep: false } };
+      const { unmount } = render(<Picker {...given} allowance={pays} support={null} />);
+      fireEvent.click(button());
+      fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+      // The server takes Deep from the allowance before the credits, so they are no news here.
+      expect(screen.getByText('For big changes and the hardest questions.')).toBeInTheDocument();
+      expect(screen.getByText('AI Pass until Jan 30, 2027')).toBeInTheDocument();
+      expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
+      fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
+      expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
+      expect(screen.queryByRole('button', { name: /Supporter|AI Pass/ })).toBeNull();
+      unmount();
+      const low = { ...pays, deep: false, low: { left: 1, moreAt: null }, timeHelps: true };
+      const more = { label: 'Add AI Pass days', open };
+      render(<Picker {...given} allowance={low} support={more} />);
+      fireEvent.click(button());
+      fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+      expect(
+        screen.getByText('Uses 2 credits. For big changes and the hardest questions.')
+      ).toBeInTheDocument();
+      expect(screen.getByText('You have 15 credits.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Add AI Pass days' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Get an AI Pass' })).toBeNull();
+    });
+
+    it('keeps the one button of a Deep that only the time opens', () => {
+      const none = credits(0, { onSale: false });
+      const allowance = { ...NO_ALLOWANCE, givesDeep: true, timeHelps: true };
+      render(<Picker credits={none} allowance={allowance} support={support} />);
+      fireEvent.click(button());
+      fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+      expect(screen.getAllByRole('button', { name: 'Get an AI Pass' })).toHaveLength(1);
+    });
   });
 
   it('says how many free questions each level has left', () => {

@@ -34,6 +34,14 @@ vi.mock('./_providers/index', async (importOriginal) => {
 
 const claimKofiRewards = vi.hoisted(() => vi.fn());
 vi.mock('../_lib/credits/kofiRewards', () => ({ claimKofiRewards }));
+const sessionSupporter = vi.hoisted(() => vi.fn());
+const kofiGiftWaits = vi.hoisted(() => vi.fn());
+const sessionOnSale = vi.hoisted(() => vi.fn());
+vi.mock('../_lib/credits/supporterTime', () => ({
+  sessionSupporter,
+  kofiGiftWaits,
+  sessionOnSale,
+}));
 
 let redisStore: Map<string, string>;
 let redisSets: Map<string, Set<string>>;
@@ -347,6 +355,80 @@ describe('callback/[provider]', () => {
         .filter((c) => c.includes('__Host-gflt_oauth_state='))
         .every((c) => c.includes('Max-Age=0'))
     ).toBe(true);
+  });
+
+  describe('with a provider that could not say which addresses are verified', () => {
+    const signIn = async (profile: ProviderProfile): Promise<void> => {
+      mockGitHubProvider.exchangeCode.mockResolvedValueOnce(profile);
+      const { default: handler } = await import('./callback/[provider]');
+      await handler(
+        makeReq({
+          query: { provider: 'github', code: 'authcode', state: 'S' },
+          cookie: '__Host-gflt_oauth_state=S',
+        }),
+        makeRes() as unknown as VercelResponse
+      );
+    };
+    const candidates = (): unknown => {
+      const key = [...redisStore.keys()].find((k) => k.endsWith(':profile')) ?? '';
+      return (JSON.parse(redisStore.get(key) ?? '{}') as { donorCandidates?: unknown })
+        .donorCandidates;
+    };
+
+    const verified = (): unknown => {
+      const key = [...redisStore.keys()].find((k) => k.endsWith(':profile')) ?? '';
+      return (JSON.parse(redisStore.get(key) ?? '{}') as { donorCandidatesVerified?: unknown })
+        .donorCandidatesVerified;
+    };
+
+    it('keeps the addresses that an earlier sign-in verified', async () => {
+      await signIn(githubProfile());
+      const known = candidates();
+      expect(known).toHaveLength(2);
+      expect(verified()).toBe(true);
+      await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
+      expect(candidates()).toEqual(known);
+      expect(verified()).toBe(true);
+    });
+
+    it('does not mark a list of an earlier rule as verified when it cannot ask again', async () => {
+      await signIn(githubProfile());
+      const key = [...redisStore.keys()].find((k) => k.endsWith(':profile')) ?? '';
+      const { donorCandidatesVerified: _mark, ...before } = JSON.parse(
+        redisStore.get(key) ?? '{}'
+      ) as Record<string, unknown>;
+      redisStore.set(key, JSON.stringify(before));
+      await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
+      expect(candidates()).toHaveLength(2);
+      expect(verified()).toBeUndefined();
+      await signIn(githubProfile());
+      expect(verified()).toBe(true);
+    });
+
+    it('records that it could not ask, until a sign-in that can', async () => {
+      const unknown = (): unknown => {
+        const key = [...redisStore.keys()].find((k) => k.endsWith(':profile')) ?? '';
+        return (JSON.parse(redisStore.get(key) ?? '{}') as { emailsUnknown?: unknown })
+          .emailsUnknown;
+      };
+      await signIn(githubProfile());
+      expect(unknown()).toBeUndefined();
+      await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
+      expect(unknown()).toBe(true);
+      await signIn(githubProfile());
+      expect(unknown()).toBeUndefined();
+    });
+
+    it('drops them when the provider says that none is verified now', async () => {
+      await signIn(githubProfile());
+      await signIn({ ...githubProfile(), verifiedEmails: [] });
+      expect(candidates()).toEqual([]);
+    });
+
+    it('matches nothing for an account that was never verified', async () => {
+      await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
+      expect(candidates()).toEqual([]);
+    });
   });
 
   describe('with a Ko-fi reward that can wait for the account', () => {
@@ -733,6 +815,103 @@ describe('me', () => {
         displayName: 'A',
         signedInAt: expect.any(Number),
       },
+    });
+  });
+
+  describe('with the time of a Supporter', () => {
+    const reset = (): void => {
+      sessionSupporter.mockReset();
+      kofiGiftWaits.mockReset();
+      sessionOnSale.mockReset();
+    };
+    beforeEach(reset);
+    afterEach(reset);
+
+    const visit = async (): Promise<Record<string, unknown>> => {
+      seedSession('tok', 'u1');
+      seedProfile('u1', 'a@example.com');
+      const { default: handler } = await import('./me');
+      const res = makeRes();
+      await handler(
+        makeReq({ method: 'GET', fetchSite: 'same-origin', cookie: '__Host-gflt_session=tok' }),
+        res as unknown as VercelResponse
+      );
+      expect(res._status).toBe(200);
+      return (res._body as { user: Record<string, unknown> }).user;
+    };
+
+    it('names it for the account of the session, so the app can thank for a gift anywhere', async () => {
+      const time = { until: '2027-02-01T00:00:00.000Z', kofiAt: '2027-01-01T00:00:00.000Z' };
+      sessionSupporter.mockResolvedValue(time);
+      expect((await visit()).supporter).toEqual(time);
+      expect(sessionSupporter).toHaveBeenCalledWith(mockRedis, 'u1');
+    });
+
+    it('says that an account is no Supporter', async () => {
+      sessionSupporter.mockResolvedValue(null);
+      expect(await visit()).toMatchObject({ userId: 'u1', supporter: null });
+    });
+
+    it.each([
+      ['while the server still sells credits', () => sessionSupporter.mockResolvedValue(undefined)],
+      ['when the time cannot be read', () => sessionSupporter.mockRejectedValue(new Error('down'))],
+    ])('leaves it out %s, and still names the account', async (_name, set) => {
+      set();
+      const user = await visit();
+      expect(user).toMatchObject({ userId: 'u1', email: 'a@example.com' });
+      expect(user).not.toHaveProperty('supporter');
+    });
+
+    it('says to sign in again when a Ko-fi gift waits for a list that no sign-in verified', async () => {
+      sessionSupporter.mockResolvedValue(null);
+      kofiGiftWaits.mockResolvedValue(false);
+      expect(await visit()).not.toHaveProperty('signInAgain');
+      kofiGiftWaits.mockResolvedValue(true);
+      expect(await visit()).toMatchObject({ supporter: null, signInAgain: true });
+      expect(kofiGiftWaits).toHaveBeenLastCalledWith(mockRedis, redisStore.get('users:u1:profile'));
+    });
+
+    it('says whether this account can buy a pass, so the account menu knows it with no AI answer', async () => {
+      sessionSupporter.mockResolvedValue(null);
+      sessionOnSale.mockResolvedValue(true);
+      expect(await visit()).toMatchObject({ supporter: null, supporterOnSale: true });
+      expect(sessionOnSale).toHaveBeenCalledWith('u1');
+      sessionOnSale.mockResolvedValue(false);
+      expect(await visit()).toMatchObject({ supporterOnSale: false });
+    });
+
+    it('says it also when the time cannot be read', async () => {
+      sessionSupporter.mockResolvedValue(undefined);
+      sessionOnSale.mockResolvedValue(true);
+      const user = await visit();
+      expect(user).toMatchObject({ userId: 'u1', supporterOnSale: true });
+      expect(user).not.toHaveProperty('supporter');
+    });
+
+    it('leaves the sale out while the server still sells credits', async () => {
+      sessionSupporter.mockResolvedValue(undefined);
+      sessionOnSale.mockResolvedValue(undefined);
+      expect(await visit()).not.toHaveProperty('supporterOnSale');
+    });
+
+    it('says that nothing is on sale when the check fails, and still names the account', async () => {
+      sessionSupporter.mockResolvedValue(null);
+      sessionOnSale.mockRejectedValue(new Error('down'));
+      expect(await visit()).toMatchObject({
+        userId: 'u1',
+        supporter: null,
+        supporterOnSale: false,
+      });
+    });
+
+    it('asks for no time without a session', async () => {
+      const { default: handler } = await import('./me');
+      await handler(
+        makeReq({ method: 'GET', fetchSite: 'same-origin' }),
+        makeRes() as unknown as VercelResponse
+      );
+      expect(sessionSupporter).not.toHaveBeenCalled();
+      expect(sessionOnSale).not.toHaveBeenCalled();
     });
   });
 

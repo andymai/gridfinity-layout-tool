@@ -16,19 +16,27 @@ import {
   type SupporterRecord,
 } from '../_lib/supporters.js';
 import {
+  accountDonorId,
+  isAccountDonor,
+  leaveWall,
+  writeAccountWallRecord,
+  writeKofiWallRecord,
   linkSupporterAccount,
   readSupporterLink,
   setSupporterBadgePublic,
+  storedDonorCandidates,
   type SupporterLink,
 } from '../_lib/supporterLink.js';
+import { economy } from '../_lib/credits/economy.js';
+import { supporterOf } from '../_lib/credits/ledger.js';
 
 /**
  * The caller's own supporter record: whether they are recognized, and what the
  * wall currently shows about them.
  *
  * `name: null` is the anonymous bin — indistinguishable on the wall from an
- * opted-out Ko-fi supporter, which is the point. `joinedAt` is absent on legacy
- * records that predate the dated writes.
+ * opted-out Ko-fi supporter, which is the point. `joinedAt` is absent on a
+ * record with no date.
  */
 interface SupporterMeResponse {
   supporter: boolean;
@@ -37,6 +45,10 @@ interface SupporterMeResponse {
   message: string | null;
   joinedAt?: string;
   department?: number;
+  /** No bin yet, and the account may make one by sending a name. */
+  canJoin?: true;
+  /** The account made this bin, so an empty name takes it off the wall. */
+  removable?: true;
 }
 
 const NOT_A_SUPPORTER: SupporterMeResponse = {
@@ -104,7 +116,11 @@ async function handleGet(req: VercelRequest, res: VercelResponse): Promise<void>
   try {
     const link = await resolveLink(redis, session.userId);
     if (!link) {
-      res.status(200).json(NOT_A_SUPPORTER);
+      const canJoin = await mayJoin(redis, session.userId).catch((error: unknown) => {
+        logger.warn('Supporter time read failed', { error: String(error) });
+        return false;
+      });
+      res.status(200).json(withoutBin(canJoin));
       return;
     }
     res.status(200).json(await buildResponse(redis, link));
@@ -122,28 +138,25 @@ async function handleGet(req: VercelRequest, res: VercelResponse): Promise<void>
  *
  * Sign-in already attempts this, but the most common ordering is the other way
  * round — sign in first, support later — and a session in use lasts up to a
- * year. Retrying here is one HMGET over at most
- * `MAX_DONOR_CANDIDATES` fields, and only for users who are not yet linked.
+ * year. Retrying here costs two more reads and one script over the stored
+ * candidates, and only for users who are not yet linked.
  */
 async function resolveLink(redis: Redis, userId: string): Promise<SupporterLink | null> {
   const existing = await readSupporterLink(redis, userId);
   if (existing) return existing;
 
-  const raw = await redis.get(userProfileKey(userId));
-  if (!raw) return null;
-  let candidates: unknown;
-  try {
-    candidates = (JSON.parse(raw) as { donorCandidates?: unknown }).donorCandidates;
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(candidates)) return null;
-  return linkSupporterAccount(
-    redis,
-    userId,
-    candidates.filter((value): value is string => typeof value === 'string')
-  );
+  // Also a list with no verified mark: the wall takes it, as the sign-in does.
+  const candidates = storedDonorCandidates(await redis.get(userProfileKey(userId)));
+  return candidates.length === 0 ? null : linkSupporterAccount(redis, userId, candidates);
 }
+
+/** Whether an account with no Ko-fi record may put a name on the wall: a Supporter may. */
+async function mayJoin(redis: Redis, userId: string): Promise<boolean> {
+  return economy() === 'v2' && (await supporterOf(redis, userId)) !== null;
+}
+
+const withoutBin = (canJoin: boolean): SupporterMeResponse =>
+  canJoin ? { ...NOT_A_SUPPORTER, canJoin: true } : NOT_A_SUPPORTER;
 
 async function buildResponse(redis: Redis, link: SupporterLink): Promise<SupporterMeResponse> {
   const raw = await redis.hget(supportersDonorsKey(), link.donorId);
@@ -158,14 +171,44 @@ async function buildResponse(redis: Redis, link: SupporterLink): Promise<Support
     message: record.message ?? null,
     ...(record.joinedAt ? { joinedAt: record.joinedAt } : {}),
     ...(record.department !== undefined ? { department: record.department } : {}),
+    ...(isAccountDonor(link.donorId) ? { removable: true } : {}),
   };
 }
 
-interface PatchBody {
-  /** Empty or null switches the bin to anonymous. */
-  name?: unknown;
-  message?: unknown;
-  badgePublic?: unknown;
+/** A Ko-fi record takes its day from the payment. A record that an account makes begins now. */
+const firstDay = (raw: string | null, donorId: string): string | undefined =>
+  raw === null && isAccountDonor(donorId) ? new Date().toISOString() : undefined;
+
+/** `reason` null: the account or its binding went away, so there is no record to write. */
+type Written = { readonly ok: true } | { readonly ok: false; readonly reason: string | null };
+
+function refuse(res: VercelResponse, reason: string | null): void {
+  if (reason === null) sendError(res, 403, ErrorCode.UNAUTHORIZED, 'No linked supporter record.');
+  else sendError(res, 400, ErrorCode.CONTENT_BLOCKED, reason);
+}
+
+/** An absent field stays as it is. */
+interface Patch {
+  /** Empty or null makes a Ko-fi bin anonymous, and takes a bin that the account made off the wall. */
+  readonly name?: string | null;
+  readonly message?: string | null;
+  readonly badgePublic?: boolean;
+}
+
+const isTextField = (value: unknown): value is string | null | undefined =>
+  value === undefined || value === null || typeof value === 'string';
+
+/** Text: what is wrong with the body. */
+function readPatch(body: unknown): Patch | string {
+  const { name, message, badgePublic } = (
+    typeof body === 'object' && body !== null ? body : {}
+  ) as Partial<Record<keyof Patch, unknown>>;
+  if (!isTextField(name)) return 'name must be a string or null.';
+  if (!isTextField(message)) return 'message must be a string or null.';
+  if (badgePublic !== undefined && typeof badgePublic !== 'boolean') {
+    return 'badgePublic must be a boolean.';
+  }
+  return { name, message, badgePublic };
 }
 
 async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<void> {
@@ -184,46 +227,91 @@ async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<voi
     return;
   }
 
-  const body = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as PatchBody;
-  if (body.name !== undefined && body.name !== null && typeof body.name !== 'string') {
-    sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'name must be a string or null.');
-    return;
-  }
-  if (body.message !== undefined && body.message !== null && typeof body.message !== 'string') {
-    sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'message must be a string or null.');
-    return;
-  }
-  if (body.badgePublic !== undefined && typeof body.badgePublic !== 'boolean') {
-    sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'badgePublic must be a boolean.');
+  const patch = readPatch(req.body);
+  if (typeof patch === 'string') {
+    sendError(res, 400, ErrorCode.VALIDATION_ERROR, patch);
     return;
   }
 
   try {
-    let link = await resolveLink(redis, session.userId);
-    if (!link) {
-      sendError(res, 403, ErrorCode.UNAUTHORIZED, 'No linked supporter record.');
-      return;
-    }
-
-    if (body.badgePublic !== undefined && body.badgePublic !== link.badgePublic) {
-      link = await setSupporterBadgePublic(redis, session.userId, link, body.badgePublic);
-    }
-
-    if (body.name !== undefined || body.message !== undefined) {
-      const written = await writeDonorRecord(redis, link.donorId, body);
-      if (!written.ok) {
-        sendError(res, 400, ErrorCode.CONTENT_BLOCKED, written.reason);
-        return;
-      }
-    }
-
-    res.status(200).json(await buildResponse(redis, link));
+    const link = await resolveLink(redis, session.userId);
+    if (link) await changeBin(redis, res, session.userId, link, patch);
+    else await joinWall(redis, res, session.userId, patch);
   } catch (error) {
     logger.error('Supporter self-service edit failed', {
       error: error instanceof Error ? error.message : String(error),
     });
     sendError(res, 500, ErrorCode.SERVER_ERROR, 'Failed to update supporter record.');
   }
+}
+
+async function joinWall(
+  redis: Redis,
+  res: VercelResponse,
+  userId: string,
+  patch: Patch
+): Promise<void> {
+  const donorId = patch.name?.trim() ? accountDonorId(userId) : null;
+  if (donorId === null || !(await mayJoin(redis, userId))) {
+    refuse(res, null);
+    return;
+  }
+  const joined = await writeDonorRecord(redis, userId, donorId, patch, true);
+  if (joined.ok) {
+    res.status(200).json(await buildResponse(redis, { donorId, badgePublic: false }));
+    return;
+  }
+  // A Ko-fi link of this account came between the read of the link and the write.
+  if (joined.reason === null && (await readSupporterLink(redis, userId)) !== null) {
+    sendError(res, 409, ErrorCode.VALIDATION_ERROR, 'This account has a bin now. Reload.');
+    return;
+  }
+  refuse(res, joined.reason);
+}
+
+async function changeBin(
+  redis: Redis,
+  res: VercelResponse,
+  userId: string,
+  link: SupporterLink,
+  patch: Patch
+): Promise<void> {
+  const ownBin = isAccountDonor(link.donorId);
+  if (ownBin && patch.badgePublic === true) {
+    sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'This bin has no badge.');
+    return;
+  }
+  if (ownBin && patch.name !== undefined && !patch.name?.trim()) {
+    await leaveWall(redis, userId, link.donorId);
+    res.status(200).json(withoutBin(await mayJoin(redis, userId)));
+    return;
+  }
+
+  const { badgePublic } = patch;
+  // A request for the badge is written also when the link has it on: the first
+  // release of a deletion that failed took it out of the public set.
+  const settled = badgePublic === undefined || (!badgePublic && !link.badgePublic);
+  const changed = settled ? link : await setSupporterBadgePublic(redis, userId, link, badgePublic);
+  if (!changed) {
+    refuse(res, null);
+    return;
+  }
+
+  if (patch.name !== undefined || patch.message !== undefined) {
+    const written = await writeDonorRecord(
+      redis,
+      userId,
+      link.donorId,
+      patch,
+      ownBin ? false : null
+    );
+    if (!written.ok) {
+      refuse(res, written.reason);
+      return;
+    }
+  }
+
+  res.status(200).json(await buildResponse(redis, changed));
 }
 
 /**
@@ -243,39 +331,39 @@ async function handlePatch(req: VercelRequest, res: VercelResponse): Promise<voi
  */
 async function writeDonorRecord(
   redis: Redis,
+  userId: string,
   donorId: string,
-  body: PatchBody
-): Promise<{ ok: true } | { ok: false; reason: string }> {
+  patch: Patch,
+  /** Null: a Ko-fi payment made this record. Else the account made it, and `true` binds the account to it. */
+  join: boolean | null
+): Promise<Written> {
   const raw = await redis.hget(supportersDonorsKey(), donorId);
   const current: SupporterRecord = raw ? parseDonorRecord(raw) : { name: null };
 
-  let name = current.name;
-  if (body.name !== undefined) {
-    const requested = typeof body.name === 'string' ? body.name.trim() : '';
-    if (!requested) {
-      name = null;
-    } else {
-      name = normalizeDisplayName(requested, true);
-      if (!name) return { ok: false, reason: "That name can't be shown on the wall." };
+  let { name, message } = current;
+  if (patch.name !== undefined) {
+    const requested = patch.name?.trim();
+    name = requested ? normalizeDisplayName(requested, true) : null;
+    if (requested && !name) {
+      return { ok: false, reason: "That name can't be shown on the wall." };
+    }
+  }
+  if (patch.message !== undefined) {
+    const requested = patch.message?.trim();
+    message = requested ? (filterMessage(requested) ?? undefined) : undefined;
+    if (requested && !message) {
+      return { ok: false, reason: "That message can't be shown on the wall." };
     }
   }
 
-  let message = current.message;
-  if (body.message !== undefined) {
-    const requested = typeof body.message === 'string' ? body.message.trim() : '';
-    if (!requested) {
-      message = undefined;
-    } else {
-      const filtered = filterMessage(requested);
-      if (!filtered) return { ok: false, reason: "That message can't be shown on the wall." };
-      message = filtered;
-    }
-  }
-
-  await redis.hset(
-    supportersDonorsKey(),
-    donorId,
-    serializeDonorRecord({ name, joinedAt: current.joinedAt, message })
-  );
-  return { ok: true };
+  const record = serializeDonorRecord({
+    name,
+    joinedAt: current.joinedAt ?? firstDay(raw, donorId),
+    message,
+  });
+  const written =
+    join === null
+      ? await writeKofiWallRecord(redis, userId, donorId, record)
+      : await writeAccountWallRecord(redis, userId, donorId, record, join);
+  return written ? { ok: true } : { ok: false, reason: null };
 }

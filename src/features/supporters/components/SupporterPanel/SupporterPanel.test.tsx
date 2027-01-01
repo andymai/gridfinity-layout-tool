@@ -58,6 +58,57 @@ describe('SupporterPanel', () => {
     });
   });
 
+  describe('a Supporter with no bin', () => {
+    const canJoin: SupporterStatus = { ...NOT_SUPPORTER, canJoin: true };
+    beforeEach(() => {
+      useSessionStore.setState({ status: 'authenticated', user: null });
+    });
+
+    it('offers a name on the wall, with an empty field and nothing chosen for them', () => {
+      renderPanel({ status: canJoin });
+      expect(screen.getByRole('heading', { name: 'Add your name to the wall' })).toBeVisible();
+      expect(screen.getByText(/Nothing shows until you add a name/)).toBeVisible();
+      expect(screen.getByLabelText('Name on your bin')).toHaveValue('');
+      expect(screen.queryByText(/isn't matched to a Ko-fi payment/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    });
+
+    it('adds nothing for an empty name, and sends the typed one alone', async () => {
+      const { save } = renderPanel({ status: canJoin });
+      const add = screen.getByRole('button', { name: 'Add my name' });
+      expect(add).toBeDisabled();
+      await userEvent.type(screen.getByLabelText('Name on your bin'), '  Robin ');
+      await userEvent.click(add);
+      expect(save).toHaveBeenCalledWith({ name: 'Robin' });
+    });
+
+    it("surfaces the server's reason when the name is refused", async () => {
+      const save = vi.fn().mockResolvedValue({ kind: 'blocked', message: 'Not that name.' });
+      renderPanel({ status: canJoin, save });
+      await userEvent.type(screen.getByLabelText('Name on your bin'), 'x');
+      await userEvent.click(screen.getByRole('button', { name: 'Add my name' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Not that name.');
+    });
+  });
+
+  describe('a Supporter with a bin of their own making', () => {
+    const own = supporter({ badgePublic: false, removable: true });
+
+    it('says that an empty name takes the bin off the wall, and offers no badge', () => {
+      renderPanel({ status: own });
+      expect(screen.getByText('Leave this empty to take your bin off the wall.')).toBeVisible();
+      expect(screen.queryByText('Leave this empty for an anonymous bin.')).toBeNull();
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    });
+
+    it('saves the name and the message with no word on the badge', async () => {
+      const { save } = renderPanel({ status: own });
+      await userEvent.clear(screen.getByDisplayValue('Jo'));
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(save).toHaveBeenCalledWith({ name: null, message: 'Nice tool' });
+    });
+  });
+
   describe('a linked supporter', () => {
     it('shows their current name and message', () => {
       renderPanel({ status: supporter() });
@@ -94,6 +145,33 @@ describe('SupporterPanel', () => {
       render(<SupporterPanel open onClose={vi.fn()} status={supporter()} settled save={save} />);
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
       expect(await screen.findByRole('alert')).toHaveTextContent('Nope, not that name.');
+    });
+
+    it('names the name field and the message field for assistive technology', () => {
+      renderPanel({ status: supporter() });
+      expect(screen.getByRole('textbox', { name: 'Name on your bin' })).toHaveValue('Jo');
+      expect(screen.getByRole('textbox', { name: 'Your message' })).toHaveValue('Nice tool');
+    });
+
+    it.each(['unauthorized', 'rateLimited', 'network'])(
+      'asks for no other wording when the save fails as %s',
+      async (kind) => {
+        const save = vi.fn().mockResolvedValue({ kind });
+        renderPanel({ status: supporter(), save });
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('Save failed');
+        expect(alert).not.toHaveTextContent('wording');
+      }
+    );
+
+    it('asks for other wording when the filter refuses the text and gives no reason', async () => {
+      const save = vi.fn().mockResolvedValue({ kind: 'blocked', message: '' });
+      renderPanel({ status: supporter(), save });
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "That couldn't be saved. Try different wording."
+      );
     });
 
     it('offers to fly to their bin only when one was located', () => {

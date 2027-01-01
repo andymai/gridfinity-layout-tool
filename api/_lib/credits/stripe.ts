@@ -10,13 +10,13 @@ const PRICES_URL = 'https://api.stripe.com/v1/prices';
 /** The first version with Managed Payments, where Stripe is the seller and handles the taxes. */
 const STRIPE_VERSION = '2025-03-31.basil';
 const STRIPE_TIMEOUT_MS = 15_000;
-/** Short, because the first status of Ask AI and of the AI trace waits for the prices. */
+/** Short, because the offer waits for the prices, and the host keeps a function for a read in the background. */
 const PRICE_TIMEOUT_MS = 3_000;
 /** How long a price that cannot be read stays off sale before Stripe is asked again. */
 const PRICE_RETRY_MS = 60_000;
 
 /** The credits in one pack. The Stripe price has the amount of money. */
-export const PACK_CREDITS = 25;
+const PACK_CREDITS = 25;
 
 const productId = z.enum(['pass7', 'pass30', 'pass90']);
 export type ProductId = z.infer<typeof productId>;
@@ -79,7 +79,6 @@ function returnUrl({ tool, design, product, waits }: Order, paid: boolean): stri
 }
 
 interface Listing {
-  /** The variable with the ID of the Stripe price. */
   readonly priceEnv: string;
   /** What the webhook gives for it, by the names in the metadata of the session. */
   readonly bought: Readonly<Record<string, string>>;
@@ -114,18 +113,22 @@ function saleOf(product: ProductId | undefined): Sale | null {
 /** Payments can arrive, so an account can have credits, also while the sale is closed. */
 export const creditsConfigured = (): boolean => Boolean(process.env.STRIPE_WEBHOOK_SECRET);
 
-/**
- * Whether a pass is on sale for this account, or with no `product` the pack of
- * credits: `staff` sells to the staff accounts only.
- */
-export function onSale(userId: string | null, product?: ProductId): boolean {
-  if (saleOf(product) === null) return false;
+/** `staff` sells to the staff accounts only. */
+function sellsTo(userId: string | null): boolean {
   const flag = process.env.ASK_AI_CREDITS_ENABLED;
   return flag === 'true' || (flag === 'staff' && userId !== null && isStaff(userId));
 }
 
+/** Whether a pass is on sale for this account, or with no `product` the pack of credits. */
+export const onSale = (userId: string | null, product?: ProductId): boolean =>
+  sellsTo(userId) && saleOf(product) !== null;
+
 const stripeError = z.object({
-  error: z.object({ type: z.string().optional(), code: z.string().optional() }),
+  error: z.object({
+    type: z.string().optional(),
+    code: z.string().optional(),
+    param: z.string().nullish(),
+  }),
 });
 
 /** An amount in the smallest unit of its currency. */
@@ -151,73 +154,130 @@ async function readAmount({ secret, price }: Sale): Promise<PassForSale['price']
 }
 
 interface PriceRead {
-  /** Null: Stripe did not give it. */
+  /** Null: Stripe did not give it. Never rejects. */
   readonly amount: Promise<PassForSale['price'] | null>;
+  /** What Stripe last answered, also while a later read runs. Undefined: no answer yet. */
+  settled: PassForSale['price'] | null | undefined;
+  reading: boolean;
   retryAt: number;
 }
 
 // The amount of a Stripe price never changes: another amount is another price.
 const priceReads = new Map<string, PriceRead>();
 
-function amountOf(id: ProductId, sale: Sale): PriceRead['amount'] {
+function priceRead(id: ProductId, sale: Sale): PriceRead {
   const known = priceReads.get(sale.price);
-  if (known !== undefined && Date.now() < known.retryAt) return known.amount;
+  if (known !== undefined && Date.now() < known.retryAt) return known;
   const read: PriceRead = {
-    amount: readAmount(sale).catch((caught: unknown) => {
-      logger.error('A price of a pass cannot be read', { product: id, error: String(caught) });
-      read.retryAt = Date.now() + PRICE_RETRY_MS;
-      return null;
-    }),
+    amount: readAmount(sale)
+      .catch((caught: unknown) => {
+        logger.error('A price of a pass cannot be read', { product: id, error: String(caught) });
+        read.retryAt = Date.now() + PRICE_RETRY_MS;
+        return null;
+      })
+      .then((amount) => {
+        read.settled = amount;
+        read.reading = false;
+        return amount;
+      }),
+    settled: known?.settled,
+    reading: true,
     retryAt: Infinity,
   };
   priceReads.set(sale.price, read);
-  return read.amount;
+  return read;
+}
+
+function salesFor(userId: string | null): (readonly [ProductId, Sale])[] {
+  if (!sellsTo(userId)) return [];
+  return productId.options.flatMap((id) => {
+    const sale = saleOf(id);
+    return sale === null ? [] : [[id, sale] as const];
+  });
+}
+
+export interface PassSaleNow {
+  readonly onSale: boolean;
+  /** The reads that still run, for the host to keep the function for. Null: none. Never rejects. */
+  readonly reading: Promise<unknown> | null;
+}
+
+/**
+ * Whether this account can buy a pass, with no wait for Stripe. A price that
+ * Stripe has not answered for yet counts as on sale, as the configuration
+ * says, and its read starts here.
+ */
+export function passSaleNow(userId: string | null): PassSaleNow {
+  const reads = salesFor(userId).map(([id, sale]) => priceRead(id, sale));
+  const running = reads.filter((read) => read.reading);
+  return {
+    onSale: reads.some((read) => read.settled !== null),
+    reading: running.length === 0 ? null : Promise.all(running.map((read) => read.amount)),
+  };
 }
 
 /** The passes that this account can buy now, with what Stripe charges for each. */
 export async function passesForSale(userId: string | null): Promise<PassForSale[]> {
-  const read = productId.options.map(async (id): Promise<PassForSale | null> => {
-    const sale = onSale(userId, id) ? saleOf(id) : null;
-    const price = sale && (await amountOf(id, sale));
+  const read = salesFor(userId).map(async ([id, sale]): Promise<PassForSale | null> => {
+    const price = await priceRead(id, sale).amount;
     return price && { id, days: PASSES[id].days, price };
   });
   return (await Promise.all(read)).filter((pass) => pass !== null);
 }
 
-/** Starts a payment and gives the address of Stripe's page for it. */
-export async function createCheckout(userId: string, order: Order): Promise<string> {
+/**
+ * Opens Stripe's payment page. With `email`, the page shows that address and the
+ * buyer cannot change it there, so the caller gives only one that the account
+ * owns. The purchase stays tied to `userId`.
+ */
+export async function createCheckout(
+  userId: string,
+  order: Order,
+  email?: string
+): Promise<string> {
   const sale = saleOf(order.product);
   if (sale === null) throw new Error('Stripe is not configured');
   const metadata = Object.fromEntries(
     Object.entries(sale.bought).map(([name, value]) => [`metadata[${name}]`, value] as const)
   );
-  const response = await fetch(CHECKOUT_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${sale.secret}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Stripe-Version': STRIPE_VERSION,
-    },
-    body: new URLSearchParams({
-      mode: 'payment',
-      'managed_payments[enabled]': 'true',
-      'line_items[0][price]': sale.price,
-      'line_items[0][quantity]': '1',
-      client_reference_id: userId,
-      'metadata[pack]': PACK,
-      ...metadata,
-      success_url: returnUrl(order, true),
-      cancel_url: returnUrl(order, false),
-    }),
-    signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
-  });
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    // Stripe's message is left out, because it can hold a part of the key.
-    const { type, code } = stripeError.safeParse(body).data?.error ?? {};
-    throw new Error(['Stripe answered', response.status, type, code].filter(Boolean).join(' '));
+  const ask = async (address?: string): Promise<{ ok: boolean; status: number; body: unknown }> => {
+    const response = await fetch(CHECKOUT_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${sale.secret}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Stripe-Version': STRIPE_VERSION,
+      },
+      body: new URLSearchParams({
+        mode: 'payment',
+        'managed_payments[enabled]': 'true',
+        'line_items[0][price]': sale.price,
+        'line_items[0][quantity]': '1',
+        client_reference_id: userId,
+        // Stripe takes no `customer` beside this one, and none is sent.
+        ...(address === undefined ? {} : { customer_email: address }),
+        'metadata[pack]': PACK,
+        ...metadata,
+        success_url: returnUrl(order, true),
+        cancel_url: returnUrl(order, false),
+      }),
+      signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    return { ok: response.ok, status: response.status, body };
+  };
+  const refusal = (body: unknown) => stripeError.safeParse(body).data?.error ?? {};
+  let answer = await ask(email);
+  // An address that Stripe refuses must not close the sale: the buyer types one, as before.
+  if (!answer.ok && email !== undefined && refusal(answer.body).param === 'customer_email') {
+    answer = await ask();
   }
-  return z.object({ url: z.url() }).parse(body).url;
+  if (!answer.ok) {
+    // Stripe's message is left out, because it can hold a part of the key.
+    const { type, code } = refusal(answer.body);
+    throw new Error(['Stripe answered', answer.status, type, code].filter(Boolean).join(' '));
+  }
+  return z.object({ url: z.url() }).parse(answer.body).url;
 }
 
 const SIGNATURE_AGE_SECONDS = 5 * 60;
@@ -260,7 +320,7 @@ const refundedCharge = z.object({
   payment_intent: z.string(),
 });
 
-export type CreditsEvent =
+export type SaleEvent =
   | {
       readonly kind: 'paid';
       readonly id: string;
@@ -276,7 +336,7 @@ export type CreditsEvent =
   | { readonly kind: 'refunded'; readonly id: string; readonly share: number };
 
 /** What a signed webhook means for credits and passes. Null for the sale of another product, or an event of no interest. */
-export function creditsEvent(body: string): CreditsEvent | null {
+export function saleEvent(body: string): SaleEvent | null {
   const { type, data } = eventSchema.parse(JSON.parse(body));
   if (type === 'charge.refunded') {
     const charge = refundedCharge.safeParse(data.object);

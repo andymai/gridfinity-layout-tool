@@ -8,7 +8,7 @@ import { staffAccount } from './_lib/docsAsk/access.js';
 import { addressGroup } from './_lib/docsAsk/address.js';
 import {
   allowancePayer,
-  allowanceUsed,
+  allowanceUsedBody,
   resumedAllowance,
   supporterField,
 } from './_lib/docsAsk/allowance.js';
@@ -105,12 +105,12 @@ async function settle(req: VercelRequest, admitted: Admitted, end: End): Promise
 /** What a response of `v2` tells of the asker: the pass, and the free traces that are left. */
 async function traceStatus(req: VercelRequest): Promise<Record<string, unknown>> {
   if (economy() === 'v1') return {};
-  const field = await supporterField(req, 'trace');
   // A count that cannot be read must not lose a good trace.
-  const freeTraces = await freeTracesLeft(req).catch((caught: unknown) => {
+  const left = freeTracesLeft(req).catch((caught: unknown) => {
     logger.error('Free traces read failed', { error: String(caught) });
     return null;
   });
+  const [field, freeTraces] = await Promise.all([supporterField(req, 'trace'), left]);
   return { ...field, ...(freeTraces === null ? {} : { freeTraces }) };
 }
 
@@ -127,17 +127,17 @@ async function askerStatus(req: VercelRequest): Promise<Record<string, unknown>>
   return { ...(await traceStatus(req)), ...credits };
 }
 
-/** Who pays for a trace with `v2`: the allowance, then a free trace, then the credits that the maker agreed to use. */
+/** Who pays for a trace with `v2`: a free trace, then the allowance, then the credits that the maker agreed to use. */
 async function admitTrace(
   req: VercelRequest,
   freeMoney: boolean,
   allowance: AllowancePayer | null,
   payer: Payer | null
 ): Promise<Admitted | null> {
-  const own = (await allowance?.take('trace')) ?? null;
-  if (own !== null) return { paid: own };
   const giveBack = freeMoney ? await takeTrace(req) : null;
   if (giveBack !== null) return { giveBack };
+  const own = (await allowance?.take('trace')) ?? null;
+  if (own !== null) return { paid: own };
   const paid = (await payer?.take()) ?? null;
   return paid && { paid };
 }
@@ -230,7 +230,7 @@ async function traceForQuestion(
   const own = await allowance?.take('trace');
   if (own === null) {
     await release();
-    return res.status(429).json(await allowanceUsed(req, 'trace', 'trace'));
+    return res.status(429).json(await allowanceUsedBody(req, 'trace', 'trace'));
   }
   let traced: Traced;
   try {

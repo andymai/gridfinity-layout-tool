@@ -173,7 +173,7 @@ In the layout editor, each bin has a <Ui k="inspector.binLabel" /> box in the bi
 
 <Screenshot id="designer-labels-and-text-suggestions" alt="In the layout editor, a new bin in the Fasteners category is selected. A click in the Bin label box opens the suggestions, each with its reason. M is typed, and the top suggestion, M6, shows as gray text. Tab accepts it, and the bin on the grid shows M6." spec="Layout editor, the Workbench sample with a new unlabeled 1 x 1 bin in the Fasteners category, which holds M3, M4 and M5. Select it. Frame the bin and the Bin label box in the bin inspector: click in the box, type M, press Tab." />
 
-One design for many bins? If the design has only one caption, leave that caption blank. Each linked bin then prints its own <Ui k="inspector.binLabel" /> from the layout. The [floor text](#add-floor-and-lid-text) can print it too.
+One design for many bins? If the design has only one caption, leave that caption blank. Each linked bin then prints its own <Ui k="inspector.binLabel" /> from the layout. To print it on the floor of the bin, turn on <Ui k="binDesigner.floor.text.fromBin" /> under the [floor text](#add-floor-and-lid-text).
 
 ## When it goes wrong
 

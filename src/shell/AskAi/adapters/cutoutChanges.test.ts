@@ -107,6 +107,32 @@ describe('pocket changes on the open design', () => {
     });
   });
 
+  it('says how to place a round pocket that a larger diameter puts past the left wall', async () => {
+    const [p1] = cutouts();
+    if (p1 === undefined) throw new Error('no pocket');
+    const disc = { ...p1, shape: 'circle' as const, width: 20, depth: 20, x: 0.5, y: 10 };
+    useDesignerStore.getState().setParams({ cutouts: [disc] });
+    const settled = async (set: { path: string; value: unknown }[]) =>
+      (await prepared(call(set))).settled;
+    expect(await settled([{ path: 'p1.width', value: 24 }])).toMatchObject({
+      outcome: 'refused',
+      path: 'p1.width',
+      reason: expect.stringContaining(
+        'give x and y values that keep the whole pocket on the floor'
+      ),
+    });
+    expect(await settled([{ path: 'p1.width', value: 90 }])).toMatchObject({
+      outcome: 'refused',
+      path: 'p1.width',
+      reason: expect.stringMatching(/At 3 x 3 grid units, which holds them.*give x and y values/),
+    });
+    const placed = [
+      { path: 'p1.width', value: 24 },
+      { path: 'p1.x', value: 0.5 },
+    ];
+    expect((await prepared(call(placed))).data).toMatchObject({ tool: 'design', pockets: true });
+  });
+
   it('shows the change as ghosts, and applies it as one undo step under the ids the card showed', async () => {
     const card = await prepared(
       call([

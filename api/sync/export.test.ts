@@ -187,6 +187,26 @@ describe('GET /api/sync/export', () => {
       until: now + 60_000,
       allowanceMicroUsd: 200_000,
       capMicroUsd: 1_500_000,
+      boughtUntil: now + 60_000,
+      refillRoomMicroUsd: 1_300_000,
+    });
+  });
+
+  it('names a Supporter with no end without an end, which JSON cannot hold', async () => {
+    const gift = { allowance: 400_000, giftLeft: 400_000, allowanceAt: Date.now() };
+    for (const [field, value] of Object.entries(gift)) {
+      await mockRedis.hset('users:user-1:credits', field, String(value));
+    }
+    const { default: handler } = await import('./export');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const zip = unzipSync(new Uint8Array(res._body as Buffer));
+    expect(JSON.parse(strFromU8(zip['manifest.json'])).askAiPass).toEqual({
+      noEnd: true,
+      allowanceMicroUsd: 400_000,
+      capMicroUsd: 1_500_000,
     });
   });
 

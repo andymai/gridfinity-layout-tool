@@ -19,7 +19,7 @@ const SEARCH_CHARS = 1500;
 const OTHER_CHARS = 4000;
 
 export const PAGE_NOTE =
-  'This page was read earlier in the chat. Only its outline is kept here: call read_page again for its text.';
+  'This page was read earlier in the chat, and the answer there used its text. Only its outline is kept here, so a fact of that answer is not wrong because it is missing here. Call read_page again for the text, also before you correct that answer.';
 const CUT_NOTE = '[The rest of this earlier result is left out. Call the tool again for it.]';
 
 function outline(markdown: string): string[] {

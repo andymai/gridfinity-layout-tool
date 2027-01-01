@@ -24,6 +24,7 @@ import { AskAiRequestCard } from '../AskAiRequestCard';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import type { Decision } from '../../store/askAiDecisions';
 import { quickStoodIn } from '../../utils/effort';
+import { loweredText } from '../../utils/effortText';
 
 export interface AskAiAnswerProps {
   readonly exchange: Exchange;
@@ -77,10 +78,15 @@ const RETRY_IN_NOTICE: ReadonlySet<string> = new Set([
   'appliedRetry',
   'supportersOnly',
   'allowanceUsed',
+  'allowanceOver',
 ]);
 
 /** Supporter time ends these. */
-const NEEDS_TIME: ReadonlySet<string | null> = new Set(['supportersOnly', 'allowanceUsed']);
+const NEEDS_TIME: ReadonlySet<string | null> = new Set([
+  'supportersOnly',
+  'allowanceUsed',
+  'allowanceOver',
+]);
 
 /** After these, the changes that applied stay, and Retry goes on without them. */
 const GOES_ON: ReadonlySet<string | null> = new Set(['appliedRetry', 'allowanceUsed']);
@@ -376,6 +382,9 @@ export function AskAiAnswer({
 
       {!live && quickStoodIn(exchange) && (
         <p className="text-xs text-content-secondary">{t('askAi.free.stoodIn')}</p>
+      )}
+      {!live && level?.lowered?.from === 'deep' && (
+        <p className="text-xs text-content-secondary">{loweredText(level, t, locale)}</p>
       )}
       {onShowEffort && !live && NEEDED_MORE.has(level?.stepUp) && (
         <Button

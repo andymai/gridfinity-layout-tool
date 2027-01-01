@@ -22,17 +22,6 @@ export interface AxisCaps {
   readonly maxMiddle: number;
 }
 
-/**
- * Reorder sizes for display: largest pieces at lowest indices (front/left),
- * while respecting edge constraints and fractional edge placement.
- *
- * When `fractionAtStart` is true and a fractional piece exists, it is pinned to
- * position 0 with the remaining pieces sorted descending.
- *
- * When `preferIdenticalPieces` is true, the integer-sized pieces are arranged
- * palindromically so opposite outer positions have identical sizes — this lets
- * A1 ≡ C2 and A2 ≡ C1 share a canonical fingerprint under 180° rotation.
- */
 export function reorderForDisplay(
   sizes: number[],
   caps: AxisCaps,
@@ -46,22 +35,15 @@ export function reorderForDisplay(
   const { maxFirst, maxLast, maxMiddle } = caps;
   const fracIdx = sizes.findIndex(isFractional);
 
-  // Pin fractional piece to position 0 (only if it fits there).
-  if (fractionAtStart && fracIdx >= 0 && sizes[fracIdx] <= maxFirst) {
+  if (fracIdx >= 0) {
     const rest = sizes.filter((_, i) => i !== fracIdx);
-    const inner = preferIdenticalPieces
-      ? palindromizeWithEdges(rest, maxMiddle, maxLast, maxMiddle)
-      : sortDescWithEdges(rest, maxMiddle, maxLast);
-    return [sizes[fracIdx], ...inner];
-  }
-
-  // Pin fractional piece to last position (prevents middle placement).
-  if (!fractionAtStart && fracIdx >= 0 && sizes[fracIdx] <= maxLast) {
-    const rest = sizes.filter((_, i) => i !== fracIdx);
-    const inner = preferIdenticalPieces
-      ? palindromizeWithEdges(rest, maxFirst, maxMiddle, maxMiddle)
-      : sortDescWithEdges(rest, maxFirst, maxMiddle);
-    return [...inner, sizes[fracIdx]];
+    const first = fractionAtStart ? maxMiddle : maxFirst;
+    const last = fractionAtStart ? maxLast : maxMiddle;
+    const sorted = preferIdenticalPieces
+      ? palindromizeWithEdges(rest, first, last, maxMiddle)
+      : sortDescWithEdges(rest, first, last);
+    const inner = sorted.slice(1, -1).every((size) => size <= maxMiddle) ? sorted : rest;
+    return fractionAtStart ? [sizes[fracIdx], ...inner] : [...inner, sizes[fracIdx]];
   }
 
   if (preferIdenticalPieces) {

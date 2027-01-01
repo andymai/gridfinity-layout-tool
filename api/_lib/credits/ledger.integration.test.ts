@@ -1,34 +1,34 @@
 /**
  * The ledger's writes are Lua scripts, which a fake cannot run.
  *
- * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ * Requires REDIS_TEST_URL.
  */
 
 import { randomUUID } from 'crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Redis } from 'ioredis';
 import { creditPaymentKey, userCreditsKey, userProfileKey } from '../redisKeys.js';
-import { ALLOWANCE, GIFT_SUPPORTER_DAYS } from './economy.js';
+import { ALLOWANCE, GIFT_SUPPORTER_DAYS, USE_MICRO_USD } from './economy.js';
 import {
   addAllowance,
   ANSWER_MS,
   beginTrial,
   endTrial,
-  forgetCredits,
+  forgetLedger,
   giveBackAnswer,
   grantCredits,
   grantGift,
-  grantPass,
+  grantDays,
   hasTrial,
   HOLD_MS,
-  holdAllowance,
   holdCredits,
   readCredits,
   settleCredits,
   spendAllowance,
   supporterOf,
   takeBackCredits,
-  takeBackPass,
+  takeAllowance,
+  takeBackDays,
   waitCredits,
 } from './ledger.js';
 
@@ -40,6 +40,10 @@ if (!REDIS_TEST_URL && process.env.CI) {
 
 const USER = 'credits-test-user';
 const NOW = 1_800_000_000_000;
+
+/** Whether the account could take a hold of this much. */
+const holdAllowance = async (...hold: Parameters<typeof takeAllowance>): Promise<boolean> =>
+  (await takeAllowance(...hold)) !== null;
 
 describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
   let redis: Redis;
@@ -58,7 +62,8 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
   });
 
   beforeEach(async () => {
-    await redis.del(userCreditsKey(USER), creditPaymentKey('pi_1'), creditPaymentKey('pi_2'));
+    const payments = await redis.keys(creditPaymentKey('*'));
+    await redis.del(userCreditsKey(USER), ...payments);
     await redis.set(userProfileKey(USER), '{}');
   });
 
@@ -256,7 +261,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     it('make no balance for an account that is gone', async () => {
       await buy();
       await answer('a');
-      await forgetCredits(redis, USER);
+      await forgetLedger(redis, USER);
       expect(await back('a')).toBeNull();
       expect(await settleCredits(redis, USER, 'a', 2, undefined, NOW)).toBe(0);
       expect(await redis.exists(userCreditsKey(USER))).toBe(0);
@@ -320,7 +325,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
     it('leaves nothing for an account that is gone', async () => {
       await begin('a');
-      await forgetCredits(redis, USER);
+      await forgetLedger(redis, USER);
       await endTrial(redis, USER, 'a', true);
       expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     });
@@ -405,7 +410,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
   it('takes nothing from a new balance for a payment of the deleted account', async () => {
     await buy();
-    await forgetCredits(redis, USER);
+    await forgetLedger(redis, USER);
     expect(await buy()).toBe('known');
     expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     await buy('pi_2');
@@ -419,7 +424,7 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     await buy();
     await buy('pi_2');
     await hold('a', 1);
-    await forgetCredits(redis, USER);
+    await forgetLedger(redis, USER);
     expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     for (const id of ['pi_1', 'pi_2']) {
       expect(await redis.hget(creditPaymentKey(id), 'user')).toBe('');
@@ -448,14 +453,14 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     const DAY = 24 * 60 * 60 * 1000;
     const { startMicroUsd: START, refillADayMicroUsd: REFILL, capMicroUsd: CAP } = ALLOWANCE;
     const pass = (id: string, days = 30, now = NOW): Promise<string> =>
-      grantPass(redis, { id, userId: USER, days }, now);
+      grantDays(redis, { id, userId: USER, days }, now);
     const until = async (now = NOW): Promise<number | null> =>
       (await supporterOf(redis, USER, now))?.until ?? null;
     const allowance = async (now = NOW): Promise<number | null> =>
       (await supporterOf(redis, USER, now))?.allowanceMicroUsd ?? null;
     const spend = (microUsd: number, now = NOW): Promise<number> =>
       spendAllowance(redis, USER, microUsd, now);
-    const refund = (id: string, share: number, now = NOW) => takeBackPass(redis, id, share, now);
+    const refund = (id: string, share: number, now = NOW) => takeBackDays(redis, id, share, now);
 
     it('runs for its days, and is over after them', async () => {
       expect(await supporterOf(redis, USER, NOW)).toBeNull();
@@ -464,6 +469,8 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         until: NOW + 30 * DAY,
         allowanceMicroUsd: START,
         capMicroUsd: CAP,
+        boughtUntil: NOW + 30 * DAY,
+        refillRoomMicroUsd: 0,
       });
       expect(await until(NOW + 30 * DAY - 1)).toBe(NOW + 30 * DAY);
       expect(await supporterOf(redis, USER, NOW + 30 * DAY)).toBeNull();
@@ -519,6 +526,20 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect(await redis.ttl(creditPaymentKey('pi_1'))).toBe(-1);
     });
 
+    it.each([
+      [1, null],
+      [0.5, String(START / 2)],
+    ])(
+      'gives the allowance less a refund of %s that arrived before its payment',
+      async (share, left) => {
+        expect(await refund('pi_9', share)).toBeNull();
+        await pass('pi_9');
+        expect(await redis.hget(userCreditsKey(USER), 'allowance')).toBe(left);
+        expect(await refund('pi_9', share)).toBeNull();
+        expect(await redis.hget(userCreditsKey(USER), 'allowance')).toBe(left);
+      }
+    );
+
     it('stays apart from the credits, also in a refund', async () => {
       await buy('pi_1');
       await pass('pi_2');
@@ -536,14 +557,14 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
 
     it('goes with its account, and a payment for no account gives none', async () => {
       await pass('pi_1');
-      await forgetCredits(redis, USER);
+      await forgetLedger(redis, USER);
       expect(await until()).toBeNull();
       expect(await redis.hget(creditPaymentKey('pi_1'), 'user')).toBe('');
       expect(await refund('pi_1', 1)).toBeNull();
       expect(await spend(1)).toBe(0);
       await redis.del(userProfileKey(USER));
       expect(await pass('pi_2')).toBe('no-account');
-      expect(await addAllowance(redis, USER, 1000, {}, NOW)).toBe(0);
+      expect(await addAllowance(redis, USER, 1000, undefined, NOW)).toBe(0);
       expect(await redis.exists(userCreditsKey(USER))).toBe(0);
     });
 
@@ -608,8 +629,21 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         await pass('pi_2', 30, NOW + 100 * DAY);
         await spend(START, NOW + 100 * DAY);
         await refund('pi_2', 1, NOW + 101 * DAY);
+        // The refund takes back what its payment put in, and that is more than the day's refill.
+        expect(await redis.hget(key, 'allowance')).toBe('0');
         await spend(0, NOW + 140 * DAY);
-        expect(await redis.hget(key, 'allowance')).toBe(String(REFILL));
+        expect(await redis.hget(key, 'allowance')).toBe('0');
+      });
+
+      it('loses the refunded part of what its payment added, once', async () => {
+        const key = userCreditsKey(USER);
+        await refund('pi_1', 0.5);
+        expect(await redis.hget(key, 'allowance')).toBe(String(START / 2));
+        await refund('pi_1', 0.5);
+        expect(await redis.hget(key, 'allowance')).toBe(String(START / 2));
+        await spend(START / 2 - 1);
+        await refund('pi_1', 1);
+        expect(await redis.hget(key, 'allowance')).toBe('0');
       });
 
       it('is full again with a new payment, and not above its start', async () => {
@@ -625,24 +659,21 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         expect(await allowance()).toBe(0);
       });
 
-      it('takes a gift up to the cap, which a gift can raise and never lower', async () => {
-        const add = (microUsd: number, raiseCapTo?: number): Promise<number> =>
-          addAllowance(redis, USER, microUsd, raiseCapTo === undefined ? {} : { raiseCapTo }, NOW);
+      it('gets back the unused part of a hold, and never above what bought days give', async () => {
+        const add = (microUsd: number): Promise<number> =>
+          addAllowance(redis, USER, microUsd, undefined, NOW);
         await spend(1_000_000);
         expect(await add(200_000)).toBe(700_000);
         expect(await add(2_000_000)).toBe(CAP);
-        expect(await add(4_700_000, 4_700_000)).toBe(4_700_000);
-        expect(await add(100_000, 1_000_000)).toBe(4_700_000);
-        expect(await supporterOf(redis, USER, NOW)).toMatchObject({ capMicroUsd: 4_700_000 });
         await pass('pi_2');
-        expect(await allowance()).toBe(4_700_000);
+        expect(await allowance()).toBe(CAP);
       });
     });
 
-    it('is not a part of a gift, so its allowance has no refill', async () => {
-      expect(await addAllowance(redis, USER, 300_000, {}, NOW)).toBe(300_000);
+    it('gets nothing back with no bought days', async () => {
+      expect(await addAllowance(redis, USER, 300_000, undefined, NOW)).toBe(0);
       expect(await supporterOf(redis, USER, NOW)).toBeNull();
-      expect(await spend(100_000, NOW + 10 * DAY)).toBe(200_000);
+      expect(await redis.hget(userCreditsKey(USER), 'allowance')).toBe('0');
     });
   });
 
@@ -661,7 +692,6 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         allowanceMicroUsd: 1_306_500,
         capMicroUsd: CAP,
         member: true,
-        refillUntil: 0,
       });
       expect(await supporter(NOW + GIFT_MS - 1)).not.toBeNull();
       expect(await supporter(NOW + GIFT_MS)).toBeNull();
@@ -704,35 +734,326 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
       expect((await supporter(NOW + 31 * DAY))?.until).toBe(NOW + 31 * DAY + GIFT_MS);
     });
 
-    it('holds up to the larger of the usual cap and the gift', async () => {
+    it('adds every gift whole to what the account holds, up to the most in total', async () => {
       await gift('pi_1', 4_700_000);
       expect(await supporter()).toMatchObject({
         allowanceMicroUsd: 4_700_000,
         capMicroUsd: 4_700_000,
       });
       await gift('pi_2', 4_700_000, true, NOW + 30 * DAY);
-      expect((await supporter(NOW + 30 * DAY))?.allowanceMicroUsd).toBe(4_700_000);
+      expect(await supporter(NOW + 30 * DAY)).toMatchObject({
+        allowanceMicroUsd: 9_400_000,
+        capMicroUsd: 9_400_000,
+      });
+      await gift('pi_3', 2_277_500, false, NOW + 30 * DAY);
+      await gift('pi_4', 2_277_500, false, NOW + 30 * DAY);
+      expect((await supporter(NOW + 30 * DAY))?.allowanceMicroUsd).toBe(13_955_000);
+      await gift('pi_5', 25_000_000, true, NOW + 30 * DAY);
+      expect((await supporter(NOW + 30 * DAY))?.allowanceMicroUsd).toBe(25_000_000);
+      await gift('pi_6', 400_000, true, NOW + 30 * DAY);
+      expect((await supporter(NOW + 30 * DAY))?.allowanceMicroUsd).toBe(25_000_000);
     });
 
-    it('is a member only for a monthly payment', async () => {
+    it('adds to a full allowance of bought days, where the refill takes nothing off and adds nothing', async () => {
+      await grantDays(redis, { id: 'pi_1', userId: USER, days: 30 }, NOW);
+      await gift('pi_2', 2_000_000, false, NOW);
+      expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 2_000_000);
+      const later = (await supporter(NOW + 5 * DAY))?.allowanceMicroUsd;
+      expect(later).toBe(CAP + 2_000_000);
+      expect(await spendAllowance(redis, USER, 0, NOW + 5 * DAY)).toBe(later);
+
+      await spendAllowance(redis, USER, 2_500_000, NOW + 5 * DAY);
+      expect((await supporter(NOW + 6 * DAY))?.allowanceMicroUsd).toBe(1_000_000 + REFILL);
+      // The bought money fills again under what is left of the gift.
+      const full = (await supporter(NOW + 20 * DAY))?.allowanceMicroUsd;
+      expect(full).toBe(CAP + 1_000_000);
+      expect(await spendAllowance(redis, USER, 0, NOW + 20 * DAY)).toBe(full);
+    });
+
+    it('shows as full what is at or above the usual amount, and as used what is below it', async () => {
+      await gift('pi_1', 3_000_000);
+      await spendAllowance(redis, USER, 1_000_000, NOW);
+      expect(await supporter()).toMatchObject({
+        allowanceMicroUsd: 2_000_000,
+        capMicroUsd: 2_000_000,
+      });
+      await spendAllowance(redis, USER, 1_000_000, NOW);
+      expect(await supporter()).toMatchObject({ allowanceMicroUsd: 1_000_000, capMicroUsd: CAP });
+    });
+
+    it('gets back all of a hold that another gift landed in', async () => {
+      await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      expect(await holdAllowance(redis, USER, 200_000, NOW)).toBe(true);
+      await gift('pi_2', 335_500);
+      await addAllowance(redis, USER, 200_000, undefined, NOW);
+      expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 335_500);
+    });
+
+    it('reads a membership that an older version wrote with no end of its own', async () => {
+      await gift('pi_1', 400_000);
+      await redis.hdel(userCreditsKey(USER), 'memberUntil');
+      await redis.hset(userCreditsKey(USER), 'member', '1');
+      expect(await supporter()).toMatchObject({ until: NOW + GIFT_MS, member: true });
+      expect(await supporter(NOW + GIFT_MS)).toBeNull();
+    });
+
+    it('keeps the end of an older membership when a gift of one time lands after it', async () => {
+      await gift('pi_1', 400_000);
+      await redis.hdel(userCreditsKey(USER), 'memberUntil');
+      await redis.hset(userCreditsKey(USER), 'member', '1');
+      await gift('pi_2', 100_000, false, NOW + 10 * DAY);
+      expect(await supporter(NOW + GIFT_MS - 1)).toMatchObject({ member: true });
+      const after = await supporter(NOW + GIFT_MS);
+      expect(after).toMatchObject({ noEnd: true });
+      expect(after).not.toHaveProperty('member');
+    });
+
+    it('reads no membership from the mark that an older version wrote for a gift of one time', async () => {
+      await gift('pi_1', 400_000);
+      await redis.hdel(userCreditsKey(USER), 'memberUntil');
+      await redis.hset(userCreditsKey(USER), 'member', '0');
+      expect(await supporter()).not.toHaveProperty('member');
+    });
+
+    it('gets back the unused part of a hold, also above the usual amount', async () => {
+      await gift('pi_1', 3_000_000);
+      const hold = await takeAllowance(redis, USER, 200_000, NOW);
+      expect(hold).toMatchObject({ given: 200_000, gift: 0 });
+      expect(await addAllowance(redis, USER, 150_000, hold ?? undefined, NOW)).toBe(2_950_000);
+    });
+
+    it('stays a member to the end of the monthly time, which a gift of one time does not move', async () => {
+      await gift('pi_1', 400_000, true);
+      await gift('pi_2', 100_000, false, NOW + DAY);
+      expect(await supporter(NOW + DAY)).toMatchObject({ until: NOW + GIFT_MS, member: true });
+      expect(await supporter(NOW + GIFT_MS - 1)).toMatchObject({ member: true });
+      const after = await supporter(NOW + GIFT_MS);
+      expect(after).toMatchObject({ until: Infinity, noEnd: true });
+      expect(after).not.toHaveProperty('member');
+    });
+
+    describe('the count of payments for bought days', () => {
+      const count = () => redis.hget(userCreditsKey(USER), 'supporterPayments');
+
+      it('goes up one time for each payment, also when it arrives again', async () => {
+        await Promise.all([
+          grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW),
+          grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW),
+        ]);
+        expect(await count()).toBe('1');
+        await grantDays(redis, { id: 'pi_2', userId: USER, days: 30 }, NOW);
+        expect(await count()).toBe('2');
+      });
+
+      it('leaves out a payment that arrives with all of it refunded, and never goes down', async () => {
+        await takeBackDays(redis, 'pi_1', 1, NOW);
+        await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+        expect(await count()).toBeNull();
+        await takeBackDays(redis, 'pi_2', 0.5, NOW);
+        await grantDays(redis, { id: 'pi_2', userId: USER, days: 7 }, NOW);
+        expect(await count()).toBe('1');
+        await takeBackDays(redis, 'pi_2', 1, NOW);
+        expect(await count()).toBe('1');
+      });
+
+      it('leaves out credits, gifts and the days of a Ko-fi reward, which the wall counts', async () => {
+        await grantCredits(redis, { id: 'pi_1', userId: USER, credits: 10 });
+        await gift('pi_2', 400_000, true);
+        const kofi = 'kofi-0123456789abcdef0123456789abcdef';
+        await grantDays(redis, { id: kofi, userId: USER, days: 30 }, NOW);
+        expect(await count()).toBeNull();
+      });
+
+      it('goes with the account', async () => {
+        await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+        await forgetLedger(redis, USER);
+        expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+      });
+    });
+
+    it('keeps no record of a Ko-fi payment for no account, so that it can still wait', async () => {
+      await redis.del(userProfileKey(USER));
+      const id = 'kofi-0123456789abcdef0123456789abcdef';
+      expect(await grantGift(redis, { id, userId: USER, microUsd: 400_000, monthly: true })).toBe(
+        'no-account'
+      );
+      expect(await grantDays(redis, { id, userId: USER, days: 30 })).toBe('no-account');
+      expect(await redis.exists(creditPaymentKey(id))).toBe(0);
+      expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+    });
+
+    it('gives a gift of one time no days: a Supporter with no end while its allowance lasts', async () => {
       await gift('pi_1', 400_000, false);
-      expect(await supporter()).toEqual({
-        until: NOW + GIFT_MS,
+      const open = {
+        until: Infinity,
+        noEnd: true,
         allowanceMicroUsd: 400_000,
         capMicroUsd: CAP,
-        refillUntil: 0,
-      });
-      await gift('pi_2', 400_000, true, NOW + DAY);
-      expect((await supporter(NOW + DAY))?.member).toBe(true);
+      };
+      expect(await supporter()).toEqual(open);
+      expect(await supporter(NOW + 400 * DAY)).toEqual(open);
+      expect(await holdAllowance(redis, USER, 200_000, NOW + 400 * DAY)).toBe(true);
+      expect(await holdAllowance(redis, USER, 200_000, NOW + 400 * DAY)).toBe(true);
+      // The calls that hold the gift still run.
+      expect(await supporter(NOW + 400 * DAY)).toMatchObject({ noEnd: true, allowanceMicroUsd: 0 });
+      expect(await supporter(NOW + 400 * DAY + HOLD_MS)).toBeNull();
+      expect(await holdAllowance(redis, USER, 1, NOW + 400 * DAY)).toBe(false);
     });
 
-    it('still makes a Supporter when it is worth nothing', async () => {
+    it('is over when the allowance of a gift of one time pays for nothing more', async () => {
+      await gift('pi_1', 400_000, false);
+      await spendAllowance(redis, USER, 400_000 - USE_MICRO_USD.trace, NOW);
+      expect(await supporter()).toMatchObject({ noEnd: true });
+      await spendAllowance(redis, USER, 1, NOW);
+      expect(await supporter()).toBeNull();
+      expect(await holdAllowance(redis, USER, USE_MICRO_USD.trace, NOW)).toBe(false);
+    });
+
+    describe('of one time, whose money is counted apart from the money of bought days', () => {
+      const pass = (id: string, days = 7, now = NOW) =>
+        grantDays(redis, { id, userId: USER, days }, now);
+      const END = NOW + 7 * DAY;
+
+      it('is all that can be used when the bought days are over', async () => {
+        await pass('pi_1');
+        await gift('pi_2', 400_000, false);
+        expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 400_000);
+        expect(await supporter(END)).toMatchObject({ noEnd: true, allowanceMicroUsd: 400_000 });
+        expect(await holdAllowance(redis, USER, 400_001, END)).toBe(false);
+        expect(await holdAllowance(redis, USER, 400_000, END)).toBe(true);
+        expect(await supporter(END)).toMatchObject({ allowanceMicroUsd: 0 });
+        expect(await supporter(END + HOLD_MS)).toBeNull();
+      });
+
+      it('is used after the money of the bought days', async () => {
+        await pass('pi_1');
+        await gift('pi_2', 400_000, false);
+        await spendAllowance(redis, USER, CAP, NOW);
+        expect(await supporter(END)).toMatchObject({ allowanceMicroUsd: 400_000 });
+        expect(await takeAllowance(redis, USER, 100_000, NOW)).toMatchObject({
+          given: 100_000,
+          gift: 100_000,
+        });
+        expect(await supporter(END)).toMatchObject({ allowanceMicroUsd: 300_000 });
+      });
+
+      it('never grows from the refill of bought days', async () => {
+        await gift('pi_1', 400_000, false);
+        await pass('pi_2');
+        await spendAllowance(redis, USER, CAP + 400_000, NOW);
+        // The refill fills the bought money again, and none of that is the gift.
+        expect((await supporter(END - 1))?.allowanceMicroUsd).toBe(CAP);
+        expect(await supporter(END)).toBeNull();
+        expect(await holdAllowance(redis, USER, USE_MICRO_USD.trace, END)).toBe(false);
+      });
+
+      it('says how much of a hold is the gift, and takes that much back', async () => {
+        await pass('pi_1');
+        await gift('pi_2', 400_000, false);
+        await spendAllowance(redis, USER, CAP - 50_000, NOW);
+        const hold = await takeAllowance(redis, USER, 200_000, NOW);
+        expect(hold).toMatchObject({ given: 150_000, gift: 150_000 });
+        // The call cost 30,000: the money of the bought days paid first.
+        await addAllowance(redis, USER, 170_000, hold ?? undefined, NOW);
+        expect(await supporter(END)).toMatchObject({ allowanceMicroUsd: 400_000 });
+      });
+
+      it('gets nothing of a hold that the bought days paid', async () => {
+        await pass('pi_1');
+        await gift('pi_2', 100_000, false);
+        const hold = await takeAllowance(redis, USER, 200_000, NOW);
+        expect(hold).toMatchObject({ given: 0, gift: 0 });
+        await addAllowance(redis, USER, 150_000, hold ?? undefined, NOW);
+        expect(await supporter(END)).toMatchObject({ allowanceMicroUsd: 100_000 });
+      });
+
+      it('opens again with what comes back from a hold', async () => {
+        await gift('pi_1', 290_000, false);
+        // Two questions at one time: the second costs more than it held, and the first made no call.
+        const first = await takeAllowance(redis, USER, 200_000, NOW);
+        expect(first).toMatchObject({ given: 200_000, gift: 200_000 });
+        expect(await takeAllowance(redis, USER, 70_000, NOW)).toMatchObject({
+          given: 70_000,
+          gift: 70_000,
+        });
+        await spendAllowance(redis, USER, 5_000, NOW);
+        expect(await supporter()).toMatchObject({ noEnd: true, allowanceMicroUsd: 15_000 });
+        await addAllowance(redis, USER, 200_000, first ?? undefined, NOW);
+        expect(await supporter()).toMatchObject({ noEnd: true, allowanceMicroUsd: 215_000 });
+      });
+
+      it('gets back all of a hold that another gift landed in', async () => {
+        await pass('pi_1');
+        const hold = await takeAllowance(redis, USER, 200_000, NOW);
+        await gift('pi_2', 335_500, false);
+        await addAllowance(redis, USER, 200_000, hold ?? undefined, NOW);
+        expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 335_500);
+      });
+
+      it('stays when the bought days beside it are refunded, and their money goes', async () => {
+        await gift('pi_1', 335_500, false);
+        await pass('pi_2');
+        expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 335_500);
+        await takeBackDays(redis, 'pi_2', 1, NOW);
+        expect(await supporter()).toMatchObject({ noEnd: true, allowanceMicroUsd: 335_500 });
+      });
+
+      it('is all that a refund leaves, however much the bought days added', async () => {
+        await pass('pi_1');
+        await gift('pi_2', 400_000, false);
+        await spendAllowance(redis, USER, CAP + 100_000, NOW);
+        await takeBackDays(redis, 'pi_1', 1, NOW);
+        expect(await supporter()).toMatchObject({ noEnd: true, allowanceMicroUsd: 300_000 });
+      });
+
+      it('that lands after a refund makes nothing of the refunded days usable', async () => {
+        await pass('pi_1');
+        await takeBackDays(redis, 'pi_1', 1, NOW);
+        await gift('pi_2', 400_000, false);
+        expect(await supporter()).toMatchObject({ noEnd: true, allowanceMicroUsd: 400_000 });
+        expect(await holdAllowance(redis, USER, 400_001, NOW)).toBe(false);
+      });
+    });
+
+    it('leaves a member none of the allowance of bought days that are refunded', async () => {
+      await gift('pi_1', 400_000, true);
+      await grantDays(redis, { id: 'pi_2', userId: USER, days: 7 }, NOW);
+      expect((await supporter())?.allowanceMicroUsd).toBe(CAP + 400_000);
+      await takeBackDays(redis, 'pi_2', 1, NOW);
+      expect(await supporter()).toMatchObject({ member: true, allowanceMicroUsd: 400_000 });
+      await gift('pi_3', 100_000, true, NOW + DAY);
+      expect((await supporter(NOW + DAY))?.allowanceMicroUsd).toBe(500_000);
+    });
+
+    it('makes no Supporter of a gift of one time that pays for nothing', async () => {
       expect(await gift('pi_1', 0, false)).toBe('added');
-      expect(await supporter()).toMatchObject({ until: NOW + GIFT_MS, allowanceMicroUsd: 0 });
+      expect(await supporter()).toBeNull();
+      expect(await gift('pi_2', USE_MICRO_USD.trace - 1, false)).toBe('added');
+      expect(await supporter()).toBeNull();
+    });
+
+    it('makes a member of a monthly payment that is worth nothing', async () => {
+      expect(await gift('pi_1', 0, true)).toBe('added');
+      expect(await supporter()).toMatchObject({ until: NOW + GIFT_MS, member: true });
+    });
+
+    it('shows the end of bought days or of a membership beside a gift of one time', async () => {
+      await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      await gift('pi_2', 400_000, false);
+      const during = await supporter();
+      expect(during?.until).toBe(NOW + 7 * DAY);
+      expect(during).not.toHaveProperty('noEnd');
+      expect(await supporter(NOW + 7 * DAY)).toMatchObject({ until: Infinity, noEnd: true });
+    });
+
+    it('leaves what bought days did not use to no one, with no gift of one time', async () => {
+      await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      expect(await supporter(NOW + 7 * DAY)).toBeNull();
+      expect(await holdAllowance(redis, USER, 1, NOW + 7 * DAY)).toBe(false);
     });
 
     it('refills only while bought days run beside it', async () => {
-      await grantPass(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
+      await grantDays(redis, { id: 'pi_1', userId: USER, days: 7 }, NOW);
       await spendAllowance(redis, USER, CAP, NOW);
       await gift('pi_2', 100_000, true, NOW);
       expect(await supporter(NOW + DAY)).toEqual({
@@ -740,27 +1061,30 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
         allowanceMicroUsd: 100_000 + REFILL,
         capMicroUsd: CAP,
         member: true,
-        refillUntil: NOW + 7 * DAY,
+        boughtUntil: NOW + 7 * DAY,
+        refillRoomMicroUsd: CAP - REFILL,
       });
-      // The read and the write agree after the bought days too.
+      // After the bought days only the given money is left, for a read and for a write.
       const read = (await supporter(NOW + 20 * DAY))?.allowanceMicroUsd;
-      expect(read).toBe(CAP);
+      expect(read).toBe(100_000);
       expect(await spendAllowance(redis, USER, 0, NOW + 20 * DAY)).toBe(read);
     });
 
     it('shows the bought days when they end later', async () => {
       await gift('pi_1', 100_000);
-      await grantPass(redis, { id: 'pi_2', userId: USER, days: 90 }, NOW);
+      await grantDays(redis, { id: 'pi_2', userId: USER, days: 90 }, NOW);
       expect(await supporter()).toEqual({
         until: NOW + 90 * DAY,
-        allowanceMicroUsd: ALLOWANCE.startMicroUsd,
-        capMicroUsd: CAP,
+        allowanceMicroUsd: ALLOWANCE.startMicroUsd + 100_000,
+        capMicroUsd: CAP + 100_000,
+        boughtUntil: NOW + 90 * DAY,
+        refillRoomMicroUsd: 0,
       });
     });
 
     it('goes with its account, and a gift for no account gives none', async () => {
       await gift('pi_1', 400_000);
-      await forgetCredits(redis, USER);
+      await forgetLedger(redis, USER);
       expect(await supporter()).toBeNull();
       expect(await redis.hget(creditPaymentKey('pi_1'), 'user')).toBe('');
       await redis.del(userProfileKey(USER));

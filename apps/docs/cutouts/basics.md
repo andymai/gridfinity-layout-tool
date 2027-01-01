@@ -216,7 +216,7 @@ Side A keeps the depth of the cutout. A split isn't available in a group, with a
 
 Open <Ui k="binDesigner.cutouts.section.label" /> and type the text, up to 50 characters. To remove the label, clear the text. Then pick a <Ui k="binDesigner.cutoutLabelMode" />:
 
-- <Ui k="binDesigner.cutoutLabelMode.engrave" /> cuts the text into the top, or raises it. The depth or height applies to all text in the design.
+- <Ui k="binDesigner.cutoutLabelMode.engrave" /> cuts the text into the top, or raises it. The depth or height applies to all text in the design. <Ui k="binDesigner.textSize" /> sets the size of the text for this cutout. With <Ui k="binDesigner.textSizeAuto" />, the Layout Tool picks a size that fits.
 - <Ui k="binDesigner.cutoutLabelMode.socket" /> cuts a socket for a swappable label plate.
 
 <Ui k="binDesigner.cutoutTextAnchor" /> puts the label above, below, beside or on the cutout. To move it more, drag the label on the board, or use <Ui k="binDesigner.cutoutTextOffsetX" /> and <Ui k="binDesigner.cutoutTextOffsetY" />. Both are in mm, from the point that <Ui k="binDesigner.cutoutTextAnchor" /> picks. A positive <Ui k="binDesigner.cutoutTextOffsetX" /> moves the label to the right, and a positive <Ui k="binDesigner.cutoutTextOffsetY" /> moves it toward the back of the bin.

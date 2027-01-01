@@ -3,7 +3,7 @@ title: Terms of Service
 description: Terms of Service for Gridfinity Layout Tool. Understand your rights and responsibilities when using this app.
 keywords: terms of service, terms and conditions, gridfinity layout tool, user agreement
 schema: Article
-lastmod: 2026-12-30
+lastmod: 2026-12-31
 ---
 
 # Terms of Service
@@ -64,29 +64,31 @@ Sign-in is optional. If you choose to sign in via Google or GitHub:
 
 We may impose per-account limits. Currently: up to 100 layouts and 100 bin designs, with each layout up to 500 KB, each design up to 100 KB, and 10 MB total per kind. Limits exist to keep the service free and may change.
 
-## Ask AI Credits
+## AI Pass
 
-Ask AI answers a number of questions for free each day. Where credits are on sale, you can buy them to ask more questions, or to ask with more effort. Credits are optional, and no other part of the app needs them.
+Trace with AI and Ask AI use an AI model that costs money for each use. Both have a free amount for everyone. Where the AI Pass is on sale, you can buy one to get more. An AI Pass is optional, and no other part of the app needs it.
 
-**What you buy.** Credits come in a pack. The app shows the price and the number of credits before you pay, and Ask AI shows what a question uses before you send it. You need to sign in, because the credits belong to your account.
+**What you buy.** You buy an AI Pass for a number of days: 7, 30 or 90. The app shows the days and the price before you pay. While the days run, your account has an AI allowance for Trace with AI and Ask AI, and Ask AI can answer on Deep. You need to sign in, because the AI Pass belongs to your account. You don't buy a number of traces or questions, and you don't buy a balance of credits.
 
-**One free question on Deep.** The first question of your account on Deep uses no credits. All makers share a daily number of these questions. When it is used up, you can ask yours on another day.
+**One payment.** It is one payment, and it doesn't renew. If you pay again, the new days start after the days that you still have.
 
-**Who sells it.** You pay on Stripe's checkout page. The seller is Link, a service of Stripe. It adds sales tax or VAT where that applies, and it sends you the receipt.
+**Who sells it.** You pay on Stripe's checkout page. Stripe is the seller of record, through its Managed Payments service. It adds sales tax or VAT where that applies, and it sends you the receipt. The receipt names the seller, and it can show as Link.
 
-**No end date.** Credits don't expire. You can't move them to another account, and you can't sell them.
+**The allowance.** The allowance is an amount of AI use, not money. It is full after each payment, it refills each day while your days run, and it never holds more than it had at the start. Each trace and each answer takes what it cost, so the app can only estimate how many you get. For a trace and for a question on Medium, your free amount is used first. A question on Deep has no free amount, so the allowance pays for it. You can't move the days or the allowance to another account, you can't sell them, and you can't exchange them for money. When your days end, what is left of the allowance that came with them ends too. Allowance from a gift on Ko-fi follows its own rule below.
 
-**When a question uses credits.** An answer can be wrong, and it still uses its credits. Check each change before you apply it. When our server fails to answer, the question uses no credits.
+**Limits.** An AI Pass doesn't remove every limit. When your allowance is used, the app works with the free amounts until the allowance has refilled. The paid AI use of all makers together also has a daily limit. When they reach it, your allowance and your credits wait until the next day.
 
-**Bad answers.** A thumbs down on an answer gives its credits back. It works for one day after the answer, and up to 3 times a month for each account.
+**Wrong answers.** An answer or an outline can be wrong, and it still uses the allowance. Check each change before you apply it.
 
-**Limits.** The paid questions of all makers share a daily limit. When they reach it, your credits wait until the next day.
+**Refunds.** You can ask for a refund within 14 days of the payment. Ask [Link support](https://support.link.com/topics/sold-through-link). A refund takes back the days of that payment, and the part of its allowance that you didn't use. After a refund of a part of the price, you keep the same part of the days.
 
-**Refunds.** You can get a refund for the credits that you didn't use, within 14 days of the payment. Ask [Link support](https://support.link.com/topics/sold-through-link). A refund removes its credits from your account.
+**Gifts on Ko-fi.** A gift or a membership on Ko-fi is a gift to the project, and it buys nothing. As a thank-you, a gift in US dollars can give your account an AI Pass or add to its allowance. For this, you sign in with the email address that you used on Ko-fi, and Google or GitHub must have verified that address for you. A gift in another currency, or with an address that doesn't match or isn't verified, gets no thank-you by itself. Reply to your Ko-fi receipt, and we add it by hand. The [docs](/docs/sharing/supporter) say what each gift gives. Allowance from a smaller one-time gift has no end date. Allowance from a membership works while your AI Pass runs. Neither refills. The thank-you is not a purchase, so the refund rule above doesn't apply to it.
 
-**Account deletion.** Deleting your account also deletes its credits. If you want a refund, ask for it first.
+**Credits from before.** We no longer sell Ask AI credits. Credits that an account still has stay usable, and they don't expire. Ask AI shows what a question uses before you send it, and a question that our server fails to answer uses none. A thumbs down on an answer gives its credits back. It works for one day after the answer, and up to 3 times a month for each account. You can't move credits to another account, and you can't sell them.
 
-**If we stop.** If we end credits or Ask AI, we refund the credits that you bought and didn't use.
+**Account deletion.** Deleting your account also deletes its AI Pass, its allowance and its credits. If you want a refund, ask for it first.
+
+**If we stop.** If we end the AI Pass, Trace with AI or Ask AI, we refund the days that you bought and that are still ahead, with the unused allowance that came with those days, and the credits that you bought and didn't use. The allowance has no price of its own, so this refund is the part of the price for those days.
 
 ## Open Source License
 

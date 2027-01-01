@@ -73,7 +73,7 @@ beforeEach(() => {
 describe('SupporterSheet, the choices', () => {
   it('says why it costs money, and shows three choices with the usual one chosen', () => {
     show();
-    const dialog = screen.getByRole('dialog', { name: 'Become a Supporter' });
+    const dialog = screen.getByRole('dialog', { name: 'Get an AI Pass' });
     expect(dialog).toHaveTextContent('The AI costs money for each use.');
     expect(dialog).toHaveTextContent(
       'Enough for about 40 traces or 20 questions at the start, and about 7 traces or 4 questions more each day.'
@@ -88,7 +88,31 @@ describe('SupporterSheet, the choices', () => {
     expect(radio(/30 days.*\$21.*Usual choice/)).toBeChecked();
     expect(flow.open).toHaveBeenCalledExactlyOnceWith('trace');
     // The words that the product never uses.
-    expect(dialog.textContent).not.toMatch(/\bpass\b|credit|unlimited|token/i);
+    expect(dialog.textContent).not.toMatch(/credit|unlimited|subscription|token|\bsupporter\b/i);
+  });
+
+  it('says that a gift on Ko-fi gives the same, with the link, what members get and what to do with another email', () => {
+    show();
+    const line = screen.getByText(/a gift of the same amount gives the same days/);
+    expect(line).toHaveTextContent(
+      'Or give on Ko-fi: a gift of the same amount gives the same days, and a monthly membership gives you an AI Pass while it runs, with about half of each payment for your AI. Sign in here with the email you used on Ko-fi. If you used another one, reply to your Ko-fi receipt, and the days are added by hand.'
+    );
+    const link = within(line).getByRole('link', { name: 'Ko-fi' });
+    expect(link).toHaveAttribute('href', 'https://ko-fi.com/andyaragon');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('says to sign in again when a Ko-fi gift waits for this account, and not otherwise', () => {
+    const line = 'A Ko-fi gift is waiting for you. Sign out and sign in again to get it.';
+    const { unmount } = show();
+    expect(screen.queryByText(line)).toBeNull();
+    unmount();
+    useSessionStore.setState({
+      user: { userId: 'u1', provider: 'github', email: 'maker@example.com', signInAgain: true },
+    });
+    show();
+    expect(screen.getByText(line)).toBeInTheDocument();
   });
 
   it('names the choice and its price on the button, and pays in the click', () => {
@@ -162,7 +186,7 @@ describe('SupporterSheet, the choices', () => {
   it('calls it more time for a maker who is a Supporter already', () => {
     useSupporter.setState({ until: Date.now() + 86_400_000 });
     show();
-    expect(screen.getByRole('dialog', { name: 'Add Supporter time' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Add AI Pass days' })).toBeInTheDocument();
   });
 
   it('asks for the sign-in in place of the payment', () => {
@@ -228,7 +252,7 @@ describe('SupporterSheet, the wait', () => {
     stage({ ...waiting, paidAt: Date.now() });
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent('Thank you! Your payment arrived.');
-    expect(status).toHaveTextContent('Your Supporter time follows in a moment.');
+    expect(status).toHaveTextContent('Your AI Pass follows in a moment.');
     expect(screen.queryByRole('link')).toBeNull();
     act(() => {
       vi.advanceTimersByTime(31_000);
@@ -255,8 +279,22 @@ describe('SupporterSheet, the end', () => {
     act(() => flow.arrive(true));
     expect(onSupporter).toHaveBeenCalledExactlyOnceWith(true);
     expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([
-      expect.stringMatching(/^Thank you! You are a Supporter until Feb.1,.2027\.$/),
+      expect.stringMatching(/^Thank you! Your AI Pass runs until Feb.1,.2027\.$/),
     ]);
+  });
+
+  it.each([
+    [
+      'a Supporter by a gift, whose time has no end',
+      { noEnd: true },
+      'Thank you! You have an AI Pass.',
+    ],
+    ['a member', { member: true }, 'Thank you! You have an AI Pass with your Ko-fi membership.'],
+  ])('names no date to %s', (_name, kind, message) => {
+    show();
+    useSupporter.setState({ until: Date.parse('2027-12-31T12:00:00Z'), ...kind });
+    act(() => flow.arrive(true));
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([message]);
   });
 
   it('closes with Escape and with its button, and ends the flow', () => {

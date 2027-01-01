@@ -91,9 +91,9 @@ describe('Supporter time in the panel', () => {
     press('Effort: Medium');
     fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
     expect(screen.getByRole('dialog', { name: 'Effort' })).toHaveTextContent(
-      'For big changes and the hardest questions. Deep is for Supporters.'
+      'For big changes and the hardest questions. Deep comes with an AI Pass.'
     );
-    press('Become a Supporter');
+    press('Get an AI Pass');
     status = { ...status, ...PAID };
     fireEvent.click(await screen.findByRole('button', { name: 'arrive' }));
     expect(await screen.findByRole('button', { name: 'Effort: Deep' })).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('Supporter time in the panel', () => {
     show('sheet');
     press('Effort: Medium');
     fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
-    press('Become a Supporter');
+    press('Get an AI Pass');
     fireEvent.click(await screen.findByRole('button', { name: 'arrive' }));
     expect(panel()).toHaveFocus();
   });
@@ -120,7 +120,7 @@ describe('Supporter time in the panel', () => {
     await ask();
     await screen.findByRole('dialog', { name: 'layout deep' });
     press('close');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Become a Supporter' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Get an AI Pass' })[0]);
     status = { ...status, ...PAID };
     fireEvent.click(await screen.findByRole('button', { name: 'arrive' }));
     await waitFor(() => expect(posts).toHaveLength(2));
@@ -145,7 +145,7 @@ describe('Supporter time in the panel', () => {
     answers = [refusal('ALLOWANCE_USED', SPENT)];
     await ask();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(button('Add Supporter time')).toBeInTheDocument();
+    expect(button('Add AI Pass days')).toBeInTheDocument();
     expect(button('Retry')).toBeInTheDocument();
   });
 
@@ -172,7 +172,7 @@ describe('Supporter time in the panel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'close' }));
     expect(screen.queryByText('Supporters pay for the free questions.')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Support on Ko-fi' })).not.toBeInTheDocument();
-    press('Become a Supporter');
+    press('Get an AI Pass');
     expect(await screen.findByRole('dialog', { name: 'layout question' })).toBeInTheDocument();
     // The button that opened the sheet goes away with the rest.
     press('arrive');
@@ -184,7 +184,7 @@ describe('Supporter time in the panel', () => {
     await ask();
     show();
     await act(async () => undefined);
-    expect(button('Become a Supporter')).toBeInTheDocument();
+    expect(button('Get an AI Pass')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -198,7 +198,7 @@ describe('Supporter time in the panel', () => {
     answers = [refusal('DAILY_LIMIT', refused)];
     await ask();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(button('Become a Supporter')).not.toBeInTheDocument();
+    expect(button('Get an AI Pass')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Support on Ko-fi' })).toBeInTheDocument();
   });
 });

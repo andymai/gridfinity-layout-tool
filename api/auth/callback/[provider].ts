@@ -49,6 +49,16 @@ interface UserProfileRecord {
    * held.
    */
   donorCandidates?: string[];
+  /**
+   * The list holds only addresses that a provider said are verified. A list
+   * with no mark is from a sign-in that could not tell, and pays no reward.
+   */
+  donorCandidatesVerified?: true;
+  /**
+   * The last sign-in could not ask the provider which addresses are verified.
+   * A new sign-in can fail the same way, so nothing tells the person to try one.
+   */
+  emailsUnknown?: true;
 }
 
 const PROFILE_TTL_SECONDS = 365 * 24 * 60 * 60; // 1 year, refreshed on each sign-in
@@ -126,9 +136,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
   const now = Date.now();
 
-  const donorCandidates = deriveDonorCandidates(profile.verifiedEmails);
   const profileKey = userProfileKey(userId);
   const existing = safeParse(await redis.get(profileKey));
+  const donorCandidates = profile.emailsUnknown
+    ? (existing?.donorCandidates ?? [])
+    : deriveDonorCandidates(profile.verifiedEmails);
+  const verified = !profile.emailsUnknown || existing?.donorCandidatesVerified === true;
+  const mark = {
+    ...(verified ? { donorCandidatesVerified: true as const } : {}),
+    ...(profile.emailsUnknown ? { emailsUnknown: true as const } : {}),
+  };
   const profileRecord: UserProfileRecord = existing
     ? {
         ...existing,
@@ -136,6 +153,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         displayName: profile.displayName,
         handle: profile.handle,
         donorCandidates,
+        ...mark,
       }
     : {
         userId,
@@ -146,6 +164,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         handle: profile.handle,
         createdAt: now,
         donorCandidates,
+        ...mark,
       };
   // Profile TTL is bumped on every successful sign-in. Active users keep
   // their profile alive; abandoned accounts age out automatically a year
@@ -217,9 +236,17 @@ function safeParse(raw: string | null): UserProfileRecord | null {
     if (typeof record.email !== 'string') return null;
     if (typeof record.createdAt !== 'number') return null;
     if (record.provider !== 'google' && record.provider !== 'github') return null;
-    // Always re-derived from this sign-in's verified addresses, so a malformed
-    // stored value is dropped rather than carried forward.
-    if (!Array.isArray(record.donorCandidates)) delete record.donorCandidates;
+    // Carried forward only when the provider cannot say which addresses are
+    // verified, so a malformed stored value is dropped.
+    if (
+      !Array.isArray(record.donorCandidates) ||
+      !record.donorCandidates.every((id) => typeof id === 'string')
+    ) {
+      delete record.donorCandidates;
+    }
+    if (record.donorCandidatesVerified !== true) delete record.donorCandidatesVerified;
+    // It tells of the sign-in that wrote the record, and this one says it again or not.
+    delete record.emailsUnknown;
     return record as UserProfileRecord;
   } catch {
     return null;

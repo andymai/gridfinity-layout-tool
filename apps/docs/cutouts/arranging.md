@@ -8,6 +8,7 @@ questions:
 sources:
   - src/features/bin-designer/components/CutoutWorkspace/WorkspaceHeader.tsx
   - src/features/bin-designer/components/CutoutWorkspace/InspectorContent.tsx
+  - src/features/bin-designer/components/CutoutWorkspace/cutoutWorkspaceContextActions.ts
   - src/features/bin-designer/components/CutoutWorkspace/CutoutRepeatLabels.tsx
   - src/features/bin-designer/components/CutoutWorkspace/BinSizeSection.tsx
   - src/features/bin-designer/components/panel/CutoutsSection/CutoutArrayControls.tsx
@@ -116,6 +117,8 @@ Select two or more cutouts, and a toolbar opens under the editor header. A group
 | <Ui k="binDesigner.cutouts.centerInBin" />, <Ui k="binDesigner.cutouts.centerH" />, <Ui k="binDesigner.cutouts.centerV" />       | Center the selection in the bin.                                                                                  |
 
 <Screenshot id="cutouts-arranging-align" alt="Dragging a box across three circles selects them, and a toolbar opens under the editor header. Clicking Align bottom lines them up, and Distribute horizontally makes the spaces equal." spec="Cut editor at 1680 x 620, 4x2 bin, three circles of 16, 19 and 23 mm at uneven positions. Drag a selection box across them, then click Align bottom and Distribute horizontally in the toolbar." />
+
+To center only one cutout, or one repeat with all its copies, click it first, then right-click it. The menu works on the selected cutouts, and it has <Ui k="binDesigner.cutouts.centerInBin" />, <Ui k="binDesigner.cutouts.centerH" /> and <Ui k="binDesigner.cutouts.centerV" /> too.
 
 ## Edit several cutouts at once
 

@@ -10,7 +10,7 @@ import {
   type ModelOutline,
   type Point,
 } from '@/shared/scanTrace';
-import { noteSupporter } from '@/shared/supporter';
+import { supporterNoteFor } from '@/shared/supporter';
 import { eitherSignal } from '@/shared/utils/eitherSignal';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 
@@ -95,12 +95,13 @@ let status: { readonly read: Promise<ModelTraceStatus>; readonly at: number } | 
 /** What the site says of the AI trace. One answer serves each ask for `maxAgeMs`. */
 export function modelTraceStatus(maxAgeMs = Infinity): Promise<ModelTraceStatus> {
   if (status !== null && Date.now() - status.at <= maxAgeMs) return status.read;
+  const note = supporterNoteFor('traces', Date.now());
   const read = fetch(ENDPOINT, { signal: timeoutSignal(STATUS_LIMIT_MS) })
     .then(async (response) => {
       // A server in trouble says nothing about the switch, so the next ask goes out again.
       if (response.status >= 500) status = null;
       const body: unknown = response.ok ? await response.json() : null;
-      noteSupporter(body, 'traces');
+      note(body);
       const enabled = (body as { enabled?: unknown } | null)?.enabled === true;
       return { enabled, credits: creditsOf(body) };
     })
@@ -155,6 +156,7 @@ export async function traceWithModel(
   let body: unknown;
   try {
     const limit = timeoutSignal(TRACE_LIMIT_MS);
+    const note = supporterNoteFor('traces');
     response = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -167,7 +169,7 @@ export async function traceWithModel(
       signal: ask.signal ? eitherSignal(ask.signal, limit) : limit,
     });
     body = await response.json().catch(() => null);
-    noteSupporter(body, 'traces');
+    note(body);
     if (ask.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   } catch (caught) {
     // The maker's own stop is theirs to handle, and not a failure to show.

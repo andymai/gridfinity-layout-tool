@@ -18,6 +18,11 @@ export interface ProviderProfile {
    * for proof of ownership.
    */
   verifiedEmails: string[];
+  /**
+   * The provider could not be asked which addresses are verified, so the empty
+   * list is no answer: the account keeps what an earlier sign-in verified.
+   */
+  emailsUnknown?: true;
   displayName?: string;
   /**
    * Provider login handle (GitHub `login`); absent for providers without

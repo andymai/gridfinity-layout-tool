@@ -106,6 +106,69 @@ describe('the effort of an answer', () => {
   });
 });
 
+describe('a Deep question that a lower level answered', () => {
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  const until = new Date(tomorrow.setHours(16, 5, 0, 0)).toISOString();
+  const deep = { level: 'deep' } as const;
+
+  it('says which level answered, and when Deep has enough again', () => {
+    const lowered = { from: 'deep', until } as const;
+    const { rerender } = render(
+      <AskAiAnswer
+        {...props}
+        exchange={exchange({ asked: deep, level: { on: 'standard', lowered } })}
+      />
+    );
+    expect(
+      screen.getByText('Answered on Medium: not enough AI left for Deep until 4:05 PM.')
+    ).toBeInTheDocument();
+    rerender(
+      <AskAiAnswer
+        {...props}
+        exchange={exchange({ asked: deep, level: { on: 'quick', lowered } })}
+      />
+    );
+    expect(
+      screen.getByText('Answered on Quick: not enough AI left for Deep until 4:05 PM.')
+    ).toBeInTheDocument();
+  });
+
+  it('names no time that is over, as under an answer of another day', () => {
+    const lowered = { from: 'deep', until: new Date(Date.now() - 1000).toISOString() } as const;
+    const level = { on: 'standard', lowered } as const;
+    render(<AskAiAnswer {...props} exchange={exchange({ asked: deep, level })} />);
+    expect(
+      screen.getByText('Answered on Medium: not enough AI left for Deep.')
+    ).toBeInTheDocument();
+  });
+
+  it('names no time when the server names none', () => {
+    const level = { on: 'standard', lowered: { from: 'deep' } } as const;
+    render(<AskAiAnswer {...props} exchange={exchange({ asked: deep, level })} />);
+    expect(
+      screen.getByText('Answered on Medium: not enough AI left for Deep.')
+    ).toBeInTheDocument();
+  });
+
+  it('says it under an older answer too, and not while the answer still comes', () => {
+    const level = { on: 'standard', lowered: { from: 'deep' } } as const;
+    const text = 'Answered on Medium: not enough AI left for Deep.';
+    const { rerender } = render(
+      <AskAiAnswer {...props} last={false} exchange={exchange({ asked: deep, level })} />
+    );
+    expect(screen.getByText(text)).toBeInTheDocument();
+    rerender(
+      <AskAiAnswer {...props} exchange={exchange({ asked: deep, level, status: 'streaming' })} />
+    );
+    expect(screen.queryByText(text)).not.toBeInTheDocument();
+  });
+
+  it('says nothing for an answer on the level that it asked for', () => {
+    render(<AskAiAnswer {...props} exchange={exchange({ asked: deep, level: { on: 'deep' } })} />);
+    expect(screen.queryByText(/not enough AI left/)).not.toBeInTheDocument();
+  });
+});
+
 describe('AskAiAnswer', () => {
   it('keeps a change that a new question passed, in place of the stop notice', () => {
     const passed = {
@@ -541,6 +604,17 @@ describe('AskAiAnswer', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     rerender(<AskAiAnswer {...props} exchange={{ ...stopped, moreAt: undefined }} />);
     expect(screen.getByText(/Its work so far stays\.$/)).toBeInTheDocument();
+  });
+
+  it('says that the allowance is used up when no more comes, and that Retry asks again', () => {
+    const over = exchange({ status: 'error', notice: 'allowanceOver' });
+    const support = { label: 'Get an AI Pass', open: vi.fn() };
+    render(<AskAiAnswer {...props} exchange={over} support={support} />);
+    expect(screen.getByText(/Ask AI stopped here/).textContent.replace(/\s+/gu, ' ')).toBe(
+      'You have used all of your AI, so Ask AI stopped here. Press Retry to ask this question again.'
+    );
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: support.label })).toBeInTheDocument();
   });
 
   it('names no change after a report whose answer failed', () => {

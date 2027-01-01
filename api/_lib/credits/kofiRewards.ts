@@ -10,13 +10,12 @@ import {
   userProfileKey,
 } from '../redisKeys.js';
 import { captureServerEvent } from '../serverEvents.js';
-import { MAX_DONOR_CANDIDATES, deriveDonorCandidates } from '../supporterLink.js';
+import { kofiDonorId, storedDonorCandidates } from '../supporterLink.js';
 import { normalizeCurrency } from '../supporters.js';
 import type { KofiPayload } from '../supporters.js';
-import { KOFI } from './economy.js';
-import { grantGift, grantPass } from './ledger.js';
+import { DAY_MS, KOFI } from './economy.js';
+import { KOFI_PAYMENT, grantGift, grantDays } from './ledger.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const WAIT_MS = KOFI.waitDays * DAY_MS;
 
 const rewardSchema = z.discriminatedUnion('kind', [
@@ -47,26 +46,59 @@ function usdCents(amount: unknown, currency: unknown): number | null {
   return Number(whole) * 100 + Number(part.padEnd(2, '0'));
 }
 
+type Payment = Unchecked<
+  Pick<KofiPayload, 'type' | 'amount' | 'currency' | 'is_subscription_payment'>
+>;
+
+// A shop order or a commission pays for something else.
+const isGift = ({ type }: Payment): boolean =>
+  type === undefined || type === null || type === 'Donation' || type === 'Subscription';
+
+const isMonthly = (payment: Payment): boolean =>
+  payment.type === 'Subscription' || payment.is_subscription_payment === true;
+
 /**
  * What a payment gives an account. Null: only the name on the wall, as for
  * another currency, because nothing here converts one.
  */
-export function kofiReward(
-  payment: Unchecked<Pick<KofiPayload, 'type' | 'amount' | 'currency' | 'is_subscription_payment'>>
-): KofiReward | null {
-  const { type } = payment;
-  // A shop order or a commission pays for something else.
-  if (type !== undefined && type !== null && type !== 'Donation' && type !== 'Subscription') {
-    return null;
-  }
+export function kofiReward(payment: Payment): KofiReward | null {
+  if (!isGift(payment)) return null;
   const cents = usdCents(payment.amount, payment.currency);
   if (cents === null || cents === 0) return null;
-  const monthly = type === 'Subscription' || payment.is_subscription_payment === true;
-  const tier = monthly ? undefined : KOFI.days.find(([atLeast]) => cents >= atLeast);
+  const monthly = isMonthly(payment);
+  const tier = monthly ? undefined : KOFI.daysForCents.find(([atLeast]) => cents >= atLeast);
   if (tier !== undefined) return { kind: 'days', days: tier[1] };
   const afterFee = cents * KOFI.microUsdOfACentAfterFee - KOFI.feeMicroUsd;
+  // Half of what is left after the fee: the sheet promises about half of each payment.
   const microUsd = Math.min(KOFI.maxGiftMicroUsd, Math.floor(Math.max(0, afterFee) / 2));
   return { kind: 'gift', microUsd, monthly };
+}
+
+export interface SkippedReward {
+  readonly reason: 'currency';
+  readonly currency: string;
+  /** Against the prices of the days, in the units of that currency, which nothing converts. */
+  readonly amount_band: 'under_7' | '7_to_21' | '21_to_42' | '42_or_more' | 'unknown';
+  readonly monthly: boolean;
+}
+
+/**
+ * A gift that gives no reward only because of its currency, as an event tells
+ * it: a person grants that one by hand. It names no giver and no payment.
+ */
+export function skippedForCurrency(payment: Payment): SkippedReward | null {
+  const currency =
+    typeof payment.currency === 'string' ? normalizeCurrency(payment.currency) : null;
+  if (!isGift(payment) || currency === null || currency === 'USD') return null;
+  const cents = usdCents(payment.amount, 'USD');
+  const [most, middle, least] = KOFI.daysForCents.map(([atLeast]) => atLeast);
+  const band = (): SkippedReward['amount_band'] => {
+    if (cents === null) return 'unknown';
+    if (cents >= most) return '42_or_more';
+    if (cents >= middle) return '21_to_42';
+    return cents >= least ? '7_to_21' : 'under_7';
+  };
+  return { reason: 'currency', currency, amount_band: band(), monthly: isMonthly(payment) };
 }
 
 /**
@@ -81,15 +113,30 @@ export function kofiPaymentId(
     typeof transaction === 'string' && transaction !== ''
       ? `transaction:${transaction}`
       : `message:${payment.message_id}`;
-  return `kofi-${createHash('sha256').update(source).digest('hex').slice(0, 32)}`;
+  return `${KOFI_PAYMENT}${createHash('sha256').update(source).digest('hex').slice(0, 32)}`;
 }
 
-// A payment that the ledger knows has landed, and must not wait again.
+// A payment that the ledger knows has landed, and must not wait again. Each
+// payment moves the end of the whole key, so the rewards that waited too long
+// go here.
 const HOLD_LUA = `
 if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end
+local waits = redis.call('HGETALL', KEYS[1])
+for i = 1, #waits, 2 do
+  local read, waiting = pcall(cjson.decode, waits[i + 1])
+  local at = read and type(waiting) == 'table' and tonumber(waiting.at)
+  if not at or at < tonumber(ARGV[4]) then redis.call('HDEL', KEYS[1], waits[i]) end
+end
 if redis.call('HSETNX', KEYS[1], ARGV[1], ARGV[2]) == 0 then return 0 end
 redis.call('EXPIRE', KEYS[1], ARGV[3])
 return 1
+`;
+
+// The deletion of an account removes its credits after its profile, so a mark
+// that is written only while the profile exists cannot stay behind it.
+const MARK_LUA = `
+if redis.call('EXISTS', KEYS[2]) == 0 then return 0 end
+return redis.call('HSET', KEYS[1], 'kofiAt', ARGV[1])
 `;
 
 function waitingOf(raw: string): z.infer<typeof waitingSchema> | null {
@@ -101,13 +148,86 @@ function waitingOf(raw: string): z.infer<typeof waitingSchema> | null {
   }
 }
 
-// The account went away between the look at its profile and the ledger, which
-// then keeps the payment as given to no one. The reward still waits, so the
-// record must go, or the next account with the address would get nothing.
-const REOPEN_LUA = `
-if redis.call('HGET', KEYS[1], 'user') == '' then return redis.call('DEL', KEYS[1]) end
-return 0
-`;
+interface Donors {
+  /** A match on one of these pays a reward. */
+  readonly trusted: readonly string[];
+  /** In the list of the account, with no proof that a provider verified the address. */
+  readonly unsure: readonly string[];
+}
+
+/**
+ * The donor ids of a profile by what proves them. A list with the mark holds
+ * verified addresses only. A list with no mark is from a sign-in before the
+ * mark, and its order tells what each entry came from: Google gave one
+ * address, from a token that did not say it is unverified. GitHub gave the
+ * address of `/user` first when `/user/emails` did not list it as verified,
+ * and only verified addresses after the first. So the first entry of a GitHub
+ * list proves nothing, also when it is the only one.
+ */
+function donorsOf(profile: string | null): Donors {
+  const marked = storedDonorCandidates(profile, 'verified');
+  if (marked.length > 0) return { trusted: marked, unsure: [] };
+  const listed = storedDonorCandidates(profile);
+  if (profile === null || listed.length === 0) return { trusted: [], unsure: [] };
+  const { provider } = JSON.parse(profile) as { readonly provider?: unknown };
+  if (provider === 'google') return { trusted: listed.slice(0, 1), unsure: listed.slice(1) };
+  if (provider === 'github') return { trusted: listed.slice(1), unsure: listed.slice(0, 1) };
+  return { trusted: [], unsure: listed };
+}
+
+/**
+ * The address of a profile when a provider verified it, and null when nothing
+ * proves that. The profile keeps its verified addresses as donor ids only, so
+ * the proof is that the id of the address is one that pays a reward.
+ */
+export function verifiedEmailOf(profile: string | null): string | null {
+  const { trusted } = donorsOf(profile);
+  if (profile === null || trusted.length === 0) return null;
+  const { email } = JSON.parse(profile) as { readonly email?: unknown };
+  const id = kofiDonorId({ email });
+  return typeof email === 'string' && id !== null && trusted.includes(id) ? email : null;
+}
+
+/** The last sign-in of the profile could not ask its provider which addresses are verified. */
+function couldNotAsk(profile: string | null): boolean {
+  try {
+    const stored = JSON.parse(profile ?? 'null') as { readonly emailsUnknown?: unknown } | null;
+    return stored?.emailsUnknown === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a reward waits for an address that only a new sign-in can verify. It
+ * looks under the entries of the account's own list alone, so it tells no
+ * account of a gift for an address that is not in its list. False after a
+ * sign-in that could not ask: the person did what this asks for, and one more
+ * can fail the same way. The reward waits on for a sign-in that can ask.
+ */
+export async function kofiRewardWaits(
+  redis: Redis,
+  profile: string | null,
+  now = Date.now()
+): Promise<boolean> {
+  if (couldNotAsk(profile)) return false;
+  for (const donorId of donorsOf(profile).unsure) {
+    for (const [id, raw] of Object.entries(await redis.hgetall(kofiRewardsKey(donorId)))) {
+      const waiting = waitingOf(raw);
+      const lands = waiting !== null && now - waiting.at <= WAIT_MS;
+      // A grant by hand can have given it already: then a sign-in would add nothing.
+      if (lands && (await redis.exists(creditPaymentKey(id))) === 0) return true;
+    }
+  }
+  return false;
+}
+
+/** Whether a monthly payment gave the account time before, also time that ended. */
+async function wasMember(redis: Redis, userId: string): Promise<boolean> {
+  const [until, mark] = await redis.hmget(userCreditsKey(userId), 'memberUntil', 'member');
+  // An account of a version without `memberUntil` has `member`.
+  return until !== null || mark === '1';
+}
 
 /**
  * Gives the account what waits for these donors, and counts what it added.
@@ -119,44 +239,47 @@ async function land(
   donorIds: readonly string[],
   now: number
 ): Promise<number> {
-  const waits = await Promise.all(donorIds.map((id) => redis.hgetall(kofiRewardsKey(id))));
-  if (waits.every((entries) => Object.keys(entries).length === 0)) return 0;
+  const waits = await Promise.all(
+    donorIds.map(async (donorId) => {
+      const key = kofiRewardsKey(donorId);
+      return Object.entries(await redis.hgetall(key)).map(([id, raw]) => ({ key, id, raw }));
+    })
+  );
+  const rewards = waits.flat();
+  if (rewards.length === 0) return 0;
   if ((await redis.exists(userProfileKey(userId))) === 0) return 0;
   let landed = 0;
-  for (const [index, entries] of waits.entries()) {
-    for (const [id, raw] of Object.entries(entries)) {
-      const waiting = waitingOf(raw);
+  let news = false;
+  for (const { key, id, raw } of rewards) {
+    const waiting = waitingOf(raw);
+    if (waiting === null) {
+      // The payment id only: a log must not name the giver or the amount.
+      logger.warn('A waiting Ko-fi reward is unreadable', { id });
       // The key lives on with each new payment, so an old reward ends here.
-      if (waiting !== null && now - waiting.at <= WAIT_MS) {
-        const { reward } = waiting;
-        const grant =
-          reward.kind === 'days'
-            ? await grantPass(redis, { id, userId, days: reward.days }, now)
-            : await grantGift(redis, { id, userId, ...reward }, now);
-        if (grant === 'no-account') {
-          await redis.eval(REOPEN_LUA, 1, creditPaymentKey(id));
-          return 0;
-        }
-        if (grant === 'added') landed += 1;
+    } else if (now - waiting.at <= WAIT_MS) {
+      const { reward } = waiting;
+      // Of a member only the first payment is news, not the one of each month, and
+      // not one that comes after the time ended. Read before the grant, which writes
+      // `memberUntil`.
+      const renews = reward.kind === 'gift' && reward.monthly && (await wasMember(redis, userId));
+      const grant =
+        reward.kind === 'days'
+          ? await grantDays(redis, { id, userId, days: reward.days }, now)
+          : await grantGift(redis, { id, userId, ...reward, paidAt: waiting.at }, now);
+      // The account went away after the look at its profile. The ledger kept
+      // no record, so the reward still waits for the next account.
+      if (grant === 'no-account') return 0;
+      if (grant === 'added') {
+        landed += 1;
+        news ||= !renews;
       }
-      await redis.hdel(kofiRewardsKey(donorIds[index]), id);
     }
+    await redis.hdel(key, id);
   }
-  if (landed > 0) await redis.hset(userCreditsKey(userId), 'kofiAt', now);
+  if (news) {
+    await redis.eval(MARK_LUA, 2, userCreditsKey(userId), userProfileKey(userId), now);
+  }
   return landed;
-}
-
-function donorCandidatesOf(profile: string | null): string[] {
-  if (profile === null) return [];
-  try {
-    const { donorCandidates } = z
-      .object({ donorCandidates: z.array(z.string().regex(/^[0-9a-f]{32}$/)) })
-      .parse(JSON.parse(profile));
-    return donorCandidates.slice(0, MAX_DONOR_CANDIDATES);
-  } catch {
-    // A profile with no candidates matches no giver.
-    return [];
-  }
 }
 
 /**
@@ -169,7 +292,7 @@ export async function claimKofiRewards(
   userId: string,
   now = Date.now()
 ): Promise<number> {
-  const donorIds = donorCandidatesOf(await redis.get(userProfileKey(userId)));
+  const donorIds = donorsOf(await redis.get(userProfileKey(userId))).trusted;
   return donorIds.length === 0 ? 0 : land(redis, userId, donorIds, now);
 }
 
@@ -185,19 +308,24 @@ export async function rewardKofiPayment(
 ): Promise<void> {
   const reward = kofiReward(payload);
   if (reward === null) return;
-  const { email }: Unchecked<Pick<KofiPayload, 'email'>> = payload;
-  const donorId = typeof email === 'string' ? deriveDonorCandidates([email]).at(0) : undefined;
-  if (donorId === undefined) {
+  const donorId = kofiDonorId(payload);
+  if (donorId === null) {
     logger.warn('A Ko-fi reward has no address to wait for', { kind: reward.kind });
     return;
   }
   const id = kofiPaymentId(payload);
   const waiting = JSON.stringify({ at: now, reward });
   const keys = [kofiRewardsKey(donorId), creditPaymentKey(id)];
-  const held = await redis.eval(HOLD_LUA, 2, ...keys, id, waiting, KOFI.waitDays * 24 * 60 * 60);
+  const held = await redis.eval(HOLD_LUA, 2, ...keys, id, waiting, WAIT_MS / 1000, now - WAIT_MS);
   const owner = await redis.get(supportersLinkKey(donorId));
-  const landed = owner === null ? 0 : await land(redis, owner, [donorId], now);
+  // The wall can know an account by an address that it never verified.
+  const verified =
+    owner !== null && donorsOf(await redis.get(userProfileKey(owner))).trusted.includes(donorId);
+  // Also when this delivery held nothing: a delivery that Ko-fi sends again
+  // must land a reward whose first try failed after the hold.
+  const landed = verified ? await land(redis, owner, [donorId], now) : 0;
   if (held !== 1) return;
+  // No donor id, amount or payment id: analytics must not tie a gift to a person.
   captureServerEvent('kofi_reward', 'kofi-webhook', {
     kind: reward.kind,
     days: reward.kind === 'days' ? reward.days : null,

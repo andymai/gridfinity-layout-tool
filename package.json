@@ -1,7 +1,7 @@
 {
   "name": "gridfinity-layout-tool",
   "private": true,
-  "version": "4.620.0",
+  "version": "4.623.0",
   "description": "A web app for designing and planning Gridfinity drawer organizer layouts",
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -71,6 +71,7 @@
     "restore-supporter-messages": "tsx scripts/restore-supporter-messages.ts",
     "sync-admin": "tsx scripts/sync-admin/index.ts",
     "community-admin": "tsx scripts/community-admin/index.ts",
+    "supporter-admin": "tsx scripts/supporter-admin/index.ts",
     "backfill-ml-ttls": "tsx scripts/backfill-ml-ttls.ts",
     "gen:example-thumbnails": "tsx --tsconfig tsconfig.app.json scripts/gen-example-thumbnails.ts",
     "capture:feature-tips": "tsx scripts/feature-tips/capture.ts",
@@ -102,7 +103,7 @@
     "gen:schema-docs": "tsx --tsconfig tsconfig.app.json scripts/gen-schema-docs.ts"
   },
   "startupBudget": {
-    "gzipKb": 559,
+    "gzipKb": 561,
     "files": 8,
     "localeGzipKb": 131
   },

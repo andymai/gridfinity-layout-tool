@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { generatePrintGuide, generateStackPrintNote, generateMarginGuide } from './printGuide';
+import {
+  generateKeyGuide,
+  generatePrintGuide,
+  generateStackPrintNote,
+  generateMarginGuide,
+} from '@/features/baseplate/utils/printGuide';
 import { STACK_SEAM_TRIM_MM } from '@/core/types';
 import { computeBaseplateTiling } from './splitPlanner';
 import { groupPiecesByFingerprint } from './pieceFingerprint';
@@ -279,6 +284,29 @@ describe('generatePrintGuide', () => {
     // Fit note uses the snap-clip per-side clearance (0.1), not the dovetail key's.
     expect(guide).toContain('0.20mm total clearance');
   });
+
+  it.each([
+    { connectorStyle: 'dovetailKey', part: 'key' },
+    { connectorStyle: 'snapClip', part: 'clip' },
+  ] as const)(
+    'names the first-layer squish setting of each slicer for $connectorStyle',
+    ({ connectorStyle, part }) => {
+      const guide = generateKeyGuide({
+        key: { fileName: 'key.stl', count: 3 },
+        params: makeParams({ connectorNubs: true, connectorStyle }),
+      });
+      const tip = [
+        `      • Cancel first-layer squish (the biggest cause of an over-tight ${part}):`,
+        '        - Bambu Studio, OrcaSlicer: Quality > Elephant foot compensation,',
+        '          about 0.1 to 0.2mm',
+        '        - PrusaSlicer (Advanced or Expert mode): Print Settings > Advanced >',
+        '          Elephant foot compensation, about 0.1 to 0.2mm',
+        '        - Cura: Initial Layer Horizontal Expansion, about -0.1 to -0.2mm',
+      ];
+      expect(guide).toContain(tip.join('\n'));
+      expect(guide).not.toContain('initial-layer horizontal expansion');
+    }
+  );
 
   // — the connector fit offset must surface in the guide.
   it('omits a connector-fit line when the offset is zero', () => {

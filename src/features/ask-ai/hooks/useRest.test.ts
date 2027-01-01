@@ -151,6 +151,17 @@ describe('useRest', () => {
     expect(result.current).toMatchObject({ resting: true, rest: own });
   });
 
+  it('takes a question of a Supporter again when the refill comes, before the new day', () => {
+    const refill = NOW + 60 * 60_000;
+    const allowance = { usedPercent: 99, left: 0, moreAt: new Date(refill).toISOString() };
+    noteSupporter({ supporter: { until: '2027-01-08T00:00:00.000Z', allowance } }, 'questions');
+    const own: Rest = { own: true, limit: 5, backAt: BACK };
+    const { result } = renderHook(() => useRest(true, own));
+    expect(result.current).toMatchObject({ resting: true, rest: own });
+    act(() => void vi.advanceTimersByTime(refill - NOW + 2_000));
+    expect(result.current).toMatchObject({ resting: false, rest: null });
+  });
+
   it('rests for a Supporter while the budget behind the allowance does', () => {
     noteSupporter({ supporter: { until: '2027-01-08T00:00:00.000Z' } }, 'questions');
     useAskAiStore.setState({ resting: true, rest: all(BACK), allowanceRestsUntil: Infinity });

@@ -16,6 +16,7 @@ import { failureCode, failureDetail, refusedContent } from './failure.js';
 import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
+import { keepLowered, quickShare } from './levels.js';
 import type { Level, TakeStepUp, TurnLevel } from './levels.js';
 import { paidEnd, paidMoney } from './paid.js';
 import type { Paid } from './paid.js';
@@ -180,7 +181,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       budget: turn.paid?.meter?.(budget) ?? budget,
       ...(spare === null ? {} : { spare }),
       ...(deep ? { model: DEEP_MODEL } : {}),
-      ...(turn.level === undefined || deep
+      ...(turn.level === undefined || deep || quickShare() === null
         ? {}
         : {
             quick: {
@@ -210,7 +211,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     const tokens = roundTokens(result.generations.at(-1));
     const key = turnKey(turn.door);
     const envelopeKey = pendingKey(turn.door);
-    const level = deep ? turn.level : result.level;
+    const level = deep ? turn.level : keepLowered(result.level, turn.level);
     const leveled = level === undefined ? {} : { level };
     if (result.pending !== null) {
       if (envelopeKey === null) throw new Error('No key to sign a pending turn');

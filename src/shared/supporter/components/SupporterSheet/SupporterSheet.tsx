@@ -6,6 +6,8 @@ import { useToastStore } from '@/core/store/toast';
 import { Button, cn, Dialog } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import type { SupporterSheetFrom } from '@/shared/analytics/posthog/events';
+import { trackEvent } from '@/shared/analytics/posthog';
+import { KOFI_NAME, KOFI_URL } from '@/shared/constants/links';
 import {
   openCheckout,
   payForChoice,
@@ -13,16 +15,16 @@ import {
   signInForChoice,
   useCheckout,
 } from '../../checkout';
-import type { ChoiceNote, Waiting } from '../../checkout';
+import type { CheckoutStage, ChoiceNote, Waiting } from '../../checkout';
 import { priceText } from '../../priceText';
-import { useSupporter, useSupporterNow } from '../../supporterStore';
-import { untilDate } from '../../supporterUntil';
+import { useSupporter } from '../../supporterStore';
+import { byEnd } from '../../supporterUntil';
+import { useSheetTitle } from '../../useSheetTitle';
 import { SupporterChoices } from './SupporterChoices';
 import { SupporterWait } from './SupporterWait';
 import { useWaitText } from './useWaitText';
 
 export interface SupporterSheetProps {
-  /** The tool on screen. */
   readonly tool: 'layout' | 'designer' | 'baseplate';
   readonly from: SupporterSheetFrom;
   /** What `onSupporter` starts, for the text. */
@@ -45,8 +47,16 @@ const NOTES: Readonly<Record<Exclude<ChoiceNote, 'notPaid'>, string>> = {
   cancelled: 'supporter.sheet.cancelled',
 };
 
+type Shape = CheckoutStage['at'] | 'loading' | 'failed' | 'paid';
+
 /** The shapes of the choices while the prices come. */
-const PRICES: ReadonlySet<string> = new Set(['loading', 'failed', 'choose']);
+const PRICES: ReadonlySet<Shape> = new Set(['loading', 'failed', 'choose']);
+
+function shapeOf(stage: CheckoutStage, hasOffer: boolean, offerFailed: boolean): Shape {
+  if (stage.at === 'waiting' && stage.paidAt !== null) return 'paid';
+  if (stage.at !== 'choose' || hasOffer) return stage.at;
+  return offerFailed ? 'failed' : 'loading';
+}
 
 /** What a Supporter gets and what it costs, the payment in a tab of its own, and the wait for it. */
 export function SupporterSheet({
@@ -69,7 +79,7 @@ export function SupporterSheet({
     }))
   );
   const signedOut = useSessionStore((s) => s.status === 'anonymous');
-  const has = useSupporterNow('traces').until !== null;
+  const signInAgain = useSessionStore((s) => s.user?.signInAgain === true);
   const choices = useRef<HTMLDivElement>(null);
   const waiting = useRef<HTMLDivElement>(null);
 
@@ -78,7 +88,11 @@ export function SupporterSheet({
     arrived.current = (here) => {
       const { until } = useSupporter.getState();
       if (until !== null) {
-        const message = t('supporter.sheet.arrived', { date: untilDate(locale, until) });
+        const message = byEnd(t, locale, until, {
+          date: 'supporter.sheet.arrived',
+          member: 'supporter.sheet.arrivedMember',
+          noEnd: 'supporter.sheet.arrivedNoEnd',
+        });
         useToastStore.getState().addToast({ message, type: 'success' });
       }
       onSupporter(here);
@@ -92,20 +106,15 @@ export function SupporterSheet({
   const product = offer?.products.find(({ id }) => id === choice);
   const chosen = product ? { days: product.days, price: priceText(locale, product.price) } : null;
   const wait = useWaitText(stage, chosen, goesOn);
-  const waits = stage.at === 'waiting' || stage.at === 'signIn';
+  const waitStage = stage.at === 'waiting' || stage.at === 'signIn' ? stage : null;
+  const waits = waitStage !== null;
   const why = stage.at === 'choose' ? stage.note : null;
   const note =
     why && t(why === 'notPaid' ? `supporter.sheet.notPaid.${goesOn ?? 'none'}` : NOTES[why]);
 
   // The control in focus goes away with its stage. The first stage has the focus from the dialog.
-  const prices = offer !== null ? 'choose' : offerFailed ? 'failed' : 'loading';
-  const shape =
-    stage.at === 'choose'
-      ? prices
-      : stage.at === 'waiting' && stage.paidAt !== null
-        ? 'paid'
-        : stage.at;
-  const lastShape = useRef<string>(shape);
+  const shape = shapeOf(stage, offer !== null, offerFailed);
+  const lastShape = useRef(shape);
   useEffect(() => {
     const last = lastShape.current;
     if (last === shape) return;
@@ -126,8 +135,9 @@ export function SupporterSheet({
     moreTraces: offer?.aDay.traces ?? '0',
     moreQuestions: offer?.aDay.questions ?? '0',
   };
-  const title = t(has ? 'supporter.sheet.titleMore' : 'supporter.sheet.title');
+  const title = useSheetTitle();
   const [beforeLink, afterLink] = t('supporter.sheet.agree', { terms: LINK }).split(LINK);
+  const [beforeKofi, afterKofi] = t('supporter.sheet.kofi', { kofi: LINK }).split(LINK);
 
   return (
     <Dialog.Root
@@ -156,6 +166,9 @@ export function SupporterSheet({
             <p className="text-sm text-balance text-content-secondary">
               {t('supporter.sheet.reason')}
             </p>
+            {signInAgain && (
+              <p className="text-sm text-content">{t('supporter.kofi.signInAgain')}</p>
+            )}
             <div className="relative">
               <div className={cn('space-y-4', offerFailed && 'invisible')}>
                 <SupporterChoices
@@ -230,6 +243,19 @@ export function SupporterSheet({
                     </a>
                     {afterLink}
                   </p>
+                  <p className="text-xs text-content-tertiary">
+                    {beforeKofi}
+                    <a
+                      className="underline underline-offset-2 hover:text-content pointer-coarse:py-4"
+                      href={KOFI_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackEvent('kofi_clicked', { source: 'supporter_sheet' })}
+                    >
+                      {KOFI_NAME}
+                    </a>
+                    {afterKofi}
+                  </p>
                 </div>
               </div>
               {offerFailed && (
@@ -249,9 +275,9 @@ export function SupporterSheet({
               )}
             </div>
           </div>
-          {(stage.at === 'waiting' || stage.at === 'signIn') && wait !== null && (
+          {waitStage !== null && wait !== null && (
             <div ref={waiting} className="sticky inset-y-0 col-start-1 row-start-1 self-center">
-              <SupporterWait stage={stage} text={wait} />
+              <SupporterWait stage={waitStage} text={wait} />
             </div>
           )}
         </div>

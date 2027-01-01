@@ -19,6 +19,9 @@ sources:
   - src/shared/webgl/WebGLFallback.tsx
   - src/features/bin-designer/utils/thumbnail.ts
   - src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  - src/features/bin-designer/components/preview/BinDimensions/
+  - src/features/baseplate/components/BaseplatePreview/DimensionLabels.tsx
+  - src/features/bin-designer/utils/partSize.ts
   - src/shared/components/preview/measure/MeasureOverlay/MeasureOverlay.tsx
   - src/shared/components/preview/measure/MeasureTool/MeasureTool.tsx
   - src/shared/components/preview/cutView/
@@ -94,7 +97,7 @@ These buttons are at the top right:
 | <Ui k="previewBar.takeApart" />                                                  | Moves loose parts away from the model: a lid, detachable feet, the pieces of a split bin or plate, or the plates of a stack. <Ui k="previewBar.hide" /> takes a loose part of a bin out of the view. The button shows only for a model with such parts.                           |
 | <Ui k="binDesigner.cutoutEditor.binFeatures" /> or <Ui k="baseplate.features" /> | Lists what the model has under <Ui k="binDesigner.features.on" />, and what you can add under <Ui k="binDesigner.features.off" />. Click a name to go to its settings.                                                                                                            |
 
-In the bin designer, <Ui k="previewBar.display" /> has two more switches. <Ui k="previewBar.compartmentSizes" /> shows the inside size of every compartment. <Ui k="previewBar.supports" /> marks the places of the bin that may not print without supports.
+In the bin designer, <Ui k="previewBar.display" /> has two more switches. <Ui k="previewBar.compartmentSizes" /> shows the inside size of every compartment, in a bin that prints in one piece. <Ui k="previewBar.supports" /> marks the places of the bin that may not print without supports.
 
 These buttons are at the bottom:
 
@@ -110,6 +113,15 @@ Next to the bar at the bottom, a line gives the print time and the weight of the
 The view cube in the bottom right corner turns with the model, so you can always tell which side is the front. Click a side, an edge or a corner of the cube to look at the model from there. The cube does not show on a phone or in a low preview.
 
 The preview has [keyboard shortcuts](../reference/shortcuts#bin-designer) for the views and the display. On a phone or tablet, tap the preview of a bin two times to reset the view. In the baseplate generator, two taps do not reset it, and the starting view is from the top.
+
+### See the dimensions of your bin: width, depth and height
+
+The bin designer draws the dimensions of the bin round the model by itself: the width along the front, the depth along the left side, and the height at the back left corner. They use [the unit you measure in](./units#type-sizes-in-centimeters-or-inches).
+
+- The width and the depth are the size of the grid cells. The printed bin is [0.5 mm smaller](./units#grid-units-and-height-units).
+- The height goes from the bottom of the baseplate to the highest point. It includes the stacking lip and a lid. See [Read the assembled height](../designer/stacking#read-the-assembled-height).
+
+The baseplate generator shows the width and the depth of the plate, with its padding. An imported mesh has no size lines.
 
 ### Select a part of the model
 
@@ -226,6 +238,24 @@ The layout editor draws its 3D preview from the layout itself, not from the geom
 <Screenshot id="concepts-preview-layout-models" alt="The 3D preview of a layout. The linked Small parts bin shows the model of its design, with four compartments and label tabs. The other bins show as plain boxes in their category colors." spec="Layout editor, drawer 6 × 3 with four bins. One bin is linked to a saved 2 × 2 design with four compartments, label tabs and a scoop. Expanded 3D preview. Crop to the bins." />
 
 ## When it goes wrong
+
+### The sizes disappeared from the preview
+
+Open <Ui k="previewBar.takeApart" />, and under <Ui k="previewBar.pieces" /> click <Ui k="previewBar.together" />. The width, depth and height come back.
+
+A bin or a plate that is too large for your print bed opens with its pieces apart. While they are apart, the sizes of the whole model hide, and each piece of a bin shows its own size. The plates of a stack show no sizes at all.
+
+### The size of a compartment is gray or locked
+
+In the 3D preview, click the lock to see the reason. A compartment changes size when a divider next to it moves, and some dividers can't move:
+
+| Why the size is locked                                                                                                                   | What to do                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No single compartment lies along the whole side. For the width, it must have the same depth. For the depth, it must have the same width. | Merge the cells beside it, so that one compartment has the same length. In Bento, click a plain cell first to draw a compartment there. With only one column, there are no cells beside it: change the width of the bin, or add a column. With only one row, do the same for the depth. |
+| The bin has label tabs, and you change a depth.                                                                                          | Turn off the label tabs. They need even rows.                                                                                                                                                                                                                                           |
+| A divider next to it is shifted, tilted or leaning, or there's no room left to move it.                                                  | Set that divider back to straight. If there's no room, use fewer compartments.                                                                                                                                                                                                          |
+
+In a grid with straight dividers and no merged cells, you can also type every column and row under <Ui k="binDesigner.exactSizes.title" />. See [Set exact compartment sizes](../designer/compartments#set-exact-compartment-sizes).
 
 ### The preview shows a message about the 3D engine
 

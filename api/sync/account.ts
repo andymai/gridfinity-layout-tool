@@ -47,10 +47,10 @@ import {
 } from '../_lib/communityPrintStore.js';
 import { removeCommunityDesignState, withdrawCommunityDesign } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
-import { forgetCredits } from '../_lib/credits/ledger.js';
+import { forgetLedger } from '../_lib/credits/ledger.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
-import { unlinkSupporterAccount } from '../_lib/supporterLink.js';
+import { dropAccountWallRecord, unlinkSupporterAccount } from '../_lib/supporterLink.js';
 import { isSameSession, namedSession } from '../_lib/session.js';
 import { requireSyncContext } from './_lib/requireSyncContext.js';
 
@@ -201,14 +201,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       );
     }
 
-    // 3b. Release the Ko-fi supporter link and pull the badge.
-    //
-    // The DONOR RECORD deliberately survives: it is the wall, and it carries no
-    // user identifier, so deleting an account is still a real erasure without
-    // silently reducing the supporter count. What must go is the binding — a
-    // deleted account would otherwise keep a public badge, and its claim would
-    // hold the donor record forever, so the same person could never re-link by
-    // signing in again.
+    // 3b. Pull the badge and take the account's own name off the wall, so that a
+    //     deletion that fails in a later step shows neither. A Ko-fi link stays
+    //     until the call after the profile.
     await unlinkSupporterAccount(redis, userId);
 
     // 3c. Leave every stored mesh file's holder set. The files themselves are
@@ -238,7 +233,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     // This must stay after the profile: a payment adds credits only while there is one. No
     // other step comes between, because its error would keep the credits.
-    await forgetCredits(redis, userId);
+    try {
+      await forgetLedger(redis, userId);
+    } finally {
+      // These must stay after the profile too: a link and a name on the wall are written
+      // only while there is one, so a request that still saw it can no longer bring them back.
+      // Also after an error above: only this call releases a Ko-fi link, and a repeat
+      // of the deletion needs a new sign-in, which may never come.
+      await unlinkSupporterAccount(redis, userId);
+      await dropAccountWallRecord(redis, userId);
+    }
 
     // The profile of a sign-in that came since step 1 is gone now.
     await endAccountSessions(redis, userId, null);

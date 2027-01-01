@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { levelRound, quickShare } from './levels.js';
+import { keepLowered, levelRound, quickShare, turnLevelSchema } from './levels.js';
 import type { Level, StepUp, TakeStepUp, TurnLevel } from './levels.js';
 
 afterEach(() => vi.unstubAllEnvs());
@@ -14,6 +14,39 @@ describe('the share of chats that start on Quick', () => {
       vi.stubEnv('ASK_AI_QUICK_SHARE', String(share));
       expect(quickShare()).toBe(share);
     }
+  });
+});
+
+describe('a Deep question that went lower', () => {
+  const lowered = { from: 'deep' as const, until: '2027-01-01T08:00:00.000Z' };
+
+  it('keeps that fact on a level that a later round names', () => {
+    const first: TurnLevel = { on: 'standard', lowered };
+    expect(keepLowered({ on: 'quick' }, first)).toEqual({ on: 'quick', lowered });
+    expect(keepLowered({ on: 'standard', stepUp: 'refused' }, first)).toEqual({
+      on: 'standard',
+      stepUp: 'refused',
+      lowered,
+    });
+    // A round with Quick off names no level, and the turn's own level carries the fact.
+    expect(keepLowered(undefined, first)).toEqual(first);
+    expect(keepLowered(undefined, { on: 'standard' })).toBeUndefined();
+    expect(keepLowered({ on: 'quick' }, { on: 'standard' })).toEqual({ on: 'quick' });
+    expect(keepLowered({ on: 'quick' }, undefined)).toEqual({ on: 'quick' });
+  });
+
+  it('reads the fact with or without a time, and from Deep only', () => {
+    expect(turnLevelSchema.parse({ on: 'standard', lowered })).toEqual({ on: 'standard', lowered });
+    expect(turnLevelSchema.parse({ on: 'quick', lowered: { from: 'deep' } })).toEqual({
+      on: 'quick',
+      lowered: { from: 'deep' },
+    });
+    expect(turnLevelSchema.safeParse({ on: 'quick', lowered: { from: 'standard' } }).success).toBe(
+      false
+    );
+    expect(
+      turnLevelSchema.safeParse({ on: 'quick', lowered: { from: 'deep', until: 'soon' } }).success
+    ).toBe(false);
   });
 });
 

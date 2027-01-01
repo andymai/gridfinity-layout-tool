@@ -33,6 +33,38 @@ describe('sessionApi', () => {
       expect(user?.userId).toBe('u1');
     });
 
+    it('says when it asked for the Supporter time that the answer names', async () => {
+      vi.useFakeTimers({ now: 1_000 });
+      onTestFinished(() => void vi.useRealTimers());
+      const answer = (supporter?: unknown): Response =>
+        Response.json({
+          authenticated: true,
+          user: { userId: 'u1', provider: 'google', email: 'a@example.com', supporter },
+        });
+      const late = answer(null);
+      const body = late.json.bind(late);
+      late.json = () => {
+        vi.setSystemTime(5_000);
+        return body();
+      };
+      fetchMock.mockResolvedValueOnce(late);
+      expect(await getMe()).toMatchObject({ supporter: null, supporterAskedAt: 1_000 });
+      fetchMock.mockResolvedValueOnce(answer());
+      expect(await getMe()).not.toHaveProperty('supporterAskedAt');
+    });
+
+    it('says when it asked for the sale too, when the answer names no Supporter time', async () => {
+      vi.useFakeTimers({ now: 1_000 });
+      onTestFinished(() => void vi.useRealTimers());
+      fetchMock.mockResolvedValueOnce(
+        Response.json({
+          authenticated: true,
+          user: { userId: 'u1', provider: 'google', email: 'a@example.com', supporterOnSale: true },
+        })
+      );
+      expect(await getMe()).toMatchObject({ supporterOnSale: true, supporterAskedAt: 1_000 });
+    });
+
     it('returns null on anonymous 200 response', async () => {
       fetchMock.mockResolvedValueOnce(
         new Response(JSON.stringify({ authenticated: false, user: null }), {

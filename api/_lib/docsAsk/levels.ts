@@ -18,7 +18,31 @@ export type FreeLevel = Exclude<Level, 'deep'>;
 const stepUpField = z.enum(['refused', 'cutouts', 'declined', 'failed', 'asked']);
 export type StepUp = z.infer<typeof stepUpField>;
 
-export const turnLevelSchema = z.object({ on: levelField, stepUp: stepUpField.optional() });
+/**
+ * A Deep question that a lower level answers, because the allowance of the
+ * Supporter held too little. `until`: when its refill covers Deep. Absent: no
+ * refill comes.
+ */
+const loweredField = z.object({ from: z.literal('deep'), until: z.iso.datetime().optional() });
+
+export const turnLevelSchema = z.object({
+  on: levelField,
+  stepUp: stepUpField.optional(),
+  lowered: loweredField.optional(),
+});
+
+/**
+ * The fact that a turn went lower, for a level that a later round or request
+ * names anew. A round with Quick off names none, and the turn's own level then
+ * carries the fact.
+ */
+export const keepLowered = (
+  level: TurnLevel | undefined,
+  from: TurnLevel | undefined
+): TurnLevel | undefined => {
+  if (from?.lowered === undefined) return level;
+  return level === undefined ? from : { ...level, lowered: from.lowered };
+};
 export type TurnLevel = z.infer<typeof turnLevelSchema>;
 
 /** The percent of new chats that start on Quick. Null: Quick is off, and no request can use it. */

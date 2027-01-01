@@ -806,14 +806,14 @@ describe('runAgent', () => {
     it('asks the small model from its own budget, with no server-side fallback', async () => {
       const { run, calls, standard, quick } = onQuick([answerRound]);
       expect((await run).level).toEqual({ on: 'quick' });
-      expect(calls[0]).toMatchObject({ model: QUICK_MODEL, output_config: { effort: 'medium' } });
+      expect(calls[0]).toMatchObject({ model: QUICK_MODEL, output_config: { effort: 'high' } });
       expect(calls[0]).not.toHaveProperty('fallbacks');
       expect(calls[0]?.betas).toEqual(['thinking-binding-controls-2026-08-01']);
       expect(quick.charge).toHaveBeenCalledTimes(1);
       expect(standard.reserve).not.toHaveBeenCalled();
     });
 
-    it('asks each round of a question and of its resume at medium effort', async () => {
+    it('asks each round of a question and of its resume at high effort', async () => {
       const waits: Round = { events: [], content: [browserCall], stopReason: 'tool_use' };
       const { client, calls } = scripted([toolRound, waits, toolRound, answerRound]);
       const asked: AgentOptions = {
@@ -826,7 +826,7 @@ describe('runAgent', () => {
       expect(pending?.rounds).toBe(2);
       await runAgent({ ...asked, firstRound: pending?.rounds, clientResults: 1 });
       expect(calls.map((call) => [call.model, call.output_config])).toEqual(
-        Array.from({ length: 4 }, () => ['claude-haiku-5-5', { effort: 'medium' }])
+        Array.from({ length: 4 }, () => ['claude-haiku-5-5', { effort: 'high' }])
       );
     });
 
@@ -838,7 +838,7 @@ describe('runAgent', () => {
       ]);
       const result = await run;
       expect(calls.map((call) => [call.model, call.output_config?.effort])).toEqual([
-        [QUICK_MODEL, 'medium'],
+        [QUICK_MODEL, 'high'],
         [MODEL, 'medium'],
         [MODEL, 'medium'],
       ]);

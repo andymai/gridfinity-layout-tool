@@ -129,14 +129,20 @@ const en: Record<string, string> = {
     'Rename your bin, change your message, or go anonymous whenever you like.',
   'supporters.panel.noTiers': 'No tiers and no amounts. Every bin on this wall is the same size.',
   'supporters.panel.alreadySupported': 'Already supported?',
-  'supporters.panel.signInPrompt': 'Sign in and your bin is matched automatically.',
+  'supporters.panel.signInPrompt':
+    'Sign in with the email you used on Ko-fi, and your bin is matched automatically.',
   'supporters.panel.unmatched':
-    "This account isn't matched to a Ko-fi payment. If you paid from an email address that isn't on this account, get in touch and I'll link it.",
+    "This account isn't matched to a Ko-fi payment. If you gave with another email, reply to your Ko-fi receipt, and your gift is matched by hand.",
   'supporters.panel.yoursTitle': 'Your bin',
   'supporters.panel.yoursBody': "You're on the wall. Here's what it shows about you.",
   'supporters.panel.findMine': 'Show me my bin',
   'supporters.panel.nameLabel': 'Name on your bin',
   'supporters.panel.nameHint': 'Leave this empty for an anonymous bin.',
+  'supporters.panel.nameHintRemovable': 'Leave this empty to take your bin off the wall.',
+  'supporters.panel.joinTitle': 'Add your name to the wall',
+  'supporters.panel.joinBody':
+    'You support the project, so a bin on this wall is yours if you want one. Nothing shows until you add a name. You can change it or take it off later.',
+  'supporters.panel.joinButton': 'Add my name',
   'supporters.panel.namePlaceholder': 'Your name',
   'supporters.panel.messageLabel': 'Your message',
   'supporters.panel.messagePlaceholder': 'Optional, shown on the wall',
@@ -398,11 +404,19 @@ const en: Record<string, string> = {
   'dock.savedOnDeviceCount_other': 'Saved on this device · {count} layouts',
   'dock.readyWhenYouAre': 'Ready when you are',
   'dock.signInTooltip': 'Working locally · Sign in to sync',
-  'supporter.until': 'Supporter until {date}',
+  'supporter.until': 'AI Pass until {date}',
+  'supporter.member': 'AI Pass with your Ko-fi membership',
+  'supporter.noEnd': 'AI Pass',
+  'supporter.kofi.thanks': 'Thank you for your gift on Ko-fi! Your AI Pass runs until {date}.',
+  'supporter.kofi.thanksMember':
+    'Thank you for your Ko-fi membership! You have an AI Pass while it runs.',
+  'supporter.kofi.thanksGift': 'Thank you for your gift on Ko-fi! It added AI to your account.',
+  'supporter.kofi.signInAgain':
+    'A Ko-fi gift is waiting for you. Sign out and sign in again to get it.',
   'supporter.usedUp': 'You have used all of your AI for now.',
   'supporter.more': 'More comes at {time}.',
-  'supporter.sheet.title': 'Become a Supporter',
-  'supporter.sheet.titleMore': 'Add Supporter time',
+  'supporter.sheet.title': 'Get an AI Pass',
+  'supporter.sheet.titleMore': 'Add AI Pass days',
   'supporter.sheet.reason':
     'The AI costs money for each use. The project pays for the free amounts, and support pays for more.',
   'supporter.sheet.choices': 'How long',
@@ -416,9 +430,11 @@ const en: Record<string, string> = {
   'supporter.sheet.once':
     'One payment, no renewal. If you pay again, the days add up. Stripe adds sales tax or VAT where it applies.',
   'supporter.sheet.agree': 'By paying, you agree to the {terms}.',
+  'supporter.sheet.kofi':
+    'Or give on {kofi}: a gift of the same amount gives the same days, and a monthly membership gives you an AI Pass while it runs, with about half of each payment for your AI. Sign in here with the email you used on Ko-fi. If you used another one, reply to your Ko-fi receipt, and the days are added by hand.',
   'supporter.sheet.buy': 'Get {days} days for {price}',
   'supporter.sheet.newTab': 'You pay with Stripe, in a new tab.',
-  'supporter.sheet.signIn': 'Sign in first, so that the time belongs to your account.',
+  'supporter.sheet.signIn': 'Sign in first, so that the AI Pass belongs to your account.',
   'supporter.sheet.loadFailed': 'The choices did not load.',
   'supporter.sheet.cancelled': 'The payment was cancelled, and nothing was charged.',
   'supporter.sheet.notPaid.trace':
@@ -443,25 +459,22 @@ const en: Record<string, string> = {
   'supporter.sheet.signInHere': 'Open it here, sign in, and come back. Your choice stays as it is.',
   'supporter.sheet.signInPage': 'Open the sign-in page',
   'supporter.sheet.paid': 'Thank you! Your payment arrived.',
-  'supporter.sheet.soon.trace':
-    'Your Supporter time follows in a moment. Then your photo is traced.',
+  'supporter.sheet.soon.trace': 'Your AI Pass follows in a moment. Then your photo is traced.',
   'supporter.sheet.soon.question':
-    'Your Supporter time follows in a moment. Then your question is answered.',
-  'supporter.sheet.soon.none': 'Your Supporter time follows in a moment.',
+    'Your AI Pass follows in a moment. Then your question is answered.',
+  'supporter.sheet.soon.none': 'Your AI Pass follows in a moment.',
   'supporter.sheet.late.trace':
-    'This takes longer than usual. Wait here, and your photo is traced when the time arrives. If you close this, the time still arrives, but you start the trace yourself.',
+    'This takes longer than usual. Wait here, and your photo is traced when the AI Pass arrives. If you close this, it still arrives, but you start the trace yourself.',
   'supporter.sheet.late.question':
-    'This takes longer than usual. Wait here, and your question is answered when the time arrives. If you close this, the time still arrives, but you ask again yourself.',
+    'This takes longer than usual. Wait here, and your question is answered when the AI Pass arrives. If you close this, it still arrives, but you ask again yourself.',
   'supporter.sheet.late.none':
-    'This takes longer than usual. You can close this. Your Supporter time arrives by itself.',
-  'supporter.sheet.arrived': 'Thank you! You are a Supporter until {date}.',
+    'This takes longer than usual. You can close this. Your AI Pass arrives by itself.',
+  'supporter.sheet.arrived': 'Thank you! Your AI Pass runs until {date}.',
+  'supporter.sheet.arrivedMember': 'Thank you! You have an AI Pass with your Ko-fi membership.',
+  'supporter.sheet.arrivedNoEnd': 'Thank you! You have an AI Pass.',
   'supporter.return.paid': 'Thank you for your support',
-  'supporter.return.paidLine.trace':
-    'Your payment is done. Close this tab and go back to the one where you were. Your photo is traced there.',
-  'supporter.return.paidLine.question':
-    'Your payment is done. Close this tab and go back to the one where you were. Your question is answered there.',
-  'supporter.return.paidLine.none':
-    'Your payment is done. Close this tab and go back to the one where you were. Your Supporter time shows there.',
+  'supporter.return.paidLine':
+    'Your payment is done. Close this tab and go back to the one where you were. Your AI Pass shows there.',
   'supporter.return.cancelled': 'No payment was made',
   'supporter.return.cancelledLine':
     'Close this tab and go back to the one where you were. Your choice is still there.',
@@ -1302,6 +1315,8 @@ const en: Record<string, string> = {
     'The Trace with AI button sends a tool photo to an AI model, which finds each tool and draws its outline. In a scan, a photo goes only when you click the button.',
   'settings.aiTraceData':
     'The photo goes through our server to Anthropic, a company based in the United States that makes the Claude models. We keep no copy. Each trace uses 1 of your free Ask AI questions for the day.',
+  'settings.aiTraceWhere':
+    'The photo goes through our server to Anthropic, a company based in the United States that makes the Claude models. We keep no copy.',
   'settings.aiTraceAsk': 'Ask each time',
   'settings.aiTraceAlways': 'Do not ask',
   'settings.serverTraceNever': 'Never',
@@ -2032,6 +2047,7 @@ const en: Record<string, string> = {
   'scan.aiTrace.status.noneNoTool': 'The AI found no tool in this photo.',
   'scan.aiTrace.status.busy': "The AI trace did not work. Keeping this device's trace.",
   'scan.aiTrace.status.busyNoTool': 'The AI trace did not work.',
+  'scan.aiTrace.status.offline': 'You are offline. Connect to the internet, then try again.',
   'scan.aiTrace.rest.own': "You used today's free AI traces. More at {time}.",
   'scan.aiTrace.rest.full': "AI tracing reached today's limit and is back at {time}.",
   'scan.aiTrace.rest.unavailable': 'AI tracing is not available right now.',
@@ -8279,7 +8295,7 @@ const en: Record<string, string> = {
   'askAi.effort.quick': 'Quick',
   'askAi.effort.standard': 'Medium',
   'askAi.effort.deep': 'Deep',
-  'askAi.effort.quickHint': 'Free. Fast, and good for simple questions.',
+  'askAi.effort.quickHint': 'Free. Good for simple questions.',
   'askAi.effort.standardHint': 'Free, {limit} a day. Better for changes and harder questions.',
   'askAi.effort.quickLeft':
     'Free, {left} of {limit} left today. Fast, and good for simple questions.',
@@ -8304,6 +8320,8 @@ const en: Record<string, string> = {
   'askAi.free.standardAnswers': 'Medium still answers.',
   'askAi.free.useQuick': 'Use Quick for free',
   'askAi.free.stoodIn': 'Quick answered this, because Medium is used up.',
+  'askAi.lowered': 'Answered on {effort}: not enough AI left for {deep} until {time}.',
+  'askAi.loweredNoTime': 'Answered on {effort}: not enough AI left for {deep}.',
   'askAi.credits.standardHint_one': 'Uses {count} credit. The free questions of today are used up.',
   'askAi.credits.standardHint_other':
     'Uses {count} credits. The free questions of today are used up.',
@@ -8344,7 +8362,7 @@ const en: Record<string, string> = {
   'askAi.credits.onTheWay': 'Thanks! Your credits are on their way.',
   'askAi.supporter.standardHint': 'Better for changes and harder questions.',
   'askAi.supporter.deepHint': 'For big changes and the hardest questions.',
-  'askAi.supporter.deepOnly': 'Deep is for Supporters.',
+  'askAi.supporter.deepOnly': 'Deep comes with an AI Pass.',
   'askAi.supporter.deepNeeds': 'Too little is left for Deep now.',
   'askAi.supporter.low_one': 'You have used a lot of AI. About {count} more question for now.',
   'askAi.supporter.low_other': 'You have used a lot of AI. About {count} more questions for now.',
@@ -8385,9 +8403,11 @@ const en: Record<string, string> = {
   'askAi.notice.dailyLimit': 'You reached your limit of questions for today.',
   'askAi.notice.noCredits': 'You have too few credits for this question.',
   'askAi.notice.supportersOnly':
-    'Deep is for Supporters. Press Retry to ask this question without Deep.',
+    'Deep comes with an AI Pass. Press Retry to ask this question without Deep.',
   'askAi.notice.allowanceUsed':
     'You have used all of your AI for now, so Ask AI stopped here. Its work so far stays.',
+  'askAi.notice.allowanceOver':
+    'You have used all of your AI, so Ask AI stopped here. Press Retry to ask this question again.',
   'askAi.notice.rateLimited':
     'You asked many questions in the last hour. Wait a few minutes, then ask again.',
   'askAi.notice.tooLong': 'This chat is too long. Start a new chat.',

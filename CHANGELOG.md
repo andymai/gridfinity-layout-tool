@@ -1,5 +1,67 @@
 # Changelog
 
+## [4.623.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.622.1...gridfinity-layout-tool-v4.623.0) (2027-01-01)
+
+
+### Features
+
+* **supporter:** call the paid time an AI Pass ([#7571](https://github.com/andymai/gridfinity-layout-tool/issues/7571)) ([7d3c182](https://github.com/andymai/gridfinity-layout-tool/commit/7d3c1825b6e7b3b95fe043f05bf3f28904056405))
+
+
+### Bug Fixes
+
+* **supporter:** prefill the buyer's email on the payment page ([#7570](https://github.com/andymai/gridfinity-layout-tool/issues/7570)) ([387881e](https://github.com/andymai/gridfinity-layout-tool/commit/387881e7dac929e05a5dbe470eefd405e7f8d7e7))
+* **supporter:** show the way to an AI Pass in the account menu with Ask AI off ([#7574](https://github.com/andymai/gridfinity-layout-tool/issues/7574)) ([ce47f14](https://github.com/andymai/gridfinity-layout-tool/commit/ce47f140f6483c3a0cd828a51433d15690e106ef))
+
+## [4.622.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.622.0...gridfinity-layout-tool-v4.622.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **supporter:** open the Supporter sheet from the account menu, and for accounts with credits ([#7568](https://github.com/andymai/gridfinity-layout-tool/issues/7568)) ([cfe1699](https://github.com/andymai/gridfinity-layout-tool/commit/cfe1699d10a0871c5ccc1114911b12b79ee86e66))
+
+## [4.622.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.621.0...gridfinity-layout-tool-v4.622.0) (2027-01-01)
+
+
+### Features
+
+* **supporter:** say what a Ko-fi gift gives, and thank for one that landed ([#7524](https://github.com/andymai/gridfinity-layout-tool/issues/7524)) ([28e922d](https://github.com/andymai/gridfinity-layout-tool/commit/28e922d140be680ed9e587b3045638bc5323cded))
+* **supporters:** let a Supporter add a name to the wall ([#7526](https://github.com/andymai/gridfinity-layout-tool/issues/7526)) ([f499e11](https://github.com/andymai/gridfinity-layout-tool/commit/f499e11a9511bbd9a088551d2ba81d636bc3bc6d))
+
+
+### Bug Fixes
+
+* **baseplate:** keep the half-unit column at the selected edge on split baseplates ([#7559](https://github.com/andymai/gridfinity-layout-tool/issues/7559)) ([95371d7](https://github.com/andymai/gridfinity-layout-tool/commit/95371d7e3256d66ebc9334af26522e839ec9cf2c))
+* **credits:** keep bought money and given money apart in the ledger ([#7558](https://github.com/andymai/gridfinity-layout-tool/issues/7558)) ([bc45a77](https://github.com/andymai/gridfinity-layout-tool/commit/bc45a776b14035b096f17adb9c0d8d768338f511))
+* **seo:** call the Spanish bin page "Contenedores Gridfinity" ([#7546](https://github.com/andymai/gridfinity-layout-tool/issues/7546)) ([3c25dcf](https://github.com/andymai/gridfinity-layout-tool/commit/3c25dcf4113900e3d6bee3156e598e2d0b3c5fa6))
+* **supporter:** label the bin fields, show the earlier time, and close four small gaps from the browser pass ([#7565](https://github.com/andymai/gridfinity-layout-tool/issues/7565)) ([1249202](https://github.com/andymai/gridfinity-layout-tool/commit/1249202daf4ca5e093cdcbc7ee16760643bffee3))
+* **supporter:** land Ko-fi rewards for people who are already signed in ([#7563](https://github.com/andymai/gridfinity-layout-tool/issues/7563)) ([a73a73b](https://github.com/andymai/gridfinity-layout-tool/commit/a73a73b221bcb69aab6a94e56fc49d97b3a86d67))
+* **supporter:** say what is still free, and when more comes ([#7556](https://github.com/andymai/gridfinity-layout-tool/issues/7556)) ([c911d65](https://github.com/andymai/gridfinity-layout-tool/commit/c911d65c2817892fa71b64e00543c458d306ac31))
+* **supporters:** leave nothing on the wall that a deleted account wrote late ([#7562](https://github.com/andymai/gridfinity-layout-tool/issues/7562)) ([8c89290](https://github.com/andymai/gridfinity-layout-tool/commit/8c89290662f88a51b6f52e1e97e464aa3cd8a738))
+* **supporters:** match only verified emails, add every payment's half, and close the review findings on Ko-fi rewards ([#7549](https://github.com/andymai/gridfinity-layout-tool/issues/7549)) ([c4cf076](https://github.com/andymai/gridfinity-layout-tool/commit/c4cf0765523ed4fc49cd63ede19e6024e5005aab))
+
+
+### Performance
+
+* **supporter:** read the session once and never wait for prices to finish an answer ([#7557](https://github.com/andymai/gridfinity-layout-tool/issues/7557)) ([895a32f](https://github.com/andymai/gridfinity-layout-tool/commit/895a32f7a01e0523bf98791f2d35e5f20d8c19b4))
+
+## [4.621.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.620.0...gridfinity-layout-tool-v4.621.0) (2026-12-31)
+
+
+### Features
+
+* **ask-ai:** count how long the panel was open when a person asks nothing ([#7525](https://github.com/andymai/gridfinity-layout-tool/issues/7525)) ([4a3614a](https://github.com/andymai/gridfinity-layout-tool/commit/4a3614aa6762cbeeae89ebfbd400ecc703781441))
+* **credits:** let a gift make a Supporter with no refill ([#7520](https://github.com/andymai/gridfinity-layout-tool/issues/7520)) ([85c4657](https://github.com/andymai/gridfinity-layout-tool/commit/85c4657dc3e0a4cd7e29de73163152ee4912d2cc))
+* **kofi:** turn a Ko-fi payment into Supporter time for its account ([#7521](https://github.com/andymai/gridfinity-layout-tool/issues/7521)) ([1748f29](https://github.com/andymai/gridfinity-layout-tool/commit/1748f2992bae979c8ee7bf3b4dac5346f6083b08))
+
+
+### Bug Fixes
+
+* **ask-ai:** answer a Quick question at high effort ([#7543](https://github.com/andymai/gridfinity-layout-tool/issues/7543)) ([94d9c5d](https://github.com/andymai/gridfinity-layout-tool/commit/94d9c5d8ec54eba5e5747784198beb8d3313d91d))
+* **ask-ai:** keep a right answer when an earlier docs page is shortened ([#7544](https://github.com/andymai/gridfinity-layout-tool/issues/7544)) ([aecd6db](https://github.com/andymai/gridfinity-layout-tool/commit/aecd6db390cf6ebbf778e7e546db48830404295a))
+* **ask-ai:** keep a round pocket round when a change sets one side ([#7541](https://github.com/andymai/gridfinity-layout-tool/issues/7541)) ([a88bada](https://github.com/andymai/gridfinity-layout-tool/commit/a88badac5700558beb1e471320fefcc7077a864c))
+* **baseplate:** name the setting of each slicer in the print guide ([#7545](https://github.com/andymai/gridfinity-layout-tool/issues/7545)) ([58cf0d9](https://github.com/andymai/gridfinity-layout-tool/commit/58cf0d9785cdff490506786a793f703e951afe10))
+
 ## [4.620.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.619.0...gridfinity-layout-tool-v4.620.0) (2026-12-31)
 
 

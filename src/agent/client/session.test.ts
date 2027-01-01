@@ -143,6 +143,40 @@ describe('createSession', () => {
     expect(said).toHaveBeenCalledTimes(2);
   });
 
+  it('drops what the server says of an account that is not the one here by then', async () => {
+    const said = vi.fn();
+    let account: string | null = 'u1';
+    session = start({ said, account: () => account });
+    fetchMock.mockImplementationOnce(() => {
+      account = 'u2';
+      return Promise.resolve(sse([['done', { supporter: { until: '2999-01-01T00:00:00.000Z' } }]]));
+    });
+    await session.ask('Q?', '/');
+    fetchMock.mockImplementationOnce(() => {
+      account = null;
+      return Promise.resolve(
+        Response.json({ code: 'SUPPORTERS_ONLY', supporter: null }, { status: 402 })
+      );
+    });
+    await session.ask('Q?', '/');
+    expect(said).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(sse([['done', { supporter: null }]]));
+    await session.ask('Q?', '/');
+    expect(said).toHaveBeenCalledExactlyOnceWith({ supporter: null });
+  });
+
+  it('takes what the server says before the host knows the account', async () => {
+    const said = vi.fn();
+    let account: string | null | undefined;
+    session = start({ said, account: () => account });
+    fetchMock.mockImplementationOnce(() => {
+      account = 'u1';
+      return Promise.resolve(sse([['done', { supporter: null }]]));
+    });
+    await session.ask('Q?', '/');
+    expect(said).toHaveBeenCalledExactlyOnceWith({ supporter: null });
+  });
+
   // The server holds a round's start; text past that, then a call, is narration all the same.
   it('drops what a round said once a step of it starts, so narration never stays on screen', async () => {
     const seen: string[] = [];
@@ -2498,6 +2532,39 @@ describe('the app door', () => {
       await session.retry('app/layout');
       expect(bodyOf(2).op).toBe('resume');
       expect(apply).toHaveBeenCalledOnce();
+    });
+
+    describe('for a member or a gift, which gets no more', () => {
+      const over = (): Response =>
+        Response.json({ code: 'ALLOWANCE_USED', supporter: null }, { status: 429 });
+      async function endTurn(extra: Partial<SessionHost> = {}): Promise<Exchange | undefined> {
+        await stopTurn(extra);
+        fetchMock.mockResolvedValueOnce(over());
+        await session.retry('app/layout');
+        return state.exchanges[0];
+      }
+
+      it('says that it is used up, and asks the question fresh on Retry, so a free one can pay', async () => {
+        expect(await endTurn()).toMatchObject({ status: 'error', notice: 'allowanceOver' });
+        expect(state.exchanges[0]?.moreAt).toBeUndefined();
+        fetchMock.mockResolvedValueOnce(answer());
+        await session.retry('app/layout');
+        expect(bodyOf(3)).toMatchObject({ op: 'ask', question: 'What is wrong?' });
+        expect(state.exchanges).toHaveLength(1);
+        expect(state.exchanges[0]).toMatchObject({ status: 'done', notice: null });
+      });
+
+      it('never asks again a question whose change applied', async () => {
+        const apply = vi.fn(() => Promise.resolve({ outcome: 'applied', added: {} }));
+        prepareCalls = () => Promise.resolve(preview());
+        expect(await endTurn({ apply })).toMatchObject({
+          applied: true,
+          notice: 'appliedNoAnswer',
+        });
+        await session.retry('app/layout');
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        expect(apply).toHaveBeenCalledOnce();
+      });
     });
 
     it('asks the question again once the turn waited too long', async () => {
