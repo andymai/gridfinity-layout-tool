@@ -52,6 +52,17 @@ describe('SupporterThanks', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the picture at once, and fades in only the text and the button', async () => {
+    fetchMock.mockResolvedValue(Response.json({ supporter: false }));
+    await show();
+    const scene = document.querySelector('svg.thanks-scene');
+    expect(scene).not.toBeNull();
+    const fades = '[class*="animate-fade-in-up"]';
+    expect(scene?.closest(fades)).toBeNull();
+    expect(screen.getByRole('heading').closest(fades)).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Done' }).closest(fades)).not.toBeNull();
+  });
+
   it('links to the wall when the server says that the account can join', async () => {
     fetchMock.mockResolvedValue(Response.json({ supporter: false, canJoin: true }));
     await show();
