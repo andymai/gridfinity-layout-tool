@@ -1,81 +1,138 @@
 ---
-title: Qu’est-ce que Gridfinity ? Système modulaire 42 mm
-description: Gridfinity est un système modulaire libre et gratuit imprimé en 3D sur grille de 42 mm. Bacs, plaques et hauteurs de 7 mm — créez le vôtre gratuitement.
-lastmod: 2026-07-16
-keywords: gridfinity, qu’est-ce que gridfinity, organisateur tiroir, impression 3D, rangement modulaire, Zack Freedman
+title: 'Gridfinity, c’est quoi ? Le système expliqué simplement'
+description: 'Gridfinity est un système de rangement gratuit à imprimer en 3D. Le principe des bacs et des plaques de base, et les étapes de votre premier tiroir.'
+lastmod: 2026-12-31
+keywords: gridfinity, gridfinity c’est quoi, qu’est-ce que gridfinity, gridfinity français, système gridfinity, bacs gridfinity, rangement impression 3d, organiseur tiroir impression 3d, Zack Freedman
 schema: Article
 breadcrumbs:
   - name: Accueil
     url: https://gridfinitylayouttool.com/
-  - name: Qu’est-ce que Gridfinity ?
+  - name: Gridfinity, c’est quoi ?
     url: https://gridfinitylayouttool.com/fr/what-is-gridfinity
 faqs:
-  - q: Qu’est-ce qu’un bin Gridfinity ?
-    a: Un bin Gridfinity est un bac de rangement imprimé en 3D qui se pose sur une plaque de base Gridfinity. Les bins existent en tailles de grille (1×1, 2×2, 3×1, etc., où 1 unité fait 42 mm) et en hauteurs par paliers de 7 mm. Leur base profilée s’imbrique dans le motif de la plaque pour rester en place quand on ouvre le tiroir, tout en se retirant facilement.
-  - q: Quelle est la taille d’une unité Gridfinity ?
-    a: Une unité de grille Gridfinity mesure 42 mm × 42 mm. La hauteur utilise un incrément séparé de 7 mm, souvent noté « U ». Un bin 2×2 de hauteur 3U mesure donc environ 84 mm × 84 mm × 21 mm intérieur.
-  - q: Quelle différence entre un bin Gridfinity et une plaque de base ?
-    a: Les plaques de base sont les dalles plates qui se posent dans le tiroir et forment la grille de 42 mm. Les bins sont les contenants qui reçoivent vos affaires et reposent sur le motif de la plaque. Vous imprimez les plaques une fois pour couvrir le tiroir, puis tous les bins que vous voulez par-dessus.
-  - q: Quel filament utiliser pour les bins Gridfinity ?
-    a: Le PLA est le choix standard, optimisé pour la plupart des designs de la communauté. Le PETG fonctionne mieux si vous voulez plus de résistance aux chocs. L’ASA ou l’ABS conviennent si les bins vivent dans un endroit chaud (garage, grenier). Évitez le PLA dans une voiture en plein soleil.
-  - q: Combien de filament consomme un bin Gridfinity ?
-    a: Un bin 2×2 type consomme environ 20 à 40 g de PLA selon sa hauteur et son taux de remplissage. Un 1×1 tourne entre 8 et 15 g. Les plaques de base sont plus lourdes par unité — autour de 25 à 30 g par unité de grille.
-  - q: Combien de temps pour imprimer un bin Gridfinity ?
-    a: Un bin 2×2 prend environ 1 à 2 heures à vitesse standard (50–80 mm/s). Bambu Lab et d’autres imprimantes rapides réduisent ça à 20–40 minutes. Les plaques de base prennent plus de temps par unité à cause de leur surface.
-  - q: Les bins Gridfinity tombent-ils quand on ouvre le tiroir ?
-    a: Non. Le motif en relief de la plaque de base crée assez de friction pour maintenir les bins en place lors de l’usage normal du tiroir. Ils ne sont pas verrouillés — vous les soulevez tout droit pour les retirer — mais ils ne glissent pas quand vous ouvrez ou fermez le tiroir.
-  - q: Puis-je acheter des bins Gridfinity au lieu de les imprimer ?
-    a: Oui — beaucoup de vendeurs proposent des bins prêts à l’emploi sur Etsy, Amazon et en direct depuis l’atelier des makers. C’est une option si vous n’avez pas d’imprimante 3D, même si imprimer vous-même revient généralement moins cher par bin une fois les frais de port pris en compte.
-  - q: Gridfinity est-il gratuit ?
-    a: Oui. Gridfinity est open source. Les designs communautaires se téléchargent gratuitement sur Printables, Thangs et MakerWorld. Le seul coût, c’est le filament.
+  - q: Qu’est-ce qu’un bac Gridfinity ?
+    a: Un bac Gridfinity est un contenant imprimé en 3D qui se pose sur une plaque de base Gridfinity. En anglais, on dit « bin » ou « box ». Sa largeur et sa profondeur se comptent en unités de 42 mm, sa hauteur en unités de 7 mm.
+  - q: Quelle est la taille d’une unité Gridfinity ?
+    a: Une unité de grille mesure 42 × 42 mm, une unité de hauteur 7 mm. Un bac de 2 × 2 unités et 3U occupe 84 × 84 mm, mesure 21 mm de haut et offre environ 14 mm à l’intérieur.
+  - q: Gridfinity est-il gratuit ?
+    a: Oui. Le système est ouvert, et la plupart des modèles sur Printables, MakerWorld et Thangs sont gratuits. Vous ne payez que le filament.
+  - q: Peut-on acheter des bacs Gridfinity ?
+    a: Oui. Etsy, Amazon et de petites boutiques vendent des bacs et des plaques de base déjà imprimés. Si vous avez une imprimante 3D, les imprimer vous-même revient en général moins cher.
+  - q: Faut-il des aimants pour Gridfinity ?
+    a: Non. Dans un tiroir ordinaire, la grille maintient les bacs en place. Des aimants de 6 × 2 mm sont utiles pour des bacs lourds, dans un véhicule ou si le tiroir est souvent ouvert d’un coup sec.
+  - q: Les bacs glissent-ils quand on ouvre le tiroir ?
+    a: Pas en usage normal. Les pieds du bac se logent dans les creux de la plaque de base. Pour sortir un bac, soulevez-le simplement tout droit. Si les bacs doivent tenir plus fort, par exemple dans une servante d’atelier, ajoutez des aimants dans le bac et dans la plaque de base.
+  - q: Peut-on empiler les bacs Gridfinity ?
+    a: Oui, si le bac a un rebord d’empilage. Ce rebord a la même forme que la grille de la plaque de base et mesure 4,4 mm de haut. Tenez-en compte si la hauteur du tiroir est limitée.
+  - q: Quel filament choisir pour Gridfinity ?
+    a: Le PLA suffit pour la plupart des tiroirs. Dans un endroit chaud, comme des combles ou une voiture, prenez plutôt du PETG, de l’ASA ou de l’ABS, car le PLA y ramollit.
+  - q: Combien de filament faut-il pour un bac Gridfinity ?
+    a: Selon la hauteur, un bac de 2 × 2 unités demande environ 30 à 60 g, un bac de 1 × 1 environ 10 à 25 g.
+  - q: Combien de temps dure l’impression ?
+    a: Selon la hauteur, un bac de 2 × 2 unités demande environ 1 à 2 heures, et davantage sur une imprimante lente.
+  - q: Faut-il des supports pour imprimer des bacs Gridfinity ?
+    a: Non. Les bacs et les plaques de base ordinaires sont conçus pour s’imprimer sans supports. Si votre slicer veut en ajouter, le modèle est le plus souvent à l’envers.
+  - q: Qui a inventé Gridfinity ?
+    a: Le maker et youtubeur Zack Freedman a publié Gridfinity en 2022. Le système d’atelier modulaire d’Alexandre Chappel a été l’une de ses inspirations.
 ---
 
-# Qu’est-ce que Gridfinity ?
+# Gridfinity, c’est quoi ?
 
-Gridfinity est un système de rangement modulaire gratuit et open source que vous imprimez vous-même en 3D : des bins aux tailles standard reposent sur une grille de plaques de 42 mm, si bien que chaque design de chaque maker est compatible. Zack Freedman, un maker et YouTubeur, l’a créé en 2022, et on compte aujourd’hui plus de 10 000 designs gratuits rien que sur Printables.
+Gridfinity est un système de rangement gratuit que vous imprimez vous-même en 3D. Au fond du tiroir se trouve une plaque de base avec une grille de 42 mm, et des bacs aux tailles assorties se posent dessus. Comme tout le monde respecte les mêmes dimensions, n’importe quel bac Gridfinity se pose sur n’importe quelle plaque de base Gridfinity, peu importe qui l’a conçu.
 
-L’idée est simple : tout repose sur une grille de 42 mm. Les bins se posent sur des plaques de base. Les plaques se carrelent pour couvrir n’importe quel tiroir. Quand vous voulez réorganiser, vous soulevez les bins et vous les déplacez.
+Le maker et youtubeur Zack Freedman a publié le système en 2022. Rien que sur Printables, il existe des milliers de modèles.
 
-## Comment ça marche
+![Bac Gridfinity à six compartiments avec onglets d’étiquette, en modèle 3D](/images/landing/multicolor-organizer-bin.png '1200x675')
 
-Une installation Gridfinity a deux parties :
+> En anglais, les bacs s’appellent « bins » et les plaques de base « baseplates ». Vous verrez ces mots dans le titre de nombreux modèles. Notre application dit aussi « bins » à certains endroits.
 
-**Les plaques de base** vont dans votre tiroir. Ce sont des grilles plates avec un motif en relief qui maintient les bins. Vous les carrelez pour couvrir l’espace disponible.
+## Comment fonctionne Gridfinity
 
-**Les bins** reçoivent vos affaires. Ils existent en tailles de grille (1×1, 2×2, 3×1, etc.) et en hauteurs par paliers de 7 mm. Un bin 3U offre environ 21 mm de hauteur intérieure.
+**La plaque de base** se place dans le tiroir. Elle est plate, avec un creux pour chaque case. Si elle ne tient pas en un seul morceau sur votre imprimante, vous imprimez plusieurs pièces et les posez côte à côte.
 
-Les bins ont une base profilée qui s’imbrique dans le motif de la plaque. Ils restent en place quand vous ouvrez le tiroir, mais se soulèvent facilement quand vous en avez besoin.
+**Les bacs** ont des pieds qui entrent dans ces creux. Ils ne glissent pas quand vous ouvrez le tiroir, et se soulèvent pourtant facilement.
 
-## Pourquoi les gens l’utilisent
+**Le rebord d’empilage**, en haut du bac, a la même forme que la grille. C’est pourquoi les bacs peuvent aussi se poser les uns sur les autres.
 
-**Vous imprimez exactement ce qu’il vous faut.** Pas de pack de 12 alors qu’il vous en faut 2. Pas de chasse à la bonne taille. S’il existe un bin pour vos forets ou vos vis, vous l’imprimez.
+### Deux nombres suffisent
 
-**Tout est compatible.** Un bin 2×2 d’un designer fonctionne avec la plaque d’un autre. Chaque design suit la même spécification.
+- **42 mm**, c’est une unité de grille en largeur et en profondeur. Un bac de 2 × 3 occupe 84 × 126 mm.
+- **7 mm**, c’est une unité de hauteur, notée « U ». Un bac de 6U mesure 42 mm de haut.
 
-**C’est gratuit.** Les designs sont open source. Le seul coût, c’est le filament. Un bin typique consomme 20 à 40 g de PLA.
+Le fond est compris dans la hauteur. Un bac de 3U mesure 21 mm de haut, mais n’offre qu’environ 14 mm à l’intérieur. Toutes les valeurs se trouvent dans le tableau des [dimensions Gridfinity](/fr/gridfinity-sizes).
 
-## Trouver des designs
+## Quel est l’intérêt de Gridfinity ?
 
-La communauté a fait des bins pour la plupart des besoins courants : porte-tournevis, organiseurs de piles, bacs à forets, gestion de câbles.
+- **Tout est compatible.** Des bacs conçus par des personnes différentes se posent sur la même plaque.
+- **Vous n’imprimez que ce qu’il vous faut.** Y compris dans des tailles introuvables en magasin.
+- **Réorganiser ne coûte rien.** Si le contenu change, vous déplacez les bacs ou vous en imprimez un nouveau.
+- **C’est bon marché.** Selon la hauteur, un bac de 2 × 2 unités demande environ 30 à 60 g de filament.
 
-Les principaux dépôts :
+Gridfinity convient aux tiroirs à outils, aux bureaux, aux cuisines, aux servantes d’atelier et aux mallettes.
 
-- [Printables](https://www.printables.com/search/models?q=gridfinity) — plus grande collection, bons filtres
-- [Thangs](https://thangs.com/search/gridfinity) — recherche par forme similaire
-- [MakerWorld](https://makerworld.com/en/search/models?keyword=gridfinity) — populaire chez les propriétaires Bambu
+## Que faut-il pour commencer ?
 
-Cherchez ce qu’il vous faut (par ex. « gridfinity 2x2 battery holder ») et vous trouverez des options.
+1. **Une imprimante 3D.** N’importe quelle imprimante FDM courante suffit. Sans imprimante, vous pouvez acheter des pièces ou les faire imprimer.
+2. **Du filament.** Le PLA suffit pour la plupart des tiroirs.
+3. **Les dimensions intérieures de votre tiroir**, en millimètres.
+4. **Un plan.** Quels bacs vous faut-il, et où vont-ils ?
 
-## Ce qu’il vous faut pour commencer
+## Votre premier tiroir Gridfinity
 
-1. **Une imprimante 3D.** N’importe quelle FDM fait l’affaire. Le PLA est la norme.
-2. **Des mesures.** Les dimensions intérieures de votre tiroir en millimètres. Voir la [référence des tailles](/gridfinity-sizes) pour la conversion.
-3. **Un plan.** Combien d’unités de grille rentrent, quels bins il vous faut, où ils vont.
+### 1. Mesurer
 
-Cet outil aide pour l’étape 3. Maquettez votre layout, voyez comment tout s’imbrique, puis exportez une liste de ce qu’il faut imprimer. Vous pouvez aussi [générer des bins personnalisés](/gridfinity-bin-generator) avec export STL, STEP et 3MF directement dans votre navigateur.
+Mesurez l’intérieur du tiroir : la largeur, la profondeur, et la hauteur quand il est fermé. Beaucoup de tiroirs se rétrécissent vers le fond. Mesurez donc à plusieurs endroits et gardez la plus petite valeur.
 
-## Étape suivante
+### 2. Convertir
 
-Si vous êtes prêt à planifier un tiroir, le guide couvre la mesure, la planification et l’export d’une liste d’impression.
+Divisez la largeur et la profondeur par 42, puis arrondissez vers le bas. Pour 396 mm de large, cela donne 9 unités (378 mm), et il reste 18 mm. C’est normal. À partir de 21 mm, le mode demi-grille permet d’ajouter une demi-unité. Vous pouvez laisser cet espace vide ou le combler avec une marge sur la plaque de base.
 
-[CTA: Lire le guide de planification](/fr/guide)
+### 3. Planifier
+
+Réfléchissez d’abord à ce qui va dans le tiroir, puis aux bacs qui conviennent. Dans le [planificateur de tiroirs](/?tool=layout) gratuit, vous les disposez à l’écran et vous voyez ce qu’il faut imprimer. Le [guide de planification](/fr/guide) détaille toutes les étapes.
+
+### 4. Imprimer la plaque de base
+
+Le [générateur de plaques de base](/fr/gridfinity-baseplate-generator) adapte la plaque à votre tiroir et la divise pour votre plateau d’impression.
+
+### 5. Imprimer les bacs
+
+Commencez par deux ou trois bacs et vérifiez qu’ils s’ajustent bien avant d’imprimer les autres. Si vous ne trouvez pas de modèle tout fait, créez le bac dans le [générateur de bacs](/fr/gridfinity-bin-generator), avec des compartiments, des étiquettes ou des découpes pour vos outils.
+
+### 6. Ranger et ajuster
+
+Utilisez le tiroir quelques jours. Déplacez ensuite ce qui n’est pas au bon endroit.
+
+## Réglages d’impression
+
+| Réglage                      | Valeur    | Remarque                                     |
+| ---------------------------- | --------- | -------------------------------------------- |
+| Hauteur de couche            | 0,2 mm    | rapide, et assez propre pour les pieds       |
+| Remplissage                  | 15 à 20 % | un bac est surtout fait de parois            |
+| Périmètres (lignes de paroi) | 2 à 3     | trois si le contenu est lourd                |
+| Supports                     | aucun     | inutiles pour les bacs et plaques ordinaires |
+| Matériau                     | PLA       | PETG, ASA ou ABS s’il fait chaud             |
+
+Si un bac coince, c’est souvent à cause de la première couche, qui s’élargit en bas. Dans le slicer, le réglage correspondant s’appelle en général « compensation de l’effet patte d’éléphant » (elephant foot compensation). Ne changez pas l’échelle du modèle, sinon il ne correspondra plus à la grille.
+
+## Où trouver des modèles Gridfinity tout faits ?
+
+- [Printables](https://www.printables.com/search/models?q=gridfinity) offre un très grand choix et de bons filtres.
+- [MakerWorld](https://makerworld.com/en/search/models?keyword=gridfinity) est pratique si vous avez une imprimante Bambu Lab.
+- [Thangs](https://thangs.com/search/gridfinity) trouve aussi des modèles de forme similaire.
+
+Cherchez plutôt en anglais, avec l’objet et la taille, par exemple « gridfinity battery holder 2x2 ».
+
+## Erreurs fréquentes
+
+- **Mesurer l’extérieur au lieu de l’intérieur.** La plaque de base ne rentre alors pas.
+- **Oublier le rebord d’empilage.** Il dépasse de 4,4 mm en haut du bac. Dans une pile, il ne compte qu’une fois.
+- **Confondre unités de hauteur et hauteur intérieure.** À l’intérieur, il manque environ une unité.
+- **Tout imprimer d’un coup.** Testez d’abord un bac sur votre plaque de base.
+- **Acheter des aimants inutiles.** Un tiroir ordinaire s’en passe.
+
+## Et ensuite ?
+
+Mesurez votre tiroir et planifiez-le étape par étape. Ou passez par le [générateur Gridfinity](/fr/gridfinity-generator) pour créer votre premier bac.
+
+[CTA: Voir le guide](/fr/guide)
