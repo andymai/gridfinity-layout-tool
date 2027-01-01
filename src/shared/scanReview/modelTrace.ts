@@ -95,7 +95,7 @@ let status: { readonly read: Promise<ModelTraceStatus>; readonly at: number } | 
 /** What the site says of the AI trace. One answer serves each ask for `maxAgeMs`. */
 export function modelTraceStatus(maxAgeMs = Infinity): Promise<ModelTraceStatus> {
   if (status !== null && Date.now() - status.at <= maxAgeMs) return status.read;
-  const note = supporterNoteFor('traces');
+  const note = supporterNoteFor('traces', Date.now());
   const read = fetch(ENDPOINT, { signal: timeoutSignal(STATUS_LIMIT_MS) })
     .then(async (response) => {
       // A server in trouble says nothing about the switch, so the next ask goes out again.
