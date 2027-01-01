@@ -474,8 +474,8 @@ const en: Record<string, string> = {
   'supporter.sheet.arrivedMember': 'You have an AI Pass with your Ko-fi membership.',
   'supporter.sheet.arrivedNoEnd': 'You have an AI Pass.',
   'supporter.sheet.use': 'You can use it for AI traces and questions. Deep in Ask AI is included.',
-  'supporter.sheet.now.trace': 'Your photo is being traced.',
-  'supporter.sheet.now.question': 'Your question is being answered.',
+  'supporter.sheet.back.trace': 'Back to your photo',
+  'supporter.sheet.back.question': 'Back to your question',
   'supporter.sheet.wall': 'Add your name to the supporters wall',
   'supporter.return.paid': 'Thank you for your support',
   'supporter.return.paidLine':

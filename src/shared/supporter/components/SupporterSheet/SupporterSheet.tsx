@@ -100,8 +100,11 @@ export function SupporterSheet({
 
   const thankYou = t('supporter.sheet.thanks');
   /** What the sheet says under its thanks. Null: no AI Pass arrived in it. */
-  const [thanks, setThanks] = useState<readonly string[] | null>(null);
-  const arrival = useRef({ now: (_here: boolean, _full: boolean): void => {}, later: () => {} });
+  const [thanks, setThanks] = useState<{
+    readonly runs: string;
+    readonly backTo: Waiting | null;
+  } | null>(null);
+  const arrival = useRef({ now: (_here: boolean): void => {}, later: () => {} });
   useEffect(() => {
     const passLine = (): string => {
       const { until } = useSupporter.getState();
@@ -112,15 +115,8 @@ export function SupporterSheet({
       });
     };
     arrival.current = {
-      now: (here, full) => {
-        const { offer: told } = useCheckout.getState();
-        setThanks([
-          passLine(),
-          full && told !== null
-            ? t('supporter.sheet.start', amountsOf(told))
-            : t('supporter.sheet.use'),
-          ...(here && waitsFor ? [t(`supporter.sheet.now.${waitsFor}`)] : []),
-        ]);
+      now: (here) => {
+        setThanks({ runs: passLine(), backTo: here && waitsFor ? waitsFor : null });
         onSupporter?.(here);
       },
       later: () => {
@@ -135,7 +131,7 @@ export function SupporterSheet({
       openCheckout({
         from,
         waits: waitsFor,
-        onSupporter: (here, full) => arrival.current.now(here, full),
+        onSupporter: (here) => arrival.current.now(here),
         onLater: () => arrival.current.later(),
       }),
     [from, waitsFor]
@@ -192,7 +188,9 @@ export function SupporterSheet({
       />
       <Dialog.Body>
         <p role="status" className="sr-only">
-          {thanks === null ? (wait?.join(' ') ?? note) : [thankYou, ...thanks].join(' ')}
+          {thanks === null
+            ? (wait?.join(' ') ?? note)
+            : [thankYou, thanks.runs, t('supporter.sheet.use')].join(' ')}
         </p>
         {/* The choices and the wait share one cell, so the sheet keeps its height from one to the other. In a
             low window the choices scroll, and what is sticky stays in the part that shows. Nothing leads back
@@ -327,7 +325,7 @@ export function SupporterSheet({
           {covered && (
             <div ref={waiting} className="sticky inset-y-0 col-start-1 row-start-1 self-center">
               {thanks !== null && (
-                <SupporterThanks title={thankYou} lines={thanks} onDone={onClose} />
+                <SupporterThanks title={thankYou} {...thanks} onClose={onClose} />
               )}
               {waitStage !== null && wait !== null && (
                 <SupporterWait stage={waitStage} text={wait} />

@@ -104,11 +104,11 @@ interface Opened {
   readonly url: string;
 }
 
-/** `full`: the account can use all that the offer names for the start. */
-type OnSupporter = (here: boolean, full: boolean) => void;
-
 /** The sheet on screen. Null: it closed or it thanks the maker, and a payment can still arrive. */
-let sheet: { readonly waits: Waiting | undefined; readonly onSupporter: OnSupporter } | null = null;
+let sheet: {
+  readonly waits: Waiting | undefined;
+  readonly onSupporter: (here: boolean) => void;
+} | null = null;
 /** Tells the maker of a payment that arrives after the sheet closed. */
 let tellLater: (() => void) | null = null;
 /** The maker pressed Pay or Sign in on this sheet. Without that, time that arrives sends nothing of theirs. */
@@ -195,7 +195,7 @@ async function read(): Promise<Answer | null> {
   }
 }
 
-function arrive(answer: Answer, full: boolean): void {
+function arrive(answer: Answer): void {
   const paid = opened?.product;
   const end = sheet?.onSupporter;
   sheet = null;
@@ -203,7 +203,7 @@ function arrive(answer: Answer, full: boolean): void {
   noteSupporter(answer, 'traces');
   useCheckout.setState({ stage: START.stage });
   if (paid !== undefined) trackSupporterPaid({ product: paid });
-  if (end) end(pressed, full);
+  if (end) end(pressed);
   else tellLater?.();
 }
 
@@ -238,11 +238,8 @@ async function check(): Promise<void> {
   const usable = (time?.until ?? 0) > 0 && answer.supporter?.allowance?.left !== 0;
   // A payment moves the end of the bought days. The last day stays where a membership ends later.
   const bought = time?.boughtUntil ?? 0;
-  if (before === null ? usable : bought > before) {
-    // A payment fills the allowance again. Time that the account had before can be partly used.
-    const paid = (before !== null || opened !== null) && answer.supporter?.allowance === undefined;
-    arrive(answer, paid && time?.member === false && !time.noEnd);
-  } else before ??= bought;
+  if (before === null ? usable : bought > before) arrive(answer);
+  else before ??= bought;
 }
 
 /** Asks again and again, faster while the maker waits in front of the sheet. */
@@ -355,7 +352,7 @@ export function openCheckout({
 }: {
   readonly from: SupporterSheetFrom;
   readonly waits?: Waiting | undefined;
-  readonly onSupporter: OnSupporter;
+  readonly onSupporter: (here: boolean) => void;
   readonly onLater: () => void;
 }): () => void {
   const own = { waits, onSupporter };

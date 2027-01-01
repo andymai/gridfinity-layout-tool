@@ -1,37 +1,39 @@
 import type { JSX } from 'react';
-import { Button, Icon } from '@/design-system';
+import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
-import { ICON_PATHS } from '@/shared/constants/iconPaths';
+import type { Waiting } from '../../checkout';
 import { useCanJoinWall } from './useCanJoinWall';
 
 export interface SupporterThanksProps {
   readonly title: string;
-  readonly lines: readonly string[];
-  readonly onDone: () => void;
+  /** Until when the AI Pass runs. */
+  readonly runs: string;
+  /** What started by itself behind the sheet. */
+  readonly backTo: Waiting | null;
+  readonly onClose: () => void;
 }
 
 /** What a maker sees when their AI Pass arrives in front of them. */
-export function SupporterThanks({ title, lines, onDone }: SupporterThanksProps): JSX.Element {
+export function SupporterThanks({
+  title,
+  runs,
+  backTo,
+  onClose,
+}: SupporterThanksProps): JSX.Element {
   const t = useTranslation();
   const canJoin = useCanJoinWall();
-  const [runs, ...more] = lines;
 
   return (
     <div className="flex flex-col items-center gap-5 pb-2 text-center motion-safe:animate-fade-in-up">
-      <span className="grid size-16 place-items-center rounded-full bg-accent-muted text-accent [@media(max-height:560px)]:hidden">
-        <Icon size="xl" fill="currentColor" stroke="none">
-          <path d={ICON_PATHS.heart[0]} />
-        </Icon>
-      </span>
+      <div
+        aria-hidden="true"
+        className="-mx-[var(--space-2xl)] h-[200px] self-stretch [@media(max-height:560px)]:hidden"
+      />
       <div className="max-w-md space-y-2 text-balance">
         <h2 className="text-page font-semibold text-content">{title}</h2>
         <p className="text-base font-medium text-content">{runs}</p>
-        {more.map((line) => (
-          <p key={line} className="text-sm text-content-secondary">
-            {line}
-          </p>
-        ))}
+        <p className="text-sm text-content-secondary">{t('supporter.sheet.use')}</p>
       </div>
       <div className="flex w-full max-w-xs flex-col items-stretch gap-1">
         <Button
@@ -39,9 +41,9 @@ export function SupporterThanks({ title, lines, onDone }: SupporterThanksProps):
           variant="primary"
           className="min-h-[44px]"
           data-stage-focus=""
-          onClick={onDone}
+          onClick={onClose}
         >
-          {t('common.done')}
+          {t(backTo === null ? 'common.done' : `supporter.sheet.back.${backTo}`)}
         </Button>
         {/* The answer about the wall comes later, and the link must not move what shows by then. */}
         <div className="grid min-h-[44px] place-items-center">
