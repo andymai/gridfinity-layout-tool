@@ -6,49 +6,10 @@
  */
 
 import { claimKofiAsk } from '@/shared/support/kofiAsk';
+import { loadExportState, saveExportState } from './exportCount';
 
-const STORAGE_KEY = 'gridfinity-export-support-v1';
 const COOLDOWN_DAYS = 30;
 const MIN_EXPORTS_BEFORE_ASK = 2;
-
-interface ExportSupportState {
-  /** Lifetime count of successful exports across both tools. */
-  exportCount: number;
-  /** ISO timestamp the support ask was last shown. */
-  lastShown?: string;
-}
-
-function load(): ExportSupportState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      // Validate the shape — a parseable-but-malformed payload (e.g. `{}` or a
-      // non-numeric count) must not poison the counter with NaN and permanently
-      // suppress the prompt.
-      const parsed = JSON.parse(raw) as Partial<ExportSupportState>;
-      return {
-        exportCount: Number.isFinite(parsed.exportCount) ? (parsed.exportCount as number) : 0,
-        lastShown: typeof parsed.lastShown === 'string' ? parsed.lastShown : undefined,
-      };
-    }
-  } catch {
-    /* ignore malformed / unavailable storage */
-  }
-  return { exportCount: 0 };
-}
-
-/** Export actions on this device since the counter began on 2026-06-06. */
-export function readExportCount(): number {
-  return load().exportCount;
-}
-
-function save(state: ExportSupportState): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    /* storage may be full or unavailable */
-  }
-}
 
 function cooledDown(lastShown: string | undefined): boolean {
   if (!lastShown) return true;
@@ -59,9 +20,9 @@ function cooledDown(lastShown: string | undefined): boolean {
 
 /** Count a successful export. Call exactly once per successful export. */
 export function recordExport(): void {
-  const state = load();
+  const state = loadExportState();
   state.exportCount += 1;
-  save(state);
+  saveExportState(state);
 }
 
 /**
@@ -69,13 +30,13 @@ export function recordExport(): void {
  * call it only at the moment the ask would be shown.
  */
 export function claimSupportPrompt(): boolean {
-  const state = load();
+  const state = loadExportState();
   // Last, so the week's ask is taken only when this ask shows.
   const show =
     state.exportCount >= MIN_EXPORTS_BEFORE_ASK && cooledDown(state.lastShown) && claimKofiAsk();
   if (show) {
     state.lastShown = new Date().toISOString();
-    save(state);
+    saveExportState(state);
   }
   return show;
 }

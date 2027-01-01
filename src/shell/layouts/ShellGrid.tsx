@@ -1,3 +1,4 @@
+import { useLayoutStore } from '@/core/store/layout';
 import { DesignsTrayButton } from '@/features/design-linking/components/DesignsTrayButton';
 import { Grid } from '@/features/grid-editor';
 import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
@@ -6,6 +7,10 @@ import { CollabGridOverlay } from '@/shell/Collab/CollabGridOverlay';
 
 const MobileGridToolbar = lazyWithRetry(() =>
   import('@/shell/Mobile').then(namedExport('MobileGridToolbar'))
+);
+
+const FirstFileStep = lazyWithRetry(() =>
+  import('@/shell/FirstFileStep').then(namedExport('FirstFileStep'))
 );
 
 const BinDesignButton = lazyWithRetry(() =>
@@ -22,6 +27,7 @@ interface ShellGridProps {
 
 /** `Grid` with the shell-owned slots bound: the mobile toolbar, the collab overlays and the selected bin's design button. */
 export function ShellGrid({ shouldShowDrawTutorial }: ShellGridProps) {
+  const hasBins = useLayoutStore((s) => s.layout.bins.length > 0);
   return (
     <Grid
       shouldShowDrawTutorial={shouldShowDrawTutorial}
@@ -33,6 +39,13 @@ export function ShellGrid({ shouldShowDrawTutorial }: ShellGridProps) {
         </BackgroundMountBoundary>
       )}
       renderToolbarAction={renderToolbarAction}
+      cornerCard={
+        hasBins && (
+          <BackgroundMountBoundary mountName="FirstFileStep">
+            <FirstFileStep />
+          </BackgroundMountBoundary>
+        )
+      }
     />
   );
 }

@@ -37,6 +37,7 @@ graph TB
 | `DragPreview/`   | Floating ghost following cursor during drag/stagingDrag                                     |
 | `DropZones/`     | Trash drop target (shows after first pointermove)                                           |
 | `ErrorBoundary/` | Root error boundary with full-page recovery                                                 |
+| `FirstFileStep/` | One-time card that opens the layout export                                                  |
 | `LiveRegion/`    | ARIA live announcements for screen readers                                                  |
 | `keyboard/`      | Global shortcut dispatch (`useKeyboard`); skips events while focus is in a text field       |
 | `sync/`          | Sign-in session mount and the delete-account flow, wired to every feature's sync adapter    |
