@@ -18,7 +18,7 @@ exports[`solid cutouts > 2×2 solid with chamfered slot cutout 1`] = `2774`;
 
 exports[`solid cutouts > 2×2 solid with circle cutout 1`] = `2592`;
 
-exports[`solid cutouts > 2×2 solid with corner radius equal to scoop radius 1`] = `2929`;
+exports[`solid cutouts > 2×2 solid with corner radius equal to scoop radius 1`] = `2941`;
 
 exports[`solid cutouts > 2×2 solid with curved path cutout (bezier handles) 1`] = `2508`;
 

@@ -162,7 +162,7 @@
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^4.0.0",
     "arctic": "^3.7.0",
-    "brepjs": "20.33.34",
+    "brepjs": "20.34.13",
     "brepkit-wasm": "4.11.19",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
