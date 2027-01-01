@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.624.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.623.0...gridfinity-layout-tool-v4.624.0) (2027-01-01)
+
+
+### Features
+
+* **supporter:** thank the buyer in the sheet when the AI Pass arrives ([#7576](https://github.com/andymai/gridfinity-layout-tool/issues/7576)) ([86ca1fa](https://github.com/andymai/gridfinity-layout-tool/commit/86ca1fa2d4193f850fbcf9e42fecf23067d25571))
+
+
+### Bug Fixes
+
+* **lids:** keep the lid magnet pockets open in a solid bin ([#7578](https://github.com/andymai/gridfinity-layout-tool/issues/7578)) ([99ccafc](https://github.com/andymai/gridfinity-layout-tool/commit/99ccafca1d812f92532ed36bd13bd4d3246ac02b))
+
 ## [4.623.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.622.1...gridfinity-layout-tool-v4.623.0) (2027-01-01)
 
 
