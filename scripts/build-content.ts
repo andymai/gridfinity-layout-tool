@@ -11,7 +11,8 @@ import crypto from 'node:crypto';
 import { marked } from 'marked';
 import { composeSerpTitle, estimateTitlePx, SERP_TITLE_MAX_PX } from './serpTitle';
 import { renderContentImage } from './contentImage';
-import { resolvePageLastmod } from './contentLastmod';
+import { findStaleTranslations, resolvePageLastmod } from './contentLastmod';
+import type { DatedPage, PageLastmod } from './contentLastmod';
 import { parseFrontmatter } from './contentFrontmatter';
 import { organizationPublisher, SITE_URL } from './brandProfiles';
 
@@ -46,6 +47,10 @@ const SUPPORTED_LOCALES = [
   'ko',
 ] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
+
+// Languages whose pages are kept in step with the English ones. The others are
+// translated once and may lag, so a warning for them would only be noise.
+const MAINTAINED_LOCALES: readonly Locale[] = ['de', 'nl', 'fr', 'es'];
 const DEFAULT_LOCALE: Locale = 'en';
 
 const SITE_NAME = 'Gridfinity Layout Tool';
@@ -953,7 +958,7 @@ function processFile(
   slug: string,
   locale: Locale,
   availableLocales: ReadonlySet<Locale>
-): string {
+): PageLastmod {
   const fileContent = fs.readFileSync(filePath, 'utf-8');
   let parsed: { data: Record<string, unknown>; content: string };
   try {
@@ -1006,7 +1011,7 @@ function processFile(
   fs.writeFileSync(outputFile, fullHtml);
 
   console.log(`✓ Generated ${path.relative(process.cwd(), outputFile)}`);
-  return lastmod.sitemap;
+  return lastmod;
 }
 
 interface DiscoveredEntry {
@@ -1215,13 +1220,21 @@ function build(): void {
   }
 
   const lastmodByUrl = new Map<string, string>();
+  const datedPages: DatedPage[] = [];
   for (const entry of entries) {
     const locales = localesBySlug.get(entry.slug) ?? new Set<Locale>();
     const lastmod = processFile(entry.filePath, entry.slug, entry.locale, locales);
-    lastmodByUrl.set(getUrl(entry.slug, entry.locale), lastmod);
+    lastmodByUrl.set(getUrl(entry.slug, entry.locale), lastmod.sitemap);
+    datedPages.push({ slug: entry.slug, locale: entry.locale, lastmod: lastmod.own });
   }
 
   writeSitemap(localesBySlug, lastmodByUrl);
+
+  for (const stale of findStaleTranslations(datedPages, MAINTAINED_LOCALES)) {
+    console.warn(
+      `⚠ content/${stale.locale}/${stale.slug}.md: lastmod ${stale.lastmod} is older than the English page (${stale.sourceLastmod}); update the translation`
+    );
+  }
 
   console.log(`\n✓ Built ${entries.length} content page(s) across ${localesBySlug.size} slug(s)`);
 }
