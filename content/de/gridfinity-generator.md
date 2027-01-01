@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-Generator auf Deutsch: Boxen & Grundplatten'
 description: 'Gridfinity-Boxen und Grundplatten online erstellen: Größe eingeben, in 3D prüfen, als STL, 3MF oder STEP laden. Kostenlos, auf Deutsch und ohne Konto.'
-lastmod: 2026-12-31
+lastmod: 2027-01-01
 keywords: gridfinity generator, gridfinity generator deutsch, gridfinity box generator, gridfinity boxen erstellen, gridfinity grundplatte generator, gridfinity baseplate generator, gridfinity STL
 schema: HowTo
 breadcrumbs:

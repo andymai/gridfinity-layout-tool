@@ -1,7 +1,7 @@
 ---
 title: How to Plan a Gridfinity Drawer Layout
 description: A practical guide to planning Gridfinity drawer layouts. Measure your drawer, figure out what bins you need, and export a print list.
-lastmod: 2026-10-15
+lastmod: 2027-01-01
 keywords: gridfinity planner, gridfinity layout, how to plan gridfinity, drawer organizer planning, gridfinity guide
 schema: Article
 breadcrumbs:
@@ -17,11 +17,11 @@ faqs:
   - q: What bin sizes should I use for Gridfinity?
     a: As a starting point — 1×1 with dividers for small screws and components; 1×2 or 2×2 for pens, USB drives, and batteries; 1×3 or 1×4 for screwdrivers and pliers; 2×2 or 2×3 for tape and glue; 3×3 or larger for big tools. You can always print different sizes later if something doesn't fit right.
   - q: How tall can a Gridfinity bin be?
-    a: Bin height is limited only by your drawer's clearance and your printer's Z height. Heights are measured in 7mm units (U). A 6U bin is 42mm tall internally, a 9U bin is 63mm tall. Check your tallest bin plus 5mm for the baseplate against the drawer's closed clearance before printing.
+    a: Bin height is limited only by your drawer's clearance and your printer's Z height. Heights are measured in 7mm units (U). The body of a 6U bin is 42mm tall, with about 35mm of usable depth inside. To find the tallest bin for a drawer, subtract 4.4mm for the stacking lip from the closed clearance. A plain baseplate adds nothing, but one with magnet holes adds 2.5mm by default, so subtract that too. Divide the rest by 7 and round down. With 75mm of clearance, that gives 10U on a plain plate and 9U on a plate with magnet holes.
   - q: Should I use multiple layers in deep drawers?
     a: Yes, if you have height clearance. Stack bins vertically with layer 1 on the bottom. Keep heavy items on the bottom, frequently-used items on top. This works well for separating flat items (cables) from tall bins, or for keeping electrical separate from mechanical.
   - q: How do I export a Gridfinity print list?
-    a: Once your layout is done in the tool, the print list shows every bin size, the quantity needed, filament estimates in grams, and search links for each size on Printables, Thangs, and MakerWorld. You can also generate custom bins directly with the built-in bin generator and export STL, STEP, or 3MF files.
+    a: Once your layout is done in the tool, the print list shows every bin size, the quantity needed, and the filament in meters for each size. The summary below it shows the estimated print time and cost. You can also generate custom bins directly with the built-in bin generator and export STL, STEP, or 3MF files.
   - q: How much empty space should I leave in a Gridfinity drawer?
     a: Leave 10-20% empty space. A drawer that's 100% planned today becomes a problem tomorrow when your collection grows or your needs change. Empty grid squares cost nothing and give you room to add bins later.
   - q: What is the best printer for Gridfinity?
@@ -107,8 +107,8 @@ Keep heavy things on the bottom, frequently-used things on top.
 When you're happy with the layout, export a print list:
 
 - Every bin size and quantity
-- Filament estimates in grams
-- Search links for each size
+- Filament in meters for each size
+- A summary with the estimated print time and cost
 
 ### Finding STL Files
 
@@ -134,7 +134,9 @@ Before printing 20 bins, print one. Check the fit, check the height, and make su
 
 ### Check your clearance
 
-Your tallest bin plus baseplate (about 5mm) needs to fit when the drawer closes. Measure this before committing to tall bins.
+Your tallest bin needs to fit when the drawer closes. Add 4.4mm to its height for the stacking lip. A plain baseplate adds nothing, because the feet of the bin sink into it. A plate with magnet holes adds 2.5mm by default.
+
+With 75mm of free height, you can use bins up to 10U on a plain plate, or 9U on a plate with magnet holes. Measure this before committing to tall bins.
 
 ## Common Mistakes
 

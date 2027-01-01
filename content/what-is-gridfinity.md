@@ -1,7 +1,7 @@
 ---
 title: 'What Is Gridfinity? Free Guide and Drawer Planner'
 description: Learn how the pieces fit and what to print first, then use the free planner to size a layout to your drawer.
-lastmod: 2026-12-22
+lastmod: 2027-01-01
 keywords: gridfinity, what is gridfinity, gridfinity system, gridfinity storage, gridfinity bins, gridfinity explained, drawer organizer, 3D printing, modular storage, Zack Freedman
 schema: Article
 breadcrumbs:
@@ -19,9 +19,9 @@ faqs:
   - q: What filament should I use for Gridfinity bins?
     a: PLA is the standard choice and what most community designs are optimized for. PETG works well if you want more durability or impact resistance. ASA or ABS make sense if the bins live somewhere warm (garage, attic). Avoid PLA in hot cars.
   - q: How much filament does a Gridfinity bin use?
-    a: A typical 2×2 bin uses about 20-40 grams of PLA depending on height and infill. A 1×1 bin is around 8-15g. Baseplates are heavier per unit, roughly 25-30g per grid unit.
+    a: A typical 2×2 bin uses about 30-60 grams of PLA depending on height. A 1×1 bin is around 10-25g.
   - q: How long does a Gridfinity bin take to print?
-    a: A 2×2 bin runs about 1-2 hours at standard speeds (50-80 mm/s). Bambu Lab and other fast printers cut this to 20-40 minutes. Baseplates take longer per unit because of the surface area.
+    a: A 2×2 bin takes about 1-2 hours depending on height, and longer on a slow printer.
   - q: What print settings should I use for Gridfinity?
     a: 0.2mm layer height, 15-20% infill, and 2-3 perimeters covers almost every bin. Print bins upright with no supports, which is what the geometry is designed for. Baseplates print flat on the bed, also without supports.
   - q: Do Gridfinity bins need supports?
@@ -87,7 +87,7 @@ Three pieces of geometry do the actual work:
 
 **Reorganizing is free.** Layouts change. When the drawer's contents change, you pick the bins up and put them down somewhere else instead of starting over.
 
-**It's genuinely free.** The designs are open source. The only cost is filament, and a typical bin uses 20-40 grams of PLA.
+**It's genuinely free.** The designs are open source. The only cost is filament, and a 2×2 bin uses about 30-60 grams of PLA depending on height.
 
 ## How to Build Your First Gridfinity Drawer
 
