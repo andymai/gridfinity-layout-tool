@@ -77,7 +77,7 @@ Erstelle eine Gridfinity-Grundplatte, die deine Schublade ganz ausfüllt. Ein Ra
 
 [CTA: Grundplatte erstellen](/baseplate?standalone=1)
 
-![Gridfinity-Grundplatte mit 14 × 11 Feldern und Magnetlöchern in der 3D-Vorschau des Generators](/images/landing/baseplate-preview.png '1200x675')
+![Gridfinity-Grundplatten-Generator auf Deutsch: Platte mit 14 × 11 Feldern und Magnetlöchern, links Maße und Rand](/images/landing/gridfinity-grundplatten-generator.png '1200x675')
 
 ## So erstellst du eine Grundplatte
 
