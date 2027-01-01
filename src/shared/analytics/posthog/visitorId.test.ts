@@ -209,12 +209,12 @@ describe('an open page whose PostHog record disappears', () => {
   });
 
   it('keeps the ID in the docs', async () => {
-    const { startDocsPageViews } = await import('./docsPageViews');
+    const { startDocsPageViews } = await import('@/shared/analytics/posthog/docsPageViews');
     const { default: posthog } = await import('posthog-js');
     const key = import.meta.env.VITE_PUBLIC_POSTHOG_KEY as string;
     const docs = 'https://gridfinitylayouttool.com/docs/';
     const pageChanged = await startDocsPageViews(key, () => true, docs);
-    const { readVisitorId } = await import('./identity');
+    const { readVisitorId } = await import('@/shared/analytics/posthog/identity');
     const id = readVisitorId();
     expect(id).not.toBe('');
     posthog.on('eventCaptured', (event: Sent) => sent.push(event));
@@ -230,9 +230,9 @@ describe('an open page whose PostHog record disappears', () => {
 
   it('keeps the new ID, not the old one, after analytics was off and on', async () => {
     const { posthog, optInAnalytics, optOutAnalytics } = await startApp();
-    await import('./emailContact');
+    await import('@/shared/analytics/posthog/emailContact');
     const oldId = recordedId();
-    const { pruneAnalyticsData } = await import('./identity');
+    const { pruneAnalyticsData } = await import('@/shared/analytics/posthog/identity');
     optOutAnalytics();
     pruneAnalyticsData();
     sent.length = 0;
