@@ -17,6 +17,7 @@ import { validateImportedBinParams } from '@/features/bin-designer/utils/importe
 import { withImportedTypes } from '@/features/bin-designer/utils/importedSettings';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import { paramsAfterSet, paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
+import { withSwitchedFootWall } from '@/features/bin-designer/utils/footWall';
 import { withTexturedThickness } from '@/features/bin-designer/utils/texturedThickness';
 import { suggestSettings } from '@/features/bin-designer/utils/settingPaths';
 import { kindProblem } from '@/features/bin-designer/utils/settingSchema';
@@ -430,6 +431,12 @@ function withStyleSwitch(before: BinParams, after: BinParams): BinParams {
     : paramsWithStyle({ ...after, style: before.style }, after.style);
 }
 
+/** A new lightweight mode through the mode picker's own switch, which sets the foot wall with it. */
+function withFootWallSwitch(before: BinParams, after: BinParams): BinParams {
+  const base = withSwitchedFootWall(before.base, after.base);
+  return base === after.base ? after : { ...after, base };
+}
+
 /**
  * The bin designer's own rules for a design change: its migration, its
  * checks with the limits that cloud sync holds, and its write with the
@@ -445,15 +452,19 @@ export function designRules(options: {
       migrateParams(params, {
         maxOverhang: widestOverhang(asParams(before).overhang),
       }) as unknown as Settings,
-    derive: (params) =>
-      withLipGrids(
-        withFloorBand(withBandHeight(withSyncedWallDraft(asParams(params))))
+    derive: (params, before) =>
+      withFootWallSwitch(
+        asParams(before),
+        withLipGrids(withFloorBand(withBandHeight(withSyncedWallDraft(asParams(params)))))
       ) as unknown as Settings,
     controls: (before, after, named) =>
-      withTexturedThickness(
+      withFootWallSwitch(
         asParams(before),
-        withStyleSwitch(asParams(before), asParams(after)),
-        named
+        withTexturedThickness(
+          asParams(before),
+          withStyleSwitch(asParams(before), asParams(after)),
+          named
+        )
       ) as unknown as Settings,
     check: (params, before) =>
       checkDesign(asParams(params), options.t, before && asParams(before)) ??

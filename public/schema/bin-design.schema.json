@@ -198,6 +198,18 @@
             "enum": "LIGHTWEIGHT_MODES"
           }
         },
+        "footWallThickness": {
+          "type": "number",
+          "minimum": 1.2,
+          "maximum": 3,
+          "default": 3,
+          "x-constant": {
+            "minimum": "FOOT_WALL_MIN_MM",
+            "maximum": "FOOT_WALL_MAX_MM",
+            "default": "DEFAULT_FOOT_WALL_MM"
+          },
+          "description": "Wall thickness in mm of each hollow foot. Only used when lightweight is on and lightweightMode is 'underside'. Absent means 3, and the designer starts a new bin at 2."
+        },
         "feet": {
           "enum": ["integral", "detachable"],
           "default": "integral",

@@ -51,9 +51,9 @@ export interface DesignRules {
   /**
    * The settings that follow from others as given, with no clamp: a draft's mm
    * flare and rim from its angles. A change is held to these, not to the
-   * values it named.
+   * values it named. `before` holds the settings before the change.
    */
-  derive?(params: Settings): Settings;
+  derive?(params: Settings, before: Settings): Settings;
   /**
    * The settings after the designer's own control for a changed setting runs,
    * where that control writes more than the setting: the style picker sets
@@ -505,7 +505,7 @@ function prepare(
     const reset = nullReset(change.path, rules, cleaned);
     if (reset !== null) return refused(change.path, reset);
   }
-  const derived = rules.derive?.(params) ?? params;
+  const derived = rules.derive?.(params, base) ?? params;
   for (const path of paths) {
     // Compared with the settings after every change, since a later change can refine an earlier one.
     const intended = valueAt(derived, path);

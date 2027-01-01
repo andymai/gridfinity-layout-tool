@@ -164,6 +164,8 @@ describe('print estimate against the exported solid', () => {
     ['a lightweight base under a custom shape', on({ lightweight: true }, { cellMask: L_SHAPE })],
     ['a lightweight base under a solid bin', on({ lightweight: true, solid: true })],
     ['an underside relief', on(underside)],
+    ['an underside relief in 1.2 mm feet', on({ ...underside, footWallThickness: 1.2 })],
+    ['an underside relief in 2 mm feet', on({ ...underside, footWallThickness: 2 })],
     ['an underside relief on half sockets', on({ ...underside, halfSockets: true })],
     [
       'an underside relief in feet too small for its ribs',
@@ -213,6 +215,7 @@ describe('print estimate against the exported solid', () => {
     ['magnet pads in a lightweight base', on({ ...magnets, lightweight: true })],
     ['screw pads in a lightweight base', on({ style: 'screw', lightweight: true })],
     ['pads in an underside relief', on({ ...both, ...underside })],
+    ['pads in a relief in 1.2 mm feet', on({ ...both, ...underside, footWallThickness: 1.2 })],
     ['pads in half feet with a relief', on({ ...magnets, ...underside, halfSockets: true })],
     ['pads under a solid bin', on({ ...magnets, lightweight: true, solid: true })],
     ['a spacer of one unit', on({ spacer: true }, { height: 1 })],

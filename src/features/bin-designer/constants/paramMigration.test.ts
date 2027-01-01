@@ -1524,6 +1524,18 @@ describe('migrateParams', () => {
     expect('magnetClearance' in migrateParams({}).base).toBe(false);
   });
 
+  it('keeps a foot wall inside its range, and adds none to a design without one', () => {
+    const wallOf = (footWallThickness: unknown): number | undefined =>
+      migrateParams({ base: { ...DEFAULT_BIN_PARAMS.base, footWallThickness } } as never).base
+        .footWallThickness;
+    expect(wallOf(1.2)).toBe(1.2);
+    expect(wallOf(0.4)).toBe(1.2);
+    expect(wallOf(5)).toBe(3);
+    expect(wallOf('thick')).toBe(3);
+    const saved = { lightweight: true, lightweightMode: 'underside' };
+    expect(migrateParams({ base: saved } as never).base).not.toHaveProperty('footWallThickness');
+  });
+
   it('derives attachment from legacy rails and backfills magnet/tray defaults', () => {
     // Legacy lid predating the attachment field, with rails on → clickRails.
     const withRails = migrateParams({

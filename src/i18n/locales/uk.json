@@ -1678,6 +1678,7 @@
   "binDesigner.footLattice.hint": "Де опиняються ніжки.",
   "binDesigner.footLattice.hintDetail": "Використовуйте зсув на пів для осі, де бін стоїть зі зміщенням на пів одиниці: ніжка має потрапити в одну комірку плити, а ціла ніжка по центру краю комірки в неї не заходить.",
   "binDesigner.footLatticeMismatch": "Цей бін стоїть зі зміщенням на пів одиниці, але його ніжки викладені під сітку — у базову плиту він не сяде.",
+  "binDesigner.footWallThickness": "Товщина стінки ніжок",
   "binDesigner.fractionalEdgeMatchDrawer": "Підлаштувати під розкладку",
   "binDesigner.fractionalEdgeMismatch": "Півсекційна ніжка цього дизайну розташована на іншому краю, ніж місце, де пов’язаний бін лежить у шухляді.",
   "binDesigner.gridSize": "Розмір сітки",

@@ -2,8 +2,8 @@ import { DEFAULT_MAGNET_ANCHOR } from '@/core/types';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
   HOLE_PAD_MARGIN_MM,
-  UNDERSIDE_RELIEF_BORDER_MM,
   UNDERSIDE_SUPPORT_RIB_MM,
+  footWallMm,
   isMagnetStyle,
   isScrewStyle,
   isUndersideRelief,
@@ -282,7 +282,7 @@ function cupVolume(
   const { base, wallThickness } = params;
   const relief = isUndersideRelief(base);
   const floorOpen = isLiteFloorOpen(params);
-  const border = relief ? UNDERSIDE_RELIEF_BORDER_MM : wallThickness;
+  const border = relief ? footWallMm(base) : wallThickness;
   // As `buildLightweightBase` shifts the cup in its foot: up off a closed
   // bottom, or down under a closed top.
   const plateMm = plateThicknessMm(wallThickness);

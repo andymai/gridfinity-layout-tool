@@ -1,6 +1,6 @@
 import { minHeightUnits } from '@/features/bin-designer/constants';
 import type { BinParams } from '@/features/bin-designer/types';
-import { isEffectiveTile } from '@/features/bin-designer/types/base';
+import { DEFAULT_FOOT_WALL_MM, isEffectiveTile } from '@/features/bin-designer/types/base';
 
 function omitTile(base: BinParams['base']): BinParams['base'] {
   const { tile: _tile, ...rest } = base;
@@ -9,6 +9,11 @@ function omitTile(base: BinParams['base']): BinParams['base'] {
 
 function omitDefaultLightweightMode(base: BinParams['base']): BinParams['base'] {
   const { lightweightMode: _mode, ...rest } = base;
+  return rest;
+}
+
+function omitDefaultFootWall(base: BinParams['base']): BinParams['base'] {
+  const { footWallThickness: _wall, ...rest } = base;
   return rest;
 }
 
@@ -49,10 +54,14 @@ export function finalizeBaseParams(resolved: BinParams): BinParams {
     withoutTile.base.lightweightMode === 'interior'
       ? { ...withoutTile, base: omitDefaultLightweightMode(withoutTile.base) }
       : withoutTile;
-  const next =
-    withoutMode.base.lipTip === 'sharp'
-      ? { ...withoutMode, base: omitDefaultLipTip(withoutMode.base) }
+  const withoutWall =
+    withoutMode.base.footWallThickness === DEFAULT_FOOT_WALL_MM
+      ? { ...withoutMode, base: omitDefaultFootWall(withoutMode.base) }
       : withoutMode;
+  const next =
+    withoutWall.base.lipTip === 'sharp'
+      ? { ...withoutWall, base: omitDefaultLipTip(withoutWall.base) }
+      : withoutWall;
   const minHeight = minHeightUnits(next.base, next.heightUnitMm);
   return next.height < minHeight ? { ...next, height: minHeight } : next;
 }

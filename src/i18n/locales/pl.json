@@ -1678,6 +1678,7 @@
   "binDesigner.footLattice.hint": "Gdzie wypadają stopki.",
   "binDesigner.footLattice.hintDetail": "Użyj przesunięcia o pół na osi, na której bin stoi przesunięty o pół jednostki: stopka musi trafić w jedno gniazdo płyty, a cała stopka wyśrodkowana na krawędzi gniazda do niego nie wejdzie.",
   "binDesigner.footLatticeMismatch": "Ten bin stoi przesunięty o pół jednostki, ale jego stopki są ułożone pod siatkę — nie wejdzie w płytę bazową.",
+  "binDesigner.footWallThickness": "Grubość ścianki nóżek",
   "binDesigner.fractionalEdgeMatchDrawer": "Dopasuj do układu",
   "binDesigner.fractionalEdgeMismatch": "Półjednostkowa stopka tego projektu jest na innej krawędzi niż miejsce, w którym powiązany bin leży w szufladzie.",
   "binDesigner.gridSize": "Rozmiar siatki",

@@ -49,6 +49,7 @@ import { validateLid } from './designerLidValidation.js';
 import { validateBase, validateWalls } from './designerBaseValidation.js';
 import { validatePullTab } from './designerPullTabValidation.js';
 export {
+  FOOT_WALL_RANGE_MM,
   VALID_FOOT_LATTICES,
   VALID_LIGHTWEIGHT_MODES,
   VALID_LIP_TIPS,

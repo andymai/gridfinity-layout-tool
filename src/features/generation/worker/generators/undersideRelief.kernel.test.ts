@@ -31,6 +31,7 @@ import { initTestKernel } from '@/test/initTestKernel';
 import {
   boundingBox,
   isSolidThrough,
+  meshTopologyStats,
   meshVolume,
   sectionHalfWidth,
   verticalSolidSpans,
@@ -182,6 +183,59 @@ describe('underside relief', () => {
     // ate into the wrong cells would break it before it broke any other check.
     expect(perCell(2, 2)).toBeCloseTo(perCell(1, 1), -1);
   }, 120000);
+});
+
+describe('foot wall thickness', () => {
+  /** Half the foot's flat underside on a 42mm grid. */
+  const UNDERSIDE_HALF = 17.8;
+  const feet = (footWallThickness: number | undefined, over: BaseOver = {}): MeshData =>
+    bin({ ...UNDERSIDE, ...over, footWallThickness });
+
+  it.each([
+    [undefined, 3],
+    [1.2, 1.2],
+    [2, 2],
+    [3, 3],
+  ])(
+    'makes a ring of the set width at the bed: %s',
+    (stored, wall) => {
+      const mesh = feet(stored);
+      const { minZ } = boundingBox(mesh.vertices);
+      const inner = UNDERSIDE_HALF - wall;
+      // Low enough that the 45 degree taper has not yet moved either face by 0.1mm.
+      expect(isSolidThrough(mesh, inner + 0.15, BORE.y, minZ, minZ + 0.05)).toBe(true);
+      expect(isSolidThrough(mesh, inner - 0.15, BORE.y, minZ, minZ + 0.05)).toBe(false);
+      expect(isSolidThrough(mesh, UNDERSIDE_HALF - 0.15, BORE.y, minZ, minZ + 0.05)).toBe(true);
+    },
+    60000
+  );
+
+  it('does nothing in the interior mode', () => {
+    expect(meshVolume(bin({ ...INTERIOR, footWallThickness: 1.2 }))).toBe(
+      meshVolume(bin(INTERIOR))
+    );
+  });
+
+  // At each of these sizes the side of a hole's pad meets the inside of the
+  // ring along a line with no area, unless the pad grows to overlap it.
+  it.each<[string, number, BaseOver]>([
+    ['a 6 mm magnet at the flat of the ring', 1.4, { style: 'magnet', magnetDiameter: 6 }],
+    ['a 3 mm screw at the flat of the ring', 2.9, { style: 'screw', screwDiameter: 3 }],
+    ['a 7.3 mm magnet at its corner', 1.7, { style: 'magnet', magnetDiameter: 7.3 }],
+    ['a 9 mm magnet at its corner', 1.2, { style: 'magnet', magnetDiameter: 9 }],
+    ['a 2.6 mm screw at the end of its corner', 2.7, { style: 'screw', screwDiameter: 2.6 }],
+    ['a 6 mm magnet in half feet', 1.4, { style: 'magnet', magnetDiameter: 6, halfSockets: true }],
+    ['magnets and screws at the thinnest wall', 1.2, { style: 'magnet_and_screw' }],
+  ])(
+    'stays watertight with %s',
+    (_name, wall, over) => {
+      expect(meshTopologyStats(feet(wall, { ...over, stackingLip: false }))).toMatchObject({
+        boundaryEdges: 0,
+        nonManifoldEdges: 0,
+      });
+    },
+    60000
+  );
 });
 
 /**

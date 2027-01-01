@@ -56,6 +56,28 @@ describe('defaultParamsStorage', () => {
     expect(loadDefaultParams()?.wallThickness).toBe(DEFAULT_BIN_PARAMS.wallThickness);
   });
 
+  describe('foot wall of the underside relief', () => {
+    const base = {
+      ...DEFAULT_BIN_PARAMS.base,
+      lightweight: true,
+      lightweightMode: 'underside',
+    } as const;
+
+    it('gives new bins the wall of the bin that was saved as the default', () => {
+      expectOk(saveDefaultParams({ ...DEFAULT_BIN_PARAMS, base }));
+      expect(loadDefaultParams()?.base.footWallThickness).toBe(3);
+      expectOk(
+        saveDefaultParams({ ...DEFAULT_BIN_PARAMS, base: { ...base, footWallThickness: 1.2 } })
+      );
+      expect(loadDefaultParams()?.base.footWallThickness).toBe(1.2);
+    });
+
+    it('starts new bins at 2 mm from a default that stores no wall', () => {
+      localStorage.setItem(KEY, JSON.stringify({ ...DEFAULT_BIN_PARAMS, base }));
+      expect(loadDefaultParams()?.base.footWallThickness).toBe(2);
+    });
+  });
+
   it('strips per-design geometry before persisting', () => {
     const params: BinParams = {
       ...DEFAULT_BIN_PARAMS,

@@ -60,6 +60,7 @@ import {
 import {
   DEFAULT_FOOT_LATTICE,
   DEFAULT_LIGHTWEIGHT_MODE,
+  footWallMm,
   resolveLipTip,
   isSocketlessBase,
 } from '@/features/bin-designer/types/base';
@@ -71,6 +72,7 @@ import {
   turnOffFeet,
   turnOnFeature,
 } from '@/features/bin-designer/utils/turnOn';
+import { withSwitchedFootWall } from '@/features/bin-designer/utils/footWall';
 import { useHoleOptions } from './useHoleOptions';
 import { explicitMagnetHole } from '@/shared/utils/magnetFit';
 import type { MagnetHole } from '@/shared/utils/magnetFit';
@@ -310,7 +312,10 @@ export function useBaseSection() {
    */
   const setLightweightMode = useCallback(
     (mode: LightweightMode) => {
-      const withMode: BinParams = { ...params, base: { ...params.base, lightweightMode: mode } };
+      const withMode: BinParams = {
+        ...params,
+        base: withSwitchedFootWall(params.base, { ...params.base, lightweightMode: mode }),
+      };
       const { params: resolved } = resolveConstraints(withMode, {
         feature: 'base.lightweight',
         enabled: withMode.base.lightweight,
@@ -331,7 +336,7 @@ export function useBaseSection() {
   const enableUndersideRelief = useCallback(() => {
     const withMode: BinParams = {
       ...params,
-      base: { ...params.base, lightweightMode: 'underside' },
+      base: withSwitchedFootWall(params.base, { ...params.base, lightweightMode: 'underside' }),
     };
     const { params: resolved } = resolveConstraints(withMode, {
       feature: 'base.lightweight',
@@ -339,6 +344,13 @@ export function useBaseSection() {
     });
     commit(resolved);
   }, [params, commit]);
+
+  const setFootWall = useCallback(
+    (thickness: number) => {
+      commit({ ...params, base: { ...params.base, footWallThickness: thickness } });
+    },
+    [params, commit]
+  );
 
   const toggleHalfSockets = useCallback(() => {
     if (!hasHalfSockets && !halfSocketsStatus.available) return;
@@ -548,6 +560,7 @@ export function useBaseSection() {
       // Set by the layout, never here: the panel only reports it.
       lowProfile: base.lowProfile === true,
       lightweightMode: base.lightweightMode ?? DEFAULT_LIGHTWEIGHT_MODE,
+      footWall: footWallMm(base),
       lipTip: resolveLipTip(base),
       lipNotches: base.lipNotches === true,
       lipNotchesLock: lipNotchesLock(params, t),
@@ -598,6 +611,7 @@ export function useBaseSection() {
       setRimFilletRadius,
       toggleLightweight,
       setLightweightMode,
+      setFootWall,
       toggleHalfSockets,
       setFootLatticeX,
       setFootLatticeY,

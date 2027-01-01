@@ -69,6 +69,7 @@ const PERTURBATIONS: Record<string, unknown> = {
   style: 'slotted',
   'base.style': 'flat',
   'base.lightweightMode': 'underside',
+  'base.footWallThickness': 1.5,
   'base.footLatticeX': 'half',
   'base.footLatticeY': 'half',
   'base.feet': 'detachable',

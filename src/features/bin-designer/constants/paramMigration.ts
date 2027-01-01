@@ -35,7 +35,13 @@ import type { FeatureColorConfig } from '../types/featureColors';
 import type { SlideConfig, SlideRailMount } from '../types/slide';
 import { DEFAULT_SLIDE_CONFIG, SLIDE_RAIL_MOUNTS } from '../types/slide';
 import type { BaseConfig } from '../types/base';
-import { DEFAULT_DETACHABLE_PIN_DIAMETER_MM, DETACHABLE_PIN_DIAMETERS_MM } from '../types/base';
+import {
+  DEFAULT_DETACHABLE_PIN_DIAMETER_MM,
+  DEFAULT_FOOT_WALL_MM,
+  DETACHABLE_PIN_DIAMETERS_MM,
+  FOOT_WALL_MAX_MM,
+  FOOT_WALL_MIN_MM,
+} from '../types/base';
 import {
   DEFAULT_LID_CONFIG,
   LID_EXTRA_HEIGHT_MIN_MM,
@@ -239,6 +245,14 @@ export function migrateParams(
       0,
       MAGNET_CLEARANCE_MAX_MM,
       0
+    );
+  }
+  if (mergedBase.footWallThickness !== undefined) {
+    mergedBase.footWallThickness = clampNumber(
+      mergedBase.footWallThickness,
+      FOOT_WALL_MIN_MM,
+      FOOT_WALL_MAX_MM,
+      DEFAULT_FOOT_WALL_MM
     );
   }
   // Backfilled ONLY for a design that actually uses the lid base. `params` is

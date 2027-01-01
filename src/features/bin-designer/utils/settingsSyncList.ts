@@ -1,4 +1,4 @@
-import { hasDetachableFeet, isEffectiveTile } from '@/features/bin-designer/types/base';
+import { footWallMm, hasDetachableFeet, isEffectiveTile } from '@/features/bin-designer/types/base';
 import { deriveBodyType } from '@/features/bin-designer/components/panel/BaseSection/bodyType';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { bodyOverhangEnabled } from '@/shared/utils/bodyShape';
@@ -320,9 +320,12 @@ export const SYNC_SETTING_LIST = [
     'lightweight',
     'base',
     'binDesigner.lightweight',
-    ['base.lightweight', 'base.lightweightMode'],
+    ['base.lightweight', 'base.lightweightMode', 'base.footWallThickness'],
     {
-      read: ({ base }) => (base.lightweight ? (base.lightweightMode ?? 'interior') : false),
+      read: ({ base }) => {
+        if (!base.lightweight) return false;
+        return base.lightweightMode === 'underside' ? footWallMm(base) : 'interior';
+      },
       on: (p) => p.base.lightweight,
       lock: (p, { t }) => lightweightLock(p, t),
     }

@@ -361,7 +361,8 @@ export {
   // constraint engine and the print estimate cannot describe different feet.
   isUndersideRelief,
   isSocketlessBase,
-  UNDERSIDE_RELIEF_BORDER_MM,
+  DEFAULT_FOOT_WALL_MM,
+  footWallMm,
   UNDERSIDE_SUPPORT_RIB_MM,
   HOLE_PAD_MARGIN_MM,
   // Detachable feet: the predicate the worker gates on, plus the pin dimensions

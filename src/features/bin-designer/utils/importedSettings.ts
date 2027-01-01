@@ -98,7 +98,7 @@ const SAMPLES = {
   base: {
     ...settings('footLatticeX footLatticeY lightweightMode feet magnetCrushRibs magnetChamfer'),
     ...settings('rimFillet lipTip'),
-    ...settings('rimFilletRadius magnetClearance feetPinDiameter', 0),
+    ...settings('rimFilletRadius magnetClearance footWallThickness feetPinDiameter', 0),
     trayBottom: {
       ...settings('floorAtBed attachment'),
       ...settings('extraHeightMm clickRailCoverage', 0),

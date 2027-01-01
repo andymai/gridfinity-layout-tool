@@ -28,9 +28,9 @@
  * - `'underside'` (the inverted relief): the same unshifted cut, but NO floor
  *   opening — the bin's own floor is what caps the ring, so the interior stays
  *   flat and the redundant membrane `'down'` leaves under it is never built.
- *   Offset by {@link UNDERSIDE_RELIEF_BORDER_MM} rather than `wt`: this ring
- *   stands on the bed and carries a bridged floor, so it wants more material
- *   than a wall supported on both sides. A {@link UNDERSIDE_SUPPORT_RIB_MM}
+ *   Offset by the design's own foot wall rather than `wt`: this ring stands on
+ *   the bed and carries a bridged floor, so it must not thin out with the
+ *   bin's walls. A {@link UNDERSIDE_SUPPORT_RIB_MM}
  *   cross-web is fused inside each foot, bed to floor, halving that otherwise
  *   full-cell bridge span so it prints without sagging.
  *
@@ -94,8 +94,8 @@ import {
 } from './socketBuilder';
 import { isPartialMask, isRegionFilled, type CellMask } from '@/shared/utils/cellMask';
 import {
+  DEFAULT_FOOT_WALL_MM,
   HOLE_PAD_MARGIN_MM,
-  UNDERSIDE_RELIEF_BORDER_MM,
   UNDERSIDE_SUPPORT_RIB_MM,
   plateThicknessMm,
 } from '@/shared/types/bin';
@@ -113,6 +113,13 @@ const PAD_TOP_OVERLAP_MM = 0.5;
  * pad's top. About one extrusion line: a thinner gap does not print.
  */
 const PAD_CORNER_GAP_MM = FOOT_HOLE_MIN_WALL_MM;
+
+/**
+ * A pad whose side is this near to touching the inside of an underside ring
+ * meets it along a line with no area. That leaves an edge with four faces, or
+ * an open one, in the mesh.
+ */
+const PAD_TOUCH_GAP_MM = 0.04;
 
 /**
  * Whether a pad's bore opens with the chamfer. A pad keeps only HOLE_PAD_MARGIN_MM of
@@ -164,15 +171,14 @@ export interface LightweightBase {
 function buildCellPads(
   scope: DisposalScope,
   positions: ReadonlyArray<readonly [number, number]>,
-  holeRadius: number,
+  padRadiusAt: (position: readonly [number, number]) => number,
   holeFloorDepth: number,
   openDir: LightweightOpenDirection,
   socketHeight: number
 ): Shape3D[] {
-  const padRadius = holeRadius + HOLE_PAD_MARGIN_MM;
   const padHeight = openDir === 'up' ? holeFloorDepth : socketHeight;
-  return positions.map(([x, y]) =>
-    translate(scope.register(cylinder(padRadius, padHeight)), [x, y, -socketHeight])
+  return positions.map((p) =>
+    translate(scope.register(cylinder(padRadiusAt(p), padHeight)), [p[0], p[1], -socketHeight])
   );
 }
 
@@ -271,6 +277,57 @@ function padNearsCupCorner(
 }
 
 /**
+ * The radii at which a circle around `[x, y]` touches the inside of a cup: its
+ * faces in the band where they are vertical like the side of a pad, and the
+ * ends of its corner rounds at the underside.
+ */
+function cupTouchRadii(
+  [x, y]: readonly [number, number],
+  cup: CupCell,
+  shellOffset: number,
+  profile: TaperProfile
+): number[] {
+  const innerW = 2 * (cup.halfW - shellOffset);
+  const innerD = 2 * (cup.halfD - shellOffset);
+  const cornerR = footCornerRadius(innerW, innerD);
+  const sectionAt = (
+    inset: number
+  ): { x: number; y: number; arcX: number; arcY: number; r: number } => {
+    const { width, depth, radius } = safeSectionRect(
+      innerW - 2 * inset,
+      innerD - 2 * inset,
+      cornerR - inset
+    );
+    return {
+      x: width / 2,
+      y: depth / 2,
+      arcX: width / 2 - radius,
+      arcY: depth / 2 - radius,
+      r: radius,
+    };
+  };
+  const band = sectionAt(profile[1][1]);
+  const underside = sectionAt(profile[profile.length - 1][1]);
+  const radii: number[] = [];
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      const dx = sx * (x - cup.centerX);
+      const dy = sy * (y - cup.centerY);
+      if (Math.abs(dy) <= band.arcY) radii.push(Math.abs(band.x - dx));
+      if (Math.abs(dx) <= band.arcX) radii.push(Math.abs(band.y - dy));
+      const outX = band.arcX - dx;
+      const outY = band.arcY - dy;
+      const toArcCentre = Math.hypot(outX, outY);
+      if (outX >= 0 && outY >= 0) radii.push(toArcCentre + band.r);
+      if (outX <= 0 && outY <= 0) radii.push(Math.abs(toArcCentre - band.r));
+      radii.push(Math.hypot(underside.x - dx, underside.arcY - dy));
+      radii.push(Math.hypot(underside.arcX - dx, underside.y - dy));
+    }
+  }
+  return radii;
+}
+
+/**
  * Build the lightweight base for a bin footprint.
  *
  * @param withMagnet Retain magnet pads (pocket = magnetDepth + MAGNET_FLOOR).
@@ -308,7 +365,9 @@ export function buildLightweightBase(
   floorThickness?: number,
   holeStyle: MagnetHoleStyle = PLAIN_MAGNET_HOLE,
   socketHeight: number = SOCKET_HEIGHT,
-  cornersOnly = false
+  cornersOnly = false,
+  /** Wall of the `'underside'` ring (mm). The other directions read `wallThickness`. */
+  footWall: number = DEFAULT_FOOT_WALL_MM
 ): LightweightBase {
   const usingMask = isPartialMask(cellMask);
   // Per-axis pitch: unitX scales width/columns, unitY scales depth/rows.
@@ -333,7 +392,7 @@ export function buildLightweightBase(
   // relief take a wider border than the wall without any risk of breaching the
   // baseplate-mating taper. A straight prism would have to clear
   // SOCKET_TAPER_WIDTH before it left any wall at all.
-  const shellOffset = openDir === 'underside' ? UNDERSIDE_RELIEF_BORDER_MM : wallThickness;
+  const shellOffset = openDir === 'underside' ? footWall : wallThickness;
   const plateMm = plateThicknessMm(wallThickness);
   // Vertical shift applied to the inner-foot cut tool. Positive opens the top
   // (cavity side); negative opens the bottom (underside); zero opens both, since
@@ -461,9 +520,9 @@ export function buildLightweightBase(
         const innerW = cellW_mm - 2 * shellOffset;
         const innerD = cellD_mm - 2 * shellOffset;
         // Offset too large for this cell — keep the solid foot (no cavity,
-        // best-effort) so the base never collapses to nothing. Reachable for the
-        // relief's wider border on a small custom grid pitch, not just for a
-        // thick wall.
+        // best-effort) so the base never collapses to nothing. Reachable for a
+        // thick foot wall on a small custom grid pitch, not just for a thick
+        // bin wall.
         if (innerW <= 0.2 || innerD <= 0.2) return;
 
         // Inner foot shifted by ±offset: a uniform offset of the foot (socket
@@ -611,9 +670,26 @@ export function buildLightweightBase(
       const clippedPads: Shape3D[] = [];
       const wholePads: Shape3D[] = [];
       const drills: Shape3D[] = [];
+      const profile = footProfileFor(socketHeight);
+      const padRadiusAt = (p: readonly [number, number]): number => {
+        let radius = holeRadius + HOLE_PAD_MARGIN_MM;
+        if (openDir !== 'underside') return radius;
+        const [x, y] = p;
+        const touches = cups
+          .filter(
+            (cup) =>
+              Math.abs(x - cup.centerX) < cup.halfW + radius &&
+              Math.abs(y - cup.centerY) < cup.halfD + radius
+          )
+          .flatMap((cup) => cupTouchRadii(p, cup, shellOffset, profile));
+        while (touches.some((touch) => Math.abs(touch - radius) < PAD_TOUCH_GAP_MM)) {
+          radius += 2 * PAD_TOUCH_GAP_MM;
+        }
+        return radius;
+      };
       for (const { cell, positions } of padSites) {
         if (positions.length > 0) {
-          buildCellPads(scope, positions, holeRadius, floorDepth, openDir, socketHeight).forEach(
+          buildCellPads(scope, positions, padRadiusAt, floorDepth, openDir, socketHeight).forEach(
             (pad, i) => (clips(positions[i], cell) ? clippedPads : wholePads).push(pad)
           );
           for (const [x, y] of positions) {

@@ -132,7 +132,9 @@ Small or flat items can fall into the recesses of the <Ui k="binDesigner.lightwe
 
 ### Hollow the floor from underneath
 
-Pick <Ui k="binDesigner.lightweightMode.underside" /> to keep a flat floor inside the bin. If you're not sure which mode to use, this is the safer pick. Each foot becomes a ring with a 3 mm wall, and the floor of the bin closes it at the top. Finger scoops and drainage holes still work.
+Pick <Ui k="binDesigner.lightweightMode.underside" /> to keep a flat floor inside the bin. If you're not sure which mode to use, this is the safer pick. Each foot becomes a ring, and the floor of the bin closes it at the top. Finger scoops and drainage holes still work.
+
+<Ui k="binDesigner.footWallThickness" /> sets the wall of that ring, from 1.2 mm to 3 mm. A bin starts at 2 mm when you pick the underside mode. A bin that you saved before this setting keeps its 3 mm wall. A thinner wall uses less filament. Pick a thicker one for a bin with heavy contents.
 
 When another feature blocks the lightweight floor, the panel can show <Ui k="binDesigner.lightweight.useUnderside" />. Click it to turn on the floor in the underside mode, which works with that feature.
 
