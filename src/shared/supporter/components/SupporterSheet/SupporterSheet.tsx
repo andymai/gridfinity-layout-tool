@@ -67,6 +67,12 @@ const amountsOf = (offer: Offer | null): Record<string, number | string> => ({
   moreQuestions: offer?.aDay.questions ?? '0',
 });
 
+/**
+ * The button that opens the payment page comes up where Cancel was. The choices also come back by
+ * themselves, so for this long a press on it can be a second click, or one that was meant for Cancel.
+ */
+const MISPRESS_MS = 600;
+
 /** What a Supporter gets and what it costs, the payment in a tab of its own, the wait for it, and the thanks. */
 export function SupporterSheet({
   tool,
@@ -147,10 +153,12 @@ export function SupporterSheet({
   // The control in focus goes away with its stage. The first stage has the focus from the dialog.
   const shape = thanks === null ? shapeOf(stage, offer !== null, offerFailed) : 'thanks';
   const lastShape = useRef(shape);
+  const cancelLeftAt = useRef(0);
   useEffect(() => {
     const last = lastShape.current;
     if (last === shape) return;
     lastShape.current = shape;
+    if (last === 'waiting' || last === 'signIn') cancelLeftAt.current = Date.now();
     if (shape === 'opening') return;
     const { activeElement } = document;
     const lost = activeElement === document.body || activeElement === choices.current;
@@ -160,6 +168,10 @@ export function SupporterSheet({
     const target = stageNow?.querySelector<HTMLElement>('[data-stage-focus]') ?? stageNow;
     target?.focus({ preventScroll: true });
   }, [shape]);
+
+  const press = (openPage: () => void): void => {
+    if (Date.now() - cancelLeftAt.current >= MISPRESS_MS) openPage();
+  };
 
   const title = useSheetTitle();
   const [beforeLink, afterLink] = t('supporter.sheet.agree', { terms: LINK }).split(LINK);
@@ -234,7 +246,7 @@ export function SupporterSheet({
                         variant="primary"
                         className="min-h-[44px]"
                         disabled={offer === null}
-                        onClick={() => signInForChoice('google')}
+                        onClick={() => press(() => signInForChoice('google'))}
                       >
                         {t('auth.signInWithGoogle')}
                       </Button>
@@ -242,7 +254,7 @@ export function SupporterSheet({
                         type="button"
                         className="min-h-[44px]"
                         disabled={offer === null}
-                        onClick={() => signInForChoice('github')}
+                        onClick={() => press(() => signInForChoice('github'))}
                       >
                         {t('auth.signInWithGithub')}
                       </Button>
@@ -259,7 +271,9 @@ export function SupporterSheet({
                       fullWidth
                       className="min-h-[44px]"
                       loading={stage.at === 'opening'}
-                      onClick={() => void payForChoice(tool, t('askAi.credits.opening'))}
+                      onClick={() =>
+                        press(() => void payForChoice(tool, t('askAi.credits.opening')))
+                      }
                     >
                       {stage.at === 'opening'
                         ? t('askAi.credits.opening')
