@@ -400,6 +400,20 @@ describe('callback/[provider]', () => {
       expect(verified()).toBe(true);
     });
 
+    it('records that it could not ask, until a sign-in that can', async () => {
+      const unknown = (): unknown => {
+        const key = [...redisStore.keys()].find((k) => k.endsWith(':profile')) ?? '';
+        return (JSON.parse(redisStore.get(key) ?? '{}') as { emailsUnknown?: unknown })
+          .emailsUnknown;
+      };
+      await signIn(githubProfile());
+      expect(unknown()).toBeUndefined();
+      await signIn({ ...githubProfile(), verifiedEmails: [], emailsUnknown: true });
+      expect(unknown()).toBe(true);
+      await signIn(githubProfile());
+      expect(unknown()).toBeUndefined();
+    });
+
     it('drops them when the provider says that none is verified now', async () => {
       await signIn(githubProfile());
       await signIn({ ...githubProfile(), verifiedEmails: [] });

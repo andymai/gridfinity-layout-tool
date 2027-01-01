@@ -239,6 +239,17 @@ describe.skipIf(!REDIS_TEST_URL)('a Ko-fi reward beside other requests (real Red
       expect(await mustSignInAgain()).toBe(false);
     });
 
+    it('does not say to sign in again after a sign-in that could not ask which addresses are verified', async () => {
+      await rewardKofiPayment(redis, payment(), NOW);
+      await signedInWith('github', EMAIL);
+      expect(await mustSignInAgain()).toBe(true);
+      const stored = JSON.parse((await redis.get(userProfileKey(USER))) ?? '{}') as object;
+      await redis.set(userProfileKey(USER), JSON.stringify({ ...stored, emailsUnknown: true }));
+      expect(await mustSignInAgain()).toBe(false);
+      expect(await claimKofiRewards(redis, USER, NOW)).toBe(0);
+      expect(await waiting()).toBe(1);
+    });
+
     it('gives a GitHub account the reward of an address after the first', async () => {
       await rewardKofiPayment(redis, payment(), NOW);
       await signedInWith('github', 'public@example.com', EMAIL);

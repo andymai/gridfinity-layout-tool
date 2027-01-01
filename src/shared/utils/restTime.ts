@@ -5,6 +5,12 @@ export const restTime = (locale: string, at: number): string =>
   // A line must not break between "4:00" and "PM".
   new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(at).replace(/\s/gu, '\u00A0');
 
+/** Sentences as one line. Japanese and Chinese write no space between two of them. */
+export const sentences = (
+  locale: string,
+  parts: readonly (string | false | null | undefined)[]
+): string => parts.filter(Boolean).join(/^(ja|zh)\b/u.test(locale) ? '' : ' ');
+
 /** The line that says when more comes: at the earliest of the times. Null: none of them is known. */
 export function moreText(
   t: ReturnType<typeof useTranslation>,

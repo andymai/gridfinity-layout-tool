@@ -147,6 +147,33 @@ describe('SupporterPanel', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('Nope, not that name.');
     });
 
+    it('names the name field and the message field for assistive technology', () => {
+      renderPanel({ status: supporter() });
+      expect(screen.getByRole('textbox', { name: 'Name on your bin' })).toHaveValue('Jo');
+      expect(screen.getByRole('textbox', { name: 'Your message' })).toHaveValue('Nice tool');
+    });
+
+    it.each(['unauthorized', 'rateLimited', 'network'])(
+      'asks for no other wording when the save fails as %s',
+      async (kind) => {
+        const save = vi.fn().mockResolvedValue({ kind });
+        renderPanel({ status: supporter(), save });
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('Save failed');
+        expect(alert).not.toHaveTextContent('wording');
+      }
+    );
+
+    it('asks for other wording when the filter refuses the text and gives no reason', async () => {
+      const save = vi.fn().mockResolvedValue({ kind: 'blocked', message: '' });
+      renderPanel({ status: supporter(), save });
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "That couldn't be saved. Try different wording."
+      );
+    });
+
     it('offers to fly to their bin only when one was located', () => {
       const onFindMyBin = vi.fn();
       const { rerender } = render(

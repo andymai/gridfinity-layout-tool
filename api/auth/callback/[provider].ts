@@ -54,6 +54,11 @@ interface UserProfileRecord {
    * with no mark is from a sign-in that could not tell, and pays no reward.
    */
   donorCandidatesVerified?: true;
+  /**
+   * The last sign-in could not ask the provider which addresses are verified.
+   * A new sign-in can fail the same way, so nothing tells the person to try one.
+   */
+  emailsUnknown?: true;
 }
 
 const PROFILE_TTL_SECONDS = 365 * 24 * 60 * 60; // 1 year, refreshed on each sign-in
@@ -137,7 +142,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     ? (existing?.donorCandidates ?? [])
     : deriveDonorCandidates(profile.verifiedEmails);
   const verified = !profile.emailsUnknown || existing?.donorCandidatesVerified === true;
-  const mark = verified ? { donorCandidatesVerified: true as const } : {};
+  const mark = {
+    ...(verified ? { donorCandidatesVerified: true as const } : {}),
+    ...(profile.emailsUnknown ? { emailsUnknown: true as const } : {}),
+  };
   const profileRecord: UserProfileRecord = existing
     ? {
         ...existing,
@@ -237,6 +245,8 @@ function safeParse(raw: string | null): UserProfileRecord | null {
       delete record.donorCandidates;
     }
     if (record.donorCandidatesVerified !== true) delete record.donorCandidatesVerified;
+    // It tells of the sign-in that wrote the record, and this one says it again or not.
+    delete record.emailsUnknown;
     return record as UserProfileRecord;
   } catch {
     return null;

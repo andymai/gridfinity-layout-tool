@@ -164,7 +164,8 @@ export function SupporterPanel({
   const [badgePublic, setBadgePublic] = useState(status.badgePublic);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [saveError, setSaveError] = useState('');
-  const joinNameId = useId();
+  const nameId = useId();
+  const messageId = useId();
 
   // Adopt the server's record whenever it changes — the first settle, and every
   // successful save (which returns the FILTERED values, not what was typed, so
@@ -193,7 +194,11 @@ export function SupporterPanel({
     );
     if (error) {
       setSaveState('error');
-      setSaveError(error.message || t('supporters.panel.saveError'));
+      // Other wording helps only against the filter, and not against a lost record, a limit or the network.
+      const refused = error.kind === 'blocked';
+      setSaveError(
+        refused ? error.message || t('supporters.panel.saveError') : t('header.saveFailed')
+      );
       return;
     }
     trackEvent('supporter_profile_updated', { anonymous: name.trim() === '' });
@@ -245,6 +250,7 @@ export function SupporterPanel({
 
             <Field
               label={t('supporters.panel.nameLabel')}
+              htmlFor={nameId}
               hint={
                 status.removable
                   ? t('supporters.panel.nameHintRemovable')
@@ -252,6 +258,7 @@ export function SupporterPanel({
               }
             >
               <Input
+                id={nameId}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t('supporters.panel.namePlaceholder')}
@@ -262,9 +269,11 @@ export function SupporterPanel({
 
             <Field
               label={t('supporters.panel.messageLabel')}
+              htmlFor={messageId}
               hint={name.trim() ? undefined : t('supporters.panel.messageNeedsName')}
             >
               <Textarea
+                id={messageId}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={t('supporters.panel.messagePlaceholder')}
@@ -309,9 +318,9 @@ export function SupporterPanel({
         ) : status.canJoin ? (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-content-secondary">{t('supporters.panel.joinBody')}</p>
-            <Field label={t('supporters.panel.nameLabel')} htmlFor={joinNameId}>
+            <Field label={t('supporters.panel.nameLabel')} htmlFor={nameId}>
               <Input
-                id={joinNameId}
+                id={nameId}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t('supporters.panel.namePlaceholder')}
