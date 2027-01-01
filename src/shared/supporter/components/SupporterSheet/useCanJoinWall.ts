@@ -31,6 +31,7 @@ export function useCanJoinWall(): boolean {
     });
     return () => {
       current = false;
+      setJoiner(undefined);
     };
   }, [userId]);
   return userId !== undefined && joiner === userId;
