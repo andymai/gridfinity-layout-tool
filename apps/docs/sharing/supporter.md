@@ -59,7 +59,7 @@ You buy an AI Pass for 7, 30 or 90 days. It is one payment, and it doesn't renew
    - in the account menu at the bottom of the side panel, when you are signed in
 2. Under <Ui k="supporter.sheet.choices" />, pick the number of days. The 30 days have the mark <Ui k="supporter.sheet.usual" />. The button at the bottom shows the days and the price, for example **Get 30 days for $21**.
 3. If you aren't signed in, click <Ui k="auth.signInWithGoogle" /> or <Ui k="auth.signInWithGithub" />. The sign-in opens in a new tab, and your choice stays as it is. You need an account because the AI Pass belongs to it.
-4. Click the button with the price. The payment page of Stripe opens in a new tab. Stripe adds sales tax or VAT where it applies.
+4. Click the button with the price. The payment page of Stripe opens in a new tab. Stripe adds sales tax or VAT where it applies. The page usually shows the email address of your account, when Google or GitHub verified it, and Stripe uses that address for the receipt that it sends. If the page shows no address, type one.
 5. Pay, then go back to the tab where you were. When the payment arrives, the sheet thanks you and says until what date your AI Pass runs. A trace or a question that waited for the payment starts by itself.
 
 The account menu at the bottom of the side panel then shows **AI Pass until** and the date. Your AI Pass works on each device where you sign in.

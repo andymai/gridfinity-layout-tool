@@ -11,12 +11,18 @@ const mocks = vi.hoisted(() => ({
   passesForSale: vi.fn(),
   readOptionalSession: vi.fn(),
   supporterField: vi.fn(),
+  getRedis: vi.fn(),
+  verifiedEmailOf: vi.fn(),
+  logError: vi.fn(),
 }));
 
 vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getClientIP: () => '203.0.113.9',
+  getRedis: mocks.getRedis,
 }));
+vi.mock('./_lib/credits/kofiRewards.js', () => ({ verifiedEmailOf: mocks.verifiedEmailOf }));
+vi.mock('./_lib/logger.js', () => ({ logger: { error: mocks.logError } }));
 vi.mock('./_lib/session.js', () => ({
   requireSession: mocks.requireSession,
   readOptionalSession: mocks.readOptionalSession,
@@ -160,5 +166,63 @@ describe('a purchase', () => {
   it('answers 502 when Stripe refuses', async () => {
     mocks.createCheckout.mockRejectedValue(new Error('Stripe answered 400'));
     expect((await call('POST', { tool: 'layout' })).status).toBe(502);
+  });
+});
+
+describe('the address that the payment page starts with', () => {
+  const ORDER = { tool: 'layout' };
+  const EMAIL = 'buyer@example.test';
+  const profiles = (get: () => Promise<string | null>) => {
+    const redis = { get: vi.fn(get) };
+    mocks.getRedis.mockReturnValue(redis);
+    return redis;
+  };
+
+  it('is the verified address of the account that buys', async () => {
+    const redis = profiles(async () => 'the profile');
+    mocks.verifiedEmailOf.mockReturnValue(EMAIL);
+    const answer = await call('POST', ORDER);
+    expect(redis.get).toHaveBeenCalledExactlyOnceWith('users:u1:profile');
+    expect(mocks.verifiedEmailOf).toHaveBeenCalledExactlyOnceWith('the profile');
+    expect(mocks.createCheckout).toHaveBeenCalledExactlyOnceWith('u1', ORDER, EMAIL);
+    expect(JSON.stringify(answer)).not.toContain(EMAIL);
+  });
+
+  it('is none for an account with no verified address', async () => {
+    profiles(async () => 'the profile');
+    mocks.verifiedEmailOf.mockReturnValue(null);
+    expect((await call('POST', ORDER)).status).toBe(200);
+    expect(mocks.createCheckout).toHaveBeenCalledExactlyOnceWith('u1', ORDER);
+  });
+
+  it('is none without the store of the profiles', async () => {
+    mocks.getRedis.mockReturnValue(null);
+    expect((await call('POST', ORDER)).status).toBe(200);
+    expect(mocks.createCheckout).toHaveBeenCalledExactlyOnceWith('u1', ORDER);
+    expect(mocks.verifiedEmailOf).not.toHaveBeenCalled();
+  });
+
+  it('is none when the profile cannot be read, and the page still opens', async () => {
+    profiles(async () => Promise.reject(new Error(`no answer for ${EMAIL}`)));
+    expect((await call('POST', ORDER)).status).toBe(200);
+    expect(mocks.createCheckout).toHaveBeenCalledExactlyOnceWith('u1', ORDER);
+    expect(mocks.logError).toHaveBeenCalledTimes(1);
+  });
+
+  it('is read for no request that starts no payment', async () => {
+    const redis = profiles(async () => 'the profile');
+    await call('POST', { tool: 'https://evil.test' });
+    mocks.onSale.mockReturnValue(false);
+    await call('POST', ORDER);
+    expect(redis.get).not.toHaveBeenCalled();
+  });
+
+  it('is in no log when Stripe refuses', async () => {
+    profiles(async () => 'the profile');
+    mocks.verifiedEmailOf.mockReturnValue(EMAIL);
+    mocks.createCheckout.mockRejectedValue(new Error('Stripe answered 400'));
+    const answer = await call('POST', ORDER);
+    expect(answer.status).toBe(502);
+    expect(JSON.stringify([answer, mocks.logError.mock.calls])).not.toContain(EMAIL);
   });
 });
