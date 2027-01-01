@@ -1,32 +1,34 @@
 ---
-title: Gridfinity-bodemplaat-generator — Gratis online STL-maker
-description: Gridfinity-bodemplaat-generator met realtime 3D-preview. Stel rastergrootte, magneetgaten en randpadding in. Exporteer als STL, STEP of 3MF.
-lastmod: 2026-08-09
-keywords: gridfinity bodemplaat generator, gridfinity baseplate, eigen gridfinity bodemplaat, gridfinity STL, lade-bodemplaat, magneet-bodemplaat
+title: 'Gridfinity-baseplate-generator: basisplaat op maat'
+description: 'Maak een Gridfinity-basisplaat (baseplate) die je lade vult. Met rand, magneten of schroeven, gesplitst voor je printbed. Gratis STL, 3MF of STEP.'
+lastmod: 2026-12-31
+keywords: gridfinity baseplate generator, gridfinity baseplate, gridfinity basisplaat, gridfinity bodemplaat, gridfinity basisplaat generator, gridfinity baseplate magneten, gridfinity basisplaat lade, gridfinity baseplate STL
 schema: HowTo
 breadcrumbs:
   - name: Start
     url: https://gridfinitylayouttool.com/
-  - name: Bodemplaat-generator
+  - name: Basisplaatgenerator
     url: https://gridfinitylayouttool.com/nl/gridfinity-baseplate-generator
 howTo:
-  name: Hoe genereer je een eigen Gridfinity-bodemplaat
-  description: Stel de rastergrootte in, configureer functies, bekijk in 3D en download je Gridfinity-bodemplaat als STL, STEP of 3MF.
+  name: Zo maak je een Gridfinity-basisplaat voor je lade
+  description: Vul de maten van je lade in, kies magneet- of schroefgaten, splits de plaat voor je printbed en download hem als STL, 3MF of STEP.
   totalTime: PT3M
   tools:
     - Webbrowser
   steps:
-    - name: Bodemplaat-afmetingen instellen
-      text: Kies breedte en diepte in Gridfinity-rastereenheden of synchroniseer met je bestaande layout om automatisch de lade-afmetingen over te nemen.
-    - name: Functies configureren
-      text: Activeer magneetgaten voor magnetische bin-bevestiging, voeg verbindingsnoppen toe voor halve-cel-uitlijning en stel randpadding per zijde in voor lade-pasvorm.
-    - name: 3D-preview bekijken
-      text: De realtime 3D-preview wordt bijgewerkt zodra je parameters wijzigt. Draai en zoom om je bodemplaat van elke hoek te bekijken.
-    - name: Exporteren en printen
-      text: Download je bodemplaat als STL, STEP of 3MF. Grote bodemplaten worden automatisch opgedeeld in stukken die op je printbed passen.
+    - name: Bepaal de maat
+      text: Zet ‘Synchroniseer met lay-out’ aan om het raster uit je indeling over te nemen, of vul de binnenmaten van je lade in millimeters in. De generator kiest het grootste raster dat past en vult de rest op met een rand.
+    - name: Kies magneten of schroeven
+      text: Magneten in de cellen houden de bakjes op de plaat. Schroeven houden de plaat in de lade, of magneten aan de onderkant als de lade van staal is.
+    - name: Pas de plaat aan je printbed aan
+      text: Stel de maat van je printbed in. Een te grote plaat wordt gesplitst, en als je wilt, houden connectoren de delen bij elkaar.
+    - name: Download en print
+      text: Download de plaat als STL, 3MF of STEP. Een gesplitste plaat krijg je als STL of STEP in een ZIP met een bestand per onderdeel en een printgids, en als 3MF in één bestand.
 softwareApplication:
-  name: Gridfinity-bodemplaat-generator
-  description: Parametrische Gridfinity-bodemplaat-generator met realtime 3D-preview. Stel de rastergrootte in, voeg magneetgaten en verbindingsnoppen toe, configureer randpadding en exporteer als STL, STEP of 3MF. Gratis browser-tool.
+  name: Gridfinity-baseplate-generator
+  alternateName:
+    - Gridfinity-basisplaatgenerator
+  description: Maak een Gridfinity-basisplaat op maat van je lade, met een rand, magneet- en schroefgaten en delen die op je printbed passen. Export als STL, 3MF of STEP. Gratis in je browser.
   applicationCategory: DesignApplication
   applicationSubCategory: 3D Printing Tools
   operatingSystem: Any
@@ -35,70 +37,104 @@ softwareApplication:
     price: '0'
     priceCurrency: USD
   featureList:
-    - Parametrische bodemplaat-afmetingen gesynchroniseerd met layout
-    - Export naar STL, STEP en 3MF
-    - Magneetgat-uitsparingen (6 mm × 2 mm)
-    - Halve-cel verbindingsnoppen
-    - Per-zijde configureerbare randpadding
-    - Pas-aan-lade-modus met automatische maatbepaling
-    - Automatisch opdelen bij overschrijden printbed
-    - Realtime 3D-preview
-    - Werkt in de browser, geen installatie nodig
+    - Plaatmaat uit je indeling of uit de maten van je lade in millimeters
+    - Rand van 0 tot 100 mm aan elke kant
+    - Rand massief of gevuld met afgesneden rastercellen
+    - Platen voor lades met ronde, schuine of uitgespaarde hoeken
+    - Magneetgaten voor magneten van 6 × 2 mm, desgewenst met klemribbels
+    - Magneten aan de onderkant voor stalen lades en gereedschapswagens
+    - Schroefgaten om de plaat vast te schroeven
+    - Automatisch splitsen voor je printbed of zelf de snijlijnen kiezen
+    - Connectoren als zwaluwstaart, puzzel, puzzelsleutel of snapclip
+    - Eco-plaat en gestapeld printen
+    - Export als STL, 3MF en STEP
+    - Werkt in je browser, geen installatie nodig
 faqs:
-  - q: Welke bestandsformaten kan ik voor bodemplaten exporteren?
-    a: De generator exporteert STL (standaard voor 3D-printen), STEP (voor CAD-bewerking) en 3MF (modern formaat met kleur en materiaal). De meeste slicers accepteren alle drie.
-  - q: Kan de bodemplaat magneetgaten bevatten?
-    a: Ja. Activeer magneetgaten om 6 mm × 2 mm uitsparingen toe te voegen op elk rasterkruispunt. Ze houden standaard neodymium-magneten zodat bins stevig op de bodemplaat klikken.
-  - q: Wat als mijn bodemplaat te groot is voor mijn printbed?
-    a: De generator detecteert automatisch wanneer een bodemplaat het printbed overschrijdt en splitst hem in printbare stukken. Je krijgt een ZIP met alle stukken klaar om te printen en monteren.
-  - q: Kan ik de bodemplaat exact op mijn lade-afmetingen instellen?
-    a: Ja. Synchroniseer met je layout zodat de bodemplaat automatisch je lade-formaat overneemt. Per-zijde randpadding laat je de pasvorm fijnregelen zodat de bodemplaat vlak ligt.
-  - q: Hoe verschilt dit van bodemplaten downloaden op Printables of Thangs?
-    a: Kant-en-klare bodemplaten komen in vaste maten. Deze generator maakt een bodemplaat die exact past bij je lade-afmetingen, met de functies die je nodig hebt. Hij draait in de browser met een visuele interface en realtime 3D-preview.
-  - q: Werken deze bodemplaten met standaard Gridfinity-bins?
-    a: Ja. Ze gebruiken het standaard 42-mm-raster en sockelprofiel. Compatibel met elke Gridfinity-bin van elke bron.
+  - q: Wat is een Gridfinity-baseplate?
+    a: Baseplate is het Engelse woord voor basisplaat. Hij ligt in de lade en vormt het raster van 42 mm waar de Gridfinity-bakjes op staan.
+  - q: Kan ik de basisplaat precies op maat van mijn lade maken?
+    a: Ja. Vul de binnenmaten van je lade in. De generator kiest het grootste raster dat past en vult de rest op met een rand.
+  - q: Wat als de basisplaat te groot is voor mijn printbed?
+    a: De generator splitst hem in delen die op je printbed passen. Als STL of STEP krijg je een ZIP met een bestand per onderdeel, een printgids en een legplan. Als 3MF zitten alle delen in één bestand.
+  - q: Heb ik magneten nodig in de basisplaat?
+    a: Voor een gewone lade niet, want het raster houdt de bakjes op hun plek. Magneten zijn handig bij zware bakjes, in een gereedschapswagen of in een auto.
+  - q: Welke magneten passen erin?
+    a: Ronde magneten van 6 mm doorsnede en 2 mm dik, vier per rastereenheid. Met klemribbels blijven ze zonder lijm zitten. Je kunt ook andere maten instellen.
+  - q: Kan ik de basisplaat vastschroeven?
+    a: Ja. Zet ‘Vastschroeven’ aan om de plaat op de bodem van de lade, op een werkbank of aan de muur te bevestigen. Elk geprint deel krijgt standaard eigen schroeven.
+  - q: Welke bestandsformaten zijn er?
+    a: STL, 3MF en STEP. STL en 3MF kun je in bijna elke slicer openen. STEP kies je om de plaat in een CAD-programma aan te passen.
+  - q: Passen gekochte of gedownloade Gridfinity-bakjes op de plaat?
+    a: Ja. De plaat heeft het standaardraster van 42 mm en het standaardprofiel, dus elk gewoon Gridfinity-bakje past erop.
 navCta:
   label: Generator openen
   href: /baseplate?standalone=1
 ---
 
-# Gridfinity-bodemplaat-generator
+# Gridfinity-baseplate-generator: maak je basisplaat
 
-Een parametrische bodemplaat-generator die in je browser draait. Stel de rastergrootte in, configureer magneetgaten en randpadding, bekijk de 3D-preview en download een STL-, STEP- of 3MF-bestand. Niets te installeren. Onderdeel van de [Gridfinity Generator-suite](/nl/gridfinity-generator), met daarnaast de bin-generator en de layout-planner.
+Maak een Gridfinity-basisplaat die je lade helemaal vult. Een rand vult de ruimte aan de zijkanten op, en grote platen worden gesplitst zodat ze op je printbed passen. Je kunt gaten voor magneten of schroeven toevoegen. De generator is gratis en werkt in je browser.
 
-[CTA: Bodemplaat genereren](/baseplate?standalone=1)
+[CTA: Basisplaat maken](/baseplate?standalone=1)
 
-## Hoe het werkt
+![Gridfinity-basisplaat van 14 × 11 cellen met magneetgaten in het 3D-voorbeeld van de generator](/images/landing/baseplate-preview.png '1200x675')
 
-1. **Stel de grootte in.** Kies breedte en diepte in rastereenheden of synchroniseer met je bestaande layout om automatisch de lade-afmetingen over te nemen.
-2. **Configureer functies.** Activeer magneetgaten voor magnetische bevestiging, voeg verbindingsnoppen toe voor halve-cel-uitlijning en stel randpadding per zijde in.
-3. **Bekijk de preview.** De 3D-weergave wordt direct bijgewerkt bij wijzigingen. Draai en zoom voor elke hoek.
-4. **Download en print.** Exporteer als STL voor je slicer, STEP om in CAD te bewerken of 3MF voor kleur en materiaal. Grote bodemplaten worden automatisch opgedeeld.
+## Zo maak je een basisplaat
 
-> Alle verwerking is lokaal. Je ontwerpen blijven op je apparaat tenzij je ze deelt.
+1. **Bepaal de maat.** Zet ‘Synchroniseer met lay-out’ aan om het raster uit je indeling over te nemen, of vul de binnenmaten van je lade in millimeters in.
+2. **Kies magneten of schroeven.** Om de bakjes op de plaat te houden, of de plaat in de lade.
+3. **Stel je printbed in.** Wat er niet op past, wordt gesplitst.
+4. **Download en print.** Als STL, 3MF of STEP.
 
-## Functies
+De plaat wordt in je browser berekend. Je ontwerp blijft op je eigen apparaat, tenzij je het deelt of synchroniseert.
 
-**Rastergrootte.** Stel de bodemplaat in op elke breedte en diepte in standaard Gridfinity-rastereenheden (elk 42 mm). Synchroniseer met je layout voor automatische overname van lade-afmetingen.
+## Op maat van je lade
 
-**Magneetgaten.** Voeg 6 mm × 2 mm uitsparingen toe op elk rasterkruispunt voor standaard neodymium-magneten. Bins klikken stevig zonder te schuiven.
+Bijna geen enkele lade is precies een veelvoud van 42 mm, dus aan de zijkanten blijft ruimte over. De generator vult die op met een rand van 0 tot 100 mm aan elke kant. In de app heet die rand ‘Vulling’.
 
-**Verbindingsnoppen.** Halve-cel pinnen op kruispunten helpen bins precies uit te lijnen — vooral nuttig met half-bin-modus voor 0,5 eenheid precisie.
+Een voorbeeld: je lade is vanbinnen 396 mm breed. Dat zijn 9 rastereenheden (378 mm), en er blijft 18 mm over. Met links en rechts een rand van 9 mm ligt het raster in het midden. Je kunt het raster ook helemaal naar één kant schuiven. Dan zit de hele rand van 18 mm aan de andere kant. Blijft er 21 mm of meer over, dan voegt de generator een halve eenheid toe.
 
-**Randpadding.** Stel padding per zijde onafhankelijk in — links, rechts, voor en achter. Fijnregel de pasvorm zodat de bodemplaat vlak ligt in je lade zonder spelingen of klem.
+De rand hoeft niet massief te zijn. Vanaf 8 mm breed kan hij ook afgesneden rastercellen bevatten, vanaf 21 mm halve cellen.
 
-**Automatisch opdelen.** Bodemplaten die je printbed overschrijden worden automatisch opgedeeld in printbare stukken. Download een ZIP met alle stukken klaar om te printen en monteren.
+Heeft je lade ronde hoeken, een schuine kant of een uitsparing, dan geef je die vorm op in de indeling. De plaat neemt de vorm over zolang ‘Synchroniseer met lay-out’ aanstaat. Meer hierover staat in de documentatie bij [lades die niet rechthoekig zijn](/docs/baseplates/odd-shaped-drawers) (in het Engels).
 
-## Exportformaten
+## Magneten en schroeven
 
-| Formaat  | Wanneer gebruiken                                                            |
-| -------- | ---------------------------------------------------------------------------- |
-| **STL**  | Direct in je slicer. Werkt met PrusaSlicer, Cura, OrcaSlicer en alle andere. |
-| **STEP** | Open in Fusion 360, FreeCAD of SolidWorks om vóór het printen aan te passen. |
-| **3MF**  | Bevat kleur en materiaal. Goed voor multi-materiaal printers.                |
+| Optie                         | Wat het vasthoudt                                  | Waar de gaten zitten                          |
+| ----------------------------- | -------------------------------------------------- | --------------------------------------------- |
+| **Magneetgaten**              | de bakjes op de plaat                              | in elke cel, onder de voetjes van het bakje   |
+| **Magneten aan de onderkant** | de plaat in een stalen lade of gereedschapswagen   | aan de onderkant, waar vier cellen samenkomen |
+| **Vastschroeven**             | de plaat op de ladebodem, een werkbank of een muur | in de rand, tussen de cellen of in de bodem   |
 
-## Volgende stappen
+Gridfinity-magneten zijn rond, met een doorsnede van 6 mm en een dikte van 2 mm. In elke cel passen er vier. Je bakjes hebben magneetgaten op dezelfde plekken nodig. Die zet je aan in de [bin-generator](/nl/gridfinity-bin-generator). Met klemribbels druk je de magneten er zonder lijm in.
 
-Eigen bins nodig bij je bodemplaat? Gebruik de [bin-generator](/nl/gridfinity-bin-generator) voor bins met vakken, uitsparingen en etiketten. Plan je hele lade met de [layout-planner](/), of bekijk de [maatreferentie](/nl/gridfinity-sizes) voor je afmetingen.
+Magneetgaten maken de plaat iets hoger: standaard komt er 2,5 mm bij. Houd daar rekening mee als je lade ondiep is.
 
-[CTA: Bodemplaat genereren](/baseplate?standalone=1)
+## Grote basisplaten splitsen
+
+Kies je printer of vul de maat van je printbed in. De generator splitst de plaat zo dat je zo weinig mogelijk printbeurten nodig hebt. Je kunt de snijlijnen tussen de cellen ook zelf kiezen.
+
+Zonder connectoren leg je de delen gewoon tegen elkaar aan. Moeten ze stevig aan elkaar vastzitten, kies dan een connector:
+
+- **Zwaluwstaart** of **Puzzel:** de verbinding is onderdeel van de plaat.
+- **Puzzelsleutel** of **Snapclip:** een klein los onderdeel dat je van bovenaf indrukt.
+
+Print eerst de pastest en daarna pas de platen. Op de pastest staat je connector met verschillende spelingen, en je neemt de waarde die op jouw printer het beste past.
+
+## Filament en printbeurten besparen
+
+De Eco-plaat maakt de rechte ribben tussen de cellen dunner en gebruikt tot een derde minder filament. Bij gestapeld printen print je meerdere platen boven op elkaar in één printbeurt. Daarna haal je ze van elkaar. In de app heet dat ‘Verticale stapel’. Magneet- en schroefgaten zijn dan niet mogelijk. Hoe het werkt, lees je bij [Eco-plaat en gestapeld printen](/docs/baseplates/eco-and-stack-printing) (in het Engels).
+
+## Welk bestandsformaat?
+
+| Formaat  | Waarvoor                                                                         |
+| -------- | -------------------------------------------------------------------------------- |
+| **STL**  | Direct naar je slicer, bijvoorbeeld PrusaSlicer, OrcaSlicer of Cura.             |
+| **3MF**  | Hetzelfde model, met een naam voor elk deel. Recente slicers openen dit formaat. |
+| **STEP** | Aanpassen in een CAD-programma zoals Fusion 360 of FreeCAD.                      |
+
+## Hoe ga je verder?
+
+Nu heb je nog bakjes nodig. In de app heten die ook ‘bins’, en je maakt ze met de [Gridfinity-bin-generator](/nl/gridfinity-bin-generator). Welke bakjes waar komen, plan je in de [ladeplanner](/?tool=layout). Alle maten staan in het overzicht met [Gridfinity-maten](/nl/gridfinity-sizes), en op de pagina over de [Gridfinity-generator](/nl/gridfinity-generator) zie je beide generatoren bij elkaar.
+
+[CTA: Basisplaat maken](/baseplate?standalone=1)
