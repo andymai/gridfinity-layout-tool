@@ -1525,15 +1525,20 @@ describe('migrateParams', () => {
   });
 
   it('keeps a foot wall inside its range, and adds none to a design without one', () => {
+    const underside = { lightweight: true, lightweightMode: 'underside' };
     const wallOf = (footWallThickness: unknown): number | undefined =>
-      migrateParams({ base: { ...DEFAULT_BIN_PARAMS.base, footWallThickness } } as never).base
-        .footWallThickness;
+      migrateParams({ base: { ...underside, footWallThickness } } as never).base.footWallThickness;
     expect(wallOf(1.2)).toBe(1.2);
     expect(wallOf(0.4)).toBe(1.2);
     expect(wallOf(5)).toBe(3);
     expect(wallOf('thick')).toBe(3);
-    const saved = { lightweight: true, lightweightMode: 'underside' };
-    expect(migrateParams({ base: saved } as never).base).not.toHaveProperty('footWallThickness');
+    for (const base of [
+      underside,
+      { lightweight: true, footWallThickness: 1.2 },
+      { ...underside, lightweightMode: 'interior', footWallThickness: 1.2 },
+    ]) {
+      expect(migrateParams({ base } as never).base).not.toHaveProperty('footWallThickness');
+    }
   });
 
   it('derives attachment from legacy rails and backfills magnet/tray defaults', () => {

@@ -798,6 +798,16 @@ describe('the foot wall of an underside relief', () => {
     expect(after).not.toHaveProperty('footWallThickness');
   });
 
+  it('drops the wall with the relief, and refuses one that the change names there', () => {
+    const inside = { path: 'base.lightweightMode', value: 'interior' };
+    const from = settings({ ...relief, footWallThickness: 1.2 });
+    expect(baseAfter(write(from, [inside]))).not.toHaveProperty('footWallThickness');
+    const wall = { path: 'base.footWallThickness', value: 1.4 };
+    for (const result of [write(from, [inside, wall]), write(settings({}), [wall])]) {
+      expect(result).toMatchObject({ kind: 'refused', data: { path: 'base.footWallThickness' } });
+    }
+  });
+
   it('refuses a wall outside the range', () => {
     for (const value of [1, 3.5]) {
       const result = write(settings(relief), [{ path: 'base.footWallThickness', value }]);

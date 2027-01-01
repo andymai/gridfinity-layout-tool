@@ -164,6 +164,8 @@ describe('settingsSync', () => {
     expect(copied(relief(1.2), bin())).toBe(1.2);
     expect(copied(relief(1.2), relief())).toBe(1.2);
     expect(copied(relief(), relief(1.2))).toBe(3);
+    const cleared = sync(relief(), relief(1.2), ['lightweight']).params.base;
+    expect(JSON.stringify(cleared)).not.toContain('footWallThickness');
     expect(copied(relief(), bin())).toBe(3);
     expect(sync(relief(3), relief(), ['lightweight']).changed).toEqual([]);
   });

@@ -247,7 +247,10 @@ export function migrateParams(
       0
     );
   }
-  if (mergedBase.footWallThickness !== undefined) {
+  if (mergedBase.lightweightMode !== 'underside') {
+    // No control shows it there, and the next switch to Underside would take it over the new wall.
+    delete mergedBase.footWallThickness;
+  } else if (mergedBase.footWallThickness !== undefined) {
     mergedBase.footWallThickness = clampNumber(
       mergedBase.footWallThickness,
       FOOT_WALL_MIN_MM,

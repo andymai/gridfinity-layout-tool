@@ -431,8 +431,13 @@ function withStyleSwitch(before: BinParams, after: BinParams): BinParams {
     : paramsWithStyle({ ...after, style: before.style }, after.style);
 }
 
-/** A new lightweight mode through the mode picker's own switch, which sets the foot wall with it. */
+/**
+ * A switch to the underside relief through the mode picker's own switch, which
+ * sets the foot wall with it. The migration drops the wall of the other mode, so
+ * a change that names one there is refused.
+ */
 function withFootWallSwitch(before: BinParams, after: BinParams): BinParams {
+  if (after.base.lightweightMode !== 'underside') return after;
   const base = withSwitchedFootWall(before.base, after.base);
   return base === after.base ? after : { ...after, base };
 }
