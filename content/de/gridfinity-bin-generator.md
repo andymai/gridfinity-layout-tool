@@ -65,7 +65,7 @@ faqs:
   - q: Kann ich speichern und später weitermachen?
     a: Ja. Jeder Entwurf wird beim Arbeiten in deinem Browser gespeichert. Mit einem Konto hast du ihn auf allen Geräten.
   - q: Wie groß kann eine Box sein?
-    a: Bis zu 50 Rastereinheiten (2100 mm) je Seite, zusammen höchstens 1024 Felder, und bis zu 50 Höheneinheiten (350 mm). Ist die Box größer als dein Druckbett, teilt der Generator sie.
+    a: Bis zu 50 Rastereinheiten (2100 mm) je Seite, zusammen höchstens 1024 Felder, und bis zu 50 Höheneinheiten (350 mm). Ist die Box größer als dein Druckbett, kann der Generator sie beim Export teilen. Nur schräge Boxen lassen sich nicht teilen.
   - q: Woher bekomme ich die Grundplatte?
     a: Aus dem [Grundplatten-Generator](/de/gridfinity-baseplate-generator). Er passt die Platte an deine Schublade an und teilt sie für dein Druckbett.
 navCta:
@@ -142,7 +142,7 @@ Ein Etikettenhalter ist eine kleine Leiste am oberen Rand eines Fachs. Den Text 
 | **3MF**  | Farben, und die Box mit Deckel und allen Teilen in einer Datei.                                                         |
 | **STEP** | Zum Ändern in einem CAD-Programm wie Fusion 360 oder FreeCAD.                                                           |
 
-Ist eine Box zu groß für dein Druckbett, teilt der Generator sie in passende Stücke.
+Ist eine Box zu groß für dein Druckbett, kann der Generator sie in passende Stücke teilen. Nur schräge Boxen gehen nicht.
 
 ## Wie geht es weiter?
 

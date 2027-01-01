@@ -17,7 +17,7 @@ faqs:
   - q: Welche Boxgrößen brauche ich?
     a: Als Anfang passen 1 × 1 für Kleinteile, 1 × 2 oder 2 × 2 für Batterien und USB-Sticks, 1 × 4 für Stifte und Schraubendreher, 2 × 4 für Zangen und 3 × 3 für größere Teile. Miss lange Gegenstände vorher nach.
   - q: Wie hoch darf eine Gridfinity-Box sein?
-    a: So hoch, dass die Schublade noch zugeht. Zieh von der freien Höhe 5 mm für den Stapelrand ab, bei einer Grundplatte mit Magnetlöchern 7 mm. Teile den Rest durch 7 und runde ab. Bei 75 mm freier Höhe sind das 10 Höheneinheiten, mit Magnetlöchern 9.
+    a: So hoch, dass die Schublade noch zugeht. Zieh von der freien Höhe 4,4 mm für den Stapelrand ab, bei einer Grundplatte mit Magnetlöchern 6,9 mm. Teile den Rest durch 7 und runde ab. Bei 75 mm freier Höhe sind das 10 Höheneinheiten, mit Magnetlöchern 9.
   - q: Kann ich in tiefen Schubladen mehrere Ebenen nutzen?
     a: Ja. Gridfinity-Boxen lassen sich stapeln, und im Planer legst du dafür mehrere Ebenen an. Schweres gehört nach unten, oft Gebrauchtes nach oben.
   - q: Wie bekomme ich die Druckliste?
@@ -58,7 +58,7 @@ Tiefe:  260 mm ÷ 42 = 6,19 → 6 Einheiten
 
 Das Raster hat 9 × 6 Felder und ist 378 × 252 mm groß. Die kleine Lücke am Rand stört nicht. Wenn du sie schließen willst, gibst du der Grundplatte einen Rand.
 
-Bei der Höhe rechnest du anders: Zieh 5 mm für den Stapelrand ab, bei einer Grundplatte mit Magnetlöchern 7 mm. Teile den Rest durch 7 und runde ab. Bei 75 mm freier Höhe sind Boxen mit bis zu 10 Höheneinheiten möglich, mit Magnetlöchern bis zu 9. Mehr Beispiele stehen in der Übersicht der [Gridfinity-Maße](/de/gridfinity-sizes).
+Bei der Höhe rechnest du anders: Zieh 4,4 mm für den Stapelrand ab, bei einer Grundplatte mit Magnetlöchern in der Grundeinstellung 6,9 mm. Teile den Rest durch 7 und runde ab. Bei 75 mm freier Höhe sind Boxen mit bis zu 10 Höheneinheiten möglich, mit Magnetlöchern bis zu 9. Mehr Beispiele stehen in der Übersicht der [Gridfinity-Maße](/de/gridfinity-sizes).
 
 ## Schritt 3: Inhalt sortieren
 

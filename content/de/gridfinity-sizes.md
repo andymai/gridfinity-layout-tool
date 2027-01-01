@@ -28,7 +28,7 @@ faqs:
 
 # Gridfinity-Maße und Größen
 
-**Ein Gridfinity-Feld ist 42 × 42 mm groß, eine Höheneinheit (1U) ist 7 mm hoch.** Alle Boxgrößen sind ein Vielfaches davon: Eine Box mit 2 × 3 Einheiten und 6U belegt 84 × 126 mm und ist 42 mm hoch. Halbe Einheiten mit 21 mm sind auch möglich.
+**Ein Gridfinity-Feld ist 42 × 42 mm groß, eine Höheneinheit (1U) ist 7 mm hoch.** Daraus ergeben sich alle Boxgrößen: Eine Box mit 2 × 3 Einheiten und 6U belegt 84 × 126 mm und ist ohne Stapelrand 42 mm hoch. In Breite und Tiefe gehen auch halbe Einheiten mit 21 mm.
 
 Hier findest du alle Gridfinity-Maße für Boxen, Grundplatten und Magnete und rechnest deine Schublade in drei Schritten um.
 
@@ -64,7 +64,7 @@ Die erste Zahl ist die Breite, die zweite die Tiefe. Eine „2×3“-Box ist als
 
 ## Höhe
 
-Der Boden zählt bei der Höhe mit. Innen ist eine Box deshalb etwa eine Einheit flacher: `(Einheiten − 1) × 7 mm`. Eine Box mit 3U ist 21 mm hoch, hat innen aber nur rund 14 mm Platz. Das übersieht man beim Planen leicht.
+Der Boden zählt bei der Höhe mit. Innen ist eine Box deshalb etwa eine Einheit flacher: `(Einheiten − 1) × 7 mm`. Eine Box mit 3U ist 21 mm hoch, hat innen aber nur rund 14 mm Platz. Das übersieht man beim Planen leicht. Alle Höhen hier sind ohne Stapelrand, er steht 4,4 mm darüber hinaus.
 
 | Höhe | Box außen | Platz innen | Zum Beispiel für                          |
 | ---- | --------- | ----------- | ----------------------------------------- |
@@ -77,7 +77,7 @@ Der Boden zählt bei der Höhe mit. Innen ist eine Box deshalb etwa eine Einheit
 | 8U   | 56 mm     | 49 mm       | Klebeband, liegende Flaschen              |
 | 10U  | 70 mm     | 63 mm       | hohe und sperrige Teile                   |
 
-> **Geht die Schublade noch zu?** Rechne zur Höhe der Box 4,4 mm für den Stapelrand dazu. Eine einfache Grundplatte zählt nicht mit, weil die Füße der Box darin versinken. Hat die Platte Magnetlöcher, kommen noch 2,5 mm dazu. Dieses Maß muss in die geschlossene Schublade passen.
+> **Geht die Schublade noch zu?** Rechne zur Höhe der Box 4,4 mm dazu, wenn sie einen Stapelrand hat. Eine einfache Grundplatte zählt nicht mit, weil die Füße der Box darin versinken. Hat die Platte Magnetlöcher, kommt deren Tiefe plus 0,5 mm dazu, in der Grundeinstellung also 2,5 mm. Dieses Maß muss in die geschlossene Schublade passen.
 
 ## Größe der Magnete
 

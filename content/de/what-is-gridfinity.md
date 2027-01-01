@@ -21,7 +21,7 @@ faqs:
   - q: Brauche ich Magnete für Gridfinity?
     a: Nein. In einer normalen Schublade hält das Raster die Boxen an ihrem Platz. Magnete mit 6 × 2 mm lohnen sich bei schweren Boxen, im Fahrzeug oder wenn die Schublade oft kräftig aufgezogen wird.
   - q: Verrutschen die Boxen beim Öffnen der Schublade?
-    a: Nein. Die Füße der Box sitzen in den Vertiefungen der Grundplatte. Zum Herausnehmen hebst du die Box einfach gerade nach oben.
+    a: Bei normalem Gebrauch nicht. Die Füße der Box sitzen in den Vertiefungen der Grundplatte. Zum Herausnehmen hebst du die Box einfach gerade nach oben. Magnete geben zusätzlichen Halt, etwa in einem Werkstattwagen.
   - q: Kann man Gridfinity-Boxen stapeln?
     a: Ja. Der Stapelrand oben auf der Box hat dieselbe Form wie das Raster der Grundplatte. Er ist 4,4 mm hoch. Plane das ein, wenn die Schublade knapp ist.
   - q: Welches Filament eignet sich für Gridfinity?
