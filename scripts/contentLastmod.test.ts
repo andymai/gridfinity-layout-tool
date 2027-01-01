@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolvePageLastmod } from './contentLastmod';
+import { findStaleTranslations, resolvePageLastmod } from './contentLastmod';
 
 const FALLBACK = '2026-10-15';
 
@@ -41,5 +41,60 @@ describe('resolvePageLastmod', () => {
       sitemap: FALLBACK,
       invalid: true,
     });
+  });
+});
+
+describe('findStaleTranslations', () => {
+  const page = (slug: string, locale: string, lastmod: string) => ({ slug, locale, lastmod });
+
+  it('reports a watched translation that is older than its English page', () => {
+    expect(
+      findStaleTranslations(
+        [page('guide', 'en', '2026-10-15'), page('guide', 'nl', '2026-05-18')],
+        ['nl']
+      )
+    ).toEqual([
+      { slug: 'guide', locale: 'nl', lastmod: '2026-05-18', sourceLastmod: '2026-10-15' },
+    ]);
+  });
+
+  it('accepts a translation with the same date or a newer one', () => {
+    expect(
+      findStaleTranslations(
+        [
+          page('guide', 'en', '2026-10-15'),
+          page('guide', 'nl', '2026-10-15'),
+          page('guide', 'de', '2026-12-31'),
+        ],
+        ['nl', 'de']
+      )
+    ).toEqual([]);
+  });
+
+  it('ignores a language that is not watched', () => {
+    expect(
+      findStaleTranslations(
+        [page('guide', 'en', '2026-10-15'), page('guide', 'ko', '2026-05-18')],
+        ['nl']
+      )
+    ).toEqual([]);
+  });
+
+  it('ignores a page with no English version', () => {
+    expect(findStaleTranslations([page('werkstatt', 'de', '2026-05-18')], ['de'])).toEqual([]);
+  });
+
+  it('compares each translation with its own page, in any order', () => {
+    expect(
+      findStaleTranslations(
+        [
+          page('sizes', 'fr', '2026-08-09'),
+          page('guide', 'fr', '2026-11-01'),
+          page('guide', 'en', '2026-10-15'),
+          page('sizes', 'en', '2026-12-22'),
+        ],
+        ['fr']
+      ).map((stale) => stale.slug)
+    ).toEqual(['sizes']);
   });
 });
