@@ -124,7 +124,7 @@ El contenedor siempre debe ser un poco más largo que el objeto. Mídelo antes d
 | 256 × 256 mm      | 6 × 6 unidades                     |
 | 300 × 300 mm      | 7 × 7 unidades                     |
 
-La herramienta puede dividir en piezas que caben las placas base más grandes y la mayoría de los contenedores grandes.
+La herramienta puede dividir en piezas que caben las placas base y los contenedores más grandes, salvo los contenedores inclinados y los importados como STL.
 
 ## ¿Por qué 42 mm?
 

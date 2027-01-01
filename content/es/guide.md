@@ -25,7 +25,7 @@ faqs:
   - q: ¿Cuánto espacio conviene dejar libre?
     a: Deja libre entre un 10 y un 20 % de las celdas. Así tendrás sitio cuando llegue algo nuevo.
   - q: ¿Qué impresora 3D sirve para Gridfinity?
-    a: Cualquier impresora FDM habitual. En una cama de 180 mm caben contenedores de hasta 4 × 4 unidades, y en una de 256 mm, de hasta 6 × 6. La herramienta puede dividir las placas base más grandes y la mayoría de los contenedores grandes.
+    a: Cualquier impresora FDM habitual. En una cama de 180 mm caben contenedores de hasta 4 × 4 unidades, y en una de 256 mm, de hasta 6 × 6. La herramienta puede dividir las placas base y los contenedores más grandes, salvo los contenedores inclinados y los importados como STL.
 navCta:
   label: Abrir el planificador
   href: /?tool=layout

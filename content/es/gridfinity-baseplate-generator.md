@@ -61,7 +61,7 @@ faqs:
   - q: ¿Qué imanes sirven?
     a: Imanes redondos de 6 mm de diámetro y 2 mm de alto, cuatro por unidad de cuadrícula. Con los nervios de aplastamiento se sujetan sin pegamento. También puedes ajustar otros tamaños.
   - q: ¿Puedo atornillar la placa base?
-    a: Sí. Activa «Atornillar» para fijar la placa al fondo del cajón, al banco de trabajo o a la pared. Por defecto, cada pieza impresa lleva sus propios agujeros para tornillos.
+    a: Sí. Activa «Atornillar» para fijar la placa al fondo del cajón, al banco de trabajo o a la pared. Por defecto, cada pieza impresa lleva sus propios agujeros para tornillos, si hay espacio suficiente.
   - q: ¿Qué formatos de archivo hay?
     a: STL, 3MF y STEP. Casi cualquier slicer abre STL y 3MF. Usa STEP para modificar la placa en un programa de CAD.
   - q: ¿Los contenedores Gridfinity comprados o descargados encajan en la placa?

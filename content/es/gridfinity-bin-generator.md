@@ -114,7 +114,7 @@ Con «Recortes personalizados» obtienes un contenedor macizo en el que se recor
 
 - **Dibujar:** con rectángulo, círculo, polígono, ranura o la pluma para formas libres.
 - **Importar:** desde un archivo SVG o STL.
-- **Fotografiar:** pon la herramienta sobre una hoja A4 o junto a una tarjeta bancaria y hazle una foto con el teléfono. La app traza el contorno en el navegador.
+- **Fotografiar:** pon la herramienta sobre una hoja A4 o junto a una tarjeta bancaria y hazle una foto con el teléfono. La app traza el contorno en el navegador. La foto solo sale de tu dispositivo si eliges «Trazar con IA».
 
 Para editar los recortes necesitas una pantalla ancha, como la de un ordenador. Hay más ejemplos en el [generador de recortes](/gridfinity-cutout-generator) (en inglés).
 
