@@ -158,6 +158,19 @@ describe('the AI Pass arrives while the sheet is open', () => {
     expect(goOn).not.toHaveBeenCalled();
   });
 
+  it('thanks in a sheet that opened again during the wait, and starts nothing', async () => {
+    await openSheet('question');
+    await pay();
+    await press('Close');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await press('More AI');
+    await arrive();
+    expect(read()).toMatch(/runs until/);
+    expect(read()).not.toContain('being answered');
+    expect(goOn).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([]);
+  });
+
   it('thanks and starts nothing when the maker paid in another tab', async () => {
     await openSheet('question');
     announceReturn('paid');
