@@ -1,0 +1,24 @@
+src/shell/FirstFileStep/useFirstFileStep.test.ts
+  s_e2d1b5476780dc::t_943c821d10fafe 10,112-120,133-134
+src/shared/analytics/posthog/conversionEvents.ts
+  s_e2d1b5476780dc::t_943c821d10fafe 39-46,50,68,75-78
+  s_e2d1b5476780dc::t_3d6902460c0327 79
+src/shell/FirstFileStep/useFirstFileStep.ts
+  s_e2d1b5476780dc::t_943c821d10fafe 7,20-22,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "34c7338f4fca19859bbcaf17c15a9bfd861f0d14",
+  "prompts": {},
+  "sessions": {
+    "s_e2d1b5476780dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "960db016-b181-48ed-a53c-a1ac23486b19",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
