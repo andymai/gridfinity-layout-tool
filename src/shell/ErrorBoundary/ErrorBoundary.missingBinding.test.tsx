@@ -3,8 +3,8 @@ import { Suspense } from 'react';
 import { render, screen } from '@testing-library/react';
 import { __resetForTests } from '@/shared/pwa/staleRecovery';
 import { lazyWithRetry } from '@/shared/utils/lazyWithRetry';
+import { ErrorBoundary } from '@/shell/ErrorBoundary/ErrorBoundary';
 import { resetAllStores } from '@/test/testUtils';
-import { ErrorBoundary } from './ErrorBoundary';
 
 vi.mock('@/shared/analytics/posthog', () => ({
   trackEvent: vi.fn(),
