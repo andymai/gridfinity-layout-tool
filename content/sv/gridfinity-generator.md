@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-generator: gratis bins och bottenplattor online'
 description: Gratis Gridfinity-generator. Skapa bins och bottenplattor i din webbläsare, förhandsgranska i 3D och exportera som STL, STEP eller 3MF. Utan konto.
-lastmod: 2026-12-30
+lastmod: 2027-01-01
 keywords: gridfinity generator, gridfinity bin-generator, gridfinity bottenplatta-generator, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:
@@ -52,7 +52,7 @@ softwareApplication:
     - Parametrisk bin-generator med 3D-förhandsgranskning i realtid
     - Parametrisk bottenplatta-generator med magnethålsrutnät
     - Export till STL, STEP och 3MF
-    - Sex basstilar (standard, magnet, skruv, magnet+skruv, viktad, platt)
+    - Fem basstilar (standard, magnet, skruv, magnet+skruv, platt)
     - Konfigurerbara fack upp till 12 × 12
     - Urtag per sida (U-form, skopa, tratt)
     - Etiketter med konsol- eller solid stöd
@@ -120,7 +120,7 @@ En gratis Gridfinity-generator online för förvaringsbins och bottenplattor. St
 
 Gridfinity är ett modulärt förvaringssystem designat av Zack Freedman. Det definierar ett 42-mm-rutnät där bins klickar in i bottenplattor. För att faktiskt använda Gridfinity behöver du bägge — bins anpassade efter dina prylar och bottenplattor anpassade efter din låda. Den här generatorn hanterar bägge.
 
-**Bins** är de öppna behållare som rymmer dina prylar. Bin-generatorn låter dig välja storlek, basstil (standard, magnet, skruv, viktad eller platt) och lägga på funktioner — fack för att dela upp interiören, skopor för enklare åtkomst, etiketter på bakväggen, urtag för att dra ut saker åt sidan, golvinsatser formade efter specifika föremål (cirklar för batterier, hexagoner för bits) och dekorativa väggmönster.
+**Bins** är de öppna behållare som rymmer dina prylar. Bin-generatorn låter dig välja storlek, basstil (standard, magnet, skruv, magnet och skruv eller platt) och lägga på funktioner — fack för att dela upp interiören, skopor för enklare åtkomst, etiketter på bakväggen, urtag för att dra ut saker åt sidan, golvinsatser formade efter specifika föremål (cirklar för batterier, hexagoner för bits) och dekorativa väggmönster.
 
 **Bottenplattor** är rutnätet där bins klickar in. Bottenplatta-generatorn låter dig ställa in rutnätsstorlek, konfigurera 6 mm × 2 mm magnethål (fyra per rutnätsenhet), lägga till kantmarginal per sida så att bottenplattan passar din låda exakt och dela stora bottenplattor i bitar som passar din skrivarbädd automatiskt.
 
@@ -145,13 +145,12 @@ Bredd, djup och höjd. Bredd och djup går från 0,5 till 50 rutnätsenheter (21
 
 ### Basstilar
 
-Sex alternativ för hur bin sitter på en bottenplatta:
+Fem alternativ för hur bin sitter på en bottenplatta:
 
 - **Standard** — den förvalda Gridfinity-sockeln. Fungerar med alla bottenplattor.
 - **Magnet** — kaviteter för 6 mm × 2 mm magneter. Limma in magneter så att bins inte glider.
 - **Skruv** — gänghål för M3-insatser. Bra för tunga bins eller i fordon.
 - **Magnet & skruv** — bägge. Maxgrepp för saker som inte får röra sig.
-- **Viktad** — tjockare bas för tyngd utan hårdvara.
 - **Platt** — ingen sockel alls. För när du vill ha bin-formen utan Gridfinity-fäste.
 
 ### Fack

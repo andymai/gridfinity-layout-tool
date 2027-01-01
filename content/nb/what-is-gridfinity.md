@@ -1,7 +1,7 @@
 ---
 title: Hva er Gridfinity? Modulært 42 mm-system
 description: Gridfinity er et gratis, modulært system med åpen kildekode, 3D-printet på et 42 mm-rutenett. Bokser, bunnplater og 7 mm-høyder — lag ditt eget gratis.
-lastmod: 2026-07-16
+lastmod: 2027-01-01
 keywords: gridfinity, hva er gridfinity, skuffeorganisator, 3D-utskrift, modulær oppbevaring, Zack Freedman
 schema: Article
 breadcrumbs:
@@ -13,7 +13,7 @@ faqs:
   - q: Hva er en Gridfinity-bin?
     a: En Gridfinity-bin er en 3D-utskrevet beholder som hviler på en Gridfinity-grunnplate. Bins finnes i rutenettstørrelser (1×1, 2×2, 3×1 osv., der 1 enhet er 42 mm) og høyder i steg på 7 mm. Den profilerte bunnen griper inn i grunnplatens mønster — bins ligger i ro når du åpner skuffen, men løftes lett opp.
   - q: Hvor stor er en Gridfinity-enhet?
-    a: Én Gridfinity-rutenettsenhet er 42 mm × 42 mm. Høyden bruker et eget steg på 7 mm, ofte kalt "U". En 2×2-bin med 3U høyde er altså cirka 84 mm × 84 mm × 21 mm innvendig.
+    a: Én Gridfinity-rutenettsenhet er 42 mm × 42 mm. Høyden bruker et eget steg på 7 mm, ofte kalt "U". En 2×2-bin med 3U høyde måler cirka 84 mm × 84 mm og er 21 mm høy. Innvendig er den nyttbare dybden cirka 14 mm, fordi bunnprofilen tar den første høydeenheten.
   - q: Hva er forskjellen mellom en Gridfinity-bin og en grunnplate?
     a: Grunnplater er de flate flisene som legges i skuffen og danner 42-mm-rutenettet. Bins er beholderne som rommer tingene dine og hviler på grunnplatens mønster. Du skriver ut grunnplatene én gang for å dekke skuffen, deretter alle bins du trenger over.
   - q: Hvilket filament bør jeg bruke til Gridfinity-bins?
@@ -42,7 +42,7 @@ Et Gridfinity-oppsett har to deler:
 
 **Grunnplater** legges i skuffen din. Det er flate rutenett med et opphøyd mønster som holder bins på plass. Du legger dem ved siden av hverandre for å dekke plassen du har.
 
-**Bins** rommer tingene dine. De finnes i rutenettstørrelser (1×1, 2×2, 3×1 osv.) og høyder i steg på 7 mm. En 3U-bin gir cirka 21 mm innvendig høyde.
+**Bins** rommer tingene dine. De finnes i rutenettstørrelser (1×1, 2×2, 3×1 osv.) og høyder i steg på 7 mm. Høydeenhetene inkluderer bunnen, så en 3U-bin er 21 mm høy, men har bare cirka 14 mm innvendig.
 
 Bins har en profilert bunn som griper inn i grunnplatens mønster. De ligger i ro når du åpner skuffen, men løftes lett opp når du trenger dem.
 

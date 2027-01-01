@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-generator: gratis bins og grunnplater på nett'
 description: Gratis Gridfinity-generator. Lag egne bins og grunnplater i nettleseren, forhåndsvis i 3D og eksporter som STL, STEP eller 3MF. Uten konto.
-lastmod: 2026-12-30
+lastmod: 2027-01-01
 keywords: gridfinity generator, gridfinity bin-generator, gridfinity grunnplate-generator, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:
@@ -52,7 +52,7 @@ softwareApplication:
     - Parametrisk bin-generator med 3D-forhåndsvisning i sanntid
     - Parametrisk grunnplate-generator med magnethullrutenett
     - Eksport til STL, STEP og 3MF
-    - Seks bunnstiler (standard, magnet, skrue, magnet+skrue, vektet, flat)
+    - Fem bunnstiler (standard, magnet, skrue, magnet+skrue, flat)
     - Konfigurerbare rom opptil 12 × 12
     - Utsparinger per side (U-form, skrape, trakt)
     - Etiketter med konsoll- eller solid støtte
@@ -120,7 +120,7 @@ En gratis Gridfinity-generator på nett for oppbevaringsbins og grunnplater. Sti
 
 Gridfinity er et modulært oppbevaringssystem designet av Zack Freedman. Det definerer et 42-mm-rutenett der bins klikker inn i grunnplater. For å faktisk bruke Gridfinity trenger du begge — bins tilpasset tingene dine og grunnplater tilpasset skuffen din. Denne generatoren gjør begge deler.
 
-**Bins** er de åpne beholderne som rommer tingene dine. Bin-generatoren lar deg velge en størrelse, en bunnstil (standard, magnet, skrue, vektet eller flat) og legge til funksjoner — rom for å dele opp innsiden, skraper for enklere tilgang, etiketter på bakveggen, utsparinger for å skyve ting ut sidelengs, bunninnsatser formet etter spesifikke gjenstander (sirkler for batterier, sekskanter for bits) og dekorative veggmønstre.
+**Bins** er de åpne beholderne som rommer tingene dine. Bin-generatoren lar deg velge en størrelse, en bunnstil (standard, magnet, skrue, magnet og skrue eller flat) og legge til funksjoner — rom for å dele opp innsiden, skraper for enklere tilgang, etiketter på bakveggen, utsparinger for å skyve ting ut sidelengs, bunninnsatser formet etter spesifikke gjenstander (sirkler for batterier, sekskanter for bits) og dekorative veggmønstre.
 
 **Grunnplater** er rutenettet bins klikker inn i. Grunnplate-generatoren lar deg sette rutenettstørrelsen, konfigurere 6 mm × 2 mm magnethull (fire per rutenettsenhet), legge til kantmargin per side så grunnplaten passer skuffen din eksakt og dele store grunnplater i biter som passer på skriverbordet automatisk.
 
@@ -145,13 +145,12 @@ Bredde, dybde og høyde. Bredde og dybde går fra 0,5 til 50 rutenettsenheter (2
 
 ### Bunnstiler
 
-Seks alternativer for hvordan bin sitter på en grunnplate:
+Fem alternativer for hvordan bin sitter på en grunnplate:
 
 - **Standard** — den forhåndsvalgte Gridfinity-sokkelen. Fungerer med alle grunnplater.
 - **Magnet** — fordypninger for 6 mm × 2 mm magneter. Lim magneter inn så bins ikke sklir.
 - **Skrue** — gjengehull for M3-innsatser. Bra for tunge bins eller i kjøretøy.
 - **Magnet og skrue** — begge. Maks feste for ting som ikke skal flytte seg.
-- **Vektet** — tykkere bunn som ballast uten maskinvare.
 - **Flat** — ingen sokkel i det hele tatt. For når du vil ha bin-formen uten Gridfinity-feste.
 
 ### Rom

@@ -1,7 +1,7 @@
 ---
 title: Como planejar uma gaveta Gridfinity
 description: Guia prático para planejar layouts de gaveta Gridfinity. Meça a gaveta, escolha os bins certos e exporte uma lista de impressão.
-lastmod: 2026-05-18
+lastmod: 2027-01-01
 keywords: planejador gridfinity, layout gridfinity, como planejar gridfinity, organizar gaveta, guia gridfinity
 schema: Article
 breadcrumbs:
@@ -17,7 +17,7 @@ faqs:
   - q: Quais tamanhos de bin usar no Gridfinity?
     a: Como ponto de partida — 1×1 com divisórias para parafusos pequenos e componentes; 1×2 ou 2×2 para canetas, pen drives e pilhas; 1×3 ou 1×4 para chaves de fenda e alicates; 2×2 ou 2×3 para fita e cola; 3×3 ou maior para ferramentas grandes. Sempre dá para imprimir outros tamanhos depois se algo não encaixar.
   - q: Qual é a altura máxima de um bin Gridfinity?
-    a: A altura é limitada apenas pela altura livre da gaveta e pelo curso Z da impressora. As alturas são medidas em unidades de 7 mm (U). Um bin 6U tem 42 mm de altura interna; um 9U, 63 mm. Antes de imprimir, confira a altura do seu bin mais alto, somando 5 mm da placa-base, contra a altura livre da gaveta fechada.
+    a: A altura é limitada apenas pela altura livre da gaveta e pelo curso Z da impressora. As alturas são medidas em unidades de 7 mm (U). Um bin 6U tem 42 mm de altura, com cerca de 35 mm de profundidade útil por dentro; um 9U tem 63 mm de altura, com cerca de 56 mm por dentro. Antes de imprimir, confira a altura do seu bin mais alto, somando 5 mm da placa-base, contra a altura livre da gaveta fechada.
   - q: Vale a pena usar várias camadas em gavetas profundas?
     a: Sim, se houver altura disponível. Empilhe bins verticalmente, com a camada 1 embaixo. O pesado fica embaixo; o de uso frequente, em cima. Funciona bem para separar itens planos (cabos) de bins altos, ou para isolar o elétrico do mecânico.
   - q: Como exporto uma lista de impressão Gridfinity?

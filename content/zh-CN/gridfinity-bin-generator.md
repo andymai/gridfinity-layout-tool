@@ -1,7 +1,7 @@
 ---
 title: Gridfinity 收纳盒生成器 — 免费在线 STL 创建器
 description: Gridfinity 收纳盒生成器，带可视化编辑器和实时 3D 预览。设置尺寸，添加隔间和挖槽，导出 STL、STEP 或 3MF。免费浏览器工具。
-lastmod: 2026-12-10
+lastmod: 2027-01-01
 keywords: gridfinity 生成器, gridfinity 收纳盒生成器, gridfinity STL 生成器, 自定义 gridfinity 收纳盒, gridfinity 设计器, 在线 gridfinity 生成器
 schema: HowTo
 breadcrumbs:
@@ -37,7 +37,7 @@ softwareApplication:
   featureList:
     - 参数化收纳盒尺寸（宽度、深度、高度）
     - 导出 STL、STEP 和 3MF 文件
-    - 6 种底座样式，包括磁铁和螺丝
+    - 5 种底座样式，包括磁铁和螺丝
     - 蜂窝壁面图案
     - 可配置隔间，带可拆卸隔板
     - 便于取物的取物斜面
@@ -105,7 +105,6 @@ navCta:
 - **磁铁** — 为 6mm×2mm 磁铁嵌入的凹腔
 - **螺丝** — 用于螺纹嵌件的孔
 - **磁铁与螺丝** — 两种方法都用，实现最大固定力
-- **加重** — 更重的底座，不用磁铁
 - **平底** — 无卡槽，可在没有底板的情况下使用
 
 ## 导出格式

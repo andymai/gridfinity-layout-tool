@@ -1,7 +1,7 @@
 ---
 title: Gridfinity 수납통 생성기 — 무료 온라인 STL 제작기
 description: 시각적 편집기와 실시간 3D 미리보기를 갖춘 Gridfinity 수납통 생성기예요. 치수를 설정하고, 칸과 컷아웃을 추가하고, STL, STEP, 3MF로 내보내세요. 무료 브라우저 도구.
-lastmod: 2026-12-10
+lastmod: 2027-01-01
 keywords: gridfinity 생성기, gridfinity 수납통 생성기, gridfinity STL 생성기, 맞춤 gridfinity 수납통, gridfinity 디자이너, 온라인 gridfinity 생성기
 schema: HowTo
 breadcrumbs:
@@ -37,7 +37,7 @@ softwareApplication:
   featureList:
     - 파라메트릭 수납통 치수(너비, 깊이, 높이)
     - STL, STEP, 3MF 파일 내보내기
-    - 자석과 나사를 포함한 6가지 밑면 부착 스타일
+    - 자석과 나사를 포함한 5가지 밑면 부착 스타일
     - 벌집 벽면 패턴
     - 탈착식 칸막이가 있는 구성형 칸
     - 손쉬운 접근을 위한 스쿱 램프
@@ -105,7 +105,6 @@ navCta:
 - **자석** — 6mm×2mm 자석을 넣는 매립 홈
 - **나사** — 나사 인서트용 홀
 - **자석 & 나사** — 최대 고정력을 위한 두 방식 모두
-- **웨이트** — 자석 없이 더 무거운 밑면
 - **평면** — 소켓 없음, 베이스플레이트 없이 쓸 때
 
 ## 내보내기 형식

@@ -1,7 +1,7 @@
 ---
 title: 'Rozmiary Gridfinity: tabele wymiarów Binów i płyt bazowych'
 description: 'Wszystkie wymiary Binów i płyt bazowych Gridfinity: tabele jednostek siatki i wysokości, popularne rozmiary oraz przeliczanie szuflady.'
-lastmod: 2026-08-09
+lastmod: 2027-01-01
 keywords: rozmiary gridfinity, wymiary gridfinity, rozmiary binów gridfinity, jednostki wysokości gridfinity, gridfinity 42mm, rozmiar siatki gridfinity, standardowy rozmiar gridfinity, dlaczego gridfinity ma 42mm
 schema: Article
 breadcrumbs:
@@ -13,7 +13,7 @@ faqs:
   - q: Jaki rozmiar ma jednostka siatki Gridfinity?
     a: Jedna jednostka siatki Gridfinity to 42 mm × 42 mm. Bin 2×3 ma 84 mm szerokości i 126 mm głębokości. Wszystkie Biny i płyty bazowe Gridfinity używają tego standardu.
   - q: Jak wysoka jest jednostka wysokości Gridfinity?
-    a: Jedna jednostka wysokości (1U) to 7 mm. Bin 3U ma około 21 mm wysokości wewnętrznej. Typowe wysokości mieszczą się w zakresie od 2U (14 mm) do 10U (70 mm).
+    a: Jedna jednostka wysokości (1U) to 7 mm, a liczba jednostek obejmuje podstawę. Bin 3U ma 21 mm wysokości i około 14 mm użytecznej głębokości wewnątrz. Typowe wysokości mieszczą się w zakresie od 2U (14 mm) do 10U (70 mm).
   - q: Jak obliczyć, ile jednostek Gridfinity zmieści się w mojej szufladzie?
     a: Zmierz wewnętrzną szerokość i głębokość szuflady w milimetrach. Podziel każdą przez 42 i zaokrąglij w dół. Na przykład szuflada 380 mm × 260 mm mieści 9 × 6 jednostek Gridfinity.
   - q: Czym jest tryb pół-Bina?
@@ -59,18 +59,18 @@ Siatka 42 mm to jeden standard, który sprawia, że każdy Bin i każda płyta b
 
 ## Jednostki wysokości
 
-**1 jednostka wysokości (1U) = 7 mm.** Tyle pionowej przestrzeni masz w środku Bina. Bin 3U pomieści rzeczy do około 21 mm wysokości.
+**1 jednostka wysokości (1U) = 7 mm.** Liczba jednostek obejmuje podstawę, więc użyteczna głębokość Bina jest o jedną jednostkę mniejsza niż jego wysokość: `(jednostki − 1) × 7 mm`. Bin 3U ma 21 mm wysokości i pomieści rzeczy do około 14 mm wysokości.
 
-| Wysokość | Wnętrze (mm) | Typowe zastosowanie                          |
-| -------- | ------------ | -------------------------------------------- |
-| 2U       | 14 mm        | Karty SD, małe śruby, spinacze               |
-| 3U       | 21 mm        | Pendrive'y, baterie AA, sworznie             |
-| 4U       | 28 mm        | Długopisy, markery, wiertła                  |
-| 5U       | 35 mm        | Nożyczki, rolki taśmy, drobne narzędzia      |
-| 6U       | 42 mm        | Wkrętaki, szczypce (standardowa głębokość)   |
-| 7U       | 49 mm        | Puszki z aerozolem, większe narzędzia ręczne |
-| 8U       | 56 mm        | Butelki kleju, wysokie pojemniki             |
-| 10U      | 70 mm        | Głębokie przechowywanie, nieporęczne rzeczy  |
+| Wysokość | Wysokość Bina (mm) | Użyteczna głębokość (mm) | Typowe zastosowanie                          |
+| -------- | ------------------ | ------------------------ | -------------------------------------------- |
+| 2U       | 14 mm              | 7 mm                     | Karty SD, małe śruby, spinacze               |
+| 3U       | 21 mm              | 14 mm                    | Pendrive'y, baterie AA, śruby                |
+| 4U       | 28 mm              | 21 mm                    | Długopisy, markery, wiertła                  |
+| 5U       | 35 mm              | 28 mm                    | Nożyczki, rolki taśmy, drobne narzędzia      |
+| 6U       | 42 mm              | 35 mm                    | Wkrętaki, szczypce (standardowa głębokość)   |
+| 7U       | 49 mm              | 42 mm                    | Puszki z aerozolem, większe narzędzia ręczne |
+| 8U       | 56 mm              | 49 mm                    | Butelki kleju, wysokie pojemniki             |
+| 10U      | 70 mm              | 63 mm                    | Głębokie przechowywanie, nieporęczne rzeczy  |
 
 > **Sprawdzenie prześwitu:** Twój najwyższy Bin plus płyta bazowa (~5 mm) musi się zmieścić przy zamkniętej szufladzie. Zmierz wewnętrzną wysokość zamkniętej szuflady, zanim zdecydujesz się na wysokie Biny.
 
