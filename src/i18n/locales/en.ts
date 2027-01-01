@@ -7480,11 +7480,6 @@ const en: Record<string, string> = {
   'drawerDims.suggestionHalfNote': 'Turns on half-grid mode.',
   'drawerDims.suggestionUse': 'Fit grid',
   'drawerDims.suggestionDismiss': 'Dismiss suggestion',
-  'firstFileStep.title': 'This app also makes the print files',
-  'firstFileStep.message':
-    'Download 3D files for your bins and the baseplate under them, ready for your slicer. Free, with no account.',
-  'firstFileStep.action': 'Get the print files',
-  'firstFileStep.dismiss': 'Not now',
   'drawerSizePrompt.title': 'How big is your drawer?',
   'drawerSizePrompt.help': 'Measure the inside. The grid will fit it.',
   'drawerSizePrompt.optional': 'Optional',
