@@ -79,7 +79,7 @@ A gift on [Ko-fi](https://ko-fi.com/andyaragon) also makes you a Supporter. The 
 | A smaller gift of one time       | About half of the gift as AI allowance, with no end date. You are a Supporter while enough of it is left for one AI use |
 | A monthly membership, any amount | You are a Supporter while it runs, and about half of each payment is added to your AI allowance                         |
 
-Days from a gift work like days that you buy in the app, with the same allowance. The allowance from a smaller gift or a membership doesn't refill by itself, and an account can hold only a set amount of it. What a smaller gift adds has no end date. What a membership adds works while the membership runs.
+Days from a gift work like days that you buy in the app, with the same allowance. The allowance from a smaller gift or a membership doesn't refill by itself, and an account can hold only a set amount of it. What a smaller gift adds has no end date. What a membership adds works while your Supporter time runs.
 
 To get it in the app, sign in with the email address that you used on Ko-fi. It must be an address that Google or GitHub verified for you. The gift waits for that sign-in for up to 365 days. The app then thanks you, and the account menu shows that you are a Supporter.
 

@@ -91,7 +91,7 @@ Each day, you have 5 free questions on <Ui k="askAi.effort.standard" />. After t
 
 <Ui k="askAi.effort.deep" /> is included for Supporters. A Supporter pays for some days, and gets an AI allowance that pays for more questions on <Ui k="askAi.effort.standard" /> and for <Ui k="askAi.effort.deep" />. On <Ui k="askAi.effort.standard" />, your free questions are used first. <Ui k="askAi.effort.deep" /> has no free questions, so the allowance pays for each question on it. To become one, pick <Ui k="askAi.effort.deep" /> in the <Ui k="askAi.effort.label" /> menu and click <Ui k="supporter.sheet.title" />. [Free AI and Supporters](../sharing/supporter) has the steps, the Ko-fi way, and what happens when the allowance runs out.
 
-When our server fails before the AI starts on an answer, the question uses none of your free questions. A question that fails after the AI started still counts. The allowance pays only for the AI work that ran.
+A free question counts when an AI call for it finished. When the question fails before that, it uses none of your free questions. A question that you stopped yourself still counts. The allowance pays only for the AI work that ran.
 
 Ask AI doesn't sell credits any more. Credits that your account still has stay, and the <Ui k="askAi.effort.label" /> menu shows them. They still pay for a question on <Ui k="askAi.effort.standard" /> or <Ui k="askAi.effort.deep" />, also on an account that is no Supporter.
 
