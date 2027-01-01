@@ -261,14 +261,19 @@ describe('AskAiEffortPicker', () => {
       expect(screen.queryByRole('button', { name: 'Become a Supporter' })).toBeNull();
     });
 
-    it('offers nothing to a Supporter whose allowance pays, and names more time for one that is low', () => {
+    it('names no credits to a Supporter whose allowance pays, and names them with more time for one that is low', () => {
       const until = new Date(2027, 0, 30, 12).getTime();
       const pays = { ...NO_ALLOWANCE, givesDeep: true, until, standard: true, deep: true };
       const given = { credits: held, usedUp: { ...NONE, deep: false } };
       const { unmount } = render(<Picker {...given} allowance={pays} support={null} />);
       fireEvent.click(button());
       fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
-      expect(screen.getByText('You have 15 credits.')).toBeInTheDocument();
+      // The server takes Deep from the allowance before the credits, so they are no news here.
+      expect(screen.getByText('For big changes and the hardest questions.')).toBeInTheDocument();
+      expect(screen.getByText('Supporter until Jan 30, 2027')).toBeInTheDocument();
+      expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
+      fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
+      expect(screen.getByRole('dialog')).not.toHaveTextContent(/credit/i);
       expect(screen.queryByRole('button', { name: /Supporter/ })).toBeNull();
       unmount();
       const low = { ...pays, deep: false, low: { left: 1, moreAt: null }, timeHelps: true };
@@ -276,6 +281,10 @@ describe('AskAiEffortPicker', () => {
       render(<Picker {...given} allowance={low} support={more} />);
       fireEvent.click(button());
       fireEvent.click(screen.getByRole('radio', { name: 'Deep' }));
+      expect(
+        screen.getByText('Uses 2 credits. For big changes and the hardest questions.')
+      ).toBeInTheDocument();
+      expect(screen.getByText('You have 15 credits.')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Add Supporter time' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Become a Supporter' })).toBeNull();
     });
