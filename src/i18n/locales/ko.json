@@ -1379,7 +1379,7 @@
   "binDesigner.cutouts.fillBelowRim": "상단에서 {mm} 아래",
   "binDesigner.cutouts.fillAboveFloor": "바닥에서 {mm} 위",
   "binDesigner.cutouts.fillSeatHint": "위에 쌓은 수납통이 채움면이 아니라 적층 립에 놓이려면 이 간격이 필요합니다.",
-  "binDesigner.cutouts.fillMagnetHint": "채움이 뚜껑 자석 구멍을 덮지 않으려면 이 간격이 필요합니다.",
+  "binDesigner.cutouts.fillMagnetHint": "채움이 뚜껑 자석 포켓을 덮지 않으려면 이 간격이 필요합니다.",
   "binDesigner.cutouts.fillHintRim": "채움면 위 오목한 공간의 깊이가 유지되므로 수납통이 높아지면 채움도 두꺼워집니다.",
   "binDesigner.cutouts.fillHintFloor": "채움 두께가 유지되므로 수납통 높이를 바꿔도 홈 깊이는 그대로입니다.",
   "binDesigner.cutouts.keepApart": "컷아웃 간격 유지",

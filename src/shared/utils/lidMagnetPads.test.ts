@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
-import type { CellMask } from './cellMask';
+import { buildFullMask } from './cellMask';
 import { lidMagnetIssue, lidMagnetPadDropMm, lidRimBlocker } from './lidMagnetPads';
 
 function magneticBin(depth: number, overrides: Partial<BinParams> = {}): BinParams {
@@ -55,7 +55,8 @@ describe('lidMagnetPadDropMm', () => {
 
   it('is zero without a lip, on a tile, and on a custom shape', () => {
     const { base } = DEFAULT_BIN_PARAMS;
-    const cellMask: CellMask = { cols: 2, rows: 2, cells: [1, 1, 1, 0] };
+    const full = buildFullMask(2, 2);
+    const cellMask = { ...full, cells: full.cells.with(-1, 0) };
     expect(lidMagnetPadDropMm(magneticBin(5, { base: { ...base, stackingLip: false } }))).toBe(0);
     expect(lidMagnetPadDropMm(magneticBin(5, { base: { ...base, tile: true } }))).toBe(0);
     expect(lidMagnetPadDropMm(magneticBin(5, { cellMask }))).toBe(0);

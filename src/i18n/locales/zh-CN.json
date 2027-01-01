@@ -1379,7 +1379,7 @@
   "binDesigner.cutouts.fillBelowRim": "低于顶边 {mm}",
   "binDesigner.cutouts.fillAboveFloor": "高于底面 {mm}",
   "binDesigner.cutouts.fillSeatHint": "叠放在上方的 bin 需要这段间隙，才能落在堆叠边缘上，而不是落在填充面上。",
-  "binDesigner.cutouts.fillMagnetHint": "盖子磁铁需要这段间隙，填充才不会遮住磁铁孔。",
+  "binDesigner.cutouts.fillMagnetHint": "盖子磁铁需要这段间隙，填充才不会遮住磁铁凹槽。",
   "binDesigner.cutouts.fillHintRim": "填充面之上的凹槽深度保持不变，因此收纳盒变高时填充也随之增厚。",
   "binDesigner.cutouts.fillHintFloor": "填充厚度保持不变，因此改变收纳盒高度不会影响凹槽深度。",
   "binDesigner.cutouts.keepApart": "让挖槽保持间距",

@@ -145,6 +145,21 @@ describe('the fill of a bin whose lid holds with magnets', () => {
     expect(solidFillOffsetMm(blocked)).toBeLessThanOrEqual(GRIDFINITY_SPEC.LIP_SMALL_TAPER);
   });
 
+  it('ends at the pads when a cutout takes the lip off each wall, as the lid still builds', () => {
+    const open = { ...DEFAULT_BIN_PARAMS.walls.left, enabled: true, width: 100 };
+    const walls = {
+      ...DEFAULT_BIN_PARAMS.walls,
+      enabled: true,
+      front: open,
+      back: open,
+      left: open,
+      right: open,
+    };
+    const bin = lidded(5, 5, undefined, { walls });
+    expect(shouldGenerateLid(bin)).toBe(true);
+    expect(solidFillOffsetMm(bin)).toBeCloseTo(1.507, 3);
+  });
+
   it('keeps a recess that is deeper than the pads', () => {
     const deep = lidded(5, 5, undefined, { cutoutConfig: { topOffset: 4 } });
     expect(solidFillOffsetMm(deep)).toBe(4);
