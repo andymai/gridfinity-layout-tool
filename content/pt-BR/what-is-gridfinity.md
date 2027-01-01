@@ -1,7 +1,7 @@
 ---
 title: O que é Gridfinity? Sistema modular de 42 mm
 description: Gridfinity é um sistema modular gratuito e de código aberto, impresso em 3D numa grade de 42 mm. Caixas, placas e alturas de 7 mm — crie o seu de graça.
-lastmod: 2026-07-16
+lastmod: 2027-01-01
 keywords: gridfinity, o que é gridfinity, organizador de gaveta, impressão 3D, armazenamento modular, Zack Freedman
 schema: Article
 breadcrumbs:
@@ -13,7 +13,7 @@ faqs:
   - q: O que é um bin Gridfinity?
     a: Um bin Gridfinity é um recipiente impresso em 3D que se apoia em uma placa-base Gridfinity. Os bins vêm em tamanhos de grade (1×1, 2×2, 3×1 etc., em que 1 unidade equivale a 42 mm) e em alturas em incrementos de 7 mm. A base perfilada encaixa no padrão da placa-base — os bins ficam firmes ao abrir a gaveta, mas saem com facilidade.
   - q: Qual é o tamanho de uma unidade Gridfinity?
-    a: Uma unidade de grade Gridfinity mede 42 mm × 42 mm. A altura usa um incremento separado de 7 mm, geralmente chamado de "U". Assim, um bin 2×2 com 3U de altura mede cerca de 84 mm × 84 mm × 21 mm internamente.
+    a: Uma unidade de grade Gridfinity mede 42 mm × 42 mm. A altura usa um incremento separado de 7 mm, geralmente chamado de "U". Um bin 2×2 de 3U mede cerca de 84 mm × 84 mm e tem 21 mm de altura. Por dentro, a profundidade útil é de cerca de 14 mm, porque o perfil da base ocupa a primeira unidade de altura.
   - q: Qual é a diferença entre um bin Gridfinity e uma placa-base?
     a: As placas-base são as peças planas que vão na gaveta e formam a grade de 42 mm. Os bins são os recipientes que guardam as suas coisas e se apoiam no padrão da placa. Você imprime as placas uma vez para cobrir a gaveta e depois imprime os bins que precisar por cima.
   - q: Qual filamento usar para bins Gridfinity?
@@ -42,7 +42,7 @@ Um conjunto Gridfinity tem duas partes:
 
 **Placas-base** vão na gaveta. São grades planas com um padrão em relevo que prende os bins. Você as encaixa para cobrir o espaço disponível.
 
-**Bins** guardam as suas coisas. Vêm em tamanhos de grade (1×1, 2×2, 3×1 etc.) e em alturas em incrementos de 7 mm. Um bin 3U tem cerca de 21 mm de altura interna.
+**Bins** guardam as suas coisas. Vêm em tamanhos de grade (1×1, 2×2, 3×1 etc.) e em alturas em incrementos de 7 mm. As unidades de altura incluem a base, então um bin 3U tem 21 mm de altura, mas só cerca de 14 mm por dentro.
 
 Os bins têm base perfilada que encaixa no padrão da placa. Eles ficam no lugar ao abrir a gaveta, mas se soltam facilmente quando você precisa.
 

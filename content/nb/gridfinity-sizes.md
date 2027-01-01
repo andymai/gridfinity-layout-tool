@@ -1,7 +1,7 @@
 ---
 title: Gridfinity-størrelser — Bin-mål og enhetsveiledning
 description: Hvor stor er en Gridfinity-enhet? 42-mm-rutenett, høydeintervaller på 7 mm. Raske referansetabeller for bins, skuffeomregning og hva som passer hvor.
-lastmod: 2026-07-16
+lastmod: 2027-01-01
 keywords: gridfinity størrelser, gridfinity mål, gridfinity bin-størrelser, gridfinity høydeenheter, gridfinity 42mm, gridfinity rutenett
 schema: Article
 breadcrumbs:
@@ -13,7 +13,7 @@ faqs:
   - q: Hvor stor er en Gridfinity-rutenettsenhet?
     a: Én Gridfinity-rutenettsenhet er 42 mm × 42 mm. En 2×3-bin er 84 mm bred og 126 mm dyp. Alle Gridfinity-bins og -grunnplater bruker denne standarden.
   - q: Hvor høy er en Gridfinity-høydeenhet?
-    a: Én høydeenhet (1U) er 7 mm. En 3U-bin har omtrent 21 mm innvendig høyde. Vanlige høyder går fra 2U (14 mm) til 10U (70 mm).
+    a: Én høydeenhet (1U) er 7 mm, og antallet enheter inkluderer bunnen. En 3U-bin er 21 mm høy og har omtrent 14 mm nyttbar dybde innvendig. Vanlige høyder går fra 2U (14 mm) til 10U (70 mm).
   - q: Hvordan regner jeg ut hvor mange Gridfinity-enheter som får plass i skuffen min?
     a: Mål skuffens innvendige bredde og dybde i millimeter. Del hver på 42 og rund ned. En skuff på 380 mm × 260 mm rommer for eksempel 9 × 6 Gridfinity-enheter.
   - q: Hva er halv-bin-modus?
@@ -45,18 +45,18 @@ For tettere passform bruker halv-bin-modus **steg på 0,5 enhet (21 mm)**. En 1,
 
 ## Høydeenheter
 
-**1 høydeenhet (1U) = 7 mm.** Det er den vertikale plassen i binen. En 3U-bin rommer ting opp til omtrent 21 mm høye.
+**1 høydeenhet (1U) = 7 mm.** Antallet enheter inkluderer bunnen, så den nyttbare dybden i en bin er én enhet mindre enn høyden: `(enheter − 1) × 7 mm`. En 3U-bin er 21 mm høy og rommer ting opp til omtrent 14 mm høye.
 
-| Høyde | Innvendig (mm) | Typisk bruk                          |
-| ----- | -------------- | ------------------------------------ |
-| 2U    | 14 mm          | SD-kort, små skruer, binders         |
-| 3U    | 21 mm          | USB-pinner, AA-batterier, bolter     |
-| 4U    | 28 mm          | Penner, tusjer, bor                  |
-| 5U    | 35 mm          | Sakser, tape-ruller, små verktøy     |
-| 6U    | 42 mm          | Skrutrekkere, tenger (standarddybde) |
-| 7U    | 49 mm          | Sprayboks, større håndverktøy        |
-| 8U    | 56 mm          | Limflasker, høye beholdere           |
-| 10U   | 70 mm          | Dyp oppbevaring, omfangsrike ting    |
+| Høyde | Bin-høyde (mm) | Nyttbar dybde (mm) | Typisk bruk                          |
+| ----- | -------------- | ------------------ | ------------------------------------ |
+| 2U    | 14 mm          | 7 mm               | SD-kort, små skruer, binders         |
+| 3U    | 21 mm          | 14 mm              | USB-pinner, AA-batterier, bolter     |
+| 4U    | 28 mm          | 21 mm              | Penner, tusjer, bor                  |
+| 5U    | 35 mm          | 28 mm              | Sakser, tape-ruller, små verktøy     |
+| 6U    | 42 mm          | 35 mm              | Skrutrekkere, tenger (standarddybde) |
+| 7U    | 49 mm          | 42 mm              | Spraybokser, større håndverktøy      |
+| 8U    | 56 mm          | 49 mm              | Limflasker, høye beholdere           |
+| 10U   | 70 mm          | 63 mm              | Dyp oppbevaring, omfangsrike ting    |
 
 > **Klaringssjekk:** Den høyeste binen din pluss grunnplaten (~5 mm) må få plass med skuffen lukket. Mål skuffens innvendige høyde i lukket tilstand før du satser på høye bins.
 

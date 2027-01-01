@@ -1,7 +1,7 @@
 ---
 title: Gridfinity bin-generator — Gratis STL-skapare online
 description: Gridfinity bin-generator med visuell editor och 3D-förhandsgranskning. Ställ in mått, lägg till fack och urtag, exportera som STL, STEP eller 3MF.
-lastmod: 2026-12-10
+lastmod: 2027-01-01
 keywords: gridfinity generator, gridfinity bin-generator, gridfinity STL, egna gridfinity-bins, gridfinity designer, gridfinity online
 schema: HowTo
 breadcrumbs:
@@ -37,7 +37,7 @@ softwareApplication:
   featureList:
     - Parametriska bin-mått (bredd, djup, höjd)
     - Export till STL, STEP och 3MF
-    - 6 basstilar inklusive magnet och skruv
+    - 5 basstilar inklusive magnet och skruv
     - Bikupemönster på väggar
     - Konfigurerbara fack med löstagbara avdelare
     - Skopor för att nå små delar
@@ -105,7 +105,6 @@ Så ansluter bin till bottenplattan:
 - **Magnet** — kaviteter för magneter 6 mm × 2 mm
 - **Skruv** — hål för gänginsatser
 - **Magnet och skruv** — bägge metoder för max grepp
-- **Tyngd** — tyngre bas utan magneter
 - **Platt** — ingen socket, för användning utan bottenplatta
 
 ## Exportformat

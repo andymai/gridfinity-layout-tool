@@ -1,7 +1,7 @@
 ---
 title: Rozměry Gridfinity — mřížka 42 mm a výšky 7 mm
 description: Jak velká je jednotka Gridfinity? Mřížka 42 mm, výšky 7 mm. Rychlý přehled rozměrů Binů, převodu zásuvky a toho, co kam pasuje.
-lastmod: 2026-07-26
+lastmod: 2027-01-01
 keywords: rozměry gridfinity, velikosti gridfinity, velikosti binů gridfinity, výškové jednotky gridfinity, gridfinity 42mm, velikost mřížky gridfinity, standardní velikost gridfinity, proč má gridfinity 42mm
 schema: Article
 breadcrumbs:
@@ -13,7 +13,7 @@ faqs:
   - q: Jaký rozměr má jednotka mřížky Gridfinity?
     a: Jedna jednotka mřížky Gridfinity je 42 mm × 42 mm. Bin 2×3 má 84 mm šířky a 126 mm hloubky. Všechny Biny a základní desky Gridfinity používají tento standard.
   - q: Jak vysoká je výšková jednotka Gridfinity?
-    a: Jedna výšková jednotka (1U) je 7 mm. Bin 3U má uvnitř asi 21 mm výšky. Běžné výšky se pohybují od 2U (14 mm) do 10U (70 mm).
+    a: Jedna výšková jednotka (1U) je 7 mm a počet jednotek zahrnuje i podstavu. Bin 3U je vysoký 21 mm a uvnitř má asi 14 mm využitelné hloubky. Běžné výšky se pohybují od 2U (14 mm) do 10U (70 mm).
   - q: Jak spočítám, kolik jednotek Gridfinity se vejde do mé zásuvky?
     a: Změř vnitřní šířku a hloubku zásuvky v milimetrech. Každou vyděl 42 a zaokrouhli dolů. Například zásuvka 380 mm × 260 mm pojme 9 × 6 jednotek Gridfinity.
   - q: Co je režim půl-Binu?
@@ -57,18 +57,18 @@ Mřížka 42 mm je jediný standard, který dělá každý Bin a každou základ
 
 ## Výškové jednotky
 
-**1 výšková jednotka (1U) = 7 mm.** Tolik svislého prostoru máš uvnitř Binu. Bin 3U pojme věci do zhruba 21 mm výšky.
+**1 výšková jednotka (1U) = 7 mm.** Počet jednotek zahrnuje i podstavu, takže využitelná hloubka Binu je o jednu jednotku menší než jeho výška: `(jednotky − 1) × 7 mm`. Bin 3U je vysoký 21 mm a pojme věci do zhruba 14 mm výšky.
 
-| Výška | Vnitřní (mm) | Typické využití                           |
-| ----- | ------------ | ----------------------------------------- |
-| 2U    | 14 mm        | Karty SD, malé šrouby, kancelářské sponky |
-| 3U    | 21 mm        | USB disky, baterie AA, šrouby             |
-| 4U    | 28 mm        | Pera, fixy, vrtáky                        |
-| 5U    | 35 mm        | Nůžky, role pásky, drobné nářadí          |
-| 6U    | 42 mm        | Šroubováky, kleště (standardní hloubka)   |
-| 7U    | 49 mm        | Spreje, větší ruční nářadí                |
-| 8U    | 56 mm        | Lahve s lepidlem, vysoké nádoby           |
-| 10U   | 70 mm        | Hluboké úložiště, rozměrné věci           |
+| Výška | Výška Binu (mm) | Využitelná hloubka (mm) | Typické využití                           |
+| ----- | --------------- | ----------------------- | ----------------------------------------- |
+| 2U    | 14 mm           | 7 mm                    | Karty SD, malé šrouby, kancelářské sponky |
+| 3U    | 21 mm           | 14 mm                   | USB disky, baterie AA, šrouby             |
+| 4U    | 28 mm           | 21 mm                   | Pera, fixy, vrtáky                        |
+| 5U    | 35 mm           | 28 mm                   | Nůžky, role pásky, drobné nářadí          |
+| 6U    | 42 mm           | 35 mm                   | Šroubováky, kleště (standardní hloubka)   |
+| 7U    | 49 mm           | 42 mm                   | Spreje, větší ruční nářadí                |
+| 8U    | 56 mm           | 49 mm                   | Lahve s lepidlem, vysoké nádoby           |
+| 10U   | 70 mm           | 63 mm                   | Hluboké úložiště, rozměrné věci           |
 
 > **Kontrola světlé výšky:** Tvůj nejvyšší Bin plus základní deska (~5 mm) se musí vejít při zavřené zásuvce. Změř vnitřní výšku zavřené zásuvky, než se rozhodneš pro vysoké Biny.
 

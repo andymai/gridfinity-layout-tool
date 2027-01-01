@@ -1,7 +1,7 @@
 ---
 title: Vad är Gridfinity? Modulärt 42 mm-system
 description: Hur Gridfinity fungerar, vad du behöver för att börja och hur du planerar en låda som passar. Praktisk guide till det 3D-utskrivna systemet.
-lastmod: 2026-08-09
+lastmod: 2027-01-01
 keywords: gridfinity, vad är gridfinity, lådorganisatör, 3D-utskrift, modulär förvaring, Zack Freedman
 schema: Article
 breadcrumbs:
@@ -13,7 +13,7 @@ faqs:
   - q: Vad är en Gridfinity-bin?
     a: En Gridfinity-bin är en 3D-utskriven behållare som vilar på en Gridfinity-bottenplatta. Bins finns i rutnätsstorlekar (1×1, 2×2, 3×1 osv., där 1 enhet är 42 mm) och i höjder i steg om 7 mm. Den profilerade basen griper i bottenplattans mönster — bins ligger kvar när du öppnar lådan men lyfts lätt upp.
   - q: Hur stor är en Gridfinity-enhet?
-    a: En Gridfinity-rutnätsenhet mäter 42 mm × 42 mm. Höjden använder ett separat steg på 7 mm, ofta kallat "U". En 2×2-bin med 3U höjd är alltså cirka 84 mm × 84 mm × 21 mm invändigt.
+    a: En Gridfinity-rutnätsenhet mäter 42 mm × 42 mm. Höjden använder ett separat steg på 7 mm, ofta kallat "U". En 2×2-bin med 3U höjd mäter cirka 84 mm × 84 mm och är 21 mm hög. Invändigt är det användbara djupet cirka 14 mm, eftersom basens profil tar upp den första höjdenheten.
   - q: Vad är skillnaden mellan en Gridfinity-bin och en bottenplatta?
     a: Bottenplattor är de plana plattorna som läggs i lådan och bildar 42-mm-rutnätet. Bins är behållarna som rymmer dina prylar och vilar på bottenplattans mönster. Du skriver ut bottenplattorna en gång för att täcka lådan, sedan skriver du ut alla bins du behöver ovanpå.
   - q: Vilket filament bör jag använda till Gridfinity-bins?
@@ -44,7 +44,7 @@ En Gridfinity-uppställning har två delar:
 
 **Bottenplattor** läggs i din låda. De är plana rutnät med ett upphöjt mönster som håller bins på plats. Du kaklar dem för att täcka det utrymme du har.
 
-**Bins** rymmer dina prylar. De finns i rutnätsstorlekar (1×1, 2×2, 3×1 osv.) och höjder i steg om 7 mm. En 3U-bin ger cirka 21 mm invändig höjd.
+**Bins** rymmer dina prylar. De finns i rutnätsstorlekar (1×1, 2×2, 3×1 osv.) och höjder i steg om 7 mm. Höjdenheterna inkluderar basen, så en 3U-bin är 21 mm hög men har bara cirka 14 mm invändigt.
 
 Bins har en profilerad bas som griper i bottenplattans mönster. De ligger kvar när du öppnar lådan men lyfts lätt upp när du behöver dem.
 

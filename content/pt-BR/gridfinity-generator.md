@@ -1,7 +1,7 @@
 ---
 title: 'Gerador Gridfinity: bins e placas-base grátis online'
 description: Gerador Gridfinity gratuito. Crie bins e placas-base no navegador, visualize em 3D e exporte para STL, STEP ou 3MF. Sem instalar e sem conta.
-lastmod: 2026-12-30
+lastmod: 2027-01-01
 keywords: gerador gridfinity, gridfinity bin generator, gerador placa gridfinity, gridfinity STL, gridfinity online, gridfinity grátis
 schema: HowTo
 breadcrumbs:
@@ -52,7 +52,7 @@ softwareApplication:
     - Gerador paramétrico de bins com prévia 3D em tempo real
     - Gerador paramétrico de placas-base com grade de furos de ímã
     - Exportação para STL, STEP e 3MF
-    - Seis estilos de base (padrão, ímã, parafuso, ímã+parafuso, lastreada, plana)
+    - Cinco estilos de base (padrão, ímã, parafuso, ímã+parafuso, plana)
     - Compartimentos configuráveis até 12 × 12
     - Recortes na parede por lado (em U, rampa, funil)
     - Etiquetas com suporte em escora ou maciço
@@ -120,7 +120,7 @@ Um gerador Gridfinity online gratuito para bins de armazenamento e placas-base. 
 
 Gridfinity é um sistema modular de organização projetado por Zack Freedman. Define uma grade de 42 mm onde bins encaixam em placas-base. Para usar Gridfinity de verdade você precisa dos dois — bins do tamanho das suas coisas e placas-base do tamanho da sua gaveta. Este gerador faz os dois.
 
-**Bins** são os recipientes abertos no topo que guardam suas coisas. O gerador de bins permite escolher um tamanho, um estilo de base (padrão, ímã, parafuso, lastreada ou plana) e adicionar recursos — compartimentos para subdividir o interior, rampas para acesso mais fácil, etiquetas na parede traseira, recortes para retirar coisas pela lateral, insertos no piso com formato para itens específicos (círculos para pilhas, hexágonos para bits) e padrões decorativos nas paredes.
+**Bins** são os recipientes abertos no topo que guardam suas coisas. O gerador de bins permite escolher um tamanho, um estilo de base (padrão, ímã, parafuso, ímã e parafuso ou plana) e adicionar recursos — compartimentos para subdividir o interior, rampas para acesso mais fácil, etiquetas na parede traseira, recortes para retirar coisas pela lateral, insertos no piso com formato para itens específicos (círculos para pilhas, hexágonos para bits) e padrões decorativos nas paredes.
 
 **Placas-base** são a grade onde os bins encaixam. O gerador de placas-base permite definir o tamanho da grade, configurar furos de 6 mm × 2 mm, quatro por unidade de grade, adicionar folga por lado para a placa caber na sua gaveta exatamente e dividir placas grandes em peças que cabem na sua mesa de impressão automaticamente.
 
@@ -145,13 +145,12 @@ Largura, profundidade e altura. Largura e profundidade de 0,5 a 50 unidades de g
 
 ### Estilos de base
 
-Seis opções para como o bin se assenta sobre uma placa-base:
+Cinco opções para como o bin se assenta sobre uma placa-base:
 
 - **Padrão** — o socket Gridfinity padrão. Funciona com todas as placas-base.
 - **Ímã** — cavidades para ímãs de 6 mm × 2 mm. Cole os ímãs para que os bins não deslizem.
 - **Parafuso** — furos roscados para insertos M3. Bom para bins pesados ou em veículos.
 - **Ímã & parafuso** — ambos. Fixação máxima para o que não pode se mover.
-- **Lastreada** — base mais grossa para peso, sem hardware.
 - **Plana** — sem socket. Quando você quer o formato do bin sem a fixação Gridfinity.
 
 ### Compartimentos

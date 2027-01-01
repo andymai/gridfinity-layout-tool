@@ -1,7 +1,7 @@
 ---
 title: Gridfinity-storlekar — Bin-mått och enhetsguide
 description: 'Alla mått för Gridfinity-bins och bottenplattor: tabeller för rutnätsenheter och höjder, vanliga storlekar och omräkning av din låda.'
-lastmod: 2026-08-09
+lastmod: 2027-01-01
 keywords: gridfinity storlekar, gridfinity mått, gridfinity bin-storlekar, gridfinity höjdenheter, gridfinity 42mm, gridfinity rutnät
 schema: Article
 breadcrumbs:
@@ -13,7 +13,7 @@ faqs:
   - q: Hur stor är en Gridfinity-rutnätsenhet?
     a: En Gridfinity-rutnätsenhet mäter 42 mm × 42 mm. En 2×3-bin är 84 mm bred och 126 mm djup. Alla Gridfinity-bins och -bottenplattor använder denna standard.
   - q: Hur hög är en Gridfinity-höjdenhet?
-    a: En höjdenhet (1U) är 7 mm. En 3U-bin har cirka 21 mm invändig höjd. Vanliga höjder är från 2U (14 mm) till 10U (70 mm).
+    a: En höjdenhet (1U) är 7 mm, och antalet enheter inkluderar basen. En 3U-bin är 21 mm hög och har cirka 14 mm användbart djup invändigt. Vanliga höjder är från 2U (14 mm) till 10U (70 mm).
   - q: Hur räknar jag ut hur många Gridfinity-enheter som ryms i min låda?
     a: Mät lådans invändiga bredd och djup i millimeter. Dela vardera med 42 och avrunda nedåt. En låda på 380 mm × 260 mm rymmer till exempel 9 × 6 Gridfinity-enheter.
   - q: Vad är halv-bin-läge?
@@ -47,18 +47,18 @@ För tätare passform använder halv-bin-läget **steg om 0,5 enheter (21 mm)**.
 
 ## Höjdenheter
 
-**1 höjdenhet (1U) = 7 mm.** Det är det vertikala utrymmet inuti bin. En 3U-bin rymmer föremål upp till cirka 21 mm höga.
+**1 höjdenhet (1U) = 7 mm.** Antalet enheter inkluderar basen, så det användbara djupet i en bin är en enhet mindre än höjden: `(enheter − 1) × 7 mm`. En 3U-bin är 21 mm hög och rymmer föremål upp till cirka 14 mm höga.
 
-| Höjd | Invändigt (mm) | Typisk användning                   |
-| ---- | -------------- | ----------------------------------- |
-| 2U   | 14 mm          | SD-kort, små skruvar, gem           |
-| 3U   | 21 mm          | USB-stickor, AA-batterier, bultar   |
-| 4U   | 28 mm          | Pennor, märkpennor, borrar          |
-| 5U   | 35 mm          | Saxar, tejprullar, små verktyg      |
-| 6U   | 42 mm          | Skruvmejslar, tänger (standarddjup) |
-| 7U   | 49 mm          | Sprejburkar, större handverktyg     |
-| 8U   | 56 mm          | Limflaskor, höga behållare          |
-| 10U  | 70 mm          | Djup förvaring, skrymmande föremål  |
+| Höjd | Bin-höjd (mm) | Användbart djup (mm) | Typisk användning                   |
+| ---- | ------------- | -------------------- | ----------------------------------- |
+| 2U   | 14 mm         | 7 mm                 | SD-kort, små skruvar, gem           |
+| 3U   | 21 mm         | 14 mm                | USB-stickor, AA-batterier, bultar   |
+| 4U   | 28 mm         | 21 mm                | Pennor, märkpennor, borrar          |
+| 5U   | 35 mm         | 28 mm                | Saxar, tejprullar, små verktyg      |
+| 6U   | 42 mm         | 35 mm                | Skruvmejslar, tänger (standarddjup) |
+| 7U   | 49 mm         | 42 mm                | Sprejburkar, större handverktyg     |
+| 8U   | 56 mm         | 49 mm                | Limflaskor, höga behållare          |
+| 10U  | 70 mm         | 63 mm                | Djup förvaring, skrymmande föremål  |
 
 > **Höjdkontroll:** Din högsta bin plus bottenplattan (~5 mm) måste få plats med lådan stängd. Mät lådans invändiga höjd i stängt läge innan du satsar på höga bins.
 

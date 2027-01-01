@@ -1,7 +1,7 @@
 ---
 title: Tamanhos Gridfinity — Dimensões dos bins e guia de unidades
 description: Qual é o tamanho de uma unidade Gridfinity? Tabelas completas de bins e placas-base em mm e polegadas, mais um conversor de medidas de gaveta.
-lastmod: 2026-08-09
+lastmod: 2027-01-01
 keywords: tamanhos gridfinity, dimensões gridfinity, tamanhos bin gridfinity, unidades altura gridfinity, gridfinity 42mm, grade gridfinity
 schema: Article
 breadcrumbs:
@@ -13,7 +13,7 @@ faqs:
   - q: Qual é o tamanho de uma unidade de grade Gridfinity?
     a: Uma unidade de grade Gridfinity mede 42 mm × 42 mm. Um bin 2×3 tem 84 mm de largura e 126 mm de profundidade. Todos os bins e placas Gridfinity usam esse padrão.
   - q: Qual é a altura de uma unidade Gridfinity?
-    a: Uma unidade de altura (1U) é 7 mm. Um bin 3U tem cerca de 21 mm de altura interna. As alturas comuns vão de 2U (14 mm) a 10U (70 mm).
+    a: Uma unidade de altura (1U) é 7 mm, e a contagem inclui a base. Um bin 3U tem 21 mm de altura, com cerca de 14 mm de profundidade útil por dentro. As alturas comuns vão de 2U (14 mm) a 10U (70 mm).
   - q: Como calculo quantas unidades Gridfinity cabem na minha gaveta?
     a: Meça a largura e a profundidade internas da gaveta em milímetros. Divida cada uma por 42 e arredonde para baixo. Por exemplo, uma gaveta de 380 mm × 260 mm comporta 9 × 6 unidades Gridfinity.
   - q: O que é o modo meio-bin?
@@ -45,18 +45,18 @@ Para encaixes mais apertados, o modo meio-bin usa **incrementos de 0,5 unidade (
 
 ## Unidades de altura
 
-**1 unidade de altura (1U) = 7 mm.** É o espaço vertical disponível dentro do bin. Um bin 3U comporta itens de até cerca de 21 mm de altura.
+**1 unidade de altura (1U) = 7 mm.** A contagem de unidades inclui a base, então a profundidade útil de um bin é uma unidade menor que a altura: `(unidades − 1) × 7 mm`. Um bin 3U tem 21 mm de altura e comporta itens de até cerca de 14 mm de altura.
 
-| Altura | Interno (mm) | Uso típico                                      |
-| ------ | ------------ | ----------------------------------------------- |
-| 2U     | 14 mm        | Cartões SD, parafusos pequenos, clipes          |
-| 3U     | 21 mm        | Pen drives, pilhas AA, parafusos                |
-| 4U     | 28 mm        | Canetas, marcadores, brocas                     |
-| 5U     | 35 mm        | Tesouras, rolos de fita, ferramentas pequenas   |
-| 6U     | 42 mm        | Chaves de fenda, alicates (profundidade padrão) |
-| 7U     | 49 mm        | Aerossóis, ferramentas grandes                  |
-| 8U     | 56 mm        | Bisnagas de cola, recipientes altos             |
-| 10U    | 70 mm        | Armazenamento profundo, itens volumosos         |
+| Altura | Altura do bin (mm) | Profundidade útil (mm) | Uso típico                                      |
+| ------ | ------------------ | ---------------------- | ----------------------------------------------- |
+| 2U     | 14 mm              | 7 mm                   | Cartões SD, parafusos pequenos, clipes          |
+| 3U     | 21 mm              | 14 mm                  | Pen drives, pilhas AA, parafusos                |
+| 4U     | 28 mm              | 21 mm                  | Canetas, marcadores, brocas                     |
+| 5U     | 35 mm              | 28 mm                  | Tesouras, rolos de fita, ferramentas pequenas   |
+| 6U     | 42 mm              | 35 mm                  | Chaves de fenda, alicates (profundidade padrão) |
+| 7U     | 49 mm              | 42 mm                  | Aerossóis, ferramentas manuais maiores          |
+| 8U     | 56 mm              | 49 mm                  | Frascos de cola, recipientes altos              |
+| 10U    | 70 mm              | 63 mm                  | Armazenamento profundo, itens volumosos         |
 
 > **Verifique a folga:** Seu bin mais alto somado à placa-base (~5 mm) precisa caber com a gaveta fechada. Meça a altura interna da gaveta fechada antes de optar por bins altos.
 

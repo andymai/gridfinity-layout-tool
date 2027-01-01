@@ -1,7 +1,7 @@
 ---
 title: Bezplatný generátor Binů Gridfinity — STL online
 description: Generátor Binů Gridfinity s vizuálním editorem a náhledem 3D v reálném čase. Nastav rozměry, přidej přihrádky a výřezy, exportuj STL, STEP nebo 3MF.
-lastmod: 2026-12-10
+lastmod: 2027-01-01
 keywords: gridfinity generátor, gridfinity bin generator, gridfinity STL generátor, vlastní biny gridfinity, gridfinity designer, online generátor gridfinity
 schema: HowTo
 breadcrumbs:
@@ -37,7 +37,7 @@ softwareApplication:
   featureList:
     - Parametrické rozměry Binu (šířka, hloubka, výška)
     - Export souborů STL, STEP a 3MF
-    - 6 stylů uchycení podstavy včetně magnetu a šroubu
+    - 5 stylů uchycení podstavy včetně magnetu a šroubu
     - Voštinové vzory stěn
     - Konfigurovatelné přihrádky s vyjímatelnými příčkami
     - Shrnovací rampy pro snadnější přístup
@@ -105,7 +105,6 @@ Vyber, jak se Bin spojí se základní deskou:
 - **Magnet** — zapuštěné dutiny na magnety 6 mm × 2 mm
 - **Šroub** — otvory na závitové vložky
 - **Magnet a šroub** — obě metody pro maximální držení
-- **Zatížený** — těžší podstava bez magnetů
 - **Plochý** — bez patice, pro použití bez základní desky
 
 ## Formáty exportu

@@ -1,7 +1,7 @@
 ---
 title: Czym jest Gridfinity? System modułowy 42 mm
 description: Jak działa Gridfinity, co jest potrzebne na start i jak zaplanować szufladę, która pasuje. Praktyczny przewodnik po drukowanym systemie.
-lastmod: 2026-08-09
+lastmod: 2027-01-01
 keywords: gridfinity, czym jest gridfinity, organizer do szuflady, druk 3D, modułowy system przechowywania, Zack Freedman
 schema: Article
 breadcrumbs:
@@ -13,7 +13,7 @@ faqs:
   - q: Czym jest Bin Gridfinity?
     a: Bin Gridfinity to drukowany 3D pojemnik, który stoi na płycie bazowej Gridfinity. Biny występują w rozmiarach siatki (1×1, 2×2, 3×1 itd., gdzie 1 jednostka to 42 mm) i w wysokościach mierzonych co 7 mm. Profilowana podstawa wpasowuje się we wzór płyty bazowej, więc Biny pozostają na miejscu przy otwieraniu szuflady, ale łatwo się je wyjmuje.
   - q: Jak duża jest jednostka Gridfinity?
-    a: Jedna jednostka siatki Gridfinity to 42 mm × 42 mm. Wysokość używa osobnego przyrostu 7 mm, często oznaczanego jako „U". Bin 2×2 o wysokości 3U ma więc mniej więcej 84 mm × 84 mm × 21 mm wewnątrz.
+    a: Jedna jednostka siatki Gridfinity to 42 mm × 42 mm. Wysokość używa osobnego przyrostu 7 mm, często oznaczanego jako „U". Bin 2×2 o wysokości 3U ma mniej więcej 84 mm × 84 mm i 21 mm wysokości. Wewnątrz ma około 14 mm użytecznej głębokości, bo pierwszą jednostkę wysokości zajmuje profil podstawy.
   - q: Jaka jest różnica między Binem Gridfinity a płytą bazową?
     a: Płyty bazowe to płaskie kafelki, które wkładasz do szuflady i które tworzą siatkę 42 mm. Biny to pojemniki na twoje rzeczy, spoczywające na wzorze płyty bazowej. Płyty bazowe drukujesz raz, żeby pokryć szufladę, a potem drukujesz na nich dowolne Biny.
   - q: Jakiego filamentu użyć do Binów Gridfinity?
@@ -44,7 +44,7 @@ Zestaw Gridfinity składa się z dwóch części:
 
 **Płyty bazowe** trafiają do szuflady. To płaskie siatki z wypukłym wzorem, który utrzymuje Biny na miejscu. Układasz je jak kafelki, by pokryć dostępną powierzchnię.
 
-**Biny** mieszczą twoje rzeczy. Występują w rozmiarach siatki (1×1, 2×2, 3×1 itd.) i w wysokościach mierzonych w jednostkach 7 mm. Bin 3U daje około 21 mm wysokości wewnętrznej.
+**Biny** mieszczą twoje rzeczy. Występują w rozmiarach siatki (1×1, 2×2, 3×1 itd.) i w wysokościach mierzonych w jednostkach 7 mm. Jednostki wysokości obejmują podstawę, więc Bin 3U ma 21 mm wysokości, ale wewnątrz tylko około 14 mm.
 
 Biny mają profilowaną podstawę, która wpasowuje się we wzór płyty bazowej. Zostają na miejscu przy otwieraniu szuflady, ale łatwo je wyjąć, gdy ich potrzebujesz.
 

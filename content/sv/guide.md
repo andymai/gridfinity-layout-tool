@@ -1,7 +1,7 @@
 ---
 title: Planera en Gridfinity-låda — Handledning
 description: Praktisk guide för att planera Gridfinity-lådlayouts. Mät din låda, bestäm vilka bins du behöver och exportera en utskriftslista.
-lastmod: 2026-05-18
+lastmod: 2027-01-01
 keywords: gridfinity planerare, gridfinity layout, gridfinity planera, lådorganisatör planera, gridfinity guide
 schema: Article
 breadcrumbs:
@@ -17,7 +17,7 @@ faqs:
   - q: Vilka bin-storlekar ska jag använda för Gridfinity?
     a: Som utgångspunkt — 1×1 med avdelare för små skruvar och komponenter; 1×2 eller 2×2 för pennor, USB-stickor och batterier; 1×3 eller 1×4 för skruvmejslar och tänger; 2×2 eller 2×3 för tejp och lim; 3×3 eller större för stora verktyg. Du kan alltid skriva ut andra storlekar senare om något inte passar.
   - q: Hur hög kan en Gridfinity-bin vara?
-    a: Höjden begränsas bara av lådans fria höjd och skrivarens Z-höjd. Höjder mäts i enheter om 7 mm (U). En 6U-bin är 42 mm hög invändigt, en 9U-bin 63 mm. Kontrollera din högsta bin plus 5 mm för bottenplattan mot stängd låda före utskrift.
+    a: Höjden begränsas bara av lådans fria höjd och skrivarens Z-höjd. Höjder mäts i enheter om 7 mm (U). En 6U-bin är 42 mm hög med cirka 35 mm användbart djup invändigt, en 9U-bin är 63 mm hög med cirka 56 mm. Kontrollera din högsta bin plus 5 mm för bottenplattan mot stängd låda före utskrift.
   - q: Bör jag använda flera lager i djupa lådor?
     a: Ja, om höjden tillåter. Stapla bins lodrätt med lager 1 underst. Tungt nederst, ofta använt överst. Funkar bra för att skilja platta saker (kablar) från höga bins, eller för att hålla elektriskt åtskilt från mekaniskt.
   - q: Hur exporterar jag en Gridfinity-utskriftslista?

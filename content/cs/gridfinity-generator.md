@@ -1,7 +1,7 @@
 ---
 title: Generátor Gridfinity — Biny a základní desky
 description: Bezplatný generátor Gridfinity. Vytvářej vlastní Biny a základní desky v prohlížeči, prohlížej ve 3D a exportuj STL, STEP nebo 3MF. Bez instalace a účtu.
-lastmod: 2026-12-30
+lastmod: 2027-01-01
 keywords: gridfinity generátor, gridfinity bin generator, generátor základních desek gridfinity, gridfinity STL generátor, online generátor gridfinity, bezplatný generátor gridfinity, vlastní gridfinity, gridfinity 3MF, gridfinity STEP
 schema: HowTo
 breadcrumbs:
@@ -52,7 +52,7 @@ softwareApplication:
     - Parametrický generátor Binů s náhledem 3D v reálném čase
     - Parametrický generátor základních desek s mřížkou otvorů na magnety
     - Export STL, STEP a 3MF
-    - Šest stylů uchycení podstavy (standardní, magnet, šroub, magnet+šroub, zatížený, plochý)
+    - Pět stylů uchycení podstavy (standardní, magnet, šroub, magnet+šroub, plochý)
     - Konfigurovatelné přihrádky až 12 na 12
     - Výřezy ve stěnách pro každou stranu (tvar U, shrnovací, trychtýř)
     - Držáky štítků s konzolovou nebo plnou podporou
@@ -120,7 +120,7 @@ Bezplatný online generátor Gridfinity na Biny a základní desky. Nastav rozm�
 
 Gridfinity je modulární úložný systém navržený Zackem Freedmanem. Definuje mřížku 42 mm, do níž Biny zapadají do základních desek. Abys mohl Gridfinity opravdu používat, potřebuješ obě části — Biny v rozměru tvých věcí a základní desky v rozměru tvé zásuvky. Tento generátor zvládá obojí.
 
-**Biny** jsou nádoby otevřené shora, které pojmou tvoje věci. Generátor Binů umožňuje zvolit velikost, vybrat styl uchycení podstavy (obyčejná, magnet, šroub, zatížená nebo plochá) a pak nabalovat funkce — přihrádky pro rozdělení vnitřku, shrnovací rampy pro snadný přístup, držáky štítků na zadní stěnu, výřezy ve stěnách pro vysouvání věcí bokem, vložky do dna tvarované na konkrétní předměty (kruhy na baterie, šestiúhelníky na bity) a dekorativní vzory stěn.
+**Biny** jsou nádoby otevřené shora, které pojmou tvoje věci. Generátor Binů umožňuje zvolit velikost, vybrat styl uchycení podstavy (obyčejná, magnet, šroub, magnet a šroub nebo plochá) a pak nabalovat funkce — přihrádky pro rozdělení vnitřku, shrnovací rampy pro snadný přístup, držáky štítků na zadní stěnu, výřezy ve stěnách pro vysouvání věcí bokem, vložky do dna tvarované na konkrétní předměty (kruhy na baterie, šestiúhelníky na bity) a dekorativní vzory stěn.
 
 **Základní desky** jsou mřížka, do které Biny zapadají. Generátor základních desek umožňuje nastavit rozměr mřížky, nakonfigurovat otvory na magnety 6 mm × 2 mm (čtyři na jednotku mřížky), přidat okrajovou výplň pro každou stranu, aby deska přesně padla do zásuvky, a automaticky rozdělit velké desky na části, které se vejdou na podložku tiskárny.
 
@@ -145,13 +145,12 @@ Můžeš také použít [plánovač rozvržení](/) generátoru, rozložit Biny 
 
 ### Styly uchycení podstavy
 
-Šest možností, jak Bin sedí na základní desce:
+Pět možností, jak Bin sedí na základní desce:
 
 - **Standardní** — výchozí patice Gridfinity. Pasuje na všechny základní desky.
 - **Magnet** — dutiny na magnety 6 mm × 2 mm. Vlep magnety, aby se Biny neposouvaly.
 - **Šroub** — závitové otvory na vložky M3. Dobré pro těžké Biny nebo do vozidel.
 - **Magnet a šroub** — obojí naráz. Maximální držení pro věci, které se nemají hýbat.
-- **Zatížený** — tlustší podstava jako balast, bez kování.
 - **Plochý** — bez patice vůbec. Když chceš tvar Binu, ale bez uchycení Gridfinity.
 
 ### Přihrádky

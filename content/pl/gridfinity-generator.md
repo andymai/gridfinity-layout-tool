@@ -1,7 +1,7 @@
 ---
 title: Generator Gridfinity — Biny i płyty bazowe online
 description: Darmowy generator Gridfinity. Twórz własne Biny i płyty bazowe w przeglądarce, podglądaj w 3D i eksportuj STL, STEP lub 3MF. Bez instalacji i konta.
-lastmod: 2026-12-30
+lastmod: 2027-01-01
 keywords: gridfinity generator, gridfinity bin generator, generator płyt bazowych gridfinity, gridfinity STL generator, generator gridfinity online, darmowy generator gridfinity, własne gridfinity, gridfinity 3MF, gridfinity STEP
 schema: HowTo
 breadcrumbs:
@@ -52,7 +52,7 @@ softwareApplication:
     - Parametryczny generator Binów z podglądem 3D na żywo
     - Parametryczny generator płyt bazowych z siatką otworów na magnesy
     - Eksport STL, STEP i 3MF
-    - Sześć stylów mocowania podstawy (standardowy, magnes, śruba, magnes+śruba, obciążony, płaski)
+    - Pięć stylów mocowania podstawy (standardowy, magnes, śruba, magnes+śruba, płaski)
     - Konfigurowalne przegródki do 12 na 12
     - Wycięcia w ściankach dla każdej strony (kształt U, zgarniak, lejek)
     - Zakładki na etykiety z podporą wspornikową lub pełną
@@ -120,7 +120,7 @@ Darmowy generator Gridfinity online do Binów i płyt bazowych. Ustaw wymiary, w
 
 Gridfinity to modułowy system przechowywania zaprojektowany przez Zacka Freedmana. Definiuje siatkę 42 mm, w której Biny wpinają się w płyty bazowe. Żeby faktycznie używać Gridfinity, potrzebujesz obu elementów — Binów w rozmiarze twoich rzeczy i płyt bazowych w rozmiarze twojej szuflady. Ten generator ogarnia jedno i drugie.
 
-**Biny** to otwarte od góry pojemniki, które mieszczą twoje rzeczy. Generator Binów pozwala wybrać rozmiar, wybrać styl mocowania podstawy (zwykła, magnes, śruba, obciążona lub płaska), a potem nakładać funkcje — przegródki do podziału wnętrza, rampy zgarniające dla łatwego dostępu, zakładki na etykiety na tylnej ściance, wycięcia w ściankach do wysuwania rzeczy bokiem, wkłady denne ukształtowane pod konkretne przedmioty (koła na baterie, sześciokąty na bity) oraz dekoracyjne wzory ścian.
+**Biny** to otwarte od góry pojemniki, które mieszczą twoje rzeczy. Generator Binów pozwala wybrać rozmiar, wybrać styl mocowania podstawy (zwykła, magnes, śruba, magnes i śruba lub płaska), a potem nakładać funkcje — przegródki do podziału wnętrza, rampy zgarniające dla łatwego dostępu, zakładki na etykiety na tylnej ściance, wycięcia w ściankach do wysuwania rzeczy bokiem, wkłady denne ukształtowane pod konkretne przedmioty (koła na baterie, sześciokąty na bity) oraz dekoracyjne wzory ścian.
 
 **Płyty bazowe** to siatka, w którą wpinają się Biny. Generator płyt bazowych pozwala ustawić rozmiar siatki, skonfigurować otwory na magnesy 6 mm × 2 mm (cztery na jednostkę siatki), dodać margines krawędziowy dla każdej strony, by płyta dokładnie pasowała do szuflady, oraz automatycznie podzielić duże płyty na części mieszczące się na stole drukarki.
 
@@ -145,13 +145,12 @@ Szerokość, głębokość i wysokość. Szerokość i głębokość mieszczą s
 
 ### Style mocowania podstawy
 
-Sześć opcji tego, jak Bin siedzi na płycie bazowej:
+Pięć opcji tego, jak Bin siedzi na płycie bazowej:
 
 - **Standardowy** — domyślne gniazdo Gridfinity. Pasuje do wszystkich płyt bazowych.
 - **Magnes** — wgłębienia na magnesy 6 mm × 2 mm. Wklej magnesy, by Biny się nie ślizgały.
 - **Śruba** — gwintowane otwory na wkładki M3. Dobre do ciężkich Binów lub w pojazdach.
 - **Magnes i śruba** — oba naraz. Maksymalne trzymanie dla rzeczy, które mają się nie ruszać.
-- **Obciążony** — grubsza podstawa jako balast, bez osprzętu.
 - **Płaski** — bez gniazda w ogóle. Gdy chcesz kształt Bina, ale bez mocowania Gridfinity.
 
 ### Przegródki

@@ -1,7 +1,7 @@
 ---
 title: Jak naplánovat rozvržení zásuvky Gridfinity
 description: Praktický průvodce plánováním rozvržení zásuvek Gridfinity. Změř zásuvku, urči, jaké Biny potřebuješ, a vyexportuj seznam pro tisk.
-lastmod: 2026-07-26
+lastmod: 2027-01-01
 keywords: gridfinity plánovač, gridfinity rozvržení, jak naplánovat gridfinity, plánování organizéru do zásuvky, gridfinity průvodce
 schema: Article
 breadcrumbs:
@@ -17,7 +17,7 @@ faqs:
   - q: Jaké velikosti Binů použít pro Gridfinity?
     a: Pro začátek — 1×1 s příčkami na malé šrouby a součástky; 1×2 nebo 2×2 na pera, USB disky a baterie; 1×3 nebo 1×4 na šroubováky a kleště; 2×2 nebo 2×3 na lepicí pásky a lepidla; 3×3 nebo větší na velké nářadí. Jiné velikosti můžeš vždy vytisknout později, pokud něco úplně nesedí.
   - q: Jak vysoký může být Bin Gridfinity?
-    a: Výšku Binu omezuje jen světlá výška zásuvky a výška osy Z tvé tiskárny. Výšky se měří v jednotkách po 7 mm (U). Bin 6U má uvnitř 42 mm, Bin 9U 63 mm. Před tiskem porovnej svůj nejvyšší Bin plus 5 mm na základní desku se světlou výškou zavřené zásuvky.
+    a: Výšku Binu omezuje jen světlá výška zásuvky a výška osy Z tvé tiskárny. Výšky se měří v jednotkách po 7 mm (U). Bin 6U je vysoký 42 mm a uvnitř má asi 35 mm využitelné hloubky, Bin 9U je vysoký 63 mm a uvnitř má asi 56 mm. Před tiskem porovnej svůj nejvyšší Bin plus 5 mm na základní desku se světlou výškou zavřené zásuvky.
   - q: Vyplatí se v hlubokých zásuvkách používat více vrstev?
     a: Ano, pokud máš výškovou rezervu. Skládej Biny na sebe svisle, s vrstvou 1 dole. Těžké věci drž dole, často používané nahoře. Dobře to funguje pro oddělení plochých věcí (kabely) od vysokých Binů nebo pro oddělení elektro od mechaniky.
   - q: Jak vyexportovat seznam pro tisk Gridfinity?

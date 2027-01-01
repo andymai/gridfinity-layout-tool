@@ -1,7 +1,7 @@
 ---
 title: Jak zaplanować układ szuflady Gridfinity
 description: Praktyczny przewodnik po planowaniu układów szuflad Gridfinity. Zmierz szufladę, dobierz potrzebne Biny i wyeksportuj listę druku.
-lastmod: 2026-07-26
+lastmod: 2027-01-01
 keywords: gridfinity planer, gridfinity układ, jak zaplanować gridfinity, planowanie organizera do szuflady, gridfinity przewodnik
 schema: Article
 breadcrumbs:
@@ -17,7 +17,7 @@ faqs:
   - q: Jakich rozmiarów Binów użyć w Gridfinity?
     a: Na start — 1×1 z przegródkami na małe śruby i elementy; 1×2 lub 2×2 na długopisy, pendrive'y i baterie; 1×3 lub 1×4 na wkrętaki i szczypce; 2×2 lub 2×3 na taśmy i kleje; 3×3 lub większe na duże narzędzia. Zawsze możesz później wydrukować inne rozmiary, jeśli coś nie pasuje.
   - q: Jak wysoki może być Bin Gridfinity?
-    a: Wysokość Bina ogranicza tylko prześwit szuflady i wysokość Z twojej drukarki. Wysokości mierzy się w jednostkach 7 mm (U). Bin 6U ma wewnątrz 42 mm, Bin 9U — 63 mm. Przed drukiem sprawdź swój najwyższy Bin plus 5 mm na płytę bazową względem prześwitu zamkniętej szuflady.
+    a: Wysokość Bina ogranicza tylko prześwit szuflady i wysokość Z twojej drukarki. Wysokości mierzy się w jednostkach 7 mm (U). Bin 6U ma 42 mm wysokości i około 35 mm użytecznej głębokości wewnątrz, a Bin 9U ma 63 mm wysokości i około 56 mm wewnątrz. Przed drukiem sprawdź swój najwyższy Bin plus 5 mm na płytę bazową względem prześwitu zamkniętej szuflady.
   - q: Czy w głębokich szufladach warto używać kilku warstw?
     a: Tak, jeśli masz zapas wysokości. Ustaw Biny w pionie, z warstwą 1 na dole. Ciężkie rzeczy trzymaj na dole, często używane na górze. Dobrze się to sprawdza przy oddzielaniu płaskich rzeczy (kable) od wysokich Binów albo przy trzymaniu osobno elektryki od mechaniki.
   - q: Jak wyeksportować listę druku Gridfinity?

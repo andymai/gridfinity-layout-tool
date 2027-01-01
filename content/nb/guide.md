@@ -1,7 +1,7 @@
 ---
 title: Planlegge en Gridfinity-skuff — Veiledning
 description: Praktisk veiledning for å planlegge Gridfinity-skuffeoppsett. Mål skuffen, finn ut hvilke bins du trenger og eksporter en utskriftsliste.
-lastmod: 2026-05-18
+lastmod: 2027-01-01
 keywords: gridfinity planlegger, gridfinity layout, gridfinity planlegge, skuffeorganisator planlegge, gridfinity veiledning
 schema: Article
 breadcrumbs:
@@ -17,7 +17,7 @@ faqs:
   - q: Hvilke bin-størrelser bør jeg bruke for Gridfinity?
     a: Som utgangspunkt — 1×1 med skillevegger for små skruer og komponenter; 1×2 eller 2×2 for penner, USB-pinner og batterier; 1×3 eller 1×4 for skrutrekkere og tenger; 2×2 eller 2×3 for tape og lim; 3×3 eller større for store verktøy. Du kan alltid skrive ut andre størrelser senere hvis noe ikke passer.
   - q: Hvor høy kan en Gridfinity-bin være?
-    a: Høyden begrenses bare av skuffens frie høyde og skriverens Z-høyde. Høyder måles i enheter på 7 mm (U). En 6U-bin er 42 mm høy innvendig, en 9U-bin 63 mm. Sjekk din høyeste bin pluss 5 mm for grunnplaten mot lukket skuff før du skriver ut.
+    a: Høyden begrenses bare av skuffens frie høyde og skriverens Z-høyde. Høyder måles i enheter på 7 mm (U). En 6U-bin er 42 mm høy med cirka 35 mm nyttbar dybde innvendig, en 9U-bin er 63 mm høy med cirka 56 mm. Sjekk din høyeste bin pluss 5 mm for grunnplaten mot lukket skuff før du skriver ut.
   - q: Bør jeg bruke flere lag i dype skuffer?
     a: Ja, hvis høyden tillater det. Stable bins vertikalt med lag 1 nederst. Tungt nederst, ofte brukt øverst. Funker bra for å skille flate ting (kabler) fra høye bins, eller for å holde elektrisk adskilt fra mekanisk.
   - q: Hvordan eksporterer jeg en Gridfinity-utskriftsliste?

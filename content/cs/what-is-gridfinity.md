@@ -1,7 +1,7 @@
 ---
 title: Co je Gridfinity? Modulární systém 42 mm
 description: Gridfinity je bezplatný, otevřený modulární systém tištěný 3D na mřížce 42 mm. Poznej Biny, základní desky a výšky po 7 mm — a navrhni si vlastní zdarma.
-lastmod: 2026-07-26
+lastmod: 2027-01-01
 keywords: gridfinity, co je gridfinity, organizér do zásuvky, 3D tisk, modulární úložný systém, Zack Freedman
 schema: Article
 breadcrumbs:
@@ -13,7 +13,7 @@ faqs:
   - q: Co je Bin Gridfinity?
     a: Bin Gridfinity je 3D tištěná úložná nádoba, která stojí na základní desce Gridfinity. Biny se vyrábějí v rozměrech mřížky (1×1, 2×2, 3×1 atd., kde 1 jednotka odpovídá 42 mm) a ve výškách odstupňovaných po 7 mm. Profilovaná podstava zapadá do vzoru základní desky, takže Biny při otevření zásuvky zůstávají na místě, ale snadno se vyjmou.
   - q: Jak velká je jednotka Gridfinity?
-    a: Jedna jednotka mřížky Gridfinity je 42 mm × 42 mm. Výšky používají samostatný krok 7 mm, často označovaný jako „U“. Bin 2×2 o výšce 3U má tedy uvnitř zhruba 84 mm × 84 mm × 21 mm.
+    a: Jedna jednotka mřížky Gridfinity je 42 mm × 42 mm. Výšky používají samostatný krok 7 mm, často označovaný jako „U“. Bin 2×2 o výšce 3U měří zhruba 84 mm × 84 mm a je vysoký 21 mm. Uvnitř má asi 14 mm využitelné hloubky, protože první výškovou jednotku zabírá profil podstavy.
   - q: Jaký je rozdíl mezi Binem Gridfinity a základní deskou?
     a: Základní desky jsou ploché dlaždice, které vložíš do zásuvky a které tvoří mřížku 42 mm. Biny jsou nádoby na tvoje věci, spočívající na vzoru základní desky. Základní desky vytiskneš jednou, abys pokryl zásuvku, a pak na ně tiskneš libovolné Biny.
   - q: Jaký filament použít pro Biny Gridfinity?
@@ -42,7 +42,7 @@ Sestava Gridfinity se skládá ze dvou částí:
 
 **Základní desky** patří do zásuvky. Jsou to ploché mřížky s vyvýšeným vzorem, který drží Biny na místě. Skládáš je jako dlaždice, abys pokryl dostupnou plochu.
 
-**Biny** pojmou tvoje věci. Vyrábějí se v rozměrech mřížky (1×1, 2×2, 3×1 atd.) a ve výškách měřených v jednotkách po 7 mm. Bin 3U dává asi 21 mm vnitřní výšky.
+**Biny** pojmou tvoje věci. Vyrábějí se v rozměrech mřížky (1×1, 2×2, 3×1 atd.) a ve výškách měřených v jednotkách po 7 mm. Výškové jednotky zahrnují i podstavu, takže Bin 3U je vysoký 21 mm, ale uvnitř má jen asi 14 mm.
 
 Biny mají profilovanou podstavu, která zapadá do vzoru základní desky. Při otevření zásuvky zůstávají na místě, ale snadno se vyjmou, když je potřebuješ.
 

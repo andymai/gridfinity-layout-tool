@@ -1,7 +1,7 @@
 ---
 title: Darmowy generator Binów Gridfinity — STL online
 description: Generator Binów Gridfinity z edytorem wizualnym i podglądem 3D na żywo. Ustaw wymiary, dodaj przegródki i wycięcia, eksportuj STL, STEP lub 3MF.
-lastmod: 2026-12-10
+lastmod: 2027-01-01
 keywords: gridfinity generator, gridfinity bin generator, gridfinity STL generator, własne biny gridfinity, gridfinity designer, generator gridfinity online
 schema: HowTo
 breadcrumbs:
@@ -37,7 +37,7 @@ softwareApplication:
   featureList:
     - Parametryczne wymiary Bina (szerokość, głębokość, wysokość)
     - Eksport plików STL, STEP i 3MF
-    - 6 stylów mocowania podstawy, w tym magnes i śruba
+    - 5 stylów mocowania podstawy, w tym magnes i śruba
     - Wzory ścian typu plaster miodu
     - Konfigurowalne przegródki z wyjmowanymi ściankami działowymi
     - Rampy zgarniające dla łatwiejszego dostępu
@@ -105,7 +105,6 @@ Wybierz, jak Bin łączy się z płytą bazową:
 - **Magnes** — wgłębienia na magnesy 6 mm × 2 mm
 - **Śruba** — otwory na wkładki gwintowane
 - **Magnes i śruba** — obie metody dla maksymalnego trzymania
-- **Obciążony** — cięższa podstawa bez magnesów
 - **Płaski** — bez gniazda, do użycia bez płyty bazowej
 
 ## Formaty eksportu

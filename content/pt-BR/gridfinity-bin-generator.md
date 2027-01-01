@@ -1,7 +1,7 @@
 ---
 title: Gerador de bins Gridfinity — Criador STL online gratuito
 description: Gerador de bins Gridfinity com editor visual e prévia 3D. Defina dimensões, adicione compartimentos e recortes, exporte para STL, STEP ou 3MF.
-lastmod: 2026-12-10
+lastmod: 2027-01-01
 keywords: gridfinity gerador, gerador de bins gridfinity, gerador STL gridfinity, bins gridfinity personalizados, designer gridfinity, gridfinity online
 schema: HowTo
 breadcrumbs:
@@ -37,7 +37,7 @@ softwareApplication:
   featureList:
     - Dimensões de bin paramétricas (largura, profundidade, altura)
     - Exportação para STL, STEP e 3MF
-    - 6 estilos de base incluindo ímã e parafuso
+    - 5 estilos de base incluindo ímã e parafuso
     - Padrões de parede em colmeia
     - Compartimentos configuráveis com divisórias removíveis
     - Rampas para alcançar peças pequenas
@@ -105,7 +105,6 @@ Como o bin se conecta à sua placa-base:
 - **Ímã** — cavidades para ímãs de 6 mm × 2 mm
 - **Parafuso** — furos para insertos roscados
 - **Ímã e parafuso** — os dois para máxima fixação
-- **Lastreada** — base mais pesada sem ímãs
 - **Plana** — sem socket, para uso sem placa-base
 
 ## Formatos de exportação
