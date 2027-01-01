@@ -18,6 +18,7 @@ const FONT =
   "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const TABLE = 'role="presentation" width="100%" cellpadding="0" border="0"';
 
+// Outlook on Windows ignores `max-width`, so a comment that only it reads sets the width.
 // The body colors turn dark with the client. The header is dark in both.
 const DARK_MODE = `@media (prefers-color-scheme:dark){
 .page{background:#0f0f12!important}
@@ -92,6 +93,7 @@ ${NARROW}</style>
 <body class="page" style="margin:0;padding:0;background:${PAGE}">
 <div style="display:none;max-height:0;overflow:hidden;font-size:0;line-height:0">${parts.preview}</div>
 <table ${TABLE} cellspacing="0" class="page" bgcolor="${PAGE}" style="background:${PAGE}"><tr><td align="center">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table ${TABLE} cellspacing="0" style="max-width:600px">
 <tr><td class="pad" bgcolor="${PLATE}" style="padding:28px 40px 16px;background:${PLATE};${FONT};font-size:14px;line-height:20px;font-weight:600;color:${ON_PLATE_SOFT}">Gridfinity Layout Tool</td></tr>
 <tr><td class="grid" bgcolor="${PLATE}" style="padding:0 ${40 - GAP}px;background:${PLATE}">${drawer(parts.bin)}</td></tr>
@@ -106,6 +108,7 @@ ${notes}
 </td></tr>
 <tr><td class="pad" style="padding:22px 40px 40px"><p class="soft" style="margin:0;${FONT};font-size:13px;line-height:20px;color:${INK_SOFT}">${parts.reason}<br>Collective Context, LLC</p></td></tr>
 </table>
+<!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table>
 </body>
 </html>`;

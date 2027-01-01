@@ -135,7 +135,7 @@ In Ask AI, a question on Medium uses 1 credit once the free ones of the day are 
 
 A pass is `passUntil` in `users:{uid}:credits`. A payment adds its days once, after the ones that still run, and a refund takes its share back, never to before now. With it comes an allowance of model cost in micro-dollars (`ALLOWANCE`): each payment fills it to its start, and it refills each day while the pass runs. `supporterOf` reads both and `spendAllowance` takes the cost of a call. The refill never stops, so `takeAllowance` takes the usual cost of a call first (`USE_MICRO_USD`), or refuses it, and the charges settle that (`_lib/docsAsk/allowance.ts`). These calls also count against `ASK_AI_PAID_DAILY_CAP_USD`.
 
-When a payment first adds days, the webhook emails the buyer through PostHog (`_lib/credits/passEmail.ts`, in the shared look of `_lib/email/layout.ts`), after it answers Stripe. It needs `POSTHOG_PROJECT_SECRET_API_KEY` with the scope `transactional_email:write`. A send that fails is logged, and the days stay. Only an address that the provider verified gets one.
+When a payment first adds days, the webhook emails the buyer through PostHog (`_lib/credits/passEmail.ts`, in the shared look of `_lib/email/layout.ts`), after it answers Stripe. It needs `VITE_PUBLIC_POSTHOG_KEY`, and `POSTHOG_PROJECT_SECRET_API_KEY` with the scope `transactional_email:write`. A send that fails is logged, and the days stay. Only an address that the provider verified gets one.
 
 `pnpm supporter-admin grant <account id> --key=<name>` with `--days=<n>` or `--allowance=<dollars>` gives either by hand through the same calls, once for each key, and prints what it did. `--kofi=<transaction id>` replaces the key with the id of that payment's reward. `--dry-run` writes nothing.
 

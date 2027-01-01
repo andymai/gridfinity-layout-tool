@@ -3,7 +3,8 @@ import { PostHog } from 'posthog-node';
 import { emailHtml, emailText } from '../email/layout.js';
 import type { EmailParts } from '../email/layout.js';
 import { logger } from '../logger.js';
-import { userProfileKey } from '../redisKeys.js';
+import { creditPaymentKey, userProfileKey } from '../redisKeys.js';
+import { DAY_MS } from './economy.js';
 import { verifiedEmailOf } from './kofiRewards.js';
 import { supporterOf } from './ledger.js';
 
@@ -17,7 +18,6 @@ interface PassSale {
   /** Stripe's ID of the payment. */
   readonly id: string;
   readonly userId: string;
-  readonly days: number;
 }
 
 const endDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
@@ -25,10 +25,11 @@ const endDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 
 export function passEmailParts(days: number, until: number): EmailParts {
   // The day is in UTC, so it can be one off for the buyer: the text says `about`.
   // No-break spaces, so that a phone does not split the date.
+  const added = days === 1 ? '1 day' : `${days} days`;
   const end = endDate.format(until).replaceAll(' ', '\u00a0');
   return {
-    preview: `We added ${days} days to your account. Your pass runs until about ${end}.`,
-    bin: `+${days} days`,
+    preview: `We added ${added} to your account. Your pass runs until about ${end}.`,
+    bin: `+${added}`,
     title: 'Your AI Pass is active',
     lead: `Thank you! It runs until about ${end}.`,
     rows: [
@@ -49,7 +50,7 @@ export function passEmailParts(days: number, until: number): EmailParts {
 
 /** PostHog's answer is in the result: this does not throw when PostHog refuses the email. */
 export function sendPassEmail(
-  sale: PassSale & { readonly to: string; readonly until: number }
+  sale: PassSale & { readonly to: string; readonly days: number; readonly until: number }
 ): ReturnType<PostHog['emails']['send']> {
   const parts = passEmailParts(sale.days, sale.until);
   const posthog = new PostHog(process.env.VITE_PUBLIC_POSTHOG_KEY ?? '', {
@@ -79,8 +80,12 @@ export async function emailPassBuyer(redis: Redis, sale: PassSale): Promise<void
   try {
     const to = verifiedEmailOf(await redis.get(userProfileKey(sale.userId)));
     const until = (await supporterOf(redis, sale.userId))?.boughtUntil;
-    if (to === null || until === undefined) return;
-    const { error } = await sendPassEmail({ ...sale, to, until });
+    // Less than the days that were bought when a refund of a part came first.
+    const given = Number(await redis.hget(creditPaymentKey(sale.id), 'given'));
+    const days = Math.round(given / DAY_MS);
+    if (to === null || until === undefined || days < 1) return;
+    const { id, userId } = sale;
+    const { error } = await sendPassEmail({ id, userId, to, days, until });
     // Not the message: PostHog writes it, and the logs must hold no address.
     if (error) {
       logger.error('The AI Pass email was not sent', {

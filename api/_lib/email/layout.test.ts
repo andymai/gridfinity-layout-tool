@@ -20,6 +20,8 @@ const READ = [
   'The title',
   'The lead',
   'First row',
+  'What the first is',
+  'Second row',
   'What the second is',
   'The button',
   'https://example.test/open',
@@ -35,6 +37,8 @@ describe('the look of an email', () => {
       expect(html).toContain(part);
       expect(text).toContain(part);
     }
+    expect(html).toContain('The preview line');
+    expect(html).toContain('+7 days');
     expect(text).not.toMatch(/[<>]/);
   });
 

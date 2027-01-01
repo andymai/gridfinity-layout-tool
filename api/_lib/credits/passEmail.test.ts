@@ -1,6 +1,7 @@
 import type { Redis } from 'ioredis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deriveDonorCandidates } from '../supporterLink.js';
+import { DAY_MS } from './economy.js';
 import { emailPassBuyer } from './passEmail.js';
 
 const mocks = vi.hoisted(() => ({ logError: vi.fn(), supporterOf: vi.fn() }));
@@ -11,7 +12,7 @@ vi.mock('./ledger.js', async (importOriginal) => ({
 }));
 
 const EMAIL = 'maker@example.test';
-const SALE = { id: 'pi_1', userId: 'u1', days: 30 };
+const SALE = { id: 'pi_1', userId: 'u1' };
 // Only the network is a stub, so the real SDK refuses options that it does not take.
 const fetchStub =
   vi.fn<
@@ -19,8 +20,11 @@ const fetchStub =
   >();
 
 const answer = (status: number, body: unknown): Response => Response.json(body, { status });
-const redisWith = (profile: string | null): Redis =>
-  ({ get: () => Promise.resolve(profile) }) as unknown as Redis;
+const redisWith = (profile: string | null, days = 30): Redis =>
+  ({
+    get: () => Promise.resolve(profile),
+    hget: () => Promise.resolve(String(days * DAY_MS)),
+  }) as unknown as Redis;
 
 function profile(verified = true): string {
   return JSON.stringify({
@@ -87,6 +91,11 @@ describe('the email to the buyer of an AI Pass', () => {
     expect(fetchStub).not.toHaveBeenCalled();
   });
 
+  it('names one day without a plural', async () => {
+    await emailPassBuyer(redisWith(profile(), 1), SALE);
+    expect(JSON.stringify(request(0).body)).toContain('+1 day<');
+  });
+
   it('is sent once more with the same key when PostHog is not available', async () => {
     vi.useFakeTimers();
     fetchStub.mockImplementation(async () => answer(503, { code: 'unavailable' }));
@@ -105,7 +114,7 @@ describe('the email to the buyer of an AI Pass', () => {
     );
     await expect(emailPassBuyer(redisWith(profile()), SALE)).resolves.toBeUndefined();
     expect(fetchStub).toHaveBeenCalledOnce();
-    expect(mocks.logError).toHaveBeenCalledExactlyOnceWith(expect.any(String), {
+    expect(mocks.logError).toHaveBeenCalledExactlyOnceWith(expect.not.stringContaining(EMAIL), {
       code: 'invalid_recipient',
       status: 400,
       payment: 'pi_1',
