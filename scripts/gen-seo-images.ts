@@ -1164,6 +1164,9 @@ async function main(): Promise<void> {
     if (want('your2026')) {
       await renderYour2026Og(browser);
     }
+    if (['planner', 'renders', 'baseplate', 'localized', 'drawers'].some(want)) {
+      console.log('Content pages serve WebP copies of these images: run `pnpm run gen:webp` next.');
+    }
   } finally {
     await browser.close();
   }
