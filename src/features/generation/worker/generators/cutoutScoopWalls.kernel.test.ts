@@ -143,10 +143,11 @@ describe('the scoop of a rounded pocket', () => {
     'gives each corner the same shape, corner radius $cornerRadius mm and scoop $scoop mm',
     ({ cornerRadius, scoop, width, depth }) => {
       const pocket = { x: -width / 2, y: -depth / 2, width, depth, cornerRadius };
-      const areas = withPocket(
+      const { areas, volume } = withPocket(
         { ...pocket, scoopRadiusW: scoop, scoopRadiusD: scoop },
-        cornerAreas
+        (tool) => ({ areas: cornerAreas(tool), volume: volumeOf(tool) })
       );
+      expect(volume).toBeLessThan(withPocket(pocket, volumeOf) - 100);
       expect(Math.min(...areas)).toBeGreaterThan(0);
       expect(Math.max(...areas) - Math.min(...areas)).toBeLessThan(0.001);
     }
