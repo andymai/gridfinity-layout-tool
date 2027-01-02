@@ -198,6 +198,10 @@ function donorsOf(profile: string | null): Donors {
   return { trusted: [], unsure: listed };
 }
 
+/** Whether a payment of this donor lands on the account of this profile through its sign-in. */
+export const signInTakes = (profile: string | null, donorId: string): boolean =>
+  donorsOf(profile).trusted.includes(donorId);
+
 /**
  * The address of a profile when a provider verified it, and null when nothing
  * proves that. The profile keeps its verified addresses as donor ids only, so
@@ -328,8 +332,7 @@ async function verifiedOnWall(redis: Redis, donorId: string): Promise<string | n
   const owner = await redis.get(supportersLinkKey(donorId));
   if (owner === null) return null;
   // The wall can know an account by an address that it never verified.
-  const { trusted } = donorsOf(await redis.get(userProfileKey(owner)));
-  return trusted.includes(donorId) ? owner : null;
+  return signInTakes(await redis.get(userProfileKey(owner)), donorId) ? owner : null;
 }
 
 /**

@@ -614,6 +614,24 @@ describe('DELETE /api/sync/account', () => {
     expect(forgetLedger).toHaveBeenCalledTimes(2);
   });
 
+  it('ends a Ko-fi link by hand also when the step before it fails', async () => {
+    vi.stubEnv('TOKEN_SALT', 'test-salt');
+    onTestFinished(() => void vi.unstubAllEnvs());
+    const paysFrom = 'b'.repeat(32);
+    redisStore.set('users:user-1:profile', '{}');
+    redisStore.set(`supporters:payer:${paysFrom}`, 'user-1');
+    setSet('users:user-1:kofiPayers', [paysFrom]);
+    // Only the step that takes the name off the wall removes a field there.
+    mockRedis.hdel.mockRejectedValueOnce(new Error('redis down'));
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(500);
+    expect(redisStore.has(`supporters:payer:${paysFrom}`)).toBe(false);
+  });
+
   it('takes a name that the account put on the wall off after the profile, bound or not', async () => {
     vi.stubEnv('TOKEN_SALT', 'test-salt');
     const { accountDonorId } = await import('../_lib/supporterLink');

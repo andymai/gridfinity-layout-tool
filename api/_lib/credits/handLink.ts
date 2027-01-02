@@ -1,17 +1,12 @@
 import type { Redis } from 'ioredis';
-import {
-  creditPaymentKey,
-  kofiRewardsKey,
-  supportersLinkKey,
-  userProfileKey,
-} from '../redisKeys.js';
-import { storedDonorCandidates } from '../supporterLink.js';
+import { creditPaymentKey, kofiRewardsKey, userProfileKey } from '../redisKeys.js';
 import { MICRO_USD_PER_USD } from './economy.js';
 import { supporterState } from './handGrant.js';
 import { kofiPayerOf, linkKofiPayer, linkedKofiDonors, releaseKofiPayers } from './kofiPayer.js';
 import {
   claimKofiRewards,
   kofiPaymentId,
+  signInTakes,
   waitingKofiRewards,
   type WaitingReward,
 } from './kofiRewards.js';
@@ -33,9 +28,9 @@ export type HandLink = {
   | { readonly action: 'unlink' }
 );
 
-/** A reward that waits under the address. `given`: a grant by hand gave it before, so it adds nothing. */
 interface Waiting extends WaitingReward {
-  readonly given: boolean;
+  /** The account that a grant by hand gave the payment before, so that it adds nothing now. Empty: a deleted one. */
+  readonly givenTo: string | null;
 }
 
 export type HandLinkReport =
@@ -43,7 +38,7 @@ export type HandLinkReport =
   | { readonly outcome: 'no-payment'; readonly links: number }
   | { readonly outcome: 'unlinked' | 'would-unlink' | 'not-linked'; readonly links: number }
   | { readonly outcome: 'no-account' }
-  /** The address belongs to another account: linked by hand, or known from its sign-in. */
+  /** The address belongs to another account: linked by hand, or through its sign-in. */
   | { readonly outcome: 'taken'; readonly owner: string; readonly by: 'hand' | 'sign-in' }
   | {
       readonly outcome: 'linked' | 'known' | 'would-link';
@@ -81,17 +76,15 @@ function donorOfPayment(redis: Redis, kofi: string): Promise<string | null> {
   });
 }
 
-/** Another account that has the donor from its sign-in, on the wall or only in its profile. */
-async function signInOwner(redis: Redis, userId: string, donorId: string): Promise<string | null> {
-  const onWall = await redis.get(supportersLinkKey(donorId));
-  if (onWall !== null && onWall !== userId && (await redis.exists(userProfileKey(onWall))) === 1) {
-    return onWall;
-  }
+/**
+ * Another account that gets the payments of the donor through its sign-in. One
+ * that only names the address, with no proof from a provider, does not count.
+ */
+function signInOwner(redis: Redis, userId: string, donorId: string): Promise<string | null> {
   return findInKeys(redis, userProfileKey('*'), async (keys) => {
     const profiles = await redis.mget([...keys]);
     const owner = keys.find(
-      (key, i) =>
-        key !== userProfileKey(userId) && storedDonorCandidates(profiles[i]).includes(donorId)
+      (key, i) => key !== userProfileKey(userId) && signInTakes(profiles[i], donorId)
     );
     return owner?.split(':')[1] ?? null;
   });
@@ -126,14 +119,15 @@ export async function handLink(
   }
   const payer = await kofiPayerOf(redis, donorId);
   if (payer !== null && payer !== userId) return { outcome: 'taken', owner: payer, by: 'hand' };
-  const owner = await signInOwner(redis, userId, donorId);
+  // A link that is there wins over a sign-in, so a run that repeats it must too.
+  const owner = payer === null ? await signInOwner(redis, userId, donorId) : null;
   if (owner !== null) return { outcome: 'taken', owner, by: 'sign-in' };
 
   const before = await supporterOf(redis, userId, now);
   const waiting = await Promise.all(
     (await waitingKofiRewards(redis, donorId, now)).map(async (reward) => ({
       ...reward,
-      given: (await redis.exists(creditPaymentKey(reward.id))) === 1,
+      givenTo: await redis.hget(creditPaymentKey(reward.id), 'user'),
     }))
   );
   if (dryRun) {
@@ -148,12 +142,16 @@ export async function handLink(
   return { outcome: link.outcome, waiting, before, after };
 }
 
-function rewardText({ reward, at, given }: Waiting): string {
+function rewardText({ reward, at, givenTo }: Waiting, userId: string): string {
   const what =
     reward.kind === 'days'
       ? `${reward.days} days`
       : `allowance $${(reward.microUsd / MICRO_USD_PER_USD).toFixed(2)}${reward.monthly ? ', monthly' : ''}`;
-  const then = given ? 'given by hand before, adds nothing' : 'lands on this account';
+  const given =
+    givenTo === userId
+      ? 'given to this account by hand before'
+      : `given by hand before to ${givenTo === '' ? 'an account that is gone' : `another account, ${givenTo}`}`;
+  const then = givenTo === null ? 'lands on this account' : `${given}, adds nothing`;
   return `Waiting payment of ${new Date(at).toISOString().slice(0, 10)} (${what}): ${then}`;
 }
 
@@ -180,7 +178,7 @@ export function handLinkLines(request: HandLink, report: HandLinkReport): string
     const how =
       report.by === 'hand'
         ? 'The address of this payment is linked by hand to another account'
-        : 'Another account has the address of this payment from its sign-in';
+        : 'Another account signs in with the address of this payment, and gets its payments';
     return [...lines, `${how}, ${report.owner}: nothing was written.`];
   }
   lines.push(SAID[report.outcome]);
@@ -188,7 +186,7 @@ export function handLinkLines(request: HandLink, report: HandLinkReport): string
     lines.push(`Addresses linked by hand ${request.dryRun ? 'now' : 'before'}: ${report.links}`);
   }
   if ('waiting' in report) {
-    lines.push(...report.waiting.map(rewardText));
+    lines.push(...report.waiting.map((waiting) => rewardText(waiting, request.userId)));
     lines.push(`Before: ${supporterState(report.before)}`);
     if (!request.dryRun) lines.push(`After: ${supporterState(report.after)}`);
   }

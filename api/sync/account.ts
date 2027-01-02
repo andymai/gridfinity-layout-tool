@@ -241,9 +241,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       // only while there is one, so a request that still saw it can no longer bring them back.
       // Also after an error above: only this call releases a Ko-fi link, and a repeat
       // of the deletion needs a new sign-in, which may never come.
-      await unlinkSupporterAccount(redis, userId);
-      await dropAccountWallRecord(redis, userId);
-      await releaseKofiPayers(redis, userId);
+      try {
+        await unlinkSupporterAccount(redis, userId);
+        await dropAccountWallRecord(redis, userId);
+      } finally {
+        await releaseKofiPayers(redis, userId);
+      }
     }
 
     // The profile of a sign-in that came since step 1 is gone now.

@@ -125,7 +125,7 @@ describe.skipIf(!REDIS_TEST_URL)('a Ko-fi address linked by hand (real Redis)', 
     const granted = await supporter(USER, NOW + DAY);
     const dry = await link({ dryRun: true }, NOW + DAY);
     expect(handLinkLines(linking({ dryRun: true }), dry)).toContain(
-      'Waiting payment of 2027-01-10 (allowance $2.28, monthly): given by hand before, adds nothing'
+      'Waiting payment of 2027-01-10 (allowance $2.28, monthly): given to this account by hand before, adds nothing'
     );
     const report = await link({}, NOW + DAY);
     expect(report.outcome).toBe('linked');
@@ -237,16 +237,44 @@ describe.skipIf(!REDIS_TEST_URL)('a Ko-fi address linked by hand (real Redis)', 
       await signIn(OTHER, KOFI_EMAIL);
       expect(await refused()).toEqual({ outcome: 'taken', owner: OTHER, by: 'sign-in' });
     });
+  });
 
-    it('an address that another account holds on the wall', async () => {
-      await pay(NOW, { type: 'Donation' });
-      const donors = deriveDonorCandidates([KOFI_EMAIL]);
-      await redis.hset('supporters:donors', donors[0], '{"n":"Jo"}');
-      await signIn(OTHER, KOFI_EMAIL);
-      await linkSupporterAccount(redis, OTHER, donors);
-      await signIn(OTHER);
-      expect(await refused()).toEqual({ outcome: 'taken', owner: OTHER, by: 'sign-in' });
-    });
+  it('links an address that another account only names, and so gets no payment for', async () => {
+    await pay(NOW);
+    const donors = deriveDonorCandidates([KOFI_EMAIL]);
+    await redis.hset('supporters:donors', donors[0], '{"n":"Jo"}');
+    await redis.set(
+      userProfileKey(OTHER),
+      JSON.stringify({ userId: OTHER, provider: 'github', donorCandidates: donors })
+    );
+    await linkSupporterAccount(redis, OTHER, donors);
+    expect((await link()).outcome).toBe('linked');
+    expect(await supporter(USER)).toMatchObject({ member: true });
+  });
+
+  it('says when a grant by hand gave the payment to another account', async () => {
+    await pay(NOW);
+    await signIn(OTHER);
+    await handGrant(
+      redis,
+      { userId: OTHER, kofi: 'tx-1', days: 7, allowanceMicroUsd: 0, monthly: false, dryRun: false },
+      NOW
+    );
+    expect(handLinkLines(linking(), await link({ dryRun: true }))).toContain(
+      `Waiting payment of 2027-01-10 (allowance $2.28, monthly): given by hand before to another account, ${OTHER}, adds nothing`
+    );
+  });
+
+  it('lands what waits when it runs again, also after another account signed in with the address', async () => {
+    await pay(NOW);
+    await link();
+    const profile = (await redis.get(userProfileKey(USER))) ?? '';
+    await redis.del(userProfileKey(USER));
+    await pay(NOW + DAY);
+    await redis.set(userProfileKey(USER), profile);
+    await signIn(OTHER, KOFI_EMAIL);
+    expect((await link({ kofi: 'tx-2' }, NOW + DAY)).outcome).toBe('known');
+    expect((await supporter(USER, NOW + DAY))?.until).toBe(NOW + (1 + GIFT_SUPPORTER_DAYS) * DAY);
   });
 
   it('pays one account only, also when another one signs in with the address later', async () => {
@@ -309,5 +337,9 @@ describe.skipIf(!REDIS_TEST_URL)('a Ko-fi address linked by hand (real Redis)', 
     expect(await claimKofiRewards(redis, USER, NOW)).toBe(0);
     expect(await supporter(USER)).toEqual(before);
     expect(await redis.keys('*ayer*')).toEqual([]);
+
+    await signIn(OTHER);
+    expect((await link({ userId: OTHER, kofi: 'tx-2' })).outcome).toBe('linked');
+    expect(await supporter(OTHER)).toMatchObject({ member: true });
   });
 });
