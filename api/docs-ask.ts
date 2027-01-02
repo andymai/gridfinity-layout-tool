@@ -29,7 +29,7 @@ import {
 import { originAllowed } from './_lib/docsAsk/origin.js';
 import { payerOf } from './_lib/docsAsk/paid.js';
 import { readPhoto } from './_lib/docsAsk/photo.js';
-import { panelSent, prepareFor } from './_lib/docsAsk/prepare.js';
+import { panelSent, prepareFor, withWholeDocs } from './_lib/docsAsk/prepare.js';
 import { noCredits, repeated, supportersOnly, tooLong } from './_lib/docsAsk/replies.js';
 import { handleResume } from './_lib/docsAsk/resumeTurn.js';
 import { sentRead } from './_lib/docsAsk/sentRead.js';
@@ -92,27 +92,27 @@ async function handleAsk(
   if (turns.length >= MAX_CHAT_TURNS) return refused('tooLong', tooLong(res));
   const closed =
     passed && closedTurn({ door, sessionId, summary, turns, pending: passed, now: Date.now() });
-  const chat = await prepareFor(
+  const prepared = await prepareFor(
     door,
     sessionId,
     summary,
     closed ? [...turns, closed] : turns,
     body.data.locale
   );
-  if (!chat.ok) return repeated(res);
-  const locale = chat.source.locale(body.data.locale);
-  const { corpus } = chat.source;
+  if (!prepared.ok) return repeated(res);
+  const locale = prepared.source.locale(body.data.locale);
+  const { corpus } = prepared.source;
   const read = body.data.read && sentRead(body.data.read);
   const messages = read ? [[read.call]] : [];
   const results = read ? [read.result] : [];
   const open = { question, page, locale, command, onScreen, messages, results: [] };
   const asked = read
-    ? pendingMessages(corpus, open, results, chat.run, clientToolsFor(door), door, photo)
+    ? pendingMessages(corpus, open, results, prepared.run, clientToolsFor(door), door, photo)
     : userTurn(corpus, question, page, locale, door, command, photo, onScreen);
   if (asked === null) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid read');
   // The model never sees a chat past the budget; the panel condenses it first.
-  const floor = chat.tokens + messageTokens(asked);
-  if (floor > SIZE_BUDGET_TOKENS) return refused('tooLong', tooLong(res));
+  const askedTokens = messageTokens(asked);
+  if (prepared.tokens + askedTokens > SIZE_BUDGET_TOKENS) return refused('tooLong', tooLong(res));
   // The last gate, so a question that another gate refuses does not use the asker's day.
   const paying = payer === 'resting' ? null : payer;
   const admitted = door === 'app' ? await admit(req, leveled, levels, paying, allowance) : {};
@@ -121,6 +121,8 @@ async function handleAsk(
     if (levels.length === 0) return rested('RESTING');
     return rested('DAILY_LIMIT', questionsADay(leveled));
   }
+  const quick = admitted.level?.on === 'quick';
+  const chat = quick ? withWholeDocs(prepared, door, askedTokens) : prepared;
   return streamTurn(res, {
     door,
     sessionId,
@@ -135,7 +137,7 @@ async function handleAsk(
     chat,
     panel: panelSent(body.data),
     messages: [...chat.history, ...asked],
-    floor,
+    floor: chat.tokens + askedTokens,
     wanted: body.data.level,
     ...admitted,
     left: door === 'app' ? await freeLeft(req).catch(() => null) : null,

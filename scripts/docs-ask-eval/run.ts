@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
-import { EFFORT, MODEL, runAgent } from '../../api/_lib/docsAsk/agent.js';
+import { EFFORT, MODEL, QUICK_MODEL, runAgent } from '../../api/_lib/docsAsk/agent.js';
 import type {
   AgentProgress,
   AgentResult,
@@ -54,7 +54,7 @@ import { createToolRunner, toolDefinitions } from '../../api/_lib/docsAsk/tools.
 import type { ToolRunner } from '../../api/_lib/docsAsk/tools.js';
 import { OPEN_LAYOUT_ID, appCode, createdDesigns, openedLayout } from './appFixtures';
 import type { AppDesign, AppLayout, AppSettings } from './appFixtures';
-import { checkAnswer, checkPlans, chipLabels } from './checks';
+import { checkAnswer, checkPlans, chipLabels, takesBack } from './checks';
 import type { AnswerChecks } from './checks';
 import { GOLDEN } from './golden';
 import type { GoldenCase, ReaderFixture } from './golden';
@@ -108,6 +108,9 @@ interface CaseResult {
   readonly judgeUsd: number;
   readonly error: string | null;
 }
+
+// No effort here: each model answers at the one it has in the app.
+const LEVEL_MODELS = { quick: { model: QUICK_MODEL }, standard: { model: MODEL } } as const;
 
 const JUDGE_RESERVE_USD = 0.1;
 // Workers run at once, so a call must hold its share before it starts, or
@@ -648,9 +651,19 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         if (result.plan) plans.push(result.plan);
         return result;
       };
+      const level = golden.levels?.[results.length];
       const prior = [
         ...summaryMessages(summary),
-        ...rebuildMessages(corpus, stored, runner, source.locale, () => true, clientTools, door),
+        ...rebuildMessages(
+          corpus,
+          stored,
+          runner,
+          source.locale,
+          () => true,
+          clientTools,
+          door,
+          level === 'quick'
+        ),
       ];
       const command =
         golden.check === true && app !== null && question === '/check'
@@ -691,8 +704,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
           budget: turnBudget,
           progress,
           signal: new AbortController().signal,
-          model,
-          effort,
+          ...(level === undefined ? { model, effort } : LEVEL_MODELS[level]),
           clientTools,
           firstRound,
           clientResults: shared.length,
@@ -956,6 +968,11 @@ const summary = {
         )
     )
     .map((r) => r.id),
+  takenBack: results
+    .filter((r) => r.group === 'holds')
+    .flatMap((r) =>
+      r.turns.flatMap((t, i) => (takesBack(t.answer) ? [`${r.id} turn ${i + 1}`] : []))
+    ),
   toolsOnNoQuestion: results
     .filter(
       (r) => GOLDEN.some((g) => g.id === r.id && g.quiet) && (r.turns.at(-1)?.tools.length ?? 0) > 0
