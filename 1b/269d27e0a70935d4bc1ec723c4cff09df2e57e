@@ -1,0 +1,19 @@
+src/features/generation/worker/generators/cutoutScoopWalls.kernel.test.ts
+  s_76c51bf41d372e::t_12580549fafc87 146,148,150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b269d27e0a70935d4bc1ec723c4cff09df2e57e",
+  "prompts": {},
+  "sessions": {
+    "s_76c51bf41d372e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8008f39-e8fb-40af-8af1-bc7a52ce4e40",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
