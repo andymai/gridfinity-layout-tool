@@ -101,16 +101,44 @@ At least 1.2 mm of plastic stays around each hole, and at least 1 mm under it. T
 
 ## A socket set
 
-The same window also makes a holder for the sockets of a ratchet.
+The same window also makes a holder for the sockets of a ratchet. Each socket stands in its own round hole, with its size engraved in front of it.
 
-1. In the window, click <Ui k="binDesigner.toolSets.family.driveSocket" />.
-2. Pick the <Ui k="binDesigner.toolSets.drive" /> and the <Ui k="binDesigner.toolSets.length" /> of your sockets, then <Ui k="binDesigner.toolSets.unitsMetric" /> or <Ui k="binDesigner.toolSets.unitsSae" />.
-3. Click a set under <Ui k="binDesigner.toolSets.presets" />, or click single sizes.
-4. Click <Ui k="binDesigner.toolSets.add" />.
+### Add the sockets
 
-Each socket stands in its own round hole, with its size engraved in front of it. The holes are 12 to 18 mm deep for standard sockets and 20 to 30 mm for deep ones, and a larger drive has deeper holes. They use the widest published hand sockets, so yours can sit loose. Most inch widths come from one brand, so print a fit test first. The widths leave out impact sockets, which are wider.
+1. In the <Ui k="binDesigner.group.top" /> group of the bin designer, turn off <Ui k="assembledHeight.stackingLip" />. The sockets stand above the rim, so no bin can go on top.
+2. Start a solid bin as in [Step 1](#step-1-start-a-solid-bin), and open the window as in [Step 2](#step-2-pick-your-sizes). Then click <Ui k="binDesigner.toolSets.family.driveSocket" />.
+3. Pick the <Ui k="binDesigner.toolSets.drive" />: the size of the square hole that goes on the ratchet. Another drive starts again with the first ready-made set of that drive.
+4. Pick the <Ui k="binDesigner.toolSets.length" /> of your sockets, then <Ui k="binDesigner.toolSets.unitsMetric" /> or <Ui k="binDesigner.toolSets.unitsSae" />.
+5. Click a set under <Ui k="binDesigner.toolSets.presets" />, or click single sizes. Leave out the sizes of impact sockets and of very short sockets, because they need [their own holes](#sockets-that-need-their-own-holes). The top of the window gives the depth of the holes, so compare it with the length of your shortest socket.
+6. Click <Ui k="binDesigner.toolSets.add" />.
 
-Another drive starts again with the first ready-made set of that drive.
+A set has one hole for each size. If you have one size from two brands, add a second set for the extra sockets.
+
+The holes are 12 to 18 mm deep for standard sockets and 20 to 30 mm for deep ones, and a larger drive has deeper holes. If the bin is too low for the holes, it grows taller.
+
+### Measure the widest end
+
+The holes use the widest published hand sockets, so that sockets of different brands fit, either way up. A slim socket can sit loose. Most inch widths come from one brand, so check those with care.
+
+1. Measure the outside of each socket at its widest end. On a small socket, that is often the drive end.
+2. Click the set, then double-click a hole. In <Ui k="binDesigner.cutouts.section.transform" />, the W and H fields show the width that the hole is made for. The clearance comes on top of it.
+3. If a socket is much narrower than its hole, type your measured width in W and H. If it is wider, give it [its own hole](#sockets-that-need-their-own-holes).
+
+Pick the sizes and the clearance of the set before you type widths, because <Ui k="binDesigner.toolSets.update" /> replaces the widths that you typed. If you take a size out of the set later, type them again.
+
+### Print a fit test for the sockets
+
+1. Click the set, and click <Ui k="binDesigner.cutouts.fitTest.button" />.
+2. Print the test, and put the widest end of each socket in its hole. [Print a fit test](../cutouts/print-checks#print-a-fit-test) explains the two kinds of test.
+3. If all the sockets are a little tight, click <Ui k="binDesigner.toolSets.edit" /> and raise <Ui k="binDesigner.toolSets.clearance" />. Then type your measured widths again.
+4. If one socket is loose, type its measured width as above.
+
+### Sockets that need their own holes
+
+- **Impact sockets**: these are wider than hand sockets, and the set leaves their widths out. Measure each one, and draw a hole of that width.
+- **Very short sockets**: a hole of the set can be so deep that there is nothing left to grip. Draw a hole about half as deep as the socket is long.
+
+For both, leave the size out of the set. [Sockets and bits](../concepts/choose-a-bin#sockets-and-bits) shows how to draw the holes by hand.
 
 ## Fit upright tools
 
