@@ -31,6 +31,7 @@ import { initTestKernel } from '@/test/initTestKernel';
 import {
   boundingBox,
   isSolidThrough,
+  assertNoDegenerateTriangles,
   meshTopologyStats,
   meshVolume,
   sectionHalfWidth,
@@ -193,6 +194,7 @@ describe('foot wall thickness', () => {
 
   it.each([
     [undefined, 3],
+    [0.4, 0.4],
     [1.2, 1.2],
     [2, 2],
     [3, 3],
@@ -210,6 +212,13 @@ describe('foot wall thickness', () => {
     60000
   );
 
+  it('makes a sound mesh with less material at the thinnest wall', () => {
+    const thin = feet(0.4);
+    assertNoDegenerateTriangles(thin);
+    expect(meshTopologyStats(thin)).toMatchObject({ boundaryEdges: 0, nonManifoldEdges: 0 });
+    expect(meshVolume(thin)).toBeLessThan(meshVolume(feet(1.2)));
+  }, 60000);
+
   it('does nothing in the interior mode', () => {
     expect(meshVolume(bin({ ...INTERIOR, footWallThickness: 1.2 }))).toBe(
       meshVolume(bin(INTERIOR))
@@ -225,7 +234,12 @@ describe('foot wall thickness', () => {
     ['a 9 mm magnet at its corner', 1.2, { style: 'magnet', magnetDiameter: 9 }],
     ['a 2.6 mm screw at the end of its corner', 2.7, { style: 'screw', screwDiameter: 2.6 }],
     ['a 6 mm magnet in half feet', 1.4, { style: 'magnet', magnetDiameter: 6, halfSockets: true }],
-    ['magnets and screws at the thinnest wall', 1.2, { style: 'magnet_and_screw' }],
+    ['magnets and screws at the thinnest wall', 0.4, { style: 'magnet_and_screw' }],
+    [
+      'magnets and screws in half feet at the thinnest wall',
+      0.4,
+      { style: 'magnet_and_screw', halfSockets: true },
+    ],
   ])(
     'stays watertight with %s',
     (_name, wall, over) => {

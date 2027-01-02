@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BaseSection } from './BaseSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
@@ -253,9 +253,55 @@ describe('BaseSection', () => {
 
       act(() => show({ lightweightMode: 'underside' }));
       const slider = screen.getByRole('slider', { name: 'Foot wall thickness' });
-      expect(slider).toHaveAttribute('min', '1.2');
+      expect(slider).toHaveAttribute('min', '0.4');
       expect(slider).toHaveAttribute('max', '3');
       expect(slider).toHaveValue('3');
+      expect(slider).toHaveAccessibleDescription('Strongest feet, for heavy contents');
+      expect(screen.getByText(/multiple of your nozzle size/)).toBeInTheDocument();
+
+      act(() => show({ lightweightMode: 'underside', footWallThickness: 0.4 }));
+      fireEvent.keyDown(slider, { key: 'ArrowRight' });
+      expect(useDesignerStore.getState().params.base.footWallThickness).toBe(0.6);
+    });
+
+    // Each change to the design paints a draft with solid feet first, so a
+    // change during the drag makes the hollow feet look solid (#7642).
+    it('changes the foot wall when the drag ends, not during it', async () => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          base: {
+            ...DEFAULT_BIN_PARAMS.base,
+            lightweight: true,
+            lightweightMode: 'underside',
+            footWallThickness: 2,
+          },
+        },
+      });
+      render(<BaseSection />);
+      if (screen.queryByRole('slider', { name: 'Foot wall thickness' }) === null) {
+        await userEvent.click(screen.getByRole('button', { name: 'Customize' }));
+      }
+      const slider = screen.getByRole('slider', { name: 'Foot wall thickness' });
+      vi.spyOn(slider.parentElement as HTMLElement, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 284, 32)
+      );
+      const before = useDesignerStore.getState();
+
+      fireEvent.pointerDown(slider, { clientX: 172, pointerId: 1 });
+      for (const [clientX, value] of [
+        [132, '1.6'],
+        [72, '1'],
+      ] as const) {
+        fireEvent.pointerMove(slider, { clientX, pointerId: 1 });
+        fireEvent.change(slider, { target: { value } });
+      }
+      expect(useDesignerStore.getState().params).toBe(before.params);
+      expect(useDesignerStore.getState().generation.epoch).toBe(before.generation.epoch);
+
+      fireEvent.pointerUp(slider, { clientX: 72, pointerId: 1 });
+      expect(useDesignerStore.getState().params.base.footWallThickness).toBe(1);
+      expect(useDesignerStore.getState().generation.epoch).toBe(before.generation.epoch + 1);
     });
 
     it('offers no such action when nothing is blocking the feature', () => {

@@ -200,7 +200,7 @@
         },
         "footWallThickness": {
           "type": "number",
-          "minimum": 1.2,
+          "minimum": 0.4,
           "maximum": 3,
           "default": 3,
           "x-constant": {
