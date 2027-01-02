@@ -10,7 +10,8 @@ playwright-report
 .worktrees
 .claude
 .github
-docs
+docs/*
+!docs/schemas
 e2e
 benchmarks
 bundle-analysis.*
