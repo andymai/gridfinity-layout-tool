@@ -1069,6 +1069,8 @@ const SHORT_EDGE_MARGIN = 0.9;
  */
 const JUNCTION_RADIUS_FACTOR = 0.3;
 
+const SAME_DEPTH_MM = 0.01;
+
 /** Progressive fallback multipliers when a fillet attempt fails. */
 const FALLBACK_FACTORS = [1.0, 0.75, 0.5, 0.25] as const;
 /**
@@ -1678,23 +1680,25 @@ function buildGroupSolid(
     };
 
     const zBottom = solidSurfaceZ - groupCutDepth;
-    const groupScoopEdges = findBottomEdges(fused, zBottom, groupBounds);
-    if (groupScoopEdges.length > 0) {
-      let filleted = applyAdaptiveScoop(
-        fused,
-        groupScoopEdges,
-        groupMaxR,
-        memberAABBs,
-        builtMembers,
-        memberScoops
-      );
-      if (filleted === fused) {
-        filleted = applyFallbackScoop(fused, memberBounds, memberScoops, fuseRounded);
-      }
-      if (filleted !== fused) {
-        fused.delete();
-        fused = filleted;
-      }
+    const scoopShallowestFloor = (): Shape3D => {
+      const edges = findBottomEdges(combined, zBottom, groupBounds);
+      return edges.length > 0
+        ? applyAdaptiveScoop(combined, edges, groupMaxR, memberAABBs, builtMembers, memberScoops)
+        : combined;
+    };
+    const scoopEachFloor = (): Shape3D =>
+      applyFallbackScoop(combined, memberBounds, memberScoops, fuseRounded);
+
+    const depthsDiffer = Math.max(...builtDepths) - groupCutDepth > SAME_DEPTH_MM;
+    const attempts = depthsDiffer
+      ? [scoopEachFloor, scoopShallowestFloor]
+      : [scoopShallowestFloor, scoopEachFloor];
+    for (const attempt of attempts) {
+      const filleted = attempt();
+      if (filleted === combined) continue;
+      combined.delete();
+      fused = filleted;
+      break;
     }
   }
 
