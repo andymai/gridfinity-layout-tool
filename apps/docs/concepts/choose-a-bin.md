@@ -45,7 +45,7 @@ Each row links to the full advice for that kind of thing.
 | [Electronics and craft parts](#electronics-and-craft-parts)   | 3u                                 | Off          | Trays with compartments of about 40 × 40 mm         |
 | [Batteries](#batteries)                                       | 5u                                 | Off          | Solid bin, one hole about 25 mm deep for each       |
 | [Pens and desk items](#pens-and-desk-items)                   | 3u                                 | Off          | 2 × 4 open bin, 10 mm cutouts in the side walls     |
-| [Sockets and bits](#sockets-and-bits)                         | 3u for bits, more for sockets      | Off          | Solid bin, one labeled hole for each size           |
+| [Sockets and bits](#sockets-and-bits)                         | 3u for bits, 3u to 6u for sockets  | Off          | Solid bin, one labeled hole for each size           |
 | [Bathroom and makeup](#bathroom-and-makeup)                   | 3u, taller for tubes               | Off          | Trays with compartments, interior fillet            |
 | [Cables and chargers](#cables-and-chargers)                   | 6u                                 | Off          | 2 × 2 or 2 × 3 open bin, one kind of cable in each  |
 | [Kitchen knives](#kitchen-knives)                             | From the heel of the largest knife | Off          | Knife block, one slot for each knife, handle rest   |
@@ -193,16 +193,31 @@ A 10 mm cut leaves 11 mm of the 21 mm wall. The inside floor is 7 mm above the b
 
 For hex bits, sockets and drives that stand in a row, each in its own hole.
 
-**Height**: 3u for bits. A common 1/4 inch hex bit is 25 mm long, and a 15 mm hole in a 3u bin leaves 10 mm above the rim. For sockets, use the lowest height with room for a hole of about half the socket. A solid bin has room for 15.65 mm at 3u, 22.65 mm at 4u and 29.65 mm at 5u.
+**Height**: 3u for bits. A common 1/4 inch hex bit is 25 mm long, and a 15 mm hole in a 3u bin leaves 10 mm above the rim. For sockets, a socket set makes the bin taller when its holes need it. For holes that you draw, use the lowest height with room for a hole of about half the socket. A solid bin has room for 15.65 mm at 3u, 22.65 mm at 4u and 29.65 mm at 5u.
 
 **Stacking lip**: off, because the tools stand above the rim.
 
 **Footprint**: take it from the number of pieces, with one hole for each size, in order.
 
+For sockets, start with a socket set. It makes the holes and the labels for you:
+
 1. In the <Ui k="binDesigner.group.interior" /> group, pick <Ui k="binDesigner.interior.solid.title" />, then click <Ui k="binDesigner.editCutouts" />.
-2. For hex bits, draw a <Ui k="binDesigner.cutouts.addPolygon" />. In <Ui k="binDesigner.cutouts.section.shape" />, pick its size from <Ui k="binDesigner.cutouts.sizePreset" />. [Set the size and position](../cutouts/basics#set-the-size-and-position) lists the sizes for hex bits.
+2. In the toolbar on the left of the board, click <Ui k="binDesigner.toolSets.addTitle" />, then click <Ui k="binDesigner.toolSets.family.driveSocket" />.
+3. Pick the drive, the length and your sizes, and click <Ui k="binDesigner.toolSets.add" />.
+
+[A socket set](../recipes/wrench-set#a-socket-set) explains the choices, and shows how to measure your sockets and test the fit.
+
+Draw the holes yourself for odd sockets: impact sockets, which are wider than the holes of a set, and very short sockets, which go in too deep.
+
+1. Measure the outside diameter of each socket at its widest end. A drive preset is the size of the square drive, not of the socket, so it is too small for the socket body.
+2. Open the cutout editor of the same solid bin, or of a new one. Draw a <Ui k="binDesigner.cutouts.addCircle" /> for each socket, from small to large. Type its measured diameter as the width and the height in <Ui k="binDesigner.cutouts.section.transform" />, and type its size in <Ui k="binDesigner.cutouts.section.label" />.
+3. Set <Ui k="binDesigner.cutouts.cutDepth" /> to about half the length of the socket.
+
+For hex bits, draw one hole and repeat it:
+
+1. In the <Ui k="binDesigner.group.interior" /> group, pick <Ui k="binDesigner.interior.solid.title" />, then click <Ui k="binDesigner.editCutouts" />.
+2. Draw a <Ui k="binDesigner.cutouts.addPolygon" />. In <Ui k="binDesigner.cutouts.section.shape" />, pick its size from <Ui k="binDesigner.cutouts.sizePreset" />. [Set the size and position](../cutouts/basics#set-the-size-and-position) lists the sizes for hex bits.
 3. Bits share one hex shank, so repeat one hole in a row. Then open <Ui k="binDesigner.cutouts.section.label" />, click <Ui k="binDesigner.cutouts.repeat.labels.enable" />, and type the name of each bit, such as PH2 or T25, on its own line. [Give each copy its own label](../cutouts/arranging#give-each-copy-its-own-label) shows how.
-4. For sockets, a [socket set](../recipes/wrench-set#a-socket-set) makes the holes and the labels for you. To draw them yourself, measure the outside diameter of each socket. A drive preset is the size of the square drive, not of the socket, so it is too small for the socket body. Draw a <Ui k="binDesigner.cutouts.addCircle" /> for each socket, from small to large. Type its measured diameter as the width and the height in <Ui k="binDesigner.cutouts.section.transform" />, and type its size in <Ui k="binDesigner.cutouts.section.label" />.
 
 **Lifting things out**: each piece stands above the rim, so that you can grip it.
 
