@@ -467,7 +467,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/ToolSetSpec"
           },
-          "description": "What each tool set was generated from, keyed by the id of its arrange-only container (the id in its pockets' parentGroups). Lets Edit set rebuild the set. Omit when the bin has no set."
+          "description": "What each tool set was generated from, keyed by the id of its arrange-only container (the id in its pockets' parentGroups). Lets Edit set rebuild the set, except a driveSocket set. Omit when the bin has no set."
         },
         "labelList": {
           "type": "array",
