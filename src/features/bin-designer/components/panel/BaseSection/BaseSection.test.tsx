@@ -253,9 +253,13 @@ describe('BaseSection', () => {
 
       act(() => show({ lightweightMode: 'underside' }));
       const slider = screen.getByRole('slider', { name: 'Foot wall thickness' });
-      expect(slider).toHaveAttribute('min', '1.2');
+      expect(slider).toHaveAttribute('min', '0.4');
       expect(slider).toHaveAttribute('max', '3');
+      expect(slider).toHaveAttribute('step', '0.2');
       expect(slider).toHaveValue('3');
+      expect(slider).toHaveAccessibleDescription(
+        'For best results, use a multiple of your nozzle size (e.g., 1.2mm = 3× 0.4mm nozzle)'
+      );
     });
 
     it('offers no such action when nothing is blocking the feature', () => {

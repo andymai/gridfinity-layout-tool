@@ -1529,7 +1529,9 @@ describe('migrateParams', () => {
     const wallOf = (footWallThickness: unknown): number | undefined =>
       migrateParams({ base: { ...underside, footWallThickness } } as never).base.footWallThickness;
     expect(wallOf(1.2)).toBe(1.2);
-    expect(wallOf(0.4)).toBe(1.2);
+    expect(wallOf(1.3)).toBe(1.3);
+    expect(wallOf(0.4)).toBe(0.4);
+    expect(wallOf(0.3)).toBe(0.4);
     expect(wallOf(5)).toBe(3);
     expect(wallOf('thick')).toBe(3);
     for (const base of [

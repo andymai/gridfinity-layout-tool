@@ -809,10 +809,15 @@ describe('the foot wall of an underside relief', () => {
   });
 
   it('refuses a wall outside the range', () => {
-    for (const value of [1, 3.5]) {
+    for (const value of [0.3, 3.5]) {
       const result = write(settings(relief), [{ path: 'base.footWallThickness', value }]);
       expect(result).toMatchObject({ kind: 'refused', data: { path: 'base.footWallThickness' } });
     }
+  });
+
+  it('accepts the minimum foot wall', () => {
+    expect(baseAfter(write(settings(relief), [{ path: 'base.footWallThickness', value: 0.4 }])))
+      .toMatchObject({ footWallThickness: 0.4 });
   });
 });
 
