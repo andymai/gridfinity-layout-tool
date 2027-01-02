@@ -93,7 +93,8 @@ const TAKES_BACK = [
 ];
 
 /** Whether an English answer takes back an earlier one, rightly or not. */
-export const takesBack = (answer: string): boolean => TAKES_BACK.some((words) => words.test(answer));
+export const takesBack = (answer: string): boolean =>
+  TAKES_BACK.some((words) => words.test(answer));
 
 /** The drawer that a drawer-size answer ends with: the measured mm, and each grid it may open at. */
 export interface OpenDrawer {
