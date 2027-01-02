@@ -190,6 +190,26 @@ describe('drive sockets', () => {
     }
   });
 
+  it('keeps each size nearest to its own hole when the measured widths vary a lot', () => {
+    const widths = [60, 5, 42, 7.3, 55, 5, 60, 12, 5, 33.3, 60, 6];
+    const sizes = ['8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
+    const diametersMm = Object.fromEntries(sizes.map((size, i) => [size, widths[i]]));
+    for (const maxWidthMm of [90, 246, Infinity]) {
+      const { cutouts } = make(sockets({ sizes, diametersMm }), { maxWidthMm });
+      const holes = holesOf(cutouts);
+      for (const label of labelsOf(cutouts)) {
+        const gap = (h: Cutout) =>
+          Math.hypot(
+            h.x + h.width / 2 - label.x - label.width / 2,
+            h.y + h.depth / 2 - label.y - label.depth / 2
+          ) -
+          h.width / 2;
+        const nearest = [...holes].sort((a, b) => gap(a) - gap(b))[0];
+        expect(nearest.name).toBe(`${label.label} name`);
+      }
+    }
+  });
+
   it('engraves each size in front of its hole', () => {
     const { cutouts } = make(sockets());
     const holes = holesOf(cutouts);

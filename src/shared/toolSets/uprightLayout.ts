@@ -50,6 +50,7 @@ export interface UprightContext {
   /** The engraved size of a key, or null when the sizes are not engraved. */
   readonly labelSize: ((key: string) => Size) | null;
   readonly cutDepth: number;
+  readonly rowsAlignBy: 'centre' | 'front';
 }
 
 interface Layout {
@@ -205,7 +206,8 @@ export function layOutDrillBits(
       const labelY = y + labelMm / 2;
       const holeY = y + holeMm / 2 + (labelMm > 0 ? labelMm + ctx.labelGap + SPARE_MM : 0);
       row.forEach(({ key, diameterMm: d }, i) => {
-        const [x, at] = [centres[i] - d / 2, holeY - d / 2];
+        const at = holeY - (ctx.rowsAlignBy === 'front' ? holeMm : d) / 2;
+        const x = centres[i] - d / 2;
         tools.push({
           key,
           part: key,
