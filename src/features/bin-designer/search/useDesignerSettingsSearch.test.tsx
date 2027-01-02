@@ -37,6 +37,11 @@ describe('useDesignerSettingsSearch', () => {
     expect(offers({ ...allAvailable, scanAvailable: false })).toBe(false);
   });
 
+  it.each(['socket', 'ratchet'])('finds Add a tool set for %s', (query) => {
+    const { result } = renderHook(() => useDesignerSettingsSearch(query, allAvailable));
+    expect(result.current.map((r) => r.id)).toContain('opt-tool-set');
+  });
+
   it('offers Exact sizes only where the interior has fixed dividers', () => {
     const offers = (style: (typeof allAvailable)['style']): boolean =>
       renderHook(() =>

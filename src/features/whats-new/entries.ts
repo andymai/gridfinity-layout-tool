@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'socket-sets',
+    date: '2027-01-02',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Make a holder for your socket set' },
+    body: {
+      en: 'In the Interior group of the bin designer, click Add a tool set and pick Sockets. Choose the drive (1/4, 3/8 or 1/2 inch), standard or deep, and metric or SAE. Then click a ready-made set or single sizes. Each socket stands in its own round hole with its size engraved in front of it, and the bin grows to fit. To change the set later, select it and click Edit set. The holes use typical socket widths and do not fit impact sockets, so print a fit test before the full bin. This tool is experimental.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'supporter',
     date: '2026-12-31',
     kind: 'new',

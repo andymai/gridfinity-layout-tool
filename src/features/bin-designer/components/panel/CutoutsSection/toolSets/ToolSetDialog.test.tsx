@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import type { Cutout, ToolSetSpec } from '@/features/bin-designer/types';
+import { resetAllStores } from '@/test/testUtils';
 import { ToolSetDialog } from './ToolSetDialog';
 
 const SPEC: ToolSetSpec = {
@@ -28,8 +29,14 @@ const POCKET: Cutout = {
   groupId: null,
 };
 
+const pick = (...names: string[]) => {
+  for (const name of names) fireEvent.click(screen.getByRole('radio', { name }));
+};
+const savedSet = () => Object.values(useDesignerStore.getState().params.cutoutToolSets ?? {}).at(0);
+
 describe('ToolSetDialog', () => {
   beforeEach(() => {
+    resetAllStores();
     useDesignerStore.setState(useDesignerStore.getInitialState());
   });
 
@@ -47,10 +54,78 @@ describe('ToolSetDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('offers each kind of tool but sockets', () => {
+  it('adds a socket set to a bin that grows, and opens it again as it was', () => {
+    useDesignerStore.getState().setParams({ style: 'solid', width: 1, depth: 1, height: 2 });
+    const { unmount } = render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
+    pick('Sockets', '1/4"', 'Deep');
+    fireEvent.click(screen.getByRole('button', { name: '4 to 14 (13)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add set' }));
+    unmount();
+
+    const { params } = useDesignerStore.getState();
+    const holes = params.cutouts.filter((c) => c.shape === 'circle');
+    expect(holes).toHaveLength(13);
+    expect(new Set(holes.map((c) => c.cutDepth))).toEqual(new Set([20]));
+    expect(holes.map((c) => c.name)).toContain('Socket 8');
+    expect(params.cutouts.filter((c) => c.shape === 'text')).toHaveLength(13);
+    expect(params.width * params.depth).toBeGreaterThan(1);
+
+    const [setId] = Object.keys(params.cutoutToolSets ?? {});
+    render(<ToolSetDialog setId={setId} onClose={vi.fn()} />);
+    for (const name of ['Sockets', '1/4"', 'Deep', 'Metric']) {
+      expect(screen.getByRole('radio', { name })).toBeChecked();
+    }
+    const on = within(screen.getByRole('group', { name: 'Sizes' })).getAllByRole('button', {
+      pressed: true,
+    });
+    expect(on).toHaveLength(13);
+  });
+
+  describe('of a socket set that holds measured widths', () => {
+    const diametersMm = { '8': 11.7, '10': 15.1 };
+    const sizes = ['8', '9', '10'];
+    const sockets = { ...SPEC, family: 'driveSocket', drive: '1/4', length: 'standard' } as const;
+    const updateAfter = (change: () => void) => {
+      const cutoutToolSets = { g1: { ...sockets, sizes, fingerChannel: false, diametersMm } };
+      useDesignerStore.getState().setParams({ style: 'solid', cutoutToolSets });
+      render(<ToolSetDialog setId="g1" onClose={vi.fn()} />);
+      change();
+      fireEvent.click(screen.getByRole('button', { name: 'Update set' }));
+      return savedSet();
+    };
+
+    it('keeps them for another length', () => {
+      expect(updateAfter(() => pick('Deep'))).toMatchObject({ length: 'deep', diametersMm });
+      const { cutouts } = useDesignerStore.getState().params;
+      const widths = cutouts.filter((c) => c.shape === 'circle').map((c) => c.width);
+      expect(widths).toEqual([11.7, 14.3, 15.1]);
+    });
+
+    it('clears them for another drive', () => {
+      const set = updateAfter(() => pick('3/8"'));
+      expect(set).toMatchObject({ drive: '3/8', length: 'standard' });
+      expect(set).not.toHaveProperty('diametersMm');
+    });
+
+    it('drops the one of a size that is no longer picked', () => {
+      const unpick = () =>
+        fireEvent.click(screen.getByRole('button', { name: '8', pressed: true }));
+      expect(updateAfter(unpick)?.diametersMm).toEqual({ '10': 15.1 });
+    });
+
+    it('drops every socket choice for another kind of tool', () => {
+      const set = updateAfter(() => pick('Hex keys'));
+      expect(set).toMatchObject({ family: 'hexKey', fingerChannel: true });
+      for (const field of ['drive', 'length', 'diametersMm']) {
+        expect(set).not.toHaveProperty(field);
+      }
+    });
+  });
+
+  it('offers each kind of tool', () => {
     render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
     const kinds = within(screen.getByRole('radiogroup', { name: 'Tool' })).getAllByRole('radio');
-    const names = ['Combination wrenches', 'Hex keys', 'Batteries', 'Drill bits'];
+    const names = ['Combination wrenches', 'Hex keys', 'Batteries', 'Drill bits', 'Sockets'];
     expect(kinds.map((kind) => kind.textContent)).toEqual(names);
   });
 
