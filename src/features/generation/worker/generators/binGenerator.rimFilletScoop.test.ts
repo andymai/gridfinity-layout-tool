@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
+import { analyze } from '@/features/generation/worker/generators/__kernel-tests__/exportIntegrityRunner';
+import { columnCrossings } from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
+import { initBrepjs } from '@/features/generation/worker/generators/__kernel-tests__/wasmInit';
+import { exportBin, generateBin } from '@/features/generation/worker/generators/binGenerator';
+import { clearAllCaches, getLastSolid } from '@/features/generation/worker/generators/shapeCache';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, ScoopSide } from '@/shared/types/bin';
-import { analyze } from './__kernel-tests__/exportIntegrityRunner';
-import { columnCrossings } from './__kernel-tests__/meshAssertions';
-import { initBrepjs } from './__kernel-tests__/wasmInit';
-import { exportBin, generateBin } from './binGenerator';
-import { clearAllCaches, getLastSolid } from './shapeCache';
 
 beforeAll(initBrepjs, 60_000);
 beforeEach(clearAllCaches);
