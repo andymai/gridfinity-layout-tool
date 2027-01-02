@@ -108,7 +108,7 @@ The same window also makes a holder for the sockets of a ratchet.
 3. Click a set under <Ui k="binDesigner.toolSets.presets" />, or click single sizes.
 4. Click <Ui k="binDesigner.toolSets.add" />.
 
-Each socket stands in its own round hole, with its size engraved in front of it. The holes are 12 to 18 mm deep for standard sockets and 20 to 30 mm for deep ones, and a larger drive has deeper holes. They hold the widest hand sockets of several brands, so yours can sit loose. Impact sockets are wider and do not fit.
+Each socket stands in its own round hole, with its size engraved in front of it. The holes are 12 to 18 mm deep for standard sockets and 20 to 30 mm for deep ones, and a larger drive has deeper holes. They use the widest published hand sockets, so yours can sit loose. Most inch widths come from one brand, so print a fit test first. The widths leave out impact sockets, which are wider.
 
 Another drive starts again with the first ready-made set of that drive.
 

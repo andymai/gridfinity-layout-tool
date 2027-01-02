@@ -199,13 +199,14 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
       fingerChannel: stands === upright ? spec.fingerChannel : !stands,
     });
   };
-  const setSockets = (sockets: DriveSocketSpec) => {
+  const setLength = (length: DriveSocketLength) => {
     setFailure(null);
-    setPicked(sockets);
+    setPicked((s) => (s.family === 'driveSocket' ? { ...s, length } : s));
   };
   const setDrive = ({ diametersMm: _, ...sockets }: DriveSocketSpec, drive: DriveSize) => {
     const next = { ...sockets, drive };
-    setSockets({ ...next, sizes: firstPreset(familyOf(next), next.units) });
+    setFailure(null);
+    setPicked({ ...next, sizes: firstPreset(familyOf(next), next.units) });
   };
 
   const submit = () => {
@@ -267,7 +268,7 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
                   aria-label={t('binDesigner.toolSets.length')}
                   size="sm"
                   value={spec.length}
-                  onChange={(length) => setSockets({ ...spec, length })}
+                  onChange={setLength}
                   options={DRIVE_SOCKET_LENGTHS.map((value) => ({
                     value,
                     label: t(LENGTH_KEYS[value]),

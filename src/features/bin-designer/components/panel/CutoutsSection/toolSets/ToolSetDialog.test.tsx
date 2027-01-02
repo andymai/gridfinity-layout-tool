@@ -102,9 +102,21 @@ describe('ToolSetDialog', () => {
     });
 
     it('clears them for another drive', () => {
-      const set = updateAfter(() => pick('3/8"'));
-      expect(set).toMatchObject({ drive: '3/8', length: 'standard' });
+      const set = updateAfter(() => pick('Deep', 'SAE', '3/8"'));
+      expect(set).toMatchObject({ drive: '3/8', length: 'deep', units: 'sae' });
+      expect(set?.sizes).toHaveLength(12);
+      expect(set?.sizes.at(-1)).toBe('7/8');
       expect(set).not.toHaveProperty('diametersMm');
+    });
+
+    it('keeps the one of a size that is off while the length changes', () => {
+      const toggle = () => fireEvent.click(screen.getByRole('button', { name: '8' }));
+      const set = updateAfter(() => {
+        toggle();
+        pick('Deep');
+        toggle();
+      });
+      expect(set).toMatchObject({ length: 'deep', diametersMm });
     });
 
     it('drops the one of a size that is no longer picked', () => {
