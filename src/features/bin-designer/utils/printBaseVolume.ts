@@ -2,7 +2,6 @@ import { DEFAULT_MAGNET_ANCHOR } from '@/core/types';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
   HOLE_PAD_MARGIN_MM,
-  UNDERSIDE_SUPPORT_RIB_MM,
   footWallMm,
   isMagnetStyle,
   isScrewStyle,
@@ -260,8 +259,8 @@ function openingsBetweenWalls(
   };
 }
 
-function ribOpenings({ centerX: x, centerY: y }: CellInfo): readonly ConvexRegion[] {
-  const half = UNDERSIDE_SUPPORT_RIB_MM / 2;
+function ribOpenings({ centerX: x, centerY: y }: CellInfo, width: number): readonly ConvexRegion[] {
+  const half = width / 2;
   return [
     { x0: -FAR_MM, x1: x - half },
     { x0: x + half, x1: FAR_MM },
@@ -308,7 +307,7 @@ function cupVolume(
     const top: LoftSection = { width: w, depth: d, radius };
     const mouth = rectOf(top);
     const openings =
-      betweenWalls?.(mouth) ?? (relief && !base.halfSockets ? ribOpenings(cell) : null);
+      betweenWalls?.(mouth) ?? (relief && !base.halfSockets ? ribOpenings(cell, border) : null);
     const open = (section: LoftSection): number =>
       Math.max(0, areaWithin(rectOf(section), openings) - (4 - Math.PI) * section.radius ** 2);
     const near = padsNear(mouth);

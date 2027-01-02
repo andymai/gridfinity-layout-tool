@@ -249,8 +249,7 @@ export const DEFAULT_FOOT_WALL_MM = 3;
 export const NEW_FOOT_WALL_MM = 2;
 
 /**
- * Range of the foot wall, in mm. The ring stands on the bed and carries the
- * bridged floor, so it goes no thinner than the cross-web inside it.
+ * Range of the foot wall and cross-web, in mm.
  */
 export const FOOT_WALL_MIN_MM = 1.2;
 export const FOOT_WALL_MAX_MM = 3;
@@ -272,9 +271,6 @@ export const FOOT_WALL_STEP_MM = 0.1;
 export function footWallMm(base: { readonly footWallThickness?: number }): number {
   return base.footWallThickness ?? DEFAULT_FOOT_WALL_MM;
 }
-
-/** Cross-web thickness that limits each underside bridge to half a cell. */
-export const UNDERSIDE_SUPPORT_RIB_MM = 1.2;
 
 /** Solid margin around each attachment hole in a hollowed foot. */
 export const HOLE_PAD_MARGIN_MM = 1.2;

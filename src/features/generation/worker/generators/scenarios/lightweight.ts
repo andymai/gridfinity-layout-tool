@@ -21,7 +21,7 @@ const lite = { ...DEFAULT_BIN_PARAMS.base, lightweight: true };
 const underside = { ...lite, lightweightMode: 'underside' as const };
 
 const RIBBED_HALF_SOCKETS_VOLUME_MM3 = 11581.69;
-const RIBBED_FULL_SOCKETS_VOLUME_MM3 = 10260.53;
+const RIBBED_FULL_SOCKETS_VOLUME_MM3 = 10772.48;
 
 function ribWidth(mesh: MeshData, axis: 'x' | 'y'): number {
   const { minZ } = boundingBox(mesh.vertices);
@@ -30,7 +30,7 @@ function ribWidth(mesh: MeshData, axis: 'x' | 'y'): number {
   for (let i = 0; i < 16; i++) {
     const mid = (inside + outside) / 2;
     const [x, y] = axis === 'x' ? [mid, 5] : [5, mid];
-    const bottom = columnCrossings(mesh, x, y)[0];
+    const bottom = columnCrossings(mesh, x, y).at(0);
     if (bottom !== undefined && Math.abs(bottom - minZ) < 0.01) inside = mid;
     else outside = mid;
   }
@@ -196,36 +196,40 @@ export const lightweight: ScenarioCase[] = [
     },
   }),
   ...[false, true].map((forExport) =>
-    defineScenario('lightweight', `foot wall controls rib width (${forExport ? 'export' : 'preview'})`, {
-      assert: 'structural',
-      forExport,
-      params: {
-        width: 1,
-        depth: 1,
-        base: { ...underside, stackingLip: false, footWallThickness: 1.2 },
-      },
-      compareWith: {
+    defineScenario(
+      'lightweight',
+      `foot wall controls rib width (${forExport ? 'export' : 'preview'})`,
+      {
+        assert: 'structural',
         forExport,
         params: {
           width: 1,
           depth: 1,
-          base: { ...underside, stackingLip: false, footWallThickness: 3 },
+          base: { ...underside, stackingLip: false, footWallThickness: 1.2 },
         },
-        assert: (thin, thick) => {
-          for (const axis of ['x', 'y'] as const) {
-            const thinWidth = ribWidth(thin, axis);
-            const thickWidth = ribWidth(thick, axis);
-            expect(thinWidth).toBeCloseTo(1.2, 2);
-            expect(thickWidth).toBeCloseTo(3, 2);
-            expect(thickWidth).toBeGreaterThan(thinWidth);
-          }
-          if (forExport) {
-            assertWatertight(thin, 'thin-rib-export');
-            assertWatertight(thick, 'thick-rib-export');
-          }
+        compareWith: {
+          forExport,
+          params: {
+            width: 1,
+            depth: 1,
+            base: { ...underside, stackingLip: false, footWallThickness: 3 },
+          },
+          assert: (thin, thick) => {
+            for (const axis of ['x', 'y'] as const) {
+              const thinWidth = ribWidth(thin, axis);
+              const thickWidth = ribWidth(thick, axis);
+              expect(thinWidth).toBeCloseTo(1.2, 2);
+              expect(thickWidth).toBeCloseTo(3, 2);
+              expect(thickWidth).toBeGreaterThan(thinWidth);
+            }
+            if (forExport) {
+              assertWatertight(thin, 'thin-rib-export');
+              assertWatertight(thick, 'thick-rib-export');
+            }
+          },
         },
-      },
-    })
+      }
+    )
   ),
 
   // A fractional edge foot is clipped before it is shelled.
