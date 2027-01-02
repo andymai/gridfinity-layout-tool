@@ -225,6 +225,12 @@ export const toolSets = [
       expect(params.cutouts.filter((c) => c.shape === 'text')).toHaveLength(12);
     },
   }),
+  defineScenario('toolSets', 'a socket set with measured widths: a wall around each hole', {
+    params: toolSetBin({ ...sockets, diametersMm: { '9': 40, '12': 5, '15': 20.2 } }),
+    forExport: true,
+    assert: 'structural',
+    customAssert: (result, params) => expectHoles(result, params, 12, 15),
+  }),
   defineScenario('toolSets', 'a deep 1/2 socket set: deeper holes in a taller bin', {
     params: { ...toolSetBin(deep), height: 6 },
     forExport: true,

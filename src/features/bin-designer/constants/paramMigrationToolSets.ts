@@ -62,7 +62,21 @@ function migrateSpec(raw: unknown): ToolSetSpec | null {
   if (raw.family !== 'driveSocket') return { family: raw.family, ...recipe };
   const { drive, length } = raw;
   if (!includes(DRIVE_SIZES, drive) || !includes(DRIVE_SOCKET_LENGTHS, length)) return null;
-  return { family: raw.family, drive, length, ...recipe };
+  const diametersMm = migrateDiameters(raw.diametersMm, sizes);
+  return { family: raw.family, drive, length, ...recipe, ...(diametersMm && { diametersMm }) };
+}
+
+function migrateDiameters(
+  raw: unknown,
+  sizes: readonly string[]
+): Record<string, number> | undefined {
+  if (!isRecord(raw)) return undefined;
+  const { min, max } = TOOL_SET_LIMITS.diameterMm;
+  const kept = Object.entries(raw).filter(
+    (entry): entry is [string, number] =>
+      sizes.includes(entry[0]) && typeof entry[1] === 'number' && entry[1] >= min && entry[1] <= max
+  );
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
 }
 
 /**

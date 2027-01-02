@@ -38,6 +38,8 @@ describe('tool set bounds mirror the client', () => {
     expect(TOOL_SET_CONSTRAINTS.MAX_CLEARANCE_MM).toBe(TOOL_SET_LIMITS.clearanceMm.max);
     expect(TOOL_SET_CONSTRAINTS.MIN_LABEL_MM).toBe(TOOL_SET_LIMITS.labelSizeMm.min);
     expect(TOOL_SET_CONSTRAINTS.MAX_LABEL_MM).toBe(TOOL_SET_LIMITS.labelSizeMm.max);
+    expect(TOOL_SET_CONSTRAINTS.MIN_DIAMETER_MM).toBe(TOOL_SET_LIMITS.diameterMm.min);
+    expect(TOOL_SET_CONSTRAINTS.MAX_DIAMETER_MM).toBe(TOOL_SET_LIMITS.diameterMm.max);
     expect(TOOL_SET_CONSTRAINTS.MAX_SETS).toBe(MAX_CUTOUT_TOOL_SETS);
     expect(TOOL_SET_CONSTRAINTS.DRIVES).toEqual(DRIVE_SIZES);
     expect(TOOL_SET_CONSTRAINTS.LENGTHS).toEqual(DRIVE_SOCKET_LENGTHS);
@@ -74,6 +76,12 @@ describe('the server, the migration, the schema and a design link agree on a rec
     ['a socket set with an unknown length', { ...socket, length: 'impact' }, false],
     ['a wrench set with a drive', { ...plain, drive: '3/8' }, false],
     ['a drill bit set with a length', { ...plain, family: 'drillBit', length: 'deep' }, false],
+    ['a socket set with a measured width', { ...socket, diametersMm: { '13': 20.2 } }, true],
+    ['the narrowest and widest', { ...socket, diametersMm: { '10': 5, '13': 60 } }, true],
+    ['a width past the widest', { ...socket, diametersMm: { '13': 60.1 } }, false],
+    ['a width that is not a number', { ...socket, diametersMm: { '13': '20' } }, false],
+    ['widths that are not an object', { ...socket, diametersMm: [20.2] }, false],
+    ['a wrench set with a measured width', { ...plain, diametersMm: { '13': 20.2 } }, false],
   ] as const)('%s', (_name, recipe, accepted) => {
     const sets = { S: recipe };
     const kept = migrateCutoutToolSets(sets, new Set(['S']));
@@ -85,5 +93,17 @@ describe('the server, the migration, the schema and a design link agree on a rec
       link: expandLinkedSets({ cutoutToolSets: sets }, [linked]) !== null,
     };
     expect(Object.entries(verdicts).filter(([, verdict]) => verdict !== accepted)).toEqual([]);
+  });
+
+  it.each([
+    ['a size that is not in the set', { '13': 20.2, '15': 24 }],
+    ['a width under the narrowest', { '13': 20.2, '10': 4.9 }],
+  ])('the server and a design link refuse %s, and the migration drops it', (_name, diametersMm) => {
+    const sets = { S: { ...socket, diametersMm } };
+    expect(validateCutoutToolSets(sets)).toContain('cutoutToolSets.S.diametersMm');
+    expect(expandLinkedSets({ cutoutToolSets: sets }, [linked])).toBeNull();
+    const kept = migrateCutoutToolSets(sets, new Set(['S']));
+    expect(kept).toStrictEqual({ S: { ...socket, diametersMm: { '13': 20.2 } } });
+    expect(validateCutoutToolSets(kept)).toBeNull();
   });
 });

@@ -38,12 +38,14 @@ export interface DriveSocketSpec extends ToolSetRecipe {
   readonly family: 'driveSocket';
   readonly drive: DriveSize;
   readonly length: DriveSocketLength;
+  readonly diametersMm?: Readonly<Record<string, number>>;
 }
 
 export interface PlainToolSetSpec extends ToolSetRecipe {
   readonly family: PlainFamilyId;
   readonly drive?: undefined;
   readonly length?: undefined;
+  readonly diametersMm?: undefined;
 }
 
 export const TOOL_SET_LIMITS = {
@@ -51,6 +53,7 @@ export const TOOL_SET_LIMITS = {
   maxSizeKeyLength: 12,
   clearanceMm: { min: 0, max: 2 },
   labelSizeMm: { min: 0, max: 12 },
+  diameterMm: { min: 5, max: 60 },
   /** Longest `Cutout.toolSetPart`: a role, a colon and a size key. */
   maxPartLength: 32,
 } as const;

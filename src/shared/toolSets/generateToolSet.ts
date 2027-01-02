@@ -438,7 +438,10 @@ function layOutUpright(
   opts: GenerateOptions,
   gaps: Pick<UprightContext, 'gap' | 'labelGap'>
 ): LaidOutSet | null {
-  const entries = sizeEntries(family, spec.units, spec.sizes);
+  const entries = sizeEntries(family, spec.units, spec.sizes).map((entry) => ({
+    ...entry,
+    diameterMm: spec.diametersMm?.[entry.key] ?? entry.diameterMm,
+  }));
   if (entries.length === 0) return null;
   const ctx: UprightContext = {
     ...gaps,
@@ -448,6 +451,7 @@ function layOutUpright(
     cellMm: opts.cellMm,
     labelSize: spec.labelSizeMm > 0 ? (key) => textElementFootprint(key, spec.labelSizeMm) : null,
     cutDepth: family.holeDepthMm,
+    rowsAlignBy: Object.keys(spec.diametersMm ?? {}).length > 0 ? 'front' : 'centre',
   };
   return family.id === 'roundCell'
     ? layOutCells(entries, spec.sizes, ctx)

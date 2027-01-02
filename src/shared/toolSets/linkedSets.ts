@@ -58,12 +58,13 @@ function specOf(raw: unknown): ToolSetSpec | null {
   if (!isObject(raw)) return null;
   const { family, drive, length, units, sizes, style, clearanceMm, labelSizeMm, fingerChannel } =
     raw;
-  const { clearanceMm: clearance, labelSizeMm: label } = TOOL_SET_LIMITS;
+  const { diametersMm } = raw;
+  const { clearanceMm: clearance, labelSizeMm: label, diameterMm: diameter } = TOOL_SET_LIMITS;
   const valid =
     TOOL_FAMILY_IDS.some((id) => id === family) &&
     (family === 'driveSocket'
       ? DRIVE_SIZES.some((id) => id === drive) && DRIVE_SOCKET_LENGTHS.some((id) => id === length)
-      : drive === undefined && length === undefined) &&
+      : drive === undefined && length === undefined && diametersMm === undefined) &&
     TOOL_UNITS.some((id) => id === units) &&
     TOOL_SET_STYLES.some((id) => id === style) &&
     Array.isArray(sizes) &&
@@ -73,6 +74,11 @@ function specOf(raw: unknown): ToolSetSpec | null {
     ) &&
     within(clearanceMm, clearance.min, clearance.max) &&
     within(labelSizeMm, label.min, label.max) &&
+    (diametersMm === undefined ||
+      (isObject(diametersMm) &&
+        Object.entries(diametersMm).every(
+          ([size, width]) => sizes.includes(size) && within(width, diameter.min, diameter.max)
+        ))) &&
     typeof fingerChannel === 'boolean';
   if (!valid) return null;
   // The generator leaves out a size that its catalog does not hold, so the set would lose pockets.

@@ -109,6 +109,7 @@ describe('openDesignLink', () => {
   it.each([
     [{}, [2.25, 3.39, 4.53]],
     [sockets, Array.from({ length: 12 }, () => 15)],
+    [{ ...sockets, diametersMm: { '15': 20.2 } }, Array.from({ length: 12 }, () => 15)],
   ])('builds the pockets of a tool set that the link holds as a recipe', async (over, depths) => {
     const spec = {
       family: 'hexKey',
@@ -158,6 +159,7 @@ describe('openDesignLink', () => {
     expect(params.cutouts.filter((c) => c.label !== '').map((c) => c.label)).toEqual(spec.sizes);
     const [saved] = vi.mocked(DesignerStorage.saveDesign).mock.calls[0];
     expect(saved.params?.cutouts).toEqual(step.params.cutouts);
+    expect(saved.params?.cutoutToolSets).toEqual({ S: spec });
   });
 
   it('cuts a name that is too long', async () => {

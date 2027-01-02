@@ -133,15 +133,17 @@ bounded at 0 and 100, fractions at 0 and 1, and counts at 1.
 
 ## `TOOL_SET_LIMITS`
 
-| Constant           | Value | Bounds                              |
-| ------------------ | ----- | ----------------------------------- |
-| `clearanceMm.max`  | `2`   | `ToolSetSpec.clearanceMm` (maximum) |
-| `clearanceMm.min`  | `0`   | `ToolSetSpec.clearanceMm` (minimum) |
-| `labelSizeMm.max`  | `12`  | `ToolSetSpec.labelSizeMm` (maximum) |
-| `labelSizeMm.min`  | `0`   | `ToolSetSpec.labelSizeMm` (minimum) |
-| `maxPartLength`    | `32`  | `Cutout.toolSetPart` (maxLength)    |
-| `maxSizeKeyLength` | `12`  | `ToolSetSpec.sizes` (maxLength)     |
-| `maxSizes`         | `100` | `ToolSetSpec.sizes` (maxItems)      |
+| Constant           | Value | Bounds                                                   |
+| ------------------ | ----- | -------------------------------------------------------- |
+| `clearanceMm.max`  | `2`   | `ToolSetSpec.clearanceMm` (maximum)                      |
+| `clearanceMm.min`  | `0`   | `ToolSetSpec.clearanceMm` (minimum)                      |
+| `diameterMm.max`   | `60`  | `ToolSetSpec.diametersMm.additionalProperties` (maximum) |
+| `diameterMm.min`   | `5`   | `ToolSetSpec.diametersMm.additionalProperties` (minimum) |
+| `labelSizeMm.max`  | `12`  | `ToolSetSpec.labelSizeMm` (maximum)                      |
+| `labelSizeMm.min`  | `0`   | `ToolSetSpec.labelSizeMm` (minimum)                      |
+| `maxPartLength`    | `32`  | `Cutout.toolSetPart` (maxLength)                         |
+| `maxSizeKeyLength` | `12`  | `ToolSetSpec.sizes` (maxLength)                          |
+| `maxSizes`         | `100` | `ToolSetSpec.sizes` (maxItems)                           |
 
 ## Module constants
 

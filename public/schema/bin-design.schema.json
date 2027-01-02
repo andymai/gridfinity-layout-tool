@@ -1392,14 +1392,20 @@
       "required": ["family", "units", "sizes", "style", "clearanceMm", "labelSizeMm"],
       "anyOf": [
         {
-          "properties": { "family": { "const": "driveSocket" }, "drive": {}, "length": {} },
+          "properties": {
+            "family": { "const": "driveSocket" },
+            "drive": {},
+            "length": {},
+            "diametersMm": {}
+          },
           "required": ["drive", "length"]
         },
         {
           "properties": {
             "family": { "enum": ["combinationWrench", "hexKey", "roundCell", "drillBit"] },
             "drive": false,
-            "length": false
+            "length": false,
+            "diametersMm": false
           }
         }
       ],
@@ -1418,6 +1424,19 @@
           "enum": ["standard", "deep"],
           "x-constant": { "enum": "DRIVE_SOCKET_LENGTHS" },
           "description": "How long the sockets are, which sets the hole depth with the drive. Required for driveSocket, and refused for every other family."
+        },
+        "diametersMm": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 60,
+            "x-constant": {
+              "minimum": "TOOL_SET_LIMITS.diameterMm.min",
+              "maximum": "TOOL_SET_LIMITS.diameterMm.max"
+            }
+          },
+          "description": "Measured socket widths in mm, keyed by size, such as {\"15\": 20.2}. Each replaces the table's width for its size, and clearanceMm is added to it. Every key must also be in sizes. Omit to use the table. Refused for every family but driveSocket."
         },
         "units": {
           "enum": ["metric", "sae"],

@@ -345,6 +345,7 @@ export const TOOL_SET_SPEC_KEYS = [
   'family',
   'drive',
   'length',
+  'diametersMm',
   'units',
   'sizes',
   'style',

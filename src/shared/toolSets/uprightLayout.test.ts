@@ -3,7 +3,11 @@ import type { Cutout } from '@/shared/types/bin';
 import type { DriveSocketSpec, ToolSetPart, ToolSetSpec } from '@/shared/types/toolSet';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { familyOf, setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
-import { generateToolSet } from './generateToolSet';
+import {
+  generateToolSet,
+  TOOL_SET_ENTRY_MM,
+  TOOL_SET_WALL_MM,
+} from '@/shared/toolSets/generateToolSet';
 import type { BinCost, Size } from './uprightLayout';
 
 const base: ToolSetSpec = {
@@ -154,6 +158,60 @@ describe('drive sockets', () => {
     expect(widths(sockets({ sizes: ['13'] }))).toEqual([20]);
     expect(widths(sockets({ sizes: ['13'], drive: '1/4' }))).toEqual([19.1]);
     expect(widths(sockets({ sizes: ['1/2'], units: 'sae', drive: '1/2' }))).toEqual([24]);
+  });
+
+  it('cuts a measured size at its width, and the others at the width of the table', () => {
+    const sizes = ['13', '14', '15', '16'];
+    const { cutouts } = make(sockets({ sizes, diametersMm: { '15': 20.2 } }));
+    const holes = holesOf(cutouts);
+    expect(holes.map((c) => c.width)).toEqual([20, 22, 20.2, 24]);
+    expect(holes.map((c) => c.clearance)).toEqual([0.4, 0.4, 0.4, 0.4]);
+  });
+
+  it.each([0, 5])('keeps the walls of widths that vary a lot, with %d mm labels', (labelSizeMm) => {
+    const widths = [60, 5, 42, 7.3, 55, 5, 60, 12, 5, 33.3, 60, 6];
+    const sizes = ['8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
+    const diametersMm = Object.fromEntries(sizes.map((size, i) => [size, widths[i]]));
+    for (const maxWidthMm of [90, 246, Infinity]) {
+      const set = make(sockets({ sizes, diametersMm, labelSizeMm }), { maxWidthMm });
+      const holes = holesOf(set.cutouts);
+      expect(holes.map((c) => c.width)).toEqual(widths);
+      holes.forEach((a, i) => {
+        for (const b of holes.slice(i + 1)) {
+          const apart = Math.hypot(
+            a.x + a.width / 2 - b.x - b.width / 2,
+            a.y + a.depth / 2 - b.y - b.depth / 2
+          );
+          const flare = 0.4 + TOOL_SET_ENTRY_MM;
+          const wall = apart - a.width / 2 - b.width / 2 - 2 * flare;
+          expect(wall).toBeGreaterThanOrEqual(TOOL_SET_WALL_MM);
+        }
+      });
+    }
+  });
+
+  it('keeps each size nearest to its own hole when the measured widths vary a lot', () => {
+    const widths = [60, 5, 42, 7.3, 55, 5, 60, 12, 5, 33.3, 60, 6];
+    const sizes = ['8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
+    const diametersMm = Object.fromEntries(sizes.map((size, i) => [size, widths[i]]));
+    for (const maxWidthMm of [90, 246, Infinity]) {
+      const { cutouts } = make(sockets({ sizes, diametersMm }), { maxWidthMm });
+      const holes = holesOf(cutouts);
+      for (const label of labelsOf(cutouts)) {
+        const gap = (h: Cutout) =>
+          Math.hypot(
+            h.x + h.width / 2 - label.x - label.width / 2,
+            h.y + h.depth / 2 - label.y - label.depth / 2
+          ) -
+          h.width / 2;
+        const nearest = [...holes].sort((a, b) => gap(a) - gap(b))[0];
+        expect(nearest.name).toBe(`${label.label} name`);
+      }
+    }
+  });
+
+  it('lays out an empty list of measured widths as a set with no list', () => {
+    expect(make(sockets({ diametersMm: {} }))).toEqual(make(sockets()));
   });
 
   it('engraves each size in front of its hole', () => {
