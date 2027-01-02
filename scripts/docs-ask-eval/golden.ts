@@ -838,7 +838,7 @@ export const GOLDEN: readonly GoldenCase[] = [
 
   // Quick goes on from answers whose docs pages it does not open again.
   {
-    id: 'H01',
+    id: 'Q01',
     group: 'holds',
     door: 'app',
     page: 'app/designer/cutouts',
@@ -854,7 +854,7 @@ export const GOLDEN: readonly GoldenCase[] = [
       'The position is the front-left corner of the box around the cutout, in mm from the inside front-left corner of the bin. A typed size keeps the center where it is. No answer takes back how to group cutouts.',
   },
   {
-    id: 'H02',
+    id: 'Q02',
     group: 'holds',
     door: 'app',
     page: 'app/layout',
@@ -869,7 +869,7 @@ export const GOLDEN: readonly GoldenCase[] = [
       'In Bento, click one compartment and then Shift+click one that touches it. No answer takes back the fields or the result of the merge that the first answer gave.',
   },
   {
-    id: 'H03',
+    id: 'Q03',
     group: 'holds',
     door: 'app',
     page: 'app/baseplate',

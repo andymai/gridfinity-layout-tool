@@ -85,7 +85,7 @@ export function checkAnswer(
 }
 
 const TAKES_BACK =
-  /\b(?:(?:need|have|want) to correct|I was wrong|(?:came|was|were) from memory|my (?:last|earlier|previous|first) answer (?:was|had|named|said)|shouldn't have said|I overstated|earlier I (?:said|named|told)[^.]*(?:n't|not|wrong))/i;
+  /\b(?:(?:need|have|want) to correct|I was wrong|(?:came|was|were) from memory|my (?:last|earlier|previous|first) answer (?:was wrong|had a mistake|named)|shouldn't have said|I overstated|earlier I (?:said|named|told)[^.]*(?:n't|not|wrong))/i;
 
 /** Whether an English answer takes back an earlier one, rightly or not. */
 export const takesBack = (answer: string): boolean => TAKES_BACK.test(answer);

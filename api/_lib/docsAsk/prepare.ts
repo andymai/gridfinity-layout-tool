@@ -123,22 +123,24 @@ function measured(
   };
 }
 
-// Under it, a prompt stays clear of Quick's price for long prompts, and the turn
-// keeps a third of SIZE_BUDGET_TOKENS for its own reads.
-export const WHOLE_DOCS_TOKENS = 100_000;
-
 /**
  * The chat for Quick, with each docs read of an earlier turn as it ran. From an
  * outline alone, Quick takes back right answers, because it no longer sees
  * their source, and PAGE_NOTE does not stop it. Standard keeps the outline: it
- * holds to its answers, and the same text costs far more there. So does a chat
- * with no room for the text beside the `asked` tokens.
+ * holds to its answers, and the same text costs far more there.
  */
-export function withWholeDocs(chat: ReadyChat, door: Door, asked = 0): ReadyChat {
-  const whole = measured(chat, door, true);
-  return whole.tokens + asked > WHOLE_DOCS_TOKENS
-    ? chat
-    : { ...chat, ...whole, wholeDocs: true as const };
+export function withWholeDocs(chat: ReadyChat, door: Door): ReadyChat {
+  return { ...chat, ...measured(chat, door, true), wholeDocs: true as const };
+}
+
+// Under it, a prompt stays clear of Quick's price for long prompts, and the turn
+// keeps a third of SIZE_BUDGET_TOKENS for its own reads.
+export const WHOLE_DOCS_TOKENS = 100_000;
+
+/** The chat that a new question on Quick reads: whole docs, when they fit beside its `asked` tokens. */
+export function chatForQuick(chat: ReadyChat, door: Door, asked: number): ReadyChat {
+  const whole = withWholeDocs(chat, door);
+  return whole.tokens + asked > WHOLE_DOCS_TOKENS ? chat : whole;
 }
 
 /** What the panel sent: its summary and turns before the server verified them, and its facts for the trace. */

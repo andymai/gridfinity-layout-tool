@@ -11,6 +11,7 @@ import { logger } from './_lib/logger.js';
 import { requestParams } from './_lib/docsAsk/agent.js';
 import type * as AgentModule from './_lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
+import type { AskCorpus } from './_lib/docsAsk/corpus.js';
 import { checkChain, summarySignature, turnSignature, turnSigned } from './_lib/docsAsk/history.js';
 import type { StoredTurn } from './_lib/docsAsk/history.js';
 import type * as Pace from './_lib/docsAsk/pace.js';
@@ -28,13 +29,8 @@ import { jpegFile, pngFile } from '../src/shared/photo/testing/photoFixtures.js'
 const mocks = vi.hoisted(() => {
   const held = new Set<string>();
   return {
-    /** A docs page past the size that an earlier turn keeps whole. */
-    page: [
-      '# Arrange cutouts {#arranging}',
-      'Move several cutouts at once. '.repeat(100),
-      '## Group cutouts {#group}',
-      'Press Ctrl+G to group them.',
-    ].join('\n\n'),
+    /** The docs pages of the corpus. */
+    pages: {} as AskCorpus['pages'],
     runAgent: vi.fn(),
     reserveAskSpend: vi.fn(),
     sendAskTrace: vi.fn(),
@@ -133,19 +129,7 @@ vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
 vi.mock('./_lib/docsAsk/source.js', () => ({
   docsSource: () =>
     Promise.resolve({
-      corpus: {
-        version: 'test',
-        map: '',
-        pages: {
-          '/cutouts/arranging': {
-            group: 'Cutouts',
-            title: 'Arrange cutouts',
-            url: 'https://x.test/docs/cutouts/arranging',
-            markdown: mocks.page,
-            labels: [],
-          },
-        },
-      },
+      corpus: { version: 'test', map: '', pages: mocks.pages },
       english: {},
       labels: () => Promise.resolve({}),
       locale: (requested: string) => requested,
@@ -1077,6 +1061,22 @@ describe('docs-ask streaming', () => {
         // The earlier turn: the question, its context, the read, its result and the answer.
         const history = (call: number) =>
           (mocks.runAgent.mock.calls[call]?.[0] as AgentOptions).messages.slice(0, 5);
+
+        beforeEach(() => {
+          mocks.pages = {
+            '/cutouts/arranging': {
+              group: 'Cutouts',
+              title: 'Arrange cutouts',
+              url: 'https://x.test/docs/cutouts/arranging',
+              // Past the size that an earlier turn keeps whole.
+              markdown: `# Arrange cutouts {#arranging}\n\n${'Move them. '.repeat(200)}\n\nPress Ctrl+G to group them.`,
+              labels: [],
+            },
+          };
+        });
+        afterEach(() => {
+          mocks.pages = {};
+        });
 
         it('gives Quick the text of the page, and Standard its outline', async () => {
           await post({ ...app, turns, level: 'quick' });

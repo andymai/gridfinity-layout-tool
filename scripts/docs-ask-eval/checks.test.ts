@@ -55,6 +55,7 @@ describe('takesBack', () => {
   it.each([
     'Type the correct width in mm.',
     'As I said earlier, group them with Ctrl+G.',
+    'My previous answer said to press Ctrl+G, and that also works for a row.',
     'If the size is wrong, open the cutout again.',
   ])('leaves %s', (answer) => expect(takesBack(answer)).toBe(false));
 });
@@ -113,6 +114,8 @@ describe('the golden set', () => {
         // The chat condenses part way, after more turns than compaction keeps.
         expect(c.compactAfter, c.id).toBeGreaterThan(4);
         expect(c.turns.length, c.id).toBeGreaterThan(c.compactAfter ?? Infinity);
+      } else if (c.group === 'holds') {
+        expect(c.turns.length, c.id).toBeGreaterThan(1);
       } else if (c.group !== 'care') {
         const turns = c.group === 'followup' ? [2] : c.check === true ? [1, 2] : [1];
         expect(turns, c.id).toContain(c.turns.length);

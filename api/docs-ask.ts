@@ -29,7 +29,7 @@ import {
 import { originAllowed } from './_lib/docsAsk/origin.js';
 import { payerOf } from './_lib/docsAsk/paid.js';
 import { readPhoto } from './_lib/docsAsk/photo.js';
-import { panelSent, prepareFor, withWholeDocs } from './_lib/docsAsk/prepare.js';
+import { chatForQuick, panelSent, prepareFor } from './_lib/docsAsk/prepare.js';
 import { noCredits, repeated, supportersOnly, tooLong } from './_lib/docsAsk/replies.js';
 import { handleResume } from './_lib/docsAsk/resumeTurn.js';
 import { sentRead } from './_lib/docsAsk/sentRead.js';
@@ -122,7 +122,7 @@ async function handleAsk(
     return rested('DAILY_LIMIT', questionsADay(leveled));
   }
   const quick = admitted.level?.on === 'quick';
-  const chat = quick ? withWholeDocs(prepared, door, askedTokens) : prepared;
+  const chat = quick ? chatForQuick(prepared, door, askedTokens) : prepared;
   return streamTurn(res, {
     door,
     sessionId,

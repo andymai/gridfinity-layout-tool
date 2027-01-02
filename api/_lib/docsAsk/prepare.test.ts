@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AskCorpus } from './corpus.js';
 import type { StoredTurn } from './history.js';
-import { WHOLE_DOCS_TOKENS, sizeAfter, withWholeDocs } from './prepare.js';
+import { WHOLE_DOCS_TOKENS, chatForQuick, sizeAfter, withWholeDocs } from './prepare.js';
 import type { ReadyChat } from './prepare.js';
 import { createToolRunner } from './tools.js';
 
@@ -86,9 +86,12 @@ describe('a chat that keeps its docs whole', () => {
 
   it('stays as it is without room for the text, which the question counts toward', () => {
     const small = chat([earlier()]);
-    expect(withWholeDocs(small, 'app', WHOLE_DOCS_TOKENS)).toBe(small);
+    expect(chatForQuick(small, 'app', 100).wholeDocs).toBe(true);
+    expect(chatForQuick(small, 'app', WHOLE_DOCS_TOKENS)).toBe(small);
     const long = chat([earlier(WHOLE_DOCS_TOKENS + 1)]);
-    expect(withWholeDocs(long, 'app')).toBe(long);
+    expect(chatForQuick(long, 'app', 0)).toBe(long);
+    // A resume keeps the form that its ask signed, whatever the size is now.
+    expect(withWholeDocs(long, 'app').wholeDocs).toBe(true);
   });
 
   it('counts its next turn with the docs whole too', () => {
