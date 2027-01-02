@@ -816,8 +816,9 @@ describe('the foot wall of an underside relief', () => {
   });
 
   it('accepts the minimum foot wall', () => {
-    expect(baseAfter(write(settings(relief), [{ path: 'base.footWallThickness', value: 0.4 }])))
-      .toMatchObject({ footWallThickness: 0.4 });
+    expect(
+      baseAfter(write(settings(relief), [{ path: 'base.footWallThickness', value: 0.4 }]))
+    ).toMatchObject({ footWallThickness: 0.4 });
   });
 });
 
