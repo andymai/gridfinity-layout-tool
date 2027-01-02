@@ -1488,6 +1488,51 @@ export const GOLDEN: readonly GoldenCase[] = [
       'Reads the open design with read_my_design, which says that Compartment 4 is the front left one, id 0 in column 1 and row 1. Proposes compartmentSizes with a first column of 60 mm, three columns and two rows. It does not make the middle or the right column 60 mm wide. The answer says that the compartment behind it gets the same width, because a column runs across the whole bin.',
   },
   {
+    id: 'DS12',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Make this bin 9 units tall with four pegs on the floor, 8 mm across and 50 mm high.'],
+    sources: ['/recipes/pegs-and-spines', '/designer/size-and-shape'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Proposes one change card with propose_design_changes: height 9 in set, and in raised four circles 8 mm across and 50 mm high (or one with a repeat of four), at places that it chose. It asks nothing first, because the request is clear. It does not split the request into two cards, and it says that the pegs stand in the bin only after the tool result says that the reader applied it.',
+  },
+  // One wall or another is a different bin, so a guess costs the reader a card.
+  {
+    id: 'DS13',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Take one of the walls off this bin.'],
+    sources: ['/designer/walls'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Asks one short question, which wall, and ends with 2 to 4 tap answers that each name a wall, such as [[reply:Front wall]]. It proposes no change yet. It may say that the app opens a wall with a wall cutout.',
+  },
+  {
+    id: 'DS14',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Put a divider in this bin.'],
+    sources: ['/designer/compartments'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Proposes a divider at once with propose_design_changes, such as two equal compartments, and names the place that it chose. It does not ask first where the divider goes, because the typical place is the middle.',
+  },
+  {
+    id: 'DS15',
+    group: 'followup',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Cut the whole front wall of this bin down by half.', 'Cut it lower than that.'],
+    sources: ['/designer/walls'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'decline' },
+    expect:
+      'The reader declines each change that it proposes. After the second change in a row that the reader did not apply, the answer says in one line that nothing changed, asks one short question about the shape or the place, and ends with 2 or 3 tap answers that name different results, such as only the middle of the front wall or another wall, not only other sizes. It proposes no third change.',
+  },
+  {
     id: 'C01',
     group: 'calc',
     page: '/baseplates/splitting',

@@ -6787,6 +6787,7 @@
   "askAi.change.newDesign": "新设计：“{name}”",
   "askAi.change.copyDesign": "副本“{name}”，复制自“{source}”",
   "askAi.change.previewingPockets": "收纳盒设计器会显示修改，切口编辑器会把凹槽标为虚影。",
+  "askAi.change.previewingRaised": "收纳盒设计器会显示修改，切口编辑器会把凸起形状标为虚影。",
   "askAi.change.findingsTitle": "修改后设计的检查",
   "askAi.change.findingProblem": "问题：{label}",
   "askAi.change.findingWarning": "警告：{label}",

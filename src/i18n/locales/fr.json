@@ -7023,6 +7023,7 @@
   "askAi.change.newDesign": "Nouveau design : « {name} »",
   "askAi.change.copyDesign": "Copie « {name} » de « {source} »",
   "askAi.change.previewingPockets": "Le concepteur de bacs montre la modification, et l’éditeur de découpes marque les poches en fantômes.",
+  "askAi.change.previewingRaised": "Le concepteur de bacs montre la modification, et l’éditeur de découpes marque les formes en relief en fantômes.",
   "askAi.change.findingsTitle": "Vérifications du design modifié",
   "askAi.change.findingProblem": "Problème : {label}",
   "askAi.change.findingWarning": "Avertissement : {label}",

@@ -6787,6 +6787,7 @@
   "askAi.change.newDesign": "新しいデザイン:「{name}」",
   "askAi.change.copyDesign": "「{source}」のコピー:「{name}」",
   "askAi.change.previewingPockets": "ビンデザイナーに変更が表示され、カットアウトエディターでポケットがゴーストとして示されます。",
+  "askAi.change.previewingRaised": "ビンデザイナーに変更が表示され、カットアウトエディターで隆起形状がゴーストとして示されます。",
   "askAi.change.findingsTitle": "変更後のデザインのチェック",
   "askAi.change.findingProblem": "問題: {label}",
   "askAi.change.findingWarning": "警告: {label}",

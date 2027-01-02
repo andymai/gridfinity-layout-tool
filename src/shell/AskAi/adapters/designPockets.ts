@@ -83,13 +83,16 @@ function pocketsProblem(
   };
 }
 
-function asRefused(prepared: RefusedCutouts): PocketsRefused {
+function asRefused(
+  prepared: RefusedCutouts,
+  list: 'pockets' | 'raised' = 'pockets'
+): PocketsRefused {
   const { path, reason, room } = prepared.data as {
     path: string | null;
     reason: string;
     room?: readonly RoomChange[];
   };
-  const where = path === PACK_HEAD ? 'pack' : path === null ? 'pockets' : pocketPath(path);
+  const where = path === PACK_HEAD ? 'pack' : path === null ? list : pocketPath(path, list);
   return { kind: 'refused', data: refusal(where, reason), ...(room ? { room } : {}) };
 }
 
@@ -129,6 +132,22 @@ export function preparePocketsOn(
     ? preparePack(params, input, pack, rules)
     : prepareCutoutChanges(params, input, rules);
   return prepared.kind === 'refused' ? asRefused(prepared) : prepared;
+}
+
+/**
+ * A design change's raised shapes, run on the design as its settings leave it, so a
+ * peg can stand in a bin that the same change makes taller or hollow.
+ */
+export function prepareRaisedOn(
+  callId: string,
+  params: Settings,
+  raised: readonly unknown[],
+  summary: string,
+  design: DesignRules
+): PreparedPockets {
+  const input = { summary, board: 'raised', set: raised };
+  const prepared = prepareCutoutChanges(params, input, rulesFor(callId, design));
+  return prepared.kind === 'refused' ? asRefused(prepared, 'raised') : prepared;
 }
 
 const TOOL_SET = pocketPath('toolSet.');
@@ -200,11 +219,11 @@ export function endPocketGhosts(): void {
   clearGhostPockets();
 }
 
-/** Shows a design change's pockets as ghosts over its preview; they end with the preview. */
-export function showPocketGhosts(rows: readonly PocketRow[]): void {
+/** Shows a design change's pockets or raised shapes as ghosts over its preview; they end with it. */
+export function showPocketGhosts(rows: readonly PocketRow[], raised = false): void {
   endPocketGhosts();
   showGhostPockets({
-    target: 'bin',
+    target: raised ? 'raised' : 'bin',
     added: rows.filter((r) => r.kind === 'add').flatMap((r) => (r.after ? [r.after] : [])),
     moved: rows.filter((r) => r.kind === 'change').flatMap((r) => (r.after ? [r.after] : [])),
     removed: rows.filter((r) => r.kind === 'remove').map((r) => r.id),

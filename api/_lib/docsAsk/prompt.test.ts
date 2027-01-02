@@ -364,6 +364,28 @@ describe('contextMessage on the app door', () => {
     );
   });
 
+  // A guess at which wall or which cut got turned down; a question for each missing size would be worse.
+  it('tells the model to ask first only when a shape request can mean two different results', () => {
+    const app = promptText(corpus, 'app/designer/shape', 'en', 'app');
+    expect(app).toContain('Ask first in one case only');
+    expect(app).toContain('a shape that can mean two clearly different results');
+    expect(app).toContain('the clicked part and your read do not settle it');
+    expect(app).toContain('the reader left out is no such case: choose it and name it');
+    expect(app).toContain('when a shape or a part can mean two different results');
+  });
+
+  it('asks for the shape or the place after a second change that the reader did not apply', () => {
+    const app = promptText(corpus, 'app/designer/shape', 'en', 'app');
+    expect(app).toContain('the second change in a row that they did not apply for the same wish');
+    expect(app).toContain('let the taps name different shapes or places');
+    expect(app).toContain('propose nothing until the reader answers');
+  });
+
+  it('puts raised shapes and their settings on one card', () => {
+    const app = promptText(corpus, 'app/designer/shape', 'en', 'app');
+    expect(app).toContain('in its raised field: never split such a request into two cards');
+  });
+
   it('puts one change card in each round, with the next one after Apply', () => {
     const app = promptText(corpus, 'app/layout', 'en', 'app');
     expect(app).toContain('One change card in each round');

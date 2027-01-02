@@ -208,6 +208,17 @@ describe('AskAiDesignChanges', () => {
     expect(screen.getByRole('status')).toHaveTextContent('marks the pockets as ghosts');
   });
 
+  it('lists the raised shapes of a design change, and names them as the ghosts', () => {
+    owner.set('built');
+    const peg = { shape: 'circle', x: 5, y: 5, width: 8, depth: 8, rotation: 0, cutDepth: 50 };
+    const changes = [{ path: 'raisedShapes.n1', from: null, to: peg }];
+    render(<AskAiDesignChanges call={call({ plan: null, pocketChanges: changes })} previewing />);
+    expect(
+      screen.getByText('Add a raised shape: Circle, 8 × 8 mm at x 5, y 5')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('marks the raised shapes as ghosts');
+  });
+
   it('lists the findings of the proposed design, problems first, and marks the added ones', () => {
     render(
       <AskAiDesignChanges

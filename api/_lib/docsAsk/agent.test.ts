@@ -860,6 +860,7 @@ describe('runAgent', () => {
     it.each([
       { set: [], pockets: { toolSet: 'x' } },
       { set: [], pack: {} },
+      { set: [], raised: [] },
     ])('lets Standard plan a design change with pockets too: %o', async (input) => {
       const change = { type: 'tool_use', id: 'toolu_d', name: 'propose_design_changes', input };
       const { run } = onQuick([

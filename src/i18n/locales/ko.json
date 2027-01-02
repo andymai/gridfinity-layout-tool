@@ -6787,6 +6787,7 @@
   "askAi.change.newDesign": "새 디자인: “{name}”",
   "askAi.change.copyDesign": "“{source}”의 사본: “{name}”",
   "askAi.change.previewingPockets": "수납통 디자이너에 변경 사항이 표시되고, 컷아웃 편집기가 포켓을 고스트로 표시합니다.",
+  "askAi.change.previewingRaised": "수납통 디자이너에 변경 사항이 표시되고, 컷아웃 편집기가 돌출 모양을 고스트로 표시합니다.",
   "askAi.change.findingsTitle": "변경된 디자인 검사",
   "askAi.change.findingProblem": "문제: {label}",
   "askAi.change.findingWarning": "경고: {label}",

@@ -7,7 +7,7 @@ import { useDesignShown } from '../../hooks/useDesignShown';
 import type { DesignCallData, DesignPlan } from '../../utils/designCalls';
 import { findingRows } from '../../utils/findingRows';
 import { designRows } from '../../utils/settingRows';
-import { pocketRows } from '../../utils/pocketRows';
+import { areRaised, pocketRows } from '../../utils/pocketRows';
 import { AskAiSettingGroups } from '../AskAiSettingChanges';
 import type { ControlLinks } from '../AskAiSettingChanges';
 
@@ -106,6 +106,7 @@ export function AskAiDesignChanges({
   const findingsId = useId();
   // An open design marks the pockets of its change as ghosts; a new one shows whole.
   const ghosts = pockets || (data?.target === 'open' && pocketLines.length > 0);
+  const raised = areRaised((pockets ? data.changes : data?.pocketChanges) ?? []);
   const plan = data?.plan ?? null;
   const planRows = planRowsOf(plan, t);
   const into = data?.into;
@@ -222,7 +223,7 @@ export function AskAiDesignChanges({
               : behind
                 ? t('askAi.change.previewingBehind')
                 : ghosts
-                  ? t('askAi.change.previewingPockets')
+                  ? t(raised ? 'askAi.change.previewingRaised' : 'askAi.change.previewingPockets')
                   : t('askAi.change.previewingDesign')}
         </p>
       )}

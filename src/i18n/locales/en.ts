@@ -8697,6 +8697,8 @@ const en: Record<string, string> = {
   'askAi.change.copyDesign': 'Copy “{name}” of “{source}”',
   'askAi.change.previewingPockets':
     'The bin designer shows the change, and the cutout editor marks the pockets as ghosts.',
+  'askAi.change.previewingRaised':
+    'The bin designer shows the change, and the cutout editor marks the raised shapes as ghosts.',
   'askAi.change.findingsTitle': 'Checks of the changed design',
   'askAi.change.findingProblem': 'Problem: {label}',
   'askAi.change.findingWarning': 'Warning: {label}',

@@ -7023,6 +7023,7 @@
   "askAi.change.newDesign": "ახალი დიზაინი: „{name}“",
   "askAi.change.copyDesign": "„{source}“-ის ასლი: „{name}“",
   "askAi.change.previewingPockets": "ურნის დიზაინერი აჩვენებს ცვლილებას, ხოლო ამოჭრის რედაქტორი ჯიბეებს მოჩვენებებად მონიშნავს.",
+  "askAi.change.previewingRaised": "ურნის დიზაინერი აჩვენებს ცვლილებას, ხოლო ამოჭრის რედაქტორი ამოწეულ ფორმებს მოჩვენებებად მონიშნავს.",
   "askAi.change.findingsTitle": "შეცვლილი დიზაინის შემოწმებები",
   "askAi.change.findingProblem": "პრობლემა: {label}",
   "askAi.change.findingWarning": "გაფრთხილება: {label}",

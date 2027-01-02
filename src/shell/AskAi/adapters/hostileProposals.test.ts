@@ -1020,6 +1020,26 @@ const designPocketsSubject: HostileSubject = {
   run: designSubject.run,
 };
 
+// Raised shapes that ride on a design change, by the same write.
+const designRaisedSubject: HostileSubject = {
+  ...designPocketsSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (with raised shapes)`,
+  valid: raisedSubject.valid,
+  numbers: raisedSubject.numbers,
+  objects: raisedSubject.objects,
+  scalars: raisedSubject.scalars,
+  texts: raisedSubject.texts,
+  named: (path) => (path === '' ? null : pocketPath(path, 'raised')),
+  input: (edits, extra = {}) => ({
+    summary: 'Change it',
+    target: 'open',
+    set: [{ path: 'height', value: 9 }],
+    raised: edits,
+    ...extra,
+  }),
+  reset: openRaised,
+};
+
 // A pack runs again at each size that it tries, on pockets that the same change adds.
 const packSubject: HostileSubject = {
   ...designPocketsSubject,
@@ -1877,4 +1897,5 @@ describeHostileProposals(copySubject);
 describeHostileProposals(cutoutSubject);
 describeHostileProposals(raisedSubject);
 describeHostileProposals(designPocketsSubject);
+describeHostileProposals(designRaisedSubject);
 describeHostileProposals(packSubject);

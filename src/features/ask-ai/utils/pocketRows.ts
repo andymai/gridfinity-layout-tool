@@ -73,6 +73,9 @@ const RAISED_NAMED = new Set([
   'entryProfile',
 ]);
 const RAISED_PATH = 'raisedShapes.';
+/** A change holds pockets or raised shapes, never both. */
+export const areRaised = (changes: readonly SettingDiff[]): boolean =>
+  changes.some(({ path }) => path.startsWith(RAISED_PATH));
 const ZERO_WHEN_ABSENT: ReadonlySet<string> = new Set(['chamferWidth']);
 const WORDS = {
   pocket: {

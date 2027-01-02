@@ -178,6 +178,8 @@ After you apply a change to the baseplate, Ask AI knows the old and the new size
 
 When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card. When you ask for a tool set, such as a set of hex keys, that needs a bigger bin, the card also shows the bigger bin and the pockets together. It does the same when you ask for the smallest bin: one card packs the pockets and changes the size of the bin, and one Undo takes both back.
 
+One card can also change the settings of a hollow bin and add <Ui k="binDesigner.raisedShapes.title" />, such as a taller bin with pegs in it, and one Undo takes both back. When a request can mean two different shapes, such as which wall to open, Ask AI asks you first. Click one of its answers, or type your own.
+
 ## Export a design
 
 Ask Ask AI for the print file of the design that is open in the bin designer, or for its label plates. Its card has the heading <Ui k="common.export" />. The card shows the <Ui k="export.format" />, and the <Ui k="askAi.export.pieces" /> or the number of <Ui k="binDesigner.plates.title" />. Click <Ui k="askAi.export.open" />, and the bin designer opens its export window with those choices. Nothing downloads until you click a download button in that window, and you can still change the choices there. Ask AI also tells you where to find that window yourself the next time.

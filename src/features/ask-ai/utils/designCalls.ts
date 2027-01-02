@@ -35,7 +35,7 @@ export interface DesignCallData extends ChangeChecks {
   readonly sizes?: { readonly columns: string; readonly rows: string } | null;
   /** The grid that a change with merges leaves. */
   readonly grid?: { readonly cols: number; readonly cells: readonly number[] };
-  /** A design change's own pocket changes, run on the design after its settings. */
+  /** A design change's own pocket or raised shape changes, run on the design after its settings. */
   readonly pocketChanges?: readonly SettingDiff[];
   /** The bin before and after a change that packs its pockets. */
   readonly packed?: PackedSize;

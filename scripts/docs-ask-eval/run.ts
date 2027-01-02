@@ -327,7 +327,20 @@ async function designResult(
     const { added, changed: edited, removed } = changed.value;
     pockets = { added, changed: edited, removed };
   }
-  const moved = pockets === null ? 0 : pockets.added + pockets.changed + pockets.removed;
+  let raised: typeof pockets = null;
+  const shapes = (call.input as { raised?: unknown } | null)?.raised;
+  if (Array.isArray(shapes) && shapes.length > 0) {
+    const changed = code.changeRaised(params, shapes);
+    if (!changed.ok) {
+      const { path, reason } = changed.error;
+      return refused(path === null ? 'raised' : `raised.${path}`.slice(0, 120), reason);
+    }
+    const { added, changed: edited, removed } = changed.value;
+    params = changed.value.params;
+    raised = { added, changed: edited, removed };
+  }
+  const counts = pockets ?? raised;
+  const moved = counts === null ? 0 : counts.added + counts.changed + counts.removed;
   if (prepared.target === 'open' && prepared.changes.length === 0 && moved === 0) {
     return refused(null, 'The open design already has these values, so nothing would change.');
   }
@@ -354,6 +367,7 @@ async function designResult(
     resized: 0,
     unlinked: 0,
     ...(pockets === null ? {} : { pockets }),
+    ...(raised === null ? {} : { raised }),
   };
   return { callId: id, status: 'shared', data };
 }

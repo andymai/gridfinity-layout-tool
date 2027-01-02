@@ -101,7 +101,7 @@ function targetOf(input: unknown): DesignCallData['target'] {
   return target === 'new' || target === 'copy' ? target : 'open';
 }
 
-/** The change prepared on the open design; its pockets, if any, run on the design after it. */
+/** The change prepared on the open design; its pockets or raised shapes run on the design after it. */
 function prepareNow(
   callId: string,
   input: unknown
@@ -110,6 +110,8 @@ function prepareNow(
   prepared: PreparedDesign;
   pockets: Extract<Pockets.PreparedPockets, { kind: 'preview' }> | null;
   packed?: PackedSize;
+  /** The rows are raised shapes, not pockets. */
+  raised?: true;
   grown?: GrownSize;
   fills?: boolean;
 } {
@@ -122,7 +124,8 @@ function prepareNow(
   let pockets: Pockets.PreparedPockets;
   let packed: PackedSize | undefined;
   let grown: GrownSize | undefined;
-  let fills: boolean;
+  let fills = false;
+  const raised = asked.success ? asked.data.raised : undefined;
   if (asked.success && pack !== undefined) {
     const result = preparePackOn(callId, params, asked.data, pack, prepared, DESIGN_RULES);
     if ('refused' in result) return { open, prepared: result.refused, pockets: null };
@@ -136,6 +139,9 @@ function prepareNow(
       DESIGN_RULES
     );
     ({ prepared, pockets, grown, fills } = result);
+  } else if (asked.success && raised !== undefined) {
+    const { summary } = asked.data;
+    pockets = Pockets.prepareRaisedOn(callId, prepared.params, raised, summary, DESIGN_RULES);
   } else {
     return { open, prepared, pockets: null };
   }
@@ -151,6 +157,7 @@ function prepareNow(
     prepared: merged,
     pockets,
     fills,
+    ...(raised ? { raised: true as const } : {}),
     ...(packed ? { packed } : {}),
     ...(grown ? { grown } : {}),
   };
@@ -326,12 +333,12 @@ export function previewDesignCall(call: PreparedCall): void {
   // A card that Apply took can show again before its answer comes. Its pockets now
   // have new ids, so a preview would ghost them again.
   if (data.pocketChanges !== undefined && undos.has(call.id)) return;
-  const { open, prepared, pockets } = prepareNow(call.id, data.input);
+  const { open, prepared, pockets, raised } = prepareNow(call.id, data.input);
   if (prepared.kind !== 'preview') return;
   if (data.target !== 'new' && !sameDesign(open, data)) return;
   startDesignPreview(prepared.params as unknown as BinParams);
   // A new design shows whole in its preview; the open one marks its pocket changes as ghosts.
-  if (pockets && data.target === 'open') Pockets.showPocketGhosts(pockets.rows);
+  if (pockets && data.target === 'open') Pockets.showPocketGhosts(pockets.rows, raised);
 }
 
 /** Ends a preview that still waits for the reader; one that Apply took stays until its build. */
@@ -356,7 +363,8 @@ export async function applyDesignCall(
   // From here to a write in the open design nothing waits, so a Stop before this line changes nothing.
   signal?.throwIfAborted();
   const data = call.data as DesignCallData;
-  const { open, prepared, pockets, packed, grown, fills } = prepareNow(call.id, data.input);
+  const now = prepareNow(call.id, data.input);
+  const { open, prepared, pockets, packed, grown, fills } = now;
   if (data.target !== 'new' && (open === null || !sameDesign(open, data))) {
     return refusal(null, 'Nothing changed: the reader opened another design before applying.');
   }
@@ -374,9 +382,10 @@ export async function applyDesignCall(
     );
   }
   if (pockets && !sameJson(data.pocketChanges ?? [], pockets.changes)) {
+    const what = now.raised ? 'raised shapes' : 'pockets';
     return refusal(
-      'pockets',
-      'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'
+      now.raised ? 'raised' : 'pockets',
+      `The ${what} changed since the card showed these changes, so nothing changed. Read the ${what} again and propose the changes again.`
     );
   }
   const made = compartmentsOf(data.input, prepared.params);
@@ -392,8 +401,9 @@ export async function applyDesignCall(
       'The compartments changed since the card showed these merges, so nothing changed. Read the design again and propose the merges again.'
     );
   }
+  const floor = pockets && Pockets.pocketCounts(pockets.rows);
   const counts = {
-    ...(pockets ? { pockets: Pockets.pocketCounts(pockets.rows) } : {}),
+    ...(floor ? (now.raised ? { raised: floor } : { pockets: floor }) : {}),
     ...(packed ? { packed } : {}),
     ...(grown ? { grown } : {}),
   };

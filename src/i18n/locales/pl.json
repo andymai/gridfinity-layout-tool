@@ -7495,6 +7495,7 @@
   "askAi.change.newDesign": "Nowy projekt: „{name}”",
   "askAi.change.copyDesign": "Kopia „{name}” projektu „{source}”",
   "askAi.change.previewingPockets": "Projektant binów pokazuje zmianę, a edytor wycięć oznacza gniazda jako duchy.",
+  "askAi.change.previewingRaised": "Projektant binów pokazuje zmianę, a edytor wycięć oznacza kształty wypukłe jako duchy.",
   "askAi.change.findingsTitle": "Kontrole zmienionego projektu",
   "askAi.change.findingProblem": "Problem: {label}",
   "askAi.change.findingWarning": "Ostrzeżenie: {label}",
