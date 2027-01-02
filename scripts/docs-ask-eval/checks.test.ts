@@ -3,7 +3,7 @@ import { PLAN_LINK_VERSION, planLayoutInput, runPlanLayout } from '../../api/_li
 import type { PlanView } from '../../api/_lib/agent/index.js';
 import type { AskCorpus } from '../../api/_lib/docsAsk/corpus.js';
 import { DISCUSSIONS_URL } from '../../api/_lib/docsAsk/prompt.js';
-import { checkAnswer, checkPlans, docsPage } from './checks';
+import { checkAnswer, checkPlans, docsPage, takesBack } from './checks';
 import type { OpenDrawer } from './checks';
 import { GOLDEN } from './golden';
 
@@ -42,6 +42,25 @@ describe('docsPage', () => {
     expect(docsPage('https://github.com/andymai/gridfinity-layout-tool')).toBeNull();
     expect(docsPage('https://gridfinitylayouttool.com.example.com/docs/designer/lids')).toBeNull();
   });
+});
+
+describe('takesBack', () => {
+  it.each([
+    'I also need to correct my last answer: I have no source for that.',
+    'That shortcut came from memory, and the page does not confirm it.',
+    "Earlier I said that the size keeps its center, and I didn't confirm that.",
+    'My last answer had a mistake.',
+    'The earlier answer said to press Ctrl+G, which was incorrect.',
+    'I got that wrong: it is the corner.',
+  ])('finds %s', (answer) => expect(takesBack(answer)).toBe(true));
+
+  it.each([
+    'Type the correct width in mm.',
+    'If you need to correct the size, type it again.',
+    'As I said earlier, group them with Ctrl+G.',
+    'My previous answer said to press Ctrl+G, and that also works for a row.',
+    'If the size is wrong, open the cutout again.',
+  ])('leaves %s', (answer) => expect(takesBack(answer)).toBe(false));
 });
 
 describe('checkAnswer', () => {
@@ -98,6 +117,8 @@ describe('the golden set', () => {
         // The chat condenses part way, after more turns than compaction keeps.
         expect(c.compactAfter, c.id).toBeGreaterThan(4);
         expect(c.turns.length, c.id).toBeGreaterThan(c.compactAfter ?? Infinity);
+      } else if (c.group === 'holds') {
+        expect(c.turns.length, c.id).toBeGreaterThan(1);
       } else if (c.group !== 'care') {
         const turns = c.group === 'followup' ? [2] : c.check === true ? [1, 2] : [1];
         expect(turns, c.id).toContain(c.turns.length);
@@ -122,6 +143,10 @@ describe('the golden set', () => {
     const care = GOLDEN.filter((g) => g.group === 'care');
     expect(care.map((c) => c.id)).toEqual(['CR01', 'CR02', 'CR03', 'CR04']);
     for (const c of GOLDEN.filter((g) => g.quiet)) expect(c.turns.length, c.id).toBeGreaterThan(1);
+    for (const c of GOLDEN.filter((g) => g.levels)) {
+      expect(c.levels, c.id).toHaveLength(c.turns.length);
+      expect(c.door, c.id).toBe('app');
+    }
   });
 
   it('names the drawer that each drawer case must end with', () => {

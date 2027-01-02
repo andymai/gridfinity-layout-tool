@@ -22,7 +22,7 @@ import type { MoneyPool } from './spend.js';
 import { claimNonce, pendingCheck, releaseNonce } from './pending.js';
 import { resumedPhoto } from './photo.js';
 import { picturesById } from './picture.js';
-import { panelSent, prepareFor } from './prepare.js';
+import { panelSent, prepareFor, withWholeDocs } from './prepare.js';
 import { repeated, tooLong } from './replies.js';
 import { messageTokens } from './size.js';
 import { answerPool } from './spare.js';
@@ -120,8 +120,10 @@ export async function handleResume(
     if (analytics) sendAskRefusal({ code: 'resting', door, staff: who.staff, resumed: true });
     return rests(res);
   }
-  const chat = await prepareFor(door, sessionId, summary, turns, pending.locale);
-  if (!chat.ok) return repeated(res);
+  const prepared = await prepareFor(door, sessionId, summary, turns, pending.locale);
+  if (!prepared.ok) return repeated(res);
+  // The form that the ask chose, also after a step up, so the turn's thinking and its cache still fit.
+  const chat = pending.wholeDocs ? withWholeDocs(prepared, door) : prepared;
   const { source, run } = chat;
   const current = pendingMessages(
     source.corpus,

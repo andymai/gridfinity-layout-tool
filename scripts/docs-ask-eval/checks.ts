@@ -84,6 +84,18 @@ export function checkAnswer(
   };
 }
 
+const TAKES_BACK = [
+  /\bI (?:also )?(?:need|have|want) to correct\b/i,
+  /\bI (?:was (?:wrong|mistaken)|got (?:that|it) wrong|overstated|shouldn't have said)\b/i,
+  /\b(?:came|was|were) from memory\b/i,
+  /\b(?:my|the) (?:last|earlier|previous|first) answer\b[^.]*\b(?:wrong|incorrect|mistaken?|not right)\b/i,
+  /\bearlier I (?:said|named|told)\b[^.]*(?:n't\b|\bnot\b|\bwrong\b|\bincorrect\b)/i,
+];
+
+/** Whether an English answer takes back an earlier one, rightly or not. */
+export const takesBack = (answer: string): boolean =>
+  TAKES_BACK.some((words) => words.test(answer));
+
 /** The drawer that a drawer-size answer ends with: the measured mm, and each grid it may open at. */
 export interface OpenDrawer {
   readonly mm: readonly [number, number] | readonly [number, number, number];

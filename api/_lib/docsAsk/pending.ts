@@ -39,6 +39,8 @@ export interface PendingFields {
   readonly onScreen?: OnScreen;
   /** Signed, so a browser cannot move a question of Quick to Standard. */
   readonly level?: TurnLevel;
+  /** The form of the chat that the turn reads (`withWholeDocs`). */
+  readonly wholeDocs?: true;
   /** The credits that the question used so far, and whose they were, or the allowance that pays. */
   readonly paid?: PaidTurn;
   /** The trace of the question so far, over each request that it took. */
@@ -139,6 +141,7 @@ export function pendingSignature(key: string, pending: PendingFields, head: stri
                 ],
               },
             ]),
+        ...(pending.wholeDocs === undefined ? [] : [{ wholeDocs: pending.wholeDocs }]),
       ])
     )
     .digest('hex');

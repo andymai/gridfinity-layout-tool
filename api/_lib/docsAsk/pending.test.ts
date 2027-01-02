@@ -107,6 +107,21 @@ describe('the pending envelope', () => {
     );
   });
 
+  it('signs that the turn reads its docs whole, so a resume cannot rebuild another chat', () => {
+    expect(pendingSignature(KEY, { ...fields, wholeDocs: undefined }, SESSION)).toBe(
+      signed.signature
+    );
+    const whole = { ...fields, wholeDocs: true as const };
+    const envelope = {
+      ...whole,
+      signature: pendingSignature(KEY, whole, SESSION),
+    };
+    expect(pendingCheck(KEY, envelope, fields.issuedAt, SESSION)).toBe('ok');
+    expect(pendingCheck(KEY, { ...envelope, wholeDocs: undefined }, fields.issuedAt, SESSION)).toBe(
+      'forged'
+    );
+  });
+
   it('signs an envelope without a trace as it did before traces existed', () => {
     expect(signed.signature).toBe(
       'd62743995e5bde593a2d147a8931d8ae2d8838ee1f1ed512785cd1ab6c20c62a'
