@@ -50,10 +50,13 @@ describe('takesBack', () => {
     'That shortcut came from memory, and the page does not confirm it.',
     "Earlier I said that the size keeps its center, and I didn't confirm that.",
     'My last answer had a mistake.',
+    'The earlier answer said to press Ctrl+G, which was incorrect.',
+    'I got that wrong: it is the corner.',
   ])('finds %s', (answer) => expect(takesBack(answer)).toBe(true));
 
   it.each([
     'Type the correct width in mm.',
+    'If you need to correct the size, type it again.',
     'As I said earlier, group them with Ctrl+G.',
     'My previous answer said to press Ctrl+G, and that also works for a row.',
     'If the size is wrong, open the cutout again.',

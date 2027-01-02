@@ -28,9 +28,10 @@ import { jpegFile, pngFile } from '../src/shared/photo/testing/photoFixtures.js'
 
 const mocks = vi.hoisted(() => {
   const held = new Set<string>();
+  const pages: AskCorpus['pages'] = {};
   return {
     /** The docs pages of the corpus. */
-    pages: {} as AskCorpus['pages'],
+    pages,
     runAgent: vi.fn(),
     reserveAskSpend: vi.fn(),
     sendAskTrace: vi.fn(),
