@@ -7495,6 +7495,7 @@
   "askAi.change.newDesign": "Новий дизайн: «{name}»",
   "askAi.change.copyDesign": "Копія «{name}» дизайну «{source}»",
   "askAi.change.previewingPockets": "Конструктор бінів показує зміну, а редактор вирізів позначає гнізда як привиди.",
+  "askAi.change.previewingRaised": "Конструктор бінів показує зміну, а редактор вирізів позначає опуклі форми як привиди.",
   "askAi.change.findingsTitle": "Перевірки зміненого дизайну",
   "askAi.change.findingProblem": "Проблема: {label}",
   "askAi.change.findingWarning": "Попередження: {label}",

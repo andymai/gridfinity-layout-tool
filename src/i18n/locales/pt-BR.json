@@ -7023,6 +7023,7 @@
   "askAi.change.newDesign": "Novo design: “{name}”",
   "askAi.change.copyDesign": "Cópia “{name}” de “{source}”",
   "askAi.change.previewingPockets": "O designer de caixas mostra a mudança, e o editor de recortes marca os encaixes como fantasmas.",
+  "askAi.change.previewingRaised": "O designer de caixas mostra a mudança, e o editor de recortes marca as formas elevadas como fantasmas.",
   "askAi.change.findingsTitle": "Verificações do design alterado",
   "askAi.change.findingProblem": "Problema: {label}",
   "askAi.change.findingWarning": "Aviso: {label}",

@@ -12,6 +12,7 @@ import { keepPhotoOutlines } from '@/features/ask-ai/utils/photoOutlineStore';
 import { useDesignerStore, useGhostPockets } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
+import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import type { Cutout } from '@/features/bin-designer/types';
 import { knifeSlotCutout } from '@/features/bin-designer/utils/knifeSlotCutout';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
@@ -79,6 +80,8 @@ beforeEach(async () => {
     style: 'standard',
     base: { ...params().base, solid: false },
     cutouts: [],
+    raisedShapes: [],
+    compartments: defaultsForNewDesign().compartments,
   });
   useDesignerStore.setState({ history: { past: [], future: [] } });
 });
@@ -406,11 +409,6 @@ describe('a design change with raised shapes', () => {
   });
   const shapes = (): readonly Cutout[] => params().raisedShapes ?? [];
 
-  beforeEach(() => {
-    useDesignerStore.getState().setParams({ raisedShapes: [] });
-    useDesignerStore.setState({ history: { past: [], future: [] } });
-  });
-
   it('makes the bin taller and stands the shapes in it, in one card, one Apply and one Undo', async () => {
     // 50 mm is more than this bin holds before the change makes it taller.
     const low = await prepared(withRaised([], [{ path: 'new.1', value: peg }]));
@@ -469,8 +467,8 @@ describe('a design change with raised shapes', () => {
         name: 'Peg bin',
       })
     );
+    expect((card.data as DesignCallData).pocketChanges).toHaveLength(1);
     expect(await apply(card)).toMatchObject({ created: true, raised: { added: 1 } });
-    expect(shapes()).toHaveLength(1);
   });
 
   it('refuses them on a bin that the settings make solid', async () => {

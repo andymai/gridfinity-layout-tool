@@ -7023,6 +7023,7 @@
   "askAi.change.newDesign": "Neues Design: „{name}“",
   "askAi.change.copyDesign": "Kopie „{name}“ von „{source}“",
   "askAi.change.previewingPockets": "Der Bin-Designer zeigt die Änderung, und der Ausschnitt-Editor markiert die Taschen als Geister.",
+  "askAi.change.previewingRaised": "Der Bin-Designer zeigt die Änderung, und der Ausschnitt-Editor markiert die erhöhten Formen als Geister.",
   "askAi.change.findingsTitle": "Prüfungen des geänderten Designs",
   "askAi.change.findingProblem": "Problem: {label}",
   "askAi.change.findingWarning": "Warnung: {label}",

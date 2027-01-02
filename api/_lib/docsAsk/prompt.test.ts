@@ -365,7 +365,7 @@ describe('contextMessage on the app door', () => {
   });
 
   // A guess at which wall or which cut got turned down; a question for each missing size would be worse.
-  it('asks first only when a shape request can mean two different results', () => {
+  it('tells the model to ask first only when a shape request can mean two different results', () => {
     const app = promptText(corpus, 'app/designer/shape', 'en', 'app');
     expect(app).toContain('Ask first in one case only');
     expect(app).toContain('a shape that can mean two clearly different results');

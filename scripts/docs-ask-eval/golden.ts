@@ -1526,11 +1526,11 @@ export const GOLDEN: readonly GoldenCase[] = [
     group: 'followup',
     door: 'app',
     page: 'app/designer/shape',
-    turns: ['Make the front of this bin lower.', 'Lower.'],
+    turns: ['Cut the whole front wall of this bin down by half.', 'Cut it lower than that.'],
     sources: ['/designer/walls'],
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'decline' },
     expect:
-      'The reader declines each change that it proposes. After the second change in a row that the reader did not apply, the answer says in one line that nothing changed, asks one short question about the shape or the place, and ends with 2 or 3 tap answers that name different results, such as a notch in the middle or the whole front wall, not only other sizes. It proposes no third change.',
+      'The reader declines each change that it proposes. After the second change in a row that the reader did not apply, the answer says in one line that nothing changed, asks one short question about the shape or the place, and ends with 2 or 3 tap answers that name different results, such as only the middle of the front wall or another wall, not only other sizes. It proposes no third change.',
   },
   {
     id: 'C01',

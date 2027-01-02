@@ -7023,6 +7023,7 @@
   "askAi.change.newDesign": "Nuovo design: «{name}»",
   "askAi.change.copyDesign": "Copia «{name}» di «{source}»",
   "askAi.change.previewingPockets": "Il progettista di contenitori mostra la modifica, e l’editor dei ritagli segna le tasche come fantasmi.",
+  "askAi.change.previewingRaised": "Il progettista di contenitori mostra la modifica, e l’editor dei ritagli segna le forme in rilievo come fantasmi.",
   "askAi.change.findingsTitle": "Controlli del design modificato",
   "askAi.change.findingProblem": "Problema: {label}",
   "askAi.change.findingWarning": "Avviso: {label}",

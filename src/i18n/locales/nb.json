@@ -7023,6 +7023,7 @@
   "askAi.change.newDesign": "Nytt design: «{name}»",
   "askAi.change.copyDesign": "Kopi «{name}» av «{source}»",
   "askAi.change.previewingPockets": "Beholderdesigneren viser endringen, og utskjæringsredigereren markerer lommene som spøkelser.",
+  "askAi.change.previewingRaised": "Beholderdesigneren viser endringen, og utskjæringsredigereren markerer de opphøyde formene som spøkelser.",
   "askAi.change.findingsTitle": "Kontroller av det endrede designet",
   "askAi.change.findingProblem": "Problem: {label}",
   "askAi.change.findingWarning": "Advarsel: {label}",
