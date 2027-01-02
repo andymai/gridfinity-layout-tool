@@ -460,7 +460,7 @@ describe('.dockerignore', () => {
 
   it('lets only the schemas folder of docs into the build context', () => {
     const docs = readdirSync(join(ROOT, 'docs'), { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
+      .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
       .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
     const schemas = docs.filter((file) => file.startsWith('docs/schemas/'));
 
