@@ -5,7 +5,7 @@ import type { ToolSetSpec } from '@/shared/types/toolSet';
 import type { MeshData } from '@/features/generation/bridge/types';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { fromSplitFrame } from '@/shared/utils/cutoutSplit';
-import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { familyOf, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout } from '@/shared/toolSets/generateToolSet';
 import { defineScenario } from '../__kernel-tests__/scenarioTypes';
 import {
@@ -40,7 +40,7 @@ const sae13 = [...(TOOL_FAMILIES.hexKey.presets.sae.at(1) ?? [])];
 
 function toolSetBin(spec: ToolSetSpec): Partial<BinParams> {
   let n = 0;
-  const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
+  const set = generateToolSet(spec, familyOf(spec), {
     setId: 'set',
     idFor: () => `c${n++}`,
     names: { pocket: (s) => `${s} mm`, channel: 'Channel' },
@@ -72,6 +72,15 @@ const batteries: ToolSetSpec = {
 };
 const inchBits = [...(TOOL_FAMILIES.drillBit.presets.sae.at(0) ?? [])];
 const drillBits: ToolSetSpec = { ...spec, family: 'drillBit', units: 'sae', sizes: inchBits };
+
+const sockets: ToolSetSpec = {
+  ...spec,
+  family: 'driveSocket',
+  drive: '3/8',
+  length: 'standard',
+  sizes: ['8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'],
+};
+const deep: ToolSetSpec = { ...sockets, drive: '1/2', length: 'deep', sizes: ['10', '19', '24'] };
 
 const RASTER_MM = 0.75;
 
@@ -206,5 +215,20 @@ export const toolSets = [
       expectHoles(result, params, inchBits.length, 20);
       expect(params.cutouts.filter((c) => c.shape === 'text')).toHaveLength(inchBits.length);
     },
+  }),
+  defineScenario('toolSets', 'a standard 3/8 socket set: a hole and a size for each socket', {
+    params: toolSetBin(sockets),
+    forExport: true,
+    assert: 'structural',
+    customAssert: (result, params) => {
+      expectHoles(result, params, 12, 15);
+      expect(params.cutouts.filter((c) => c.shape === 'text')).toHaveLength(12);
+    },
+  }),
+  defineScenario('toolSets', 'a deep 1/2 socket set: deeper holes in a taller bin', {
+    params: { ...toolSetBin(deep), height: 6 },
+    forExport: true,
+    assert: 'structural',
+    customAssert: (result, params) => expectHoles(result, params, 3, 30),
   }),
 ];

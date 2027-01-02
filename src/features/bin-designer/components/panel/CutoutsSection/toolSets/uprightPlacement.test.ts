@@ -42,7 +42,7 @@ const SPECS: [string, ToolSetSpec][] = [
   ...metric.map((s): [string, ToolSetSpec] => [`${s.length} metric bits`, drills('metric', s)]),
   ...sae.map((s): [string, ToolSetSpec] => [`${s.length} inch bits`, drills('sae', s)]),
 ];
-const FITS: [string, Partial<ToolSetSpec>][] = [
+const FITS: [string, Partial<Pick<ToolSetSpec, 'labelSizeMm' | 'clearanceMm'>>][] = [
   ['as offered', {}],
   ['with no labels', { labelSizeMm: 0 }],
   ['with the widest clearance', { clearanceMm: 2 }],

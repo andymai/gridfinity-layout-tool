@@ -1289,6 +1289,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "{size} in borr",
   "binDesigner.toolSets.groupNameDrillMetric": "Borr {from} till {to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "Borr {from} till {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "Hylsa {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "Hylsor {from} till {to}",
   "binDesigner.toolSets.grows": "Lådan växer till {width} × {depth} enheter och blir {height} enheter hög.",
   "binDesigner.toolSets.hexKeyNote": "Fickorna passar standardnycklar med kort arm, inte nycklar med lång arm.",
   "binDesigner.toolSets.overBed": "Med den här satsen blir lådan större än byggplattan, så den skrivs ut i delar.",

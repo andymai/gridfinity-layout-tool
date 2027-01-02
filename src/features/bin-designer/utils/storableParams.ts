@@ -155,7 +155,8 @@ function obeys(value: unknown, keyword: string, rule: unknown, schema: Json): bo
   return true;
 }
 
-function matches(value: unknown, schema: Json): boolean {
+function matches(value: unknown, schema: Json | false): boolean {
+  if (schema === false) return false;
   return Object.entries(schema).every(([keyword, rule]) => obeys(value, keyword, rule, schema));
 }
 

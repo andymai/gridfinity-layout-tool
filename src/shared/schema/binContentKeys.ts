@@ -343,6 +343,8 @@ export type _CutoutSplitKeys = Assert<
 
 export const TOOL_SET_SPEC_KEYS = [
   'family',
+  'drive',
+  'length',
   'units',
   'sizes',
   'style',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import en from '@/i18n/locales/en';
-import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { familyOf } from '@/shared/toolSets/catalog';
 import { TOOL_FAMILY_IDS, TOOL_UNITS } from '@/shared/types/toolSet';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { isErr } from '@/core/result';
@@ -61,8 +61,11 @@ describe('TOOL_SET_PART_NAMES', () => {
 
   it('names the pockets of each family in each unit system', () => {
     for (const family of TOOL_FAMILY_IDS) {
+      const { text } = familyOf(
+        family === 'driveSocket' ? { family, drive: '3/8', length: 'standard' } : { family }
+      );
       for (const units of TOOL_UNITS) {
-        expect(TOOL_SET_PART_NAMES[TOOL_FAMILIES[family].text.pocket[units]]).toContain('{size}');
+        expect(TOOL_SET_PART_NAMES[text.pocket[units]]).toContain('{size}');
       }
     }
   });

@@ -1,5 +1,5 @@
 import type { BinParams, ToolSetSpec } from '@/features/bin-designer/types';
-import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { familyOf, setLimitOnBed } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout, type ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import {
   planToolSetPlacement,
@@ -47,7 +47,7 @@ export function toolSetStep(
     readonly names: ToolSetNames;
   }
 ): ToolSetStep {
-  const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
+  const set = generateToolSet(spec, familyOf(spec), {
     setId: options.setId,
     idFor: () => options.partId(),
     names: options.names,

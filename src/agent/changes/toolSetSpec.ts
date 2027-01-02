@@ -1,5 +1,5 @@
 import type { NewToolSet } from '@/agent/contract';
-import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { familyOf } from '@/shared/toolSets/catalog';
 import {
   DEFAULT_TOOL_SET_CLEARANCE_MM,
   DEFAULT_TOOL_SET_LABEL_MM,
@@ -23,7 +23,7 @@ export function toolSetSpecOf(input: NewToolSet): ToolSetSpec {
 export function catalogProblem(spec: ToolSetSpec): string | null {
   const twice = spec.sizes.find((size, i) => spec.sizes.indexOf(size) !== i);
   if (twice !== undefined) return `sizes names ${JSON.stringify(twice)} twice.`;
-  const keys = TOOL_FAMILIES[spec.family].table[spec.units].map((entry) => entry.key);
+  const keys = familyOf(spec).table[spec.units].map((entry) => entry.key);
   const unknown = spec.sizes.find((size) => !keys.includes(size));
   if (unknown === undefined) return null;
   return `The ${spec.units} catalog has no size ${JSON.stringify(unknown)}. Its sizes are ${keys.join(', ')}.`;

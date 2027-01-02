@@ -1,13 +1,19 @@
-export type ToolFamilyId = 'combinationWrench' | 'hexKey' | 'roundCell' | 'drillBit';
+export type PlainFamilyId = 'combinationWrench' | 'hexKey' | 'roundCell' | 'drillBit';
+export type ToolFamilyId = PlainFamilyId | 'driveSocket';
 export type ToolUnits = 'metric' | 'sae';
 export type ToolSetStyle = 'flat';
+export type DriveSize = '1/4' | '3/8' | '1/2';
+export type DriveSocketLength = 'standard' | 'deep';
 
 export const TOOL_FAMILY_IDS: readonly ToolFamilyId[] = [
   'combinationWrench',
   'hexKey',
   'roundCell',
   'drillBit',
+  'driveSocket',
 ];
+export const DRIVE_SIZES: readonly DriveSize[] = ['1/4', '3/8', '1/2'];
+export const DRIVE_SOCKET_LENGTHS: readonly DriveSocketLength[] = ['standard', 'deep'];
 export const TOOL_UNITS: readonly ToolUnits[] = ['metric', 'sae'];
 export const TOOL_SET_STYLES: readonly ToolSetStyle[] = ['flat'];
 
@@ -15,8 +21,9 @@ export const TOOL_SET_STYLES: readonly ToolSetStyle[] = ['flat'];
  * What a tool set group was generated from, kept on the bin so "Edit set" can
  * rebuild the group. The tool list doubles as the record of what the bin holds.
  */
-export interface ToolSetSpec {
-  readonly family: ToolFamilyId;
+export type ToolSetSpec = PlainToolSetSpec | DriveSocketSpec;
+
+interface ToolSetRecipe {
   readonly units: ToolUnits;
   /** Size keys from the family's table, e.g. `13` or `1/2`. A cell size is there once for each cell. */
   readonly sizes: string[];
@@ -25,6 +32,18 @@ export interface ToolSetSpec {
   /** Cap height of the engraved sizes; 0 leaves them off. */
   readonly labelSizeMm: number;
   readonly fingerChannel: boolean;
+}
+
+export interface DriveSocketSpec extends ToolSetRecipe {
+  readonly family: 'driveSocket';
+  readonly drive: DriveSize;
+  readonly length: DriveSocketLength;
+}
+
+export interface PlainToolSetSpec extends ToolSetRecipe {
+  readonly family: PlainFamilyId;
+  readonly drive?: undefined;
+  readonly length?: undefined;
 }
 
 export const TOOL_SET_LIMITS = {

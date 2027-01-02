@@ -1257,6 +1257,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "{size} in ドリルビット",
   "binDesigner.toolSets.groupNameDrillMetric": "ドリルビット {from}〜{to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "ドリルビット {from}〜{to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "ソケット {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "ソケット {from}〜{to}",
   "binDesigner.toolSets.grows": "ビンは {width} × {depth} ユニット、高さ {height} ユニットに広がります。",
   "binDesigner.toolSets.hexKeyNote": "ポケットは標準のショートタイプ用です。ロングタイプには合いません。",
   "binDesigner.toolSets.overBed": "このセットではビンがプリントベッドより大きくなるため、分割して印刷されます。",

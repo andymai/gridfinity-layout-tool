@@ -1,13 +1,13 @@
 import type { TFunction } from '@/i18n';
 import type { ToolSetSpec } from '@/features/bin-designer/types';
-import { sizeEntries, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { familyOf, sizeEntries } from '@/shared/toolSets/catalog';
 
 /**
  * The name a set shows when the user has not typed one. Derived each time,
  * never stored, so it follows the sizes and the app's language.
  */
 export function toolSetName(spec: ToolSetSpec, t: TFunction): string {
-  const family = TOOL_FAMILIES[spec.family];
+  const family = familyOf(spec);
   const sizes = sizeEntries(family, spec.units, spec.sizes);
   const from = sizes.at(0)?.key ?? '';
   const to = sizes.at(-1)?.key ?? '';

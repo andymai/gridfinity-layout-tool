@@ -1257,6 +1257,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "{size} in 钻头",
   "binDesigner.toolSets.groupNameDrillMetric": "钻头 {from} 至 {to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "钻头 {from} 至 {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "套筒 {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "套筒 {from} 至 {to}",
   "binDesigner.toolSets.grows": "收纳盒将扩大到 {width} × {depth} 单位，高 {height} 单位。",
   "binDesigner.toolSets.hexKeyNote": "槽位适合标准短臂扳手，不适合长臂扳手。",
   "binDesigner.toolSets.overBed": "使用该套装后，收纳盒比打印平台大，因此会分块打印。",

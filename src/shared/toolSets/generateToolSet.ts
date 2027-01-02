@@ -9,8 +9,8 @@ import { FINGER_WIDTH_MM } from '@/shared/utils/fingerAccess';
 import {
   sizeEntries,
   standsUpright,
-  type RoundFamily,
   type ToolFamily,
+  type UprightFamily,
   type WrenchFamily,
   type WrenchSizeEntry,
   type WrenchTable,
@@ -434,7 +434,7 @@ function layOutWrenches(
 
 function layOutUpright(
   spec: ToolSetSpec,
-  family: RoundFamily,
+  family: UprightFamily,
   opts: GenerateOptions,
   gaps: Pick<UprightContext, 'gap' | 'labelGap'>
 ): LaidOutSet | null {

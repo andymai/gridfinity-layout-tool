@@ -1289,6 +1289,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "Foret de {size} in",
   "binDesigner.toolSets.groupNameDrillMetric": "Forets de {from} à {to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "Forets de {from} à {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "Douille de {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "Douilles de {from} à {to}",
   "binDesigner.toolSets.grows": "Le bac passe à {width} × {depth} unités, sur {height} unités de haut.",
   "binDesigner.toolSets.hexKeyNote": "Les empreintes conviennent aux clés standard à bras court, pas aux clés à bras long.",
   "binDesigner.toolSets.overBed": "Avec ce jeu, le bac dépasse votre plateau d’impression : il s’imprime en plusieurs pièces.",

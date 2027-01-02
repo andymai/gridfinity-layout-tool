@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import type { Cutout, ToolSetSpec } from '@/features/bin-designer/types';
 import { ToolSetDialog } from './ToolSetDialog';
@@ -45,6 +45,13 @@ describe('ToolSetDialog', () => {
     expect(sets).toHaveLength(1);
     expect(sets[0]?.sizes).not.toContain('8');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('offers each kind of tool but sockets', () => {
+    render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
+    const kinds = within(screen.getByRole('radiogroup', { name: 'Tool' })).getAllByRole('radio');
+    const names = ['Combination wrenches', 'Hex keys', 'Batteries', 'Drill bits'];
+    expect(kinds.map((kind) => kind.textContent)).toEqual(names);
   });
 
   it('switches to the SAE table and its first preset', () => {

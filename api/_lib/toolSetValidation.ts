@@ -10,7 +10,9 @@ const CONTROL_CHARS_REGEX = /[\u0000-\u001F\u007F]/;
 
 /** MIRROR: `TOOL_FAMILY_IDS`, `TOOL_UNITS`, `TOOL_SET_STYLES` and `TOOL_SET_LIMITS` in `src/shared/types/toolSet.ts`. */
 export const TOOL_SET_CONSTRAINTS = {
-  FAMILIES: ['combinationWrench', 'hexKey', 'roundCell', 'drillBit'],
+  FAMILIES: ['combinationWrench', 'hexKey', 'roundCell', 'drillBit', 'driveSocket'],
+  DRIVES: ['1/4', '3/8', '1/2'],
+  LENGTHS: ['standard', 'deep'],
   UNITS: ['metric', 'sae'],
   STYLES: ['flat'],
   MAX_SIZES: 100,
@@ -34,6 +36,7 @@ const SPEC_KEYS = new Set([
   'labelSizeMm',
   'fingerChannel',
 ]);
+const DRIVE_SOCKET_KEYS = new Set(['drive', 'length']);
 
 function inList(list: readonly string[], value: unknown): boolean {
   return isString(value) && list.includes(value);
@@ -48,11 +51,20 @@ function isCleanString(value: unknown, maxLength: number): boolean {
 function specError(id: string, spec: unknown): string | null {
   const at = `cutoutToolSets.${id}`;
   if (!isObject(spec)) return `${at} must be an object`;
+  const isDriveSocket = spec.family === 'driveSocket';
   for (const key of Object.keys(spec)) {
-    if (!SPEC_KEYS.has(key)) return `${at}.${key} is not a known field`;
+    if (!SPEC_KEYS.has(key) && !(isDriveSocket && DRIVE_SOCKET_KEYS.has(key))) {
+      return `${at}.${key} is not a known field`;
+    }
   }
   const c = TOOL_SET_CONSTRAINTS;
   if (!inList(c.FAMILIES, spec.family)) return `${at}.family is not a known tool family`;
+  if (isDriveSocket && !inList(c.DRIVES, spec.drive)) {
+    return `${at}.drive must be one of ${c.DRIVES.join(', ')}`;
+  }
+  if (isDriveSocket && !inList(c.LENGTHS, spec.length)) {
+    return `${at}.length must be one of ${c.LENGTHS.join(', ')}`;
+  }
   if (!inList(c.UNITS, spec.units)) return `${at}.units must be one of ${c.UNITS.join(', ')}`;
   if (!inList(c.STYLES, spec.style)) return `${at}.style must be one of ${c.STYLES.join(', ')}`;
   const sizes = spec.sizes;

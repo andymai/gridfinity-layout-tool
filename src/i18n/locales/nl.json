@@ -1289,6 +1289,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "Boor {size} in",
   "binDesigner.toolSets.groupNameDrillMetric": "Boren {from} tot {to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "Boren {from} tot {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "Dop {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "Doppen {from} tot {to}",
   "binDesigner.toolSets.grows": "De bak groeit naar {width} × {depth} eenheden en wordt {height} eenheden hoog.",
   "binDesigner.toolSets.hexKeyNote": "De uitsparingen passen standaard sleutels met korte arm, geen sleutels met lange arm.",
   "binDesigner.toolSets.overBed": "Met deze set is de bak groter dan je printbed, dus hij wordt in delen geprint.",

@@ -19,13 +19,16 @@ export function ToolSetEditButton({ selected, disabled }: ToolSetEditButtonProps
   const t = useTranslation();
   const onLid = useDesignerStore((s) => s.ui.cutoutTarget === 'lid');
   const setId = useDesignerStore((s) => toolSetOf(selected, s.params.cutoutToolSets));
+  const editable = useDesignerStore(
+    (s) => setId !== null && s.params.cutoutToolSets?.[setId]?.family !== 'driveSocket'
+  );
   const locked = useDesignerStore(
     (s) =>
       setId !== null &&
       partsOf(s.params.cutouts, setId, s.params.cutoutToolSets).some((c) => c.locked === true)
   );
   const openToolSetDialog = useDesignerStore((s) => s.openToolSetDialog);
-  if (setId === null || onLid) return null;
+  if (setId === null || !editable || onLid) return null;
   return (
     <div className="flex flex-col gap-1">
       <Button

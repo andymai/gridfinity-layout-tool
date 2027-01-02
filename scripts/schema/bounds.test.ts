@@ -52,6 +52,8 @@ import {
   LOW_FRONT_SIDES,
 } from '@/features/bin-designer/types/lowFront';
 import {
+  DRIVE_SIZES,
+  DRIVE_SOCKET_LENGTHS,
   TOOL_FAMILY_IDS,
   TOOL_SET_LIMITS,
   TOOL_SET_STYLES,
@@ -206,6 +208,8 @@ import { isRecord, loadSchemas, walkSubschemas } from './loadSchemas';
 const SOURCES: Record<string, unknown> = {
   MAGNET_CLEARANCE_MAX_MM,
   CONSTRAINTS,
+  DRIVE_SIZES,
+  DRIVE_SOCKET_LENGTHS,
   TOOL_FAMILY_IDS,
   TOOL_SET_LIMITS,
   TOOL_SET_STYLES,
@@ -409,7 +413,7 @@ const annotations = collectAnnotations();
  * a drop means someone deleted provenance rather than a bound legitimately
  * becoming hand-picked, which is the erosion this guards against.
  */
-const MIN_ANNOTATED_BOUNDS = 313;
+const MIN_ANNOTATED_BOUNDS = 315;
 
 describe('x-constant annotations', () => {
   it('finds annotations to check', () => {

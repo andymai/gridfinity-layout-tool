@@ -1289,6 +1289,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "Bohrer {size} in",
   "binDesigner.toolSets.groupNameDrillMetric": "Bohrer {from} bis {to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "Bohrer {from} bis {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "Stecknuss {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "Stecknüsse {from} bis {to}",
   "binDesigner.toolSets.grows": "Der Behälter wächst auf {width} × {depth} Einheiten und wird {height} Einheiten hoch.",
   "binDesigner.toolSets.hexKeyNote": "Die Mulden passen für Standardschlüssel mit kurzem Schenkel, nicht für Schlüssel mit langem Schenkel.",
   "binDesigner.toolSets.overBed": "Mit diesem Satz ist der Behälter größer als Ihr Druckbett, daher wird er in Teilen gedruckt.",
