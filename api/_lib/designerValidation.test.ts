@@ -824,8 +824,8 @@ describe('validateDesignerShare', () => {
       expect(result.valid).toBe(false);
     });
 
-    it('accepts a foot wall from 1.2 to 3 mm, and absent', () => {
-      for (const wall of [1.2, 2, 3, undefined]) {
+    it('accepts a foot wall from 0.4 to 3 mm, including off-step values, and absent', () => {
+      for (const wall of [0.4, 0.6, 1.2, 1.3, 2, 3, undefined]) {
         const payload = validPayload();
         (payload.params.base as Record<string, unknown>).footWallThickness = wall;
         const result = validateDesignerShare(payload, JSON.stringify(payload).length);
@@ -833,7 +833,7 @@ describe('validateDesignerShare', () => {
       }
     });
 
-    it.each([0, 1.1, 3.1, '2', null])('rejects a foot wall of %s', (wall) => {
+    it.each([0, 0.3, 3.1, '2', null])('rejects a foot wall of %s', (wall) => {
       const payload = validPayload();
       (payload.params.base as Record<string, unknown>).footWallThickness = wall;
       const result = validateDesignerShare(payload, JSON.stringify(payload).length);

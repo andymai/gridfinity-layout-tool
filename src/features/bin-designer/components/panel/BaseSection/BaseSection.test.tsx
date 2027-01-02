@@ -253,9 +253,25 @@ describe('BaseSection', () => {
 
       act(() => show({ lightweightMode: 'underside' }));
       const slider = screen.getByRole('slider', { name: 'Foot wall thickness' });
-      expect(slider).toHaveAttribute('min', '1.2');
+      expect(slider).toHaveAttribute('min', '0.4');
       expect(slider).toHaveAttribute('max', '3');
+      expect(slider).toHaveAttribute('step', '0.2');
       expect(slider).toHaveValue('3');
+      expect(slider).toHaveAccessibleDescription(
+        'For best results, use a multiple of your nozzle size (e.g., 1.2mm = 3× 0.4mm nozzle)'
+      );
+
+      slider.focus();
+      await userEvent.keyboard('{Home}');
+      expect(useDesignerStore.getState().params.base.footWallThickness).toBe(0.4);
+      expect(slider).toHaveAttribute('aria-valuetext', '0.4 mm');
+      await userEvent.keyboard('{ArrowRight}');
+      expect(useDesignerStore.getState().params.base.footWallThickness).toBe(0.6);
+      expect(slider).toHaveAttribute('aria-valuetext', '0.6 mm');
+
+      act(() => show({ lightweightMode: 'underside', footWallThickness: 1.3 }));
+      expect(useDesignerStore.getState().params.base.footWallThickness).toBe(1.3);
+      expect(slider).toHaveAttribute('aria-valuetext', '1.3 mm');
     });
 
     it('offers no such action when nothing is blocking the feature', () => {

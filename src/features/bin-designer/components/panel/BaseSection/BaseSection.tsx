@@ -477,6 +477,7 @@ export function BaseSection() {
                   max={FOOT_WALL_MAX_MM}
                   step={FOOT_WALL_STEP_MM}
                   unit="mm"
+                  info={t('binDesigner.wallThickness.nozzleTip')}
                 />
               )}
             </FeatureToggle>

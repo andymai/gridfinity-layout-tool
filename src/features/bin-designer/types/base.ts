@@ -248,13 +248,10 @@ export const DEFAULT_FOOT_WALL_MM = 3;
 /** The foot wall that a bin gets when its underside relief is picked, in mm. */
 export const NEW_FOOT_WALL_MM = 2;
 
-/**
- * Range of the foot wall, in mm. The ring stands on the bed and carries the
- * bridged floor, so it goes no thinner than the cross-web inside it.
- */
-export const FOOT_WALL_MIN_MM = 1.2;
+/** Range of the foot wall, in mm. */
+export const FOOT_WALL_MIN_MM = 0.4;
 export const FOOT_WALL_MAX_MM = 3;
-export const FOOT_WALL_STEP_MM = 0.1;
+export const FOOT_WALL_STEP_MM = 0.2;
 
 /**
  * How far the underside relief holds back from each foot's outer face, in mm.
@@ -266,8 +263,7 @@ export const FOOT_WALL_STEP_MM = 0.1;
  * bottom face is that much narrower than its cell — which is why the relief is
  * built the way it is.
  *
- * Deliberately not `wallThickness`: the feet must not thin out when someone
- * prints 0.4mm walls.
+ * Deliberately independent of `wallThickness`.
  */
 export function footWallMm(base: { readonly footWallThickness?: number }): number {
   return base.footWallThickness ?? DEFAULT_FOOT_WALL_MM;
