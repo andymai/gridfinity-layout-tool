@@ -1321,6 +1321,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "Vrták {size} in",
   "binDesigner.toolSets.groupNameDrillMetric": "Vrtáky {from} až {to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "Vrtáky {from} až {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "Nástrčná hlavice {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "Nástrčné hlavice {from} až {to}",
   "binDesigner.toolSets.grows": "Box se zvětší na {width} × {depth} jednotek, výška {height} jednotek.",
   "binDesigner.toolSets.hexKeyNote": "Kapsy sedí na standardní klíče s krátkým ramenem, ne na klíče s dlouhým ramenem.",
   "binDesigner.toolSets.overBed": "S touto sadou je box větší než tisková podložka, proto se vytiskne po částech.",

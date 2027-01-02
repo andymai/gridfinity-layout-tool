@@ -8,6 +8,7 @@ import {
 } from '@/features/bin-designer/types';
 import { isRecord } from '@/shared/utils/isRecord';
 import combinationWrenchTable from '@/shared/toolSets/tables/combinationWrench.json';
+import { DRIVE_SIZES, DRIVE_SOCKET_LENGTHS } from '@/shared/types/toolSet';
 import { labelPart, pocketPart, type ToolSetPart } from '@/shared/types/toolSet';
 import { innermost, toolSetOf, withoutPart } from '../utils/toolSetMembership';
 
@@ -50,8 +51,7 @@ function migrateSpec(raw: unknown): ToolSetSpec | null {
     TOOL_SET_LIMITS.labelSizeMm.max
   );
   if (sizes.length === 0 || clearanceMm === null || labelSizeMm === null) return null;
-  return {
-    family: raw.family,
+  const recipe = {
     units: raw.units,
     sizes,
     style: raw.style,
@@ -59,6 +59,10 @@ function migrateSpec(raw: unknown): ToolSetSpec | null {
     labelSizeMm,
     fingerChannel: raw.fingerChannel === true,
   };
+  if (raw.family !== 'driveSocket') return { family: raw.family, ...recipe };
+  const { drive, length } = raw;
+  if (!includes(DRIVE_SIZES, drive) || !includes(DRIVE_SOCKET_LENGTHS, length)) return null;
+  return { family: raw.family, drive, length, ...recipe };
 }
 
 /**

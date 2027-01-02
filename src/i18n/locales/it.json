@@ -1289,6 +1289,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "Punta da {size} in",
   "binDesigner.toolSets.groupNameDrillMetric": "Punte da {from} a {to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "Punte da {from} a {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "Bussola da {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "Bussole da {from} a {to}",
   "binDesigner.toolSets.grows": "Il contenitore cresce a {width} × {depth} unità, alto {height} unità.",
   "binDesigner.toolSets.hexKeyNote": "Gli alloggiamenti sono per chiavi standard a braccio corto, non per chiavi a braccio lungo.",
   "binDesigner.toolSets.overBed": "Con questo set, il contenitore è più grande del piano di stampa, quindi si stampa in più parti.",

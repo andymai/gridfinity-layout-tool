@@ -36,6 +36,11 @@ describe('migrateCutoutToolSets', () => {
     expect(out?.b).toBeUndefined();
   });
 
+  it('keeps a wrench set that carries a drive, without the drive', () => {
+    const out = migrateCutoutToolSets({ a: { ...spec, drive: '3/8' } }, new Set(['a']));
+    expect(out).toStrictEqual({ a: spec });
+  });
+
   it('drops bad size keys and a spec left with none', () => {
     const out = migrateCutoutToolSets(
       { a: { ...spec, sizes: ['1/2', 7, ''] }, b: { ...spec, sizes: [7] } },

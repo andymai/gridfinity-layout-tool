@@ -4597,6 +4597,8 @@ const en: Record<string, string> = {
   'binDesigner.toolSets.pocketNameDrillSae': '{size} in drill bit',
   'binDesigner.toolSets.groupNameDrillMetric': 'Drill bits {from} to {to} mm',
   'binDesigner.toolSets.groupNameDrillSae': 'Drill bits {from} to {to} in',
+  'binDesigner.toolSets.pocketNameDriveSocket': 'Socket {size}',
+  'binDesigner.toolSets.groupNameDriveSocket': 'Sockets {from} to {to}',
   'binDesigner.toolSets.grows': 'The bin grows to {width} × {depth} units, {height} units high.',
   'binDesigner.toolSets.hexKeyNote': 'The pockets fit standard short-arm keys, not long-arm keys.',
   'binDesigner.toolSets.overBed':

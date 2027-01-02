@@ -7,7 +7,7 @@ import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintB
 import type { Cutout, ToolSetSpec } from '@/features/bin-designer/types';
 import type { ToolSetPart } from '@/shared/types/toolSet';
 import { generateLayoutId, generateUUID } from '@/shared/utils/uuid';
-import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { familyOf, setLimitOnBed } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout, type ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import {
   openBinCost,
@@ -65,7 +65,7 @@ export function useToolSets(): ToolSetActions {
 
   const names = useCallback(
     (spec: ToolSetSpec): ToolSetNames => ({
-      pocket: (size) => t(TOOL_FAMILIES[spec.family].text.pocket[spec.units], { size }),
+      pocket: (size) => t(familyOf(spec).text.pocket[spec.units], { size }),
       channel: t('binDesigner.toolSets.fingerChannel'),
     }),
     [t]
@@ -100,7 +100,7 @@ export function useToolSets(): ToolSetActions {
       const { params, ui } = useDesignerStore.getState();
       const rules: GrowRules = { ...bed, halfGridMode: ui.halfGridMode };
       const setId = generateLayoutId();
-      const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
+      const set = generateToolSet(spec, familyOf(spec), {
         setId,
         idFor: generateUUID,
         names: names(spec),
@@ -132,7 +132,7 @@ export function useToolSets(): ToolSetActions {
       const oldIds = new Map(
         parts.flatMap((c) => (c.toolSetPart ? [[c.toolSetPart, c.id] as const] : []))
       );
-      const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
+      const set = generateToolSet(spec, familyOf(spec), {
         setId,
         idFor: (part: ToolSetPart) => oldIds.get(part) ?? generateUUID(),
         names: names(spec),

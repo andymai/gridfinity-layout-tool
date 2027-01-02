@@ -3,16 +3,28 @@
  * cannot import src/ at runtime. A client bound changed without this file
  * makes a design that edits fine locally fail at sync or publish.
  */
+import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 
-import { TOOL_SET_CONSTRAINTS } from './toolSetValidation.js';
+import { TOOL_SET_CONSTRAINTS, validateCutoutToolSets } from './toolSetValidation.js';
+import { createValidators } from '../../scripts/schema/loadSchemas';
+import MINIMAL from '../../docs/schemas/examples/bin-design-minimal.json';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { isStorable } from '@/features/bin-designer/utils/storableParams';
+import type { BinParams } from '@/shared/types/bin';
+import { expandLinkedSets } from '@/shared/toolSets/linkedSets';
 import {
+  DRIVE_SIZES,
+  DRIVE_SOCKET_LENGTHS,
   TOOL_FAMILY_IDS,
   TOOL_SET_LIMITS,
   TOOL_SET_STYLES,
   TOOL_UNITS,
 } from '@/shared/types/toolSet';
-import { MAX_CUTOUT_TOOL_SETS } from '@/features/bin-designer/constants/paramMigrationToolSets';
+import {
+  MAX_CUTOUT_TOOL_SETS,
+  migrateCutoutToolSets,
+} from '@/features/bin-designer/constants/paramMigrationToolSets';
 
 describe('tool set bounds mirror the client', () => {
   it('enums and limits', () => {
@@ -27,5 +39,51 @@ describe('tool set bounds mirror the client', () => {
     expect(TOOL_SET_CONSTRAINTS.MIN_LABEL_MM).toBe(TOOL_SET_LIMITS.labelSizeMm.min);
     expect(TOOL_SET_CONSTRAINTS.MAX_LABEL_MM).toBe(TOOL_SET_LIMITS.labelSizeMm.max);
     expect(TOOL_SET_CONSTRAINTS.MAX_SETS).toBe(MAX_CUTOUT_TOOL_SETS);
+    expect(TOOL_SET_CONSTRAINTS.DRIVES).toEqual(DRIVE_SIZES);
+    expect(TOOL_SET_CONSTRAINTS.LENGTHS).toEqual(DRIVE_SOCKET_LENGTHS);
+  });
+});
+
+describe('the server, the migration, the schema and a design link agree on a recipe', () => {
+  const { binParams } = createValidators();
+  const plain = {
+    family: 'combinationWrench',
+    units: 'metric',
+    sizes: ['10', '13'],
+    style: 'flat',
+    clearanceMm: 0.4,
+    labelSizeMm: 5,
+    fingerChannel: false,
+  };
+  const socket = { ...plain, family: 'driveSocket', drive: '3/8', length: 'standard' };
+  const place = { at: 0, dx: 0, dy: 0, z: null, bed: null };
+  const linked = { id: 'S', ...place, pocket: '{size}', channel: '', ids: null };
+
+  it.each([
+    ['a wrench set', plain, true],
+    ['a hex key set', { ...plain, family: 'hexKey' }, true],
+    ['a battery set', { ...plain, family: 'roundCell', sizes: ['AA', 'AA'] }, true],
+    ['a drill bit set', { ...plain, family: 'drillBit' }, true],
+    ...DRIVE_SIZES.flatMap((drive) =>
+      DRIVE_SOCKET_LENGTHS.map(
+        (length) => [`a ${drive} ${length} socket set`, { ...socket, drive, length }, true] as const
+      )
+    ),
+    ['a socket set with no drive or length', { ...plain, family: 'driveSocket' }, false],
+    ['a socket set with an unknown drive', { ...socket, drive: '3/4' }, false],
+    ['a socket set with an unknown length', { ...socket, length: 'impact' }, false],
+    ['a wrench set with a drive', { ...plain, drive: '3/8' }, false],
+    ['a drill bit set with a length', { ...plain, family: 'drillBit', length: 'deep' }, false],
+  ] as const)('%s', (_name, recipe, accepted) => {
+    const sets = { S: recipe };
+    const kept = migrateCutoutToolSets(sets, new Set(['S']));
+    const verdicts = {
+      server: validateCutoutToolSets(sets) === null,
+      migration: isDeepStrictEqual(kept, sets),
+      schema: binParams({ ...MINIMAL.params, cutoutToolSets: sets }),
+      store: isStorable({ ...DEFAULT_BIN_PARAMS, cutoutToolSets: sets } as unknown as BinParams),
+      link: expandLinkedSets({ cutoutToolSets: sets }, [linked]) !== null,
+    };
+    expect(Object.entries(verdicts).filter(([, verdict]) => verdict !== accepted)).toEqual([]);
   });
 });

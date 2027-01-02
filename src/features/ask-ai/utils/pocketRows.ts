@@ -2,7 +2,7 @@ import { CUTOUT_CHANGE_LIMITS, KNIFE_PRESET_IDS } from '@/agent/contract/cutoutC
 import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import type { TFunction } from '@/i18n';
 import type { CutoutArrayConfig } from '@/shared/types/bin';
-import type { ToolSetSpec } from '@/shared/types/toolSet';
+import type { PlainToolSetSpec } from '@/shared/types/toolSet';
 import { sizeEntries, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
 import { ringBounds, rotateAbout } from '@/shared/utils/cutoutOutline';
@@ -400,7 +400,7 @@ function opRow(path: string, op: unknown, t: TFunction): PocketChangeRow[] {
   return [{ key: path, text: t(key), details }];
 }
 
-const isRecipe = (value: unknown): value is ToolSetSpec =>
+const isRecipe = (value: unknown): value is PlainToolSetSpec =>
   isPocket(value) &&
   Array.isArray(value.sizes) &&
   (value.units === 'metric' || value.units === 'sae') &&
@@ -440,7 +440,7 @@ function footprintOf(parts: readonly Pocket[], t: TFunction): string {
 /** One line for a new tool set, named as the editor names it, with the choices of its recipe. */
 function setRow(
   id: string,
-  spec: ToolSetSpec,
+  spec: PlainToolSetSpec,
   parts: readonly Pocket[],
   t: TFunction
 ): PocketChangeRow {

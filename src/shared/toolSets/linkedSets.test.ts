@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Cutout } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
-import { TOOL_FAMILIES } from './catalog';
+import { familyOf } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout } from './generateToolSet';
 import { MAX_LINKED_SETS, compactToolSets, expandLinkedSets } from './linkedSets';
 
@@ -44,7 +44,7 @@ interface Placing {
 /** Parts as Add a tool set writes them, on top of `before`. */
 function withSet(before: readonly Cutout[], placing: Placing): Cutout[] {
   let count = 0;
-  const made = generateToolSet(placing.spec, TOOL_FAMILIES[placing.spec.family], {
+  const made = generateToolSet(placing.spec, familyOf(placing.spec), {
     setId: placing.id,
     idFor: () => {
       count += 1;

@@ -467,7 +467,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/ToolSetSpec"
           },
-          "description": "What each tool set was generated from, keyed by the id of its arrange-only container (the id in its pockets' parentGroups). Lets Edit set rebuild the set. Omit when the bin has no set."
+          "description": "What each tool set was generated from, keyed by the id of its arrange-only container (the id in its pockets' parentGroups). Lets Edit set rebuild the set, except a driveSocket set. Omit when the bin has no set."
         },
         "labelList": {
           "type": "array",
@@ -1390,11 +1390,34 @@
       "type": "object",
       "description": "A tool set's recipe: the tool family, its sizes and how its pockets are cut.",
       "required": ["family", "units", "sizes", "style", "clearanceMm", "labelSizeMm"],
+      "anyOf": [
+        {
+          "properties": { "family": { "const": "driveSocket" }, "drive": {}, "length": {} },
+          "required": ["drive", "length"]
+        },
+        {
+          "properties": {
+            "family": { "enum": ["combinationWrench", "hexKey", "roundCell", "drillBit"] },
+            "drive": false,
+            "length": false
+          }
+        }
+      ],
       "properties": {
         "family": {
-          "enum": ["combinationWrench", "hexKey", "roundCell", "drillBit"],
+          "enum": ["combinationWrench", "hexKey", "roundCell", "drillBit", "driveSocket"],
           "x-constant": { "enum": "TOOL_FAMILY_IDS" },
-          "description": "The tool family, which picks the outline and the size table."
+          "description": "The tool family, which picks the outline and the size table. driveSocket is the sockets of a ratchet."
+        },
+        "drive": {
+          "enum": ["1/4", "3/8", "1/2"],
+          "x-constant": { "enum": "DRIVE_SIZES" },
+          "description": "The square drive of the sockets, in inches. Required for driveSocket, and refused for every other family."
+        },
+        "length": {
+          "enum": ["standard", "deep"],
+          "x-constant": { "enum": "DRIVE_SOCKET_LENGTHS" },
+          "description": "How long the sockets are, which sets the hole depth with the drive. Required for driveSocket, and refused for every other family."
         },
         "units": {
           "enum": ["metric", "sae"],
@@ -1417,7 +1440,7 @@
         "style": {
           "enum": ["flat"],
           "x-constant": { "enum": "TOOL_SET_STYLES" },
-          "description": "How the tools sit. 'flat': shaped pockets, nested as the family lays them out (wrenches head to tail, hex keys L inside L), or a round hole for each battery and drill bit, which stand upright."
+          "description": "How the tools sit. 'flat': shaped pockets, nested as the family lays them out (wrenches head to tail, hex keys L inside L), or a round hole for each battery, drill bit and socket, which stand upright."
         },
         "clearanceMm": {
           "type": "number",

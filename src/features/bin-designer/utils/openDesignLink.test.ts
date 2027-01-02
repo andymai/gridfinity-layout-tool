@@ -99,8 +99,18 @@ describe('openDesignLink', () => {
     expect(toasts()).toEqual(['binDesigner.invalidDesignFile']);
   });
 
-  it('builds the pockets of a tool set that the link holds as a recipe', async () => {
-    const spec: ToolSetSpec = {
+  const sockets = {
+    family: 'driveSocket',
+    drive: '3/8',
+    length: 'standard',
+    sizes: ['8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'],
+  };
+
+  it.each([
+    [{}, [2.25, 3.39, 4.53]],
+    [sockets, Array.from({ length: 12 }, () => 15)],
+  ])('builds the pockets of a tool set that the link holds as a recipe', async (over, depths) => {
+    const spec = {
       family: 'hexKey',
       units: 'metric',
       sizes: ['2', '3', '4'],
@@ -108,7 +118,8 @@ describe('openDesignLink', () => {
       clearanceMm: 0.4,
       labelSizeMm: 5,
       fingerChannel: true,
-    };
+      ...over,
+    } as ToolSetSpec;
     let part = 0;
     const step = toolSetStep(
       {
@@ -142,6 +153,11 @@ describe('openDesignLink', () => {
     const { params } = useDesignerStore.getState();
     expect(params.cutouts).toEqual(step.params.cutouts);
     expect(params.cutoutToolSets).toEqual({ S: spec });
+    const pockets = params.cutouts.filter((c) => c.toolSetPart?.startsWith('pocket:'));
+    expect(pockets.map((c) => c.cutDepth)).toEqual(depths);
+    expect(params.cutouts.filter((c) => c.label !== '').map((c) => c.label)).toEqual(spec.sizes);
+    const [saved] = vi.mocked(DesignerStorage.saveDesign).mock.calls[0];
+    expect(saved.params?.cutouts).toEqual(step.params.cutouts);
   });
 
   it('cuts a name that is too long', async () => {

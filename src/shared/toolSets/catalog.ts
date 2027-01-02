@@ -1,6 +1,13 @@
-import type { ToolUnits } from '@/shared/types/toolSet';
+import type {
+  DriveSize,
+  DriveSocketLength,
+  DriveSocketSpec,
+  PlainToolSetSpec,
+  ToolUnits,
+} from '@/shared/types/toolSet';
 import type { HexKeyDims } from './hexKeyOutline';
 import combinationWrenchTable from './tables/combinationWrench.json';
+import driveSocketTable from '@/shared/toolSets/tables/driveSocket.json';
 import hexKeyTable from './tables/hexKey.json';
 
 /** One size from a family's table. A table lists its sizes smallest first. */
@@ -81,10 +88,18 @@ export interface RoundFamily extends FamilyBase<RoundTable> {
   readonly holeDepthMm: number;
 }
 
-export type ToolFamily = WrenchFamily | HexKeyFamily | RoundFamily;
+export interface DriveSocketFamily {
+  readonly id: 'driveSocket';
+  readonly table: RoundTable;
+  readonly holeDepthMm: number;
+  readonly text: Omit<ToolFamilyText, 'name'>;
+}
 
-export function standsUpright(family: ToolFamily): family is RoundFamily {
-  return family.id === 'roundCell' || family.id === 'drillBit';
+export type UprightFamily = RoundFamily | DriveSocketFamily;
+export type ToolFamily = WrenchFamily | HexKeyFamily | UprightFamily;
+
+export function standsUpright(family: ToolFamily): family is UprightFamily {
+  return family.id === 'roundCell' || family.id === 'drillBit' || family.id === 'driveSocket';
 }
 
 const wrenchTable = combinationWrenchTable as WrenchTable;
@@ -249,6 +264,33 @@ export const TOOL_FAMILIES: {
   },
 };
 
+const DRIVE_SOCKET_DEPTH_MM: Record<DriveSize, Record<DriveSocketLength, number>> = {
+  '1/4': { standard: 12, deep: 20 },
+  '3/8': { standard: 15, deep: 25 },
+  '1/2': { standard: 18, deep: 30 },
+};
+
+const inBothUnits = (key: string): Record<ToolUnits, string> => ({ metric: key, sae: key });
+
+const DRIVE_SOCKET_TEXT: DriveSocketFamily['text'] = {
+  pocket: inBothUnits('binDesigner.toolSets.pocketNameDriveSocket'),
+  group: inBothUnits('binDesigner.toolSets.groupNameDriveSocket'),
+};
+
+type FamilyChoice =
+  | Pick<PlainToolSetSpec, 'family'>
+  | Pick<DriveSocketSpec, 'family' | 'drive' | 'length'>;
+
+export function familyOf(spec: FamilyChoice): ToolFamily {
+  if (spec.family !== 'driveSocket') return TOOL_FAMILIES[spec.family];
+  return {
+    id: 'driveSocket',
+    table: driveSocketTable.drives[spec.drive],
+    holeDepthMm: DRIVE_SOCKET_DEPTH_MM[spec.drive][spec.length],
+    text: DRIVE_SOCKET_TEXT,
+  };
+}
+
 /** The table's entries for `keys`, smallest first. */
 export function sizeEntries(
   family: WrenchFamily,
@@ -261,7 +303,7 @@ export function sizeEntries(
   keys: readonly string[]
 ): HexKeySizeEntry[];
 export function sizeEntries(
-  family: RoundFamily,
+  family: UprightFamily,
   units: ToolUnits,
   keys: readonly string[]
 ): RoundSizeEntry[];

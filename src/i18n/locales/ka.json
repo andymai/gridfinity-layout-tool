@@ -3645,6 +3645,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "{size} in ბურღი",
   "binDesigner.toolSets.groupNameDrillMetric": "ბურღები {from}-დან {to}-მდე მმ",
   "binDesigner.toolSets.groupNameDrillSae": "ბურღები {from}-დან {to}-მდე in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "თავაკი {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "თავაკები {from}-დან {to}-მდე",
   "binDesigner.toolSets.grows": "ყუთი იზრდება {width} × {depth} ერთეულამდე, სიმაღლე {height} ერთეული.",
   "binDesigner.toolSets.hexKeyNote": "ბუდეები სტანდარტული მოკლემხრიანი გასაღებებისთვისაა და არა გრძელმხრიანისთვის.",
   "binDesigner.toolSets.overBed": "ამ ნაკრებით ყუთი ბეჭდვის მაგიდაზე დიდია, ამიტომ ნაწილებად დაიბეჭდება.",

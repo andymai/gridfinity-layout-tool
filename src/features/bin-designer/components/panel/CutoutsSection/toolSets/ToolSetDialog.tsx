@@ -4,11 +4,10 @@ import { useTranslation } from '@/i18n';
 import { isErr } from '@/core/result';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
-import type { ToolFamilyId, ToolSetSpec, ToolUnits } from '@/features/bin-designer/types';
+import type { PlainFamilyId, PlainToolSetSpec, ToolUnits } from '@/shared/types/toolSet';
 import {
   DEFAULT_TOOL_SET_CLEARANCE_MM,
   DEFAULT_TOOL_SET_LABEL_MM,
-  TOOL_FAMILY_IDS,
   TOOL_SET_LIMITS,
 } from '@/features/bin-designer/types';
 import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge/ExperimentalBadge';
@@ -38,11 +37,11 @@ export interface ToolSetDialogProps {
   readonly onClose: () => void;
 }
 
-const firstPreset = (family: ToolFamilyId, units: ToolUnits): string[] => [
+const firstPreset = (family: PlainFamilyId, units: ToolUnits): string[] => [
   ...(TOOL_FAMILIES[family].presets[units].at(0) ?? []),
 ];
 
-function defaultSpec(): ToolSetSpec {
+function defaultSpec(): PlainToolSetSpec {
   return {
     family: 'combinationWrench',
     units: 'metric',
@@ -74,10 +73,11 @@ function blockerOf(
 
 export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
   const t = useTranslation();
-  const existing = useDesignerStore((s) =>
-    setId === null ? undefined : s.params.cutoutToolSets?.[setId]
-  );
-  const [spec, setSpec] = useState<ToolSetSpec>(() => existing ?? defaultSpec());
+  const existing = useDesignerStore((s) => {
+    const saved = setId === null ? undefined : s.params.cutoutToolSets?.[setId];
+    return saved?.family === 'driveSocket' ? undefined : saved;
+  });
+  const [spec, setSpec] = useState<PlainToolSetSpec>(() => existing ?? defaultSpec());
   // Settled when the dialog opens: if the set's recipe goes away meanwhile (a
   // sync from another device), Update still rebuilds that set rather than
   // adding a second one.
@@ -139,7 +139,7 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
     return params.splitToFitBed === false ? 'whole' : 'pieces';
   }, [plan, grown, params, bed]);
 
-  const update = (patch: Partial<ToolSetSpec>) => {
+  const update = (patch: Partial<PlainToolSetSpec>) => {
     setFailure(null);
     setSpec((s) => ({ ...s, ...patch }));
   };
@@ -150,7 +150,7 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
   const setUnits = (units: ToolUnits) => {
     if (units !== spec.units) update({ units, sizes: firstPreset(spec.family, units) });
   };
-  const setFamily = (id: ToolFamilyId) => {
+  const setFamily = (id: PlainFamilyId) => {
     if (id === spec.family) return;
     const stands = standsUpright(TOOL_FAMILIES[id]);
     update({
@@ -199,14 +199,14 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <SegmentedControl<ToolFamilyId>
+            <SegmentedControl<PlainFamilyId>
               aria-label={t('binDesigner.toolSets.kind')}
               size="sm"
               value={spec.family}
               onChange={setFamily}
-              options={TOOL_FAMILY_IDS.map((id) => ({
+              options={Object.values(TOOL_FAMILIES).map(({ id, text }) => ({
                 value: id,
-                label: t(TOOL_FAMILIES[id].text.name),
+                label: t(text.name),
               }))}
             />
             {spec.family !== 'roundCell' && (

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Cutout } from '@/shared/types/bin';
-import type { ToolSetPart, ToolSetSpec } from '@/shared/types/toolSet';
+import type { DriveSocketSpec, ToolSetPart, ToolSetSpec } from '@/shared/types/toolSet';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
-import { setLimitOnBed, TOOL_FAMILIES } from './catalog';
+import { familyOf, setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateToolSet } from './generateToolSet';
 import type { BinCost, Size } from './uprightLayout';
 
@@ -27,7 +27,7 @@ const cells = (counts: Record<string, number>): ToolSetSpec => ({
 });
 
 const make = (spec: ToolSetSpec, extra: { maxWidthMm?: number; binCost?: BinCost } = {}) => {
-  const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
+  const set = generateToolSet(spec, familyOf(spec), {
     setId: 'set',
     idFor: (part: ToolSetPart) => part,
     names: { pocket: (size) => `${size} name`, channel: 'Channel' },
@@ -123,6 +123,48 @@ describe('drill bits', () => {
         expect(keys).toEqual(expect.arrayContaining([...preset]));
       }
     }
+  });
+});
+
+describe('drive sockets', () => {
+  const sockets = (over: Partial<DriveSocketSpec> = {}): DriveSocketSpec => ({
+    ...base,
+    family: 'driveSocket',
+    drive: '3/8',
+    length: 'standard',
+    sizes: ['8', '13', '19'],
+    ...over,
+  });
+
+  it.each([
+    ['1/4', 'standard', 12],
+    ['3/8', 'standard', 15],
+    ['1/2', 'standard', 18],
+    ['1/4', 'deep', 20],
+    ['3/8', 'deep', 25],
+    ['1/2', 'deep', 30],
+  ] as const)('cuts the holes of a %s %s set %d mm deep', (drive, length, depth) => {
+    const set = make(sockets({ drive, length, sizes: ['10', '13'] }));
+    expect(holesOf(set.cutouts).map((c) => c.cutDepth)).toEqual([depth, depth]);
+    expect(set.deepestCutMm).toBe(depth);
+  });
+
+  it('takes the widths from the table of its drive and units', () => {
+    const widths = (spec: DriveSocketSpec) => holesOf(make(spec).cutouts).map((c) => c.width);
+    expect(widths(sockets({ sizes: ['13'] }))).toEqual([20]);
+    expect(widths(sockets({ sizes: ['13'], drive: '1/4' }))).toEqual([19.1]);
+    expect(widths(sockets({ sizes: ['1/2'], units: 'sae', drive: '1/2' }))).toEqual([24]);
+  });
+
+  it('engraves each size in front of its hole', () => {
+    const { cutouts } = make(sockets());
+    const holes = holesOf(cutouts);
+    const labels = labelsOf(cutouts);
+    expect(labels.map((c) => c.label)).toEqual(['8', '13', '19']);
+    labels.forEach((label, i) => {
+      expect(label.y + label.depth).toBeLessThan(holes[i].y);
+      expect(label.x + label.width / 2).toBeCloseTo(holes[i].x + holes[i].width / 2, 1);
+    });
   });
 });
 

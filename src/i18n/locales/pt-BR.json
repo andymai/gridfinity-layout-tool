@@ -1289,6 +1289,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "Broca de {size} in",
   "binDesigner.toolSets.groupNameDrillMetric": "Brocas de {from} a {to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "Brocas de {from} a {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "Soquete de {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "Soquetes de {from} a {to}",
   "binDesigner.toolSets.grows": "A caixa cresce para {width} × {depth} unidades, com {height} unidades de altura.",
   "binDesigner.toolSets.hexKeyNote": "Os encaixes servem para chaves padrão de braço curto, não para chaves de braço longo.",
   "binDesigner.toolSets.overBed": "Com este jogo, a caixa fica maior que a mesa de impressão, então é impressa em partes.",

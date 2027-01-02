@@ -1353,6 +1353,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "Wiertło {size} in",
   "binDesigner.toolSets.groupNameDrillMetric": "Wiertła {from} do {to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "Wiertła {from} do {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "Nasadka {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "Nasadki {from} do {to}",
   "binDesigner.toolSets.grows": "Bin powiększy się do {width} × {depth} jednostek, wysokość {height} jednostek.",
   "binDesigner.toolSets.hexKeyNote": "Gniazda pasują do standardowych kluczy z krótkim ramieniem, nie do kluczy z długim ramieniem.",
   "binDesigner.toolSets.overBed": "Z tym zestawem bin jest większy niż stół drukarki, więc wydrukuje się w częściach.",

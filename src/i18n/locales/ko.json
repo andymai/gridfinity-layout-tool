@@ -1257,6 +1257,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "{size} in 드릴 비트",
   "binDesigner.toolSets.groupNameDrillMetric": "드릴 비트 {from}~{to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "드릴 비트 {from}~{to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "소켓 {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "소켓 {from}~{to}",
   "binDesigner.toolSets.grows": "수납통이 {width} × {depth} 유닛, 높이 {height} 유닛으로 커집니다.",
   "binDesigner.toolSets.hexKeyNote": "포켓은 표준 숏 암 렌치에 맞으며 롱 암 렌치에는 맞지 않습니다.",
   "binDesigner.toolSets.overBed": "이 세트로는 수납통이 프린트 베드보다 커서 여러 조각으로 출력됩니다.",

@@ -1,13 +1,15 @@
 import { CONSTRAINTS } from '@/core/constants';
 import type { Cutout } from '@/shared/types/bin';
 import {
+  DRIVE_SIZES,
+  DRIVE_SOCKET_LENGTHS,
   TOOL_FAMILY_IDS,
   TOOL_SET_LIMITS,
   TOOL_SET_STYLES,
   TOOL_UNITS,
   type ToolSetSpec,
 } from '@/shared/types/toolSet';
-import { TOOL_FAMILIES, setLimitOnBed } from './catalog';
+import { familyOf, setLimitOnBed } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout } from './generateToolSet';
 import type { Size } from './uprightLayout';
 
@@ -54,10 +56,14 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 // other check sees it, so the recipe takes the limits of a stored one here.
 function specOf(raw: unknown): ToolSetSpec | null {
   if (!isObject(raw)) return null;
-  const { family, units, sizes, style, clearanceMm, labelSizeMm, fingerChannel } = raw;
+  const { family, drive, length, units, sizes, style, clearanceMm, labelSizeMm, fingerChannel } =
+    raw;
   const { clearanceMm: clearance, labelSizeMm: label } = TOOL_SET_LIMITS;
   const valid =
     TOOL_FAMILY_IDS.some((id) => id === family) &&
+    (family === 'driveSocket'
+      ? DRIVE_SIZES.some((id) => id === drive) && DRIVE_SOCKET_LENGTHS.some((id) => id === length)
+      : drive === undefined && length === undefined) &&
     TOOL_UNITS.some((id) => id === units) &&
     TOOL_SET_STYLES.some((id) => id === style) &&
     Array.isArray(sizes) &&
@@ -71,7 +77,7 @@ function specOf(raw: unknown): ToolSetSpec | null {
   if (!valid) return null;
   // The generator leaves out a size that its catalog does not hold, so the set would lose pockets.
   const spec = raw as unknown as ToolSetSpec;
-  const known = new Set(TOOL_FAMILIES[spec.family].table[spec.units].map((entry) => entry.key));
+  const known = new Set(familyOf(spec).table[spec.units].map((entry) => entry.key));
   return spec.sizes.every((size) => known.has(size)) ? spec : null;
 }
 
@@ -106,7 +112,7 @@ function cellOf({ gridUnitMm, gridUnitMmY }: Settings): Size {
 /** The parts of a set at its place, as Add a tool set writes them. */
 function partsOf(spec: ToolSetSpec, set: LinkedSet, cellMm: Size): Cutout[] | null {
   let count = 0;
-  const made = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
+  const made = generateToolSet(spec, familyOf(spec), {
     setId: set.id,
     idFor: () => {
       count += 1;

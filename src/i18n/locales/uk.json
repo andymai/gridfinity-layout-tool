@@ -1353,6 +1353,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "Свердло {size} in",
   "binDesigner.toolSets.groupNameDrillMetric": "Свердла від {from} до {to} мм",
   "binDesigner.toolSets.groupNameDrillSae": "Свердла від {from} до {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "Торцева головка {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "Торцеві головки від {from} до {to}",
   "binDesigner.toolSets.grows": "Бін збільшиться до {width} × {depth} одиниць, висота {height} одиниць.",
   "binDesigner.toolSets.hexKeyNote": "Гнізда підходять для стандартних ключів із коротким плечем, а не для ключів із довгим плечем.",
   "binDesigner.toolSets.overBed": "З цим набором бін більший за стіл принтера, тож друкується частинами.",

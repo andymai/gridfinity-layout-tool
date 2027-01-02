@@ -15,7 +15,7 @@ import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { readCutouts } from '@/agent/reader/cutouts';
 import type { TracedOutline } from '@/agent/changes/pocketOutline';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { familyOf } from '@/shared/toolSets/catalog';
 import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
@@ -108,12 +108,13 @@ export const TOOL_SET_PART_NAMES: Readonly<Record<string, string>> = {
   'binDesigner.toolSets.pocketNameCell': '{size} battery',
   'binDesigner.toolSets.pocketNameDrillMetric': '{size} mm drill bit',
   'binDesigner.toolSets.pocketNameDrillSae': '{size} in drill bit',
+  'binDesigner.toolSets.pocketNameDriveSocket': 'Socket {size}',
   'binDesigner.toolSets.fingerChannel': 'Finger channel',
 };
 
 const partNames = (spec: ToolSetSpec): ToolSetNames => ({
   pocket: (size) =>
-    (TOOL_SET_PART_NAMES[TOOL_FAMILIES[spec.family].text.pocket[spec.units]] ?? '{size}').replace(
+    (TOOL_SET_PART_NAMES[familyOf(spec).text.pocket[spec.units]] ?? '{size}').replace(
       '{size}',
       size
     ),

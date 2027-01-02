@@ -1289,6 +1289,8 @@
   "binDesigner.toolSets.pocketNameDrillSae": "{size} in bor",
   "binDesigner.toolSets.groupNameDrillMetric": "Bor {from} til {to} mm",
   "binDesigner.toolSets.groupNameDrillSae": "Bor {from} til {to} in",
+  "binDesigner.toolSets.pocketNameDriveSocket": "Pipe {size}",
+  "binDesigner.toolSets.groupNameDriveSocket": "Piper {from} til {to}",
   "binDesigner.toolSets.grows": "Kassen vokser til {width} × {depth} enheter og blir {height} enheter høy.",
   "binDesigner.toolSets.hexKeyNote": "Lommene passer standard nøkler med kort arm, ikke nøkler med lang arm.",
   "binDesigner.toolSets.overBed": "Med dette settet er boksen større enn byggeplaten, så den skrives ut i deler.",
