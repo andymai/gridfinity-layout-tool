@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.628.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.627.0...gridfinity-layout-tool-v4.628.0) (2027-01-02)
+
+
+### Features
+
+* **bin-designer:** add sockets to Add a tool set ([#7628](https://github.com/andymai/gridfinity-layout-tool/issues/7628)) ([b2da4d2](https://github.com/andymai/gridfinity-layout-tool/commit/b2da4d296c09d0e431bf8f7b480708fcab0613e1))
+* **cutouts:** add a table of socket sizes ([#7625](https://github.com/andymai/gridfinity-layout-tool/issues/7625)) ([55974e5](https://github.com/andymai/gridfinity-layout-tool/commit/55974e58a0a6a4fae11b7bc8a5cb604af64fd6f6))
+* **cutouts:** let a socket set hold measured widths ([#7627](https://github.com/andymai/gridfinity-layout-tool/issues/7627)) ([5a59e3e](https://github.com/andymai/gridfinity-layout-tool/commit/5a59e3e2d8d949e756c4bb312e71bb88b43144af))
+* **cutouts:** make a socket set from a recipe ([#7626](https://github.com/andymai/gridfinity-layout-tool/issues/7626)) ([bb6aa1e](https://github.com/andymai/gridfinity-layout-tool/commit/bb6aa1e9ffab2aaa2495f49e4f8b3ebf8174af8c))
+
 ## [4.627.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.626.0...gridfinity-layout-tool-v4.627.0) (2027-01-01)
 
 
