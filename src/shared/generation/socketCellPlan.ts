@@ -125,6 +125,23 @@ export function socketWalkOptions(
 }
 
 /**
+ * Which ribs of the underside lightweight floor a foot keeps. A rib that crosses
+ * a half-unit side goes, but only on a bin with a fractional width or depth: the
+ * half feet of a whole-unit bin keep both.
+ */
+export function undersideRibs(
+  cell: CellInfo,
+  gridW: number,
+  gridD: number
+): { readonly acrossWidth: boolean; readonly acrossDepth: boolean } {
+  const trim = isFractional(gridW) || isFractional(gridD);
+  return {
+    acrossWidth: !trim || cell.widthUnits !== 0.5,
+    acrossDepth: !trim || cell.depthUnits !== 0.5,
+  };
+}
+
+/**
  * Walk the grid the same way `forEachCell` does, emitting the cells the base
  * grows a foot on.
  *

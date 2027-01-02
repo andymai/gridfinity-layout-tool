@@ -32,7 +32,8 @@
  *   the bed and carries a bridged floor, so it must not thin out with the
  *   bin's walls. A {@link UNDERSIDE_SUPPORT_RIB_MM}
  *   cross-web is fused inside each foot, bed to floor, halving that otherwise
- *   full-cell bridge span so it prints without sagging.
+ *   full-cell bridge span so it prints without sagging. {@link undersideRibs}
+ *   drops the ribs a half foot does not need.
  *
  * Coordinate system matches the socket: Z=0 top (mates with body), Z=-socketHeight bottom.
  */
@@ -82,6 +83,7 @@ import { PLAIN_MAGNET_HOLE, magnetChamferFits } from '@/shared/generation/magnet
 import type { MagnetAnchor } from '@/core/types';
 import { DEFAULT_MAGNET_ANCHOR } from '@/core/types';
 import { footingClip, type DividerFootings } from './dividerFootings';
+import { undersideRibs } from '@/shared/generation/socketCellPlan';
 import {
   buildSingleCellSocket,
   buildSimplifiedCellSocket,
@@ -540,14 +542,22 @@ export function buildLightweightBase(
         if (openDir === 'underside' && !plan.halfSockets) {
           const ribHeight = socketHeight;
           const ribZ = -socketHeight / 2;
-          const slabs = [
-            box(cellW_mm, UNDERSIDE_SUPPORT_RIB_MM, ribHeight, {
-              at: [cell.centerX, cell.centerY, ribZ],
-            }),
-            box(UNDERSIDE_SUPPORT_RIB_MM, cellD_mm, ribHeight, {
-              at: [cell.centerX, cell.centerY, ribZ],
-            }),
-          ];
+          const ribs = undersideRibs(cell, gridW, gridD);
+          const slabs: Shape3D[] = [];
+          if (ribs.acrossDepth) {
+            slabs.push(
+              box(cellW_mm, UNDERSIDE_SUPPORT_RIB_MM, ribHeight, {
+                at: [cell.centerX, cell.centerY, ribZ],
+              })
+            );
+          }
+          if (ribs.acrossWidth) {
+            slabs.push(
+              box(UNDERSIDE_SUPPORT_RIB_MM, cellD_mm, ribHeight, {
+                at: [cell.centerX, cell.centerY, ribZ],
+              })
+            );
+          }
           for (const slab of slabs) {
             const clipped = unwrap(
               intersect(scope.register(slab), scope.register(unwrap(clone(foot))))
