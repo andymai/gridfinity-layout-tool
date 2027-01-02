@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, matchesGlob, relative } from 'node:path';
 import { pathToRegexp } from 'path-to-regexp';
 import { describe, expect, it } from 'vitest';
 import { ErrorCode } from '../api/_lib/shared';
@@ -440,6 +440,33 @@ describe('docker/nginx.conf mirrors vercel.json', () => {
       expect(body.error.length).toBeGreaterThan(0);
       expect(read('docker/self-hosted/503.html')).toContain(body.error);
     });
+  });
+});
+
+describe('.dockerignore', () => {
+  const rules = read('.dockerignore')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'));
+
+  const isIgnored = (file: string): boolean => {
+    const parts = file.split('/');
+    const selfAndParents = parts.map((_, i) => parts.slice(0, i + 1).join('/'));
+    const last = rules.findLast((rule) =>
+      selfAndParents.some((path) => matchesGlob(path, rule.replace(/^!/, '')))
+    );
+    return last !== undefined && !last.startsWith('!');
+  };
+
+  it('lets only the schemas folder of docs into the build context', () => {
+    const docs = readdirSync(join(ROOT, 'docs'), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
+    const schemas = docs.filter((file) => file.startsWith('docs/schemas/'));
+
+    expect(schemas).toContain('docs/schemas/examples/bin-design-minimal.json');
+    expect(docs).toContain('docs/self-hosting.md');
+    expect(docs.filter((file) => !isIgnored(file))).toEqual(schemas);
   });
 });
 
