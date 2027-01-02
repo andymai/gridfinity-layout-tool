@@ -45,7 +45,7 @@ Each row links to the full advice for that kind of thing.
 | [Electronics and craft parts](#electronics-and-craft-parts)   | 3u                                 | Off          | Trays with compartments of about 40 × 40 mm         |
 | [Batteries](#batteries)                                       | 5u                                 | Off          | Solid bin, one hole about 25 mm deep for each       |
 | [Pens and desk items](#pens-and-desk-items)                   | 3u                                 | Off          | 2 × 4 open bin, 10 mm cutouts in the side walls     |
-| [Sockets and bits](#sockets-and-bits)                         | 3u for bits, 3u to 6u for sockets  | Off          | Solid bin, one labeled hole for each size           |
+| [Sockets and bits](#sockets-and-bits)                         | 3u, or more for some sockets       | Off          | Solid bin, one labeled hole for each size           |
 | [Bathroom and makeup](#bathroom-and-makeup)                   | 3u, taller for tubes               | Off          | Trays with compartments, interior fillet            |
 | [Cables and chargers](#cables-and-chargers)                   | 6u                                 | Off          | 2 × 2 or 2 × 3 open bin, one kind of cable in each  |
 | [Kitchen knives](#kitchen-knives)                             | From the heel of the largest knife | Off          | Knife block, one slot for each knife, handle rest   |

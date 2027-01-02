@@ -109,7 +109,7 @@ The same window also makes a holder for the sockets of a ratchet. Each socket st
 2. Start a solid bin as in [Step 1](#step-1-start-a-solid-bin), and open the window as in [Step 2](#step-2-pick-your-sizes). Then click <Ui k="binDesigner.toolSets.family.driveSocket" />.
 3. Pick the <Ui k="binDesigner.toolSets.drive" />: the size of the square hole that goes on the ratchet. Another drive starts again with the first ready-made set of that drive.
 4. Pick the <Ui k="binDesigner.toolSets.length" /> of your sockets, then <Ui k="binDesigner.toolSets.unitsMetric" /> or <Ui k="binDesigner.toolSets.unitsSae" />.
-5. Click a set under <Ui k="binDesigner.toolSets.presets" />, or click single sizes.
+5. Click a set under <Ui k="binDesigner.toolSets.presets" />, or click single sizes. Leave out the sizes of impact sockets and of very short sockets, because they need [their own holes](#sockets-that-need-their-own-holes). The top of the window gives the depth of the holes, so compare it with the length of your shortest socket.
 6. Click <Ui k="binDesigner.toolSets.add" />.
 
 A set has one hole for each size. If you have one size from two brands, add a second set for the extra sockets.
@@ -124,7 +124,7 @@ The holes use the widest published hand sockets, so that sockets of different br
 2. Click the set, then double-click a hole. In <Ui k="binDesigner.cutouts.section.transform" />, the W and H fields show the width that the hole is made for. The clearance comes on top of it.
 3. If a socket is much narrower than its hole, type your measured width in W and H. If it is wider, give it [its own hole](#sockets-that-need-their-own-holes).
 
-Pick the sizes and the clearance of the set before you type widths, because <Ui k="binDesigner.toolSets.update" /> replaces the widths that you typed.
+Pick the sizes and the clearance of the set before you type widths, because <Ui k="binDesigner.toolSets.update" /> replaces the widths that you typed. If you take a size out of the set later, type them again.
 
 ### Print a fit test for the sockets
 
