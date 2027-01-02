@@ -59,6 +59,7 @@ import {
   buildDetachablePinHoles,
 } from '@/features/generation/worker/generators/detachableFeetBuilder';
 import { compactKey } from '@/features/generation/worker/generators/cacheKeyUtils';
+import { scoopRampsApply } from '@/features/generation/worker/generators/scoopRampPlan';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import {
   DETACHABLE_PIN_HOLE_DIAMETER_MM,
@@ -380,29 +381,36 @@ export const shellStage: PipelineStage = {
 
       // The interior fillet adds a full-height bonding skin. Fuse it before
       // rounding or it would fill the rounded wall and divider edges back in.
-      if (interiorFilletInRimShell(params, dim)) {
+      const open = built;
+      const withInterior = (rampCeiling?: number): Shape3D | null => {
+        if (!interiorFilletInRimShell(params, dim)) return null;
         const interior = buildInteriorFillet({
           params,
           dimensions: dim,
           radius: interiorFilletRadiusMm(params),
+          rampCeiling,
         });
-        if (interior) {
-          const positioned = translate(interior, [dim.innerOffsetX, dim.innerOffsetY, 0]);
-          try {
-            tagUntaggedFaces(positioned, FeatureTag.BASE);
-            const combined = unwrap(fuse(built as ValidSolid, positioned as ValidSolid));
-            built.delete();
-            built = combined;
-          } finally {
-            positioned.delete();
-            interior.delete();
-          }
+        if (!interior) return null;
+        const positioned = translate(interior, [dim.innerOffsetX, dim.innerOffsetY, 0]);
+        try {
+          tagUntaggedFaces(positioned, FeatureTag.BASE);
+          return unwrap(fuse(open as ValidSolid, positioned as ValidSolid));
+        } finally {
+          positioned.delete();
+          interior.delete();
         }
-      }
+      };
+      const filled = withInterior();
 
       // Round before the label clearance cuts interrupt the divider/rim junction.
       // The shell key includes the effective radius, so cache hits retain it.
-      built = roundTopRim(built, params, dim);
+      built = roundTopRim(
+        filled ?? open,
+        params,
+        dim,
+        scoopRampsApply(params, dim) ? withInterior : undefined
+      );
+      if (filled) open.delete();
 
       // The tab has the same rim radius and short rounded wings that overlap
       // the wall round. Join these finished surfaces here: rounding a raised

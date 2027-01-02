@@ -47,6 +47,8 @@ For a custom scoop, click the <Ui k="binDesigner.scoopRadiusAutoLabel" /> button
 
 Each value is 5 mm or more. When the height is more than two times the run, the panel warns you. A scoop that steep can print with rough overhangs.
 
+In a low bin with an interior fillet, a scoop can end a little lower to make room for a [rounded rim](./stacking#round-the-rim-of-a-bin-without-a-lip).
+
 ### Make a sloped floor
 
 For a floor that slopes down from the back to the front, use one long, straight scoop:

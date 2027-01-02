@@ -56,19 +56,25 @@ export function climbedRamps(
 ): Map<number, CompartmentRamps> {
   const { params, dimensions: dim } = input;
   const byCompartment = new Map<number, ScoopRampSolid[]>();
-  for (const ramp of buildScoopRampSolids(
-    scope,
-    params,
-    dim.innerW,
-    dim.innerD,
-    dim.wallHeight,
-    params.wallThickness,
-    dim.floorThickness,
-    (id) => raises.get(id) ?? 0,
-    dim.overhang.taper,
-    filletDoorways(params, dim)
-  )) {
-    if (!ramp.climbed) continue;
+  const climbedUnder = (wallHeight: number): ScoopRampSolid[] =>
+    buildScoopRampSolids(
+      scope,
+      params,
+      dim.innerW,
+      dim.innerD,
+      wallHeight,
+      params.wallThickness,
+      dim.floorThickness,
+      (id) => raises.get(id) ?? 0,
+      dim.overhang.taper,
+      filletDoorways(params, dim)
+    ).filter((ramp) => ramp.climbed);
+  const lowered =
+    input.rampCeiling === undefined
+      ? []
+      : climbedUnder(Math.min(input.rampCeiling, dim.wallHeight));
+  for (const full of climbedUnder(dim.wallHeight)) {
+    const ramp = lowered.find((r) => r.compId === full.compId && r.side === full.side) ?? full;
     byCompartment.set(ramp.compId, [...(byCompartment.get(ramp.compId) ?? []), ramp]);
   }
   const out = new Map<number, CompartmentRamps>();

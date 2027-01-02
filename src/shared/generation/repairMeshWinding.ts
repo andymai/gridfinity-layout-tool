@@ -280,7 +280,7 @@ function triangleNormalZ(vertices: ArrayLike<number>, a: number, b: number, c: n
   return ex * fy - ey * fx;
 }
 
-function signedVolume(
+export function signedVolume(
   vertices: ArrayLike<number>,
   triangles: Uint32Array,
   triCount: number
