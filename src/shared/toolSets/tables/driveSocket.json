@@ -1,0 +1,111 @@
+{
+  "method": "Diameter: the wider of the socket's two ends, from the widest hand socket surveyed, so a hole holds every surveyed socket either way up. Impact sockets are left out. Most SAE widths come from Wera alone.",
+  "sources": [
+    "Wera 8790 HMA (1/4 drive), 8790 HMB (3/8 drive) and 8790 HMC (1/2 drive) product pages",
+    "Ko-ken product pages",
+    "Apex product pages",
+    "Hazet product pages",
+    "GearWrench product pages"
+  ],
+  "drives": {
+    "1/4": {
+      "metric": [
+        { "key": "4", "diameterMm": 13 },
+        { "key": "4.5", "diameterMm": 13 },
+        { "key": "5", "diameterMm": 13 },
+        { "key": "5.5", "diameterMm": 13 },
+        { "key": "6", "diameterMm": 13 },
+        { "key": "7", "diameterMm": 13 },
+        { "key": "8", "diameterMm": 13 },
+        { "key": "9", "diameterMm": 14.3 },
+        { "key": "10", "diameterMm": 15.9 },
+        { "key": "11", "diameterMm": 16 },
+        { "key": "12", "diameterMm": 17.5 },
+        { "key": "13", "diameterMm": 19.1 },
+        { "key": "14", "diameterMm": 20.6 }
+      ],
+      "sae": [
+        { "key": "3/16", "diameterMm": 13 },
+        { "key": "7/32", "diameterMm": 13 },
+        { "key": "1/4", "diameterMm": 13 },
+        { "key": "9/32", "diameterMm": 13 },
+        { "key": "5/16", "diameterMm": 13 },
+        { "key": "11/32", "diameterMm": 14 },
+        { "key": "3/8", "diameterMm": 14.5 },
+        { "key": "7/16", "diameterMm": 16 },
+        { "key": "1/2", "diameterMm": 18 },
+        { "key": "9/16", "diameterMm": 20 }
+      ]
+    },
+    "3/8": {
+      "metric": [
+        { "key": "6", "diameterMm": 18 },
+        { "key": "7", "diameterMm": 18 },
+        { "key": "8", "diameterMm": 18 },
+        { "key": "9", "diameterMm": 18 },
+        { "key": "10", "diameterMm": 18 },
+        { "key": "11", "diameterMm": 18 },
+        { "key": "12", "diameterMm": 18 },
+        { "key": "13", "diameterMm": 20 },
+        { "key": "14", "diameterMm": 22 },
+        { "key": "15", "diameterMm": 24 },
+        { "key": "16", "diameterMm": 24 },
+        { "key": "17", "diameterMm": 24 },
+        { "key": "18", "diameterMm": 24.5 },
+        { "key": "19", "diameterMm": 26 },
+        { "key": "20", "diameterMm": 28 },
+        { "key": "21", "diameterMm": 28 },
+        { "key": "22", "diameterMm": 32 },
+        { "key": "24", "diameterMm": 32 }
+      ],
+      "sae": [
+        { "key": "1/4", "diameterMm": 18 },
+        { "key": "5/16", "diameterMm": 18 },
+        { "key": "11/32", "diameterMm": 18 },
+        { "key": "3/8", "diameterMm": 18 },
+        { "key": "7/16", "diameterMm": 18 },
+        { "key": "1/2", "diameterMm": 20 },
+        { "key": "9/16", "diameterMm": 22 },
+        { "key": "5/8", "diameterMm": 24 },
+        { "key": "11/16", "diameterMm": 24.5 },
+        { "key": "3/4", "diameterMm": 26 },
+        { "key": "13/16", "diameterMm": 28 },
+        { "key": "7/8", "diameterMm": 32 }
+      ]
+    },
+    "1/2": {
+      "metric": [
+        { "key": "10", "diameterMm": 24 },
+        { "key": "11", "diameterMm": 24 },
+        { "key": "12", "diameterMm": 24 },
+        { "key": "13", "diameterMm": 24 },
+        { "key": "14", "diameterMm": 24 },
+        { "key": "15", "diameterMm": 24 },
+        { "key": "16", "diameterMm": 24 },
+        { "key": "17", "diameterMm": 26 },
+        { "key": "18", "diameterMm": 26 },
+        { "key": "19", "diameterMm": 26.5 },
+        { "key": "20", "diameterMm": 28 },
+        { "key": "21", "diameterMm": 29 },
+        { "key": "22", "diameterMm": 30.5 },
+        { "key": "24", "diameterMm": 33 },
+        { "key": "27", "diameterMm": 36.5 },
+        { "key": "30", "diameterMm": 40 },
+        { "key": "32", "diameterMm": 42 }
+      ],
+      "sae": [
+        { "key": "3/8", "diameterMm": 24 },
+        { "key": "7/16", "diameterMm": 24 },
+        { "key": "1/2", "diameterMm": 24 },
+        { "key": "9/16", "diameterMm": 24 },
+        { "key": "5/8", "diameterMm": 24 },
+        { "key": "11/16", "diameterMm": 26 },
+        { "key": "3/4", "diameterMm": 26.5 },
+        { "key": "13/16", "diameterMm": 29 },
+        { "key": "7/8", "diameterMm": 30.5 },
+        { "key": "15/16", "diameterMm": 33 },
+        { "key": "1", "diameterMm": 36.5 }
+      ]
+    }
+  }
+}
