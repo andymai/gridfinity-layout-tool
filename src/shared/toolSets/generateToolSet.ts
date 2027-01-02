@@ -451,7 +451,7 @@ function layOutUpright(
     cellMm: opts.cellMm,
     labelSize: spec.labelSizeMm > 0 ? (key) => textElementFootprint(key, spec.labelSizeMm) : null,
     cutDepth: family.holeDepthMm,
-    rowsAlignBy: spec.diametersMm ? 'front' : 'centre',
+    rowsAlignBy: Object.keys(spec.diametersMm ?? {}).length > 0 ? 'front' : 'centre',
   };
   return family.id === 'roundCell'
     ? layOutCells(entries, spec.sizes, ctx)

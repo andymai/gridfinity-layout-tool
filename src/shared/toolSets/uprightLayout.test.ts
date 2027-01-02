@@ -210,6 +210,10 @@ describe('drive sockets', () => {
     }
   });
 
+  it('lays out an empty list of measured widths as a set with no list', () => {
+    expect(make(sockets({ diametersMm: {} }))).toEqual(make(sockets()));
+  });
+
   it('engraves each size in front of its hole', () => {
     const { cutouts } = make(sockets());
     const holes = holesOf(cutouts);

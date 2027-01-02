@@ -4,7 +4,8 @@ import type { Result } from '@/core/result';
 import { MAX_INFLATED_BYTES, canInflate, fromBase64Url, inflateRaw, toBase64Url } from './planLink';
 
 /** The newest link version that this app reads. */
-export const DESIGN_LINK_VERSION = 2;
+export const DESIGN_LINK_VERSION = 3;
+const DESIGN_LINK_VERSION_SETS = 2;
 export const DESIGN_LINK_MAX_CHARS = 8192;
 export const DESIGN_HASH_PREFIX = '#design=';
 export const DESIGN_EXPORT_PARAM = 'export';
@@ -47,13 +48,22 @@ export type DesignLinkError =
 export function encodeDesignLink(design: LinkedDesign): Result<string, DesignTooLarge> {
   const bytes = strToU8(designFileJson(design));
   // A reader of version 1 would open a version 2 design with no tool pockets.
-  const version = design.toolSets === undefined ? 1 : DESIGN_LINK_VERSION;
+  const setsVersion = hasMeasuredWidths(design.params)
+    ? DESIGN_LINK_VERSION
+    : DESIGN_LINK_VERSION_SETS;
+  const version = design.toolSets === undefined ? 1 : setsVersion;
   const encoded = `v${version}.${toBase64Url(deflateSync(bytes))}`;
   // Text that repeats can deflate under the character limit and still pass
   // what the decoder agrees to inflate.
   return encoded.length > DESIGN_LINK_MAX_CHARS || bytes.byteLength > MAX_INFLATED_BYTES
     ? err({ kind: 'too-large', chars: encoded.length })
     : ok(encoded);
+}
+
+function hasMeasuredWidths(params: { readonly cutoutToolSets?: unknown }): boolean {
+  return Object.values(params.cutoutToolSets ?? {}).some(
+    (recipe: { readonly diametersMm?: unknown } | null) => recipe?.diametersMm !== undefined
+  );
 }
 
 /** The design file of a design, as a link and a file import read it. */

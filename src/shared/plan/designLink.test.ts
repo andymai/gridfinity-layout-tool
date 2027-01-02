@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { familyOf, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout } from '@/shared/toolSets/generateToolSet';
 import { compactToolSets } from '@/shared/toolSets/linkedSets';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
@@ -77,9 +77,9 @@ describe('design link', () => {
     expect(expectErr(await decodeDesignLink(`v1.${'A'.repeat(DESIGN_LINK_MAX_CHARS)}`))).toEqual({
       kind: 'malformed',
     });
-    expect(expectErr(await decodeDesignLink('v3.AAAA'))).toEqual({
+    expect(expectErr(await decodeDesignLink('v4.AAAA'))).toEqual({
       kind: 'newer-version',
-      version: 3,
+      version: 4,
     });
   });
 });
@@ -122,6 +122,40 @@ describe('design link with tool sets', () => {
     expect(JSON.parse(expectOk(await decodeDesignLink(short)))).toEqual(
       JSON.parse(expectOk(await decodeDesignLink(raw)))
     );
+  });
+
+  it('writes a version 3 link only for a recipe with measured widths', async () => {
+    const plain: ToolSetSpec = {
+      ...spec,
+      family: 'driveSocket',
+      drive: '3/8',
+      length: 'standard',
+      sizes: ['13', '15'],
+      fingerChannel: false,
+    };
+    const measured: ToolSetSpec = { ...plain, diametersMm: { '15': 20.2 } };
+    for (const [recipe, version, widths] of [
+      [plain, /^v2\./, [20, 24]],
+      [measured, /^v3\./, [20, 20.2]],
+    ] as const) {
+      let count = 0;
+      const set = generateToolSet(recipe, familyOf(recipe), {
+        setId: 'S',
+        idFor: () => `S-${(count += 1)}`,
+        names: { pocket: (size) => `${size} mm socket`, channel: 'Finger channel' },
+      });
+      const params = { cutouts: set?.cutouts ?? [], cutoutToolSets: { S: recipe } };
+      const short = compactToolSets(params);
+      if (short === null) throw new Error('expected a compact form');
+      const link = expectOk(
+        encodeDesignLink({ name: 'Sockets', params: short.params, toolSets: short.sets })
+      );
+      expect(link).toMatch(version);
+      const file = JSON.parse(expectOk(await decodeDesignLink(link))) as { params: typeof params };
+      expect(file.params).toEqual(params);
+      const holes = file.params.cutouts.filter((part) => part.shape === 'circle');
+      expect(holes.map((hole) => hole.width)).toEqual(widths);
+    }
   });
 
   it('refuses a version 2 link whose sets do not match its recipes', async () => {
