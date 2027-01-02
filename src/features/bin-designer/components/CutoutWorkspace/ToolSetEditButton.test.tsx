@@ -63,12 +63,13 @@ describe('ToolSetEditButton', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('renders nothing for a socket set, which the window cannot edit yet', () => {
+  it('opens the set dialog for a socket set', () => {
     const sockets = { ...spec, family: 'driveSocket', drive: '3/8', length: 'deep' } as const;
     const cutoutToolSets = { g1: { ...sockets, sizes: ['13'] } };
     useDesignerStore.getState().setParams({ cutoutToolSets });
-    const { container } = render(<ToolSetEditButton selected={[pocket('a', ['g1'])]} />);
-    expect(container).toBeEmptyDOMElement();
+    render(<ToolSetEditButton selected={[pocket('a', ['g1'])]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit set' }));
+    expect(useDesignerStore.getState().ui.toolSetDialog).toEqual({ setId: 'g1' });
   });
 
   it('renders nothing for shapes outside a set, or a mix', () => {

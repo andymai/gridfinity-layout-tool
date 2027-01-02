@@ -99,4 +99,19 @@ The same window also makes holders for batteries and drill bits. They stand upri
 
 At least 1.2 mm of plastic stays around each hole, and at least 1 mm under it. The holes can stand in more or fewer rows, so the set takes a layout that fits the free room of your bin. The bin grows only when no layout fits.
 
+## A socket set
+
+The same window also makes a holder for the sockets of a ratchet.
+
+1. In the window, click <Ui k="binDesigner.toolSets.family.driveSocket" />.
+2. Pick the <Ui k="binDesigner.toolSets.drive" /> and the <Ui k="binDesigner.toolSets.length" /> of your sockets, then <Ui k="binDesigner.toolSets.unitsMetric" /> or <Ui k="binDesigner.toolSets.unitsSae" />.
+3. Click a set under <Ui k="binDesigner.toolSets.presets" />, or click single sizes.
+4. Click <Ui k="binDesigner.toolSets.add" />.
+
+Each socket stands in its own round hole, with its size engraved in front of it. The holes are 12 to 18 mm deep for standard sockets and 20 to 30 mm for deep ones, and a larger drive has deeper holes. They use the widest published hand sockets, so yours can sit loose. Most inch widths come from one brand, so print a fit test first. The widths leave out impact sockets, which are wider.
+
+Another drive starts again with the first ready-made set of that drive.
+
+## Fit upright tools
+
 A hole for a thin bit can print too tight. Print a fit test, and raise <Ui k="binDesigner.toolSets.clearance" /> if you need more room.

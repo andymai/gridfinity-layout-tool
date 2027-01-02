@@ -88,11 +88,9 @@ export interface RoundFamily extends FamilyBase<RoundTable> {
   readonly holeDepthMm: number;
 }
 
-export interface DriveSocketFamily {
+export interface DriveSocketFamily extends FamilyBase<RoundTable> {
   readonly id: 'driveSocket';
-  readonly table: RoundTable;
   readonly holeDepthMm: number;
-  readonly text: Omit<ToolFamilyText, 'name'>;
 }
 
 export type UprightFamily = RoundFamily | DriveSocketFamily;
@@ -270,9 +268,32 @@ const DRIVE_SOCKET_DEPTH_MM: Record<DriveSize, Record<DriveSocketLength, number>
   '1/2': { standard: 18, deep: 30 },
 };
 
+const between = (entries: readonly SizeEntry[], from: string, to: string): string[] => {
+  const keys = entries.map((entry) => entry.key);
+  return keys.slice(keys.indexOf(from), keys.indexOf(to) + 1);
+};
+
+const { drives: SOCKETS } = driveSocketTable;
+
+const DRIVE_SOCKET_PRESETS: Record<DriveSize, DriveSocketFamily['presets']> = {
+  '1/4': {
+    metric: [between(SOCKETS['1/4'].metric, '5', '13'), between(SOCKETS['1/4'].metric, '4', '14')],
+    sae: [between(SOCKETS['1/4'].sae, '3/16', '9/16')],
+  },
+  '3/8': {
+    metric: [between(SOCKETS['3/8'].metric, '10', '19'), between(SOCKETS['3/8'].metric, '8', '19')],
+    sae: [between(SOCKETS['3/8'].sae, '1/4', '7/8')],
+  },
+  '1/2': {
+    metric: [between(SOCKETS['1/2'].metric, '10', '24')],
+    sae: [between(SOCKETS['1/2'].sae, '3/8', '1')],
+  },
+};
+
 const inBothUnits = (key: string): Record<ToolUnits, string> => ({ metric: key, sae: key });
 
 const DRIVE_SOCKET_TEXT: DriveSocketFamily['text'] = {
+  name: 'binDesigner.toolSets.family.driveSocket',
   pocket: inBothUnits('binDesigner.toolSets.pocketNameDriveSocket'),
   group: inBothUnits('binDesigner.toolSets.groupNameDriveSocket'),
 };
@@ -285,7 +306,8 @@ export function familyOf(spec: FamilyChoice): ToolFamily {
   if (spec.family !== 'driveSocket') return TOOL_FAMILIES[spec.family];
   return {
     id: 'driveSocket',
-    table: driveSocketTable.drives[spec.drive],
+    table: SOCKETS[spec.drive],
+    presets: DRIVE_SOCKET_PRESETS[spec.drive],
     holeDepthMm: DRIVE_SOCKET_DEPTH_MM[spec.drive][spec.length],
     text: DRIVE_SOCKET_TEXT,
   };

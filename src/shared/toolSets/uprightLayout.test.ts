@@ -153,6 +153,19 @@ describe('drive sockets', () => {
     expect(set.deepestCutMm).toBe(depth);
   });
 
+  it.each([
+    ['1/4', 'metric', ['5-13 (10)', '4-14 (13)']],
+    ['1/4', 'sae', ['3/16-9/16 (10)']],
+    ['3/8', 'metric', ['10-19 (10)', '8-19 (12)']],
+    ['3/8', 'sae', ['1/4-7/8 (12)']],
+    ['1/2', 'metric', ['10-24 (14)']],
+    ['1/2', 'sae', ['3/8-1 (11)']],
+  ] as const)('offers the ready-made %s %s sets', (drive, units, sets) => {
+    const { presets } = familyOf({ family: 'driveSocket', drive, length: 'standard' });
+    const ranges = presets[units].map((keys) => `${keys.at(0)}-${keys.at(-1)} (${keys.length})`);
+    expect(ranges).toEqual(sets);
+  });
+
   it('takes the widths from the table of its drive and units', () => {
     const widths = (spec: DriveSocketSpec) => holesOf(make(spec).cutouts).map((c) => c.width);
     expect(widths(sockets({ sizes: ['13'] }))).toEqual([20]);

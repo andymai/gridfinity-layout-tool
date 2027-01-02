@@ -413,7 +413,7 @@ with `pnpm run validate:json`.
 
 The cutout editor tip focuses its button when it mounts, so it waits while either window is open and shows after the window closes.
 
-`toolSets/planToolSetPlacement.ts` puts a set in any free place, in any of its layouts, before it grows the bin. It then grows by the fewest cells that the print bed takes. The window and the assistant's step both ask it, so the size that the window shows is the one that lands. `landsOnFloor` decides last on a custom shape. A `driveSocket` set comes only from a saved recipe: the window does not offer sockets, and their pockets show no Edit set button. Its `diametersMm` holds the widths that someone measured, by size; a size without one takes the width of the table. With measured widths, the holes of a row line up at their front edges, so each engraved size stays next to its own hole.
+`toolSets/planToolSetPlacement.ts` puts a set in any free place, in any of its layouts, before it grows the bin. It then grows by the fewest cells that the print bed takes. The window and the assistant's step both ask it, so the size that the window shows is the one that lands. `landsOnFloor` decides last on a custom shape. The `diametersMm` of a `driveSocket` set holds measured widths, by size; a size without one takes the width of the table. The window has no fields for them yet. It keeps those of a saved recipe for the sizes that stay picked, and clears them for another drive or kind of tool. With measured widths, the holes of a row line up at their front edges, so each engraved size stays next to its own hole.
 
 ### Mesh imprint cutouts (STL import)
 

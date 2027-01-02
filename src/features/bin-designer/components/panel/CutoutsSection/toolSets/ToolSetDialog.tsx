@@ -4,7 +4,15 @@ import { useTranslation } from '@/i18n';
 import { isErr } from '@/core/result';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
-import type { PlainFamilyId, PlainToolSetSpec, ToolUnits } from '@/shared/types/toolSet';
+import { DRIVE_SIZES, DRIVE_SOCKET_LENGTHS } from '@/shared/types/toolSet';
+import type {
+  DriveSize,
+  DriveSocketLength,
+  DriveSocketSpec,
+  ToolFamilyId,
+  ToolSetSpec,
+  ToolUnits,
+} from '@/shared/types/toolSet';
 import {
   DEFAULT_TOOL_SET_CLEARANCE_MM,
   DEFAULT_TOOL_SET_LABEL_MM,
@@ -13,10 +21,12 @@ import {
 import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge/ExperimentalBadge';
 import { FeatureToggle } from '@/shared/components/FeatureToggle/FeatureToggle';
 import {
+  familyOf,
   setLimitOnBed,
   sizeEntries,
   standsUpright,
   TOOL_FAMILIES,
+  type ToolFamily,
 } from '@/shared/toolSets/catalog';
 import { generateToolSet, type ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import { CellCounts } from './CellCounts';
@@ -37,20 +47,38 @@ export interface ToolSetDialogProps {
   readonly onClose: () => void;
 }
 
-const firstPreset = (family: PlainFamilyId, units: ToolUnits): string[] => [
-  ...(TOOL_FAMILIES[family].presets[units].at(0) ?? []),
+const DEFAULT_SOCKETS = { family: 'driveSocket', drive: '1/4', length: 'standard' } as const;
+const FAMILIES: readonly ToolFamily[] = [
+  ...Object.values(TOOL_FAMILIES),
+  familyOf(DEFAULT_SOCKETS),
 ];
 
-function defaultSpec(): PlainToolSetSpec {
+const LENGTH_KEYS: Record<DriveSocketLength, string> = {
+  standard: 'binDesigner.toolSets.lengthStandard',
+  deep: 'binDesigner.toolSets.lengthDeep',
+};
+
+const firstPreset = (family: ToolFamily, units: ToolUnits): string[] => [
+  ...(family.presets[units].at(0) ?? []),
+];
+
+function defaultSpec(): ToolSetSpec {
   return {
     family: 'combinationWrench',
     units: 'metric',
-    sizes: firstPreset('combinationWrench', 'metric'),
+    sizes: firstPreset(TOOL_FAMILIES.combinationWrench, 'metric'),
     style: 'flat',
     clearanceMm: DEFAULT_TOOL_SET_CLEARANCE_MM,
     labelSizeMm: DEFAULT_TOOL_SET_LABEL_MM,
     fingerChannel: true,
   };
+}
+
+function withPickedWidths(spec: ToolSetSpec): ToolSetSpec {
+  if (spec.family !== 'driveSocket' || spec.diametersMm === undefined) return spec;
+  const { diametersMm, ...sockets } = spec;
+  const kept = Object.entries(diametersMm).filter(([size]) => spec.sizes.includes(size));
+  return kept.length > 0 ? { ...sockets, diametersMm: Object.fromEntries(kept) } : sockets;
 }
 
 const PREVIEW_NAMES: ToolSetNames = { pocket: (size) => size, channel: '' };
@@ -73,11 +101,11 @@ function blockerOf(
 
 export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
   const t = useTranslation();
-  const existing = useDesignerStore((s) => {
-    const saved = setId === null ? undefined : s.params.cutoutToolSets?.[setId];
-    return saved?.family === 'driveSocket' ? undefined : saved;
-  });
-  const [spec, setSpec] = useState<PlainToolSetSpec>(() => existing ?? defaultSpec());
+  const existing = useDesignerStore((s) =>
+    setId === null ? undefined : s.params.cutoutToolSets?.[setId]
+  );
+  const [picked, setPicked] = useState<ToolSetSpec>(() => existing ?? defaultSpec());
+  const spec = useMemo(() => withPickedWidths(picked), [picked]);
   // Settled when the dialog opens: if the set's recipe goes away meanwhile (a
   // sync from another device), Update still rebuilds that set rather than
   // adding a second one.
@@ -89,7 +117,7 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
   const halfGridMode = useDesignerStore((s) => s.ui.halfGridMode);
   const [failure, setFailure] = useState<ToolSetFailure | null>(null);
 
-  const family = TOOL_FAMILIES[spec.family];
+  const family = familyOf(spec);
   const upright = standsUpright(family);
   const entries = family.table[spec.units];
   const parts = useMemo(
@@ -98,7 +126,7 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
   );
   const rules = useMemo((): GrowRules => ({ ...bed, halfGridMode }), [bed, halfGridMode]);
   const preview = useMemo(() => {
-    return generateToolSet(spec, TOOL_FAMILIES[spec.family], {
+    return generateToolSet(spec, familyOf(spec), {
       setId: 'preview',
       idFor: previewIdSequence(),
       names: PREVIEW_NAMES,
@@ -139,25 +167,46 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
     return params.splitToFitBed === false ? 'whole' : 'pieces';
   }, [plan, grown, params, bed]);
 
-  const update = (patch: Partial<PlainToolSetSpec>) => {
+  const update = (
+    patch: Partial<
+      Pick<ToolSetSpec, 'units' | 'sizes' | 'labelSizeMm' | 'clearanceMm' | 'fingerChannel'>
+    >
+  ) => {
     setFailure(null);
-    setSpec((s) => ({ ...s, ...patch }));
+    setPicked((s) => ({ ...s, ...patch }));
   };
   const toggleSize = (key: string) =>
     update({
       sizes: spec.sizes.includes(key) ? spec.sizes.filter((k) => k !== key) : [...spec.sizes, key],
     });
   const setUnits = (units: ToolUnits) => {
-    if (units !== spec.units) update({ units, sizes: firstPreset(spec.family, units) });
+    if (units !== spec.units) update({ units, sizes: firstPreset(family, units) });
   };
-  const setFamily = (id: PlainFamilyId) => {
+  const setFamily = (id: ToolFamilyId) => {
     if (id === spec.family) return;
-    const stands = standsUpright(TOOL_FAMILIES[id]);
-    update({
-      family: id,
-      sizes: firstPreset(id, spec.units),
+    const choice = id === 'driveSocket' ? DEFAULT_SOCKETS : { family: id };
+    const next = familyOf(choice);
+    const stands = standsUpright(next);
+    const { units, style, clearanceMm, labelSizeMm } = spec;
+    setFailure(null);
+    setPicked({
+      ...choice,
+      units,
+      sizes: firstPreset(next, units),
+      style,
+      clearanceMm,
+      labelSizeMm,
       fingerChannel: stands === upright ? spec.fingerChannel : !stands,
     });
+  };
+  const setLength = (length: DriveSocketLength) => {
+    setFailure(null);
+    setPicked((s) => (s.family === 'driveSocket' ? { ...s, length } : s));
+  };
+  const setDrive = ({ diametersMm: _, ...sockets }: DriveSocketSpec, drive: DriveSize) => {
+    const next = { ...sockets, drive };
+    setFailure(null);
+    setPicked({ ...next, sizes: firstPreset(familyOf(next), next.units) });
   };
 
   const submit = () => {
@@ -199,16 +248,34 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <SegmentedControl<PlainFamilyId>
+            <SegmentedControl<ToolFamilyId>
               aria-label={t('binDesigner.toolSets.kind')}
               size="sm"
               value={spec.family}
               onChange={setFamily}
-              options={Object.values(TOOL_FAMILIES).map(({ id, text }) => ({
-                value: id,
-                label: t(text.name),
-              }))}
+              options={FAMILIES.map(({ id, text }) => ({ value: id, label: t(text.name) }))}
             />
+            {spec.family === 'driveSocket' && (
+              <>
+                <SegmentedControl<DriveSize>
+                  aria-label={t('binDesigner.toolSets.drive')}
+                  size="sm"
+                  value={spec.drive}
+                  onChange={(drive) => setDrive(spec, drive)}
+                  options={DRIVE_SIZES.map((value) => ({ value, label: `${value}"` }))}
+                />
+                <SegmentedControl<DriveSocketLength>
+                  aria-label={t('binDesigner.toolSets.length')}
+                  size="sm"
+                  value={spec.length}
+                  onChange={setLength}
+                  options={DRIVE_SOCKET_LENGTHS.map((value) => ({
+                    value,
+                    label: t(LENGTH_KEYS[value]),
+                  }))}
+                />
+              </>
+            )}
             {spec.family !== 'roundCell' && (
               <SegmentedControl<ToolUnits>
                 aria-label={t('binDesigner.toolSets.units')}
