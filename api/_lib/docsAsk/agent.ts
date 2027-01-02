@@ -504,13 +504,13 @@ function echoContent(content: readonly ContentBlock[]): ContentBlock[] {
   );
 }
 
-/** A call that plans pockets: its own tool, or a design change that also adds or packs them. */
+/** A call that plans pockets or raised shapes: its own tool, or a design change with them in it. */
 function changesCutouts(block: ContentBlock): boolean {
   if (block.type !== 'tool_use') return false;
   if (block.name === PROPOSE_CUTOUT_CHANGES) return true;
   if (block.name !== PROPOSE_DESIGN_CHANGES) return false;
-  const input = Object(block.input) as { pockets?: unknown; pack?: unknown };
-  return input.pockets !== undefined || input.pack !== undefined;
+  const input = Object(block.input) as { pockets?: unknown; raised?: unknown; pack?: unknown };
+  return [input.pockets, input.raised, input.pack].some((part) => part !== undefined);
 }
 
 /** A round on the turn's level, with Standard behind Quick (`levelRound`). */

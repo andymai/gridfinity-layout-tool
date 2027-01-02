@@ -39,6 +39,46 @@ describe('a pack', () => {
   });
 });
 
+describe('raised shapes in a design change', () => {
+  const peg = { shape: 'circle', x: 5, y: 5, width: 10, depth: 10 };
+  const input = {
+    summary: 'Add a peg',
+    target: 'open',
+    set: [],
+    raised: [{ path: 'new.1', value: peg }],
+  };
+
+  it('go with settings and compartments, and not with pockets or a pack', () => {
+    const settings = {
+      set: [{ path: 'height', value: 8 }],
+      compartmentSizes: { columns: [null, null], rows: [null] },
+    };
+    expect(proposeDesignChangesInput.safeParse(input).success).toBe(true);
+    expect(proposeDesignChangesInput.safeParse({ ...input, ...settings }).success).toBe(true);
+    for (const solid of [{ pack: {} }, { pockets: [{ path: 'p1.x', value: 3 }] }]) {
+      const refused = proposeDesignChangesInput.safeParse({ ...input, ...solid });
+      expect(refused.error?.issues[0].path).toEqual(['raised']);
+    }
+    for (const raised of [[], null, 'all', [{ path: 'new.1' }]]) {
+      expect(proposeDesignChangesInput.safeParse({ ...input, raised }).success).toBe(false);
+    }
+  });
+
+  it('tells the model what the Apply did with them', () => {
+    const data = proposeDesignChangesData.parse({
+      outcome: 'applied',
+      created: false,
+      resized: 0,
+      unlinked: 0,
+      raised: { added: 4, changed: 0, removed: 1 },
+      findings: [],
+    });
+    expect(formatProposeDesignChanges(data, 'Add pegs')).toContain(
+      'The same Apply added 4, changed 0 and removed 1 raised shapes.'
+    );
+  });
+});
+
 describe('compartment merges', () => {
   const FRONT_LEFT = { firstColumn: 1, lastColumn: 2, firstRow: 1, lastRow: 1 };
   const issue = (compartmentMerges: unknown): PropertyKey[] | undefined =>

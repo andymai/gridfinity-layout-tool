@@ -41,7 +41,7 @@ const unnamed = (text: string, words: readonly string[]): string[] =>
 // Each of these leaves its value open on purpose; its refine and the preparer check it.
 const OPEN_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
   propose_cutout_changes: ['set.value'],
-  propose_design_changes: ['set.value', 'pockets.value', 'more.set.value'],
+  propose_design_changes: ['set.value', 'pockets.value', 'raised.value', 'more.set.value'],
 };
 
 describe('the setting tool text that the model reads', () => {

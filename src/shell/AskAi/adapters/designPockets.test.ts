@@ -392,6 +392,107 @@ describe('a design change with pockets', () => {
   });
 });
 
+describe('a design change with raised shapes', () => {
+  const peg = { shape: 'circle', x: 20, y: 20, width: 10, depth: 10, height: 50 };
+  const wall = { shape: 'rectangle', x: 40, y: 2, width: 2, depth: 30, height: 8 };
+  const withRaised = (
+    set: { path: string; value: unknown }[],
+    raised: { path: string; value: unknown }[],
+    extra: object = {}
+  ): BrowserCall => ({
+    id: `toolu_${++seq}`,
+    name: 'propose_design_changes',
+    input: { summary: 'Add pegs', target: 'open', set, raised, ...extra },
+  });
+  const shapes = (): readonly Cutout[] => params().raisedShapes ?? [];
+
+  beforeEach(() => {
+    useDesignerStore.getState().setParams({ raisedShapes: [] });
+    useDesignerStore.setState({ history: { past: [], future: [] } });
+  });
+
+  it('makes the bin taller and stands the shapes in it, in one card, one Apply and one Undo', async () => {
+    // 50 mm is more than this bin holds before the change makes it taller.
+    const low = await prepared(withRaised([], [{ path: 'new.1', value: peg }]));
+    expect(low.settled).toMatchObject({ outcome: 'refused', path: 'raised.new.1' });
+
+    const card = await prepared(
+      withRaised(
+        [{ path: 'height', value: 10 }],
+        [
+          { path: 'new.1', value: peg },
+          { path: 'new.2', value: wall },
+        ]
+      )
+    );
+    expect(card.settled).toBeUndefined();
+    const data = card.data as DesignCallData;
+    expect(data.changes.map((change) => change.path)).toContain('height');
+
+    previewDesignCall(card);
+    const ghosts = useGhostPockets.getState().ghosts;
+    expect(ghosts?.target).toBe('raised');
+    const ids = ghosts?.added.map((shape) => shape.id);
+    expect(data.pocketChanges?.map((change) => change.path)).toEqual(
+      ids?.map((id) => `raisedShapes.${id}`)
+    );
+
+    expect(await apply(card)).toMatchObject({
+      outcome: 'applied',
+      raised: { added: 2, changed: 0, removed: 0 },
+    });
+    expect(params().height).toBe(10);
+    expect(shapes().map((shape) => shape.id)).toEqual(ids);
+    expect(useDesignerStore.getState().history.past).toHaveLength(1);
+
+    designOwner.undo(card.id);
+    expect(params().height).toBe(6);
+    expect(shapes()).toEqual([]);
+  });
+
+  it('sets the compartments and stands a short wall in the same card', async () => {
+    const card = await prepared(
+      withRaised([], [{ path: 'new.1', value: wall }], {
+        compartmentSizes: { columns: [null, null], rows: [null] },
+      })
+    );
+    expect(card.settled).toBeUndefined();
+    expect(await apply(card)).toMatchObject({ outcome: 'applied', raised: { added: 1 } });
+    expect(params().compartments.cols).toBe(2);
+    expect(shapes()).toHaveLength(1);
+  });
+
+  it('makes a new design with its raised shapes', async () => {
+    const card = await prepared(
+      withRaised([{ path: 'height', value: 10 }], [{ path: 'new.1', value: peg }], {
+        target: 'new',
+        name: 'Peg bin',
+      })
+    );
+    expect(await apply(card)).toMatchObject({ created: true, raised: { added: 1 } });
+    expect(shapes()).toHaveLength(1);
+  });
+
+  it('refuses them on a bin that the settings make solid', async () => {
+    const card = await prepared(
+      withRaised([{ path: 'style', value: 'solid' }], [{ path: 'new.1', value: wall }])
+    );
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'raised' });
+  });
+
+  it('refuses at Apply when the raised shapes changed since the card, and writes nothing', async () => {
+    useDesignerStore.getState().setParams({ raisedShapes: [{ ...hand, id: 'p1' }] });
+    const card = await prepared(
+      withRaised([{ path: 'height', value: 10 }], [{ path: 'p1.height', value: 20 }])
+    );
+    expect(card.settled).toBeUndefined();
+    useDesignerStore.getState().setParams({ raisedShapes: [{ ...hand, id: 'p1', x: 9 }] });
+    expect(await apply(card)).toMatchObject({ outcome: 'refused', path: 'raised' });
+    expect(params().height).toBe(6);
+    expect(shapes()[0]).toMatchObject({ x: 9, cutDepth: 5 });
+  });
+});
+
 describe('the checks of a design change with pockets', () => {
   const near = { shape: 'rectangle' as const, x: 12.5, y: 2, width: 10, depth: 10, cutDepth: 5 };
   const far = { shape: 'rectangle', x: 40, y: 40, width: 10, depth: 10, cutDepth: 5 };

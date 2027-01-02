@@ -120,7 +120,7 @@ export const proposeDesignChangesInput = z
       .array(designSetting)
       .max(MAX_SETTING_CHANGES)
       .describe(
-        'The settings to change, in order. A later change sees the earlier ones. Empty only with compartmentSizes, compartmentMerges or pack, or with target copy for a copy as it is.'
+        'The settings to change, in order. A later change sees the earlier ones. Empty only with compartmentSizes, compartmentMerges, raised or pack, or with target copy for a copy as it is.'
       ),
     compartmentSizes: compartmentSizesInput
       .optional()
@@ -142,6 +142,14 @@ export const proposeDesignChangesInput = z
       .optional()
       .describe(
         `Pocket changes on the floor, in the form that propose_cutout_changes takes ("new.<n>", "<id>.<field>", "<id>" with null, "toolSet.<n>"), run on the design after the settings. Use it when the pockets need the settings first, such as a pocket in a bin that set turns into Custom cutouts (style solid), or a tool set that needs the bin bigger: the reader sees one card and applies both with one Undo. The ${OWN_CALL_HEADS.join(', ')} ops go in their own propose_cutout_changes call. With more, the pockets go on the first design only. ${KNIFE_SLOT_TEXT}`
+      ),
+    raised: z
+      .array(cutoutChange)
+      .min(1)
+      .max(CUTOUT_CHANGE_LIMITS.CHANGES)
+      .optional()
+      .describe(
+        `Raised shapes that stand on the floor of a hollow bin, such as pegs, posts or a short wall inside it, in the form that propose_cutout_changes takes with board raised ("new.<n>", "<id>.<field>", "<id>" with null). They run on the design after set, compartmentSizes and compartmentMerges. Use it when one request needs settings and raised shapes, such as a taller bin with pegs in it, or merged compartments with a short wall in one: the reader sees one card and applies both with one Undo. Not with pockets or pack, which need a solid bin. With more, they go on the first design only.`
       ),
     pack: packOption
       .optional()
@@ -170,10 +178,19 @@ export const proposeDesignChangesInput = z
         message: 'pack works out the width and the depth, so leave them out of set.',
       });
     }
+    const solid = (['pockets', 'pack'] as const).find((key) => input[key] !== undefined);
+    if (input.raised !== undefined && solid !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['raised'],
+        message: `Raised shapes need a hollow bin and ${solid} needs a solid one, so give one of the two.`,
+      });
+    }
     const isEmpty =
       input.set.length === 0 &&
       input.compartmentSizes === undefined &&
       input.compartmentMerges === undefined &&
+      input.raised === undefined &&
       input.pack === undefined;
     if (input.target !== 'copy' && isEmpty) {
       ctx.addIssue({
@@ -204,6 +221,8 @@ export const proposeDesignChangesInput = z
 export type ProposeDesignChangesInput = z.infer<typeof proposeDesignChangesInput>;
 
 const count = z.number().int().min(0).max(100_000);
+const floorCounts = z.object({ added: count, changed: count, removed: count }).strict();
+type FloorCounts = z.infer<typeof floorCounts>;
 
 export const MOVED_SETTING_LIMITS = { SETTINGS: 12, PATH: 120, TEXT: 40 } as const;
 
@@ -239,7 +258,9 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       resized: count,
       unlinked: count,
       /** The pockets that the same Apply added, changed and removed, when the call had pockets. */
-      pockets: z.object({ added: count, changed: count, removed: count }).strict().optional(),
+      pockets: floorCounts.optional(),
+      /** The same counts for its raised shapes. */
+      raised: floorCounts.optional(),
       packed: packedSize.optional(),
       grown: grownSize.optional(),
       alsoChanged: z.array(movedSetting).max(MOVED_SETTING_LIMITS.SETTINGS).optional(),
@@ -266,6 +287,11 @@ export const DESIGN_CHANGES_DECLINED =
   'The reader chose not to apply these design changes, so the design did not change. Do not propose them again in this answer.';
 export const DESIGN_CHANGES_UNAVAILABLE =
   'The app could not prepare these design changes: no bin design is open in the bin designer. Open the design with manage_item and propose the changes after the reader applies that, or propose a new design.';
+
+const formatCounts = (counts: FloorCounts | undefined, what: string): string =>
+  counts === undefined
+    ? ''
+    : ` The same Apply added ${counts.added}, changed ${counts.changed} and removed ${counts.removed} ${what}.`;
 
 function formatPacked(packed: PackedSize | undefined): string {
   if (packed === undefined) return '';
@@ -317,10 +343,8 @@ export function formatProposeDesignChanges(
     }
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_design_changes again, or tell the reader what stops them.`;
   }
-  const counts =
-    data.pockets === undefined
-      ? ''
-      : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.${formatPacked(data.packed)}`;
+  const packed = data.pockets === undefined ? '' : formatPacked(data.packed);
+  const counts = `${formatCounts(data.pockets, 'pockets')}${packed}${formatCounts(data.raised, 'raised shapes')}`;
   const pockets = `${counts}${formatGrown(data.grown, data.replaced === true ? 'the proposed bin' : 'the bin')}`;
   const opens = (it: string): string =>
     designOpened(data.build)
