@@ -204,9 +204,12 @@ const FULL_DESIGN: Json = {
   cutouts: [CUTOUT, OUTLINE],
   cutoutToolSets: {
     set: {
-      family: 'hexKey',
+      family: 'driveSocket',
+      drive: '3/8',
+      length: 'standard',
+      diametersMm: { '15': 20.2 },
       units: 'metric',
-      sizes: ['5'],
+      sizes: ['15'],
       style: 'flat',
       clearanceMm: 0.5,
       labelSizeMm: 5,

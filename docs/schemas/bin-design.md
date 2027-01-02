@@ -691,7 +691,7 @@ Its pockets are ordinary cutouts, so only "Edit set" reads this. It does not ope
 
 <a id="toolsetspec"></a>
 
-9 fields, in `src/shared/types/toolSet.ts`.
+10 fields, in `src/shared/types/toolSet.ts`.
 
 ### CutoutScoopEdges
 

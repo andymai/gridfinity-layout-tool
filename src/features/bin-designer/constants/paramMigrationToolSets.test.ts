@@ -41,6 +41,14 @@ describe('migrateCutoutToolSets', () => {
     expect(out).toStrictEqual({ a: spec });
   });
 
+  it('leaves out the measured widths when it can read none of them', () => {
+    const sockets = { ...spec, family: 'driveSocket', drive: '3/8', length: 'deep' };
+    for (const diametersMm of [{}, { '3/4': 26 }, { '1/2': 61 }, { '1/2': null }, [20], 'x']) {
+      const out = migrateCutoutToolSets({ a: { ...sockets, diametersMm } }, new Set(['a']));
+      expect(out).toStrictEqual({ a: sockets });
+    }
+  });
+
   it('drops bad size keys and a spec left with none', () => {
     const out = migrateCutoutToolSets(
       { a: { ...spec, sizes: ['1/2', 7, ''] }, b: { ...spec, sizes: [7] } },

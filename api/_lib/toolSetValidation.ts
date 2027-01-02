@@ -22,6 +22,8 @@ export const TOOL_SET_CONSTRAINTS = {
   MAX_CLEARANCE_MM: 2,
   MIN_LABEL_MM: 0,
   MAX_LABEL_MM: 12,
+  MIN_DIAMETER_MM: 5,
+  MAX_DIAMETER_MM: 60,
   /** MIRROR: `MAX_CUTOUT_TOOL_SETS` in `src/features/bin-designer/constants/paramMigrationToolSets.ts`. */
   MAX_SETS: 1000,
   MAX_ID_LENGTH: 64,
@@ -36,7 +38,7 @@ const SPEC_KEYS = new Set([
   'labelSizeMm',
   'fingerChannel',
 ]);
-const DRIVE_SOCKET_KEYS = new Set(['drive', 'length']);
+const DRIVE_SOCKET_KEYS = new Set(['drive', 'length', 'diametersMm']);
 
 function inList(list: readonly string[], value: unknown): boolean {
   return isString(value) && list.includes(value);
@@ -84,6 +86,19 @@ function specError(id: string, spec: unknown): string | null {
   }
   if (spec.fingerChannel !== undefined && typeof spec.fingerChannel !== 'boolean') {
     return `${at}.fingerChannel must be a boolean`;
+  }
+  return diametersError(`${at}.diametersMm`, spec.diametersMm, sizes);
+}
+
+function diametersError(at: string, value: unknown, sizes: readonly unknown[]): string | null {
+  if (value === undefined) return null;
+  if (!isObject(value)) return `${at} must be an object`;
+  const { MIN_DIAMETER_MM: min, MAX_DIAMETER_MM: max } = TOOL_SET_CONSTRAINTS;
+  for (const [size, width] of Object.entries(value)) {
+    if (!sizes.includes(size)) return `${at} must name only sizes of the set`;
+    if (!isNumber(width) || !inRange(width, min, max)) {
+      return `${at} must hold widths of ${min} to ${max}`;
+    }
   }
   return null;
 }
