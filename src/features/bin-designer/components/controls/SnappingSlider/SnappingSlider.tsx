@@ -213,15 +213,18 @@ export function SnappingSlider({
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (disabled) return;
-      const currentIndex = values.findIndex((v) => Math.abs(v - value) < 0.001);
+      // A stored value can lie between two stops. Each arrow then goes to the
+      // neighbour on its own side.
+      const nextAbove = values.findIndex((v) => v > value + 0.001);
+      const nextBelow = values.findLastIndex((v) => v < value - 0.001);
       let newIndex: number;
 
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
         e.preventDefault();
-        newIndex = Math.min(currentIndex + 1, values.length - 1);
+        newIndex = nextAbove === -1 ? values.length - 1 : nextAbove;
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
         e.preventDefault();
-        newIndex = Math.max(currentIndex - 1, 0);
+        newIndex = Math.max(nextBelow, 0);
       } else if (e.key === 'Home') {
         e.preventDefault();
         newIndex = 0;
@@ -232,7 +235,7 @@ export function SnappingSlider({
         return;
       }
 
-      if (newIndex !== currentIndex) {
+      if (Math.abs(values[newIndex] - value) >= 0.001) {
         onChange(values[newIndex]);
       }
     },

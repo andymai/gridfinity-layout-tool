@@ -5399,6 +5399,14 @@ const en: Record<string, string> = {
   'binDesigner.lightweightMode.underside.hint':
     'Hollows each foot from below and leaves the bin floor flat, so nothing can fall into it. Finger scoops and drainage holes still work.',
   'binDesigner.footWallThickness': 'Foot wall thickness',
+  'binDesigner.footWallThickness.minimal':
+    'Saves the most filament, but fragile: light contents only',
+  'binDesigner.footWallThickness.thin': 'Saves filament, for light contents',
+  'binDesigner.footWallThickness.medium': 'Good strength with less filament',
+  'binDesigner.footWallThickness.standard': 'Standard: balanced strength and filament use',
+  'binDesigner.footWallThickness.strong': 'Strongest feet, for heavy contents',
+  'binDesigner.footWallThickness.thinWallWarning':
+    'The sides may not print. Turn on Detect thin wall or Arachne in your slicer.',
   'binDesigner.spacer': 'Spacer',
   'binDesigner.spacerHint':
     'Turns the bin into an open riser you stack under another bin, so bins of different heights finish flush. Its height counts like a bin of the same size: a 2u spacer under a 2u bin reaches the top of a 4u one.',

@@ -21,7 +21,7 @@ export const VALID_FOOT_LATTICES = ['grid', 'half'] as const;
 export const VALID_LIGHTWEIGHT_MODES = ['interior', 'underside'] as const;
 
 // Mirrors `FOOT_WALL_MIN_MM` and `FOOT_WALL_MAX_MM` in the same file.
-export const FOOT_WALL_RANGE_MM = [1.2, 3] as const;
+export const FOOT_WALL_RANGE_MM = [0.4, 3] as const;
 
 // Mirrors `LIP_TIP_STYLES` in the same file.
 export const VALID_LIP_TIPS = ['sharp', 'round', 'chamfer', 'flat'] as const;

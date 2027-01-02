@@ -32,6 +32,7 @@ import { MagnetFitFields } from '@/shared/components/MagnetFitFields';
 import { splitMagnetHole } from '@/shared/utils/magnetFit';
 import { FeatureToggle } from '../FeatureToggle';
 import { FeatureTip } from '../../FeatureTip';
+import { SnappingSlider } from '../../controls/SnappingSlider';
 import {
   FieldLabel,
   Hint,
@@ -44,9 +45,6 @@ import {
 import {
   DEFAULT_FOOT_LATTICE,
   FOOT_LATTICES,
-  FOOT_WALL_MAX_MM,
-  FOOT_WALL_MIN_MM,
-  FOOT_WALL_STEP_MM,
   LID_EXTRA_HEIGHT_MAX_MM,
   LID_EXTRA_HEIGHT_MIN_MM,
   LID_RAIL_SIDES,
@@ -469,15 +467,21 @@ export function BaseSection() {
                 }))}
               />
               {state.lightweightMode === 'underside' && (
-                <SliderInput
-                  label={t('binDesigner.footWallThickness')}
-                  value={state.footWall}
-                  onChange={handlers.setFootWall}
-                  min={FOOT_WALL_MIN_MM}
-                  max={FOOT_WALL_MAX_MM}
-                  step={FOOT_WALL_STEP_MM}
-                  unit="mm"
-                />
+                <>
+                  <SnappingSlider
+                    label={t('binDesigner.footWallThickness')}
+                    value={state.footWall}
+                    onChange={handlers.setFootWall}
+                    options={state.footWallOptions}
+                    unit="mm"
+                    tip={t('binDesigner.wallThickness.nozzleTip')}
+                  />
+                  {state.footWallTooThinForSlicer && (
+                    <p role="status" className="mt-1 text-label leading-snug text-warning">
+                      {t('binDesigner.footWallThickness.thinWallWarning')}
+                    </p>
+                  )}
+                </>
               )}
             </FeatureToggle>
 

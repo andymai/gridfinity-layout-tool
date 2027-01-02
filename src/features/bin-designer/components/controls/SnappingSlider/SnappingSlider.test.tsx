@@ -226,6 +226,18 @@ describe('SnappingSlider', () => {
       expect(onChange).toHaveBeenCalledWith(1.6);
     });
 
+    it.each([
+      ['ArrowRight', 1.6],
+      ['ArrowLeft', 1.2],
+    ])('goes from a value between two stops to the next one with %s', (key, expected) => {
+      const onChange = vi.fn();
+      render(<SnappingSlider {...defaultProps} value={1.3} onChange={onChange} />);
+
+      fireEvent.keyDown(screen.getByRole('slider'), { key });
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
+    });
+
     it('decrements value with ArrowLeft', () => {
       const onChange = vi.fn();
       render(<SnappingSlider {...defaultProps} value={1.2} onChange={onChange} />);

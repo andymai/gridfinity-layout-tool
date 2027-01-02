@@ -249,12 +249,13 @@ export const DEFAULT_FOOT_WALL_MM = 3;
 export const NEW_FOOT_WALL_MM = 2;
 
 /**
- * Range of the foot wall, in mm. The ring stands on the bed and carries the
- * bridged floor, so it goes no thinner than the cross-web inside it.
+ * Range of the foot wall, in mm. The minimum is one line of a 0.4 mm nozzle.
+ * The cross-web inside the ring keeps its own width, so a thin ring does not
+ * lengthen the bridges under the floor.
  */
-export const FOOT_WALL_MIN_MM = 1.2;
+export const FOOT_WALL_MIN_MM = 0.4;
 export const FOOT_WALL_MAX_MM = 3;
-export const FOOT_WALL_STEP_MM = 0.1;
+export const FOOT_WALL_STEP_MM = 0.2;
 
 /**
  * How far the underside relief holds back from each foot's outer face, in mm.

@@ -73,6 +73,7 @@ import {
   turnOnFeature,
 } from '@/features/bin-designer/utils/turnOn';
 import { withSwitchedFootWall } from '@/features/bin-designer/utils/footWall';
+import { FOOT_WALL_STOPS, needsThinWallSetting } from './footWallStops';
 import { useHoleOptions } from './useHoleOptions';
 import { explicitMagnetHole } from '@/shared/utils/magnetFit';
 import type { MagnetHole } from '@/shared/utils/magnetFit';
@@ -345,8 +346,14 @@ export function useBaseSection() {
     commit(resolved);
   }, [params, commit]);
 
+  const footWallOptions = useMemo(
+    () => FOOT_WALL_STOPS.map(({ value, key }) => ({ value, description: t(key) })),
+    [t]
+  );
+
   const setFootWall = useCallback(
     (thickness: number) => {
+      if (thickness === footWallMm(params.base)) return;
       commit({ ...params, base: { ...params.base, footWallThickness: thickness } });
     },
     [params, commit]
@@ -561,6 +568,8 @@ export function useBaseSection() {
       lowProfile: base.lowProfile === true,
       lightweightMode: base.lightweightMode ?? DEFAULT_LIGHTWEIGHT_MODE,
       footWall: footWallMm(base),
+      footWallOptions,
+      footWallTooThinForSlicer: needsThinWallSetting(footWallMm(base), printSettings.nozzleSizeMm),
       lipTip: resolveLipTip(base),
       lipNotches: base.lipNotches === true,
       lipNotchesLock: lipNotchesLock(params, t),
