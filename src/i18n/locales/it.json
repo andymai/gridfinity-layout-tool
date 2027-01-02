@@ -1617,6 +1617,7 @@
   "binDesigner.footWallThickness.medium": "Buona resistenza con meno filamento",
   "binDesigner.footWallThickness.standard": "Standard: equilibrio tra resistenza e filamento",
   "binDesigner.footWallThickness.strong": "I piedini più resistenti, per contenuti pesanti",
+  "binDesigner.footWallThickness.thinWallWarning": "I lati potrebbero non stamparsi. Attiva «Rileva pareti sottili» o Arachne nello slicer.",
   "binDesigner.fractionalEdgeMatchDrawer": "Adatta alla disposizione",
   "binDesigner.fractionalEdgeMismatch": "Il piede a mezza unità di questo design è su un bordo diverso da dove si trova il contenitore collegato nel cassetto.",
   "binDesigner.gridSize": "Dimensione griglia",

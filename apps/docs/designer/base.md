@@ -136,6 +136,8 @@ Pick <Ui k="binDesigner.lightweightMode.underside" /> to keep a flat floor insid
 
 <Ui k="binDesigner.footWallThickness" /> sets the wall of that ring, from 0.4 mm to 3 mm. A bin starts at 2 mm when you pick the underside mode. A bin that already had the underside mode before this setting keeps its 3 mm wall. A thinner wall uses less filament. For the best print, use a multiple of your nozzle size. Pick a thicker one for a bin with heavy contents.
 
+Most slicers leave out a wall that is not wider than one printed line. With a 0.4 mm nozzle, the sides of 0.4 mm feet can then be missing, and only the corners print. The panel warns you about this. Turn on "Detect thin wall" or the Arachne wall generator in your slicer, and check the sliced preview before you print.
+
 When another feature blocks the lightweight floor, the panel can show <Ui k="binDesigner.lightweight.useUnderside" />. Click it to turn on the floor in the underside mode, which works with that feature.
 
 A spacer cannot have a lightweight floor. A <Ui k="binDesigner.tile" /> bin can use only the underside mode.

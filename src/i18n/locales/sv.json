@@ -1617,6 +1617,7 @@
   "binDesigner.footWallThickness.medium": "Bra styrka med mindre filament",
   "binDesigner.footWallThickness.standard": "Standard: balanserad styrka och filamentåtgång",
   "binDesigner.footWallThickness.strong": "De starkaste fötterna, för tungt innehåll",
+  "binDesigner.footWallThickness.thinWallWarning": "Sidorna kanske inte skrivs ut. Slå på ”Upptäck tunn vägg” eller Arachne i din slicer.",
   "binDesigner.fractionalEdgeMatchDrawer": "Anpassa till layouten",
   "binDesigner.fractionalEdgeMismatch": "Halvenhetsfoten i den här designen sitter på en annan kant än där den kopplade lådinsatsen ligger i lådan.",
   "binDesigner.gridSize": "Rutnätsstorlek",

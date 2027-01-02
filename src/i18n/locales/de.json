@@ -1617,6 +1617,7 @@
   "binDesigner.footWallThickness.medium": "Gute Festigkeit mit weniger Filament",
   "binDesigner.footWallThickness.standard": "Standard: ausgewogene Festigkeit und Filamentverbrauch",
   "binDesigner.footWallThickness.strong": "Stabilste Füße, für schwere Inhalte",
+  "binDesigner.footWallThickness.thinWallWarning": "Die Seiten fehlen evtl. im Druck. Im Slicer „Dünne Wände erkennen“ oder Arachne aktivieren.",
   "binDesigner.fractionalEdgeMatchDrawer": "An Layout anpassen",
   "binDesigner.fractionalEdgeMismatch": "Der Halbeinheit-Fuß dieses Designs liegt an einer anderen Kante als der verknüpfte Behälter in der Schublade.",
   "binDesigner.gridSize": "Rastergröße",

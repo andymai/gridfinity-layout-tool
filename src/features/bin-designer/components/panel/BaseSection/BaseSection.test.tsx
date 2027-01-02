@@ -259,9 +259,13 @@ describe('BaseSection', () => {
       expect(slider).toHaveAccessibleDescription('Strongest feet, for heavy contents');
       expect(screen.getByText(/multiple of your nozzle size/)).toBeInTheDocument();
 
+      expect(screen.queryByText(/Detect thin wall/)).not.toBeInTheDocument();
+
       act(() => show({ lightweightMode: 'underside', footWallThickness: 0.4 }));
+      expect(screen.getByText(/Detect thin wall/)).toBeInTheDocument();
       fireEvent.keyDown(slider, { key: 'ArrowRight' });
       expect(useDesignerStore.getState().params.base.footWallThickness).toBe(0.6);
+      expect(screen.queryByText(/Detect thin wall/)).not.toBeInTheDocument();
     });
 
     // Each change to the design paints a draft with solid feet first, so a

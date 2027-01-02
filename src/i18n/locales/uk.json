@@ -1691,6 +1691,7 @@
   "binDesigner.footWallThickness.medium": "Добра міцність із меншою витратою філаменту",
   "binDesigner.footWallThickness.standard": "Стандарт: баланс міцності й витрати філаменту",
   "binDesigner.footWallThickness.strong": "Найміцніші ніжки, для важкого вмісту",
+  "binDesigner.footWallThickness.thinWallWarning": "Боки можуть не надрукуватися. Увімкніть «Виявлення тонкої стінки» або Arachne у слайсері.",
   "binDesigner.fractionalEdgeMatchDrawer": "Підлаштувати під розкладку",
   "binDesigner.fractionalEdgeMismatch": "Півсекційна ніжка цього дизайну розташована на іншому краю, ніж місце, де пов’язаний бін лежить у шухляді.",
   "binDesigner.gridSize": "Розмір сітки",

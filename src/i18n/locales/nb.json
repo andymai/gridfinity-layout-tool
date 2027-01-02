@@ -1617,6 +1617,7 @@
   "binDesigner.footWallThickness.medium": "God styrke med mindre filament",
   "binDesigner.footWallThickness.standard": "Standard: balansert styrke og filamentbruk",
   "binDesigner.footWallThickness.strong": "De sterkeste føttene, for tungt innhold",
+  "binDesigner.footWallThickness.thinWallWarning": "Sidene blir kanskje ikke skrevet ut. Slå på Detect thin wall eller Arachne i sliceren.",
   "binDesigner.fractionalEdgeMatchDrawer": "Tilpass til oppsettet",
   "binDesigner.fractionalEdgeMismatch": "Halvenhetsfoten i denne designen er på en annen kant enn der den koblede beholderen ligger i skuffen.",
   "binDesigner.gridSize": "Rutenettstørrelse",

@@ -1617,6 +1617,7 @@
   "binDesigner.footWallThickness.medium": "Bonne solidité avec moins de filament",
   "binDesigner.footWallThickness.standard": "Standard : équilibre entre solidité et filament",
   "binDesigner.footWallThickness.strong": "Pieds les plus solides, pour contenus lourds",
+  "binDesigner.footWallThickness.thinWallWarning": "Les côtés risquent de manquer. Activez « Détecter les parois fines » ou Arachne (slicer).",
   "binDesigner.fractionalEdgeMatchDrawer": "Aligner sur la disposition",
   "binDesigner.fractionalEdgeMismatch": "Le pied demi-unité de ce modèle est sur un bord différent de l'emplacement du bac lié dans le tiroir.",
   "binDesigner.gridSize": "Taille de grille",

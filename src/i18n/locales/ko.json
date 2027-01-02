@@ -1580,6 +1580,7 @@
   "binDesigner.footWallThickness.medium": "적은 필라멘트로 좋은 강도",
   "binDesigner.footWallThickness.standard": "표준: 강도와 필라멘트 사용량의 균형",
   "binDesigner.footWallThickness.strong": "가장 튼튼한 발, 무거운 내용물용",
+  "binDesigner.footWallThickness.thinWallWarning": "옆면이 인쇄되지 않을 수 있습니다. 슬라이서에서 '얇은 벽 감지' 또는 Arachne를 켜세요.",
   "binDesigner.fractionalEdgeMatchDrawer": "레이아웃에 맞추기",
   "binDesigner.fractionalEdgeMismatch": "이 디자인의 하프 유닛 발이 연결된 수납통이 서랍에서 놓인 위치와 다른 가장자리에 있습니다.",
   "binDesigner.gridSize": "그리드 크기",

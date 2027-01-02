@@ -4271,6 +4271,7 @@
   "binDesigner.footWallThickness.medium": "კარგი სიმტკიცე ნაკლები ფილამენტით",
   "binDesigner.footWallThickness.standard": "სტანდარტული: სიმტკიცისა და ფილამენტის ხარჯის ბალანსი",
   "binDesigner.footWallThickness.strong": "ყველაზე მტკიცე ფეხები, მძიმე შიგთავსისთვის",
+  "binDesigner.footWallThickness.thinWallWarning": "გვერდები შეიძლება არ დაიბეჭდოს. სლაისერში ჩართეთ Detect thin wall ან Arachne.",
   "binDesigner.lightweight": "მსუბუქი ძირი",
   "binDesigner.lightweightMode": "მსუბუქი რეჟიმი",
   "binDesigner.lightweightMode.interior": "შიგნით",

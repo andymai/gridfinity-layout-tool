@@ -1580,6 +1580,7 @@
   "binDesigner.footWallThickness.medium": "耗材更少，强度良好",
   "binDesigner.footWallThickness.standard": "标准：强度与耗材用量兼顾",
   "binDesigner.footWallThickness.strong": "最坚固的底脚，适合较重内容物",
+  "binDesigner.footWallThickness.thinWallWarning": "侧面可能打印不出来。请在切片软件中开启“检查薄壁”或 Arachne。",
   "binDesigner.fractionalEdgeMatchDrawer": "匹配布局",
   "binDesigner.fractionalEdgeMismatch": "此设计的半单位脚与所关联的收纳盒在抽屉中的位置不在同一条边上。",
   "binDesigner.gridSize": "网格尺寸",

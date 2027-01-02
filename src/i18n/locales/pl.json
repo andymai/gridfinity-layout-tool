@@ -1691,6 +1691,7 @@
   "binDesigner.footWallThickness.medium": "Dobra wytrzymałość przy mniejszym zużyciu filamentu",
   "binDesigner.footWallThickness.standard": "Standardowa: równowaga wytrzymałości i zużycia filamentu",
   "binDesigner.footWallThickness.strong": "Najmocniejsze nóżki, do ciężkiej zawartości",
+  "binDesigner.footWallThickness.thinWallWarning": "Boki mogą się nie wydrukować. Włącz „Wykrywanie cienkich ścian” lub Arachne w slicerze.",
   "binDesigner.fractionalEdgeMatchDrawer": "Dopasuj do układu",
   "binDesigner.fractionalEdgeMismatch": "Półjednostkowa stopka tego projektu jest na innej krawędzi niż miejsce, w którym powiązany bin leży w szufladzie.",
   "binDesigner.gridSize": "Rozmiar siatki",

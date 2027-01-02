@@ -1617,6 +1617,7 @@
   "binDesigner.footWallThickness.medium": "Goede sterkte met minder filament",
   "binDesigner.footWallThickness.standard": "Standaard: balans tussen sterkte en filamentverbruik",
   "binDesigner.footWallThickness.strong": "De sterkste voetjes, voor zware inhoud",
+  "binDesigner.footWallThickness.thinWallWarning": "De zijkanten printen mogelijk niet. Zet ‘Dunne wand detecteren’ of Arachne aan in je slicer.",
   "binDesigner.fractionalEdgeMatchDrawer": "Aanpassen aan layout",
   "binDesigner.fractionalEdgeMismatch": "De halve-eenheidvoet van dit ontwerp zit op een andere rand dan waar de gekoppelde bak in de lade ligt.",
   "binDesigner.gridSize": "Grid grootte",

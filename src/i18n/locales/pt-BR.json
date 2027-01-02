@@ -1617,6 +1617,7 @@
   "binDesigner.footWallThickness.medium": "Boa resistência com menos filamento",
   "binDesigner.footWallThickness.standard": "Padrão: equilíbrio entre resistência e filamento",
   "binDesigner.footWallThickness.strong": "Os pés mais resistentes, para conteúdo pesado",
+  "binDesigner.footWallThickness.thinWallWarning": "Os lados podem não ser impressos. Ative “Detecte paredes finas” ou Arachne no fatiador.",
   "binDesigner.fractionalEdgeMatchDrawer": "Ajustar ao layout",
   "binDesigner.fractionalEdgeMismatch": "O pé de meia unidade deste design está em uma borda diferente de onde a caixa vinculada fica na gaveta.",
   "binDesigner.gridSize": "Tamanho da grade",

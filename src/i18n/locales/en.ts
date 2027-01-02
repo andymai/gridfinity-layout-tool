@@ -5405,6 +5405,8 @@ const en: Record<string, string> = {
   'binDesigner.footWallThickness.medium': 'Good strength with less filament',
   'binDesigner.footWallThickness.standard': 'Standard: balanced strength and filament use',
   'binDesigner.footWallThickness.strong': 'Strongest feet, for heavy contents',
+  'binDesigner.footWallThickness.thinWallWarning':
+    'The sides may not print. Turn on Detect thin wall or Arachne in your slicer.',
   'binDesigner.spacer': 'Spacer',
   'binDesigner.spacerHint':
     'Turns the bin into an open riser you stack under another bin, so bins of different heights finish flush. Its height counts like a bin of the same size: a 2u spacer under a 2u bin reaches the top of a 4u one.',

@@ -467,14 +467,21 @@ export function BaseSection() {
                 }))}
               />
               {state.lightweightMode === 'underside' && (
-                <SnappingSlider
-                  label={t('binDesigner.footWallThickness')}
-                  value={state.footWall}
-                  onChange={handlers.setFootWall}
-                  options={state.footWallOptions}
-                  unit="mm"
-                  tip={t('binDesigner.wallThickness.nozzleTip')}
-                />
+                <>
+                  <SnappingSlider
+                    label={t('binDesigner.footWallThickness')}
+                    value={state.footWall}
+                    onChange={handlers.setFootWall}
+                    options={state.footWallOptions}
+                    unit="mm"
+                    tip={t('binDesigner.wallThickness.nozzleTip')}
+                  />
+                  {state.footWallTooThinForSlicer && (
+                    <p role="status" className="mt-1 text-label leading-snug text-warning">
+                      {t('binDesigner.footWallThickness.thinWallWarning')}
+                    </p>
+                  )}
+                </>
               )}
             </FeatureToggle>
 

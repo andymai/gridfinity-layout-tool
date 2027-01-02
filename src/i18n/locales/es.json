@@ -1617,6 +1617,7 @@
   "binDesigner.footWallThickness.medium": "Buena resistencia con menos filamento",
   "binDesigner.footWallThickness.standard": "Estándar: equilibrio entre resistencia y filamento",
   "binDesigner.footWallThickness.strong": "Los pies más resistentes, para contenido pesado",
+  "binDesigner.footWallThickness.thinWallWarning": "Los lados podrían no imprimirse. Activa «Detectar la pared delgada» o Arachne en tu slicer.",
   "binDesigner.fractionalEdgeMatchDrawer": "Ajustar a la disposición",
   "binDesigner.fractionalEdgeMismatch": "El pie de media unidad de este diseño está en un borde distinto al lugar donde se sitúa el contenedor vinculado en el cajón.",
   "binDesigner.gridSize": "Tamaño de cuadrícula",
