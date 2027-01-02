@@ -29,8 +29,13 @@ export function hasFlatFloor(
     .map((face) => ({ face, ...getBounds(face) }))
     .filter(({ zMin, zMax }) => zMax - zMin > HALF_PRINT_LAYER_MM);
 
+  const levels = members.map((m) => m.zMin);
+  const depthsDiffer = Math.max(...levels) - Math.min(...levels) > SAME_LEVEL_MM;
+  const mouthZ = Math.max(...members.map((m) => m.zMax));
+
   const isOnRidge = (point: Vec3): boolean => {
     const [x, y, z] = point;
+    if (depthsDiffer && mouthZ - z < SAME_LEVEL_MM) return false;
     const floorsBelow = members
       .filter((m) => x >= m.xMin && x <= m.xMax && y >= m.yMin && y <= m.yMax)
       .map((m) => m.zMin)

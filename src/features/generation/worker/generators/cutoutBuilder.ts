@@ -1069,6 +1069,8 @@ const SHORT_EDGE_MARGIN = 0.9;
  */
 const JUNCTION_RADIUS_FACTOR = 0.3;
 
+const SAME_DEPTH_MM = 0.01;
+
 /** Progressive fallback multipliers when a fillet attempt fails. */
 const FALLBACK_FACTORS = [1.0, 0.75, 0.5, 0.25] as const;
 /**
@@ -1307,6 +1309,11 @@ function buildLocalTool(
   const chamferWidth = entryChamferWidth({ ...cutout, cutDepth: Math.min(depthA, depthB) });
   const shared = { ...cutout, chamferWidth };
   return buildSplitTool(shared, split, depthA, depthB, atDepth(shared));
+}
+
+function capScoop(scoop: ResolvedScoop, radius: number): ResolvedScoop {
+  const cap = Math.max(0, radius);
+  return { ...scoop, w: Math.min(scoop.w, cap), d: Math.min(scoop.d, cap) };
 }
 
 function wallRadii({ edges, w, d }: ResolvedScoop): readonly number[] {
@@ -1612,6 +1619,11 @@ function buildGroupSolid(
       entryChamferWidth({ ...cutout, cutDepth: builtDepths[i] }) -
       (sunkOf(cutout.id)?.depth ?? 0)
   );
+  const groupCutDepth = Math.min(...builtDepths);
+  const depthsDiffer = Math.max(...builtDepths) - groupCutDepth > SAME_DEPTH_MM;
+  const floorScoops = depthsDiffer
+    ? memberScoops.map((scoop, i) => capScoop(scoop, wallsBelowEntryEdge[i] - 0.01))
+    : memberScoops;
 
   const fuseStraight = (factor: number): Shape3D | null => {
     const tools: Shape3D[] = [];
@@ -1624,7 +1636,7 @@ function buildGroupSolid(
         };
         const corners = trimFirst ? cornerTrimAt(interior, at, cutout) : undefined;
         const straight = { ...cutout, chamferWidth: 0, split: undefined };
-        const exact = { scoop: memberScoops[i], factor };
+        const exact = { scoop: floorScoops[i], factor };
         const tool = buildLocalTool(straight, solidSurfaceZ, undefined, corners, exact);
         if (!tool) return null;
         const turned = rotate(tool, -cutout.rotation, { axis: [0, 0, 1] });
@@ -1639,7 +1651,7 @@ function buildGroupSolid(
   };
 
   const fuseRounded = (factor: number): Shape3D | null => {
-    const climbsEntryEdge = memberScoops.some(
+    const climbsEntryEdge = floorScoops.some(
       (s, i) => Math.max(...wallRadii(s)) * factor > wallsBelowEntryEdge[i]
     );
     if (climbsEntryEdge) return null;
@@ -1655,7 +1667,6 @@ function buildGroupSolid(
     });
   };
 
-  const groupCutDepth = Math.min(...builtDepths);
   const groupMaxR = Math.max(0, ...memberScoops.flatMap((s) => [s.w, s.d]));
 
   if (groupMaxR > 0) {
@@ -1678,23 +1689,24 @@ function buildGroupSolid(
     };
 
     const zBottom = solidSurfaceZ - groupCutDepth;
-    const groupScoopEdges = findBottomEdges(fused, zBottom, groupBounds);
-    if (groupScoopEdges.length > 0) {
-      let filleted = applyAdaptiveScoop(
-        fused,
-        groupScoopEdges,
-        groupMaxR,
-        memberAABBs,
-        builtMembers,
-        memberScoops
-      );
-      if (filleted === fused) {
-        filleted = applyFallbackScoop(fused, memberBounds, memberScoops, fuseRounded);
-      }
-      if (filleted !== fused) {
-        fused.delete();
-        fused = filleted;
-      }
+    const scoopShallowestFloor = (): Shape3D => {
+      const edges = findBottomEdges(combined, zBottom, groupBounds);
+      return edges.length > 0
+        ? applyAdaptiveScoop(combined, edges, groupMaxR, memberAABBs, builtMembers, memberScoops)
+        : combined;
+    };
+    const scoopEachFloor = (): Shape3D =>
+      applyFallbackScoop(combined, memberBounds, floorScoops, fuseRounded);
+
+    const attempts = depthsDiffer
+      ? [scoopEachFloor, scoopShallowestFloor]
+      : [scoopShallowestFloor, scoopEachFloor];
+    for (const attempt of attempts) {
+      const filleted = attempt();
+      if (filleted === combined) continue;
+      combined.delete();
+      fused = filleted;
+      break;
     }
   }
 
