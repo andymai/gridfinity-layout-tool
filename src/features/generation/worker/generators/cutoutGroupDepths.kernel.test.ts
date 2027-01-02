@@ -145,6 +145,30 @@ describe.each(GROUPS)('the scoop of a group with different depths: $name', ({ me
   });
 });
 
+describe('the radius of the scoop on each floor', () => {
+  const square20: Member = { y: 40, width: 20, depth: 20 };
+
+  it.each([
+    { name: 'a slot and a circle', members: [slot, circle] },
+    { name: 'two rounded rectangles', members: [long, wide] },
+    { name: 'a scoop for each cutout', members: [slot, { ...circle, scoopRadius: 2 }] },
+    {
+      name: 'a shallow cutout with an entry edge',
+      members: [
+        { ...square20, x: 20, cutDepth: 3, chamferWidth: 1, scoopRadius: 3 },
+        { ...square20, x: 32, cutDepth: 12, scoopRadius: 6 },
+      ],
+    },
+  ])('is the one of the cutout on the deepest floor: $name', ({ members }) => {
+    const cutouts = grouped(members);
+    const deepest = cutouts.reduce((a, b) => (b.cutDepth > a.cutDepth ? b : a));
+    const mesh = exportBin(cutouts);
+    const floor = boundingBox(mesh.vertices).maxZ - deepest.cutDepth;
+    const alone = exportBin([{ ...deepest, groupId: null }]);
+    expect(flatArea(mesh, floor)).toBeCloseTo(flatArea(alone, floor), 0);
+  });
+});
+
 describe('a shallow cutout inside a deeper one', () => {
   it('leaves the scoop on the deeper floor', () => {
     const cutouts = grouped([wide, { ...wide, x: 30, y: 15, width: 10, depth: 8, cutDepth: 6 }]);

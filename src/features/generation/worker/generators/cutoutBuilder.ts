@@ -1311,6 +1311,11 @@ function buildLocalTool(
   return buildSplitTool(shared, split, depthA, depthB, atDepth(shared));
 }
 
+function capScoop(scoop: ResolvedScoop, radius: number): ResolvedScoop {
+  const cap = Math.max(0, radius);
+  return { ...scoop, w: Math.min(scoop.w, cap), d: Math.min(scoop.d, cap) };
+}
+
 function wallRadii({ edges, w, d }: ResolvedScoop): readonly number[] {
   return [edges.left ? w : 0, edges.right ? w : 0, edges.front ? d : 0, edges.back ? d : 0];
 }
@@ -1614,6 +1619,11 @@ function buildGroupSolid(
       entryChamferWidth({ ...cutout, cutDepth: builtDepths[i] }) -
       (sunkOf(cutout.id)?.depth ?? 0)
   );
+  const groupCutDepth = Math.min(...builtDepths);
+  const depthsDiffer = Math.max(...builtDepths) - groupCutDepth > SAME_DEPTH_MM;
+  const floorScoops = depthsDiffer
+    ? memberScoops.map((scoop, i) => capScoop(scoop, wallsBelowEntryEdge[i] - 0.01))
+    : memberScoops;
 
   const fuseStraight = (factor: number): Shape3D | null => {
     const tools: Shape3D[] = [];
@@ -1626,7 +1636,7 @@ function buildGroupSolid(
         };
         const corners = trimFirst ? cornerTrimAt(interior, at, cutout) : undefined;
         const straight = { ...cutout, chamferWidth: 0, split: undefined };
-        const exact = { scoop: memberScoops[i], factor };
+        const exact = { scoop: floorScoops[i], factor };
         const tool = buildLocalTool(straight, solidSurfaceZ, undefined, corners, exact);
         if (!tool) return null;
         const turned = rotate(tool, -cutout.rotation, { axis: [0, 0, 1] });
@@ -1641,7 +1651,7 @@ function buildGroupSolid(
   };
 
   const fuseRounded = (factor: number): Shape3D | null => {
-    const climbsEntryEdge = memberScoops.some(
+    const climbsEntryEdge = floorScoops.some(
       (s, i) => Math.max(...wallRadii(s)) * factor > wallsBelowEntryEdge[i]
     );
     if (climbsEntryEdge) return null;
@@ -1657,7 +1667,6 @@ function buildGroupSolid(
     });
   };
 
-  const groupCutDepth = Math.min(...builtDepths);
   const groupMaxR = Math.max(0, ...memberScoops.flatMap((s) => [s.w, s.d]));
 
   if (groupMaxR > 0) {
@@ -1687,9 +1696,8 @@ function buildGroupSolid(
         : combined;
     };
     const scoopEachFloor = (): Shape3D =>
-      applyFallbackScoop(combined, memberBounds, memberScoops, fuseRounded);
+      applyFallbackScoop(combined, memberBounds, floorScoops, fuseRounded);
 
-    const depthsDiffer = Math.max(...builtDepths) - groupCutDepth > SAME_DEPTH_MM;
     const attempts = depthsDiffer
       ? [scoopEachFloor, scoopShallowestFloor]
       : [scoopShallowestFloor, scoopEachFloor];
