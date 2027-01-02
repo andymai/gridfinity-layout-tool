@@ -47,6 +47,8 @@
  *   supporters:totals               → HASH of currency → received minor units (collect-only)
  *   supporters:msg:{messageId}      → Ko-fi webhook dedupe marker
  *   supporters:rewards:{donorId}    → HASH of payment id → JSON {at,reward}: what Ko-fi payments give, until an account with the address takes it. TTL of a year from the last payment
+ *   supporters:payer:{donorId}      → userId that the payments of this address go to, linked by hand. No TTL
+ *   users:{uid}:kofiPayers          → SET of donorIds linked to the account by hand (reverse of the above). No TTL
  *   supporters:link:{donorId}       → userId that claimed a donor record (bind-once)
  *   supporters:user:{uid}           → donorId a user is linked to (reverse of the above)
  *   supporters:authors              → SET of authorPublicIds whose badge is public
@@ -457,6 +459,16 @@ export function supportersLinkKey(donorId: string): string {
 /** What the Ko-fi payments of a donor give, while no account took it (see credits/kofiRewards.ts). */
 export function kofiRewardsKey(donorId: string): string {
   return `supporters:rewards:${donorId}`;
+}
+
+/** The account that the maintainer gave the payments of this donor to (see credits/kofiPayer.ts). */
+export function kofiPayerKey(donorId: string): string {
+  return `supporters:payer:${donorId}`;
+}
+
+/** Reverse of `kofiPayerKey`: the donor ids that are linked to an account by hand. */
+export function userKofiPayersKey(userId: string): string {
+  return `users:${userId}:kofiPayers`;
 }
 
 /** Reverse of `supportersLinkKey`: the donor record a user is linked to. */

@@ -100,7 +100,7 @@ const OUTCOME: Record<HandGrantStep['outcome'], string> = {
   'would-add': 'would add',
 };
 
-function state(supporter: Supporter | null): string {
+export function supporterState(supporter: Supporter | null): string {
   if (supporter === null) return 'no Supporter';
   const end = supporter.noEnd ? 'with no end' : `until ${new Date(supporter.until).toISOString()}`;
   return `Supporter ${end}, allowance $${(supporter.allowanceMicroUsd / MICRO_USD_PER_USD).toFixed(2)}`;
@@ -110,9 +110,11 @@ function state(supporter: Supporter | null): string {
 export function handGrantLines(request: HandGrant, report: HandGrantReport): string[] {
   const lines = [`Account ${request.userId}`];
   if (!report.account) return [...lines, 'No such account: nothing was written.'];
-  lines.push(`Before: ${state(report.before)}`);
+  lines.push(`Before: ${supporterState(report.before)}`);
   for (const { what, id, outcome } of report.steps)
     lines.push(`${what} (${id}): ${OUTCOME[outcome]}`);
-  lines.push(request.dryRun ? 'Dry run: nothing was written.' : `After: ${state(report.after)}`);
+  lines.push(
+    request.dryRun ? 'Dry run: nothing was written.' : `After: ${supporterState(report.after)}`
+  );
   return lines;
 }

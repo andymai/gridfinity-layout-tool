@@ -588,6 +588,9 @@ describe('DELETE /api/sync/account', () => {
     redisStore.set('supporters:user:user-1', JSON.stringify({ d: donor }));
     redisStore.set(`supporters:link:${donor}`, 'user-1');
     setSet('supporters:authors', [author, 'another-author']);
+    const paysFrom = 'b'.repeat(32);
+    redisStore.set(`supporters:payer:${paysFrom}`, 'user-1');
+    setSet('users:user-1:kofiPayers', [paysFrom]);
     setHash('supporters:donors', { [donor]: '{"n":"Jo"}' });
     forgetLedger.mockRejectedValueOnce(new Error('redis down'));
 
@@ -599,6 +602,8 @@ describe('DELETE /api/sync/account', () => {
     expect(redisStore.has('users:user-1:profile')).toBe(false);
     expect(redisStore.has('supporters:user:user-1')).toBe(false);
     expect(redisStore.has(`supporters:link:${donor}`)).toBe(false);
+    expect(redisStore.has(`supporters:payer:${paysFrom}`)).toBe(false);
+    expect(redisSets.has('users:user-1:kofiPayers')).toBe(false);
     expect([...(redisSets.get('supporters:authors') ?? [])]).toEqual(['another-author']);
     expect(redisHashes.get('supporters:donors')?.get(donor)).toBe('{"n":"Jo"}');
 

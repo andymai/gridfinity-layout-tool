@@ -3,12 +3,12 @@ title: Privacy Policy
 description: Privacy Policy for Gridfinity Layout Tool. Layouts stay in your browser by default; sign-in is optional. Learn what we collect and how it's used.
 keywords: privacy policy, data collection, analytics, gridfinity layout tool
 schema: Article
-lastmod: 2026-12-31
+lastmod: 2027-01-02
 ---
 
 # Privacy Policy
 
-**Last updated:** December 2026
+**Last updated:** January 2027
 
 Gridfinity Layout Tool is a free, open-source web application. Andy Aragon maintains it, and Collective Context, LLC, a California limited liability company, operates it. In this policy, "we", "us" and "our" mean Collective Context, LLC. This policy explains what data we collect and how we use it.
 
@@ -116,9 +116,11 @@ When someone supports the project on [Ko-fi](https://ko-fi.com), Ko-fi sends our
 
 It also adds the amount to a total for each currency. The total isn't tied to a person.
 
-**What a gift gives in the app.** Where the AI Pass is on sale, a gift in US dollars gives an AI Pass for a number of days or an amount of AI allowance, which is about half of a payment, up to a maximum. Our server keeps what the gift gives under the donor ID, with the time of the payment and a one-way code made from Ko-fi's ID of the payment. It keeps this for up to 365 days, until an account signs in with the same email address, verified by Google or GitHub. Then it goes to that account, and our server keeps a record of the payment like the record of a Stripe payment: the code of the payment, the account ID, and the days or the allowance that it gave. The days tell only a range for the amount. The allowance of a smaller gift or of a membership payment is worked out from the amount, so it tells about how much the payment was, up to that maximum. Above the maximum, it tells only that the payment was at least that large. What waits for a sign-in isn't tied to an account, so the deletion of an account doesn't remove it.
+**What a gift gives in the app.** Where the AI Pass is on sale, a gift in US dollars gives an AI Pass for a number of days or an amount of AI allowance, which is about half of a payment, up to a maximum. Our server keeps what the gift gives under the donor ID, with the time of the payment and a one-way code made from Ko-fi's ID of the payment. It keeps this for up to 365 days, until an account signs in with the same email address, verified by Google or GitHub, or until we link the address to an account at the supporter's request. Then it goes to that account, and our server keeps a record of the payment like the record of a Stripe payment: the code of the payment, the account ID, and the days or the allowance that it gave. The days tell only a range for the amount. The allowance of a smaller gift or of a membership payment is worked out from the amount, so it tells about how much the payment was, up to that maximum. Above the maximum, it tells only that the payment was at least that large. What waits for a sign-in isn't tied to an account, so the deletion of an account doesn't remove it.
 
 **How we know your account.** When you sign in, our server makes the same one-way codes from the email addresses that Google or GitHub verified for you. It keeps the codes with your account profile, and it doesn't keep the other addresses. When a code matches a donor ID, your account gets the gift, you can change the name and the message on your bin, and your published designs can show a supporter badge, which you can turn off.
+
+**When you pay with another email address.** You can ask us to link the email address that you use on Ko-fi to your account. Our server then keeps the donor ID of that address with your account ID, and not the address, and what your payments from it give goes to your account. The link doesn't change the supporters wall or your badge. It ends when you ask us to remove it, or when you delete your account.
 
 **Analytics.** For each payment, our server sends PostHog the exact amount, the currency, whether it was a subscription payment and whether it was the first one of a subscription. It sends no name, email address, message or donor ID with it, so the event isn't tied to a person. Where the AI Pass is on sale, a second event says what the gift gives: days or allowance, the number of days, whether it was a monthly payment, and whether it reached an account at once. That event has no amount and no ID. For a gift in another currency, which gives nothing by itself, an event has the currency, a range for the amount and whether it was a monthly payment. The analytics setting doesn't affect these events, because the payment notice comes from Ko-fi, not from your browser.
 
@@ -211,7 +213,7 @@ You can delete your account at any time from **Settings > Account > Delete accou
 4. Removes your likes from published designs
 5. Deletes reports you've submitted
 6. Deletes your AI Pass, your AI allowance, your Ask AI credits and the count of your free traces, and takes your account ID out of the record of each payment
-7. Removes your supporter badge, the link between your account and a Ko-fi bin, and a bin that you added to the supporters wall yourself
+7. Removes your supporter badge, the link between your account and a Ko-fi bin or a Ko-fi email address, and a bin that you added to the supporters wall yourself
 8. Deletes your account profile from our servers
 
 A bin that a Ko-fi payment made stays on the supporters wall, with its name and message, because we keep it under the donor ID and not under your account. To take the name off, empty it on the wall before you delete your account. A Ko-fi gift that still waits for a sign-in also stays, for up to 365 days after the payment.

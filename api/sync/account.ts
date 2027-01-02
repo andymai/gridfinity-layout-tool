@@ -47,6 +47,7 @@ import {
 } from '../_lib/communityPrintStore.js';
 import { removeCommunityDesignState, withdrawCommunityDesign } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
+import { releaseKofiPayers } from '../_lib/credits/kofiPayer.js';
 import { forgetLedger } from '../_lib/credits/ledger.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
@@ -242,6 +243,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       // of the deletion needs a new sign-in, which may never come.
       await unlinkSupporterAccount(redis, userId);
       await dropAccountWallRecord(redis, userId);
+      await releaseKofiPayers(redis, userId);
     }
 
     // The profile of a sign-in that came since step 1 is gone now.
