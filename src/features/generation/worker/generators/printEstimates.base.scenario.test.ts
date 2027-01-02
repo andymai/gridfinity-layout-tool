@@ -166,6 +166,7 @@ describe('print estimate against the exported solid', () => {
     ['an underside relief', on(underside)],
     ['an underside relief in 1.2 mm feet', on({ ...underside, footWallThickness: 1.2 })],
     ['an underside relief in 2 mm feet', on({ ...underside, footWallThickness: 2 })],
+    ['an underside relief under half feet', on(underside, { width: 2.5, depth: 4.5 })],
     ['an underside relief on half sockets', on({ ...underside, halfSockets: true })],
     [
       'an underside relief in feet too small for its ribs',

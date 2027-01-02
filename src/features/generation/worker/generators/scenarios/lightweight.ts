@@ -3,6 +3,8 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import {
   assertBoundingBoxMatchesParams,
   assertWatertight,
+  boundingBox,
+  isSolidThrough,
   meshVolume,
 } from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
 import { defineScenario, makeCutout } from '../__kernel-tests__/scenarioTypes';
@@ -176,6 +178,29 @@ export const lightweight: ScenarioCase[] = [
       expect(result.triangleCount).toBeGreaterThan(0);
       assertWatertight(result, '1x1-underside');
       expect(meshVolume(result)).toBeCloseTo(RIBBED_FULL_SOCKETS_VOLUME_MM3, -1);
+    },
+  }),
+
+  defineScenario('lightweight', '2.5×4.5 underside trims ribs on half feet', {
+    assert: 'structural',
+    forExport: true,
+    params: { width: 2.5, depth: 4.5, base: underside },
+    customAssert: (result) => {
+      assertWatertight(result, '2.5x4.5-underside');
+      const { minZ } = boundingBox(result.vertices);
+      const ribAt = (x: number, y: number): boolean =>
+        isSolidThrough(result, x, y, minZ + 0.2, minZ + 4.5);
+      // [foot centre, rib along X, rib along Y]
+      const feet = [
+        { name: '0.5×0.5', x: 42, y: 84, alongX: false, alongY: false },
+        { name: '0.5×1', x: 42, y: -31.5, alongX: true, alongY: false },
+        { name: '1×0.5', x: -31.5, y: 84, alongX: false, alongY: true },
+        { name: '1×1', x: -31.5, y: -31.5, alongX: true, alongY: true },
+      ];
+      for (const { name, x, y, alongX, alongY } of feet) {
+        expect(ribAt(x + 3, y), `${name} rib along X`).toBe(alongX);
+        expect(ribAt(x, y + 3), `${name} rib along Y`).toBe(alongY);
+      }
     },
   }),
 
