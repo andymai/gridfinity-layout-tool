@@ -8,6 +8,7 @@ import {
   assertWatertight,
   boundingBox,
   isSolidThrough,
+  verticalSolidSpans,
 } from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
 import { generateBin } from '@/features/generation/worker/generators/binGenerator';
 import { clearAllCaches } from '@/features/generation/worker/generators/shapeCache';
@@ -20,7 +21,7 @@ beforeAll(async () => {
   await initManifoldKernel();
 }, 30_000);
 
-function underside(halfSockets: boolean, forExport: boolean): MeshData {
+function underside(halfSockets: boolean, forExport: boolean, footWallThickness = 2): MeshData {
   clearAllCaches();
   return generateBin(
     {
@@ -33,6 +34,7 @@ function underside(halfSockets: boolean, forExport: boolean): MeshData {
         lightweight: true,
         lightweightMode: 'underside',
         halfSockets,
+        footWallThickness,
       },
     },
     undefined,
@@ -45,6 +47,21 @@ describe('Manifold draft: underside relief on half sockets', () => {
     'builds the draft preview',
     () => {
       expect(underside(true, false).triangleCount).toBeGreaterThan(0);
+    },
+    TIMEOUT
+  );
+
+  it.each([1.2, 2.7])(
+    'keeps the preview hollow with a %s mm foot wall',
+    (wall) => {
+      const mesh = underside(false, false, wall);
+      const { minZ } = boundingBox(mesh.vertices);
+      const spans = verticalSolidSpans(mesh, 1.3, 1.3);
+      expect(
+        spans.some(([from, to]) => from < minZ + SOCKET_HEIGHT - 0.05 && to > minZ + 0.05)
+      ).toBe(false);
+      expect(isSolidThrough(mesh, 17.8 - wall + 0.15, 0.7, minZ, minZ + 0.05)).toBe(true);
+      expect(isSolidThrough(mesh, 17.8 - wall - 0.15, 0.7, minZ, minZ + 0.05)).toBe(false);
     },
     TIMEOUT
   );
