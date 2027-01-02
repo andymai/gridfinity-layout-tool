@@ -84,7 +84,7 @@ const UNDERSIDE: BaseOver = { lightweight: true, lightweightMode: 'underside' };
  * Off-axis on both axes on purpose. Planar faces are fan-triangulated from the
  * footprint centre, so a column on X=0 or Y=0 rides shared triangle edges.
  */
-const BORE = { x: 1.3, y: 0.7 };
+const BORE = { x: 2, y: 2 };
 
 /**
  * A column through the ring at the foot's BOTTOM. The bottom face reaches
@@ -92,7 +92,7 @@ const BORE = { x: 1.3, y: 0.7 };
  * inside the wall down there — and inside the bore higher up, where the socket
  * profile has flared out past it.
  */
-const RING = { x: 16, y: 0.7 };
+const RING = { x: 16, y: 2 };
 
 describe('underside relief', () => {
   it('opens the socket band and leaves the interior floor solid', () => {
@@ -138,12 +138,12 @@ describe('underside relief', () => {
   it('supports the bridged floor with a cross tied to the bed', () => {
     const mesh = bin(UNDERSIDE);
     const { minZ } = boundingBox(mesh.vertices);
-    // Each rib is 1.2mm wide on its own axis, so 0.4 stays inside the rib while
+    // Each default rib is 3mm wide on its own axis, so 0.4 stays inside the rib while
     // keeping the column off X=0/Y=0 — where fan triangulation would make the
     // probe ride shared edges (see the BORE note at the top of this file).
     expect(isSolidThrough(mesh, 0.4, 1.3, minZ, minZ + SOCKET_HEIGHT)).toBe(true);
     expect(isSolidThrough(mesh, 1.3, 0.4, minZ, minZ + SOCKET_HEIGHT)).toBe(true);
-    expect(isSolidThrough(mesh, 1.3, 1.3, minZ, minZ + SOCKET_HEIGHT)).toBe(false);
+    expect(isSolidThrough(mesh, 2, 2, minZ, minZ + SOCKET_HEIGHT)).toBe(false);
   });
 
   it('does not touch the baseplate-mating profile at any depth', () => {
@@ -170,8 +170,10 @@ describe('underside relief', () => {
     // mode's `wallThickness` shell, so it always saves less. A relief that had
     // silently fallen back to the wall offset would land on the interior figure.
     expect(underside).toBeGreaterThan(interior);
-    // Better than a third of the bin, which is the claim the feature makes.
-    expect(standard - underside).toBeGreaterThan(standard * 0.3);
+    expect(standard - underside).toBeGreaterThan(standard * 0.25);
+    expect(standard - meshVolume(bin({ ...UNDERSIDE, footWallThickness: 1.2 }))).toBeGreaterThan(
+      standard * 0.3
+    );
   });
 
   it('saves the same per cell as the footprint grows', () => {
@@ -215,6 +217,17 @@ describe('foot wall thickness', () => {
       meshVolume(bin(INTERIOR))
     );
   });
+
+  it.each(Array.from({ length: 19 }, (_, i) => (12 + i) / 10))(
+    'keeps the exported foot watertight at %smm',
+    (wall) => {
+      expect(meshTopologyStats(feet(wall, { stackingLip: false }))).toMatchObject({
+        boundaryEdges: 0,
+        nonManifoldEdges: 0,
+      });
+    },
+    60000
+  );
 
   // At each of these sizes the side of a hole's pad meets the inside of the
   // ring along a line with no area, unless the pad grows to overlap it.

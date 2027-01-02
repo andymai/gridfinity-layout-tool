@@ -30,8 +30,8 @@
  *   flat and the redundant membrane `'down'` leaves under it is never built.
  *   Offset by the design's own foot wall rather than `wt`: this ring stands on
  *   the bed and carries a bridged floor, so it must not thin out with the
- *   bin's walls. A {@link UNDERSIDE_SUPPORT_RIB_MM}
- *   cross-web is fused inside each foot, bed to floor, halving that otherwise
+ *   bin's walls. A cross-web of the same thickness is fused inside each foot,
+ *   bed to floor, halving that otherwise
  *   full-cell bridge span so it prints without sagging.
  *
  * Coordinate system matches the socket: Z=0 top (mates with body), Z=-socketHeight bottom.
@@ -93,12 +93,7 @@ import {
   type SocketCellPlan,
 } from './socketBuilder';
 import { isPartialMask, isRegionFilled, type CellMask } from '@/shared/utils/cellMask';
-import {
-  DEFAULT_FOOT_WALL_MM,
-  HOLE_PAD_MARGIN_MM,
-  UNDERSIDE_SUPPORT_RIB_MM,
-  plateThicknessMm,
-} from '@/shared/types/bin';
+import { DEFAULT_FOOT_WALL_MM, HOLE_PAD_MARGIN_MM, plateThicknessMm } from '@/shared/types/bin';
 
 /**
  * How far below a foot's top the pad clip stops following the foot. There the
@@ -541,10 +536,10 @@ export function buildLightweightBase(
           const ribHeight = socketHeight;
           const ribZ = -socketHeight / 2;
           const slabs = [
-            box(cellW_mm, UNDERSIDE_SUPPORT_RIB_MM, ribHeight, {
+            box(cellW_mm, footWall, ribHeight, {
               at: [cell.centerX, cell.centerY, ribZ],
             }),
-            box(UNDERSIDE_SUPPORT_RIB_MM, cellD_mm, ribHeight, {
+            box(footWall, cellD_mm, ribHeight, {
               at: [cell.centerX, cell.centerY, ribZ],
             }),
           ];

@@ -363,7 +363,6 @@ export {
   isSocketlessBase,
   DEFAULT_FOOT_WALL_MM,
   footWallMm,
-  UNDERSIDE_SUPPORT_RIB_MM,
   HOLE_PAD_MARGIN_MM,
   // Detachable feet: the predicate the worker gates on, plus the pin dimensions
   // the foot builder and the floor's hole cutter both have to agree about.
