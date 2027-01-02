@@ -1,14 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import {
-  fillet,
-  getBounds,
-  getFaces,
-  isValid,
-  measureArea,
-  measureVolume,
-  unwrap,
-} from 'brepjs';
+import { fillet, getBounds, getFaces, isValid, measureArea, measureVolume, unwrap } from 'brepjs';
 import type * as Brepjs from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { MeshData } from '@/features/generation/bridge/types';
@@ -151,7 +143,10 @@ describe('the scoop of a rounded pocket', () => {
     'gives each corner the same shape, corner radius $cornerRadius mm and scoop $scoop mm',
     ({ cornerRadius, scoop, width, depth }) => {
       const pocket = { x: -width / 2, y: -depth / 2, width, depth, cornerRadius };
-      const areas = withPocket({ ...pocket, scoopRadiusW: scoop, scoopRadiusD: scoop }, cornerAreas);
+      const areas = withPocket(
+        { ...pocket, scoopRadiusW: scoop, scoopRadiusD: scoop },
+        cornerAreas
+      );
       expect(Math.min(...areas)).toBeGreaterThan(0);
       expect(Math.max(...areas) - Math.min(...areas)).toBeLessThan(0.001);
     }
