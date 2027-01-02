@@ -40,7 +40,7 @@ When the lip is off, <Ui k="binDesigner.base.rimFillet" /> appears. It rounds th
 
 <Screenshot id="designer-stacking-round-rim" alt="A close view of a bin with its stacking lip. Turning off Stacking lip leaves a plain wall at the rim. Then Round top rim turns on and shows the Rim fillet radius slider at 0.4 mm." spec="Bin designer, bin 2 x 2 x 3, preview zoomed in. Show the bin, then turn off Stacking lip in close-up and show the bin again. Then turn on Round top rim in close-up." />
 
-The thinner of the wall and the dividers limits the radius. The option needs a rectangular, hollow bin with walls.
+The thinner of the wall and the dividers limits the radius. The option needs a rectangular, hollow bin with walls. In a low bin with an interior fillet, a finger scoop can end a little lower to make room for the round. Where the round does not fit, that part of the rim gets a smaller radius or stays square.
 
 ## Make the lip print cleanly
 

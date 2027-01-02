@@ -62,6 +62,7 @@ export interface InteriorFilletBuild {
   readonly params: BinParams;
   readonly dimensions: BinDimensions;
   readonly radius: number;
+  readonly rampCeiling?: number;
 }
 
 /**

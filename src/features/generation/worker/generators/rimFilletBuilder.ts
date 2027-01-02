@@ -1,18 +1,35 @@
 import {
+  clone,
+  curveLength,
+  curvePointAt,
   edgeFinder,
   fillet,
   getBounds,
   getCurveType,
+  getEdges,
+  getFaces,
   getKernelCapabilities,
+  getWires,
   isOk,
+  measureVolume,
+  mesh,
   simplify,
   unwrap,
 } from 'brepjs';
-import type { Edge, Shape3D, ValidSolid } from 'brepjs';
+import type { Edge, Shape3D, ValidSolid, Vec3 } from 'brepjs';
+import { EDGE_TOL_MM } from '@/features/generation/worker/generators/interiorFilletGeometry';
 import { copyFaceOrigins } from './pipeline/collectOrigins';
 import type { BinDimensions } from './pipeline/types';
+import { EXPORT_ANGULAR_TOLERANCE_RAD } from '@/features/generation/worker/generators/utils/tolerances';
+import { signedVolume } from '@/shared/generation/repairMeshWinding';
 import type { BinParams } from '@/shared/types/bin';
+import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { effectiveRimFilletRadius } from '@/shared/utils/rimFillet';
+
+const RAMP_CLEARANCE_MM = 0.1;
+const RADIUS_FACTORS = [1, 0.8, 0.6, 0.4, 0.2] as const;
+const SQUARE_MINUS_QUARTER_CIRCLE = 1 - Math.PI / 4;
+const MAX_MESH_DRIFT = 3e-4;
 
 /**
  * Round the uninterrupted shell before lowering dividers for spanning labels.
@@ -20,7 +37,12 @@ import { effectiveRimFilletRadius } from '@/shared/utils/rimFillet';
  * requested radius. Labels are added later, keeping their retaining rails sharp.
  * Consumes the input only when it returns a replacement.
  */
-export function roundTopRim(solid: Shape3D, params: BinParams, dim: BinDimensions): Shape3D {
+export function roundTopRim(
+  solid: Shape3D,
+  params: BinParams,
+  dim: BinDimensions,
+  withRampsUnder?: (rampCeiling: number) => Shape3D | null
+): Shape3D {
   const radius = effectiveRimFilletRadius(params);
   if (dim.isTile || radius <= 0) return solid;
   if (getKernelCapabilities().tessellationModel === 'build-time') {
@@ -31,12 +53,47 @@ export function roundTopRim(solid: Shape3D, params: BinParams, dim: BinDimension
   try {
     if (edges.length === 0) throw new Error('No top rim edges found for filleting.');
     const first = fillet(solid as ValidSolid, edges, radius);
-    const rounded = isOk(first) ? first.value : roundMerged(solid, z, radius, dim);
-    if (rounded === null) return unwrap(first);
+    const rounded = isOk(first)
+      ? first.value
+      : (roundMerged(solid, z, radius, dim) ??
+        roundOverLowRamps(
+          () => withRampsUnder?.(z - radius - rampClearanceMm(params)) ?? null,
+          z,
+          radius,
+          dim
+        ) ??
+        roundEachLoop(solid, z, radius, dim));
     solid.delete();
     return rounded;
   } finally {
     for (const edge of edges) edge.delete();
+  }
+}
+
+function rampClearanceMm(params: BinParams): number {
+  const blendAboveRampMm =
+    params.scoop.style === 'straight' ? interiorFilletRadiusMm(params) * Math.tan(Math.PI / 8) : 0;
+  return RAMP_CLEARANCE_MM + blendAboveRampMm;
+}
+
+function roundOverLowRamps(
+  buildLowered: () => Shape3D | null,
+  z: number,
+  radius: number,
+  dim: BinDimensions
+): Shape3D | null {
+  let lowered: Shape3D | null = null;
+  try {
+    lowered = buildLowered();
+    const rounded = lowered && roundMerged(lowered, z, radius, dim);
+    if (!lowered || !rounded || isMeshTrue(lowered, rounded)) return rounded;
+    rounded.delete();
+    return null;
+  } catch {
+    // The full ramps are still to hand, and the caller rounds over those.
+    return null;
+  } finally {
+    lowered?.delete();
   }
 }
 
@@ -86,4 +143,75 @@ function roundMerged(
     for (const edge of edges) edge.delete();
     shape.delete();
   }
+}
+
+function roundEachLoop(solid: Shape3D, z: number, radius: number, dim: BinDimensions): Shape3D {
+  const merged = simplify(solid);
+  let shape: Shape3D = isOk(merged) ? merged.value : unwrap(clone(solid));
+  copyFaceOrigins(shape, [solid]);
+  for (const loop of rimLoops(shape, z, dim)) {
+    const edges = getEdges(shape).filter((edge) => isAmong(edge, loop));
+    for (const factor of RADIUS_FACTORS) {
+      const rounded = fillet(shape as ValidSolid, edges, radius * factor);
+      if (!isOk(rounded)) continue;
+      if (isSoundRound(shape, rounded.value, edges, radius * factor)) {
+        shape.delete();
+        shape = rounded.value;
+        break;
+      }
+      rounded.value.delete();
+    }
+  }
+  return shape;
+}
+
+function rimLoops(shape: Shape3D, z: number, dim: BinDimensions): Vec3[][] {
+  const rim = rimEdges(shape, z, dim).map(midpoint);
+  return getFaces(shape)
+    .filter((face) => {
+      const b = getBounds(face);
+      return Math.abs(b.zMin - z) < EDGE_TOL_MM && Math.abs(b.zMax - z) < EDGE_TOL_MM;
+    })
+    .flatMap((face) => getWires(face))
+    .map((wire) =>
+      getEdges(wire)
+        .filter((edge) => isAmong(edge, rim))
+        .map(midpoint)
+    )
+    .filter((loop) => loop.length > 0);
+}
+
+function midpoint(edge: Edge): Vec3 {
+  return curvePointAt(edge, 0.5);
+}
+
+function isAmong(edge: Edge, midpoints: readonly Vec3[]): boolean {
+  const [x, y, z] = midpoint(edge);
+  return midpoints.some((p) => Math.hypot(p[0] - x, p[1] - y, p[2] - z) < EDGE_TOL_MM);
+}
+
+function isSoundRound(
+  before: Shape3D,
+  after: Shape3D,
+  edges: readonly Edge[],
+  radius: number
+): boolean {
+  const length = edges.reduce((sum, edge) => sum + curveLength(edge), 0);
+  const expected = SQUARE_MINUS_QUARTER_CIRCLE * radius ** 2 * length;
+  const removed = unwrap(measureVolume(before)) - unwrap(measureVolume(after));
+  if (removed < 0.8 * expected || removed > 1.1 * expected) return false;
+  return isMeshTrue(before, after);
+}
+
+function isMeshTrue(before: Shape3D, after: Shape3D): boolean {
+  return Math.abs(meshDrift(after) - meshDrift(before)) < MAX_MESH_DRIFT;
+}
+
+function meshDrift(shape: Shape3D): number {
+  const volume = unwrap(measureVolume(shape));
+  const { vertices, triangles } = mesh(shape, {
+    tolerance: 0.01,
+    angularTolerance: EXPORT_ANGULAR_TOLERANCE_RAD,
+  });
+  return signedVolume(vertices, triangles, triangles.length / 3) / volume - 1;
 }
