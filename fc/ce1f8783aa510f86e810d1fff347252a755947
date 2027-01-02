@@ -1,0 +1,28 @@
+src/features/generation/worker/generators/cutoutRepeatRims.kernel.test.ts
+  s_76c51bf41d372e::t_713c94a9e3fd94 1-70
+src/shared/generation/meshCacheRevisions.ts
+  s_76c51bf41d372e::t_0cf97fde88cd3a 26-27
+src/features/generation/worker/generators/cutoutScoopWalls.kernel.test.ts
+  s_76c51bf41d372e::t_713c94a9e3fd94 3-11,85-104,146-158
+  s_76c51bf41d372e::t_ec87129122a15c 159
+package.json
+  s_76c51bf41d372e::t_0cf97fde88cd3a 165,179
+pnpm-lock.yaml
+  s_76c51bf41d372e::t_d751a2701f0020 124-125,166-167,3990-3991,5574-5575,10260,10266,11885
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fcce1f8783aa510f86e810d1fff347252a755947",
+  "prompts": {},
+  "sessions": {
+    "s_76c51bf41d372e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8008f39-e8fb-40af-8af1-bc7a52ce4e40",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
