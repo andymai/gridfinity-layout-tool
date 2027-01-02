@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Cutout } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
-import { familyOf } from './catalog';
+import { familyOf } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout } from './generateToolSet';
 import { MAX_LINKED_SETS, compactToolSets, expandLinkedSets } from './linkedSets';
 

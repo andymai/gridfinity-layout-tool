@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Cutout } from '@/shared/types/bin';
 import type { DriveSocketSpec, ToolSetPart, ToolSetSpec } from '@/shared/types/toolSet';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
-import { familyOf, setLimitOnBed, TOOL_FAMILIES } from './catalog';
+import { familyOf, setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateToolSet } from './generateToolSet';
 import type { BinCost, Size } from './uprightLayout';
 

@@ -9,7 +9,7 @@ import {
   TOOL_UNITS,
   type ToolSetSpec,
 } from '@/shared/types/toolSet';
-import { familyOf, setLimitOnBed } from './catalog';
+import { familyOf, setLimitOnBed } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout } from './generateToolSet';
 import type { Size } from './uprightLayout';
 
