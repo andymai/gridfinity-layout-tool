@@ -17,6 +17,7 @@ import {
 } from '@/shared/generation/generatorConstants';
 import { magnetHoleStyleFrom } from '@/shared/generation/magnetHoleStyle';
 import {
+  undersideRibs,
   filledSocketCells,
   overhangFootCells,
   resolveSocketCellPlan,
@@ -259,15 +260,28 @@ function openingsBetweenWalls(
   };
 }
 
-function ribOpenings({ centerX: x, centerY: y }: CellInfo, width: number): readonly ConvexRegion[] {
+function ribOpenings(
+  cell: CellInfo,
+  gridW: number,
+  gridD: number,
+  width: number
+): readonly ConvexRegion[] {
+  const { centerX: x, centerY: y } = cell;
+  const ribs = undersideRibs(cell, gridW, gridD);
   const half = width / 2;
-  return [
-    { x0: -FAR_MM, x1: x - half },
-    { x0: x + half, x1: FAR_MM },
-  ].flatMap((column) => [
-    regionOf({ ...column, y0: -FAR_MM, y1: y - half }),
-    regionOf({ ...column, y0: y + half, y1: FAR_MM }),
-  ]);
+  const columns = ribs.acrossWidth
+    ? [
+        { x0: -FAR_MM, x1: x - half },
+        { x0: x + half, x1: FAR_MM },
+      ]
+    : [{ x0: -FAR_MM, x1: FAR_MM }];
+  const rows = ribs.acrossDepth
+    ? [
+        { y0: -FAR_MM, y1: y - half },
+        { y0: y + half, y1: FAR_MM },
+      ]
+    : [{ y0: -FAR_MM, y1: FAR_MM }];
+  return columns.flatMap((column) => rows.map((row) => regionOf({ ...column, ...row })));
 }
 
 type CupVolume = (cell: CellInfo, footW: number, footD: number) => number;
@@ -307,7 +321,8 @@ function cupVolume(
     const top: LoftSection = { width: w, depth: d, radius };
     const mouth = rectOf(top);
     const openings =
-      betweenWalls?.(mouth) ?? (relief && !base.halfSockets ? ribOpenings(cell, border) : null);
+      betweenWalls?.(mouth) ??
+      (relief && !base.halfSockets ? ribOpenings(cell, params.width, params.depth, border) : null);
     const open = (section: LoftSection): number =>
       Math.max(0, areaWithin(rectOf(section), openings) - (4 - Math.PI) * section.radius ** 2);
     const near = padsNear(mouth);

@@ -521,6 +521,29 @@ describe('compact turns', () => {
     expect(result).toContain('# Work in layers {#layers}');
     expect(result).not.toContain('Long text.');
   });
+
+  it('answers them in full for a chat that keeps its docs whole', () => {
+    const full = `# Work in layers {#layers}\n\n${'Long text. '.repeat(400)}`;
+    run.mockImplementationOnce(() => ({
+      isError: false,
+      label: 'Reading',
+      content: full,
+    }));
+    const stored = { ...turn([[page], [answer]]), compact: true as const };
+    const messages = rebuildMessages(
+      corpus,
+      [stored],
+      run,
+      localeOf,
+      () => true,
+      undefined,
+      'app',
+      true
+    );
+    expect(messages.at(-2)).toMatchObject({
+      content: [{ tool_use_id: 'toolu_p', content: full }],
+    });
+  });
 });
 
 describe('summaries', () => {

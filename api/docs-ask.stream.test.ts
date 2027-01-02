@@ -11,6 +11,7 @@ import { logger } from './_lib/logger.js';
 import { requestParams } from './_lib/docsAsk/agent.js';
 import type * as AgentModule from './_lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
+import type { AskCorpus } from './_lib/docsAsk/corpus.js';
 import { checkChain, summarySignature, turnSignature, turnSigned } from './_lib/docsAsk/history.js';
 import type { StoredTurn } from './_lib/docsAsk/history.js';
 import type * as Pace from './_lib/docsAsk/pace.js';
@@ -27,7 +28,10 @@ import { jpegFile, pngFile } from '../src/shared/photo/testing/photoFixtures.js'
 
 const mocks = vi.hoisted(() => {
   const held = new Set<string>();
+  const pages: AskCorpus['pages'] = {};
   return {
+    /** The docs pages of the corpus. */
+    pages,
     runAgent: vi.fn(),
     reserveAskSpend: vi.fn(),
     sendAskTrace: vi.fn(),
@@ -126,7 +130,7 @@ vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
 vi.mock('./_lib/docsAsk/source.js', () => ({
   docsSource: () =>
     Promise.resolve({
-      corpus: { version: 'test', map: '', pages: {} },
+      corpus: { version: 'test', map: '', pages: mocks.pages },
       english: {},
       labels: () => Promise.resolve({}),
       locale: (requested: string) => requested,
@@ -1031,6 +1035,94 @@ describe('docs-ask streaming', () => {
         expect(events[0]).toMatchObject({ event: 'start', data: { level: { on: 'quick' } } });
         await post({ ...app, level: 'standard', stepUp: true });
         expect(quickOf(1)?.start).toEqual({ on: 'standard', stepUp: 'asked' });
+      });
+
+      describe('after an answer from a docs page', () => {
+        const read = {
+          type: 'tool_use',
+          id: 'toolu_p',
+          name: 'read_page',
+          input: { link: '/cutouts/arranging' },
+        };
+        const earlier = {
+          question: 'How do I move a row of cutouts?',
+          page: 'app/designer/cutouts',
+          locale: 'en',
+          v: 2 as const,
+          messages: [[read], [{ type: 'text', text: 'Group them with Ctrl+G.' }]],
+          compact: true as const,
+          tokens: 1_000,
+        };
+        const turns = [
+          {
+            ...earlier,
+            signature: turnSignature(key('app-ask turn signature'), earlier, SESSION),
+          },
+        ];
+        // The earlier turn: the question, its context, the read, its result and the answer.
+        const history = (call: number) =>
+          (mocks.runAgent.mock.calls[call]?.[0] as AgentOptions).messages.slice(0, 5);
+
+        beforeEach(() => {
+          mocks.pages = {
+            '/cutouts/arranging': {
+              group: 'Cutouts',
+              title: 'Arrange cutouts',
+              url: 'https://x.test/docs/cutouts/arranging',
+              // Past the size that an earlier turn keeps whole.
+              markdown: `# Arrange cutouts {#arranging}\n\n${'Move them. '.repeat(200)}\n\nPress Ctrl+G to group them.`,
+              labels: [],
+            },
+          };
+        });
+        afterEach(() => {
+          mocks.pages = {};
+        });
+
+        it('gives Quick the text of the page, and Standard its outline', async () => {
+          await post({ ...app, turns, level: 'quick' });
+          await post({ ...app, turns, level: 'standard' });
+          // Standard has no money, so Quick answers a question that wanted Standard.
+          mocks.rests.add('app');
+          await post({ ...app, turns, level: 'standard' });
+          expect(quickOf(2)?.start).toEqual({ on: 'quick' });
+          const holdsText = [0, 1, 2].map((call) =>
+            JSON.stringify(history(call)).includes('Press Ctrl+G to group them.')
+          );
+          expect(holdsText).toEqual([true, false, true]);
+        });
+
+        it('goes on with the same chat after a browser call, also on Standard', async () => {
+          const change = { ...browserCall, name: 'propose_changes' };
+          mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+            options.send({ type: 'message', content: [change] } as never);
+            return Promise.resolve({
+              ...result(''),
+              level: { on: 'quick' },
+              pending: { calls: [change], rounds: 1 },
+            });
+          });
+          const { events } = await post({ ...app, turns, level: 'quick' });
+          const { pending } = events.find((e) => e.event === 'pending')?.data as {
+            pending: Record<string, unknown>;
+          };
+          expect(pending.wholeDocs).toBe(true);
+          const refused = { name: 'Desk', outcome: 'refused' };
+          const { status } = await post({
+            op: 'resume',
+            door: 'app',
+            sessionId: SESSION,
+            pending,
+            results: [{ callId: 'toolu_b', status: 'shared', data: refused }],
+            turns,
+          });
+          expect(status).toBe(200);
+          expect(quickOf(1)?.start).toEqual({
+            on: 'standard',
+            stepUp: 'refused',
+          });
+          expect(history(1)).toEqual(history(0));
+        });
       });
 
       it('tells at the start what the asker has left after this question, and not again after a resume', async () => {

@@ -126,6 +126,8 @@ const pendingSchema = z.object({
   trace: pendingTraceSchema.optional(),
   /** The level that the turn goes on with, for a question from a panel with levels. */
   level: turnLevelSchema.optional(),
+  /** The turn reads the chat with its docs reads whole, so each resume rebuilds the same bytes. */
+  wholeDocs: z.literal(true).optional(),
   paid: z
     .object({
       id: z.uuid(),
@@ -378,6 +380,7 @@ export function summaryMessages(summary: ChatSummary | null | undefined): Messag
  * call has no result that fits its tool. The last-round note goes where the
  * live loop put it, except in a closed turn: there the next question follows
  * the results, and the note would tell the model that no tool runs for it.
+ * `outlined` cuts each docs read to what finds it again (`compactRun`).
  */
 function answerMessages(
   messages: readonly StoredBlock[][],
@@ -385,7 +388,7 @@ function answerMessages(
   locale: string,
   clientTools: ClientTools,
   results: readonly StoredResult[],
-  compact = false,
+  outlined = false,
   closed = false,
   pictures?: ReadonlyMap<string, string>
 ): MessageParam[] | null {
@@ -405,7 +408,7 @@ function answerMessages(
     for (const call of calls) {
       const tool = clientTools.get(call.name);
       if (tool === undefined) {
-        const ran = compact ? compactRun(run, call, locale) : run(call.name, call.input, locale);
+        const ran = outlined ? compactRun(run, call, locale) : run(call.name, call.input, locale);
         blocks.push(toolResult(call.id, ran));
         continue;
       }
@@ -442,7 +445,8 @@ function turnMessages(
   turn: StoredTurn,
   run: ToolRunner,
   locale: string,
-  clientTools: ClientTools
+  clientTools: ClientTools,
+  wholeDocs: boolean
 ): MessageParam[] {
   const closed = (turn.results ?? []).some((result) => result.status === 'skipped');
   const messages = storedMessages(turn.messages, clientTools, closed);
@@ -462,7 +466,7 @@ function turnMessages(
           locale,
           clientTools,
           turn.results ?? [],
-          turn.compact === true,
+          turn.compact === true && !wholeDocs,
           closed
         )
       : null;
@@ -496,7 +500,8 @@ export function userTurn(
  * The conversation so far, built the same way on every request so that its
  * bytes, and so the prompt cache and the thinking blocks, stay valid: the
  * context goes in a system message after each question, and each tool result
- * is run again here rather than taken from the client.
+ * is run again here rather than taken from the client. `wholeDocs` keeps the
+ * docs reads of compact turns as they ran, for Quick (`withWholeDocs`).
  */
 export function rebuildMessages(
   corpus: AskCorpus,
@@ -505,13 +510,14 @@ export function rebuildMessages(
   localeOf: (locale: string) => string,
   signed: (turn: StoredTurn) => boolean,
   clientTools: ClientTools = CLIENT_TOOLS,
-  door: Door = 'docs'
+  door: Door = 'docs',
+  wholeDocs = false
 ): MessageParam[] {
   const messages: MessageParam[] = [];
   for (const turn of turns) {
     if (!signed(turn)) continue;
     const locale = localeOf(turn.locale);
-    const answer = turnMessages(turn, run, locale, clientTools);
+    const answer = turnMessages(turn, run, locale, clientTools, wholeDocs);
     if (answer.length === 0) continue;
     messages.push(
       ...userTurn(

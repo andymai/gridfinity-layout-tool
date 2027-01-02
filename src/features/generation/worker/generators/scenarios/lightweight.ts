@@ -5,6 +5,7 @@ import {
   assertWatertight,
   boundingBox,
   columnCrossings,
+  isSolidThrough,
   meshVolume,
 } from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
 import type { MeshData } from '@/features/generation/bridge/types';
@@ -231,6 +232,53 @@ export const lightweight: ScenarioCase[] = [
       }
     )
   ),
+
+  defineScenario('lightweight', '2.5×4.5 underside trims ribs on half feet', {
+    assert: 'structural',
+    forExport: true,
+    params: { width: 2.5, depth: 4.5, base: underside },
+    customAssert: (result) => {
+      assertWatertight(result, '2.5x4.5-underside');
+      const { minZ } = boundingBox(result.vertices);
+      const ribAt = (x: number, y: number): boolean =>
+        isSolidThrough(result, x, y, minZ + 0.2, minZ + 4.5);
+      // [foot centre, rib along X, rib along Y]
+      const feet = [
+        { name: '0.5×0.5', x: 42, y: 84, alongX: false, alongY: false },
+        { name: '0.5×1', x: 42, y: -31.5, alongX: true, alongY: false },
+        { name: '1×0.5', x: -31.5, y: 84, alongX: false, alongY: true },
+        { name: '1×1', x: -31.5, y: -31.5, alongX: true, alongY: true },
+      ];
+      for (const { name, x, y, alongX, alongY } of feet) {
+        expect(ribAt(x + 3, y), `${name} rib along X`).toBe(alongX);
+        expect(ribAt(x, y + 3), `${name} rib along Y`).toBe(alongY);
+      }
+    },
+  }),
+
+  defineScenario('lightweight', 'half-foot rib follows foot wall thickness', {
+    assert: 'structural',
+    forExport: true,
+    params: {
+      width: 2.5,
+      depth: 4.5,
+      base: { ...underside, footWallThickness: 1.2 },
+    },
+    compareWith: {
+      forExport: true,
+      params: {
+        width: 2.5,
+        depth: 4.5,
+        base: { ...underside, footWallThickness: 3 },
+      },
+      assert: (thin, thick) => {
+        const thinZ = boundingBox(thin.vertices).minZ;
+        const thickZ = boundingBox(thick.vertices).minZ;
+        expect(isSolidThrough(thin, 45, -30.6, thinZ + 0.2, thinZ + 4.5)).toBe(false);
+        expect(isSolidThrough(thick, 45, -30.6, thickZ + 0.2, thickZ + 4.5)).toBe(true);
+      },
+    },
+  }),
 
   // A fractional edge foot is clipped before it is shelled.
   defineScenario('lightweight', '1.5×1 underside (fractional)', {

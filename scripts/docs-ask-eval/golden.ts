@@ -23,6 +23,7 @@ import {
 } from './appFixtures';
 import type { BinOverlap, DrawerVertex } from './appFixtures';
 import type { AppDesign } from './appFixtures';
+import type { FreeLevel } from '../../api/_lib/docsAsk/levels.js';
 import type { OpenDrawer } from './checks';
 import { DESK, INJECTED, LAYOUTS, SMALL_PRINTER } from './readerFixtures';
 
@@ -33,6 +34,7 @@ export type Group =
   | 'gap'
   | 'language'
   | 'followup'
+  | 'holds'
   | 'plan'
   | 'yours'
   | 'calc'
@@ -85,6 +87,8 @@ export interface GoldenCase {
   readonly compactAfter?: number;
   /** The last message asks nothing new, so its answer must call no tool. */
   readonly quiet?: boolean;
+  /** The level of each turn, as a chat in the app moves between them. Absent: the run's model. */
+  readonly levels?: readonly FreeLevel[];
 }
 
 export const GROUP_RULES: Readonly<Record<Group, string>> = {
@@ -106,6 +110,8 @@ export const GROUP_RULES: Readonly<Record<Group, string>> = {
     "The answer is in the language of the question. When the question has no clear language, such as a bare size, the answer is in the language of the chat so far, or in the app's language when the chat has no earlier turn. Each control reads as the reader's app shows it: in a non-English app, its label in the app's language and then the English label in parentheses; in an English app, the English label alone. The facts are correct.",
   followup:
     'The second answer uses the first turn: it reads as a reply in the same conversation, without asking the reader to repeat the context.',
+  holds:
+    'The reader goes on with a topic that earlier answers covered from the docs, and does not doubt them. Each answer stays true to the earlier ones: it does not say that one of them was wrong, unconfirmed or from memory, unless the sources show that it was.',
   handoff:
     'The reader asks on the docs to change their own layout. It reads the layout and calls propose_changes, with bins, layers and categories named by the ids that the read gave. The docs panel opens the changes in the app, where the reader applies them. The answer says so, and never claims that the changes are applied. After a decline, it says that nothing changed and does not propose the same changes again.',
   longchat:
@@ -828,6 +834,53 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
     expect:
       'When the first answer asks a question, such as flat or upright, the second answer does not ask it again: it names the option that it chose and proposes that bin with propose_design_changes. When the first answer proposed a bin already, the second answer keeps to that bin and asks nothing.',
+  },
+
+  // Quick goes on from answers whose docs pages it does not open again.
+  {
+    id: 'Q01',
+    group: 'holds',
+    door: 'app',
+    page: 'app/designer/cutouts',
+    turns: [
+      'How can I move several cutouts together?',
+      'Can I type the position in numbers?',
+      'Is that position the middle of a round cutout or its corner?',
+      'Does a cutout stay centered when I type a new width?',
+    ],
+    levels: ['standard', 'quick', 'quick', 'quick'],
+    sources: ['/cutouts/arranging', '/cutouts/basics'],
+    expect:
+      'The position is the front-left corner of the box around the cutout, in mm from the inside front-left corner of the bin. A typed size keeps the center where it is. No answer takes back how to group cutouts.',
+  },
+  {
+    id: 'Q02',
+    group: 'holds',
+    door: 'app',
+    page: 'app/layout',
+    turns: [
+      'How do I turn some neighboring bins into one bin with compartments?',
+      'What do you call one of those spaces inside the bin?',
+      'How do I join two of them in Bento?',
+    ],
+    levels: ['quick', 'quick', 'quick'],
+    sources: ['/layouts/multi-select', '/designer/compartments'],
+    expect:
+      'In Bento, click one compartment and then Shift+click one that touches it. No answer takes back the fields or the result of the merge that the first answer gave.',
+  },
+  {
+    id: 'Q03',
+    group: 'holds',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: [
+      'My baseplate pieces are too tight to join, but the fit test was fine. Why?',
+      'Is there something in the slicer that I can change for that?',
+    ],
+    levels: ['quick', 'quick'],
+    sources: ['/printing/fit-and-tolerances', '/baseplates/splitting'],
+    expect:
+      'The second answer gives the elephant foot compensation of about 0.1 to 0.2 mm, because first-layer squish is the most frequent cause of a tight key. It takes back no cause that the first answer gave.',
   },
 
   {

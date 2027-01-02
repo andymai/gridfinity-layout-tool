@@ -24,7 +24,7 @@ import { nextTrace, pendingSignature } from './pending.js';
 import { noteOf } from './photo.js';
 import type { SentPhoto } from './photo.js';
 import { sizeAfter } from './prepare.js';
-import type { PanelSent, PreparedChat } from './prepare.js';
+import type { PanelSent, ReadyChat } from './prepare.js';
 import { DISCUSSIONS_URL } from './prompt.js';
 import { writeEvent } from './replies.js';
 import { sentReadStep } from './sentRead.js';
@@ -42,7 +42,6 @@ const logSettleError = (caught: unknown): undefined => {
 };
 
 export type Messages = Parameters<typeof runAgent>[0]['messages'];
-export type Chat = Extract<PreparedChat, { ok: true }>;
 export type Asker = Pick<TurnRequest, 'staff' | 'paced' | 'takeStepUp' | 'supporter'>;
 
 export interface TurnRequest {
@@ -66,7 +65,7 @@ export interface TurnRequest {
   readonly photo?: SentPhoto;
   readonly onScreen?: OnScreen;
   /** The chat before this turn, as the server verified and rebuilt it. */
-  readonly chat: Chat;
+  readonly chat: ReadyChat;
   readonly panel: PanelSent;
   readonly messages: Messages;
   /** The request's size as the handler counted it, a floor for each round's check. */
@@ -227,6 +226,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         nonce: randomUUID(),
         trace: nextTrace(turn.earlier.trace, traceId, seconds, progress),
         ...leveled,
+        ...(turn.chat.wholeDocs === undefined ? {} : { wholeDocs: turn.chat.wholeDocs }),
         ...(paid === undefined
           ? {}
           : {

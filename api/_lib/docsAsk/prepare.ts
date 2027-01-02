@@ -55,6 +55,11 @@ export interface ChatInput {
   readonly changes: boolean;
 }
 
+interface VerifiedChat {
+  readonly summary: ChatSummary | undefined;
+  readonly turns: readonly StoredTurn[];
+}
+
 export type PreparedChat =
   | { readonly ok: false }
   | {
@@ -63,6 +68,10 @@ export type PreparedChat =
       readonly run: ToolRunner;
       readonly tools: Anthropic.Beta.BetaToolUnion[];
       readonly history: MessageParam[];
+      /** The verified chat that `history` holds. */
+      readonly verified: VerifiedChat;
+      /** `history` keeps each docs read of an earlier turn as it ran. */
+      readonly wholeDocs?: true;
       /**
        * The chat's size: the count of its rebuilt history, or the signed count
        * of its newest round when that is larger. A signed count is only a
@@ -75,6 +84,8 @@ export type PreparedChat =
       readonly dropped: number;
     };
 
+export type ReadyChat = Extract<PreparedChat, { ok: true }>;
+
 export function signedTokens(
   turns: readonly StoredTurn[],
   summary: ChatSummary | undefined
@@ -82,6 +93,54 @@ export function signedTokens(
   // A turn from before the chain signed no count; its size comes from its bytes.
   const newest = turns.at(-1);
   return (newest?.v === TURN_VERSION ? newest.tokens : undefined) ?? summary?.tokens ?? 0;
+}
+
+function measured(
+  chat: Pick<ReadyChat, 'source' | 'run' | 'tools' | 'verified'>,
+  door: Door,
+  wholeDocs: boolean
+): Pick<ReadyChat, 'history' | 'tokens'> {
+  const { source, verified } = chat;
+  const history = [
+    ...summaryMessages(verified.summary),
+    ...rebuildMessages(
+      source.corpus,
+      verified.turns,
+      chat.run,
+      source.locale,
+      () => true,
+      clientToolsFor(door),
+      door,
+      wholeDocs
+    ),
+  ];
+  return {
+    history,
+    tokens: Math.max(
+      signedTokens(verified.turns, verified.summary),
+      requestTokens(source.corpus, door, chat.tools, history)
+    ),
+  };
+}
+
+/**
+ * The chat for Quick, with each docs read of an earlier turn as it ran. From an
+ * outline alone, Quick takes back right answers, because it no longer sees
+ * their source, and PAGE_NOTE does not stop it. Standard keeps the outline: it
+ * holds to its answers, and the same text costs far more there.
+ */
+export function withWholeDocs(chat: ReadyChat, door: Door): ReadyChat {
+  return { ...chat, ...measured(chat, door, true), wholeDocs: true as const };
+}
+
+// Under it, a prompt stays clear of Quick's price for long prompts, and the turn
+// keeps a third of SIZE_BUDGET_TOKENS for its own reads.
+export const WHOLE_DOCS_TOKENS = 100_000;
+
+/** The chat that a new question on Quick reads: whole docs, when they fit beside its `asked` tokens. */
+export function chatForQuick(chat: ReadyChat, door: Door, asked: number): ReadyChat {
+  const whole = withWholeDocs(chat, door);
+  return whole.tokens + asked > WHOLE_DOCS_TOKENS ? chat : whole;
 }
 
 /** What the panel sent: its summary and turns before the server verified them, and its facts for the trace. */
@@ -115,29 +174,12 @@ export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
   if (checked.repeated) return { ok: false };
   const { summary, turns, dropped } = checked;
   const { source, run } = await toolRunner(turns, input.locale, door);
-  const history = [
-    ...summaryMessages(summary),
-    ...rebuildMessages(
-      source.corpus,
-      turns,
-      run,
-      source.locale,
-      () => true,
-      clientToolsFor(door),
-      door
-    ),
-  ];
   const tools = toolDefinitions(source.corpus, input.changes, door);
+  const chat = { source, run, tools, verified: { summary, turns } };
   return {
     ok: true,
-    source,
-    run,
-    tools,
-    history,
-    tokens: Math.max(
-      signedTokens(turns, summary),
-      requestTokens(source.corpus, door, tools, history)
-    ),
+    ...chat,
+    ...measured(chat, door, false),
     head: chainHead(sessionId, input.summary, input.turns, dropped),
     dropped,
   };
@@ -163,7 +205,7 @@ export function prepareFor(
 
 /** The chat's size after a turn, counted the way the next question's check counts it. */
 export function sizeAfter(
-  chat: Extract<PreparedChat, { ok: true }>,
+  chat: ReadyChat,
   door: Door,
   stored: StoredTurn | null,
   tokens: number | undefined
@@ -176,7 +218,8 @@ export function sizeAfter(
     chat.source.locale,
     () => true,
     clientToolsFor(door),
-    door
+    door,
+    chat.wholeDocs
   );
   const counted = requestTokens(chat.source.corpus, door, chat.tools, [...chat.history, ...next]);
   return chatSize(Math.max(tokens ?? 0, counted));
