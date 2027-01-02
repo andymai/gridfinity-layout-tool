@@ -78,9 +78,9 @@ describe('rim fillet over an interior fillet and a scoop', () => {
 
     const mesh = generateBin(params, undefined, true);
     const radius = params.wallThickness === 1.2 ? 0.59 : 1;
-    const top = params.height * 7;
+    const top = params.height * params.heightUnitMm;
     const drop = radius - Math.sqrt(radius ** 2 - (0.75 * radius) ** 2);
-    const outer = params.width * 21 - 0.25;
+    const outer = (params.width * params.gridUnitMm) / 2 - 0.25;
     const insets = [0.25 * radius, params.wallThickness - 0.25 * radius];
     for (const inset of insets) {
       for (const along of [-0.98, -0.4, 0.13, 0.55, 0.98].map((f) => f * (outer - 3.75))) {
@@ -98,12 +98,14 @@ describe('rim fillet over an interior fillet and a scoop', () => {
   });
 
   it.each(REFUSED)('keeps the scoop of $name up to just under the round', (row) => {
-    const mesh = generateBin(binParams(row), undefined, true);
-    const at = 0.3 + (row.wall ?? 1.2) - (row.size[0] * 21 - 0.25);
+    const params = binParams(row);
+    const mesh = generateBin(params, undefined, true);
+    const top = params.height * params.heightUnitMm;
+    const at = 0.3 + params.wallThickness - ((params.width * params.gridUnitMm) / 2 - 0.25);
     const [x, y] = row.side === 'left' ? [at, 0.3] : [0.3, at];
     const ramp = columnCrossings(mesh, x, y).at(-1);
-    expect(ramp).toBeGreaterThan(row.size[2] * 7 - 4);
-    expect(ramp).toBeLessThan(row.size[2] * 7 - 0.5);
+    expect(ramp).toBeGreaterThan(top - 4);
+    expect(ramp).toBeLessThan(top - 0.5);
   });
 
   async function shallowRimTop(
