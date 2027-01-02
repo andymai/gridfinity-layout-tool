@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { fillet, getBounds, getFaces, isValid, measureVolume, unwrap } from 'brepjs';
+import {
+  fillet,
+  getBounds,
+  getFaces,
+  isValid,
+  measureArea,
+  measureVolume,
+  unwrap,
+} from 'brepjs';
 import type * as Brepjs from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { MeshData } from '@/features/generation/bridge/types';
@@ -74,6 +82,26 @@ function flatWallStarts(tool: Shape3D) {
 
 const volumeOf = (tool: Shape3D): number => unwrap(measureVolume(tool));
 
+function cornerAreas(tool: Shape3D): number[] {
+  const faces = getFaces(tool).map((face) => ({
+    bounds: getBounds(face),
+    area: unwrap(measureArea(face)),
+  }));
+  return [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([sx, sy]) =>
+    faces
+      .filter(
+        ({ bounds: b }) =>
+          Math.min(sx * b.xMin, sx * b.xMax) > 0 && Math.min(sy * b.yMin, sy * b.yMax) > 0
+      )
+      .reduce((sum, { area }) => sum + area, 0)
+  );
+}
+
 describe.each([0, 1, 4])('the scoop of each wall, corner radius %s mm', (cornerRadius) => {
   it.each([
     { w: 3, d: 0, edges: ALL_ON, left: 3, right: 3, front: 0, back: 0 },
@@ -114,6 +142,20 @@ describe('the scoop of a rounded pocket', () => {
     expect(starts.front).toBeCloseTo(1.5, 2);
     expect(starts.back).toBeCloseTo(1.5, 2);
   });
+
+  it.each([
+    { cornerRadius: 2, scoop: 5, width: 40, depth: 50 },
+    { cornerRadius: 2.8, scoop: 4, width: 30, depth: 40 },
+    { cornerRadius: 3.8, scoop: 4, width: 30, depth: 40 },
+  ])(
+    'gives each corner the same shape, corner radius $cornerRadius mm and scoop $scoop mm',
+    ({ cornerRadius, scoop, width, depth }) => {
+      const pocket = { x: -width / 2, y: -depth / 2, width, depth, cornerRadius };
+      const areas = withPocket({ ...pocket, scoopRadiusW: scoop, scoopRadiusD: scoop }, cornerAreas);
+      expect(Math.min(...areas)).toBeGreaterThan(0);
+      expect(Math.max(...areas) - Math.min(...areas)).toBeLessThan(0.001);
+    }
+  );
 
   it.each([
     { cornerRadius: 0, volume: 7017.21 },
