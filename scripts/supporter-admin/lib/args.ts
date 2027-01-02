@@ -1,10 +1,12 @@
 import { ALLOWANCE, MICRO_USD_PER_USD } from '../../../api/_lib/credits/economy.js';
 import type { HandGrant } from '../../../api/_lib/credits/handGrant.js';
+import type { HandLink } from '../../../api/_lib/credits/handLink.js';
 
 export interface Args {
   readonly help: boolean;
   readonly command: string;
   readonly grant?: HandGrant;
+  readonly link?: HandLink;
 }
 
 const MAX_DAYS = 366;
@@ -34,6 +36,9 @@ function nameOf(flag: string, value: string): string {
   return value;
 }
 
+const isLink = (command: string): command is HandLink['action'] =>
+  command === 'link' || command === 'unlink';
+
 export function parseArgs(argv: readonly string[]): Args {
   const positional: string[] = [];
   let help = false;
@@ -57,9 +62,20 @@ export function parseArgs(argv: readonly string[]): Args {
   }
   const [command = '', userId = '', ...more] = positional;
   if (help || command === '') return { help: true, command };
-  if (command !== 'grant') throw new Error(`Unknown command: ${command}`);
-  if (userId === '') throw new Error('grant expects an account id');
-  if (more.length > 0) throw new Error('grant expects one account id');
+  if (command !== 'grant' && !isLink(command)) throw new Error(`Unknown command: ${command}`);
+  if (userId === '') throw new Error(`${command} expects an account id`);
+  if (more.length > 0) throw new Error(`${command} expects one account id`);
+  if (isLink(command)) {
+    if (key !== undefined || days > 0 || allowanceMicroUsd > 0 || monthly) {
+      throw new Error(`${command} gives nothing by itself: leave the flags of grant out`);
+    }
+    if (command === 'unlink') {
+      if (kofi !== undefined) throw new Error('unlink ends every link, and takes no --kofi');
+      return { help: false, command, link: { action: command, userId, dryRun } };
+    }
+    if (kofi === undefined) throw new Error('link expects --kofi=<transaction id>');
+    return { help: false, command, link: { action: command, userId, kofi, dryRun } };
+  }
   if (key === undefined && kofi === undefined) {
     throw new Error('grant expects --key=<a name for this grant> or --kofi=<transaction id>');
   }

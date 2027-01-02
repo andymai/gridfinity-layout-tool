@@ -14,6 +14,7 @@ import { kofiDonorId, storedDonorCandidates } from '../supporterLink.js';
 import { normalizeCurrency } from '../supporters.js';
 import type { KofiPayload } from '../supporters.js';
 import { DAY_MS, KOFI } from './economy.js';
+import { kofiPayerOf, kofiPayersOf, linkedKofiDonors } from './kofiPayer.js';
 import { KOFI_PAYMENT, grantGift, grantDays } from './ledger.js';
 
 const WAIT_MS = KOFI.waitDays * DAY_MS;
@@ -148,6 +149,28 @@ function waitingOf(raw: string): z.infer<typeof waitingSchema> | null {
   }
 }
 
+export interface WaitingReward {
+  /** The payment in the ledger, as `kofiPaymentId` names it. */
+  readonly id: string;
+  /** When the payment came. */
+  readonly at: number;
+  readonly reward: KofiReward;
+}
+
+/** The rewards that can still land for a donor, in the order of their payments. */
+export async function waitingKofiRewards(
+  redis: Redis,
+  donorId: string,
+  now = Date.now()
+): Promise<WaitingReward[]> {
+  return Object.entries(await redis.hgetall(kofiRewardsKey(donorId)))
+    .flatMap(([id, raw]) => {
+      const waiting = waitingOf(raw);
+      return waiting !== null && now - waiting.at <= WAIT_MS ? [{ id, ...waiting }] : [];
+    })
+    .sort((a, b) => a.at - b.at);
+}
+
 interface Donors {
   /** A match on one of these pays a reward. */
   readonly trusted: readonly string[];
@@ -174,6 +197,10 @@ function donorsOf(profile: string | null): Donors {
   if (provider === 'github') return { trusted: listed.slice(1), unsure: listed.slice(0, 1) };
   return { trusted: [], unsure: listed };
 }
+
+/** Whether a payment of this donor lands on the account of this profile through its sign-in. */
+export const signInTakes = (profile: string | null, donorId: string): boolean =>
+  donorsOf(profile).trusted.includes(donorId);
 
 /**
  * The address of a profile when a provider verified it, and null when nothing
@@ -212,11 +239,9 @@ export async function kofiRewardWaits(
 ): Promise<boolean> {
   if (couldNotAsk(profile)) return false;
   for (const donorId of donorsOf(profile).unsure) {
-    for (const [id, raw] of Object.entries(await redis.hgetall(kofiRewardsKey(donorId)))) {
-      const waiting = waitingOf(raw);
-      const lands = waiting !== null && now - waiting.at <= WAIT_MS;
+    for (const { id } of await waitingKofiRewards(redis, donorId, now)) {
       // A grant by hand can have given it already: then a sign-in would add nothing.
-      if (lands && (await redis.exists(creditPaymentKey(id))) === 0) return true;
+      if ((await redis.exists(creditPaymentKey(id))) === 0) return true;
     }
   }
   return false;
@@ -232,6 +257,7 @@ async function wasMember(redis: Redis, userId: string): Promise<boolean> {
 /**
  * Gives the account what waits for these donors, and counts what it added.
  * The ledger takes each payment once, so requests at one time add it once.
+ * A donor that is linked by hand to another account pays only that one.
  */
 async function land(
   redis: Redis,
@@ -239,13 +265,17 @@ async function land(
   donorIds: readonly string[],
   now: number
 ): Promise<number> {
-  const waits = await Promise.all(
+  const lists = await Promise.all(
     donorIds.map(async (donorId) => {
       const key = kofiRewardsKey(donorId);
-      return Object.entries(await redis.hgetall(key)).map(([id, raw]) => ({ key, id, raw }));
+      const waits = Object.entries(await redis.hgetall(key));
+      return waits.map(([id, raw]) => ({ key, donorId, id, raw }));
     })
   );
-  const rewards = waits.flat();
+  const found = lists.flat();
+  if (found.length === 0) return 0;
+  const payers = await kofiPayersOf(redis, donorIds);
+  const rewards = found.filter(({ donorId }) => (payers.get(donorId) ?? userId) === userId);
   if (rewards.length === 0) return 0;
   if ((await redis.exists(userProfileKey(userId))) === 0) return 0;
   let landed = 0;
@@ -283,23 +313,33 @@ async function land(
 }
 
 /**
- * Gives an account the rewards that wait for its verified addresses, and
- * counts them. The match is on the salted hashes that the sign-in stored: an
- * address that the account only names proves nothing.
+ * Gives an account the rewards that wait for its verified addresses and for
+ * the ones linked to it by hand, and counts them. The match is on salted
+ * hashes: an address that the account only names proves nothing.
  */
 export async function claimKofiRewards(
   redis: Redis,
   userId: string,
   now = Date.now()
 ): Promise<number> {
-  const donorIds = donorsOf(await redis.get(userProfileKey(userId))).trusted;
+  const { trusted } = donorsOf(await redis.get(userProfileKey(userId)));
+  const donorIds = [...new Set([...trusted, ...(await linkedKofiDonors(redis, userId))])];
   return donorIds.length === 0 ? 0 : land(redis, userId, donorIds, now);
+}
+
+/** The account on the wall for this donor, when a provider verified the address for it. */
+async function verifiedOnWall(redis: Redis, donorId: string): Promise<string | null> {
+  const owner = await redis.get(supportersLinkKey(donorId));
+  if (owner === null) return null;
+  // The wall can know an account by an address that it never verified.
+  return signInTakes(await redis.get(userProfileKey(owner)), donorId) ? owner : null;
 }
 
 /**
  * Turns a verified Ko-fi payment into its reward, once for each transaction.
  * The reward waits under the salted hash of the giver's address, and lands at
- * once when the wall already knows the account of that giver.
+ * once when the address is linked to an account by hand, or the wall already
+ * knows the account of that giver.
  */
 export async function rewardKofiPayment(
   redis: Redis,
@@ -317,13 +357,10 @@ export async function rewardKofiPayment(
   const waiting = JSON.stringify({ at: now, reward });
   const keys = [kofiRewardsKey(donorId), creditPaymentKey(id)];
   const held = await redis.eval(HOLD_LUA, 2, ...keys, id, waiting, WAIT_MS / 1000, now - WAIT_MS);
-  const owner = await redis.get(supportersLinkKey(donorId));
-  // The wall can know an account by an address that it never verified.
-  const verified =
-    owner !== null && donorsOf(await redis.get(userProfileKey(owner))).trusted.includes(donorId);
+  const owner = (await kofiPayerOf(redis, donorId)) ?? (await verifiedOnWall(redis, donorId));
   // Also when this delivery held nothing: a delivery that Ko-fi sends again
   // must land a reward whose first try failed after the hold.
-  const landed = verified ? await land(redis, owner, [donorId], now) : 0;
+  const landed = owner !== null ? await land(redis, owner, [donorId], now) : 0;
   if (held !== 1) return;
   // No donor id, amount or payment id: analytics must not tie a gift to a person.
   captureServerEvent('kofi_reward', 'kofi-webhook', {

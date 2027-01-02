@@ -46,6 +46,19 @@ describe('parseArgs', () => {
     });
   });
 
+  it('reads the payment that a link starts from, and the account of an unlink', () => {
+    expect(parseArgs(['link', 'user-1', '--kofi=00000000-1111', '--dry-run'])).toEqual({
+      help: false,
+      command: 'link',
+      link: { action: 'link', userId: 'user-1', kofi: '00000000-1111', dryRun: true },
+    });
+    expect(parseArgs(['unlink', 'user-1']).link).toEqual({
+      action: 'unlink',
+      userId: 'user-1',
+      dryRun: false,
+    });
+  });
+
   it('asks for help with no command or with the flag', () => {
     expect(parseArgs([])).toEqual({ help: true, command: '' });
     expect(parseArgs(['grant', '--help']).help).toBe(true);
@@ -73,6 +86,11 @@ describe('parseArgs', () => {
       ['grant', 'a', '--kofi=t', '--days=7', '--allowance=1'],
       'one of --days and --allowance',
     ],
+    ['a link of no account', ['link', '--kofi=t'], 'link expects an account id'],
+    ['a link of two accounts', ['link', 'a', 'b', '--kofi=t'], 'one account id'],
+    ['a link with no payment', ['link', 'a'], 'link expects --kofi'],
+    ['a link that gives days', ['link', 'a', '--kofi=t', '--days=7'], 'gives nothing by itself'],
+    ['an unlink of one payment', ['unlink', 'a', '--kofi=t'], 'takes no --kofi'],
     ['a flag that is not known', ['grant', 'a', '--key=k', '--days=7', '--force'], 'Unknown flag'],
     ['a command that is not known', ['give', 'a', '--key=k', '--days=7'], 'Unknown command'],
   ])('refuses %s', (_name, argv, message) => {

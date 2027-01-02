@@ -588,6 +588,9 @@ describe('DELETE /api/sync/account', () => {
     redisStore.set('supporters:user:user-1', JSON.stringify({ d: donor }));
     redisStore.set(`supporters:link:${donor}`, 'user-1');
     setSet('supporters:authors', [author, 'another-author']);
+    const paysFrom = 'b'.repeat(32);
+    redisStore.set(`supporters:payer:${paysFrom}`, 'user-1');
+    setSet('users:user-1:kofiPayers', [paysFrom]);
     setHash('supporters:donors', { [donor]: '{"n":"Jo"}' });
     forgetLedger.mockRejectedValueOnce(new Error('redis down'));
 
@@ -599,6 +602,8 @@ describe('DELETE /api/sync/account', () => {
     expect(redisStore.has('users:user-1:profile')).toBe(false);
     expect(redisStore.has('supporters:user:user-1')).toBe(false);
     expect(redisStore.has(`supporters:link:${donor}`)).toBe(false);
+    expect(redisStore.has(`supporters:payer:${paysFrom}`)).toBe(false);
+    expect(redisSets.has('users:user-1:kofiPayers')).toBe(false);
     expect([...(redisSets.get('supporters:authors') ?? [])]).toEqual(['another-author']);
     expect(redisHashes.get('supporters:donors')?.get(donor)).toBe('{"n":"Jo"}');
 
@@ -607,6 +612,24 @@ describe('DELETE /api/sync/account', () => {
     await handler(makeReq(), repeat as unknown as VercelResponse);
     expect(repeat._status).toBe(204);
     expect(forgetLedger).toHaveBeenCalledTimes(2);
+  });
+
+  it('ends a Ko-fi link by hand also when the step before it fails', async () => {
+    vi.stubEnv('TOKEN_SALT', 'test-salt');
+    onTestFinished(() => void vi.unstubAllEnvs());
+    const paysFrom = 'b'.repeat(32);
+    redisStore.set('users:user-1:profile', '{}');
+    redisStore.set(`supporters:payer:${paysFrom}`, 'user-1');
+    setSet('users:user-1:kofiPayers', [paysFrom]);
+    // Only the step that takes the name off the wall removes a field there.
+    mockRedis.hdel.mockRejectedValueOnce(new Error('redis down'));
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(500);
+    expect(redisStore.has(`supporters:payer:${paysFrom}`)).toBe(false);
   });
 
   it('takes a name that the account put on the wall off after the profile, bound or not', async () => {

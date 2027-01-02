@@ -86,7 +86,7 @@ Days from a gift work like days that you buy in the app, with the same allowance
 
 To get it in the app, sign in with the email address that you used on Ko-fi. It must be an address that Google or GitHub verified for you. The gift waits for that sign-in for up to 365 days. The app then thanks you, and the account menu shows your AI Pass.
 
-- **You used another email address, or another currency.** The app reads only gifts in US dollars, and it can't match another address. Reply to your Ko-fi receipt, and the days or the allowance are added by hand.
+- **You used another email address, or another currency.** The app reads only gifts in US dollars, and it can't match another address by itself. Reply to your Ko-fi receipt, and the days or the allowance are added by hand. If you give in US dollars from another address, you can also ask to have that address linked to your account. Your later payments then arrive by themselves.
 - **The app says "<Ui k="supporter.kofi.signInAgain" />"** Do that. The new sign-in confirms your email address with Google or GitHub, and the gift arrives.
 
 Each Ko-fi supporter also gets a bin on the supporters wall, with the name from Ko-fi unless you gave in private.
