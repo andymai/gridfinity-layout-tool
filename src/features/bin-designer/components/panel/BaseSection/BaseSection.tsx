@@ -20,6 +20,7 @@
  * Disabled reasons are computed by the constraint engine via useBaseSection.
  */
 
+import { useState } from 'react';
 import {
   DETACHABLE_FEET_TARGET,
   MAGNET_HOLES_TARGET,
@@ -90,6 +91,7 @@ const BODY_TYPE_NOTES = [
 export function BaseSection() {
   const { state, handlers } = useBaseSection();
   const t = useTranslation();
+  const [footWallDraft, setFootWallDraft] = useState<number | null>(null);
 
   const footLatticeAxes = [
     {
@@ -471,8 +473,12 @@ export function BaseSection() {
               {state.lightweightMode === 'underside' && (
                 <SliderInput
                   label={t('binDesigner.footWallThickness')}
-                  value={state.footWall}
-                  onChange={handlers.setFootWall}
+                  value={footWallDraft ?? state.footWall}
+                  onChange={setFootWallDraft}
+                  onCommit={(value) => {
+                    setFootWallDraft(null);
+                    if (value !== state.footWall) handlers.setFootWall(value);
+                  }}
                   min={FOOT_WALL_MIN_MM}
                   max={FOOT_WALL_MAX_MM}
                   step={FOOT_WALL_STEP_MM}

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BaseSection } from './BaseSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
@@ -256,6 +256,53 @@ describe('BaseSection', () => {
       expect(slider).toHaveAttribute('min', '1.2');
       expect(slider).toHaveAttribute('max', '3');
       expect(slider).toHaveValue('3');
+    });
+
+    it('keeps the existing preview parameters during a foot wall drag and commits on release', async () => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          base: {
+            ...DEFAULT_BIN_PARAMS.base,
+            lightweight: true,
+            lightweightMode: 'underside',
+            footWallThickness: 2,
+          },
+        },
+      });
+      render(<BaseSection />);
+      await userEvent.click(screen.getByRole('button', { name: 'Customize' }));
+      const slider = screen.getByRole('slider', { name: 'Foot wall thickness' });
+      const track = slider.parentElement;
+      if (!track) throw new Error('Missing slider track');
+      track.setPointerCapture = vi.fn();
+      track.releasePointerCapture = vi.fn();
+      vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({
+        left: 0,
+        width: 180,
+      } as DOMRect);
+      const before = useDesignerStore.getState();
+      const changes: number[] = [];
+      const unsubscribe = useDesignerStore.subscribe((state) => {
+        if (state.generation.epoch !== before.generation.epoch) {
+          changes.push(state.params.base.footWallThickness ?? 3);
+        }
+      });
+
+      fireEvent.pointerDown(track, { pointerId: 1, clientX: 80 });
+      fireEvent.pointerMove(track, { pointerId: 1, clientX: 120 });
+      expect(useDesignerStore.getState().params).toBe(before.params);
+      expect(useDesignerStore.getState().generation.epoch).toBe(before.generation.epoch);
+      expect(changes).toEqual([]);
+      expect(slider).toHaveValue('2.4');
+
+      fireEvent.pointerUp(track, { pointerId: 1, clientX: 150 });
+      expect(useDesignerStore.getState().params.base.footWallThickness).toBe(2.7);
+      expect(changes).toEqual([2.7]);
+      unsubscribe();
+
+      fireEvent.keyDown(slider, { key: 'ArrowRight' });
+      expect(useDesignerStore.getState().params.base.footWallThickness).toBe(2.8);
     });
 
     it('offers no such action when nothing is blocking the feature', () => {

@@ -261,6 +261,10 @@ describe('binDirectMesh — canBinUseDirectMesh gate', () => {
     ['flat base', { base: { ...base, style: 'flat' } }],
     ['solid base', { base: { ...base, solid: true } }],
     ['lightweight base', { base: { ...base, lightweight: true } }],
+    [
+      'underside lightweight base',
+      { base: { ...base, lightweight: true, lightweightMode: 'underside' } },
+    ],
     // The draft models a solid floor and a full-height hollow body, so these two
     // are the ways a base can make it draw material that is not there: a spacer
     // has no floor, and a tray has no wall (and an inert `height` the draft
