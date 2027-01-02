@@ -69,7 +69,10 @@ export function climbedRamps(
       dim.overhang.taper,
       filletDoorways(params, dim)
     ).filter((ramp) => ramp.climbed);
-  const lowered = input.rampCeiling === undefined ? [] : climbedUnder(input.rampCeiling);
+  const lowered =
+    input.rampCeiling === undefined
+      ? []
+      : climbedUnder(Math.min(input.rampCeiling, dim.wallHeight));
   for (const full of climbedUnder(dim.wallHeight)) {
     const ramp = lowered.find((r) => r.compId === full.compId && r.side === full.side) ?? full;
     byCompartment.set(ramp.compId, [...(byCompartment.get(ramp.compId) ?? []), ramp]);

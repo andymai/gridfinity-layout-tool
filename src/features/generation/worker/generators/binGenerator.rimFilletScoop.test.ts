@@ -97,27 +97,55 @@ describe('rim fillet over an interior fillet and a scoop', () => {
     }
   });
 
-  it('leaves a loop the kernel refuses square and rounds the others', async () => {
-    const grid = [2, 2, [0, 1, 2, 3]] as const;
+  it.each(REFUSED)('keeps the scoop of $name up to just under the round', (row) => {
+    const mesh = generateBin(binParams(row), undefined, true);
+    const at = 0.3 + (row.wall ?? 1.2) - (row.size[0] * 21 - 0.25);
+    const [x, y] = row.side === 'left' ? [at, 0.3] : [0.3, at];
+    const ramp = columnCrossings(mesh, x, y).at(-1);
+    expect(ramp).toBeGreaterThan(row.size[2] * 7 - 4);
+    expect(ramp).toBeLessThan(row.size[2] * 7 - 0.5);
+  });
+
+  async function shallowRimTop(
+    wall: number,
+    thickness: number,
+    interiorFilletMm: number
+  ): Promise<(x: number, y: number) => number> {
     const base = binParams({
       name: 'shallow',
       size: [3, 1, 2],
-      grid: [grid[0], grid[1], [...grid[2]]],
+      grid: [2, 2, [0, 1, 2, 3]],
       side: 'front',
-      wall: 3,
+      wall,
     });
     const params: BinParams = {
       ...base,
-      compartments: { ...base.compartments, thickness: 2.4 },
+      interiorFilletMm,
+      compartments: { ...base.compartments, thickness },
       scoop: { ...base.scoop, style: 'straight', sides: ['front', 'back'], radius: 14, run: 15 },
     };
     await expectSoundExport(params, 'shallow straight ramps');
-
     const mesh = generateBin(params, undefined, true);
-    const topAt = (y: number): number | undefined => columnCrossings(mesh, 30, y).at(-1);
-    expect(topAt(-20.7)).toBeLessThan(13.5);
-    expect(topAt(20.7)).toBeLessThan(13.5);
-    expect(topAt(-17.8)).toBeCloseTo(14, 2);
+    return (x, y) => columnCrossings(mesh, x, y).at(-1) ?? NaN;
+  }
+
+  it('rounds a loop the kernel refuses with a smaller radius', async () => {
+    const top = await shallowRimTop(3, 2.4, 1);
+    expect(top(30, -20.7)).toBeLessThan(13.5);
+    for (const [x, y] of [
+      [-30, -17.8],
+      [30, -17.8],
+      [-30, 17.8],
+      [30, 17.8],
+    ]) {
+      expect(top(x, y), `${x}, ${y}`).toBeCloseTo(13.48, 1);
+    }
+  });
+
+  it('leaves a loop square when the kernel refuses each radius', async () => {
+    const top = await shallowRimTop(1.2, 1.2, 3);
+    expect(top(30, -20.7)).toBeLessThan(13.9);
+    expect(top(30, -19.6)).toBeCloseTo(14, 2);
   });
 
   it.each(ACCEPTED)('leaves $name as it was', async (row) => {

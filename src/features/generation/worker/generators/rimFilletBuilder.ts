@@ -85,10 +85,11 @@ function roundOverLowRamps(
   let lowered: Shape3D | null = null;
   try {
     lowered = buildLowered();
-    const rounded = lowered && roundMerged(lowered, z, radius, dim);
-    if (!lowered || !rounded || isMeshTrue(lowered, rounded)) return rounded;
-    rounded.delete();
-    return null;
+    if (!lowered) return null;
+    const rounded = roundMerged(lowered, z, radius, dim);
+    if (rounded && isMeshTrue(meshDrift(lowered), meshDrift(rounded))) return rounded;
+    rounded?.delete();
+    return roundEachLoop(lowered, z, radius, dim);
   } catch {
     // The full ramps are still to hand, and the caller rounds over those.
     return null;
@@ -149,15 +150,21 @@ function roundEachLoop(solid: Shape3D, z: number, radius: number, dim: BinDimens
   const merged = simplify(solid);
   let shape: Shape3D = isOk(merged) ? merged.value : unwrap(clone(solid));
   copyFaceOrigins(shape, [solid]);
-  for (const loop of rimLoops(shape, z, dim)) {
+  const loops = rimLoops(shape, z, dim);
+  let drift = meshDrift(shape);
+  for (const loop of loops) {
     const edges = getEdges(shape).filter((edge) => isAmong(edge, loop));
     for (const factor of RADIUS_FACTORS) {
       const rounded = fillet(shape as ValidSolid, edges, radius * factor);
       if (!isOk(rounded)) continue;
-      if (isSoundRound(shape, rounded.value, edges, radius * factor)) {
-        shape.delete();
-        shape = rounded.value;
-        break;
+      if (removesRound(shape, rounded.value, edges, radius * factor)) {
+        const roundedDrift = meshDrift(rounded.value);
+        if (isMeshTrue(drift, roundedDrift)) {
+          shape.delete();
+          shape = rounded.value;
+          drift = roundedDrift;
+          break;
+        }
       }
       rounded.value.delete();
     }
@@ -190,7 +197,7 @@ function isAmong(edge: Edge, midpoints: readonly Vec3[]): boolean {
   return midpoints.some((p) => Math.hypot(p[0] - x, p[1] - y, p[2] - z) < EDGE_TOL_MM);
 }
 
-function isSoundRound(
+function removesRound(
   before: Shape3D,
   after: Shape3D,
   edges: readonly Edge[],
@@ -199,12 +206,11 @@ function isSoundRound(
   const length = edges.reduce((sum, edge) => sum + curveLength(edge), 0);
   const expected = SQUARE_MINUS_QUARTER_CIRCLE * radius ** 2 * length;
   const removed = unwrap(measureVolume(before)) - unwrap(measureVolume(after));
-  if (removed < 0.8 * expected || removed > 1.1 * expected) return false;
-  return isMeshTrue(before, after);
+  return removed >= 0.8 * expected && removed <= 1.1 * expected;
 }
 
-function isMeshTrue(before: Shape3D, after: Shape3D): boolean {
-  return Math.abs(meshDrift(after) - meshDrift(before)) < MAX_MESH_DRIFT;
+function isMeshTrue(driftBefore: number, driftAfter: number): boolean {
+  return Math.abs(driftAfter - driftBefore) < MAX_MESH_DRIFT;
 }
 
 function meshDrift(shape: Shape3D): number {
